@@ -53,6 +53,11 @@ const CallStandingSchema = z
     standing: z.union([z.enum(["draft", "approved"]), z.null()]).openapi({
       description: "Where the new words stand. draft: ours to approve. approved: heard once the flow is published.",
     }),
+    leaves: z.union([z.enum(["waiting", "heard"]), z.null()]).openapi({
+      description:
+        "What giving up the new words leaves. waiting: approved ones, still to be published. heard: those clients hear " +
+        "now. Null where they cannot be given up.",
+    }),
     history: z.array(z.object({ words: WordsSchema, approved: ApprovedSchema }).strict()).openapi({
       description:
         "The words in force, then those approved before them, then any heard since. Going back brings the second.",
@@ -121,7 +126,7 @@ const setRoute = opsRoute({
         "first name), hair_system, price, visits, placeholder, length, link or language, as en.price. The place of the " +
         "thing to find out, from 0, and its name or choices, with one of those or line_break, or asked_twice for a name, " +
         "choice_twice or too_many_choices for choices, as asks.1.name.asked_twice. Or asks.too_many; or flow, which asks after an answer they no longer find out; or held: a " +
-        "lock or a limit of the flow keeps them out",
+        "lock or a limit of the flow keeps them out; or draft: something else in the flow already kept any draft of it out",
     ),
     404: NO_FLOW,
     409: errorResponse("superseded: someone changed the words first; not_changeable: the flow or the step is locked"),
@@ -129,7 +134,8 @@ const setRoute = opsRoute({
 });
 
 const FLOW_ASKS =
-  "flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out";
+  "flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out, " +
+  "draft where something else in the flow already kept any draft of it out";
 const LATE =
   "superseded: the words, or what clients hear, changed since they were read; not_changeable: they are locked";
 
@@ -212,7 +218,7 @@ const fieldOf = (refused: CallWordRefusal): string =>
     : `${refused.at}.${refused.why}`;
 
 async function asItStands(c: Ops, { locked, ...at }: Held) {
-  const { going, next, past, usedAsks, revision } = await callStanding(c.env.DB, at);
+  const { going, next, leaves, past, usedAsks, revision } = await callStanding(c.env.DB, at);
   const standing: "draft" | "approved" = next?.isDraft === true ? "draft" : "approved";
   return {
     call: {
@@ -221,6 +227,7 @@ async function asItStands(c: Ops, { locked, ...at }: Held) {
       new:
         next === null ? null : { words: next.words, set: next.set, approved: next.approved, revision: next.revision },
       standing: next === null ? null : standing,
+      leaves,
       history: past.map(({ words, approved }) => ({ words, approved })),
       used_asks: [...usedAsks],
       revision,
@@ -239,7 +246,7 @@ function refusalOf(moved: CallWordsMoved): Refused | null {
   const { outcome } = moved;
   if (outcome === "done") return null;
   if (outcome === "language_missing") return { code: "invalid_request", fields: ["hi"] };
-  if (outcome === "refused") return { code: "invalid_request", fields: [moved.why === "asks" ? "flow" : "held"] };
+  if (outcome === "refused") return { code: "invalid_request", fields: [moved.why === "asks" ? "flow" : moved.why] };
   return { code: outcome === "locked" ? "not_changeable" : "superseded" };
 }
 

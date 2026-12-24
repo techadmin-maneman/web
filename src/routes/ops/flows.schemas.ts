@@ -1,5 +1,5 @@
-// What a flow's draft says to the console (./flows.ts): what it changes of the version in force, and what stops it going
-// live.
+// What a flow says to the console (./flows.ts) of its messages, and of its draft: what it changes of the version in force,
+// and what stops it going live.
 
 import { z } from "@hono/zod-openapi";
 import { MESSAGE_CONSENTS } from "../../policy/consents.ts";

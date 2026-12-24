@@ -14,6 +14,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { dueRule } from "../lib/due.ts";
 import { Left } from "../lib/Left.tsx";
 import { subjectOf, taskClientPath } from "../lib/task-links.ts";
+import { useSaidBeneath } from "./AskStep.tsx";
 import { RowStep } from "./RowStep.tsx";
 import { ownerName, type Acting } from "./TaskDetail.tsx";
 import { subOf } from "./task-subs.ts";
@@ -57,8 +58,9 @@ function useRowKeys(selection: RowSelection | null) {
       }
       const step = MOVES[key];
       if (step === undefined) return;
-      const next = step > 0 ? row.nextElementSibling : row.previousElementSibling;
-      const name = next?.querySelector<HTMLElement>("th button");
+      // A line said beneath a row is none of them.
+      const all = [...rows.querySelectorAll<HTMLTableRowElement>("tr[data-row]")];
+      const name = all[all.indexOf(row) + step]?.querySelector<HTMLElement>("th button");
       if (name === null || name === undefined) return;
       event.preventDefault();
       name.focus();
@@ -87,6 +89,58 @@ function ChooseCell({ row, subject, selection }: { row: Row; subject: string; se
   );
 }
 
+type RowProps = Pick<Listed, "now" | "onOpen" | "onBooked"> & {
+  readonly row: Row;
+  readonly acting: Acting;
+  readonly selection: RowSelection | null;
+};
+
+/** One task's row; why an answer on it did not go through on a line of its own beneath it, as wide as the table. */
+function TaskRow({ row, now, onOpen, onBooked, acting, selection }: RowProps) {
+  const { group, task } = row;
+  const subject = subjectOf(group, task);
+  const sub = subOf(task, now);
+  const [beneath, onRefused] = useSaidBeneath({ task, asked: acting.asked, me: acting.me }, (said) => (
+    <tr>
+      <td colSpan={selection === null ? 5 : 6}>{said}</td>
+    </tr>
+  ));
+  return (
+    <>
+      <tr
+        data-row={keyOf(row)}
+        className={classes(
+          rowRule(dueRule(task.due, now)),
+          selection?.selected.has(keyOf(row)) === true && styles.chosen,
+        )}
+      >
+        {selection !== null && <ChooseCell row={row} subject={subject} selection={selection} />}
+        <th scope="row">
+          <RowOpener
+            meta={sub === "" ? undefined : sub}
+            onOpen={() => {
+              onOpen(row);
+            }}
+          >
+            {tasks.groups[group]}
+          </RowOpener>
+        </th>
+        <td>
+          {task.person === null ? subject : <OpsLink to={taskClientPath(group, task.person.id)}>{subject}</OpsLink>}
+        </td>
+        <td>
+          <Left due={task.due} now={now} />
+        </td>
+        <td>{row.owner === null ? <NoValue /> : ownerName(row.owner)}</td>
+        <td className={styles.step}>
+          <RowStep {...{ row, subject, acting, onBooked, onRefused }} />
+        </td>
+      </tr>
+      {beneath}
+    </>
+  );
+}
+
 export function TaskTable({ rows, now, onOpen, onBooked, actingOn, selection = null }: Listed) {
   const columns = tasks.columns;
   const body = useRowKeys(selection);
@@ -112,47 +166,9 @@ export function TaskTable({ rows, now, onOpen, onBooked, actingOn, selection = n
         </tr>
       </thead>
       <tbody ref={body}>
-        {rows.map((row) => {
-          const { group, task } = row;
-          const subject = subjectOf(group, task);
-          const sub = subOf(task, now);
-          return (
-            <tr
-              key={keyOf(row)}
-              data-row={keyOf(row)}
-              className={classes(
-                rowRule(dueRule(task.due, now)),
-                selection?.selected.has(keyOf(row)) === true && styles.chosen,
-              )}
-            >
-              {selection !== null && <ChooseCell row={row} subject={subject} selection={selection} />}
-              <th scope="row">
-                <RowOpener
-                  meta={sub === "" ? undefined : sub}
-                  onOpen={() => {
-                    onOpen(row);
-                  }}
-                >
-                  {tasks.groups[group]}
-                </RowOpener>
-              </th>
-              <td>
-                {task.person === null ? (
-                  subject
-                ) : (
-                  <OpsLink to={taskClientPath(group, task.person.id)}>{subject}</OpsLink>
-                )}
-              </td>
-              <td>
-                <Left due={task.due} now={now} />
-              </td>
-              <td>{row.owner === null ? <NoValue /> : ownerName(row.owner)}</td>
-              <td className={styles.step}>
-                <RowStep row={row} subject={subject} acting={actingOn(row)} onBooked={onBooked} />
-              </td>
-            </tr>
-          );
-        })}
+        {rows.map((row) => (
+          <TaskRow key={keyOf(row)} {...{ row, now, onOpen, onBooked, selection }} acting={actingOn(row)} />
+        ))}
       </tbody>
     </Table>
   );

@@ -27,6 +27,8 @@ export const said = {
     draft: "Clients get the old words until these are approved and WhatsApp passes them.",
     one: (changed: string, not: string) => `The ${changed} has changed and the ${not} hasn’t.`,
     waits: "Clients get the old words until WhatsApp passes both languages.",
+    /** Approved where no words are sent to WhatsApp, as on staging. */
+    stays: "Clients get the old words. Words approved here don’t go to WhatsApp.",
     lost: (language: string) => `The ${language} never reached WhatsApp. Approve the words again to send them.`,
     refused: (language: string, reason: string | null) =>
       `WhatsApp refused the ${language}${reason === null ? "" : `: ${reason}`}. Nothing has changed for clients.`,
@@ -38,6 +40,7 @@ export const said = {
     first: {
       draft: "Nobody gets this message until its words are approved and WhatsApp passes them.",
       waits: "Nobody gets this message until WhatsApp passes both languages.",
+      stays: "Nobody gets this message. Words approved here don’t go to WhatsApp.",
       refused: (language: string, reason: string | null) =>
         `WhatsApp refused the ${language}${reason === null ? "" : `: ${reason}`}. Nobody gets this message.`,
       promotional: (language: string) => `WhatsApp calls the ${language} promotional, so nobody gets this message.`,
@@ -48,6 +51,8 @@ export const said = {
   stands: {
     draft: ["To approve", "attention"],
     approved: ["Going to WhatsApp", "attention"],
+    /** Approved where no words are sent to WhatsApp, as on staging. */
+    stays: ["Approved here only", "neutral"],
     with_whatsapp: ["With WhatsApp", "attention"],
     passed: ["Passed", "done"],
     refused: ["Refused", "error"],
@@ -145,7 +150,11 @@ export const said = {
     errors: {
       to: "They have no mobile now. Choose someone else.",
       number_in_use: "That’s a client’s mobile now. Choose someone else.",
+      language: "These words aren’t written in that language.",
       template_awaiting: "WhatsApp hasn’t passed these words yet.",
+      not_changeable: "These words are locked, so no test goes.",
+      not_found: "No flow sends this message now.",
+      unavailable: "WhatsApp messages are switched off.",
       not_ready: "Tests here go only to our own test phones.",
       whatsapp_unavailable: "WhatsApp didn’t take it. Try again.",
       not_permitted: NOT_PERMITTED,

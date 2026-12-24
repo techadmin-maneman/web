@@ -3,7 +3,10 @@
 
 import { recordsOfSql } from "../../lib/second-numbers.ts";
 
-/** The records a task's id may name that belong to a client, as r, and whose each is. */
+/**
+ * The records a task's id may name that belong to a client, as r, and whose each is. Not a call that waits for a yes,
+ * which has a line of its own (./ask-lines.ts).
+ */
 const PEOPLES_RECORDS: readonly { readonly rows: string; readonly person: string }[] = [
   ...[
     "appointments",

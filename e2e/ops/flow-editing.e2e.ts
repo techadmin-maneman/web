@@ -7,6 +7,7 @@ import {
   fallChanged,
   fallRemoved,
   OWN,
+  pathMoved,
   removed,
   waitAdded,
   waitPast,
@@ -279,6 +280,26 @@ test("keeps the key to what changed where a fall-off taken out leaves nothing to
   await open(page, { ...was, versions, draft_state: was.draft_state && { ...was.draft_state, changes } });
   await expect(page.getByText(flowPage.changed, { exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: flowPage.changed })).toHaveCount(1);
+});
+
+test("keeps the keyboard on a condition as it is moved", async ({ page }) => {
+  const was = drafted();
+  const versions = was.versions.map((version) =>
+    version.published_at === null && version.definition !== null
+      ? { ...version, definition: pathMoved(version.definition, "may_follow", 0, 1) }
+      : version,
+  );
+  await open(page, OPEN, (on) => ({ "POST /api/flows/{id}/draft": takes(on, { ...was, versions }) }));
+  await at(page, "may_follow").click();
+  const down = page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Move down/ })
+    .first();
+  const name = (await down.getAttribute("aria-label")) ?? "";
+  await down.press("Enter");
+  // Last now, it can go down no further.
+  await expect(button(page, name)).toBeDisabled();
+  await expect(button(page, name.replace("Move down", "Move up"))).toBeFocused();
 });
 
 test("gives the keyboard to the heading once a step is removed", async ({ page }) => {
@@ -604,12 +625,11 @@ test("names the wait a skip leads to past the next one, and offers the next one"
   await button(drawer, `Change ${drawers.ifPast}`).click();
   const past = box(drawer, drawers.ifPast);
   await expect(past.locator("option:checked")).toHaveText(drawers.skipsTo("2 days after the demo"));
-  // Its box under its name, the whole line wide.
   const [name, held] = [
     await drawer.getByText(drawers.ifPast, { exact: true }).boundingBox(),
     await past.boundingBox(),
   ];
-  expect(held?.x).toBe(name?.x);
+  expect((held?.x ?? 0) - (name?.x ?? 0)).toBeGreaterThan(100);
   await past.selectOption({ label: drawers.skips });
   await button(drawer, "Save").click();
   await expect.poll(() => server.sent.length).toBe(1);
@@ -617,7 +637,7 @@ test("names the wait a skip leads to past the next one, and offers the next one"
   expect(kept?.definition.steps.find(({ id }) => id === "few_hours")?.until?.if_past).toBe("nearer");
 });
 
-test("gives a row's long choices its whole line while it is changed, and leaves short ones beside the name", async ({
+test("keeps a row's box beside its name while it is changed, however long its choices, each told in full", async ({
   page,
 }) => {
   await page.setViewportSize(LAPTOP);
@@ -625,40 +645,38 @@ test("gives a row's long choices its whole line while it is changed, and leaves 
   const changing = async (drawer: Locator, label: string) => {
     await button(drawer, `Change ${label}`).click();
     const select = box(drawer, label);
-    // The name's words, without the room its own padding gives beneath them.
-    const words = drawer.getByText(label, { exact: true });
-    const under = await words.evaluate((each) => parseFloat(getComputedStyle(each).paddingBottom));
-    const [name, held] = [await words.boundingBox(), await select.boundingBox()];
-    if (name === null || held === null) throw new Error(`no box for ${label}`);
-    return { select, below: Math.round(held.y - (name.y + name.height - under)), beside: Math.round(held.x - name.x) };
+    const [name, held, tick] = [
+      await drawer.getByText(label, { exact: true }).boundingBox(),
+      await select.boundingBox(),
+      await button(drawer, "Save").boundingBox(),
+    ];
+    if (name === null || held === null || tick === null) throw new Error(`no box for ${label}`);
+    // On the name's own line, the tick beneath it.
+    expect(held.x - name.x, label).toBeGreaterThan(100);
+    expect(held.y, label).toBeLessThan(name.y + name.height);
+    expect(tick.y, label).toBeGreaterThanOrEqual(held.y + held.height);
+    const offered = await select.locator("option").allTextContents();
+    expect(new Set(offered).size, label).toBe(offered.length);
   };
   await at(page, "follow_up").click();
   const message = drawerOf(page, "After the demo");
-  for (const label of [drawers.goes, drawers.howLate]) {
-    expect((await changing(message, label)).beside, label).toBeGreaterThan(100);
+  for (const label of [drawers.goes, drawers.howLate, drawers.comesAfter]) {
+    await changing(message, label);
     await page.keyboard.press("Escape");
   }
-  const after = await changing(message, drawers.comesAfter);
-  // As far beneath its name as any field's box.
-  expect([after.beside, after.below]).toEqual([0, 8]);
-  await tellsApart(after.select);
   await page.reload();
   await at(page, "few_hours").click();
-  expect((await changing(drawerOf(page, drawers.titles.wait), drawers.ifPast)).beside).toBeGreaterThan(100);
+  await changing(drawerOf(page, drawers.titles.wait), drawers.ifPast);
   await page.reload();
   await button(page, flowPage.openAll).click();
   await at(page, "path:may_follow:0").getByRole("button").first().click();
   const path = drawerOf(page, drawers.titles.path);
-  const then = await changing(path, drawers.then);
-  expect(then.beside).toBe(0);
-  await tellsApart(then.select);
+  await changing(path, drawers.then);
   await page.reload();
   await at(page, "path:going_ahead:0").getByRole("button").first().click();
   await path.getByRole("button", { name: CHANGES.own_patch_unmarked }).click();
   for (const label of [drawers.whileOn, drawers.if, drawers.theyGoTo]) {
-    const { select, beside } = await changing(drawerOf(page, drawers.titles.fall), label);
-    expect(beside, label).toBe(0);
-    await tellsApart(select);
+    await changing(drawerOf(page, drawers.titles.fall), label);
     await page.keyboard.press("Escape");
   }
 });

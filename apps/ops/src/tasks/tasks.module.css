@@ -45,6 +45,48 @@
   font-size: var(--fs-14);
 }
 
+/* The answers on a row to whether a number is called (./AskDecision.tsx), or on a phone's list why it was too late for
+   one: as tall as the buttons before they load and after they go, so no row below moves. */
+.asked {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-height: var(--small-height);
+  /* Where it stands never hangs on whether words or a button come first in it. */
+  vertical-align: top;
+}
+
+@media (pointer: coarse) {
+  .asked {
+    min-height: var(--tap);
+  }
+}
+
+/* Too late, with why on a line beneath the row: the buttons' room, empty. */
+.askedGone {
+  visibility: hidden;
+}
+
+/* Its words on a phone's list and in the drawer, after the buttons: up to three lines of them, into the room above and
+   below, so the row and what is beneath stay where they are. */
+.askedWords {
+  margin-block: calc(-1 * var(--sp-8));
+  line-height: var(--lh-115);
+}
+
+/* In the drawer, beside the buttons at any width, so neither they nor the script beneath them move. */
+.cardActions > .askedWords {
+  flex: 1 1 0;
+  align-self: center;
+}
+
+/* What the call would say, across the drawer. */
+.says {
+  display: grid;
+  align-self: stretch;
+  gap: var(--sp-12);
+}
+
 /* A task's drawer (TaskDetail.tsx): its lines and actions one under another. */
 .detail {
   display: flex;

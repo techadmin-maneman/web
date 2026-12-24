@@ -40,6 +40,7 @@ const live: CallStanding = {
     going: { ...HEARD, revision: GOING ?? "" },
     new: null,
     standing: null,
+    leaves: null,
     history: [HEARD],
     revision: GOING ?? "",
   },
@@ -51,7 +52,7 @@ const live: CallStanding = {
 };
 const draftOf = (words: CallWords, set = NEHA, revision = DRAFT ?? ""): CallStanding => ({
   ...live,
-  ...{ new: { words, set, approved: null, revision }, standing: "draft", revision },
+  ...{ new: { words, set, approved: null, revision }, standing: "draft", leaves: "heard", revision },
 });
 const draft = draftOf(NEXT);
 const approved: CallStanding = {
@@ -111,7 +112,8 @@ const step = {
 } as unknown as Extract<FlowStep, { kind: "call" }>;
 const open = async (call: CallStanding | null) => {
   kept = call;
-  const flow = { id: "after_demo", name: "After the demo", definition: { steps: [step] }, call_hours: CALL_TIMES };
+  const steps = { definition: { steps: [step] }, awaiting_yes: {}, call_hours: CALL_TIMES };
+  const flow = { id: "after_demo", name: "After the demo", ...steps };
   const shown = { flow, editing: null, reread, choose: leave } as unknown as FlowPage;
   await act(async () => {
     root.render(createElement(CallDrawer, { page: shown, step, title: "First call", above: null, remove: undefined }));
@@ -185,6 +187,16 @@ describe("a call's words changed in its drawer", () => {
     expect(pencils()).toHaveLength(offered);
   });
 
+  it("have who approved those heard now under them, and that nobody has the new ones", async () => {
+    await open(draft);
+    expect(text()).toContain(copy.notApproved);
+    await press(copy.versions.now);
+    expect(text()).not.toContain(copy.notApproved);
+    expect(text()).toContain(copy.by("Neha Kapoor", NEHA.at));
+    await press(copy.versions.new);
+    expect(text()).toContain(copy.notApproved);
+  });
+
   it("give a new answer no key that one taken out had", async () => {
     await open(live);
     write = takes(draft);
@@ -199,16 +211,11 @@ describe("a call's words changed in its drawer", () => {
     expect(sent).toMatchObject([{ call: "PATCH /words", body: { words: { asks } } }]);
   });
 
-  it("are not offered to be discarded for words nobody approved, which cannot be gone back to", async () => {
+  it("are not offered to be discarded where that leaves nothing", async () => {
     const came = { words: HEARD.words, approved: null, revision: null };
-    await open({ ...draft, going: came, history: [] });
+    await open({ ...draft, going: came, history: [], leaves: null });
     expect(buttonsOf(copy.discard.button)).toEqual([]);
     expect(buttonsOf(copy.approve.title)).toHaveLength(1);
-    act(() => {
-      root.render(null);
-    });
-    await open({ ...approved, going: came, history: [] });
-    expect(buttonsOf(copy.discard.button)).toHaveLength(1);
   });
 
   it("offer nothing where the flow is locked", async () => {
@@ -245,6 +252,20 @@ describe("what is typed in a call's drawer and not saved", () => {
     expect(buttonsOf(copy.approve.both)).toEqual([]);
     await press(copy.unsaved.yes);
     expect(buttonsOf(copy.approve.both)).toHaveLength(1);
+  });
+
+  it.each(BOXES)("is asked about before Escape puts it back: %s", async (_, at, value, asks) => {
+    await open(draft);
+    await type(at, value);
+    await act(async () => {
+      typed()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      await answered();
+    });
+    expect(text()).toContain(asks);
+    expect(typed()?.value).toBe(value);
+    await press(copy.unsaved.yes);
+    expect(typed()).toBeNull();
+    expect(leave).not.toHaveBeenCalled();
   });
 
   it("is asked about by name where there are two", async () => {
@@ -391,6 +412,15 @@ describe("a call's words let go", () => {
     expect(buttonsOf(copy.discard.button)).toEqual([]);
   });
 
+  it("discard the new ones over approved ones, which stay, though nobody approved those heard now", async () => {
+    await open({ ...draft, going: { words: HEARD.words, approved: null, revision: null }, leaves: "waiting" });
+    write = takes(approved);
+    await press(copy.discard.button);
+    expect(text()).toContain(callSaid.discard.bodyWaiting);
+    await press(copy.discard.button);
+    expect(sent).toEqual([{ call: "POST /words/give-up", body: { revision: DRAFT } }]);
+  });
+
   it("say so where the new ones were published first", async () => {
     await open(approved);
     kept = { ...live, going: { ...HEARD, words: NEXT, revision: DRAFT ?? "" }, revision: DRAFT ?? "" };
@@ -401,7 +431,7 @@ describe("a call's words let go", () => {
   });
 
   it("have none to discard to where nobody has heard any", async () => {
-    await open({ ...draft, going: null, history: [] });
+    await open({ ...draft, going: null, history: [], leaves: null });
     expect(buttonsOf(copy.discard.button)).toEqual([]);
     expect(buttonsOf(copy.approve.title)).toHaveLength(1);
   });
@@ -435,15 +465,15 @@ describe("the words a call has had", () => {
     expect(versions[1]?.textContent).toContain("Tries: 2 at most, 2 hours apart");
   });
 
-  it("say over the words why they were not gone back to, and nothing in the foot", async () => {
+  it.each(["flow", "draft"] as const)("say over the words why the %s kept them from going back", async (field) => {
     await open({ ...live, history });
-    write = () => refused("invalid_request", 400, ["flow"]);
+    write = () => refused("invalid_request", 400, [field]);
     await press(
       [...document.querySelectorAll("button")].find((each) => each.ariaLabel?.startsWith("Use"))?.ariaLabel ?? "",
     );
     await press(copy.history.yes);
     const told = [...document.querySelectorAll("[role=alert]")].filter(
-      (each) => each.textContent === callSaid.errors.flow,
+      (each) => each.textContent === callSaid.errors[field],
     );
     const words = [...document.querySelectorAll("[lang=en]")][0];
     expect(told).toHaveLength(1);
@@ -464,11 +494,14 @@ describe("what a call finds out, while something is sent", () => {
     const uses = () =>
       [callSaid.finds.remove("Wants a demo"), callSaid.finds.add].map((name) => buttonsOf(name)[0]?.disabled);
     expect(uses()).toEqual([true, true]);
+    const areWaiting = () => new Set(pencils().map((each) => each.disabled || each.ariaDisabled === "true"));
+    expect(areWaiting()).toEqual(new Set([true]));
     await act(async () => {
       answer(takes(live)());
       await answered();
     });
     expect(uses()).toEqual([false, false]);
+    expect(areWaiting()).toEqual(new Set([false]));
   });
 });
 

@@ -68,7 +68,7 @@ export function WordsBox(props: {
 }) {
   const { control, said, over, language, typed, type } = props;
   const box = useRef<HTMLTextAreaElement>(null);
-  useTyped(language, typed);
+  useTyped(language, typed, control.id);
   const kept = keptFrom(typed, said.details);
   const left = said.longest - kept.length;
   const missing = over === null ? said.details : lacking(kept, over, said.details);

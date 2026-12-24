@@ -79,12 +79,14 @@ describe("what a branch may read of the steps before it", () => {
 
   it("offers every result the engine writes and every answer the call is to find out", () => {
     const words = [...offered(flowOf({}), "ended").keys()];
-    expect(words.slice(0, CALL_RESULTS.length)).toEqual([
+    const went = CALL_RESULTS.length + 1;
+    expect(words.slice(0, went)).toEqual([
       ...["Spoke to them", "Asked for a person", "Asked not to be called", "Asked to be called later"],
       ...["Wrong number", "No answer", "Busy", "Went to voicemail", "Couldn’t connect"],
+      "Not called",
     ]);
     const answers = ["Wants a demo", "Wants a demo: no", "Asked about: price", "Asked about: sport", "Best day: known"];
-    expect(words.slice(CALL_RESULTS.length)).toEqual([...answers, "It didn’t go", "It went", "They replied"]);
+    expect(words.slice(went)).toEqual([...answers, "It didn’t go", "It went", "They replied"]);
   });
 
   it("names the call where two say the same, the nearest first", () => {

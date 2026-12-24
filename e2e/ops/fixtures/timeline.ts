@@ -177,6 +177,18 @@ export const CALLS_STORY = {
   ],
 } satisfies Timeline;
 
+const ASKED = { kind: "call_ask", flow: "New lead", nth: 1 } as const;
+
+/** What came of each call to a number nobody had proved: turned down, not decided in time, proved while it waited, and agreed. */
+export const CALL_ASKS_STORY = {
+  lines: [
+    { ...ASKED, id: "ask-1", at: "2027-09-21T04:52:00.000Z", by: NEHA, outcome: "dont_call", nth: 2 },
+    { ...ASKED, id: "ask-2", at: "2027-09-20T09:30:00.000Z", by: NOBODY, outcome: "passed" },
+    { ...ASKED, id: "ask-3", at: "2027-09-19T04:52:00.000Z", by: THEIRS, outcome: "proved" },
+    { ...ASKED, id: "ask-4", at: "2027-09-18T04:52:00.000Z", by: NEHA, outcome: "call" },
+  ],
+} satisfies Timeline;
+
 const MESSAGE = { kind: "message", by: NOBODY, flow: "New lead", called: null } as const;
 
 /** What a flow sent a lead beside its call: one in its words, one ops wrote, and one sent before words were kept. */

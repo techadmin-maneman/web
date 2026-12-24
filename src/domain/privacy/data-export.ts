@@ -206,6 +206,8 @@ export const EXPORT_QUERIES = {
   calls: `SELECT f.name, c.state, c.placed_at, c.ended_at, c.tries, c.seconds, c.result, c.note, c.answers, c.transcript
     FROM calls c JOIN flows f ON f.id = c.flow_id WHERE c.person_id = ?1 ORDER BY c.created_at, c.id`,
   call_stops: "SELECT source, at FROM call_stops WHERE person_id = ?1 ORDER BY at, id",
+  call_asks: `SELECT f.name, a.asked_at, a.outcome, a.ended_at FROM call_asks a JOIN flows f ON f.id = a.flow_id
+    WHERE a.person_id = ?1 ORDER BY a.asked_at, a.id`,
   grievances:
     "SELECT text, state, response, resolved_at, created_at FROM grievances WHERE person_id = ?1 ORDER BY created_at",
   number_changes: `SELECT new_mobile_e164, replaced_mobile_e164, state, old_verified_at, new_verified_at, decided_at, reason,

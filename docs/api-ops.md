@@ -12588,6 +12588,282 @@ Request body:
 }
 ```
 
+### GET /api/call-asks/{id}
+
+What Growth decide by, of a call to a number nobody has proved
+
+**200**: Who left the number, how, and what the call would say to them
+
+```json
+{
+  "$ref": "#/components/schemas/CallAsk"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: nothing asked by that ID in the caller's cities, it ended an hour ago or more, or their number has gone
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/call-asks/{id}/decision
+
+Say whether our assistant may call a number nobody has proved: the first answer stands
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallDecision"
+}
+```
+
+**200**: How it stands: this answer or an earlier one, or why there is nothing left to answer
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "call",
+        "dont_call",
+        "proved",
+        "stopped",
+        "passed",
+        "let_go"
+      ],
+      "description": "proved: they proved the number. stopped: they asked us not to call. passed: the time for the call has. let_go: the call is wanted no longer, or their number changed."
+    },
+    "decided_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The e-mail of whoever answered; null for nobody."
+    }
+  },
+  "required": [
+    "outcome",
+    "decided_by"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request: no such answer
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: nothing asked by that ID in the caller's cities, or their record is erased
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/referrals/held
 
 Referral grants held for review whose friend is in the caller's cities, oldest first
@@ -23375,7 +23651,7 @@ Request body:
 }
 ```
 
-**503**: whatsapp_unavailable: messages are off, or WhatsApp did not take it
+**503**: unavailable: messages are off; whatsapp_unavailable: WhatsApp did not take it
 
 ```json
 {
@@ -23392,6 +23668,7 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
+                "unavailable",
                 "whatsapp_unavailable"
               ]
             }
@@ -24062,7 +24339,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names what is wrong, and where. en or hi, with empty, holes (a detail that is not the first name), hair_system, price, visits, placeholder, length, link or language, as en.price. The place of the thing to find out, from 0, and its name or choices, with one of those or line_break, or asked_twice for a name, choice_twice or too_many_choices for choices, as asks.1.name.asked_twice. Or asks.too_many; or flow, which asks after an answer they no longer find out; or held: a lock or a limit of the flow keeps them out
+**400**: invalid_request: fields names what is wrong, and where. en or hi, with empty, holes (a detail that is not the first name), hair_system, price, visits, placeholder, length, link or language, as en.price. The place of the thing to find out, from 0, and its name or choices, with one of those or line_break, or asked_twice for a name, choice_twice or too_many_choices for choices, as asks.1.name.asked_twice. Or asks.too_many; or flow, which asks after an answer they no longer find out; or held: a lock or a limit of the flow keeps them out; or draft: something else in the flow already kept any draft of it out
 
 ```json
 {
@@ -24228,7 +24505,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names hi where no Hindi is written, or flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out
+**400**: invalid_request: fields names hi where no Hindi is written, or flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out, draft where something else in the flow already kept any draft of it out
 
 ```json
 {
@@ -24394,7 +24671,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out
+**400**: invalid_request: fields names flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out, draft where something else in the flow already kept any draft of it out
 
 ```json
 {
@@ -24560,7 +24837,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out
+**400**: invalid_request: fields names flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out, draft where something else in the flow already kept any draft of it out
 
 ```json
 {
@@ -58993,6 +59270,83 @@ Request body:
         "kind": {
           "type": "string",
           "enum": [
+            "call_ask"
+          ]
+        },
+        "flow": {
+          "type": "string",
+          "description": "The name of the flow whose call it was."
+        },
+        "nth": {
+          "type": "integer",
+          "description": "Which of the flow's calls it was, from 1."
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "call",
+            "dont_call",
+            "passed",
+            "proved"
+          ],
+          "description": "What came of a call to a number nobody had proved; passed is that nobody decided in time."
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "kind",
+        "flow",
+        "nth",
+        "outcome"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "One line's alone, within its kind."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "client",
+                "staff",
+                "technician",
+                "nobody"
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
             "message"
           ]
         },
@@ -59409,6 +59763,7 @@ Request body:
             "message_undelivered",
             "asked_for_person",
             "call_not_known",
+            "call_this_number",
             "city_matter",
             "remedy_approval",
             "leave_conflict",
@@ -68735,6 +69090,152 @@ Request body:
 }
 ```
 
+### CallAsk
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "mobile": {
+      "type": "string"
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "google_ads",
+        "meta_ads",
+        "chatgpt_ads",
+        "reddit_ads",
+        "other_ads",
+        "referral",
+        "organic_search",
+        "business_profile",
+        "direct",
+        "partner",
+        "society",
+        "organic_social",
+        "referral_site",
+        "whatsapp",
+        "phone",
+        "email"
+      ]
+    },
+    "campaign": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "left": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "form",
+                "waitlist",
+                "tryon",
+                "whatsapp",
+                "phone",
+                "instagram"
+              ]
+            }
+          },
+          "required": [
+            "at",
+            "source"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When they last left their details with us, and where; null for never."
+    },
+    "pincode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "city": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "loss_extent": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "says": {
+      "type": "object",
+      "properties": {
+        "en": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hi": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "en",
+        "hi"
+      ],
+      "additionalProperties": false,
+      "description": "The call's script in each language as they would hear it; null for none."
+    }
+  },
+  "required": [
+    "mobile",
+    "channel",
+    "campaign",
+    "left",
+    "pincode",
+    "city",
+    "loss_extent",
+    "says"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallDecision
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "decision": {
+      "type": "string",
+      "enum": [
+        "call",
+        "dont_call"
+      ]
+    }
+  },
+  "required": [
+    "decision"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### ReferralDecision
 
 ```json
@@ -75376,6 +75877,13 @@ Request body:
       },
       "description": "How many clients stand at each step of the version in force, by step, one who has just started it at the first wait still to come; one still on another version is in none."
     },
+    "awaiting_yes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "Of those, how many stand at a call that waits for Growth to say whether their number may be rung."
+    },
     "on_older": {
       "type": "integer",
       "description": "How many clients are still on a version before the one in force, which they finish on."
@@ -75422,6 +75930,7 @@ Request body:
     "calls_to_approve",
     "campaign_links",
     "waiting",
+    "awaiting_yes",
     "on_older",
     "mark",
     "draft_state"
@@ -83723,6 +84232,21 @@ Request body:
       ],
       "description": "Where the new words stand. draft: ours to approve. approved: heard once the flow is published."
     },
+    "leaves": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "waiting",
+            "heard"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What giving up the new words leaves. waiting: approved ones, still to be published. heard: those clients hear now. Null where they cannot be given up."
+    },
     "history": {
       "type": "array",
       "items": {
@@ -83873,6 +84397,7 @@ Request body:
     "going",
     "new",
     "standing",
+    "leaves",
     "history",
     "used_asks",
     "revision",
@@ -84815,6 +85340,8 @@ Request body:
         "remedy.ask",
         "remedy.approve",
         "remedy.decline",
+        "call_ask.agree",
+        "call_ask.decline",
         "word.publish",
         "partner_payout.record",
         "partner_payout.delete",
@@ -88272,6 +88799,7 @@ Request body:
               "message_undelivered",
               "asked_for_person",
               "call_not_known",
+              "call_this_number",
               "city_matter",
               "remedy_approval",
               "leave_conflict",
@@ -88399,6 +88927,7 @@ Request body:
         "message_undelivered",
         "asked_for_person",
         "call_not_known",
+        "call_this_number",
         "city_matter",
         "remedy_approval",
         "leave_conflict",
@@ -90027,6 +90556,62 @@ Request body:
         "group": {
           "type": "string",
           "enum": [
+            "call_this_number"
+          ]
+        },
+        "flow": {
+          "type": "string"
+        },
+        "flow_name": {
+          "type": "string"
+        },
+        "step": {
+          "type": "string",
+          "description": "The call's step in the flow."
+        },
+        "nth": {
+          "type": "integer",
+          "description": "Which of the flow's calls it is, from 1."
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "google_ads",
+            "meta_ads",
+            "chatgpt_ads",
+            "reddit_ads",
+            "other_ads",
+            "referral",
+            "organic_search",
+            "business_profile",
+            "direct",
+            "partner",
+            "society",
+            "organic_social",
+            "referral_site",
+            "whatsapp",
+            "phone",
+            "email"
+          ],
+          "description": "How they found us."
+        }
+      },
+      "required": [
+        "group",
+        "flow",
+        "flow_name",
+        "step",
+        "nth",
+        "channel"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
             "message_undelivered"
           ]
         },
@@ -90660,6 +91245,7 @@ Request body:
           "message_undelivered",
           "asked_for_person",
           "call_not_known",
+          "call_this_number",
           "city_matter",
           "remedy_approval",
           "leave_conflict",
@@ -90750,6 +91336,7 @@ Request body:
         "message_undelivered",
         "asked_for_person",
         "call_not_known",
+        "call_this_number",
         "city_matter",
         "remedy_approval",
         "leave_conflict",

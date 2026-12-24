@@ -32,6 +32,7 @@ import { DoneTasks } from "./DoneTasks.tsx";
 import { NeedsAHand } from "./NeedsAHand.tsx";
 import { SnoozedTasks, type SnoozedTask } from "./SnoozedTasks.tsx";
 import { BulkActions } from "./BulkActions.tsx";
+import { AskStep, useAsked, type Asked } from "./AskStep.tsx";
 import { keyOf, TaskTable, type Listed } from "./TaskTable.tsx";
 import { TaskDrawer, type Acting } from "./TaskDetail.tsx";
 import { TaskFilters } from "./TaskFilters.tsx";
@@ -49,7 +50,7 @@ import {
   type Row,
   type TaskFilter,
 } from "./task-views.ts";
-import { subOf } from "./task-subs.ts";
+import { besideWhomOf } from "./task-subs.ts";
 import styles from "./tasks-screen.module.css";
 
 /** As many as one look down the table takes in; the rest once ops ask for them. */
@@ -90,12 +91,12 @@ function rowsOf(board: Tasks | null): Row[] {
   return board.groups.flatMap(rowsIn).sort((one, other) => Date.parse(one.task.due) - Date.parse(other.task.due));
 }
 
-function TaskList({ rows, now, onOpen }: Listed) {
+function TaskList({ rows, now, onOpen, onBooked, actingOn }: Listed) {
   return (
     <ListRows inPanel>
       {rows.map((row) => {
         const subject = subjectOf(row.group, row.task);
-        const sub = subOf(row.task, now);
+        const sub = besideWhomOf(row.task, now);
         return (
           <ListRow
             key={keyOf(row)}
@@ -107,6 +108,18 @@ function TaskList({ rows, now, onOpen }: Listed) {
             onClick={() => {
               onOpen(row);
             }}
+            action={
+              row.group === "call_this_number" ? (
+                <AskStep
+                  {...{ subject, task: row.task }}
+                  me={actingOn(row).me}
+                  asked={actingOn(row).asked}
+                  onDecided={() => {
+                    onBooked(row);
+                  }}
+                />
+              ) : undefined
+            }
           />
         );
       })}
@@ -186,14 +199,18 @@ function actingOnRows(on: {
   me: string | null;
   board: Tasks;
   access: ReturnType<typeof useAccess>;
+  askedOf: (row: Row) => Asked;
   onOwner: (row: Row, owner: string | null) => void;
   onClosed: (row: Row) => void;
   onSnoozed: (row: Row, until: string) => void;
 }) {
+  // Pressed too late, a call waits for nobody: it is no one's to take, choose or snooze.
+  const isOver = (row: Row) => on.askedOf(row).stands !== null;
   return (row: Row): Acting => ({
     me: on.me,
     staff: on.board.staff,
-    mayOwn: on.access.reaches(taskNeed(row.group, "act")),
+    asked: on.askedOf(row),
+    mayOwn: !isOver(row) && on.access.reaches(taskNeed(row.group, "act")),
     closable:
       (on.board.groups.find((group) => group.group === row.group)?.closable ?? false) &&
       on.access.mayCall("POST /api/tasks/{group}/{id}/close") &&
@@ -263,7 +280,7 @@ function TaskQueue({ view, heading, alerts, onOpen, onSnoozed, filter, onFilter 
   const board = valueOfLoad(loaded);
   const now = new Date(apiNow());
   const me = signedIn.state === "loaded" ? signedIn.value.signed_in_as : null;
-  const rows = rowsOf(board);
+  const [rows, askedOf] = useAsked(rowsOf(board));
   useCounts({ board, alerts, me, now, onOpen, onSnoozed });
 
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
@@ -278,6 +295,7 @@ function TaskQueue({ view, heading, alerts, onOpen, onSnoozed, filter, onFilter 
     me,
     board,
     access,
+    askedOf,
     onOwner: (row, owner) => {
       change((was) => ownedBy(was, row, owner, { me, now }));
     },

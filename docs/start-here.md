@@ -219,7 +219,7 @@ this map, or when the map names something that no longer exists.
 Everything that has happened with a person, newest first, the first tab of their page
 (docs/decisions/0422-one-profile-one-timeline.md).
 
-- **Database work** (`src/domain/timeline/`): `timeline` (every line, in order), `lines` (what each kind of line holds), `flow-message-lines` (the messages the flows sent),
+- **Database work** (`src/domain/timeline/`): `timeline` (every line, in order), `lines` (what each kind of line holds), `flow-message-lines` (the messages the flows sent), `ask-lines` (what came of a call that waited for a yes),
   `lead-lines` (the follow-up and the chats), `call-lines` (the assistant's calls), `visit-lines` (the visits, their money and custom orders), `task-people`
   (whose each task is)
 - **Routes** (`src/routes/`): `ops/client-timeline`
@@ -407,7 +407,7 @@ docs/tracking.md).
 
 A flow's step that calls someone, whoever places it (docs/decisions/0441-calls-in-the-flows.md).
 
-- **Database work** (`src/domain/calls/`): `calls` (the writes), `placing-calls` (each minute's work: read back, then place), `call-tasks` (what the calls leave Care), `test-calls` (a call's words tried on one of the team, and what came of it), `calls-never-rung` (the flows whose call the hours leave no time for)
+- **Database work** (`src/domain/calls/`): `calls` (the writes), `who-may-be-called` (someone not stopped, on a number they proved or Growth said yes to), `call-asks` (the calls that wait for a yes, asked and ended), `ask-task` (Growth's task for one, and what it is decided by), `decide-ask` (Growth's answer; the first stands), `placing-calls` (each minute's work: read back, then place), `call-tasks` (what the calls leave Care), `test-calls` (a call's words tried on one of the team, and what came of it), `calls-never-rung` (the flows whose call the hours leave no time for)
 - **Rules** (`src/policy/`): `calls` (what a call can come to, its answers, and which are tried again)
 - **Routes** (`src/routes/`): `hooks/calls`, `ops/call-words`, `ops/call-words.tests`
 - **Tests:** `test/worker/calls/`, `test/node/policy/calls.test.ts`

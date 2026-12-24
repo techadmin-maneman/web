@@ -35,6 +35,7 @@ const MOVED = [
   "discount_code_uses",
   "flow_runs",
   "calls",
+  "call_asks",
   "call_stops",
   "grievances",
   "hair_profiles",

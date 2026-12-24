@@ -4,7 +4,7 @@
 
 import { z } from "zod";
 
-import { CALL_HOURS, CALL_RESULTS } from "./calls.ts";
+import { CALL_HOURS, CALL_RESULTS, NOT_CALLED } from "./calls.ts";
 import { Ask } from "./flow-asks.ts";
 import { nightProblems } from "./flow-daytime.ts";
 import { FLOW_CHANGES } from "./flow-changes.ts";
@@ -182,7 +182,7 @@ const Moment = z.union([z.enum(["trigger", "visit", "service_due", "credits_end"
 /** What each kind of step can come to. A branch reads these of the steps before it. */
 const STEP_RESULTS = {
   message: ["sent", "not_sent", "replied"],
-  call: CALL_RESULTS,
+  call: [...CALL_RESULTS, NOT_CALLED],
   wait: ["came", "nothing_came"],
   branch: [],
   end: [],
@@ -191,9 +191,9 @@ const STEP_RESULTS = {
 /**
  * What this release can run, and what any release still in use can: 1 is messages, waits, checks and fall-offs, 2 calls
  * too, 3 the messages ops write themselves, 4 what ops publish, with waits of their own, 5 a reply and a time of day too,
- * 6 a call's own name.
+ * 6 a call's own name, 7 a check of whether they were not called.
  */
-export const ENGINE = 6;
+export const ENGINE = 7;
 export const ENGINE_BEFORE = 1;
 /** The first that has calls. */
 export const ENGINE_OF_CALLS = 2;

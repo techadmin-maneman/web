@@ -209,6 +209,7 @@ export const RESULTS: Readonly<Record<string, string>> = {
   busy: "Busy",
   voicemail: "Went to voicemail",
   failed: "Couldn’t connect",
+  not_called: "Not called",
 };
 
 /** What a branch asks, by flow and step; any other says "Which?". */
@@ -475,7 +476,6 @@ export const steps = {
 
 /** The list of flows, and what stands at the head of one. */
 const WORDS_TO_APPROVE = "New words to approve";
-const WORDS_ON_THEIR_WAY = "New words with WhatsApp";
 
 export const flows = {
   title: "Flows",
@@ -506,7 +506,8 @@ export const flows = {
   /** What is to see to in a flow whose messages have new words, by where they stand. */
   newWords: {
     ...{ draft: WORDS_TO_APPROVE, not_received: WORDS_TO_APPROVE },
-    ...{ approved: WORDS_ON_THEIR_WAY, with_whatsapp: WORDS_ON_THEIR_WAY },
+    approved: "New words approved",
+    with_whatsapp: "New words with WhatsApp",
     refused: "New words refused by WhatsApp",
     unreadable: "New words can’t be read",
   },
@@ -562,6 +563,7 @@ export const flowPage = {
   unread: "Can’t be read",
   inIt: (clients: number) => `· ${String(clients)} in it now`,
   beingCalled: (clients: number) => `${String(clients)} being called`,
+  waitingForYes: (clients: number) => `${String(clients)} waiting for a yes`,
   tries: (many: number, hours: string) => `Up to ${counted(many, "try", "tries")}, ${hours}`,
   fromTo: (from: string, to: string) => `${from} to ${to}`,
   /** A call whose own hours the call hours in Settings leave out. */

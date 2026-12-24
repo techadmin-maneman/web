@@ -62,7 +62,7 @@ const testRoute = opsRoute({
         "template_awaiting: WhatsApp has not passed the words; not_ready: staging does not message the mobile; " +
         "not_changeable: the message is locked",
     ),
-    503: errorResponse("whatsapp_unavailable: messages are off, or WhatsApp did not take it"),
+    503: errorResponse("unavailable: messages are off; whatsapp_unavailable: WhatsApp did not take it"),
     504: errorResponse("unconfirmed: WhatsApp did not answer in time, so it may have gone"),
   },
 });
@@ -74,6 +74,7 @@ const REFUSED = {
   not_passed: { code: "template_awaiting" },
   no_language: { code: "invalid_request", fields: ["language"] },
   off_allowlist: { code: "not_ready" },
+  messages_off: { code: "unavailable" },
   whatsapp_unavailable: { code: "whatsapp_unavailable" },
   unconfirmed: { code: "unconfirmed" },
 } as const satisfies Record<

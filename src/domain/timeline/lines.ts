@@ -1,7 +1,7 @@
 // What a line of the Timeline is (./timeline.ts), by its kind, and what its readers share.
 
 import type { VisitType } from "../../config/visit-types.ts";
-import type { Answer, ToldResult } from "../../policy/calls.ts";
+import type { Answer, AskOutcome, ToldResult } from "../../policy/calls.ts";
 import type { ChannelCode } from "../../policy/channels.ts";
 import type { ConsentPurpose, ConsentSource } from "../../policy/consents.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
@@ -54,6 +54,13 @@ export type TimelineLine =
         /** Null where it is not known. */
         readonly answer: Answer | null;
       }[];
+    })
+  /** What came of a call to a number nobody had proved (./ask-lines.ts), and which of its flow's calls it was. */
+  | (Line & {
+      readonly kind: "call_ask";
+      readonly flow: string;
+      readonly nth: number;
+      readonly outcome: AskOutcome;
     })
   /** A message a flow sent (./flow-message-lines.ts), by its kind; its words are null where they were not kept. */
   | (Line & {

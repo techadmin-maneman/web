@@ -182,6 +182,7 @@ function careRecords(db: D1Database, personId: string, at: string): D1PreparedSt
     // The calls go with what was said on them.
     db.prepare("DELETE FROM calls WHERE person_id = ?1").bind(personId),
     db.prepare("DELETE FROM call_stops WHERE person_id = ?1").bind(personId),
+    db.prepare("DELETE FROM call_asks WHERE person_id = ?1").bind(personId),
     db
       .prepare("DELETE FROM flow_steps_done WHERE run_id IN (SELECT id FROM flow_runs WHERE person_id = ?1)")
       .bind(personId),

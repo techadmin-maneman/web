@@ -17,6 +17,13 @@ export const CALL_RESULTS = [
 ] as const;
 export type CallResult = (typeof CALL_RESULTS)[number];
 
+/** What a step comes to whose call nobody may make (docs/decisions/0446-who-may-be-called.md). No provider's word: they were never rung. */
+export const NOT_CALLED = "not_called";
+
+/** What the Timeline says came of a call to a number nobody had proved: Growth's answer, nobody's in time, or the proof. */
+export const ASK_OUTCOMES = ["call", "dont_call", "passed", "proved"] as const;
+export type AskOutcome = (typeof ASK_OUTCOMES)[number];
+
 /** The hours of the day in India any call is placed between, at the widest. */
 export const CALL_HOURS = { from: 9, to: 21 } as const;
 

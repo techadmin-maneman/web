@@ -13,7 +13,7 @@ import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { Toast } from "@maneman/ui/Toast";
 import { errorText } from "@maneman/web-kit/refusal";
 import { ADD_ON_VISITS, addOnItem, type AddOnVisit } from "@rules/policy/add-ons.ts";
-import { useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { ServiceCatalogue } from "../api.ts";
 import { EDITING } from "../content/common.ts";
 import { settings } from "../content/settings.ts";
@@ -178,18 +178,28 @@ function OfferedRow(props: RowProps & { readonly isSet: boolean }) {
 }
 
 /**
- * The panel head's Add a visit, named by its add-on as the panels are many, and gone once the last visit is added: the
- * keyboard then goes to the panel's heading.
+ * The panel's heading, which takes the keyboard as the head's Add a visit goes, once the last visit is added: read as
+ * the button goes, since the page may be read again well before it is drawn again.
  */
+function useHeadingAfter(isOffered: boolean) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const wasOffered = useRef(isOffered);
+  useEffect(() => {
+    if (wasOffered.current && !isOffered && document.activeElement === document.body) heading.current?.focus();
+    wasOffered.current = isOffered;
+  }, [isOffered]);
+  return heading;
+}
+
+/** The panel head's Add a visit, named by its add-on as the panels are many. */
 function AddVisitButton(props: {
   readonly addOn: AddOn;
   readonly choices: ReturnType<typeof visitChoices>;
   readonly usual: Usual;
-  readonly heading: RefObject<HTMLHeadingElement | null>;
   readonly refresh: () => Promise<void>;
   readonly say: (words: string) => void;
 }) {
-  const { addOn, heading } = props;
+  const { addOn } = props;
   return (
     <DrawerButton icon={ACTION_ICONS.plus} label={copy.addVisitTo(addOn.name)}>
       {(close) => (
@@ -201,9 +211,6 @@ function AddVisitButton(props: {
             close();
             await props.refresh();
             props.say(copy.visitAdded);
-            requestAnimationFrame(() => {
-              if (document.activeElement === document.body) heading.current?.focus();
-            });
           }}
           onCancel={close}
         />
@@ -221,7 +228,6 @@ function AddOnPanel(props: {
 }) {
   const { addOn, catalogue } = props;
   const access = useAccess();
-  const heading = useRef<HTMLHeadingElement>(null);
   const mayPrice = access.mayCall("POST /api/prices");
   const mayChange = access.mayCall("PATCH /api/add-ons/{code}");
   const usual: Usual = { price: inForce(addOn.prices), minutes: addOn.minutes, today: catalogue.today };
@@ -229,6 +235,8 @@ function AddOnPanel(props: {
   const isSet = usual.price !== undefined && usual.minutes !== null;
   const mayDiffer = isSet && mayPrice && mayChange;
   const choices = visitChoices(addOn, catalogue);
+  const offersVisit = mayDiffer && choices.length > 0;
+  const heading = useHeadingAfter(offersVisit);
   const differing = isSet ? differingVisits(addOn, catalogue) : [];
   const row = { addOn, mayChange, onChanged: props.onChanged };
   return (
@@ -236,12 +244,7 @@ function AddOnPanel(props: {
       titleId={`add-on-${addOn.code}`}
       title={addOn.name}
       headingRef={heading}
-      actions={
-        mayDiffer &&
-        choices.length > 0 && (
-          <AddVisitButton {...{ addOn, choices, usual, heading }} refresh={props.refresh} say={props.say} />
-        )
-      }
+      actions={offersVisit && <AddVisitButton {...{ addOn, choices, usual }} refresh={props.refresh} say={props.say} />}
     >
       <SettingPairs>
         <div>

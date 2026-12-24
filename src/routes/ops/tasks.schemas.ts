@@ -12,6 +12,7 @@ import { HR_LEAVE_TYPES } from "../../providers/hr/index.ts";
 import { MonthSchema, PatchKindSchema } from "../../domain/field/job-event-bodies.ts";
 import { READ_CAP } from "../../domain/ops/tasks.ts";
 import { STAFF_SEEN_WITHIN_DAYS, TASK_GROUPS, TASK_SLA_HOURS } from "../../policy/tasks.ts";
+import { CALL_FACTS, facts } from "./tasks.call-facts.ts";
 
 const instant = z.iso.datetime();
 const day = z.iso.date();
@@ -41,9 +42,6 @@ const CHAT = {
 const visitStart = instant
   .optional()
   .openapi({ description: "The visit's start; left out where an old exit has none." });
-
-const facts = <Group extends string, Shape extends z.ZodRawShape>(group: Group, shape: Shape) =>
-  z.object({ group: z.literal(group), ...shape }).strict();
 
 /** On a task that stays though they asked so, for the stock or for what they paid. */
 const askedNot = z.boolean().openapi({
@@ -211,10 +209,7 @@ export const TaskFactsSchema = z
         description: "What the client last said wasn't right before then; null where they never flagged.",
       }),
     }),
-    facts("asked_for_person", {
-      note: z.string().nullable().openapi({ description: "What the assistant noted of the call; null for none." }),
-    }),
-    facts("call_not_known", {}),
+    ...CALL_FACTS,
     facts("message_undelivered", {
       kind: z.string().openapi({ description: "The message's kind, as visit_cancelled or tryon_result." }),
       code: z.string().nullable().openapi({

@@ -103,6 +103,8 @@ interface Part {
   readonly title: string;
   /** One to a line, as the approval has them. */
   readonly lines: (words: CallWords) => readonly string[];
+  /** Whether those are answers, each with a name of its own. */
+  readonly areAnswers?: (words: CallWords) => boolean;
 }
 
 /** What both languages of a call share, each as it reads: what it finds out, how late it may go and its tries. */
@@ -111,6 +113,7 @@ export const SHARED: readonly Part[] = [
     title: copy.finds.title,
     lines: ({ asks }) =>
       asks.length === 0 ? [copy.finds.nothing] : asks.map((ask) => `${ask.name}: ${saysType(ask)}`),
+    areAnswers: ({ asks }) => asks.length > 0,
   },
   { title: copy.late.label, lines: ({ longest }) => [saysLate(longest)] },
   { title: copy.tries.label, lines: ({ tries, hours_apart: apart }) => [copy.tries.value(tries, apart)] },

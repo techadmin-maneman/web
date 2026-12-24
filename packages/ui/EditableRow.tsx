@@ -1,7 +1,7 @@
 // One value of a record or a setting on a line of its own (docs/decisions/0314-change-everywhere-and-forms-in-a-grid.md):
 // its name, its value as words, and Change. On a page Change opens the value's box in a small dialog of its own; in a
 // drawer, where no dialog opens over it, the box opens in the row's place. Either way the box is focused as it opens,
-// Enter or Save keeps the change, Escape or Cancel puts it back, and focus returns to Change. One value saves at a
+// Enter or Save keeps the change, Escape or Cancel puts it back (./ask-first.ts), and focus returns to Change. One value saves at a
 // time: "Saved" shows beside it, and a refusal shows under the box in its own words, the box still open. For a person
 // who may only look, the row reads without Change.
 //
@@ -16,8 +16,10 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { StackedRows } from "./stacked-rows.ts";
+import { AskFirst } from "./ask-first.ts";
 import { ChangeInDialog } from "./change-in-dialog.ts";
 import { Dialog } from "./Dialog.tsx";
+import { Held } from "./hold-open.ts";
 import { Button } from "./Button.tsx";
 import { TextButton } from "./TextLink.tsx";
 import { InlineMessage } from "./InlineMessage.tsx";
@@ -71,8 +73,6 @@ interface EditableRowProps<Draft> {
   readonly stacked?: boolean;
   /** An item of a list, as a checklist's, on a page too: its name above its words, and Change at the row's end. */
   readonly item?: boolean;
-  /** Its box a line of its own, its name above, while it is changed; it reads as any row does. */
-  readonly wholeLine?: boolean | undefined;
   /** A way on from a value that only reads, at the row's end where Change would stand: a link to see more. */
   readonly action?: ReactNode;
 }
@@ -113,6 +113,7 @@ function useEditing<Draft>(
   const reading = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const returning = useRef(false);
+  const askFirst = useContext(AskFirst);
   const editing = draft !== null;
 
   const close = () => {
@@ -138,13 +139,13 @@ function useEditing<Draft>(
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
-      if (!busy) close();
+      if (!busy) askFirst(editor, close);
     };
     editor.addEventListener("keydown", escape);
     return () => {
       editor.removeEventListener("keydown", escape);
     };
-  }, [editing, busy]);
+  }, [editing, busy, askFirst]);
   useEffect(() => {
     if (!saved) return;
     const timer = setTimeout(() => {
@@ -207,6 +208,8 @@ function ReadingRow(props: {
   readonly children?: ReactNode;
 }) {
   const onPage = useContext(ChangeInDialog);
+  // What its drawer has on its way may change the value its box would open with.
+  const isHeld = useContext(Held);
   const valueId = useId();
   return (
     <div
@@ -241,6 +244,7 @@ function ReadingRow(props: {
             icon={ACTION_ICONS.pencil}
             aria-label={`${props.words.change} ${props.label}`}
             aria-describedby={valueId}
+            disabled={isHeld}
             onClick={props.onOpen}
           >
             {props.words.change}
@@ -393,7 +397,6 @@ export function EditableRow<Draft>({
   opened = false,
   stacked: asked,
   item = false,
-  wholeLine = false,
   action,
 }: EditableRowProps<Draft>) {
   const inPairs = useContext(StackedRows);
@@ -430,15 +433,7 @@ export function EditableRow<Draft>({
   }
 
   return (
-    <InlineEditing
-      label={label}
-      value={value}
-      words={words}
-      unit={unit}
-      row={row}
-      id={id}
-      className={classes(look, wholeLine && styles.wholeLine)}
-    >
+    <InlineEditing label={label} value={value} words={words} unit={unit} row={row} id={id} className={look}>
       {children}
     </InlineEditing>
   );

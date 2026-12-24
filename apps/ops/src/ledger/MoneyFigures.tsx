@@ -15,7 +15,7 @@ import { today } from "../content/today.ts";
 import { useAccess } from "../lib/access.ts";
 import { useCity } from "../lib/city.ts";
 import { useTaskBoard } from "../lib/waiting.ts";
-import { kindPath } from "../tasks/index.ts";
+import { kindPath } from "../lib/task-links.ts";
 import { ledgerApi } from "./ledger-api.ts";
 import styles from "./ledger.module.css";
 

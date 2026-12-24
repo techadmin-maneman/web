@@ -15,7 +15,7 @@ import {
   switched,
   waitAdded,
 } from "../../../../apps/ops/src/flows/flow-edit.ts";
-import { laterThan, stepsGone } from "../../../../apps/ops/src/flows/drawer-words.ts";
+import { laterThan, placeCalled, skipWords, stepsGone } from "../../../../apps/ops/src/flows/drawer-words.ts";
 import {
   changesSaid,
   changeWords,
@@ -249,6 +249,32 @@ describe("a draft's changes beside each other", () => {
     );
     // Past the wait it skips to, nothing it passes over is another's.
     expect(linesOf(fit, branchAdded(fit, "first_days", asks))).toEqual([expect.stringMatching(/^Added after /)]);
+  });
+
+  it("say that a wait skips to what came after one taken out, where a step is put between too", () => {
+    const counted = { side: "after", moment: "trigger" } as const;
+    const fit = pastSent(flowRead("fit"), "few_hours", "first_days");
+    const added = waitAdded(fit, "few_hours", { id: "wait_1", counted, past: "on", unit: "days", many: 1 });
+    if (added === null) throw new Error("no such edit");
+    const now = removed(added, "first_days");
+    expect(changesSaid(fit, readAs(fit, now), flowChanges(fit.definition, now))).toContainEqual(
+      expect.stringMatching(/^“3 hours after the fit”, if it’s already past: .+, now .+$/),
+    );
+  });
+
+  it("name waits of one time apart, those that follow the same step too", () => {
+    const waits = ["week_own", "week_booked", "week_none"];
+    const named = waits.map((id) => skipWords(AFTER, id));
+    expect(new Set(named).size).toBe(waits.length);
+    const counted = { side: "after", moment: "trigger" } as const;
+    const wait = { counted, past: "on", unit: "days", many: 5 } as const;
+    // Each follows a wait of 7 days, on a path of its own.
+    const one = waitAdded(AFTER, "week_own", { id: "wait_1", ...wait });
+    const both = one === null ? null : waitAdded(readAs(AFTER, one), "week_booked", { id: "wait_2", ...wait });
+    if (both === null) throw new Error("no such edit");
+    const flow = readAs(AFTER, both);
+    for (const words of [placeCalled, skipWords]) expect(words(flow, "wait_1")).not.toBe(words(flow, "wait_2"));
+    expect(placeCalled(flow, "wait_1")).toMatch(/, after .+They wear their own hair patch$/);
   });
 
   it("say where a step added sends whoever it is past for, and tell apart those that go", () => {

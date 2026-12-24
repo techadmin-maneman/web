@@ -229,6 +229,8 @@ export interface FlowInFull extends Flow {
   readonly call_hours: CallTimes;
   /** How many clients stand at each step of the version in force, by step; one still on another version is in none. */
   readonly waiting: Readonly<Record<string, number>>;
+  /** Of those, how many stand at a call that waits for Growth to say whether their number may be rung. */
+  readonly awaiting_yes: Readonly<Record<string, number>>;
   /** How many clients are still on a version before the one in force, which they finish on. */
   readonly on_older: number;
   /** What the messages of the version in force and of the draft say now. */
@@ -246,6 +248,7 @@ interface OpenRun extends InIt {
   /** Null before its first pass. */
   readonly step: string | null;
   readonly version: number;
+  readonly awaits_yes: number;
 }
 
 /**
@@ -266,8 +269,10 @@ export async function flowInFull(
     .all<FlowRow>();
   const open = db
     .prepare(
-      `SELECT r.person_id, r.subject_id, ${stepOf("r")} AS step, ${runVersionOf("r")} AS version FROM flow_runs r
-       WHERE r.flow_id = ?1 AND r.ended_at IS NULL`,
+      `SELECT r.person_id, r.subject_id, ${stepOf("r")} AS step, ${runVersionOf("r")} AS version,
+         EXISTS (SELECT 1 FROM calls c JOIN call_asks a ON a.call_id = c.id AND a.outcome IS NULL
+           WHERE c.flow_run_id = r.id AND c.flow_step = ${stepOf("r")}) AS awaits_yes
+       FROM flow_runs r WHERE r.flow_id = ?1 AND r.ended_at IS NULL`,
     )
     .bind(id)
     .all<OpenRun>();
@@ -292,7 +297,12 @@ export async function flowInFull(
   const calls = waitingCalls.get(id) ?? new Set();
   const [was, draft] = [flow.in_force?.definition ?? null, flow.draft?.definition ?? null];
   const edited = results.find((row) => row.version === (flow.draft ?? flow.in_force)?.version)?.definition ?? null;
-  const byStep = Map.groupBy([...here, ...coming], ({ step }) => step);
+  const byStep = (at: readonly (InIt & { readonly step: string | null })[]) =>
+    Object.fromEntries(
+      [...Map.groupBy(at, ({ step }) => step)].flatMap(([step, those]) =>
+        step === null ? [] : [[step, clientsIn(first, flow, those) ?? 0] as const],
+      ),
+    );
   const promotionTimes = {
     opens: valueOf({ setting: "promotion_hours", key: "opens" }) ?? PROMOTION_TIMES.opens,
     closes: valueOf({ setting: "promotion_hours", key: "closes" }) ?? PROMOTION_TIMES.closes,
@@ -320,8 +330,7 @@ export async function flowInFull(
               said: { ...said, standings, callsToApprove: calls },
             }),
     }),
-    waiting: Object.fromEntries(
-      [...byStep].flatMap(([step, at]) => (step === null ? [] : [[step, clientsIn(first, flow, at) ?? 0] as const])),
-    ),
+    waiting: byStep([...here, ...coming]),
+    awaiting_yes: byStep(here.filter(({ awaits_yes }) => awaits_yes === 1)),
   };
 }

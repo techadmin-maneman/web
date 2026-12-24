@@ -90,6 +90,7 @@ export const TASK_GROUPS = [
   "message_undelivered",
   "asked_for_person",
   "call_not_known",
+  "call_this_number",
   "city_matter",
   "remedy_approval",
   "leave_conflict",
@@ -157,6 +158,9 @@ export const keepsItsClient = (group: TaskGroup): boolean => CLIENT_KEPT_GROUPS.
 /** Whether a group is a department's tasks written by hand. */
 export const isWrittenTask = (group: string): boolean => group.startsWith("staff_task_");
 
+/** Whether a group's task is due when its own row says, whatever its allowance: a call to decide on, by the call's time. */
+export const saysWhenDue = (group: TaskGroup): boolean => isWrittenTask(group) || group === "call_this_number";
+
 /** When a task snoozed now comes back: the next morning at ten, in India (docs/decisions/0303-snoozing-a-task.md). */
 export const SNOOZE_UNTIL = "10:00";
 
@@ -219,6 +223,8 @@ export const TASK_SLA_HOURS: Slas = {
   asked_for_person: 4,
   // Someone its call may not have reached: called within the day.
   call_not_known: 24,
+  // Whether to call a number nobody has proved: decided by the call's own time, whatever this allowance (saysWhenDue).
+  call_this_number: 24,
   // A client waiting on their city: within the day.
   city_matter: 24,
   // A client promised something waits on a manager: within the day.

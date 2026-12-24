@@ -43,6 +43,15 @@ export const CALL_ENDS = {
   failed: "No result",
 } satisfies Readonly<Record<string, string>>;
 
+/** What came of a call held until the number was checked. */
+export const CALL_ASK_ENDS = {
+  call: "To be called",
+  dont_call: "Not called",
+  proved: "You proved the number",
+  passed: "Not called",
+  let_go: "No longer needed",
+} satisfies Readonly<Record<string, string>>;
+
 /** What became of a message, or of a step of one of them that sent none. */
 export const STEP_RESULTS = {
   waiting: "On its way",
@@ -52,6 +61,7 @@ export const STEP_RESULTS = {
   skipped: "Not sent",
   not_sent: "Not sent",
   nothing_came: "No answer",
+  not_called: "Not called",
 } satisfies Readonly<Record<string, string>>;
 
 /** Stored codes that read badly spaced out; every other code reads as its words. */

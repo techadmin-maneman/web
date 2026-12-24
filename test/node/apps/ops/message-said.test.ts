@@ -53,6 +53,14 @@ describe("where a message's new words stand", () => {
     expect(says("unreadable", {})).toEqual(["warning", copy.notes.unread, undefined]);
   });
 
+  it("doesn't wait for WhatsApp where no words are sent to it", () => {
+    const here = { ...message({ en, hi, approved: null, went_out: null }), standing: "approved" as const };
+    expect(standsOf(here).note?.words).toBe(copy.notes.waits);
+    expect(standsOf({ ...here, submits: false }).note).toEqual({ tone: "info", words: copy.notes.stays });
+    const going = { ...here.going, en: null, hi: null };
+    expect(standsOf({ ...here, submits: false, going }).note?.words).toBe(copy.notes.first.stays);
+  });
+
   it("speaks of no old words where a message has none", () => {
     const first = (standing: MessageWords["standing"], next: Partial<New> = {}) => {
       const now = message({ en, hi, approved: null, went_out: null, ...next });

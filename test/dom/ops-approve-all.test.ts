@@ -44,7 +44,7 @@ const saying = (en: string) => ({
 });
 const callOf = (en: string, revision: string | undefined): CallStanding => ({
   ...{ locked: false, going: null, history: [], longest: { script: 2000, name: 80 }, used_asks: [], calls_on: true },
-  ...{ standing: "draft", revision: revision ?? null },
+  ...{ standing: "draft", leaves: null, revision: revision ?? null },
   new: { words: saying(en), set: null, approved: null, revision: revision ?? null },
 });
 
@@ -173,7 +173,7 @@ describe("a flow's new words approved together", () => {
 
   it.each([
     ["the first was approved", true, `“Follow-up”: ${copy.approve.approved}`],
-    ["the first is refused for its words", false, copy.errors.untrue],
+    ["the first is refused for its words", false, `“Follow-up”: ${copy.errors.untrue}`],
   ])("name another changed since it was read, where %s", async (_, isGone, says) => {
     isUntrue = !isGone;
     kept = kept.map((each) => {

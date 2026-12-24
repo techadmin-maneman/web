@@ -136,6 +136,9 @@ export const FlowSchema = z
       description:
         "How many clients stand at each step of the version in force, by step, one who has just started it at the first wait still to come; one still on another version is in none.",
     }),
+    awaiting_yes: z.record(z.string(), z.number().int()).openapi({
+      description: "Of those, how many stand at a call that waits for Growth to say whether their number may be rung.",
+    }),
     on_older: z.number().int().openapi({
       description: "How many clients are still on a version before the one in force, which they finish on.",
     }),

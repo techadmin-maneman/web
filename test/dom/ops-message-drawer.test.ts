@@ -5,6 +5,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
+import { errorText } from "@maneman/web-kit/refusal";
 import { said as copy } from "../../apps/ops/src/content/said.ts";
 import type { FlowPage } from "../../apps/ops/src/flows/flow-view.ts";
 import { MessageDrawer } from "../../apps/ops/src/flows/MessageDrawer.tsx";
@@ -214,6 +215,17 @@ describe("a message's words changed in its drawer", () => {
     expect(document.querySelector("textarea")?.value).toContain("Rs. 500");
   });
 
+  it("have who approved those going out now under them, and where those stand with WhatsApp", async () => {
+    await open({ ...draft, going: { ...live.going, approved: KARAN } });
+    expect(text()).toContain(copy.notApproved);
+    expect(text()).toContain(copy.stands.draft[0]);
+    await press(copy.versions.now);
+    expect(text()).not.toContain(copy.notApproved);
+    expect(text()).not.toContain(copy.stands.draft[0]);
+    expect(text()).toContain(copy.by("Karan Sethi", KARAN.at));
+    expect(text()).toContain(copy.stands.passed[0]);
+  });
+
   it("stay in their box as the other language and the old words are read", async () => {
     await open(draft);
     await change(0);
@@ -251,6 +263,75 @@ describe("a message's words changed in its drawer", () => {
     expect(choose).not.toHaveBeenCalled();
     await press(copy.unsaved.yes);
     expect(choose).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
+  const escape = () =>
+    act(async () => {
+      const typing = document.querySelector("textarea, input");
+      typing?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      await answered();
+    });
+  /** Back, as the browser's own, which lands a moment later. */
+  const back = () =>
+    act(async () => {
+      const landed = new Promise((resolve) => {
+        window.addEventListener("popstate", resolve, { once: true });
+      });
+      window.history.back();
+      await landed;
+      await answered();
+    });
+
+  it("are asked about before Escape puts them back, which it does at once with nothing typed", async () => {
+    await open(draft);
+    await change(0);
+    await escape();
+    expect(document.querySelector("textarea")).toBeNull();
+    await change(0);
+    type("Hi {first name}, half a sentence");
+    await escape();
+    expect(text()).toContain("The English you typed isn’t saved.");
+    await press(copy.unsaved.no);
+    expect(document.querySelector("textarea")?.value).toContain("half a sentence");
+    await escape();
+    await press(copy.unsaved.yes);
+    expect(document.querySelector("textarea")).toBeNull();
+    expect(choose).not.toHaveBeenCalled();
+  });
+
+  it("are not asked about by Escape in another box, where nothing is typed", async () => {
+    await open(draft);
+    await change(1);
+    await change(0);
+    const [words, label] = document.querySelectorAll<HTMLElement>("textarea, input");
+    type("Hi {first name}, half a sentence");
+    await act(async () => {
+      label?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      await answered();
+    });
+    expect(text()).not.toContain(copy.unsaved.asks);
+    expect(label?.isConnected).toBe(false);
+    expect(words?.isConnected).toBe(true);
+  });
+
+  it("are asked about before Back leaves the page, but not while they are on their way", async () => {
+    await open(draft);
+    await change(0);
+    type("Hi {first name}, half a sentence");
+    await back();
+    expect(text()).toContain("The English you typed isn’t saved.");
+    await press(copy.unsaved.no);
+    expect(document.querySelector("textarea")?.value).toContain("half a sentence");
+    let answer: (response: Response) => void = () => undefined;
+    write = () => new Promise<Response>((resolve) => (answer = resolve));
+    await press(EDITING.save);
+    await back();
+    expect(text()).not.toContain(copy.unsaved.asks);
+    await act(async () => {
+      answer(Response.json({ message: draft }));
+      await answered();
+    });
+    expect(choose).not.toHaveBeenCalled();
   });
 
   it("hold the languages, the versions and the foot while they are on their way", async () => {
@@ -443,6 +524,18 @@ describe("a message's new words discarded", () => {
   });
 });
 
+describe("words approved where none are sent to WhatsApp", () => {
+  it.each([
+    [false, copy.stands.stays[0], copy.stands.approved[0]],
+    [true, copy.stands.approved[0], copy.stands.stays[0]],
+  ])("are told as on their way only where they are sent: %s", async (submits, says, not) => {
+    const texts = { en: { ...NEW.en, status: "approved" }, hi: { ...NEW.hi, status: "approved" } } as const;
+    await open({ ...draft, standing: "approved", new: { ...NEW, ...texts }, submits } as MessageWords);
+    expect(text()).toContain(says);
+    expect(text()).not.toContain(not);
+  });
+});
+
 describe("a message ops wrote whose first words are not passed", () => {
   const first: MessageWords = { ...draft, going: { en: null, hi: null, approved: null, revision: null } };
 
@@ -566,6 +659,17 @@ describe("a test of the words going out", () => {
     choose("neha.kapoor@maneman.test");
     await press(copy.test.send);
     expect(text()).toContain(copy.test.errors.number_in_use);
+  });
+
+  it("says each reason it did not go in words of its own", () => {
+    const { errors } = copy.test;
+    const reasons = [
+      { code: "invalid_request", fields: ["to"] },
+      { code: "invalid_request", fields: ["language"] },
+      ...["number_in_use", "template_awaiting", "not_ready", "not_changeable", "not_found"].map((code) => ({ code })),
+      ...["unavailable", "whatsapp_unavailable", "unconfirmed"].map((code) => ({ code })),
+    ].map((failure) => errorText(errors, failure));
+    expect(new Set([...reasons, errors.unknown]).size).toBe(reasons.length + 1);
   });
 
   it("closes over the words read again, once they changed since", async () => {

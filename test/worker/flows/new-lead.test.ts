@@ -264,7 +264,8 @@ beforeEach(async () => {
   await insertPerson(PERSON, MOBILE, "Karan Bhatia");
   await aConsent(PERSON);
   await publishNewLead();
-  await aLead(PERSON, { source: "form", created_at: later(1).toISOString() });
+  const at = later(1).toISOString();
+  await aLead(PERSON, { source: "form", created_at: at, number_proved_at: at });
 });
 
 describe("New lead, written whole by ops", () => {

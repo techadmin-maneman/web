@@ -23,9 +23,10 @@ const PART = 50;
 type Kind = keyof typeof copy.kinds;
 const KINDS = Object.keys(copy.kinds) as Kind[];
 
-/** The filter a line is under: a follow-up set is one of the contacts, as are a call and a message of our flows'. */
-const kindOf = (line: Line): Kind =>
-  line.kind === "follow_up" || line.kind === "call" || line.kind === "message" ? "contact" : line.kind;
+/** The filter a line is under: a follow-up set is one of the contacts, as is what our flows did or were let do. */
+function kindOf({ kind }: Line): Kind {
+  return kind === "follow_up" || kind === "call" || kind === "call_ask" || kind === "message" ? "contact" : kind;
+}
 
 type Call = Of<"call">;
 

@@ -16,14 +16,17 @@ export const callSaid = {
   },
   discard: {
     body: "In English and Hindi. Clients go on hearing the old ones.",
+    /** Where approved ones wait to be published under them. */
+    bodyWaiting: "In English and Hindi. The ones approved before them stay.",
     late: "These words were published first, so clients hear them now. The words before are in History.",
   },
   back: (hasNewer: boolean) =>
     `In English and Hindi, once the flow is published. They are approved already.${
       hasNewer ? " The new words go too." : ""
     }`,
-  /** What a version found out, its tries or how late it went, under its words in History: several on lines of their own. */
-  past: (part: string, says: readonly string[]) => `${part}:${says.length === 1 ? " " : "\n"}${says.join("\n")}`,
+  /** What a version found out, its tries or how late it went, under its words in History: answers on lines of their own. */
+  past: (part: string, says: readonly string[], areAnswers: boolean) =>
+    `${part}:${areAnswers ? "\n" : " "}${says.join("\n")}`,
   finds: {
     title: "To find out",
     nothing: "Nothing",
@@ -97,6 +100,7 @@ export const callSaid = {
     hi: "Write the Hindi before these can be approved.",
     flow: "The flow asks after an answer these don’t find out. Change the flow first.",
     held: "The flow can’t take these: part of it is locked, or it’s too long.",
+    draft: "Something else in the flow has to be put right first.",
     superseded: said.errors.superseded,
     not_changeable: "These words can’t be changed.",
     not_permitted: NOT_PERMITTED,

@@ -177,6 +177,10 @@ function saidOf(line: Line, about: About): Said {
       const said = { what: copy.call.what(line.result, line.seconds), text: noteOf(line), beside: line.flow };
       return { icon: ACTION_ICONS.phoneOutgoing, ...said, opens: null };
     }
+    case "call_ask": {
+      const said = { what: copy.callAsk[line.outcome], text: copy.call.step(line.flow, line.nth) };
+      return { icon: ACTION_ICONS.phoneOutgoing, ...said, opens: null };
+    }
     case "message": {
       const said = {
         what: copy.message(line.called ?? messageKindName(line.message)),

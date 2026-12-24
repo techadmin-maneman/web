@@ -60,6 +60,7 @@ beforeEach(async () => {
   await aConsent(PERSON);
   await aFlow("ring-new");
   await aLead(PERSON, { source: "form", created_at: after(-1).toISOString() });
+  await run("UPDATE leads SET number_proved_at = created_at");
 });
 
 it("rings who left a number, once, in that minute, and goes on by what they said", async () => {

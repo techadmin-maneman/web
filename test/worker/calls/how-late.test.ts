@@ -6,9 +6,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { serveCalls } from "../../../src/domain/calls/placing-calls.ts";
 import type { Pass } from "../../../src/domain/flows/pass.ts";
 import { callStep, messageStep } from "../../../src/domain/flows/step-kinds.ts";
+import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
-import { after, FLOW, limits, run, someoneToCall, SOURCE, theCall, theStep } from "./someone-to-call.ts";
+import { after, FLOW, limits, PERSON, run, someoneToCall, SOURCE, theCall, theStep } from "./someone-to-call.ts";
 import { LINES, type Line } from "./two-providers.ts";
 
 const passAt = (now: Date): Pass => ({
@@ -58,4 +59,17 @@ describe.each([
     await minute(22.5 * 60);
     expect(line.asked).toHaveLength(nextMorning);
   });
+});
+
+it("goes by its longest where a STOP came in its step's last minute, as nobody was asked about it", async () => {
+  const by = { provider: LINES[0][1]().provider, settings: { allowlist: [] }, requestId: "calls", limits };
+  const minute = (at: number, calls = 40) =>
+    serveCalls(env.DB, () => Promise.resolve(passAt(after(at))), [SOURCE], { ...by, budget: createCallBudget(calls) });
+  await minute(0, 0);
+  await env.DB.batch(toldToStop(env.DB, { personId: PERSON, requestId: "r", now: after(1), source: "on_call" }));
+  await minute(1);
+  await run("UPDATE flow_steps_done SET due_at = ?1 WHERE step = 'first'", after(1.5).toISOString());
+  await minute(2);
+  expect(await theCall()).toMatchObject({ state: "dropped", tries: 0 });
+  expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
 });

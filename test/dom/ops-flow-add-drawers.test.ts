@@ -49,7 +49,7 @@ function reply(path: string, body: Record<string, unknown>): Response {
     return Response.json({ message: { ...own, ...rest } }, { status: 201 });
   }
   const next = { words: body.words, set: null, approved: null, revision: REVISION };
-  const call = { locked: false, going: null, new: next, standing: "draft", history: [], used_asks: [] };
+  const call = { locked: false, going: null, new: next, standing: "draft", leaves: null, history: [], used_asks: [] };
   return Response.json({ call: { ...call, revision: REVISION, longest: { script: 1200, name: 100 }, calls_on: true } });
 }
 

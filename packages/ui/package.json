@@ -22,6 +22,7 @@
     "./CheckRow": "./CheckRow.tsx",
     "./Chip": "./Chip.tsx",
     "./ChoiceCard": "./ChoiceCard.tsx",
+    "./ask-first": "./ask-first.ts",
     "./change-in-dialog": "./change-in-dialog.ts",
     "./classes": "./classes.ts",
     "./icon-actions": "./icon-actions.ts",

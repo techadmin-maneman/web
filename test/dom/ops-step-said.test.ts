@@ -7,7 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { said as copy } from "../../apps/ops/src/content/said.ts";
 import { Approval } from "../../apps/ops/src/flows/Approval.tsx";
-import { detailsRefusal, keptFrom, typedFrom, type Detail, type StepSaid } from "../../apps/ops/src/flows/said.ts";
+import {
+  detailsRefusal,
+  keptFrom,
+  typedFrom,
+  writtenOver,
+  type Detail,
+  type StepSaid,
+} from "../../apps/ops/src/flows/said.ts";
 import { SaidTop } from "../../apps/ops/src/flows/SaidTop.tsx";
 import { SendTest } from "../../apps/ops/src/flows/SendTest.tsx";
 import { FormDrawer } from "../../packages/ui/FormDrawer.tsx";
@@ -107,6 +114,33 @@ describe("what a step's words fill in", () => {
     ["Hi {{1}}.", null],
   ])("refuses %s where it is not what the words before had", (kept, why) => {
     expect(detailsRefusal(kept, OLD.en, [NAME])).toBe(why);
+  });
+});
+
+describe("a step's first words", () => {
+  const details = [NAME, FRIEND];
+  const first: StepSaid = {
+    ...LIVE,
+    details,
+    now: { en: null, hi: null },
+    next: { en: "Hi {{1}}, {{2}} is in.", hi: null },
+  };
+
+  it("say any of its details or none, whichever they said before", async () => {
+    const keep = vi.fn(() => Promise.resolve(null));
+    drawWords({ ...first, keep });
+    await openWords();
+    fill(box(), "Hi, thank you.");
+    // Each is offered back, though neither is asked for.
+    for (const { name } of details) expect(buttonOf(`Add ${name}`)).toBeDefined();
+    await press(EDITING.save);
+    expect(keep).toHaveBeenCalledWith("en", "Hi, thank you.");
+    expect(detailsRefusal("Hi {{1}} and {{1}}.", writtenOver(first, "en"), details)).toBeNull();
+    expect(detailsRefusal("Hi {last name}.", writtenOver(first, "en"), details)).toContain("last name");
+  });
+
+  it("hold the Hindi to what the English says", () => {
+    expect(detailsRefusal("नमस्ते {{1}}।", writtenOver(first, "hi"), details)).toBe("Keep {friend’s name}.");
   });
 });
 

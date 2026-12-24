@@ -160,9 +160,7 @@ function PastRow({ page, step }: { page: FlowPage; step: Wait }) {
   if (shown === null) return null;
   const picks = PASTS.map(([past, said]): Pick => [past, said, pastPick(flow.definition, step, past)]);
   const value = pastNow(flow, step);
-  // One that names where it goes is as long as a sentence.
-  const isLong = value === "other";
-  return <PickRow page={page} label={copy.ifPast} wholeLine={isLong} value={value} shown={shown} picks={picks} />;
+  return <PickRow page={page} label={copy.ifPast} value={value} shown={shown} picks={picks} />;
 }
 
 export function WaitRows({ page, step }: { page: FlowPage; step: Wait }) {

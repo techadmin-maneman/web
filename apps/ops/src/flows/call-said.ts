@@ -1,6 +1,7 @@
 // A call's words as its drawer shows them (./said.ts), from the server's answer: those clients hear now, and the new
 // ones where there are any.
 
+import { sameCallWords } from "@rules/policy/flow-words.ts";
 import type { components } from "../api-schema.ts";
 import { callSaid } from "../content/call-said.ts";
 import { said as copy } from "../content/said.ts";
@@ -61,7 +62,13 @@ export const wordsFrom = ({ going, new: next }: CallStanding): CallWords | null 
 export function pastOf({ history }: CallStanding, language: Language): Past[] {
   type Kept = CallStanding["history"][number];
   const differs = SHARED.filter(({ lines }) => new Set(history.map(({ words }) => lines(words).join("\n"))).size > 1);
-  const shared = ({ words }: Kept) => differs.map(({ title, lines }) => callSaid.past(title, lines(words)));
+  const shared = ({ words }: Kept) =>
+    differs.flatMap(({ title, lines, areAnswers }, at) => {
+      const hasAnswers = areAnswers?.(words) === true;
+      const told = callSaid.past(title, lines(words), hasAnswers);
+      // A line clear of the answers, or what follows reads as one more of them.
+      return hasAnswers && at < differs.length - 1 ? [told, ""] : [told];
+    });
   return history.map((past) => {
     const text = textIn(past, language);
     return {
@@ -85,7 +92,9 @@ export function movedWords(now: CallStanding | null, before: CallStanding): stri
   const [en, hi] = (["en", "hi"] as const).map(
     (language) => textIn(now.new, language) !== textIn(before.new, language),
   );
-  if (en === hi) return copy.approve.moved;
+  const [last, asked] = [now.new?.words, before.new?.words];
+  const isRestSame = last && asked && sameCallWords({ ...last, script: asked.script }, asked);
+  if (en === hi || !isRestSame) return copy.approve.moved;
   return copy.approve.changed(staffName(whoWords(set.by)), copy.languages[en ? "en" : "hi"], set.at);
 }
 
@@ -93,10 +102,12 @@ export function movedWords(now: CallStanding | null, before: CallStanding): stri
 export function overWords(now: CallStanding, before: CallStanding): string {
   if (now.standing === "draft") return movedWords(now, before);
   const [last, asked] = [now.new ?? now.going, before.new];
-  if (last !== null && last.revision !== null && last.revision === before.revision) return copy.approve.approved;
   if (now.standing === null && now.going?.revision === before.going?.revision) return copy.approve.discarded;
-  const isSame = (["en", "hi"] as const).every((each) => textIn(last, each) === textIn(asked, each));
-  return isSame ? copy.approve.approved : copy.discard.moved;
+  if (last === null || asked === null) return copy.discard.moved;
+  if (sameCallWords(last.words, asked.words)) return copy.approve.approved;
+  // Ones approved before these were written are what is left once these go.
+  const isLeft = last.approved !== null && asked.set !== null && last.approved.at < asked.set.at;
+  return isLeft ? copy.approve.discarded : copy.discard.moved;
 }
 
 /** Said once letting words go was refused; null where they went by somebody else, as nothing is left to say. */

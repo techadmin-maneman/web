@@ -38,7 +38,7 @@ messages to keep to the day.
 7. **Eight flows take such steps:** try-on, waitlist, booking, site, recall, moves and referrals, and the visit day after
    what a technician says, whose steps its reminders neither end nor replace. None may come before
    the message, none after one about money, which is locked whole, and none where only the code goes on. Those flows hold
-   a list of fall-offs from migration 0330 on, as the timed ones do.
+   a list of fall-offs from migration 0331 on, as the timed ones do.
 
 ### Hours for promotional messages
 

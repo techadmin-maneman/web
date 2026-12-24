@@ -88,18 +88,20 @@ export function lineOf(page: FlowPage, step: Reach): string {
 
 /** When a step goes, and who is at it now. */
 export function Held({ page, step, className }: { page: FlowPage; step: Reach; className: string | undefined }) {
-  const here = page.flow.waiting[step.id] ?? 0;
+  const forYes = page.flow.awaiting_yes[step.id] ?? 0;
+  const here = (page.flow.waiting[step.id] ?? 0) - forYes;
   const time =
     step.kind === "message" ? timeWords(page.flow, step) : copy.tries(step.tries, callHoursWords(page.flow, step));
   const hours = step.kind === "message" ? hoursOf(page.flow, step) : null;
   const until = hours?.until ?? null;
   const waiting = until === null ? flows.waiting(here) : flows.waitingFor(here, until);
-  if (time === null && hours === null && here === 0) return null;
+  if (time === null && hours === null && here === 0 && forYes === 0) return null;
   return (
     <span className={className}>
       {time !== null && <span>{time}</span>}
       {hours !== null && <span>{copy.fromTo(hours.from, hours.to)}</span>}
       {here > 0 && <span>{step.kind === "call" ? copy.beingCalled(here) : waiting}</span>}
+      {forYes > 0 && <span>{copy.waitingForYes(forYes)}</span>}
     </span>
   );
 }
