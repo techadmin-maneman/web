@@ -71,7 +71,9 @@ promoted to by each.
    of it is dropped for that. The code's messages in a flow of ops' own are dropped so too.
    A visit that takes another's place, as a late move makes, is the same visit: one reminder of the old holds the new. So
    the first is not called off, whatever its row says: in a flow of ops' own its run ends and says nothing more, and the
-   new one starts the flow as a visit moved.
+   new one starts the flow as a visit moved. Where the flow does not start by that, as one that takes a person once,
+   starts by bookings alone or is off, the run of a visit booked or moved goes on about the new one, as it does where a
+   visit is moved in time.
    A flow switched on again takes whoever started meanwhile, one of ops' own up to 48 hours back, but for those another
    flow took: those in a run of it by the same start, whatever starts it had when (`flows.had_by`). Whoever no other took
    is taken. A service due and free visits ending have a day that is worked out and moves with ops' figures, so for those

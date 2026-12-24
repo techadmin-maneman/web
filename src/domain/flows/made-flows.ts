@@ -8,6 +8,7 @@ import { dayOfStart } from "../../policy/flow-starts.ts";
 import { isWait } from "../../policy/flow-walk.ts";
 import { clientCityOf } from "../clients/places.ts";
 import { startsFrom } from "./event-starts.ts";
+import { settleReplaced } from "./following-visits.ts";
 import { isOfReplacedSql, madeFacts, VISIT_JOIN } from "./made-facts.ts";
 import { openRuns, type NotYet, type RunReads } from "./open-runs.ts";
 import { DUE_AT } from "./next-service.ts";
@@ -108,11 +109,14 @@ export async function enterMadeFlow(reads: Pick<Pass, "db" | "now" | "log" | "va
   while (entered > 0) entered = await enterMade(pass, { flow, lives: found.lives }, { from, hourly: true });
 }
 
-async function serveMade(pass: Pass, { flow, lives }: Loaded & { flow: FlowToRun }, source: Source): Promise<string[]> {
-  const { now } = pass;
+/** What a minute reads of what was recorded. */
+function lookAt(now: Date): { readonly from: Date; readonly hourly: boolean } {
   const hourly = now.getUTCMinutes() === FAR_BACK_AT_MINUTE;
-  const from = new Date(now.getTime() - (hourly ? LOOKS_FAR_BACK_MS : LOOKS_BACK_MS));
-  await enterMade(pass, { flow, lives }, { from, hourly });
+  return { from: new Date(now.getTime() - (hourly ? LOOKS_FAR_BACK_MS : LOOKS_BACK_MS)), hourly };
+}
+
+async function serveMade(pass: Pass, { flow, lives }: Loaded & { flow: FlowToRun }, source: Source): Promise<string[]> {
+  await enterMade(pass, { flow, lives }, lookAt(pass.now));
   const runs = await openRuns(pass, source, { notYet: notYet(flow, pass) });
   return doOpen(pass, flow, { runs, gone: source.gone, serves: () => true });
 }
@@ -135,5 +139,6 @@ export async function serveMadeFlows(
     const flow = found?.flow ?? null;
     if (found !== undefined && flow !== null) messages.push(...(await serveMade(pass, { ...found, flow }, source)));
   }
+  await settleReplaced(db, { from: lookAt(pass.now).from, until: pass.now }, pass.now);
   return { messages, flows: flows.map(({ id, name, problems }) => ({ id, name, problems })) };
 }

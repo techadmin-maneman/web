@@ -2,9 +2,10 @@
 // those something was told of, and once a day everyone, which finds a change nobody told of. It moves them and sends
 // nothing: a message goes from its flow's own job, at its own minute.
 
+import { DAY_MS } from "../../lib/durations.ts";
 import type { Logger } from "../../log.ts";
 import { holdsPlace } from "../../policy/flow-place.ts";
-import { bringBack, endReplaced, followVisits } from "./following-visits.ts";
+import { bringBack, followVisits, settleReplaced } from "./following-visits.ts";
 import { openRuns, type Which } from "./open-runs.ts";
 import { closingBefore, doOpen, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { allSources } from "./made-flows.ts";
@@ -60,7 +61,6 @@ export async function moveTold(given: Moving, figures: () => Promise<TimedFigure
   if (told.length === 0) return 0;
   const people = [...new Set(told.map((each) => each.person_id))];
   await bringBack(db, people, now, async () => passOf(given, await figures()));
-  await endReplaced(db, people, now);
   const { results: held } = await db
     .prepare(
       `SELECT DISTINCT flow_id FROM flow_runs
@@ -85,7 +85,8 @@ export async function moveTold(given: Moving, figures: () => Promise<TimedFigure
 export async function moveAll(given: Moving, figures: TimedFigures): Promise<void> {
   const { db, now } = given;
   const pass = passOf(given, figures);
-  await endReplaced(db, null, now);
+  // The minute has had any later one, and its flow may yet start anew by it.
+  await settleReplaced(db, { from: new Date(0), until: new Date(now.getTime() - DAY_MS) }, now);
   const sources = await allSources(db);
   const flows = [...new Set(sources.map(({ flow }) => flow))];
   for (const { id, flow } of await loadFlows(db, flows)) {

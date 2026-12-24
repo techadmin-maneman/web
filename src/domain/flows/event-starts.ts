@@ -5,12 +5,16 @@ import type { FlowDefinition } from "../../policy/flows.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import { isHeldSql } from "../clients/not-a-client.ts";
 import { DAY_EVENTS, DAY_RECORDS, RECORDS } from "./event-records.ts";
-import { onlyForSql, VISIT_JOIN } from "./made-facts.ts";
+import { isOfReplacedSql, onlyForSql, VISIT_JOIN } from "./made-facts.ts";
 import type { Pass } from "./pass.ts";
 import { tookBesideSql, type Starts } from "./runs.ts";
 
 const hadRun = (which: string, where = "1 = 1"): string =>
   `EXISTS (SELECT 1 FROM flow_runs h WHERE h.flow_id = ?1 AND h.${which} = r.${which} AND ${where})`;
+
+/** Whether the start `r` had a run that has gone on about the visit that took its own's place (./following-visits.ts). */
+const WENT_ON = `(${isOfReplacedSql("r")}
+  AND ${hadRun("person_id", "h.event = r.event AND h.counted_from = r.counted_from")})`;
 
 /** Which start `r` is of those of one person or subject, by any event: of two at one moment, one taken every time is first. */
 const nthOf = (whose: string): string =>
@@ -59,7 +63,7 @@ export async function startsFrom(
           MAX(IIF(r.often = 'anew', r.came_at, '')) OVER (PARTITION BY r.subject_id) AS last_anew
         FROM (${read.join(" UNION ALL ")}) r JOIN people p ON p.id = r.person_id ${VISIT_JOIN}
         WHERE ${isHeldSql("p")} AND ${IN_ITS_TIME} AND r.came_at <= ?6 AND ${forThem}
-          AND NOT ${hadRun("subject_id", taken)}
+          AND NOT ${hadRun("subject_id", taken)} AND NOT ${WENT_ON}
           AND NOT (r.often = 'once_a_person' AND ${hadRun("person_id")})
           AND NOT (r.often = 'once_a_subject' AND ${hadRun("subject_id")})) n
       WHERE n.nth = 1 AND n.came_at >= n.last_anew`,

@@ -58,7 +58,7 @@ async function copied(from = "first_check_in_v1"): Promise<string> {
 }
 
 interface More {
-  readonly often?: "every_time" | "anew";
+  readonly often?: "every_time" | "anew" | "once_a_person";
   readonly falls?: readonly object[];
   /** The step between the wait and the message. */
   readonly first?: { readonly id: string };
@@ -399,6 +399,24 @@ describe("a visit another took the place of, in a flow that says a visit was can
       { visit: "v", outcome: "left" },
       { visit: "v-new", outcome: "done" },
     ]);
+  });
+
+  it.each([
+    ["takes a person once", BOOKED_OR_MOVED, "once_a_person", 1],
+    ["starts by bookings alone", ["visit_booked"], "every_time", 1],
+    ["went off with them in it", BOOKED_OR_MOVED, "every_time", 0],
+  ] as const)("goes on about the new one in a flow that %s", async (_what, events, often, isOn) => {
+    await aFlow("ready", events, "visit_reminder_v1", "the day before", { falls, also, often });
+    await booked({ window_start: later(TOMORROW + DAY).toISOString() });
+    await looksAll(0);
+    await run("UPDATE flows SET is_on = ?1, takes_until = ?2", isOn, isOn === 1 ? null : later(10).toISOString());
+    await replaced(TOMORROW + 3 * DAY, 30);
+    for (const at of [31, 32, 33, DAY]) await looksAll(at);
+    expect(await went()).toEqual([]);
+    await looksAll(3 * DAY);
+    expect(await went()).toEqual(["say v-new"]);
+    const runs = await env.DB.prepare("SELECT subject_id AS visit, outcome FROM flow_runs").all();
+    expect(runs.results).toEqual([{ visit: "v-new", outcome: "done" }]);
   });
 
   it("still says so of one that was cancelled", async () => {
