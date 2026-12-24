@@ -38,7 +38,7 @@ function Start({ page }: { page: FlowPage }) {
       >
         <Icon d={ACTION_ICONS.play} size="xs" />
         <span>{startWords(flow)}</span>
-        {flow.in_it !== null && <span className={styles.count}>{copy.inIt(flow.in_it)}</span>}
+        {flow.in_it !== null && !flow.nobody_yet && <span className={styles.count}>{copy.inIt(flow.in_it)}</span>}
       </Pressable>
       {tree.falls.length > 0 && (
         <div className={classes(styles.anyTime, tree.asides.length > 0 && styles.anyFar)} data-step="any" data-any="">
@@ -114,7 +114,8 @@ const heightOf = (flow: FlowView) =>
   classes(
     styles.canvas,
     flow.isOutOfOrder && styles.underNotice,
-    flow.versions.some((version) => version.published_at === null) && styles.underVersions,
+    // One never published has its draft alone, and no choice over it.
+    flow.version !== null && flow.versions.some((each) => each.published_at === null) && styles.underVersions,
   );
 
 export function FlowCanvas({ page, foldAll }: { page: FlowPage; foldAll: (isShut: boolean) => void }) {

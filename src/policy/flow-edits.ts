@@ -3,6 +3,7 @@
 // left to go in the night, and a locked step keeps what its lock names. A time its words deny is told before it is
 // published (./flow-timing.ts).
 
+import { beyondCode, codeWaitsLost } from "./flow-after-messages.ts";
 import { isLinkedSetting, linkedIn, minutesAfter } from "./flow-lengths.ts";
 import { momentless } from "./flow-moments.ts";
 import { countsFromStep, isTimed, waitsBefore } from "./flow-place.ts";
@@ -145,8 +146,24 @@ function midnightsOf(flow: FlowDefinition, wait: Wait, known: Map<string, readon
   return its;
 }
 
-/** The messages that would go at once as a wait in days with no time of day is over, which is as its day begins, at midnight. */
-function inTheNight(flow: FlowDefinition): string[] {
+/**
+ * A flow with each call as a check of what it came to: one that can ring nobody ends as it is come to, so what follows
+ * goes then, whatever the hour.
+ */
+const withCallsOver = (flow: FlowDefinition): FlowDefinition => ({
+  ...flow,
+  steps: flow.steps.map((step) => {
+    if (step.kind !== "call" || step.off === true) return step;
+    return { id: step.id, kind: "branch", paths: [{ when: [], next: step.next }], otherwise: step.if_none };
+  }),
+});
+
+/**
+ * The messages that would go at once as a wait in days with no time of day is over, which is as its day begins, at
+ * midnight, straight after it or a call that follows it.
+ */
+function inTheNight(given: FlowDefinition): string[] {
+  const flow = withCallsOver(given);
   const known = new Map<string, readonly Wait[]>();
   return flow.steps.flatMap((step) => {
     if (step.kind !== "message" || step.goes !== "any_time") return [];
@@ -257,6 +274,8 @@ export function editProblems(
     ...pastToNext(was, now).map((id) => `${id} says past what follows it anyway`),
     ...endless(was, now).map((id) => `${id} waits with no longest`),
     ...momentless(was, now).map((id) => `${id} counts from what not everyone there has`),
+    ...beyondCode(was, now).map((id) => `${id} comes after what only the code goes past`),
+    ...codeWaitsLost(was, now).map((id) => `${id} is what the code waits for, and missing`),
     ...lockedProblems(was, now, locks),
   ];
 }

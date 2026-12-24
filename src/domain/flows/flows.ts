@@ -10,6 +10,7 @@ import { linksOf, swappedWaits, swappedWords, type SettingLink, type Swapped } f
 import { callTimesNow } from "../../policy/flow-place-by.ts";
 import { FlowDefinition, problemsOf, StepLocks } from "../../policy/flows.ts";
 import { flowChanges } from "../../policy/flow-diff.ts";
+import { isPromotionTime, PROMOTION_TIMES, type PromotionTimes } from "../../policy/promotion-times.ts";
 import { settingStates } from "../platform/ops-settings.ts";
 import { callsToApprove } from "./call-wordings.ts";
 import { comingInto, type Coming, type ComingReads } from "./coming.ts";
@@ -42,14 +43,16 @@ export interface Flow {
   readonly locked: boolean;
   /** The steps no edit may change; null where the row cannot be read, so nothing of the flow may be. */
   readonly step_locks: StepLocks | null;
+  /** Whether ops made it, rather than a release. */
+  readonly made: boolean;
   /** The newest published. */
   readonly in_force: FlowVersion | null;
   readonly draft: FlowVersion | null;
   /** What is wrong with the flow as it stands, its draft aside. */
   readonly problems: string[];
   /**
-   * How many clients are in it now, from what starts it on; null for a flow a release brought that holds nobody
-   * (`TIMED_SOURCES`), whose messages go at once.
+   * How many clients are in it now, from what starts it on; null for a flow that holds nobody: one a release brought
+   * whose messages go at once (`TIMED_SOURCES`), or one never published.
    */
   readonly in_it: number | null;
 }
@@ -124,6 +127,7 @@ function flowOf(
     on: first.is_on === 1,
     locked: first.locked === 1,
     step_locks: locks,
+    made: first.made_at !== null,
     in_force: inForce,
     draft,
     problems: [
@@ -139,8 +143,13 @@ interface InIt {
   readonly person_id: string;
 }
 
-/** How many clients those are, each once; null where the flow holds nobody. */
-function clientsIn({ id, made_at }: Pick<FlowRow, "id" | "made_at">, all: readonly InIt[]): number | null {
+/** How many clients those are, each once; null where the flow holds nobody, as one never published does. */
+function clientsIn(
+  { id, made_at }: Pick<FlowRow, "id" | "made_at">,
+  { in_force }: Pick<Flow, "in_force">,
+  all: readonly InIt[],
+): number | null {
+  if (in_force === null) return null;
   const clients = new Set(all.map(({ person_id }) => person_id)).size;
   return clients > 0 || made_at !== null || TIMED_SOURCES.some(({ flow }) => flow === id) ? clients : null;
 }
@@ -171,7 +180,7 @@ export async function listFlows(db: D1Database, now: Date, log: Logger): Promise
     rows.slice(0, 1).map(async (first) => {
       const { versions: _, ...flow } = flowOf(first, rows, reads);
       const all = [...(inThem.get(first.id) ?? []), ...(await comingOf(reads, flow))];
-      return { ...flow, in_it: clientsIn(first, all) };
+      return { ...flow, in_it: clientsIn(first, flow, all) };
     }),
   );
   return Promise.all(listed);
@@ -193,18 +202,37 @@ function linksNow(versions: readonly FlowVersion[], valueOf: ValueOf): LinkNow[]
   return [...once.values()].map((link) => ({ ...link, value: valueOf(link) }));
 }
 
+type LinkNamed = Pick<Rows["campaign_links"], "id" | "name">;
+
+/** The names of the campaign links any of the versions is only for, but one deleted since. */
+async function linksNamed(db: D1Database, versions: readonly FlowVersion[]): Promise<LinkNamed[]> {
+  const only = versions.flatMap(({ definition }) => definition?.only_for ?? []);
+  const ids = new Set(only.flatMap((each) => (typeof each === "string" ? [] : [each.came_by])));
+  if (ids.size === 0) return [];
+  const { results } = await db
+    .prepare("SELECT id, name FROM campaign_links WHERE id IN (SELECT value FROM json_each(?1)) ORDER BY id")
+    .bind(JSON.stringify([...ids]))
+    .all<LinkNamed>();
+  return results;
+}
+
 export interface FlowInFull extends Flow {
   /** Newest first. */
   readonly versions: FlowVersion[];
   readonly links: LinkNow[];
+  readonly campaign_links: LinkNamed[];
   /** The hour in India a message that goes from the reminder hour waits for, where a city has none of its own. */
   readonly reminder_hour: number | null;
+  /** The times its promotional messages go between, in minutes past midnight in India, and whether they may go now. */
+  readonly promotion_hours: PromotionTimes & { readonly now: boolean };
   /** The times ops set for every call. */
   readonly call_hours: CallTimes;
   /** How many clients stand at each step of the version in force, by step; one still on another version is in none. */
   readonly waiting: Readonly<Record<string, number>>;
   /** Of those, how many stand at a call that waits for Growth to say whether their number may be rung. */
   readonly awaiting_yes: Readonly<Record<string, number>>;
+  /** Whether nobody has come to it since it was first published; false for one a release brought, which cannot tell. */
+  readonly nobody_yet: boolean;
   /** How many clients are still on a version before the one in force, which they finish on. */
   readonly on_older: number;
   /** What the messages of the version in force and of the draft say now. */
@@ -236,11 +264,11 @@ export async function flowInFull(
 ): Promise<FlowInFull | null> {
   const rows = db
     .prepare(
-      `SELECT ${FIELDS} FROM flows f LEFT JOIN flow_versions v ON v.flow_id = f.id
-       WHERE f.id = ?1 ORDER BY v.version DESC`,
+      `SELECT ${FIELDS}, EXISTS (SELECT 1 FROM flow_runs WHERE flow_id = ?1) AS has_run
+       FROM flows f LEFT JOIN flow_versions v ON v.flow_id = f.id WHERE f.id = ?1 ORDER BY v.version DESC`,
     )
     .bind(id)
-    .all<FlowRow>();
+    .all<FlowRow & { readonly has_run: number }>();
   const open = db
     .prepare(
       `SELECT r.person_id, r.subject_id, ${stepOf("r")} AS step, ${runVersionOf("r")} AS version,
@@ -271,33 +299,38 @@ export async function flowInFull(
   const calls = waitingCalls.get(id) ?? new Set();
   const [was, draft] = [flow.in_force?.definition ?? null, flow.draft?.definition ?? null];
   const edited = results.find((row) => row.version === (flow.draft ?? flow.in_force)?.version)?.definition ?? null;
-  const byStep = (runs: readonly { readonly step: string | null; readonly person_id: string }[]) =>
+  const byStep = (at: readonly (InIt & { readonly step: string | null })[]) =>
     Object.fromEntries(
-      [...Map.groupBy(runs, ({ step }) => step)].flatMap(([step, at]) =>
-        step === null ? [] : [[step, clientsIn(first, at) ?? 0] as const],
+      [...Map.groupBy(at, ({ step }) => step)].flatMap(([step, those]) =>
+        step === null ? [] : [[step, clientsIn(first, flow, those) ?? 0] as const],
       ),
     );
+  const promotionTimes = {
+    opens: valueOf({ setting: "promotion_hours", key: "opens" }) ?? PROMOTION_TIMES.opens,
+    closes: valueOf({ setting: "promotion_hours", key: "closes" }) ?? PROMOTION_TIMES.closes,
+  };
+  const inIt = clientsIn(first, flow, [...runs.results, ...coming]);
   return {
     ...flow,
-    in_it: clientsIn(first, [...runs.results, ...coming]),
-    on_older: clientsIn(first, older) ?? 0,
+    in_it: inIt,
+    nobody_yet: flow.made && inIt === 0 && first.has_run === 0,
+    on_older: clientsIn(first, flow, older) ?? 0,
     links: linksNow(flow.versions, valueOf),
     reminder_hour: valueOf({ setting: "reminder_hour" }),
+    promotion_hours: { ...promotionTimes, now: isPromotionTime(promotionTimes, now) },
     call_hours: callTimesNow(valueOf),
     messages: said.messages.map((each) => ({ ...each, new_words: standings.get(each.template) ?? null })),
     calls_to_approve: [...calls],
+    campaign_links: await linksNamed(db, flow.versions),
     mark: edited === null ? null : await markOf(edited),
     draft_state: await draftState(db, id, {
-      was,
+      was: flow.in_force === null ? undefined : was,
       now: draft,
       faults:
         draft === null
           ? []
           : await faultsNow(db, id, draft, {
-              locks: flow.step_locks,
-              valueOf,
-              was,
-              callsOn,
+              ...{ locks: flow.step_locks, made: flow.made, valueOf, was, callsOn },
               said: { ...said, standings, callsToApprove: calls },
             }),
     }),

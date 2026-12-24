@@ -198,14 +198,23 @@ export function stepsBefore({ steps }: FlowDefinition, id: string): FlowStep[] {
 
 /**
  * What a wait at a place may count from: what the flow's other waits do, where everyone who comes there has it, and the
- * last message on the way to `at`, the step it comes after.
+ * last message on the way to `at`, the step it comes after. In a flow ops made, also after its start, and either side of
+ * the day that brings.
  */
-export function countedAt(flow: FlowDefinition, place: string, at = place): Counted[] {
-  const { steps } = flow;
-  const known = new Set(momentsAt(flow, place));
-  const before = [...stepsBefore(flow, at), ...steps.filter((step) => step.id === at)];
+export function countedAt(
+  { definition, made }: Pick<FlowRead, "definition" | "made">,
+  place: string,
+  at = place,
+): Counted[] {
+  const { steps } = definition;
+  const known = new Set(momentsAt(definition, place, made));
+  const before = [...stepsBefore(definition, at), ...steps.filter((step) => step.id === at)];
   const last = before.findLast((step) => step.kind === "message" || step.kind === "call");
   const found = new Map<string, Counted>();
+  for (const moment of made === true ? known : []) {
+    if (moment !== "trigger") found.set(`before ${moment}`, { side: "before", moment });
+    found.set(`after ${moment}`, { side: "after", moment });
+  }
   for (const step of steps) {
     if (step.kind !== "wait" || "events" in step.until) continue;
     const { until } = step;

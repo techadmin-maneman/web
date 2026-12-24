@@ -59,12 +59,14 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "care/ChatPhoto.tsx": 1,
   // The way to mark someone, which says what it does to whoever has not met it (docs/decisions/0425).
   "clients/CurrentPatch.tsx": 1,
-  // A flow's canvas drawn to fit and its paths opened, a condition's other choice, and the drawers that switch it off
-  // and publish it, as approved; a fall-off's name, which opens it, and where it leads, gone to from there on a phone.
+  // A flow's canvas drawn to fit and its paths opened, a condition's other choice, the drawer that switches it off, and
+  // the way to its words to approve from where it is published, as approved; a fall-off's name, which opens it, and where it leads, gone to from there on a phone.
   "flows/FlowCanvas.tsx": 2,
   "flows/BranchRows.tsx": 1,
-  "flows/FlowActions.tsx": 1,
-  "flows/PublishDrawer.tsx": 2,
+  // The same for whom a flow is for, as approved.
+  "flows/StartRows.tsx": 1,
+  "flows/SwitchFlow.tsx": 1,
+  "flows/PublishDrawer.tsx": 1,
   "flows/WayRows.tsx": 2,
   // A step's words approved, a missing name put back in them, and a test of them sent, as approved.
   "flows/Approval.tsx": 1,

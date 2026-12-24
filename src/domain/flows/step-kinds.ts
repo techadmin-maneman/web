@@ -89,6 +89,8 @@ interface Reach {
   readonly agreedToLaunches: boolean;
   /** Whether the reminder hour has come where they are. */
   readonly hourCame: boolean;
+  /** Whether it comes there only once the day's promotional messages are over (src/policy/promotion-times.ts). */
+  readonly hourTooLate: boolean;
 }
 
 /** Whether a step goes now, is looked at again at the next pass, or is let go. */

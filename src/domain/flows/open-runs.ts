@@ -11,12 +11,16 @@ import { mayBeCalledSql } from "../messages/call-stops.ts";
 import { reminderHourCame } from "../cities/city-rules.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import type { Pass, Source } from "./pass.ts";
+import { lastPromotionTime } from "../../policy/promotion-times.ts";
+import { isHourTooLate, promotionTimesOf } from "./promotion-hours.ts";
 import { promotionsSince, promotionsSql, promotionsWaitingSql } from "./promotions.ts";
 import { leftOf, stepOf, versionOf } from "./runs.ts";
 import { onceBySql, type StepKind } from "./step-kinds.ts";
 
 /** Binds a value, and answers its placeholder. */
 export type Bind = (value: SqlValue) => string;
+
+type MomentName = "visit" | "service_due" | "credits_end" | "trigger";
 
 /** What a flow's runs are read with, as SQL over `r`, the run, and `p`, its person. */
 export interface RunReads {
@@ -29,7 +33,12 @@ export interface RunReads {
   /** What its messages are about; the run's own subject without one. */
   readonly about?: string;
   /** The moment its waits count from, by name; the run's own without `sql`. */
-  readonly moment: { readonly name: "visit" | "service_due" | "credits_end" | "trigger"; readonly sql?: string };
+  readonly moment: {
+    readonly name: MomentName;
+    readonly sql?: string;
+    /** Its name by what started the run, where that says; null for one that has none. */
+    readonly of?: (event: string) => MomentName | null;
+  };
   /** When what it is about was there. */
   readonly since?: string;
   /** Which messages `m` went about the same: those about the run's subject without one. */
@@ -85,6 +94,7 @@ function runOf(row: Row, reads: RunReads): OpenRun {
   if (known !== undefined && typeof row.known_result === "string" && knownAt !== null)
     done.set(known.step, { result: row.known_result, at: knownAt });
   const at = dateOf(row.moment);
+  const name = moment.of === undefined ? moment.name : moment.of(text(row, "event"));
   const asked = Object.keys(reads.facts) as FlowFact[];
   const consents = [
     ...(row.launches_agreed === 1 ? (["agreed_to_launches"] as const) : []),
@@ -107,7 +117,7 @@ function runOf(row: Row, reads: RunReads): OpenRun {
     from: known?.step,
     now: {
       event: text(row, "event") as RunNow["event"],
-      moments: { trigger: dateOf(row.moment_at) ?? undefined, ...(at === null ? {} : { [moment.name]: at }) },
+      moments: { trigger: dateOf(row.moment_at) ?? undefined, ...(at === null || name === null ? {} : { [name]: at }) },
       since: dateOf(row.since),
       wroteAt: dateOf(row.wrote_at),
       enteredAt: dateOf(row.started_at),
@@ -127,6 +137,7 @@ function runOf(row: Row, reads: RunReads): OpenRun {
       agreedToVisits: row.visits_agreed === 1,
       agreedToLaunches: row.launches_agreed === 1,
       hourCame: row.hour_came === 1,
+      hourTooLate: row.hour_too_late === 1,
     },
   };
 }
@@ -141,7 +152,7 @@ export interface Later {
 export interface NotYet {
   readonly version: number;
   readonly step: string;
-  readonly from: "trigger" | RunReads["moment"]["name"] | { readonly step: string };
+  readonly from: "trigger" | MomentName | { readonly step: string };
   readonly before: string;
 }
 
@@ -169,6 +180,10 @@ function countedFrom(from: NotYet["from"]): string {
   return from === "trigger" ? from : "moment";
 }
 
+/** When a step of the run `r` was done, or a wait of it that counts from none first come to; null for neither. */
+const doneAt = (step: string): string =>
+  `(SELECT d.at FROM flow_steps_done d WHERE d.run_id = r.id AND d.step = ${step})`;
+
 function whichSql(which: Which, moment: string, bind: Bind): string {
   if (which === "every") return "1 = 1";
   if ("later" in which) {
@@ -187,7 +202,7 @@ function whichSql(which: Which, moment: string, bind: Bind): string {
     return `NOT EXISTS (SELECT 1 FROM json_each(${waits}) w
       WHERE w.value ->> '$.version' = ${versionOf("r")} AND w.value ->> '$.step' = ${stepOf("r")}
         AND CASE w.value ->> '$.from' WHEN 'trigger' THEN r.moment_at WHEN 'moment' THEN ${moment}
-          ELSE (SELECT d.at FROM flow_steps_done d WHERE d.run_id = r.id AND d.step = substr(w.value ->> '$.from', 6))
+          ELSE COALESCE(${doneAt("substr(w.value ->> '$.from', 6)")}, ${doneAt("w.value ->> '$.step'")})
           END >= w.value ->> '$.before')`;
   }
   if ("run" in which) return `r.id = ${bind(which.run)}`;
@@ -231,6 +246,12 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
   const reads = isSending ? { ...each, ...each.asSent } : each;
   const came = reminderHourCame(reads.city, values.length + 1, pass.hours, pass.now);
   values.push(...(came?.values ?? []));
+  const isAnyTooLate = isHourTooLate(pass);
+  const inTime = isAnyTooLate
+    ? reminderHourCame(reads.city, values.length + 1, pass.hours, lastPromotionTime(promotionTimesOf(pass), pass.now))
+    : null;
+  values.push(...(inTime?.values ?? []));
+  const tooLate = isAnyTooLate ? `NOT ${inTime?.sql ?? "0"}` : "0";
   const { known, sent = "m.subject_id = r.subject_id" } = reads;
   const sentBefore = isSending ? ` AND m.created_at < ${bind(which.writtenAt)}` : "";
   const facts = Object.entries(reads.facts).map(([fact, sql]) => `, ${sql} AS is_${fact}`);
@@ -252,7 +273,8 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
          p.erased_at IS NOT NULL AS erased, ${hasNumberSql("p.mobile_e164")} AS has_number,
          ${askedNotSql("p.id")} AS asked_not, ${mayBeCalledSql("p.id")} AS may_be_called,
          ${latestConsentSql("p.id", "whatsapp_visits")} AS visits_agreed,
-         ${latestConsentSql("p.id", "whatsapp_launches")} AS launches_agreed, ${came?.sql ?? "0"} AS hour_came
+         ${latestConsentSql("p.id", "whatsapp_launches")} AS launches_agreed, ${came?.sql ?? "0"} AS hour_came,
+         ${tooLate} AS hour_too_late
          ${facts.join("")}
        FROM flow_runs r JOIN people p ON p.id = r.person_id ${reads.joins ?? ""}
        WHERE r.flow_id = ${bind(source.flow)} ${isSending ? "" : "AND r.ended_at IS NULL "}AND ${whichSql(which, reads.moment.sql ?? "r.moment_at", bind)} AND ${reads.stands}

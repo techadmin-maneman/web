@@ -12,7 +12,7 @@ import { DAY_MS, MINUTE_MS } from "../lib/durations.ts";
 import { indiaDate } from "../lib/india-time.ts";
 import type { Logger } from "../log.ts";
 import { enqueueBatch } from "../domain/platform/enqueue.ts";
-import { SENDING_LEASE_MS } from "../queues/messaging.ts";
+import { SENDING_LEASE_MS } from "../domain/messages/send-claim.ts";
 import { type MessagingMessage } from "../config/pipeline.ts";
 import { ALERT_WORDS } from "../config/alert-words.ts";
 

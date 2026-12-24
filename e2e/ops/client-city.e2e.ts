@@ -38,7 +38,7 @@ const NOWHERE: City = { ...NEW_RECORD.city, hears_of_launches: true };
 const panel = (page: Page) => page.getByRole("region", { name: birthYear.title, exact: true });
 const change = (page: Page) => panel(page).getByRole("button", { name: `${EDITING.change} ${copy.label}` });
 const dialog = (page: Page) => page.getByRole("dialog", { name: copy.label });
-const box = (page: Page) => dialog(page).getByRole("combobox", { name: copy.find });
+const box = (page: Page) => dialog(page).getByPlaceholder(copy.find);
 const option = (page: Page, name: string) => dialog(page).getByRole("option", { name: new RegExp(`^${name}`) });
 const save = (page: Page) => dialog(page).getByRole("button", { name: EDITING.save });
 
@@ -327,7 +327,7 @@ test("finds any city in India for a lead from a call, as on their page, and send
   await page.goto("/clients");
   await page.getByRole("button", { name: foundUs.call.open }).click();
   const form = page.getByRole("dialog", { name: foundUs.call.open });
-  const city = form.getByRole("combobox", { name: copy.find });
+  const city = form.getByPlaceholder(copy.find);
   const saveLead = form.getByRole("button", { name: foundUs.call.save });
   const cities = form.getByRole("listbox", { name: copy.find }).getByRole("option");
   // Among the form's boxes it keeps out of the way: no keyboard, and no cities until it is used.

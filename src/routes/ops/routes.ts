@@ -94,6 +94,7 @@ import { registerOpsSettings } from "./settings.ts";
 import { registerOpsSlotTimes } from "./slot-times.ts";
 import { registerOpsClientExport } from "./client-export.ts";
 import { registerOpsSpend } from "./spend.ts";
+import { registerOpsFlowMaking } from "./flows.making.ts";
 import { registerOpsFlows } from "./flows.ts";
 import { registerOpsFunnel } from "./funnel.ts";
 import { registerOpsMarketing } from "./marketing.ts";
@@ -225,6 +226,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsMessageAlerts,
   registerOpsReferralChannels,
   registerOpsFlows,
+  registerOpsFlowMaking,
   // New words for the flows' messages (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
   registerOpsMessageWords,
   registerOpsStepTests,

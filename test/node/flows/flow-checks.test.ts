@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { consentOfMessage } from "../../../src/policy/consents.ts";
 import { publishFaults } from "../../../src/policy/flow-checks.ts";
 import { FlowDefinition, type FlowStep } from "../../../src/policy/flows.ts";
+import type { TimeSaid } from "../../../src/policy/time-words.ts";
 import { databaseThrough } from "../database/migrations.ts";
 
 const message = (id: string, next: string, more: Partial<Extract<FlowStep, { kind: "message" }>> = {}): FlowStep => ({
@@ -44,18 +45,24 @@ const flow = (steps: FlowStep[], more: Partial<FlowDefinition> = {}): FlowDefini
   steps,
   ...more,
 });
-/** No new words, none that name a time, and calls placed. */
+const BOOKED: FlowDefinition["starts"] = [{ event: "visit_booked", often: "every_time" }];
+/** A release's flow, with no new words, none that name a time, and calls placed. */
 const UNHELD = {
-  ...{ standings: new Map(), callsToApprove: new Set<string>(), times: new Map(), was: null },
-  callsOn: true,
+  ...{ made: false, was: null, callsOn: true, standings: new Map<string, never>() },
+  ...{ callsToApprove: new Set<string>(), times: new Map<string, readonly TimeSaid[]>() },
 } as const;
-const faults = (definition: FlowDefinition, approved: readonly string[] = ["hello_v1", "nudge_v1"]) =>
+const faults = (
+  definition: FlowDefinition,
+  approved: readonly string[] = ["hello_v1", "nudge_v1"],
+  { made = false } = {},
+) =>
   publishFaults(definition, {
     locks: {},
     valueOf: () => null,
     approved: new Set(approved),
     launches: new Set(["nudge_v1"]),
     ...UNHELD,
+    made,
   });
 
 const good = [
@@ -117,6 +124,36 @@ describe("a draft", () => {
   it("may not with a message WhatsApp has not approved, unless it is off", () => {
     expect(faults(flow(good), ["nudge_v1"])).toEqual([{ check: "approved", step: "hello" }]);
     expect(faults(flow(with_("hello", message("hello", "week", { off: true }))), ["nudge_v1"])).toEqual([]);
+  });
+
+  it("may not, of ops' own, with a wait that counts from a day not everyone in it has", () => {
+    const starting = (...events: ("visit_booked" | "number_left" | "credits_ending")[]) => {
+      const before: FlowStep = {
+        id: "before",
+        kind: "wait",
+        until: { before: "visit", by: { days: 1 } },
+        next: "hello",
+      };
+      const starts = events.map((event) => ({ event, often: "every_time" as const }));
+      return faults(flow([before, message("hello", "end"), end], { starts }), undefined, { made: true });
+    };
+    const day = { check: "day", step: "before" };
+    expect(starting("visit_booked")).not.toContainEqual(day);
+    expect(starting("visit_booked", "number_left")).toContainEqual(day);
+    expect(starting("credits_ending")).toContainEqual(day);
+  });
+
+  it("may not, of ops' own, with nothing to send", () => {
+    expect(faults(flow([end]), undefined, { made: true })).toEqual([{ check: "empty" }]);
+  });
+
+  it("may not with words untrue at their time, never published before too", () => {
+    const eve: FlowStep = { id: "eve", kind: "wait", until: { before: "visit", by: { days: 1 } }, next: "hello" };
+    const told = publishFaults(flow([eve, message("hello", "end"), end], { starts: BOOKED }), {
+      ...{ locks: {}, valueOf: () => null, approved: new Set(["hello_v1"]), launches: new Set<string>(), ...UNHELD },
+      times: new Map([["hello_v1", [{ time: "today", word: "today" }]]]),
+    });
+    expect(told).toEqual([{ check: "untrue", step: "hello", word: "today", wait: "eve" }]);
   });
 
   it("may not with new words WhatsApp has not passed, unless the message is off", () => {

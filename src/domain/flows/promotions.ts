@@ -3,11 +3,15 @@
 // and no flow's.
 
 import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
-import { UNDER_LAUNCHES } from "../../policy/timed-messages.ts";
+import { isTimed, TIMED_KINDS, UNDER_LAUNCHES } from "../../policy/timed-messages.ts";
 import { versionOf } from "./run-places.ts";
 
 /** Those a flow's step sends, with the one that goes at once, whatever went before it. */
 const PROMOTIONAL = [...UNDER_LAUNCHES, "own_patch_welcome"].map((kind) => `'${kind}'`).join(", ");
+
+/** Whether a message of the code's, by its template, is one of those. */
+export const isPromotion = (template: string): boolean =>
+  template === "own_patch_welcome_v1" || (isTimed(template) && UNDER_LAUNCHES.has(TIMED_KINDS[template]));
 
 /** Whether the message `m` is one ops wrote that is promotional, by what the step that sent it names. */
 const isOwnPromotionSql = (m: string): string =>

@@ -28,6 +28,7 @@ import {
   messageAdded,
   OWN,
   waitAdded,
+  waitOf,
 } from "../../../../apps/ops/src/flows/flow-edit.ts";
 import { treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
 import { openingAt } from "../../../../apps/ops/src/flows/flow-ways.ts";
@@ -36,16 +37,23 @@ import { TEMPLATES } from "../../../../src/config/message-templates.ts";
 import { settle } from "../../../../src/policy/flow-place.ts";
 import { untrueIn } from "../../../../src/policy/flow-timing.ts";
 import type { FlowFact, RunNow } from "../../../../src/policy/flow-walk.ts";
-import type { StepLocks } from "../../../../src/policy/flows.ts";
+import { StepLocks } from "../../../../src/policy/flows.ts";
 import { timesNamed } from "../../../../src/policy/time-words.ts";
+import { databaseThrough } from "../../database/migrations.ts";
 import { FLOW_READS, flowRead } from "./flow-reads.ts";
 
-function addTo(flow: FlowRead, step_locks: StepLocks = {}): AddTo {
+/** The flow as its page has it; given what is live, the flow is a draft over it. */
+function addTo(flow: FlowRead, step_locks: StepLocks = {}, live?: FlowRead["definition"]): AddTo {
   const { definition } = flow;
-  const version = { version: 1, definition, published_at: "2026-12-01T00:00:00Z", published_by: null };
-  const versions = [{ ...version, problems: [], swapped: [] }];
+  const version = { version: 1, published_at: "2026-12-01T00:00:00Z", published_by: null, problems: [], swapped: [] };
+  const drafts = live === undefined ? [] : [{ ...version, version: 2, published_at: null, definition }];
+  const versions = [...drafts, { ...version, definition: live ?? definition }];
   const send = () => Promise.resolve({ ok: true, body: null } as const);
-  const editing = editingOf({ mark: "m", locked: false, step_locks, version: 1, versions }, definition, send);
+  const editing = editingOf(
+    { made: false, mark: "m", locked: false, step_locks, version: 1, versions },
+    definition,
+    send,
+  );
   if (editing === null) throw new Error("nothing may be changed");
   return { flow, tree: treeOf(flow), editing };
 }
@@ -63,8 +71,50 @@ describe("what may be added at a place", () => {
     expect(addsAt(AFTER, "path:nowhere:0")).toEqual([]);
   });
 
-  it("is nothing in a flow whose messages go at once", () => {
-    for (const id of ["booking", "payments", "moves"]) expect([...addsIn(addTo(flowRead(id)))]).toEqual([]);
+  it("is only after a message that goes at once, and never before it", () => {
+    const db = databaseThrough();
+    for (const id of ["tryon", "waitlist", "booking", "site", "recall", "moves", "referrals"]) {
+      const flow = flowRead(id);
+      const found = db.prepare("SELECT step_locks FROM flows WHERE id = ?").get(id)?.step_locks;
+      const locks = StepLocks.parse(JSON.parse(String(found)));
+      const places = addsIn(addTo(flow, locks));
+      // One locked whole keeps what follows it too: those about money.
+      const messages = flow.definition.steps.flatMap(({ id: step, kind }) =>
+        kind === "message" && locks[step] !== "all" ? [step] : [],
+      );
+      const steps = [...places].flatMap(([place, kinds]) => (kinds.some((kind) => kind !== "fall") ? [place] : []));
+      expect(steps.toSorted(), id).toEqual(messages.toSorted());
+      for (const place of steps)
+        expect(places.get(place)?.slice(0, 4), place).toEqual(["message", "call", "wait", "branch"]);
+      // A fall-off of the whole flow may stand at its start.
+      expect(places.get("start"), id).toEqual(["fall"]);
+    }
+  });
+
+  it("is still offered after every other message once steps follow one, and the new wait may be changed", () => {
+    const flow = flowRead("moves");
+    const found = databaseThrough().prepare("SELECT step_locks FROM flows WHERE id = 'moves'").get()?.step_locks;
+    const locks = StepLocks.parse(JSON.parse(String(found)));
+    const [counted] = countsOpen(addTo(flow, locks), "cancelled");
+    if (counted === undefined) throw new Error("nothing to count from");
+    const wait = { id: "added_wait_1", counted, past: "on", unit: "days", many: 1 } as const;
+    const waiting = waitAdded(flow, "cancelled", wait);
+    if (waiting === null) throw new Error("no such edit");
+    const message = { id: "added_message_1", template: `own_${"b2".repeat(12)}`, goes: "from_reminder_hour" } as const;
+    const definition = messageAdded({ ...flow, definition: waiting }, wait.id, { ...message, late: "any" });
+    if (definition === null) throw new Error("no such edit");
+    const drafted = { ...flow, definition };
+    const to = addTo(drafted, locks, flow.definition);
+
+    const before = [...addsIn(addTo(flow, locks)).keys()].filter((place) => place !== "start");
+    expect(before.length).toBeGreaterThan(1);
+    const adds = addsIn(to);
+    for (const place of before) expect(adds.get(place), place).toContain("message");
+    expect(to.editing.allows(waitOf(drafted, flow.definition, wait.id, { unit: "days", many: 2 }))).toBe(true);
+  });
+
+  it("is nothing in a locked flow", () => {
+    expect([...addsIn(addTo(flowRead("payments")))]).toEqual([]);
   });
 
   it("is nothing on the way to a locked step", () => {

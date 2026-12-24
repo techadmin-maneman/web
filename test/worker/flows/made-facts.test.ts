@@ -3,10 +3,13 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { standardServiceDays } from "../../../src/domain/booking/packages.ts";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
 import { openRuns } from "../../../src/domain/flows/open-runs.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
+import { grantCredits } from "../../../src/domain/money/credits.ts";
 import { createLogger } from "../../../src/log.ts";
+import { CREDIT_REMINDER_DAYS } from "../../../src/policy/credit-reminders.ts";
 import { MADE_FLOW_FACTS, type MadeFact, type StartEvent } from "../../../src/policy/flow-starts.ts";
 import { ENGINE, type OnlyFor } from "../../../src/policy/flows.ts";
 import { markDatabase } from "../basics.ts";
@@ -73,6 +76,20 @@ const inIt = async () =>
   (await env.DB.prepare("SELECT person_id FROM flow_runs ORDER BY person_id").all<{ person_id: string }>()).results.map(
     (row) => row.person_id,
   );
+
+/** The minute of an hour whose look finds what comes with a day. */
+const LOOKED = new Date("2026-09-21T13:17:00.000Z");
+const waitsUntil = (until: object) =>
+  run(
+    "UPDATE flow_versions SET definition = json_set(definition, '$.steps[0].until', json(?1))",
+    JSON.stringify(until),
+  );
+const ended = async () =>
+  (
+    await env.DB.prepare("SELECT person_id FROM flow_runs WHERE outcome = 'done' ORDER BY person_id").all<{
+      person_id: string;
+    }>()
+  ).results.map((row) => row.person_id);
 
 const visit = (id: string, person_id: string, row: RowOf<"appointments"> = {}) =>
   aVisit({ id, person_id, first_seen_at: LONG_AGO, synced_at: LONG_AGO, window_start: LONG_AGO, ...row });
@@ -169,6 +186,56 @@ describe("what a flow ops made knows of whoever is in it", () => {
     await looks();
     await visit("later", "asha", { status: "completed", window_start: at(-60).toISOString() });
     expect((await facts()).asha).toContain("booked_since");
+  });
+
+  it("knows of a second service, and of no other", async () => {
+    await aFlow("service_done");
+    const done = (days: number) => ({ ...DONE, window_start: at(-days * DAY).toISOString() });
+    await visit("asha-1", "asha", { ...done(40), synced_at: LONG_AGO });
+    for (const person of ["asha", "bina"]) await visit(`${person}-now`, person, done(1));
+    for (const days of [40, 20])
+      await visit(`chetan-${String(days)}`, "chetan", { ...done(days), synced_at: LONG_AGO });
+    await visit("chetan-now", "chetan", done(1));
+    await looks();
+    const known = Object.entries(await facts()).map(([who, so]) => [who, so.includes("second_service")]);
+    expect(Object.fromEntries(known)).toEqual({ asha: true, bina: false, chetan: false });
+  });
+
+  it("knows once a service is past due, and waits by the day it falls due", async () => {
+    const every = await standardServiceDays(env.DB);
+    await aFlow("service_due");
+    await waitsUntil({ before: "service_due", by: { days: 1 } });
+    const lead = FIGURES.nextVisitDays.reminder_before_due;
+    await visit("last", "asha", { status: "completed", window_start: at((lead - every) * DAY).toISOString() });
+    await looks(LOOKED);
+    const after = (days: number) => new Date(LOOKED.getTime() + days * DAY * 60_000);
+    expect((await facts(after(lead))).asha).not.toContain("service_overdue");
+    expect((await facts(after(lead + 1))).asha).toContain("service_overdue");
+    await looks(after(lead - 2));
+    expect(await ended()).toEqual([]);
+    await looks(after(lead - 1));
+    expect(await ended()).toEqual(["asha"]);
+  });
+
+  it("knows once the free visits that end are used, and waits by the day they end", async () => {
+    const days = CREDIT_REMINDER_DAYS.first;
+    await aFlow("credits_ending");
+    await waitsUntil({ before: "credits_end", by: { days: 1 } });
+    for (const personId of ["asha", "bina"]) {
+      const given = { visits: 1, source: "ops", sourceId: personId, now: new Date(LONG_AGO) } as const;
+      await grantCredits(env.DB, { personId, ...given, expiresAt: at(days * DAY) }).run();
+    }
+    await looks(LOOKED);
+    const spent = { kind: "redeem", visits: -1, source_kind: "ops", source_id: "s", created_at: JUST_NOW } as const;
+    const grant = await env.DB.prepare("SELECT id FROM credit_ledger WHERE person_id = 'bina'").first<string>("id");
+    await writeRow("credit_ledger", { id: "spent", person_id: "bina", ...spent }, { grant_id: grant });
+    const known = Object.entries(await facts()).map(([who, so]) => [who, so.includes("credits_used")]);
+    expect(Object.fromEntries(known)).toEqual({ asha: false, bina: true });
+    const after = (count: number) => new Date(LOOKED.getTime() + count * DAY * 60_000);
+    await looks(after(days - 2));
+    expect(await ended()).toEqual([]);
+    await looks(after(days - 1));
+    expect(await ended()).toEqual(["asha", "bina"]);
   });
 
   it("lets go within the minute of whoever books, or pays for a booking still to be made", async () => {
@@ -274,9 +341,7 @@ describe("whom a flow is only for", () => {
     await looks();
     expect(await inIt()).toEqual(["asha"]);
     await run("DELETE FROM flow_runs");
-    await run(
-      "UPDATE flow_versions SET definition = json_set(definition, '$.only_for', json_array('service_overdue'))",
-    );
+    await run("UPDATE flow_versions SET definition = json_set(definition, '$.only_for', json_array('paid'))");
     await looks();
     expect(await inIt()).toEqual([]);
   });

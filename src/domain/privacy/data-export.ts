@@ -197,12 +197,12 @@ export const EXPORT_QUERIES = {
   flow_runs: `SELECT f.name, r.started_at, r.ended_at, r.outcome FROM flow_runs r JOIN flows f ON f.id = r.flow_id
     WHERE r.person_id = ?1 ORDER BY r.started_at, r.id`,
   // A message's step is settled as it is queued, so what became of it is the message's own word. A step that wrote none,
-  // as one like it had gone already, did nothing and is left out.
+  // as one like it had gone already, did nothing and is left out, as is when they came to a wait.
   flow_steps: `SELECT f.name, s.kind, m.kind AS message,
       COALESCE(m.state, s.result) AS result, s.at
     FROM flow_runs r JOIN flows f ON f.id = r.flow_id JOIN flow_steps_done s ON s.run_id = r.id
       LEFT JOIN outbound_messages m ON m.id = s.made_id
-    WHERE r.person_id = ?1 AND (s.kind <> 'message' OR m.id IS NOT NULL) ORDER BY s.at, s.run_id, s.step`,
+    WHERE r.person_id = ?1 AND s.kind <> 'wait' AND (s.kind <> 'message' OR m.id IS NOT NULL) ORDER BY s.at, s.run_id, s.step`,
   calls: `SELECT f.name, c.state, c.placed_at, c.ended_at, c.tries, c.seconds, c.result, c.note, c.answers, c.transcript
     FROM calls c JOIN flows f ON f.id = c.flow_id WHERE c.person_id = ?1 ORDER BY c.created_at, c.id`,
   call_stops: "SELECT source, at FROM call_stops WHERE person_id = ?1 ORDER BY at, id",

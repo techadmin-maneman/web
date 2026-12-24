@@ -16,7 +16,9 @@ import {
   BESIDE,
   choicesRefused,
   flowsSharing,
+  goingOff,
   leftToOthers,
+  noneCameSince,
   switchingOff,
   withHadBy,
   type Others,
@@ -70,12 +72,16 @@ async function enterAll(reads: ComingReads, id: string, flow: Flow, live: InForc
   await (flow.made_at === null ? enterStarted(reads, { id, ...live }) : enterMadeFlow(reads, id));
 }
 
-/** The same, for a flow that must not hold up the switch: what it cannot do now, its jobs do, if they can. */
-export async function enterIfAble(reads: ComingReads, id: string): Promise<void> {
+/**
+ * The same, for a flow that must not hold up the switch: what it cannot do now, its jobs do, if they can. Tried again
+ * where it fails, as no job of a flow that is off takes whoever had come by a day that is worked out.
+ */
+export async function enterIfAble(reads: ComingReads, id: string, isAgain = false): Promise<void> {
   try {
     const [flow, live] = [await flowOf(reads.db, id), await inForceOf(reads.db, id)];
     if (flow !== null && live !== null) await enterAll(reads, id, flow, live);
   } catch (error) {
+    if (!isAgain) return enterIfAble(reads, id, true);
     reads.log.error("flow_entry_failed", { flow: id, error });
   }
 }
@@ -126,9 +132,10 @@ function turnOn(
     db
       .prepare(
         `UPDATE flows SET is_on = 1, takes_until = NULL, had_by = ${withHadBy("?2")}
-         WHERE id = ?1 AND is_on = 0 AND locked = 0 AND ${BESIDE} = ?3`,
+         WHERE id = ?1 AND is_on = 0 AND locked = 0 AND ${BESIDE} = ?3
+           AND ${noneCameSince("?4", "?5")}`,
       )
-      .bind(id, JSON.stringify(had), beside),
+      .bind(id, JSON.stringify(had), beside, JSON.stringify(goingOff(change.others)), now.toISOString()),
     auditStatementWhen(db, opsEntry(change, "flow.on", { kind: "flow", id }, {}), now, {
       sql: "changes() = 1",
       binds: [],

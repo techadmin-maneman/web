@@ -15,6 +15,7 @@ const DEFAULTS: Standing = {
   roughRadius: figure("checkin_radius_approximate_m"),
   unlockHour: figure("address_unlock_hour"),
   reminderHour: figure("reminder_hour"),
+  promotionsClose: figures("promotion_hours").closes ?? 0,
   workingHours: { opens: figures("working_hours").opens ?? 0, closes: figures("working_hours").closes ?? 24 },
   breakHours: { from: figures("booking_rules").break_from ?? 24, to: figures("booking_rules").break_to ?? 0 },
   taskDeadlines: figures("task_sla_hours"),
@@ -56,6 +57,21 @@ describe("rules held together", () => {
     expect(nationalConflict("reminder_hour", 20, standing)).toEqual(["reminder_hour", "address_unlock_hour"]);
     expect(cityConflict("reminder_hour", 20, standing)).toEqual(["reminder_hour", "address_unlock_hour"]);
     expect(cityConflict("reminder_hour", 19, standing)).toBeNull();
+  });
+
+  it("ends the promotional hours after reminders go, the nation's or a city's, from either side", () => {
+    const hours = (closes: number) => ({ opens: 9 * 60, closes });
+    const standing = { ...DEFAULTS, unlockHour: 21, reminderHour: 18, cityReminderHours: [19] };
+    expect(nationalConflict("promotion_hours", hours(19 * 60 + 1), standing)).toBeNull();
+    const ends = ["promotion_hours.closes", "reminder_hour"];
+    expect(nationalConflict("promotion_hours", hours(19 * 60), standing)).toEqual(ends);
+    expect(nationalConflict("promotion_hours", hours(18 * 60), { ...standing, cityReminderHours: [] })).toEqual(ends);
+    const late = ["reminder_hour", "promotion_hours.closes"];
+    for (const conflict of [nationalConflict, cityConflict]) {
+      expect(conflict("reminder_hour", 21, standing)).toEqual(late);
+      expect(conflict("reminder_hour", 20, standing)).toBeNull();
+      expect(conflict("reminder_hour", 20, { ...standing, promotionsClose: 20 * 60 })).toEqual(late);
+    }
   });
 
   it("keeps the booking break within the working day, from either side", () => {

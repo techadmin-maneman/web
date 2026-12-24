@@ -6,6 +6,10 @@
   font-size: var(--fs-13);
 }
 
+.line {
+  display: block;
+}
+
 /* On a phone a row's button is a finger's height, over the lines beside it and moving none of them. */
 @media (max-width: 760px) {
   .link {
@@ -103,6 +107,18 @@
   align-items: flex-start;
   gap: var(--sp-8);
   width: 100%;
+}
+
+/* What a length counts from, as near its number as the number is to its unit. */
+.boxes > .pair + select {
+  margin-top: 0;
+}
+
+/* What a box's choice means, between it and the next box, as a field's hint reads. */
+.boxes > .hint {
+  margin-top: var(--sp-8);
+  color: var(--ui-text-muted);
+  font-size: var(--fs-14);
 }
 
 .pair {

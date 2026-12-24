@@ -20,7 +20,7 @@ const BASELINE = [
 /** The module a file belongs to: tech/jobs.steps.ts is part of tech/jobs.ts. */
 const moduleOf = (file: string) =>
   file.replace(
-    /\.(account|add-ons|answer|call-facts|claims|close-notes|done|fit-approval|fit-today|items|movements|outcome|own-patch|photos|piece|places|profile|read|receipts|record|routes|schemas|scorecard|service-instead|sign-off|steps|tests|transit|units|updates|written|snooze)\.ts$/,
+    /\.(account|add-ons|answer|call-facts|claims|close-notes|done|fit-approval|fit-today|items|making|movements|outcome|own-patch|photos|piece|places|profile|read|receipts|record|routes|schemas|scorecard|service-instead|sign-off|steps|tests|transit|units|updates|written|snooze)\.ts$/,
     ".ts",
   );
 

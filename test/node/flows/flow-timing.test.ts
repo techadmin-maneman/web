@@ -64,6 +64,28 @@ describe("a message whose words name a time", () => {
     expect(untrue(flow(before(0), reminder), "See you today.", was)).toEqual([]);
     expect(untrue(flow(before(0), reminder), "See you tomorrow.", was)).toHaveLength(1);
   });
+
+  it("is untrue where it is new and a wait before it denies them, in a flow never published too", () => {
+    const denied = [{ step: "reminder", word: "today", wait: "evening" }];
+    expect(untrueIn(null, live, saying("See you today."))).toEqual(denied);
+    expect(untrue(live, "See you today.", flow())).toEqual(denied);
+    expect(untrueIn(null, live, saying("See you tomorrow."))).toEqual([]);
+    // Nothing says when one with no wait before it goes.
+    expect(untrueIn(null, flow(reminder), saying("See you today."))).toEqual([]);
+  });
+
+  it("is untrue of our own reminder hours before the visit, as it says tomorrow", () => {
+    const hours: FlowStep = {
+      id: "hours",
+      kind: "wait",
+      until: { before: "visit", by: { hours: 3 } },
+      next: "reminder",
+    };
+    const said = new Map([["visit_reminder_v1", timesNamed(TEMPLATES.visit_reminder_v1)]]);
+    expect(untrueIn(null, flow(hours, reminder), said)).toEqual([
+      { step: "reminder", word: "tomorrow", wait: "hours" },
+    ]);
+  });
 });
 
 /** Every time a message the app came with names, in either language. */

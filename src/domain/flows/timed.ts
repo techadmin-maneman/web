@@ -4,21 +4,23 @@
 
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Rows } from "../../lib/rows.ts";
+import { AT_THE_START, dueAtOnce, endingAtCode, withPastsDue } from "../../policy/flow-after-messages.ts";
 import { isLinkedSetting, type LinkedSetting } from "../../policy/flow-lengths.ts";
 import type { ValueOf } from "../../policy/flow-times.ts";
-import type { OwnStep } from "../../policy/flow-walk.ts";
-import { ENGINE, FlowDefinition, type FlowStep, problemsOf } from "../../policy/flows.ts";
+import type { OwnStep, Walkable } from "../../policy/flow-walk.ts";
+import { ENGINE, FlowDefinition, problemsOf } from "../../policy/flows.ts";
 import { isOwnMessage, type OwnMessageId } from "../../policy/own-messages.ts";
 import { ownSteps } from "../messages/own-messages.ts";
 import type { OpsInputs } from "../platform/ops-settings.ts";
 import { hasHourCome, serve, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { versionOf } from "./runs.ts";
+import { TIMED_SOURCES } from "./sources.ts";
 import { callStep, messageStep, type Held } from "./step-kinds.ts";
 
 /** The settings a timed flow's lengths link to, as the job has them, and how often one person may be reached. */
 export type TimedFigures = Pick<
   OpsInputs,
-  "checkInDays" | "creditReminderDays" | "nextVisitDays" | "ownPatchNudgeDays" | "personLimits"
+  "checkInDays" | "creditReminderDays" | "nextVisitDays" | "ownPatchNudgeDays" | "personLimits" | "promotionTimes"
 >;
 
 /** The number a link stands at, from the figures a job has read; null for a setting no timed flow links to. */
@@ -66,26 +68,22 @@ function stepsOf({ version, definition: text }: Omit<VersionRow, "live_at">): Fl
   return problems.length === 0 ? definition : problems;
 }
 
-/** Before the first step of a flow ops made, by an ID no step of theirs can have. */
-const AT_THE_START = "_start";
+type FlowToWalk = FlowDefinition & Pick<Walkable, "made">;
 
 /**
  * A version ops made, as it is walked. A message no wait is before goes from the write it tells of in a flow a release
  * brought; no write tells of one here, so what its start leads to at once is due as it starts.
  */
-function dueFromTheStart(version: FlowDefinition): FlowDefinition {
+export function dueFromTheStart(version: FlowDefinition): FlowToWalk {
   const [first] = version.steps;
   if (first === undefined) return version;
-  const until = { after: "trigger", by: { minutes: 0 } } as const;
-  const atOnce = (id: string, next: string) => ({ id, kind: "wait", until, next }) as const;
-  // The way for a wait whose time had gone by as they started is due then too.
-  const steps = version.steps.flatMap((step): FlowStep[] => {
-    if (step.kind !== "wait" || "events" in step.until || step.until.if_past === undefined) return [step];
-    const past = `${AT_THE_START}_${step.id}`;
-    return [{ ...step, until: { ...step.until, if_past: past } }, atOnce(past, step.until.if_past)];
-  });
-  return { ...version, steps: [atOnce(AT_THE_START, first.id), ...steps] };
+  const steps = [dueAtOnce(AT_THE_START, "trigger", first.id), ...withPastsDue(version.steps)];
+  return { ...version, made: true, steps };
 }
+
+/** A version a release brought, as it is walked: where all its messages go at once, only from after one (./after-messages.ts). */
+const asReleased = (id: string, version: FlowDefinition): FlowToWalk =>
+  TIMED_SOURCES.some(({ flow }) => flow === id) ? version : endingAtCode(version);
 
 /** A flow from the versions in force that this release can run, the newest first. One in force that cannot be walked stops it whole. */
 function loaded(id: string, found: readonly LoadedRow[]): Loaded {
@@ -94,12 +92,12 @@ function loaded(id: string, found: readonly LoadedRow[]): Loaded {
   const about = { id, name: first?.name ?? id, on: first?.is_on === 1 };
   const [newest] = rows;
   if (newest === undefined) return { ...about, flow: null, lives: [], problems: ["it has no published version"] };
-  const versions = new Map<number, FlowDefinition>();
+  const versions = new Map<number, FlowToWalk>();
   const problems: string[] = [];
   for (const row of rows) {
     const steps = stepsOf(row);
     if (Array.isArray(steps)) problems.push(...steps);
-    else versions.set(row.version, row.made_at === null ? steps : dueFromTheStart(steps));
+    else versions.set(row.version, row.made_at === null ? asReleased(id, steps) : dueFromTheStart(steps));
   }
   const { version } = newest;
   const lives = rows.flatMap((row) => (row.live_at === null ? [] : [{ version: row.version, from: row.live_at }]));
@@ -198,6 +196,7 @@ export function passOf({ figures, held, ...rest }: TimedPass): Pass {
     valueOf: figuresOf(figures),
     kinds: { message: messageStep(rest.db, held), call: callStep },
     promotionsADay: figures.personLimits.promotions,
+    promotionTimes: figures.promotionTimes,
   };
 }
 

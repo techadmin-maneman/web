@@ -16,14 +16,17 @@ import { messageKindOf, REMINDER, tellsOfVisit } from "./step-kinds.ts";
 /** How long one WhatsApp took may still be refused by it, in minutes: until then, or its delivery, it holds as one queued. */
 const REFUSED_WITHIN = 5;
 
-/** How far from the visit's day a step goes, by each wait of days before it that leads there; none for any other step. */
-const daysFromVisit = (steps: Walkable["steps"], id: string, valueOf: ValueOf): number[] =>
+/** How far from the visit a step goes, by each wait before it that leads there. */
+const fromVisit = (steps: Walkable["steps"], id: string, valueOf: ValueOf) =>
   steps.flatMap((wait) => {
     if (!isWait(wait) || !("before" in wait.until) || wait.until.before !== "visit") return [];
     const offset = offsetOf(wait, valueOf);
-    const leads = actionsAfter(steps, wait).some((step) => step.id === id);
-    return leads && offset !== null && "days" in offset ? [offset.days] : [];
+    return offset !== null && actionsAfter(steps, wait).some((step) => step.id === id) ? [offset] : [];
   });
+
+/** How far from the visit's day a step goes, by each wait of days before it; none for any other step. */
+const daysFromVisit = (steps: Walkable["steps"], id: string, valueOf: ValueOf): number[] =>
+  fromVisit(steps, id, valueOf).flatMap((offset) => ("days" in offset ? [offset.days] : []));
 
 interface Told {
   readonly run: string;
@@ -86,7 +89,10 @@ export class RemindedToday {
     this.#told ??= this.#read();
     const stands = indiaDate(visit);
     // One that goes late, as the other was still queued, is of the evening it was for.
-    const evenings = [indiaDate(now), ...days.map((from) => addDays(stands, from))];
+    const fors = fromVisit(steps, step.id, valueOf).map((offset) =>
+      "days" in offset ? addDays(stands, offset.days) : indiaDate(new Date(visit.getTime() + offset.ms)),
+    );
+    const evenings = [indiaDate(now), ...fors];
     // The same step is the same message. Another flow's is as good where both tell of the visit, or are one of the code's,
     // unless ops keep both flows on.
     const repeats = ({ kind, own, together, promotes, ...told }: Told): boolean => {

@@ -18,6 +18,7 @@ import { DAY_BEFORE_REMINDER_HOUR } from "../../../src/policy/job-visibility.ts"
 import { PERSON_LIMITS } from "../../../src/policy/person-limits.ts";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { OWN_PATCH_NUDGE_DAYS } from "../../../src/policy/own-patch.ts";
+import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
 
 export const FIGURES: TimedFigures = {
   checkInDays: CHECK_IN_DAYS,
@@ -25,6 +26,7 @@ export const FIGURES: TimedFigures = {
   nextVisitDays: NEXT_VISIT_DAYS,
   ownPatchNudgeDays: OWN_PATCH_NUDGE_DAYS,
   personLimits: PERSON_LIMITS,
+  promotionTimes: PROMOTION_TIMES,
 };
 
 interface Given {
