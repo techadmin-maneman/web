@@ -158,4 +158,11 @@ describe("sent from the list of what to send", () => {
     const short = await sendAs(second, { listed_at: "2026-09-21T06:30:00.001Z", quantity: 5000 });
     expect(await errorOf(short)).toMatchObject({ code: "invalid_request", fields: ["quantity.held"] });
   });
+
+  it("goes to a kit only for its scan, never handed over at once past all it is held to", async () => {
+    const atOnce = await sendAs(job.ops, { to: IMRAN, listed_at: LISTED });
+    expect(await errorOf(atOnce)).toMatchObject({ code: "invalid_request", fields: ["wait_for_scan"] });
+    expect((await sendAs(job.ops, { to: IMRAN, listed_at: LISTED, wait_for_scan: true })).status).toBe(200);
+    expect((await sendAs(job.ops, { to: IMRAN })).status).toBe(200);
+  });
 });

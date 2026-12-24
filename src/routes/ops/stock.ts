@@ -101,10 +101,14 @@ const transferRoute = opsRoute({
               description: "The lot it is of, taken alone; by default the lots that expire soonest go first.",
             }),
             units: Labels.optional(),
-            listed_at: z.iso.datetime().optional().openapi({
-              description:
-                "When the list of what to send was read (its read_at): refused where somebody else has sent the place the item since.",
-            }),
+            listed_at: z.iso
+              .datetime()
+              .optional()
+              .openapi({
+                description:
+                  "When the list of what to send was read (its read_at): refused where somebody else has sent the place the " +
+                  "item since, and to a kit without wait_for_scan.",
+              }),
             wait_for_scan: z.boolean().optional().openapi({
               description: "To a kit: it arrives only once the technician scans it in; by default it arrives at once.",
             }),
@@ -119,7 +123,7 @@ const transferRoute = opsRoute({
     409: errorResponse("already_sent: somebody else has sent the place the item since listed_at"),
     200: STOCK,
     400: errorResponse(
-      "invalid_request: fields names consumable_code, from, or to for the place it came from, or a place not in the caller's cities, lot_id for a lot the place holds none of, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity",
+      "invalid_request: fields names consumable_code, from, or to for the place it came from, or a place not in the caller's cities, wait_for_scan for one sent to a kit from the list without it, lot_id for a lot the place holds none of, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity",
     ),
   },
 });

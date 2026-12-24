@@ -98,7 +98,7 @@ const IN_TRANSIT = ["in_transit"] as const;
  * Stock moved from one place to another: handed over at once to a kit, or sent to any other place, or to a kit that
  * waits for its technician's scan, leaving its own now and arriving when received. Sent from a list read at `listedAt`,
  * it is refused where somebody else has met the same need since, both pressing at once included, and takes only what is
- * free to send (./free-stock.ts), as the list counts no other, to a place still open.
+ * free to send (./free-stock.ts), as the list counts no other, to a place still open; to a kit, only for its scan.
  */
 export function sendStock(db: D1Database, input: Moving & { listedAt?: never }, written: Written): Promise<Moved>;
 export function sendStock(db: D1Database, input: Moving, written: Written): Promise<Moved | Refusal<"already_sent">>;
@@ -109,6 +109,8 @@ export async function sendStock(
 ): Promise<Moved | Refusal<"already_sent">> {
   const to = await placeById(db, input.to);
   const atOnce = to?.kind === "kit" && input.waitForScan !== true;
+  // Handed over at once, it would pass by all that a transfer from the list is held to.
+  if (atOnce && (input.listedAt ?? null) !== null) return refusal("invalid_request", ["wait_for_scan"]);
   if (to === null || atOnce || input.from === input.to) return transferStock(db, input, written);
   if (!(await consumableExists(db, input.code))) return refusal("invalid_request", ["consumable_code"]);
   const fromKind = await kindOf(db, input.from);
