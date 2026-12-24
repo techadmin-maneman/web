@@ -85,8 +85,9 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    included: set `Status: question` with today's and the new side by side, and stop. Where the ticket's Open says the
    owner looks first, set `Status: question` with the paths of today's and the new pictures, side by side, and wait
    for the yes before opening. Open it ready, not as a draft, and only once the three reviewers have passed: it
-   merges itself once CI passes, and goes to staging (`CONTRIBUTING.md`, "Mark it ready"). Never merge it yourself, add
-   the `reviewed` label or take `hold-for-review` off: the labels are the owner's. Once the pull request is open, set `Status: pr-open <its address>`.
+   merges itself once CI passes, and goes to staging (`CONTRIBUTING.md`, "Mark it ready").
+   Never merge it yourself, add the `reviewed` label or take `hold-for-review` off: the labels are the owner's. Once
+   the pull request is open, set `Status: pr-open <its address>`.
 8. When a step is refused (a denied command, a check you cannot make pass, a review that keeps failing on the same
    point), set `Status: stuck <what and why, in one line>`, say so in Progress, and stop rather than work round it.
 9. Never push to `main`, never merge, and never touch another worktree or the main folder's uncommitted work. Never
