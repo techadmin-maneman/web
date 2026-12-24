@@ -20,15 +20,6 @@ const timedFlows = (): string => [...new Set(TIMED_SOURCES.map(({ flow }) => `'$
 export const beganWithMessageSql = (r: string): string =>
   `(${r}.flow_id NOT IN (${timedFlows()}) OR (${r}.flow_id = 'day' AND ${r}.event IN ${DAY_EVENTS}))`;
 
-/** Whether flow `f`, one a release brought, has had a step after a message that goes at once in a version that came into force. */
-export const hasStepsAfterMessagesSql = (f: string): string =>
-  `(${f}.made_at IS NULL AND ${f}.locked = 0 AND (${f}.id = 'day' OR ${f}.id NOT IN (${timedFlows()}))
-    AND EXISTS (SELECT 1 FROM flow_versions v JOIN json_each(v.definition, '$.steps') m
-        JOIN json_each(v.definition, '$.steps') n ON n.value ->> '$.id' = m.value ->> '$.next'
-      WHERE v.flow_id = ${f}.id AND v.live_at IS NOT NULL AND m.value ->> '$.kind' = 'message'
-        AND n.value ->> '$.kind' <> 'end' AND n.value -> '$.until.events' IS NULL
-        AND (${f}.id <> 'day' OR m.value ->> '$.id' IN ('on_the_way', 'at_gate', 'running_late', 'arrived'))))`;
-
 interface Found {
   readonly flow_id: string;
   readonly version: number;
@@ -98,13 +89,13 @@ export async function beginAfter(
   }
 }
 
-/** Ends the runs about a visit that another took the place of: they have nothing more to say. */
-export const endReplaced = (db: D1Database, now: Date): Promise<unknown> =>
+/** Ends the runs in these flows about a visit that another took the place of: they have nothing more to say. */
+export const endReplaced = (db: D1Database, flows: readonly string[], now: Date): Promise<unknown> =>
   db
     .prepare(
       `UPDATE flow_runs SET ended_at = ?1, outcome = 'left', ${NO_PLACE}
-       WHERE ended_at IS NULL AND flow_id IN (SELECT f.id FROM flows f WHERE ${hasStepsAfterMessagesSql("f")})
+       WHERE ended_at IS NULL AND flow_id IN (SELECT value FROM json_each(?2))
          AND ${beganWithMessageSql("flow_runs")} AND ${isOfReplacedSql("flow_runs")}`,
     )
-    .bind(now.toISOString())
+    .bind(now.toISOString(), JSON.stringify(flows))
     .run();

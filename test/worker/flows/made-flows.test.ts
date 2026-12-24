@@ -374,7 +374,8 @@ describe("a flow ops made", () => {
       await leadAt(id, later(-60 * 24 * 5));
     }
     expect(await rowsRead(NOW)).toBeLessThanOrEqual(quiet + 5);
-    expect(without).toBeLessThanOrEqual(1);
+    // One for each index looked in: of the flows ops made, of what ops published, and of the flows of that.
+    expect(without).toBeLessThanOrEqual(3);
   });
 });
 

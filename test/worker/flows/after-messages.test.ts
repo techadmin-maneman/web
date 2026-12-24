@@ -6,6 +6,7 @@ import { beforeEach, expect, it } from "vitest";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
 import { createLogger } from "../../../src/log.ts";
+import { ENGINE } from "../../../src/policy/flows.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../basics.ts";
 import { aConsent } from "../fixtures/index.ts";
@@ -32,9 +33,11 @@ async function withStepsAfter(from: Date): Promise<void> {
   ];
   const starts = [{ event: "tryon_done", often: "every_time" }];
   await run(
-    `INSERT INTO flow_versions (flow_id, version, definition, live_at, published_at) VALUES ('tryon', 2, ?1, ?2, ?2)`,
+    `INSERT INTO flow_versions (flow_id, version, definition, live_at, published_at, engine)
+     VALUES ('tryon', 2, ?1, ?2, ?2, ?3)`,
     JSON.stringify({ starts, only_for: [], leaves: [], steps }),
     from.toISOString(),
+    ENGINE,
   );
 }
 
@@ -47,8 +50,11 @@ async function minuteAt(now: Date): Promise<readonly string[]> {
   return (await serveMadeFlows(env.DB, () => Promise.resolve(pass), await madeSources(env.DB))).messages;
 }
 const runs = async () =>
-  (await env.DB.prepare("SELECT event, step, outcome, subject_id FROM flow_runs WHERE flow_id = 'tryon'").all())
-    .results;
+  (
+    await env.DB.prepare(
+      "SELECT event, COALESCE(on_step, step) AS step, outcome, subject_id FROM flow_runs WHERE flow_id = 'tryon'",
+    ).all()
+  ).results;
 
 beforeEach(async () => {
   await markDatabase();

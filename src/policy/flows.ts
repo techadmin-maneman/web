@@ -195,6 +195,8 @@ export const ENGINE = 5;
 export const ENGINE_BEFORE = 1;
 /** The first that has calls. */
 export const ENGINE_OF_CALLS = 2;
+/** The first that ops publish; what a release brings may be past it too. */
+export const ENGINE_OF_OPS = 4;
 
 /** One question of a branch. An answer that is missing, or does not fit its type, meets none of them. */
 const Condition = z.union([

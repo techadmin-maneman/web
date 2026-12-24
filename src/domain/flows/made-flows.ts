@@ -6,8 +6,9 @@ import { cameIfBefore } from "../../policy/flow-times.ts";
 import { DAY_BEFORE_REMINDER_HOUR } from "../../policy/job-visibility.ts";
 import { dayOfStart } from "../../policy/flow-starts.ts";
 import { isWait } from "../../policy/flow-walk.ts";
+import { ENGINE_OF_OPS } from "../../policy/flows.ts";
 import { clientCityOf } from "../clients/places.ts";
-import { beganWithMessageSql, endReplaced, hasStepsAfterMessagesSql } from "./after-messages.ts";
+import { beganWithMessageSql, endReplaced } from "./after-messages.ts";
 import { startsFrom } from "./event-starts.ts";
 import { settleReplaced } from "./following-visits.ts";
 import { isOfReplacedSql, madeFacts, VISIT_JOIN } from "./made-facts.ts";
@@ -57,14 +58,19 @@ const sourceOf = (flow: string): Source => ({
 });
 
 /**
- * Every flow ops made and published. Without one, this is all a minute reads. One others took starts from comes after
- * them, so that whoever is told of late is in theirs before it looks.
+ * Every flow ops made and published, and each a release brought with someone at the steps ops added after its message.
+ * Only what ops published has such steps. Without a flow of either kind, this is all a minute reads. One others took
+ * starts from comes after them, so that whoever is told of late is in theirs before it looks.
  */
 export async function madeSources(db: D1Database): Promise<Source[]> {
   const { results } = await db
     .prepare(
-      `SELECT f.id, COALESCE(f.had_by ->> '$[#-1].to', '') AS had_until, f.made_at IS NOT NULL AS made FROM flows f
-       WHERE (f.made_at IS NOT NULL AND f.begins_at IS NOT NULL) OR ${hasStepsAfterMessagesSql("f")}`,
+      `SELECT f.id, COALESCE(f.had_by ->> '$[#-1].to', '') AS had_until, 1 AS made FROM flows f
+       WHERE f.made_at IS NOT NULL AND f.begins_at IS NOT NULL
+       UNION ALL SELECT f.id, '', 0 FROM flows f
+       WHERE f.id IN (SELECT v.flow_id FROM flow_versions v WHERE v.engine >= ${String(ENGINE_OF_OPS)})
+         AND f.made_at IS NULL AND EXISTS (SELECT 1 FROM flow_runs r
+           WHERE r.flow_id = f.id AND r.ended_at IS NULL AND ${beganWithMessageSql("r")})`,
     )
     .all<{ id: string; had_until: string; made: number }>();
   return results
@@ -153,6 +159,7 @@ export async function serveMadeFlows(
   }
   const { from, hourly } = lookAt(pass.now);
   await settleReplaced(db, { from, until: pass.now }, pass.now);
-  if (hourly && sources.some(({ afterMessages }) => afterMessages)) await endReplaced(db, pass.now);
+  const after = sources.flatMap(({ flow, afterMessages }) => (afterMessages === true ? [flow] : []));
+  if (hourly && after.length > 0) await endReplaced(db, after, pass.now);
   return { messages, flows: flows.map(({ id, name, problems }) => ({ id, name, problems })) };
 }
