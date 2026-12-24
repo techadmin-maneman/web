@@ -1,7 +1,10 @@
 // What fills a panel to its edge turns the panel's round corners with it: a table's heads and a phone's rows, under a
-// panel whose title is hidden, as the page says it already.
+// panel whose title is hidden, as the page says it already. A button at its foot keeps its own four corners.
 
+import { states } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
+import { openClient, READ_RECORD } from "./clients-fixtures.ts";
+import { CLIENT, fails, json, RECORD } from "./fixtures.ts";
 import { open as openTasks } from "./tasks-fixtures.ts";
 
 for (const [name, width] of [
@@ -29,3 +32,23 @@ for (const [name, width] of [
     expect(square.filter(({ corner }) => corner < 10)).toEqual([]);
   });
 }
+
+test("a failed panel's Try again keeps its own four corners", async ({ page }) => {
+  await openClient(page, `/clients/${CLIENT.id}`, {
+    [READ_RECORD]: json({ ...RECORD, is_lead: true }),
+    "GET /api/leads/{id}": fails(500, "internal_error"),
+  });
+  await page.getByRole("link", { name: /^Follow-up/u }).click();
+  const again = page.locator("[data-panel]").getByRole("button", { name: states.retry });
+  await expect(again).toBeVisible();
+  const corners = await again.evaluate((button) => {
+    const look = getComputedStyle(button);
+    return [
+      look.borderTopLeftRadius,
+      look.borderTopRightRadius,
+      look.borderBottomRightRadius,
+      look.borderBottomLeftRadius,
+    ];
+  });
+  expect(new Set(corners).size).toBe(1);
+});
