@@ -159,7 +159,8 @@
   .tight::after {
     content: "";
     position: absolute;
-    inset: var(--reach-y) 0;
+    inset-block: var(--reach-y);
+    inset-inline: 0;
   }
 
   .figure::after {

@@ -85,8 +85,6 @@
   }
 
   .action {
-    --reach-x: 0%; /* the row ends where its action starts */
-
     display: flex;
     flex-shrink: 0;
     flex-wrap: wrap;
@@ -97,6 +95,13 @@
   /* Steps that show only to who may take them leave no room where there are none. */
   .action:empty {
     display: none;
+  }
+
+  /* Beside its row, which ends where the action starts. */
+  @media (min-width: 601px) {
+    .action {
+      --reach-x: 0%;
+    }
   }
 
   /* On a phone the action takes a line of its own beneath the row, so the row's words keep the width. */

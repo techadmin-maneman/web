@@ -22,7 +22,7 @@
   .switch::after {
     content: "";
     position: absolute;
-    inset-block: calc((var(--sp-24) - var(--press)) / 2 - var(--hairline));
+    inset-block: var(--reach-y);
     inset-inline: var(--reach-x);
   }
 

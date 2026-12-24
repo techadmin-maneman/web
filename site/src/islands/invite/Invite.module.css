@@ -445,9 +445,19 @@
   margin-top: var(--sp-8);
 }
 
-/* Each is pressed halfway to the next. */
+/* Each is pressed halfway to the next, and as far as any on a side where none stands. */
 .form > .consent {
-  --reach-y: calc(var(--sp-8) / -2);
+  --local-above: var(--reach);
+  --local-below: var(--reach);
+  --reach-y: var(--local-above) var(--local-below);
+}
+
+.form > .consent ~ .consent {
+  --local-above: calc(var(--sp-8) / -2);
+}
+
+.form > .consent:has(~ .consent) {
+  --local-below: calc(var(--sp-8) / -2);
 }
 
 .consentText {
