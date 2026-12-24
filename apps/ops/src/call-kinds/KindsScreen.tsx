@@ -3,13 +3,14 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
-import { DrawerButton } from "@maneman/ui/DrawerButton";
+import { Button } from "@maneman/ui/Button";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { MUTED_ROW, Table, TableScroll } from "@maneman/ui/Table";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
+import { useRef, useState } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { PageActions } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -63,20 +64,36 @@ function KindTable({ kinds }: { kinds: readonly KindListed[] }) {
 
 /** Add a kind, in the page's head, for whoever manages a team that has kinds. */
 function Add({ list, onAdded }: { list: KindList; onAdded: () => void }) {
+  const [isOpen, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setOpen(false);
+    requestAnimationFrame(() => button.current?.focus());
+  };
   return (
     <PageActions>
-      <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add}>
-        {(close) => (
-          <AddKind
-            list={list}
-            onAdded={() => {
-              onAdded();
-              close();
-            }}
-            onCancel={close}
-          />
-        )}
-      </DrawerButton>
+      <Button
+        variant="primary"
+        size="small"
+        icon={ACTION_ICONS.plus}
+        ref={button}
+        aria-expanded={isOpen}
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        {copy.add}
+      </Button>
+      {isOpen && (
+        <AddKind
+          list={list}
+          onAdded={() => {
+            onAdded();
+            close();
+          }}
+          onClose={close}
+        />
+      )}
     </PageActions>
   );
 }
