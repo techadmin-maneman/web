@@ -94,19 +94,6 @@
   margin-top: var(--sp-16);
 }
 
-.automatic {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-8);
-  margin-top: var(--sp-24);
-  font-size: var(--fs-15);
-  color: var(--ink-500);
-}
-
-.automatic svg {
-  color: var(--ink-500);
-}
-
 .links {
   display: flex;
   flex-direction: column;
