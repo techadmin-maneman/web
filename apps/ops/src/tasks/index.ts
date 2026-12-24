@@ -8,4 +8,4 @@ export { TakeButton } from "./TaskActions.tsx";
 export { DecideLink } from "./DecideLink.tsx";
 export type { Acting } from "./TaskDetail.tsx";
 export { subOf } from "./task-subs.ts";
-export { kindPath, ownedBy, without } from "./task-views.ts";
+export { ownedBy, without } from "./task-views.ts";

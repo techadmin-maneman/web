@@ -14,8 +14,8 @@ import type { TaskGroup, Tasks } from "../api.ts";
 import { tasks as taskWords } from "../content.ts";
 import { today as copy } from "../content/today.ts";
 import { OpsLink } from "../frame/Shell.tsx";
+import { kindPath } from "../lib/task-links.ts";
 import { sectionOf } from "../route.ts";
-import { kindPath } from "../tasks/index.ts";
 import styles from "./today.module.css";
 
 type Group = TaskGroup["group"];

@@ -140,9 +140,6 @@ export function viewCounts(
   return { all: viewCount("all"), mine: viewCount("mine"), nobody: viewCount("nobody"), overdue: viewCount("overdue") };
 }
 
-/** Tasks opened on one kind, as Today's Needs you opens it. */
-export const kindPath = (kind: string): string => `/tasks?kind=${encodeURIComponent(kind)}`;
-
 /** What the address asks Tasks to show: a kind the board knows, or every kind. */
 export function filterOf(search: string, kinds: readonly string[]): TaskFilter {
   const kind = new URLSearchParams(search).get("kind") ?? "";
