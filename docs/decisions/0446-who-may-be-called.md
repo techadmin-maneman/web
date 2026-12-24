@@ -29,11 +29,14 @@ Growth.
 7. The task closes at the last minute its call could still be placed: the call's own time, or the end of the last calling
    hours before it. Nobody deciding by then is the same as a no, a late answer rings nobody, and where the hours leave a
    call no time at all nobody is asked.
-8. A call asked about and never placed comes to "Not called", a result of its own, which a check may send anywhere: turned
-   down, passed over, given a yes or a proof too late to ring, or dropped as they asked not to be called, the number proved
-   wrong in another flow, a fall-off took them off the step, or their flow or visit ended. With no path for it on the way
-   they really take, the flow ends there for those who came by the call; whoever a fall-off took round it goes on, and has
-   what both ways come to. It never counts as "No answer", whose path says that we tried to call. A call rung before it was
+8. A call asked about that rang nobody comes to "Not called", a result of its own, which a check may send anywhere: turned
+   down, passed over, given a yes or a proof too late to ring, refused by the provider each time, or dropped as they asked
+   not to be called, the number proved wrong in another flow, a fall-off took them off the step, or their flow or visit
+   ended. A check that reads such a call sends them by the first path that is theirs, "Not called" among them, and with
+   none their run ends there: never by its way for the rest, which may say that we tried to call. It is asked from what is
+   written for the call alone, not from the way they came. One they come to while the call is still to be made holds them
+   until it has come to something. A step with no check between it and the call goes to them like to anyone, so its words
+   must not say that we called. "Not called" never takes the call's own way for no answer, and a call rung before it was
    asked about again keeps what that try came to.
 9. Each wait is a row of `call_asks`: who was asked about, for which call, how it ended, who decided and when. It is
    erased, exported, merged and restored with the person.

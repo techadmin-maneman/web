@@ -317,13 +317,27 @@ describe("a call at a place", () => {
       FlowDefinition.shape.steps.parse([calls("first", "day"), ...given, says("none", "end"), end("end")]);
     const CHECKED = stepsOf(day, asked, says("write", "tried"), says("tried", "end"));
 
-    it("ends there for them where no check asks it, with nothing that says we rang", () => {
-      const place = { now: later(61), done: not("first") };
-      expect(stands(at("first"), place)).toEqual({ step: null, open: null, ended: "left" });
-      const unasked = stepsOf({ ...day, next: "tried" }, says("tried", "end"));
-      expect(stands(at("first"), { ...place, steps: unasked })).toEqual({ step: null, open: null, ended: "left" });
-      const off = unasked.map((step) => (step.id === "first" ? { ...step, off: true as const } : step));
-      expect(stands(at("first"), { ...place, steps: off })).toEqual({ step: null, open: null, ended: "left" });
+    it("goes to a step with no check of the call before it, like anyone, and never by its way for no answer", () => {
+      const then = { now: later(1600), done: not("first") };
+      const goes = { open: ["tried", "day"], ended: null };
+      const plain = stepsOf({ ...day, next: "tried" }, says("tried", "end"));
+      const off = plain.map((step) => (step.id === "first" ? { ...step, off: true as const } : step));
+      const ahead = stepsOf(
+        { ...day, next: "tried" },
+        says("tried", "asked"),
+        { ...asked, otherwise: "end" },
+        says("write", "end"),
+      );
+      for (const steps of [plain, off, ahead]) expect(stands(at("first"), { ...then, steps })).toMatchObject(goes);
+      const patch = {
+        ...asked,
+        id: "patch",
+        paths: [{ when: [{ fact: "own_patch" }], next: "tried" }],
+        otherwise: "asked",
+      };
+      const oneWay = stepsOf({ ...day, next: "patch" }, patch, asked, says("write", "end"), says("tried", "end"));
+      expect(stands(at("day"), { ...then, steps: oneWay, facts: ["own_patch"] })).toMatchObject(goes);
+      expect(stands(at("day"), { ...then, steps: oneWay })).toMatchObject({ open: ["write", "day"], ended: null });
     });
 
     it("goes on past a wait to the check that asks it, and by that check's way from there", () => {
@@ -335,51 +349,30 @@ describe("a call at a place", () => {
       expect(stands(at("write"), { ...wrote, now: later(1601) })).toMatchObject({ step: "tried", ended: null });
     });
 
-    it("goes to a message by the check that asks it, though another check leads there too", () => {
+    it("ends at a check of the call with no way for them, though the next has one", () => {
       const noAnswer = {
-        id: "tried_check",
-        kind: "branch",
-        paths: [{ when: [{ step: "first", result: "no_answer" }], next: "write" }],
-        otherwise: "asked",
+        ...asked,
+        id: "rang",
+        paths: [{ when: [{ step: "first", result: "no_answer" }], next: "tried" }],
       };
-      const shared = [{ ...asked, otherwise: "end" }, says("write", "end")];
-      const at_once = { steps: stepsOf({ ...day, next: "tried_check" }, noAnswer, ...shared), now: later(1600) };
-      expect(stands(at("day"), { ...at_once, done: not("first") })).toMatchObject({ open: ["write", "day"] });
-      expect(stands(at("write"), { ...at_once, done: not("first") })).toMatchObject({ open: ["write", "day"] });
-      const waits = { ...day, id: "later", until: { after: { step: "first" }, by: { days: 2 } }, next: "write" };
-      const joined = stepsOf(
-        { ...day, next: "tried_check" },
-        noAnswer,
-        { ...asked, paths: [{ ...asked.paths[0], next: "later" }], otherwise: "end" },
-        waits,
-        says("write", "end"),
-      );
-      const then = { steps: joined, now: later(3000), done: not("first") };
-      expect(stands(at("later"), then)).toMatchObject({ open: ["write", "later"] });
-    });
-
-    it("ends before a message its own way comes to first, though the check that asks leads there too", () => {
-      const facts = {
-        id: "patch",
-        kind: "branch",
-        paths: [{ when: [{ fact: "own_patch" }], next: "write" }],
-        otherwise: "asked",
-      };
-      const steps = stepsOf({ ...day, next: "patch" }, facts, { ...asked, otherwise: "end" }, says("write", "end"));
-      const place = { steps, now: later(1600), done: not("first") };
-      expect(stands(at("day"), { ...place, facts: ["own_patch"] })).toMatchObject({ open: null, ended: "left" });
-      expect(stands(at("day"), place)).toMatchObject({ open: ["write", "day"] });
-    });
-
-    it("ends before a message that comes ahead of the check", () => {
       const steps = stepsOf(
-        { ...day, next: "tried" },
-        says("tried", "asked"),
+        { ...day, next: "rang" },
+        { ...noAnswer, otherwise: "asked" },
         { ...asked, otherwise: "end" },
         says("write", "end"),
+        says("tried", "end"),
       );
-      const place = { steps, now: later(1600), done: not("first") };
-      expect(stands(at("day"), place)).toEqual({ step: null, open: null, ended: "left" });
+      const ends = { step: null, open: null, ended: "left" };
+      expect(stands(at("day"), { steps, now: later(1600), done: not("first") })).toEqual(ends);
+      expect(stands(at("first"), { now: later(61), done: not("first") })).toEqual(ends);
+    });
+
+    it("goes by a path of such a check that is theirs for another reason", () => {
+      const own = { when: [{ step: "first", result: "no_answer" }, { fact: "own_patch" }], next: "write" };
+      const steps = stepsOf({ ...asked, id: "day", paths: [own] }, says("write", "end"), says("tried", "end"));
+      const place = { steps, now: later(61), done: not("first") };
+      expect(stands(at("first"), { ...place, facts: ["own_patch"] })).toMatchObject({ step: "write", ended: null });
+      expect(stands(at("first"), place)).toMatchObject({ step: null, ended: "left" });
     });
 
     describe("as a fall-off took them off the call before anybody rang", () => {
@@ -400,7 +393,7 @@ describe("a call at a place", () => {
         expect(stands(at("day"), { ...straight, done: not("first") })).toMatchObject({ step: "tried", ended: null });
       });
 
-      it("asks nothing again of the call they did not come by", () => {
+      it("asks the checks after the call again while a message is held, as of anyone", () => {
         const heard = {
           id: "heard",
           kind: "branch",
@@ -411,18 +404,7 @@ describe("a call at a place", () => {
           step.id === "first" ? { ...step, next: "heard" } : step,
         );
         const place = { steps, now, done: not("first") };
-        expect(stands(at("tried"), place)).toMatchObject({ open: ["tried", "tried"], ended: null });
-        const joined = steps.map((step) => (step.id === "pause" ? { ...step, next: "heard" } : step));
-        expect(stands(at("pause"), { ...place, steps: joined })).toEqual({ step: null, open: null, ended: "left" });
-      });
-
-      it("says nothing of the call once they are back at it", () => {
-        const steps = stepsOf({ ...day, next: "tried" }, { ...pause, next: "first" }, says("tried", "end"));
-        expect(stands(at("pause"), { steps, now, done: not("first") })).toEqual({
-          step: null,
-          open: null,
-          ended: "left",
-        });
+        expect(stands(at("tried"), place)).toEqual({ step: null, open: null, ended: "left" });
       });
     });
 
@@ -435,7 +417,55 @@ describe("a call at a place", () => {
       const parkedToo = (given: typeof CHECKED) => ({ ...back, steps: [...given, ...stepsOf(parked).slice(1, 2)] });
       expect(stands(place, parkedToo(CHECKED))).toMatchObject({ open: ["write", "day"], ended: null });
       const unasked = stepsOf({ ...day, next: "tried" }, says("tried", "end"));
-      expect(stands(place, parkedToo(unasked))).toEqual({ step: null, open: null, ended: "left" });
+      expect(stands(place, parkedToo(unasked))).toMatchObject({ open: ["tried", "day"], ended: null });
+    });
+
+    it("asks the check that sent them to a message again while it is held, with no wait since the call", () => {
+      const booked = { when: [{ fact: "fit_booked" }], next: "end" };
+      const at_once = stepsOf(
+        { ...asked, id: "day", paths: [booked, ...asked.paths] },
+        says("write", "end"),
+        says("tried", "end"),
+      );
+      const place = { steps: at_once, now: later(90), done: not("first") };
+      expect(stands(at("write"), place)).toMatchObject({ open: ["write", "write"], ended: null });
+      expect(stands(at("write"), { ...place, facts: ["fit_booked"] })).toMatchObject({ open: null, ended: "done" });
+      const own = { ...asked, id: "own", paths: [{ when: [{ fact: "own_patch" }], next: "end" }], otherwise: "write" };
+      const two = stepsOf(
+        { ...asked, id: "day", paths: [{ ...asked.paths[0], next: "own" }] },
+        own,
+        says("write", "end"),
+        says("tried", "end"),
+      );
+      expect(stands(at("write"), { ...place, steps: two })).toMatchObject({ open: ["write", "write"], ended: null });
+      expect(stands(at("write"), { ...place, steps: two, facts: ["own_patch"] })).toMatchObject({ open: null });
+    });
+
+    it("ends at such a check whatever went before it", () => {
+      const heard = {
+        id: "heard",
+        kind: "branch",
+        paths: [{ when: [{ step: "first", result: "no_answer" }], next: "none" }],
+        otherwise: "tried",
+      };
+      const pause = { id: "pause", kind: "wait", until: { after: "trigger", by: { days: 2 } }, next: "day" };
+      const steps = stepsOf(says("day", "heard"), heard, pause, says("tried", "end"));
+      const gone = { steps, now: later(3000), done: { ...not("first"), day: ["sent", later(2900)] as const } };
+      for (const place of ["day", "heard"])
+        expect(stands(at(place), gone)).toEqual({ step: null, open: null, ended: "left" });
+      const waits = { ...pause, id: "wait", until: { after: "trigger", by: { days: 3 } }, next: "tried" };
+      const slow = stepsOf(says("day", "heard"), { ...heard, otherwise: "wait" }, pause, waits, says("tried", "end"));
+      expect(stands(at("day"), { ...gone, steps: slow })).toEqual({ step: null, open: null, ended: "left" });
+    });
+
+    it("waits at a check of the call until what it came to is known, for one a fall-off brings there", () => {
+      const falls = [{ id: "reply", happens: "replied" as const, next: "asked" }];
+      const steps = stepsOf({ ...day, next: "asked" }, asked, says("write", "end"), says("tried", "end"));
+      const then = { steps, falls, wroteAt: later(1), now: later(2) };
+      expect(stands(at("first"), { ...then, waiting: ["first"] })).toEqual({ step: "asked", open: null, ended: null });
+      expect(stands(at("asked"), { ...then, done: not("first") })).toMatchObject({ step: "write", ended: null });
+      const rung = { ...then, done: { first: ["no_answer", later(2)] as const } };
+      expect(stands(at("asked"), rung)).toMatchObject({ step: "tried", ended: null });
     });
 
     it("changes nothing for one who was rung", () => {

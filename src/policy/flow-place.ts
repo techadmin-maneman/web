@@ -298,74 +298,23 @@ function isCountedFrom(flow: Placed, step: Action, run: RunNow, at: Clock): bool
 
 type Branch = Extract<FlowStep, { kind: "branch" }>;
 
-/** The step a check sends them to, as things stand. */
-const wayOf = (branch: Branch, run: RunNow, at: Clock): string =>
-  branch.paths.find(({ when }) => when.some((each) => isMet(each, run, at.now)))?.next ?? branch.otherwise;
-
-/** Whether one of these checks is met on their own way from `start`, and leads on to this step from there. */
-function isPastOneOf(
-  checks: readonly Branch[],
-  { start, id }: { readonly start: string; readonly id: string },
-  { flow, run, at }: { readonly flow: Placed; readonly run: RunNow; readonly at: Clock },
-): boolean {
-  const every = new Map(flow.steps.map((step) => [step.id, step]));
-  const theirs = new Map(
-    flow.steps.map((step) => [
-      step.id,
-      isBranch(step) ? { ...step, paths: [], otherwise: wayOf(step, run, at) } : step,
-    ]),
-  );
-  const met = new Set([start, ...reachedFrom(theirs, start)]);
-  return checks.some((check) => {
-    const way = wayOf(check, run, at);
-    return met.has(check.id) && (way === id || reachedFrom(every, way).has(id));
-  });
+/** The calls a check asks about: what one came to, or what it found out. */
+function callsReadBy({ steps }: Placed, check: Branch): string[] {
+  const read = new Set(conditionsOf(check).flatMap((each) => ("step" in each ? each.step : [])));
+  return steps.flatMap(({ id, kind }) => (kind === "call" && read.has(id) ? id : []));
 }
-
-type Call = Extract<FlowStep, { kind: "call" }>;
-
-interface Look {
-  readonly flow: Placed;
-  readonly run: RunNow;
-  readonly at: Clock;
-}
-
-const uncalledOf = (flow: Placed, run: RunNow): Call[] =>
-  flow.steps.filter((step): step is Call => step.kind === "call" && run.done.get(step.id)?.result === NOT_CALLED);
 
 /**
- * How this step stands to a call that was not made, for one who came by it: from there on nothing is done until a check
- * asks whether they were called, as what follows a call may say that we rang. Null for a step that is not after it.
+ * The step a check sends them to, as things stand. One that asks about a call still to be made, where a fall-off may
+ * bring them, waits for what it comes to. One that asks about a call not made, and has no path for them, ends their run:
+ * its way for the rest may say that we rang.
  */
-function afterUncalled(call: Call, id: string, { flow, run, at }: Look): "ends" | "goes_on" | null {
-  const asks = (step: FlowStep): step is Branch =>
-    isBranch(step) &&
-    conditionsOf(step).some((each) => "result" in each && each.step === call.id && each.result === NOT_CALLED);
-  const passable = flow.steps.filter((step) => !asks(step) && !run.done.has(step.id));
-  const byId = new Map(passable.map((step) => [step.id, step]));
-  const here = byId.get(id);
-  if (here === undefined || !(id === call.next || reachedFrom(byId, call.next).has(id))) return null;
-  if (isPastOneOf(flow.steps.filter(asks), { start: call.next, id }, { flow, run, at })) return "goes_on";
-  if ((here.kind === "message" || here.kind === "call") && here.off !== true) return "ends";
-  const ahead = reachedFrom(byId, id);
-  return flow.steps.some((step) => ahead.has(step.id) && asks(step)) ? "goes_on" : "ends";
-}
-
-/** Whether a check asks what a call came to, or what it found out. */
-const readsCall = (check: Branch, { id }: Call): boolean =>
-  conditionsOf(check).some((each) => "step" in each && each.step === id);
-
-/**
- * The calls not made that someone at this step may have come by. Nobody who did stands where their run would have ended,
- * so one who does was taken off the call by a fall-off, and has what follows it like anyone.
- */
-const cameBy = (id: string, look: Look): Set<Call> =>
-  new Set(uncalledOf(look.flow, look.run).filter((call) => afterUncalled(call, id, look) === "goes_on"));
-
-/** What a run did, but for the calls not made that it did not come by. */
-function doneBy(flow: Placed, run: RunNow, came: ReadonlySet<Call>): RunNow {
-  const others = new Set(uncalledOf(flow, run).flatMap((call) => (came.has(call) ? [] : call.id)));
-  return others.size === 0 ? run : { ...run, done: new Map([...run.done].filter(([id]) => !others.has(id))) };
+function wayOf(flow: Placed, check: Branch, run: RunNow, at: Clock): { readonly next: string } | "waits" | "ends" {
+  const calls = callsReadBy(flow, check);
+  if (calls.some((id) => run.waiting.has(id))) return "waits";
+  const path = check.paths.find(({ when }) => when.some((each) => isMet(each, run, at.now)));
+  if (path !== undefined) return { next: path.next };
+  return calls.some((id) => run.done.get(id)?.result === NOT_CALLED) ? "ends" : { next: check.otherwise };
 }
 
 /**
@@ -383,8 +332,6 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
   let { left } = place;
   let fell = false;
   let toAskAgain = place.step;
-  const look = { flow, run, at };
-  let came = cameBy(id, look);
   const stop = (more: Partial<Reached> = {}): Reached => ({
     step: id,
     left,
@@ -412,15 +359,12 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
       id = fall.next;
       continue;
     }
-    if (fell) came = cameBy(id, look);
     fell = false;
-    // One who comes to what a call found out has come by it, whichever way.
-    for (const call of uncalledOf(flow, run))
-      if (step === call || (isBranch(step) && readsCall(step, call))) came.add(call);
-    if ([...came].some((call) => afterUncalled(call, id, look) === "ends"))
-      return stop({ step: null, left: null, ended: "left" });
     if (isBranch(step)) {
-      id = wayOf(step, run, at);
+      const way = wayOf(flow, step, run, at);
+      if (way === "waits") return stop();
+      if (way === "ends") return stop({ step: null, left: null, ended: "left" });
+      id = way.next;
       continue;
     }
     if (isWait(step)) {
@@ -439,7 +383,7 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
     if (run.waiting.has(id)) return stop();
     if (id === toAskAgain) {
       toAskAgain = null;
-      id = askedFrom(flow, action, doneBy(flow, run, came), at);
+      id = askedFrom(flow, action, run, at);
       continue;
     }
     const { is, after } = judge(flow, action, run, at);
