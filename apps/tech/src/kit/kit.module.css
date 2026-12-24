@@ -263,9 +263,8 @@
   margin-top: var(--sp-12);
 }
 
-/* A request for items: its boxes at the prototype's 48 px, their words 15 px, as Leave's are. */
+/* A request for items: its boxes' words 15 px, as Leave's are. */
 .request {
-  --field-height: var(--tech-min);
   --field-text: var(--fs-15);
 }
 
