@@ -358,7 +358,7 @@ function briefColours(): Set<string> {
 
 const COLOUR_PROPERTY = /^(color|background(-color)?|border(-[a-z]+)*|outline(-color)?|fill|stroke|box-shadow)$/;
 /** Sizes a colour declaration may name beside its colour: a border's width. */
-const NOT_A_COLOUR = /^--(radius|hairline|rule-strong|focus-[\w-]+)$/;
+const NOT_A_COLOUR = /^--(radius-[\w-]+|hairline|rule-strong|focus-[\w-]+)$/;
 
 describe("what the redrawn screens use", () => {
   const used = coloursUsed(lightRules());
