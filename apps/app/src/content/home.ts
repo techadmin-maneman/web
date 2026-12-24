@@ -201,7 +201,7 @@ export const home = {
     steps: [
       "We take photos and measure your scalp.",
       "We match your colour and style.",
-      "Fitted the same day if your technician has it.",
+      "Fitted the same day if your technician has\u00a0it.",
     ],
   },
   /** A consultation and fit in one visit, on its card and beneath it: no price before it (ADR 0361). */
