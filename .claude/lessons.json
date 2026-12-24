@@ -6385,6 +6385,32 @@
   },
   {
    "id": "M569",
+   "class": "words-true",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a shorter line that says what is happening (sending, booked, paid) is held to every path that shows it: one also shown when a stopped step holds a visit back cannot say it is sending",
+   "source": "PR 60 round 1 on 6783fc968 (logic)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/tech-content.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M570",
+   "class": "line-breaks",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a hyphened word in a line that may wrap (no-show) is kept whole with codeWhole, and a Hindi particle after a value with a no-break space",
+   "source": "PR 60 round 1 on 6783fc968 (ui)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/tech-content.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M571",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6397,7 +6423,7 @@
    "automate": "test"
   },
   {
-   "id": "M570",
+   "id": "M572",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6410,7 +6436,7 @@
    "automate": "test"
   },
   {
-   "id": "M571",
+   "id": "M573",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6423,7 +6449,7 @@
    "automate": "test"
   },
   {
-   "id": "M572",
+   "id": "M574",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6436,7 +6462,7 @@
    "automate": "test"
   },
   {
-   "id": "M573",
+   "id": "M575",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6449,7 +6475,7 @@
    "automate": "test"
   },
   {
-   "id": "M574",
+   "id": "M576",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6462,7 +6488,7 @@
    "automate": "test"
   },
   {
-   "id": "M575",
+   "id": "M577",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6475,7 +6501,7 @@
    "automate": "test"
   },
   {
-   "id": "M576",
+   "id": "M578",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6488,7 +6514,7 @@
    "automate": "test"
   },
   {
-   "id": "M577",
+   "id": "M579",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6501,7 +6527,7 @@
    "automate": "test"
   },
   {
-   "id": "M578",
+   "id": "M580",
    "class": "layout",
    "triggers": [
     "ui",
@@ -6515,7 +6541,7 @@
    "automate": "test"
   },
   {
-   "id": "M579",
+   "id": "M581",
    "class": "layout",
    "triggers": [
     "ui",
@@ -6529,7 +6555,7 @@
    "automate": "test"
   },
   {
-   "id": "M580",
+   "id": "M582",
    "class": "layout",
    "triggers": [
     "ui",

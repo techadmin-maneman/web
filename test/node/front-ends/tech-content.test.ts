@@ -11,6 +11,7 @@ import {
   job,
   me,
   notHome,
+  steps,
   tabs,
   today,
   whatStopped,
@@ -45,7 +46,6 @@ describe("the technician app’s content", () => {
       today.later,
       today.dayView,
       today.sync.synced,
-      today.offline.bar,
       tabs.today,
       tabs.schedule,
       tabs.kit,
@@ -122,6 +122,19 @@ describe("a job ops gave to another technician", () => {
   });
 });
 
+// A step the API stopped holds a visit back too, and nothing of it is then on its way (steps/service-change.ts).
+describe("a visit the phone still holds part of", () => {
+  it("is never said to be sending", () => {
+    expect(steps.serviceInstead.failed.unsent).not.toMatch(/sending/i);
+  });
+});
+
+describe("a no-show refused once the visit has begun", () => {
+  it("is not broken at its hyphen", () => {
+    expect(whatStopped({ note: "already_started", fields: [] })).toContain("no-\u2060show");
+  });
+});
+
 // The banner read "4446a6e4 · Ops moved this job to another time." once the moved job
 // locked again, with no client name left on the phone and no word of where the job went.
 describe("a job ops moved to another time", () => {
@@ -146,9 +159,9 @@ describe("a job ops moved to another time", () => {
     expect(plainSpaces(movedTo("2027-01-18T03:30:00.000Z"))).toBe("Ops moved this job to 9 am on Mon 18 Jan.");
   });
 
-  it("says only that it moved while the phone holds no newer start", () => {
-    expect(movedTo(FOUR_PM)).toBe("Ops moved this job to another time.");
-    expect(movedTo(null)).toBe("Ops moved this job to another time.");
+  it("says only that the time changed while the phone holds no newer start", () => {
+    expect(movedTo(FOUR_PM)).toBe("Ops changed the time.");
+    expect(movedTo(null)).toBe("Ops changed the time.");
   });
 
   it("is named by the time the technician knew, its kind and its area, never by its ID", () => {
@@ -183,9 +196,7 @@ describe("a locked card", () => {
   });
 
   it("says to open the job again once the hour has passed with the screen up", () => {
-    expect(plainSpaces(job.locked.opens("2027-01-14T05:30:00.000Z", NOW))).toBe(
-      "Open since 11 am today. Go back and open the job again.",
-    );
+    expect(job.locked.opens("2027-01-14T05:30:00.000Z", NOW)).toBe("It’s open now. Open the job again.");
   });
 });
 

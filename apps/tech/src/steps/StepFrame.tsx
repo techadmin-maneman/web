@@ -14,6 +14,7 @@ import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { StepProgress, type StepState } from "@maneman/ui/Progress";
 import { Link } from "@maneman/ui/router";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Job } from "../api.ts";
 import { steps as copy, visit } from "../content.ts";
@@ -26,7 +27,6 @@ import { routeOf, usePath } from "../route.ts";
 import { screensOf } from "../visit/index.ts";
 import type { Stopped } from "./stopped.ts";
 import styles from "./step-frame.module.css";
-import { theirs } from "../lang/index.ts";
 
 /** Longer than the slide: a second tap of a gloved double tap lands inside it. */
 const SETTLE_MS = 350;
@@ -104,7 +104,7 @@ function labelOf(where: Where | null): string {
 
 /** What ops said when they sent the step back, their words as they wrote them, ended as a sentence. */
 const sentBackLine = (reason: string | null): string | null =>
-  reason === null ? null : visit.fixIt(theirs(/[.!?]$/.test(reason.trim()) ? reason.trim() : `${reason.trim()}.`));
+  reason === null ? null : keptWhole(/[.!?]$/.test(reason.trim()) ? reason.trim() : `${reason.trim()}.`);
 
 /** The step's one action at the foot, dimmed while it waits on something, said above it, or is keeping the step. */
 function StepAction(props: {

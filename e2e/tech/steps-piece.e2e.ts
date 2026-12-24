@@ -102,7 +102,7 @@ test.describe("the hair system step", () => {
     await expect(page.getByText("10 × 8 in · #1B · 20% grey · 120% density", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("alert").filter({
-        hasText: "The hair profile says Mane Man Essential. Check with ops before you fit.",
+        hasText: techCopy.job.piece.mismatch("Mane Man Essential"),
       }),
     ).toBeVisible();
   });
@@ -777,7 +777,7 @@ test.describe("the piece of a consultation and fit in one visit", () => {
   test("names the product the payment link is for, once the client chose it", async ({ page }) => {
     await atTheOutcome(page, { product: "natural" });
     await page.getByRole("radio", { name: techCopy.steps.outcome.done, exact: true }).click();
-    await expect(page.getByText("Closing sends the client a payment link for Mane Man Natural.")).toBeVisible();
+    await expect(page.getByText(techCopy.oneVisit.linkFor("Mane Man Natural"))).toBeVisible();
     await expect(page.getByLabel(techCopy.oneVisit.code.label)).toBeVisible();
   });
 
@@ -803,7 +803,7 @@ test.describe("the piece of a consultation and fit in one visit", () => {
 
     await box.fill("WEDDNG25");
     await page.getByRole("button", { name: techCopy.oneVisit.code.apply }).click();
-    await expect(page.getByText("Code WEDDNG25 applied. The payment link will take it off.")).toBeVisible();
+    await expect(page.getByText(techCopy.oneVisit.code.applied("WEDDNG25"))).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
     expect(asked).toEqual([{ code: "wrong1" }, { code: "WEDDNG25" }]);
     // Asked straight, never queued in the outbox.
@@ -813,7 +813,7 @@ test.describe("the piece of a consultation and fit in one visit", () => {
   test("says the code the client booked with, and asks for none", async ({ page }) => {
     await atTheOutcome(page, { product: "natural" }, { code: "AUDTEST", given_by: "client" });
     await page.getByRole("radio", { name: techCopy.steps.outcome.done, exact: true }).click();
-    await expect(page.getByText("Code AUDTEST applied at booking. The payment link will take it off.")).toBeVisible();
+    await expect(page.getByText(techCopy.oneVisit.code.appliedAtBooking("AUDTEST"))).toBeVisible();
     await expect(page.getByLabel(techCopy.oneVisit.code.label)).toHaveCount(0);
     expect(await axeViolations(page)).toEqual([]);
   });
