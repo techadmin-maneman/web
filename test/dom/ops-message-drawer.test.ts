@@ -668,7 +668,7 @@ describe("a test of the words going out", () => {
       { code: "invalid_request", fields: ["language"] },
       ...["number_in_use", "template_awaiting", "not_ready", "not_changeable", "not_found"].map((code) => ({ code })),
       ...["unavailable", "whatsapp_unavailable", "unconfirmed"].map((code) => ({ code })),
-    ].map((failure) => errorText(errors, { ok: false, ...failure } as Parameters<typeof errorText>[1]));
+    ].map((failure) => errorText(errors, failure));
     expect(new Set([...reasons, errors.unknown]).size).toBe(reasons.length + 1);
   });
 
