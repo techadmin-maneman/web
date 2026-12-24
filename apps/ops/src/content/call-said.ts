@@ -24,8 +24,9 @@ export const callSaid = {
     `In English and Hindi, once the flow is published. They are approved already.${
       hasNewer ? " The new words go too." : ""
     }`,
-  /** What a version found out, its tries or how late it went, under its words in History: several on lines of their own. */
-  past: (part: string, says: readonly string[]) => `${part}:${says.length === 1 ? " " : "\n"}${says.join("\n")}`,
+  /** What a version found out, its tries or how late it went, under its words in History: answers on lines of their own. */
+  past: (part: string, says: readonly string[], areAnswers: boolean) =>
+    `${part}:${areAnswers ? "\n" : " "}${says.join("\n")}`,
   finds: {
     title: "To find out",
     nothing: "Nothing",

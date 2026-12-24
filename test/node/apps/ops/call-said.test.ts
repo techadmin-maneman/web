@@ -108,4 +108,12 @@ describe("a call's words in its drawer", () => {
       { shared: ["To find out: Nothing"] },
     ]);
   });
+
+  it("have answers on lines of their own, one alone too, and a line clear of what follows them", () => {
+    const words = saying("Hello {{1}}.", undefined, 2);
+    const asks: typeof words.asks = [{ key: "demo", name: "Wants a demo", type: "yes_no" }];
+    const [now, before] = pastOf(standing({ history: [{ ...ONE, words: { ...words, asks } }, ONE] }), "en");
+    expect(now?.shared?.join("\n")).toBe("To find out:\nWants a demo: Yes or no\n\nTries: 2 at most, 2 hours apart");
+    expect(before?.shared?.join("\n")).toBe("To find out: Nothing\nTries: 3 at most, 2 hours apart");
+  });
 });

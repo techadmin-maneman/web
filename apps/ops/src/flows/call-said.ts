@@ -61,7 +61,13 @@ export const wordsFrom = ({ going, new: next }: CallStanding): CallWords | null 
 export function pastOf({ history }: CallStanding, language: Language): Past[] {
   type Kept = CallStanding["history"][number];
   const differs = SHARED.filter(({ lines }) => new Set(history.map(({ words }) => lines(words).join("\n"))).size > 1);
-  const shared = ({ words }: Kept) => differs.map(({ title, lines }) => callSaid.past(title, lines(words)));
+  const shared = ({ words }: Kept) =>
+    differs.flatMap(({ title, lines, areAnswers }, at) => {
+      const hasAnswers = areAnswers?.(words) === true;
+      const told = callSaid.past(title, lines(words), hasAnswers);
+      // A line clear of the answers, or what follows reads as one more of them.
+      return hasAnswers && at < differs.length - 1 ? [told, ""] : [told];
+    });
   return history.map((past) => {
     const text = textIn(past, language);
     return {
