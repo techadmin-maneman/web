@@ -120,15 +120,16 @@ const cancelled = async () => {
   await queued("m1", "visit_cancelled", ["appointment", "v"]);
 };
 /** The technician says they are on the way. */
-const onTheWay = async () => {
-  const at = NOW.toISOString();
+const technicianSays = async (word: "on_the_way" | "at_gate" | "running_late" | "arrived") => {
+  if (word === "arrived") return queued("m1", "arrival_notice", ["appointment", "v"]);
   await run(
     `INSERT INTO technician_updates (id, appointment_id, technician_id, preset, minutes, written_at, created_at)
-     VALUES ('word', 'v', 't1', 'on_the_way', 20, ?1, ?1)`,
-    at,
+     VALUES ('word', 'v', 't1', ?2, 20, ?1, ?1)`,
+    ...[NOW.toISOString(), word],
   );
-  await queued("m1", "technician_update", ["technician_update", "word"]);
+  return queued("m1", "technician_update", ["technician_update", "word"]);
 };
+const onTheWay = () => technicianSays("on_the_way");
 
 beforeEach(async () => {
   await markDatabase();
@@ -339,6 +340,38 @@ describe("after the technician says they are on the way", () => {
     const begun = (await runs()).filter(({ event }) => event === "technician_on_the_way");
     expect(begun).toMatchObject([{ outcome: null }]);
     expect(await minuteAt(31)).toHaveLength(1);
+  });
+
+  it.each(
+    (["on_the_way", "at_gate", "running_late", "arrived"] as const).flatMap((word) =>
+      [10, 30, 2 * HOUR].map((minutes) => [word, minutes] as const),
+    ),
+  )("%s is followed %i minutes later by what ops wrote, the visit day's own jobs in between", async (word, minutes) => {
+    await visit();
+    const wait = { ...SOON, until: { after: "trigger", by: { minutes } } };
+    await adds("day", word, [wait, says(await passed(aboutTheirVisit()))]);
+    await technicianSays(word);
+    expect(await sent("m1")).toMatchObject({ state: "sent" });
+    const between = later(minutes - 2);
+    await timedPass([TWO_HOURS_BEFORE, EVENING_BEFORE], between);
+    await moveAll({ db: env.DB, now: between, log: createLogger() }, FIGURES);
+    expect(await minuteAt(minutes - 1)).toEqual([]);
+    expect(await minuteAt(minutes + 1)).toHaveLength(1);
+  });
+
+  it("is still followed by them where the visit is moved meanwhile, and once", async () => {
+    await visit();
+    await adds("day", "on_the_way", [SOON, says(await passed(aboutTheirVisit()))]);
+    await onTheWay();
+    await sent("m1");
+    const change = { appointment_id: "v", person_id: CLIENT, kind: "moved", notice: "free" } as const;
+    const times = { was_start: later(HOUR).toISOString(), created_at: later(5).toISOString() };
+    await writeRow("visit_changes", { id: "c", ...change, ...times }, {});
+    await run("UPDATE appointments SET window_start = ?1 WHERE id = 'v'", later(50 * HOUR).toISOString());
+    await timedPass([TWO_HOURS_BEFORE, EVENING_BEFORE], later(20));
+    await moveAll({ db: env.DB, now: later(20), log: createLogger() }, FIGURES);
+    expect(await minuteAt(31)).toHaveLength(1);
+    expect(await minuteAt(32)).toEqual([]);
   });
 });
 
