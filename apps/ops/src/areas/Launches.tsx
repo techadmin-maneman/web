@@ -23,6 +23,7 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
+import { stockPath } from "../route.ts";
 import { OffCities } from "./off-cities.tsx";
 import shared from "./areas.module.css";
 import { areasApi } from "./areas-api.ts";
@@ -36,7 +37,7 @@ const FIX_AT: Readonly<Partial<Record<LaunchReadiness["check"], string>>> = {
   fitters: "/technicians",
   hours: "/technicians",
   homes: "/technicians",
-  stockroom: "/stock",
+  stockroom: stockPath("on-hand"),
   gst: "/settings/cities",
 };
 

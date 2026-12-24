@@ -184,14 +184,14 @@ function crumbsOf(route: Route, record: string | undefined, mayCall: MayCall): C
   }
   const section = sectionOf(route.page);
   if (record !== undefined) return [{ label: SECTION_NAMES[route.page], to: section.path }];
-  // A view of Stock's beyond On hand stands under Stock, as the redesign's "Inventory / Stock / Expiring".
+  // A view of Stock's beyond To send stands under Stock, as the redesign's "Inventory / Stock / Expiring".
   if (route.page === "stock" && route.view !== STOCK_VIEWS[0]) {
     return [...entryCrumb(route, mayCall), { label: SECTION_NAMES.stock, to: stockPath(STOCK_VIEWS[0]) }];
   }
   return entryCrumb(route, mayCall);
 }
 
-/** The trail's last step: a view of Stock's beyond On hand by its own name, else the page's title. */
+/** The trail's last step: a view of Stock's beyond To send by its own name, else the page's title. */
 const lastCrumbOf = (route: Route, title: string): string =>
   route.page === "stock" && route.view !== STOCK_VIEWS[0] ? STOCK_VIEW_NAMES[route.view] : title;
 

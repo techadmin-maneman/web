@@ -62,7 +62,7 @@ export async function tellOfExpiring(
     await deps.alertOnce({
       key: `${EXPIRING_KEY}${place}`,
       message: ALERT_WORDS.stock_expiring({ place: placeWords(first), days: warningDays, lots: lots.join("; ") }),
-      link: "/stock",
+      link: "/stock/on-hand",
     });
   }
   await closeTheRest(db, deps.resolveAlert, EXPIRING_KEY, new Set(byPlace.keys()));

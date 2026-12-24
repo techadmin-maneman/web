@@ -272,7 +272,7 @@ const DEV = { id: "22000000-0000-4000-8000-000000000021", name: "Dev Malhotra", 
 
 /** The Tasks board with one call to make. */
 const toCall = (person: typeof DEV): OpsReply<"/api/tasks"> => ({
-  ...{ overdue: 0, truncated: false, low_stock_places: 0, snoozed: [], lapsed: 0, staff: [] },
+  ...{ overdue: 0, truncated: false, low_stock_places: 0, stock_to_send: 0, snoozed: [], lapsed: 0, staff: [] },
   groups: [
     {
       group: "patch_ending",

@@ -18,6 +18,7 @@ test("names the day and window a consultation was asked for", async ({ page }) =
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    stock_to_send: 0,
     snoozed: [],
     lapsed: 0,
     staff: [],
@@ -60,6 +61,7 @@ test("names an At-risk client’s weeks since the last visit, a first fit to boo
     overdue: 1,
     truncated: false,
     low_stock_places: 0,
+    stock_to_send: 0,
     snoozed: [],
     lapsed: 0,
     staff: [],
@@ -154,7 +156,7 @@ test("names an At-risk client’s weeks since the last visit, a first fit to boo
 test("says what of a client's hair details is blank before their fit, and opens their profile", async ({ page }) => {
   const VIKRAM = { id: "22000000-0000-4000-8000-000000000031", name: "Vikram Sethi" };
   await open(page, {
-    ...{ overdue: 0, truncated: false, low_stock_places: 0, snoozed: [], lapsed: 0, staff: [] },
+    ...{ overdue: 0, truncated: false, low_stock_places: 0, stock_to_send: 0, snoozed: [], lapsed: 0, staff: [] },
     groups: [
       {
         group: "fit_details_missing",
@@ -192,6 +194,7 @@ test("names a draft invoice’s visit", async ({ page }) => {
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    stock_to_send: 0,
     snoozed: [],
     lapsed: 0,
     staff: [],
@@ -235,7 +238,7 @@ test("names the next visit an add-on may make late, and by how much, and leads t
     visit: { id, starts_at: "2027-09-20T06:00:00.000Z" },
   });
   await open(page, {
-    ...{ overdue: 0, truncated: false, low_stock_places: 0, snoozed: [], lapsed: 0, staff: [] },
+    ...{ overdue: 0, truncated: false, low_stock_places: 0, stock_to_send: 0, snoozed: [], lapsed: 0, staff: [] },
     groups: [
       {
         group: "late_for_next_visit",
@@ -277,6 +280,7 @@ test("names a one visit asked for, and a fitted client’s payment still owed, w
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    stock_to_send: 0,
     snoozed: [],
     lapsed: 0,
     staff: [],
@@ -436,6 +440,7 @@ test("names a disputed charge and what it kept, and leads to the dispute in Char
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    stock_to_send: 0,
     snoozed: [],
     lapsed: 0,
     staff: [],
@@ -510,6 +515,7 @@ test("counts an open grievance down, and leads to it in Grievances", async ({ pa
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    stock_to_send: 0,
     snoozed: [],
     lapsed: 0,
     staff: [],
@@ -649,6 +655,7 @@ test("lists a client's ask for a hair system made to order, and closes it once o
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    stock_to_send: 0,
     snoozed: [],
     lapsed: 0,
     staff: [],

@@ -101,7 +101,7 @@ export async function tellOfLowStock(
       await deps.alertOnce({
         key: `${key}:${each.code}`,
         message: ALERT_WORDS.low_stock({ item: each.name, at, held: each.held, unit: each.unit, level: each.level }),
-        link: "/stock",
+        link: "/stock/on-hand",
       });
     }
   }

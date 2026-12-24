@@ -223,6 +223,7 @@ export const ERROR_CODES = [
   // A rule's figures each within their bounds, but not together: fields names the box, then the one it must reach.
   "figures_conflict",
   "transfer_settled",
+  "already_sent",
   "order_state",
   // The second approval of an order asked by the manager who gave its first.
   "same_approver",
@@ -412,6 +413,7 @@ export const ERROR_STATUS = {
   supplier_lists: 409,
   figures_conflict: 422,
   transfer_settled: 409,
+  already_sent: 409,
   order_state: 409,
   same_approver: 409,
   custom_order: 409,

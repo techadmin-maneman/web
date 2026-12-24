@@ -191,9 +191,19 @@ export function answerKeyed<Body, Refused extends KeyedRefusal>(
 }
 
 /**
+ * The empty answer of a write that landed where what it changed could not be read after it. Its key is kept as a
+ * success's is, so the press sent again does not write twice.
+ */
+export function writtenUnread(c: Context<AppEnv>) {
+  c.set("writtenUnread", true);
+  return c.body(null, 204);
+}
+
+/**
  * A console write named by an Idempotency-Key, made once: the console sends a write again under its key only when the
  * first one's answer never came, so a key seen before is answered as it was, its success kept for a day. A refusal,
- * or a throw, frees the key, as for the public forms. A write without a key just runs.
+ * or a throw, frees the key, as for the public forms, and so does a success with nothing in it, unless its route says
+ * what it wrote could not be read (writtenUnread). A write without a key just runs.
  */
 export const keyedWrite: MiddlewareHandler<AppEnv> = async (c, next) => {
   const key = c.req.header("Idempotency-Key");
@@ -211,7 +221,9 @@ export const keyedWrite: MiddlewareHandler<AppEnv> = async (c, next) => {
     reservedAt: now.toISOString(),
   };
   const start = await startIdempotent(db, record, now);
-  if (start.kind === "replay") return c.json(start.body, start.status as ContentfulStatusCode);
+  if (start.kind === "replay") {
+    return start.status === 204 ? c.body(null, 204) : c.json(start.body, start.status as ContentfulStatusCode);
+  }
   if (start.kind === "in_progress") return refuse(c, "idempotency_in_progress");
   if (start.kind === "key_reused") return refuse(c, "idempotency_key_reused");
   try {
@@ -221,12 +233,13 @@ export const keyedWrite: MiddlewareHandler<AppEnv> = async (c, next) => {
     throw error;
   }
   const { res } = c;
-  const kept = res.ok && (res.headers.get("Content-Type") ?? "").includes("application/json");
+  const isEmpty = c.var.writtenUnread === true;
+  const kept = isEmpty || (res.ok && (res.headers.get("Content-Type") ?? "").includes("application/json"));
   if (!kept) {
     await settleKey(c.var.log, record, () => abandonIdempotent(db, record));
     return undefined;
   }
-  const body: unknown = await res.clone().json();
+  const body: unknown = isEmpty ? null : await res.clone().json();
   await settleKey(c.var.log, record, () => finishIdempotent(db, record, body, res.status));
   return undefined;
 };

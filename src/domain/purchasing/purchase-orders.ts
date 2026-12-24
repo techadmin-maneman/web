@@ -1,5 +1,4 @@
-// Purchase orders (docs/decisions/0166-purchase-orders.md): drafted from a supplier's list, each line in SKUs at the
-// price and GST the supplier lists them at (docs/decisions/0372-skus-and-supplier-gst.md); approved by an Operations
+// Purchase orders (docs/decisions/0166-purchase-orders.md): drafted (./order-drafts.ts); approved by an Operations
 // manager, and by a second one above the amount ops set or in another currency (src/policy/purchasing.ts); marked sent
 // once ops have sent it; or cancelled before anything arrives. Receipts move it on from sent
 // (src/domain/purchasing/receipts.ts), and one part received may be closed short.
@@ -7,14 +6,10 @@
 // Each change is a conditional write with its audit entry, so two managers approving at once approve once.
 
 import { gstOn } from "../../config/gst.ts";
-import { failedNotNullOn } from "../../lib/d1-errors.ts";
-import { drawnNumbers, freshNumber } from "../../lib/references.ts";
-import type { Rows } from "../../lib/rows.ts";
 import { EVERYWHERE, type PlacesReached } from "../../policy/access.ts";
 import { needsSecondApproval, ownApprovalNeedsSecond, CANCELLABLE, type PoState } from "../../policy/purchasing.ts";
-import { auditStatement, auditStatementWhen, type AuditAction, type Written, opsEntry } from "../platform/audit.ts";
+import { auditStatementWhen, type AuditAction, type Written, opsEntry } from "../platform/audit.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
-import { chargesGst } from "../../policy/suppliers.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
 import { placeById, type Place } from "../inventory/stock-places.ts";
 
@@ -222,10 +217,8 @@ export async function purchaseOrder(db: D1Database, id: string): Promise<Purchas
 const entry = (written: Written, action: AuditAction, id: string, detail: Record<string, string | number> = {}) =>
   opsEntry(written, action, { kind: "purchase_order", id }, detail);
 
-type Refused = Refusal<"invalid_request">;
-
 /** Whether an order may be delivered to the place: the warehouse, or an open hub or stockroom with an address. */
-async function deliverable(db: D1Database, id: Place): Promise<boolean> {
+export async function deliverable(db: D1Database, id: Place): Promise<boolean> {
   const place = await placeById(db, id);
   if (!place?.active) return false;
   return place.kind === "warehouse" || (place.kind !== "kit" && place.deliveryAddress !== null);
@@ -235,117 +228,9 @@ async function deliverable(db: D1Database, id: Place): Promise<boolean> {
  * `deliverable` as a write reads it as it writes: the place `param` names is still open and addressed. A draft or a
  * move holds to it, so a place closed or emptied of its address after `deliverable` read it takes no order.
  */
-const stillDeliverable = (param: string) =>
+export const stillDeliverable = (param: string) =>
   `EXISTS (SELECT 1 FROM stock_places WHERE id = ${param} AND active = 1
      AND (kind = 'warehouse' OR (kind <> 'kit' AND delivery_address IS NOT NULL)))`;
-
-type ListedRow = Pick<Rows["supplier_items"], "consumable_code" | "unit_price" | "gst_percent" | "minimum_order"> &
-  Pick<Rows["consumables"], "sku_size">;
-
-/**
- * A new order to an active supplier, each line of a stock code it lists, in SKUs, at its listed price and GST, of at
- * least its minimum order, delivered to a place it may be (`deliverable`). Refused, naming the field, otherwise; a line
- * whose item has no price yet as its `lines.<n>.unit_price`.
- */
-export async function draftOrder(
-  db: D1Database,
-  draft: {
-    readonly supplierId: string;
-    readonly lines: readonly { readonly code: string; readonly quantity: number }[];
-    readonly expectedOn: string | null;
-    readonly note: string | null;
-    readonly deliveryPlaceId: Place;
-  },
-  written: Written,
-): Promise<{ readonly ok: true; readonly id: string } | Refused> {
-  const supplier = await db
-    .prepare("SELECT currency, gstin, country FROM suppliers WHERE id = ?1 AND retired_at IS NULL")
-    .bind(draft.supplierId)
-    .first<Pick<Rows["suppliers"], "currency" | "gstin" | "country">>();
-  if (supplier === null) return refusal("invalid_request", ["supplier_id"]);
-  const { results: listed } = await db
-    .prepare(
-      `SELECT i.consumable_code, i.unit_price, i.gst_percent, i.minimum_order, c.sku_size
-       FROM supplier_items i JOIN consumables c ON c.code = i.consumable_code WHERE i.supplier_id = ?1`,
-    )
-    .bind(draft.supplierId)
-    .all<ListedRow>();
-  const priced = draft.lines.map((line) => ({ line, item: listed.find((each) => each.consumable_code === line.code) }));
-  const refused = priced.findIndex(({ line, item }) => item === undefined || line.quantity < item.minimum_order);
-  if (refused >= 0) return refusal("invalid_request", [`lines.${String(refused)}`]);
-  const unpriced = priced.findIndex(({ item }) => item?.unit_price === null);
-  if (unpriced >= 0) return refusal("invalid_request", [`lines.${String(unpriced)}.unit_price`]);
-  if (new Set(draft.lines.map((line) => line.code)).size !== draft.lines.length)
-    return refusal("invalid_request", ["lines"]);
-  if (!(await deliverable(db, draft.deliveryPlaceId))) return refusal("invalid_request", ["delivery_place_id"]);
-
-  const id = crypto.randomUUID();
-  const at = written.now.toISOString();
-  try {
-    await db.batch(draftStatements(db, { id, at, draft, supplier, priced }, written));
-  } catch (error) {
-    // The place was closed or emptied of its address after `deliverable` read it: the order's supplier was left
-    // unset, which fails the batch whole, and nothing is written.
-    if (failedNotNullOn(error, "purchase_orders.supplier_id")) return refusal("invalid_request", ["delivery_place_id"]);
-    throw error;
-  }
-  return { ok: true, id };
-}
-
-/** A draft's writes: its audit, the order, to a place still deliverable as it is written, and its lines. */
-function draftStatements(
-  db: D1Database,
-  made: {
-    readonly id: string;
-    readonly at: string;
-    readonly draft: Parameters<typeof draftOrder>[1];
-    readonly supplier: Pick<Rows["suppliers"], "currency" | "gstin" | "country">;
-    readonly priced: readonly {
-      readonly line: { readonly code: string; readonly quantity: number };
-      readonly item: ListedRow | undefined;
-    }[];
-  },
-  written: Written,
-): D1PreparedStatement[] {
-  const { id, at, draft, supplier, priced } = made;
-  return [
-    auditStatement(db, entry(written, "purchase_order.draft", id, { lines: draft.lines.length }), written.now),
-    db
-      .prepare(
-        `INSERT INTO purchase_orders (id, number, supplier_id, currency, state, expected_on, note, drafted_by, drafted_at,
-           updated_at, delivery_place_id)
-         SELECT ?1, ${freshNumber("purchase_orders", "?8")}, CASE WHEN ${stillDeliverable("?9")} THEN ?2 END, ?3,
-           'drafted', ?4, ?5, ?6, ?7, ?7, ?9`,
-      )
-      .bind(
-        id,
-        draft.supplierId,
-        supplier.currency,
-        draft.expectedOn,
-        draft.note,
-        written.actor.id,
-        at,
-        drawnNumbers(),
-        draft.deliveryPlaceId,
-      ),
-    ...priced.map(({ line, item }) =>
-      db
-        .prepare(
-          `INSERT INTO po_lines (id, po_id, consumable_code, quantity, unit_price, sku_size, gst_percent)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
-        )
-        .bind(
-          crypto.randomUUID(),
-          id,
-          line.code,
-          line.quantity,
-          item?.unit_price ?? 0,
-          item?.sku_size ?? 1,
-          chargesGst(supplier) ? (item?.gst_percent ?? 0) : 0,
-        ),
-    ),
-  ];
-}
 
 /** An order's change, written only where its state still allows it: refused as gone, or as no longer allowed. */
 type Changed =

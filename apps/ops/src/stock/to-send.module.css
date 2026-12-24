@@ -1,0 +1,298 @@
+/* Stock's "To send" list (./ToSend.tsx): its columns, the same for an item's row and those beneath it (Table's `fixed`),
+   the item taking what is left; and its cards short of a desktop's width (./ToSendCards.tsx). */
+.from {
+  width: 17%;
+}
+
+.to {
+  width: 22%;
+}
+
+.amount {
+  --local-amount: 6.5rem;
+  width: var(--local-amount);
+}
+
+.day {
+  --local-day: 6rem;
+  width: var(--local-day);
+}
+
+.way {
+  --local-way: 7.75rem;
+  width: var(--local-way);
+}
+
+/* The last column, for one who may only look, has the room at the row's end in it too. */
+.way:last-child {
+  --local-way: 8.5rem;
+}
+
+/* Two buttons, their gap and the room at the row's end, or a link in words. */
+.acts {
+  --local-acts: 6.5rem;
+  width: var(--local-acts);
+}
+
+@media (pointer: coarse) {
+  .acts {
+    width: calc(2 * var(--tap) + var(--sp-8) + var(--sp-28));
+  }
+}
+
+/* How it is on its way is beneath the day it is needed from here (Table's `givesWay`). */
+@container table (width < 69rem) {
+  .from {
+    --local-from: 11.75rem;
+    width: var(--local-from);
+  }
+
+  .to {
+    --local-to: 12.5rem;
+    width: var(--local-to);
+  }
+
+  .day {
+    --local-day: 7rem;
+    width: var(--local-day);
+  }
+}
+
+/* An item with one transfer or order: its name in line with those that open, past their sign and its gap. */
+.lone {
+  padding-left: calc(var(--sp-20) + var(--sp-4) + var(--sp-2));
+}
+
+.sum {
+  font-weight: var(--weight-semibold);
+}
+
+.late {
+  color: var(--status-error);
+}
+
+/* The fits no hair patch is known for: over the bar that narrows the table, or beneath the cards. */
+.fitsAbove,
+.fitsBeneath {
+  margin: 0 0 calc(-1 * var(--sp-8));
+  padding: var(--sp-4) var(--row-inset, var(--sp-20)) 0;
+  font-size: var(--fs-14);
+  list-style: none;
+}
+
+.fitsBeneath {
+  margin: 0;
+  padding-block: 0 var(--sp-16);
+}
+
+/* As tall as the link it is to those who may open the client. */
+.unlinked {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+.enough {
+  margin: 0;
+  padding: var(--sp-12) var(--row-inset, var(--sp-20));
+  color: var(--ui-text-muted);
+  font-size: var(--fs-14);
+}
+
+/* An item's row in line with its cards' edges, and as short as a finger needs. */
+.items {
+  --row-pad-x: var(--sp-16);
+  --row-pad-y: var(--sp-12);
+  --row-min-height: var(--tap);
+}
+
+.items > li:first-child {
+  border-top-color: var(--ui-line);
+}
+
+/* An item's cards are one with its row: no rule between them. */
+.cards > li,
+li.beneath {
+  border-top: 0;
+}
+
+.cards {
+  display: grid;
+  gap: var(--sp-8);
+  margin: 0;
+  padding: 0 var(--sp-16) var(--sp-16);
+  list-style: none;
+}
+
+.cards > .card {
+  display: grid;
+  gap: var(--sp-12);
+  padding: var(--sp-12);
+  border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--ui-radius-box);
+  background: var(--ui-ground);
+}
+
+.cardTop {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  margin: 0;
+  font-size: var(--fs-14);
+  font-weight: var(--weight-semibold);
+}
+
+.ends {
+  display: grid;
+  --local-word: 3rem;
+  grid-template-columns: var(--local-word) 1fr;
+  gap: var(--sp-8);
+  margin: 0;
+  font-size: var(--fs-14);
+}
+
+.ends dt {
+  color: var(--ui-text-muted);
+}
+
+.ends dd {
+  margin: 0;
+}
+
+.cardFoot {
+  display: grid;
+  gap: var(--sp-8);
+  font-size: var(--fs-14);
+}
+
+.full {
+  width: 100%;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-8);
+}
+
+@media (min-width: 761px) {
+  .cards > .card {
+    --local-need: 15rem;
+    grid-template-columns: 1fr var(--local-need);
+    align-items: end;
+  }
+
+  .cardTop {
+    grid-column: 1 / -1;
+  }
+
+  .ends {
+    --local-word: 3rem;
+    --local-to-word: 2rem;
+    grid-template-columns: var(--local-word) 1fr var(--local-to-word) 1fr;
+  }
+}
+
+/* The drawer (./SendDrawer.tsx): a group a parcel, a line an item with its amount at the end. */
+.parcel + .parcel {
+  margin-top: var(--sp-24);
+  padding-top: var(--sp-20);
+  border-top: var(--hairline) solid var(--ui-line);
+}
+
+.parcelHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  margin: 0 0 var(--sp-8);
+  font-size: var(--fs-16);
+  font-weight: var(--weight-semibold);
+}
+
+.parcelDay {
+  flex: none;
+  color: var(--ui-text-muted);
+  font-size: var(--fs-14);
+  font-weight: var(--weight-regular);
+}
+
+.refused {
+  margin: var(--sp-4) 0 var(--sp-16);
+}
+
+/* Of several, nearer its own item than the one before it. */
+.oneOf > .refused {
+  margin-block: var(--sp-4) 0;
+}
+
+.oneOf + .oneOf > .refused {
+  margin-top: var(--sp-24);
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--sp-4) var(--sp-16);
+  align-items: center;
+  padding-block: var(--sp-8);
+}
+
+.choices {
+  display: grid;
+  gap: var(--sp-16);
+}
+
+.skus {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-8);
+  font-size: var(--fs-14);
+}
+
+/* Each of several has the bin a hair patch's label has, at the end; on a phone its amount and bin stand beneath. */
+.remove {
+  justify-self: end;
+}
+
+@media (max-width: 600px) {
+  .removable > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .removable > .remove {
+    grid-column: 2;
+  }
+}
+
+@media (min-width: 601px) {
+  .removable {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .removable > .remove {
+    grid-column: 3;
+  }
+}
+
+/* As wide as its box, so words about a wrong figure run on beneath the SKU rather than push it along. */
+.skus > :first-child {
+  --local-box: 4.5rem;
+  width: var(--local-box);
+  white-space: nowrap;
+}
+
+.skus input {
+  width: 100%;
+  margin-top: 0;
+  text-align: right;
+}
+
+.sku {
+  --local-unit: 3.5rem;
+  min-width: var(--local-unit);
+}
+
+/* The box another of a hair patch's pieces is added in. */
+.labelBox {
+  margin-top: var(--sp-16);
+}

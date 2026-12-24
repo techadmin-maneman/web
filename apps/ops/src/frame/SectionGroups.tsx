@@ -4,7 +4,8 @@
 // draws them; on Stock, its views are tabs.
 
 import { Link } from "@maneman/ui/router";
-import { Tabs, TAB } from "@maneman/ui/Tabs";
+import { Tabs, TAB, TAB_COUNT } from "@maneman/ui/Tabs";
+import { useLoad } from "@maneman/ui/useLoad";
 import { STOCK_VIEW_NAMES } from "../content.ts";
 import { useMayCall, type OpsCall } from "../lib/access.ts";
 import {
@@ -22,6 +23,8 @@ import {
   STOCK_VIEWS,
   stockPath,
 } from "../route.ts";
+import { stockApi } from "../stock/stock-api.ts";
+import { waits } from "../stock/to-send.ts";
 import { mayOpenView } from "../stock/views.ts";
 import type { Waiting } from "../tasks/decided.ts";
 import styles from "./group-tabs.module.css";
@@ -84,6 +87,13 @@ export function navLines(
   });
 }
 
+/** How many transfers and orders still wait to be sent or placed, an item no supplier lists included. */
+function ToSendCount() {
+  const [loaded] = useLoad(stockApi.toSend);
+  const count = loaded.state === "loaded" ? loaded.value.moves.filter(waits).length : 0;
+  return count > 0 && <span className={TAB_COUNT}>{count}</span>;
+}
+
 /** Stock's views, a tab each in Inventory's row in Stock's place, as the person may open them. */
 function StockTabs({ route }: { readonly route: WorkRoute }) {
   const mayCall = useMayCall();
@@ -91,6 +101,7 @@ function StockTabs({ route }: { readonly route: WorkRoute }) {
   return STOCK_VIEWS.filter((view) => mayOpenView(view, mayAsk)).map((view) => (
     <Link key={view} className={TAB} to={stockPath(view)} current={route.page === "stock" && route.view === view}>
       {STOCK_VIEW_NAMES[view]}
+      {view === "to-send" && route.page === "stock" && <ToSendCount />}
     </Link>
   ));
 }

@@ -37,6 +37,8 @@ export type AppEnv = {
     technicianSession?: TechnicianSession;
     /** Set on a call the usage forwarder answered, which has no request line (src/routes/public/usage-forward.ts). */
     forwarded?: true;
+    /** Set on a write that landed and could not be read after it, whose key is kept (src/http/idempotency.ts). */
+    writtenUnread?: true;
   };
 };
 
