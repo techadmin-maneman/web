@@ -1,6 +1,6 @@
 // Our own reminder still goes, once, behind a message of ops that goes at night, or a promotional one that may not go
-// then: in the day flow after a visit booked late. In the after flow, what follows a call nobody took by 11 pm. NOW is
-// Monday 21 September 2026, 6 pm in India. The person is made up.
+// then: in the day flow after a visit booked late. What follows a call goes once it can ring nobody more, not at night. NOW
+// is Monday 21 September 2026, 6 pm in India. The person is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -25,6 +25,8 @@ import { FIGURES, minute, passOf as timedPass } from "./timed-pass.ts";
 const on = (day: number, time: string) => new Date(`2026-09-${String(day).padStart(2, "0")}T${time}:00+05:30`);
 const CLIENT = "asha";
 let line = LINES[0][1]();
+/** Whether anybody places calls. */
+let isCalling = true;
 /** The message ops wrote, its words passed by WhatsApp. */
 let theirs: string;
 
@@ -36,7 +38,12 @@ const visitOf = (at: Date, visit: Date, more: Parameters<typeof aVisit>[0]) =>
 
 /** The steps that sent by the end of these minutes, in order, each minute as the cron has it. */
 async function sentBy(sources: readonly Source[], ...minutes: Date[]): Promise<string[]> {
-  const calling = { provider: line.provider, settings: { allowlist: [] }, requestId: "calls", limits };
+  const calling = {
+    provider: isCalling ? line.provider : null,
+    settings: { allowlist: [] },
+    requestId: "calls",
+    limits,
+  };
   for (const now of minutes) {
     await minute(now);
     for (const source of sources) {
@@ -56,10 +63,32 @@ const say = (next: string): FlowStep => ({
   ...{ id: "theirs", kind: "message", template: theirs, goes: "any_time", late: "any", next },
 });
 
+const CALL: FlowStep = {
+  ...{ id: "ring", kind: "call", script: { en: "Hello from Mane Man", hi: "" }, asks: [], tries: 2, hours_apart: 2 },
+  ...{ hours: { from: 9, to: 21 }, longest: { hours: 4 }, if_none: "theirs", next: "theirs" },
+};
+
+/** Puts a call right before the message ops wrote. It is put in as its words are approved, which publishing asks for. */
+async function ringsBefore(id: string): Promise<void> {
+  const live = "flow_id = ?1 AND version = (SELECT MAX(version) FROM flow_versions WHERE flow_id = ?1)";
+  const read = env.DB.prepare(`SELECT definition FROM flow_versions WHERE ${live}`).bind(id);
+  const led = ((await read.first<string>("definition")) ?? "").replaceAll('"next":"theirs"', '"next":"ring"');
+  const flow = JSON.parse(led) as FlowDefinition;
+  const text = JSON.stringify({ ...flow, steps: [...flow.steps, CALL] });
+  await run(`UPDATE flow_versions SET definition = ?2 WHERE ${live}`, id, text);
+}
+
+/** Their number, proved long before. */
+const proved = () => {
+  const signedIn = on(1, "12:00").toISOString();
+  return aLead(CLIENT, { created_at: signedIn, number_proved_at: signedIn });
+};
+
 beforeEach(async () => {
   await markDatabase();
   captureLogs();
   line = LINES[0][1]();
+  isCalling = true;
   await aTechnician({ id: "t1" });
   await aPerson({ id: CLIENT, mobile_e164: "+919810000001" });
   await aConsent(CLIENT);
@@ -96,6 +125,42 @@ describe("the day flow, with a message of ops at once after 1 day before the vis
     const night = [on(21, "23:31"), on(21, "23:32"), on(21, "23:33")];
     expect(await sentBy(DAY, ...night)).toEqual(["theirs", "reminder_questions"]);
     expect(await sentBy(DAY, on(22, "07:00"), on(22, "07:01"))).toEqual(["theirs", "reminder_questions", "soon"]);
+  });
+
+  describe("behind a call, which ends once it can ring nobody", () => {
+    /** Both in one minute, so by their names. */
+    const REMINDED = ["reminder_questions", "theirs"];
+    beforeEach(() => ringsBefore("day"));
+
+    it("goes that evening with the reminder where nobody took it and the next try would be past nine", async () => {
+      await proved();
+      await visitOf(on(21, "19:00"), on(22, "17:00"), {});
+      expect(await sentBy(DAY, on(21, "19:01"), on(21, "20:00"), on(21, "20:01"))).toEqual([]);
+      line.ends(line.asked.at(-1)?.reference ?? "", { result: "no_answer" });
+      expect(await sentBy(DAY, on(21, "20:04"), on(21, "20:05"), on(21, "20:06"))).toEqual(REMINDED);
+      expect(await sentBy(DAY, on(21, "23:00"), on(22, "04:00"), on(22, "09:01"))).toEqual(REMINDED);
+      expect(line.asked).toHaveLength(1);
+    });
+
+    it.each([
+      ["nobody calls", proved, false],
+      ["nobody says whether they may be called", () => Promise.resolve(), true],
+    ])("goes at nine with the reminder where %s", async (_why, isTheirs, calls) => {
+      isCalling = calls;
+      await isTheirs();
+      await visitOf(on(21, "19:00"), on(22, "17:00"), {});
+      expect(await sentBy(DAY, on(21, "19:01"), on(21, "20:00"), on(21, "20:01"), on(21, "20:59"))).toEqual([]);
+      expect(await sentBy(DAY, on(21, "21:00"), on(21, "21:01"), on(21, "21:02"))).toEqual(REMINDED);
+      expect(line.asked).toEqual([]);
+    });
+
+    it("goes that night with the reminder of a visit booked once no hour is left for it, and rings nobody", async () => {
+      await proved();
+      await visitOf(on(21, "23:30"), on(22, "17:00"), {});
+      const night = [on(21, "23:31"), on(21, "23:32"), on(21, "23:33"), on(21, "23:34")];
+      expect(await sentBy(DAY, ...night)).toEqual(REMINDED);
+      expect(line.asked).toEqual([]);
+    });
   });
 });
 
@@ -145,13 +210,8 @@ describe("the day flow, with a promotional message of ops, which goes from 9 am 
   });
 });
 
-it("sends what ops put behind a call nobody took by 11 pm, in the after flow, and no nudge to a fit at that hour", async () => {
-  const live = "flow_id = 'after' AND version = (SELECT MAX(version) FROM flow_versions WHERE flow_id = 'after')";
+it("sends what ops put behind a call nobody took that evening, in the after flow, and our nudge to a fit", async () => {
   const until = { after: "visit", by: { days: 2 }, at: "19:00" } as const;
-  const call: FlowStep = {
-    ...{ id: "ring", kind: "call", script: { en: "Hello from Mane Man", hi: "" }, asks: [], tries: 2, hours_apart: 2 },
-    ...{ hours: { from: 9, to: 21 }, longest: { hours: 4 }, if_none: "theirs", next: "theirs" },
-  };
   const changed = (flow: FlowDefinition): FlowDefinition => ({
     ...flow,
     steps: flow.steps.flatMap((step): FlowDefinition["steps"] => {
@@ -161,25 +221,18 @@ it("sends what ops put behind a call nobody took by 11 pm, in the after flow, an
   });
   // Before the demo, so that whoever had it is in this version.
   await opsPublish("after", changed, on(18, "12:00"));
-  // The call is put in as its words are approved, which publishing asks for.
-  const text = await env.DB.prepare(`SELECT definition FROM flow_versions WHERE ${live}`).first<string>("definition");
-  const flow = JSON.parse(text ?? "") as FlowDefinition;
-  const steps = flow.steps.flatMap((step) => (step.id === "seven" ? [{ ...step, next: "ring" }, call] : [step]));
-  await run(`UPDATE flow_versions SET definition = ?1 WHERE ${live}`, JSON.stringify({ ...flow, steps }));
-
+  await ringsBefore("after");
   // The nudge is for those who agreed to launches.
   const agreed = { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1" } as const;
   await aConsent(CLIENT, { ...agreed, created_at: on(1, "12:00").toISOString() });
-  const signedIn = on(1, "12:00").toISOString();
-  await aLead(CLIENT, { created_at: signedIn, number_proved_at: signedIn });
+  await proved();
   await visitOf(on(15, "12:00"), on(19, "12:00"), { type: "consultation", status: "completed" });
   const AFTER = [AFTER_DEMO, FIT_NUDGES];
   const before = await sentBy(AFTER, on(21, "19:00"), on(21, "19:01"), on(21, "19:02"));
   line.ends(line.asked.at(-1)?.reference ?? "", { result: "no_answer" });
-  expect(await sentBy(AFTER, on(21, "19:10"), on(21, "22:59"))).toEqual(before);
+  // Its next try would be at ten past nine.
+  const that = await sentBy(AFTER, on(21, "19:10"), on(21, "19:11"), on(21, "19:12"));
+  expect(that.slice(before.length)).toEqual(["theirs", "nudge"]);
   expect(line.asked).toHaveLength(1);
-  const that = await sentBy(AFTER, on(21, "23:00"), on(21, "23:01"), on(21, "23:02"));
-  // The nudge is promotional, so it goes by 9 pm of its day or not at all.
-  expect(that.slice(before.length)).toEqual(["theirs"]);
-  expect(await sentBy(AFTER, on(22, "09:00"), on(22, "18:01"), on(23, "18:01"))).toEqual(that);
+  expect(await sentBy(AFTER, on(21, "23:00"), on(22, "09:00"), on(22, "18:01"), on(23, "18:01"))).toEqual(that);
 });

@@ -73,7 +73,7 @@ function drawn(chance: Chance): unknown {
       if (kinds[at] === "message") return [{ step, result: chance.of(["sent", "not_sent", "replied"]) }];
       return kinds[at] === "call" ? [{ step, result: chance.of(["no_answer", "done", "failed"]) }] : [];
     });
-    return chance.of([{ fact: "own_patch" }, { not: "on_order" }, { event }, ...read]);
+    return chance.of<object>([{ fact: "own_patch" }, { not: "on_order" }, { event }, ...read]);
   };
   const fall = (id: string) => ({ id, happens: chance.of(FALLS_BY), next: chance.of(["end", ...ids]) });
   const steps = ids.map((id, index) => {

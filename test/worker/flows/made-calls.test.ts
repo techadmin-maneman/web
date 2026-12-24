@@ -307,6 +307,20 @@ describe("ahead of a visit", () => {
       expect(results).toHaveLength(1);
     });
 
+    it("rings the day before its new date where that evening had no hour left for it", async () => {
+      const text = '{"opens":540,"closes":1020}';
+      const set =
+        "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('call_hours', ?1, 'neha@example.com', ?2)";
+      await run(set, text, after(0).toISOString());
+      await look(0);
+      // Ten past five: its own hours are over at seven, and those ops set at five.
+      for (const at of [340, 341]) await minute(at);
+      expect([line.asked.length, await ended()]).toEqual([0, "done"]);
+      await moveTo(LATER, 345);
+      await until(8);
+      expect(line.asked).toHaveLength(1);
+    });
+
     it("rings nobody again for a visit moved after they were rung", async () => {
       await minute(0);
       line.ends(line.asked[0]?.reference ?? "", { result: "done", seconds: 40 });

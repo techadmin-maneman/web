@@ -17,15 +17,15 @@ const setSql = (time: keyof CallTimes): string =>
 
 /**
  * When call `c`, of the step `d`, can be placed no more: as its time is over, or as the last hours for calls before that
- * close. Null where its step's hours and those ops set leave no time for one.
+ * close. Null where its step's hours and those ops set leave no time for one. `step` is the definition of `d`.
  */
-export const closesSql = (c: string): string =>
+export const closesSql = (c: string, step = stepSql(c)): string =>
   `(SELECT CASE WHEN h.opens >= h.closes THEN NULL WHEN h.at > h.opens AND h.at < h.closes THEN h.over
        ELSE strftime('%Y-%m-%dT%H:%M:%fZ', h.over, '+330 minutes', 'start of day', IIF(h.at <= h.opens, '-1 day', '+0 days'),
          h.closes || ' minutes', '-330 minutes') END
      FROM (SELECT ${OVER} AS over, (unixepoch(${OVER}, '+330 minutes') % 86400) / 60.0 AS at,
-       MAX(60 * (${stepSql(c)} ->> '$.hours.from'), ${setSql("opens")}) AS opens,
-       MIN(60 * (${stepSql(c)} ->> '$.hours.to'), ${setSql("closes")}) AS closes) h)`;
+       MAX(60 * (${step} ->> '$.hours.from'), ${setSql("opens")}) AS opens,
+       MIN(60 * (${step} ->> '$.hours.to'), ${setSql("closes")}) AS closes) h)`;
 
 /** That call `c` is for the step its run stands at, its person may be called, and it can still be placed after `now`, an SQL value. */
 export const isComingSql = (c: string, now: string): string =>
@@ -34,7 +34,8 @@ export const isComingSql = (c: string, now: string): string =>
      WHERE d.run_id = ${c}.flow_run_id AND d.step = ${c}.flow_step AND d.made_id = ${c}.id AND d.state = 'waiting'
        AND ${closesSql(c)} > ${now} AND r.ended_at IS NULL AND ${stepOf("r")} IS ${c}.flow_step AND ${mayCallThemSql("p")})`;
 
-const mayRingTheirsSql = (c: string): string =>
+/** That the number of the person of call `c` may be rung. */
+export const mayRingTheirsSql = (c: string): string =>
   `EXISTS (SELECT 1 FROM people p WHERE p.id = ${c}.person_id AND ${mayRingSql("p")})`;
 
 /** That call `c` waits for a yes at `now`, an SQL value. */

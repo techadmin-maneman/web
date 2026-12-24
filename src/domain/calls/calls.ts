@@ -39,7 +39,7 @@ export interface Served {
 export type CallLimits = CallTimes & Pick<PersonLimits, "talks" | "unanswered">;
 
 /** The values of a statement, the first of them given, and what binds the next. */
-function binding(...first: SqlValue[]): { readonly values: SqlValue[]; readonly bind: Bind } {
+export function binding(...first: SqlValue[]): { readonly values: SqlValue[]; readonly bind: Bind } {
   const values = [...first];
   return { values, bind: (value) => `?${String(values.push(value))}` };
 }
@@ -101,7 +101,7 @@ const mayStillGoSql = (c: string, served: Served, bind: Bind): string =>
    AND EXISTS (SELECT 1 FROM people p WHERE p.id = ${c}.person_id AND ${mayRingSql("p")})`;
 
 /** That the person of call `c` had as many tries nobody took as a day may have, on a day of India's from `since` on. */
-const missedTheirFillSql = (c: string, since: string, { limits }: Served, bind: Bind): string =>
+export const missedTheirFillSql = (c: string, since: string, { limits }: Served, bind: Bind): string =>
   `EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.missed_on >= ${bind(since)}
      GROUP BY o.missed_on HAVING SUM(o.missed) >= ${bind(limits.unanswered)})`;
 

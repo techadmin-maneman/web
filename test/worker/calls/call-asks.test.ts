@@ -124,10 +124,10 @@ it.each([
   await minute(0);
   await run(`UPDATE flow_steps_done SET ${until} = ?1`, after(8.5 * 60).toISOString());
   await answers();
-  await minute(8 * 60 + 1);
-  expect(await theStep()).toMatchObject({ state: "waiting" });
-  await minute(8.5 * 60);
-  expect(await theStep()).toEqual({ state: "done", result: "not_called" });
+  for (const past of [8 * 60 + 1, 8.5 * 60]) {
+    await minute(past);
+    expect(await theStep()).toEqual({ state: "done", result: "not_called" });
+  }
   expect(await theCall()).toMatchObject({ state: "dropped", tries: 0 });
   expect(line.asked).toEqual([]);
 });
@@ -159,10 +159,10 @@ it.each([
   expect(await env.DB.prepare("SELECT outcome, ended_at FROM call_asks").all()).toMatchObject({
     results: [{ outcome: "passed", ended_at: closes.toISOString() }],
   });
-  await minute(minutesTo(due) - 1);
-  expect(await asks()).toEqual(["passed"]);
+  const step = await env.DB.prepare("SELECT state, result, at FROM flow_steps_done WHERE step = 'first'").first();
+  expect(step).toEqual({ state: "done", result: "not_called", at: closes.toISOString() });
   await minute(minutesTo(due));
-  expect(await theStep()).toEqual({ state: "done", result: "not_called" });
+  expect(await asks()).toEqual(["passed"]);
   expect(line.asked).toEqual([]);
 });
 
