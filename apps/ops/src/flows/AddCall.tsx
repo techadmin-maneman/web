@@ -9,7 +9,7 @@ import { Field, TextInput } from "@maneman/ui/Field";
 import { Segmented } from "@maneman/ui/Segmented";
 import form from "@maneman/ui/forms.module.css";
 import { LONGEST_SCRIPT } from "@rules/policy/call-words.ts";
-import { LONGEST_CALL_NAME, MOST_TRIES, type Length } from "@rules/policy/flows.ts";
+import { LONGEST_CALL_NAME, MOST_TRIES, type FlowStep, type Length } from "@rules/policy/flows.ts";
 import { useMemo, useRef, useState } from "react";
 import { callSaid } from "../content/call-said.ts";
 import { adding as copy } from "../content/flow-add.ts";
@@ -193,7 +193,7 @@ function useKept(flow: string) {
     if (!answer.ok) {
       // They may have been kept though no answer came, so the next press gives them to a call of another ID.
       kept.current = null;
-      return answer;
+      return { ...answer, step };
     }
     kept.current = { step, as, revision: answer.body.call.revision };
     return { ok: true, step } as const;
@@ -241,7 +241,10 @@ export function AddCall({ to, place: first, onDone, onCancel, reread }: Props) {
     const sent = wordsOf(typed, longest);
     if (sent === null) return { ok: false, code: "unknown" } as const;
     const answer = await keepWords(sent);
+    const isIt = ({ id }: FlowStep) => id === answer.step;
+    const press = { as, said: JSON.stringify(sent), place, isIt };
     if (!answer.ok) {
+      if (answer.code !== "invalid_request") step.unsure(press);
       const { refused, language: its } = inItsBoxes(answer, typed.asks);
       if (its !== null) setLanguage(its);
       const [box, part] = (refused.fields[0] ?? "").split(".");
@@ -250,7 +253,7 @@ export function AddCall({ to, place: first, onDone, onCancel, reread }: Props) {
     }
     const { tries, hours_apart } = sent;
     const added = { id: answer.step, name: typed.name.trim(), tries, hours_apart, longest };
-    return step.send({ as, isIt: ({ id }) => id === added.id }, callAdded(flow, place, added));
+    return step.send(press, callAdded(flow, place, added));
   };
   const areHours = wrongTries(typed.tries) === "apart";
   return (

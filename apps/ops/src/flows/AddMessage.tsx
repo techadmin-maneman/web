@@ -274,7 +274,7 @@ export function AddMessage({ to, place: first, onDone, onCancel, reread }: Props
     const id = freshId("message", editing.versions);
     const added = { id, template: answer.message, goes: times.at, late: times.late };
     const isIt = (each: FlowStep) => each.kind === "message" && each.template === answer.message;
-    return step.send({ as, isIt }, messageAdded(flow, place, added));
+    return step.send({ as, said: answer.message, place, isIt }, messageAdded(flow, place, added));
   };
   return (
     <AddForm

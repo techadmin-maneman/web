@@ -32,6 +32,10 @@ let refusal: string | null;
 /** The flow as the server has it, by its mark. */
 let standing: { mark: string; definition: FlowDefinition };
 let lost: boolean;
+/** Whether the flow cannot be read again: the form then stands over it as it was. */
+let unread: boolean;
+/** Whether the words are kept but the answer never comes. */
+let isCut: boolean;
 const send = vi.fn<(mark: string, now: FlowDefinition) => Promise<Sent>>();
 const [onDone, onCancel] = [vi.fn(), vi.fn()];
 
@@ -54,7 +58,7 @@ beforeEach(() => {
   openDialogsAsJsdomCan();
   [said, steps, refusal] = [[], [], null];
   standing = { mark: "m1", definition: flowRead("after").definition };
-  lost = false;
+  [lost, unread, isCut] = [false, false, false];
   onDone.mockClear();
   // As the server does: an edit made from any mark but the flow's own is refused.
   send.mockReset().mockImplementation((mark, now) => {
@@ -67,6 +71,7 @@ beforeEach(() => {
     const { pathname: path } = new URL(url, "https://ops.maneman.test");
     const body = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as Record<string, unknown>;
     said.push({ path, body });
+    if (isCut) throw new TypeError("Failed to fetch");
     return reply(path, body);
   };
   vi.stubGlobal("fetch", contractChecked("ops", answers));
@@ -92,7 +97,7 @@ const draw = (Form: typeof AddCall | typeof AddMessage, place: string) => {
   const to: AddTo = { flow, tree: treeOf(flow), editing };
   act(() => {
     const reread = () => {
-      draw(Form, place);
+      if (!unread) draw(Form, place);
       return Promise.resolve();
     };
     root.render(createElement(Form, { to, place, onDone, onCancel, reread }));
@@ -244,6 +249,50 @@ describe.each(FORMS)("a new $kind", ({ kind, Form, fill }) => {
   });
 
   it.each([
+    ["its place, the flow read after it", drawers.comesAfter, true],
+    ["its place, the flow not read until a third", drawers.comesAfter, false],
+    ["how late it may go, the flow read after it", drawers.howLate, true],
+    ["how late it may go, the flow not read until a third", drawers.howLate, false],
+  ])("is never said to be added as a press that was lost had it: %s", async (_, box, isRead) => {
+    filled();
+    const was = boxOf(box).value;
+    // It landed, but neither its answer nor the flow after it came back.
+    [lost, unread] = [true, true];
+    await add();
+    type(box, box === drawers.howLate ? ([...boxOf(box).querySelectorAll("option")].at(-1)?.value ?? "") : "follow_up");
+    expect(boxOf(box).value).not.toBe(was);
+    send.mockImplementationOnce(() => Promise.resolve({ ok: false, code: "unconfirmed" }));
+    unread = !isRead;
+    await add();
+    [lost, unread] = [false, false];
+    if (!isRead) await add();
+    await add();
+    expect(page.textContent).toContain(words.errors.in_flow);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(steps).toHaveLength(1);
+    type(box, was);
+    await add();
+    // How late a call may go is kept with its words, which the press that was lost had kept anew.
+    const isKeptAnew = kind === "call" && box === drawers.howLate;
+    expect(onDone).toHaveBeenCalledTimes(isKeptAnew ? 0 : 1);
+    expect(steps).toHaveLength(1);
+  });
+
+  it("is never said to be added at another place that leads to the same step", async () => {
+    filled("path:may_follow:0");
+    [lost, unread] = [true, true];
+    await add();
+    type(drawers.comesAfter, "follow_up");
+    send.mockImplementationOnce(() => Promise.resolve({ ok: false, code: "unconfirmed" }));
+    unread = false;
+    await add();
+    await add();
+    expect(page.textContent).toContain(words.errors.in_flow);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(steps).toHaveLength(1);
+  });
+
+  it.each([
     ["its name", copy.name, "Third try"],
     ["its words", copy.words, "Hello, a word?"],
     ["its place", drawers.comesAfter, "follow_up"],
@@ -301,6 +350,43 @@ describe("a new call's words", () => {
     expect(said).toHaveLength(2);
     expect(callOf(1)).toBe(callOf(0));
     expect(said.map(({ body }) => body.revision)).toEqual([null, REVISION]);
+  });
+
+  it("are said to be added only as they were last kept, where its step landed before they changed", async () => {
+    filled();
+    [lost, unread] = [true, true];
+    await add();
+    [lost, unread] = [false, false];
+    type(copy.words, "Hello, a word?");
+    await add();
+    expect(said).toHaveLength(2);
+    type(copy.words, "Hello, is now a good time?");
+    await add();
+    expect(page.textContent).toContain(words.errors.in_flow);
+    expect(onDone).not.toHaveBeenCalled();
+    type(copy.words, "Hello, a word?");
+    await add();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(said).toHaveLength(2);
+    expect(steps).toHaveLength(1);
+  });
+
+  it("are not said to be added where later ones may have been kept with no answer", async () => {
+    filled();
+    [lost, unread] = [true, true];
+    await add();
+    [lost, unread] = [false, false];
+    type(copy.words, "Hello, a word?");
+    isCut = true;
+    await add();
+    isCut = false;
+    type(copy.words, "Hello, is now a good time?");
+    // The flow is read again only once this press is refused.
+    await add();
+    await add();
+    expect(page.textContent).toContain(words.errors.in_flow);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(steps).toHaveLength(1);
   });
 
   it("go to a call of another ID once they were refused", async () => {
