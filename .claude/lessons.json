@@ -6410,6 +6410,90 @@
    "added": "2026-12-24",
    "ref": "test/dom/ops-call-kinds.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M571",
+   "class": "access",
+   "triggers": [
+    "data",
+    "api",
+    "person"
+   ],
+   "check": "automated",
+   "text": "what an older version of a thing may show, open or give back is decided by what it was then, never only by what the thing is now",
+   "source": "PR 49, early review and audit of 3bab90a99",
+   "added": "2026-12-24",
+   "ref": "test/worker/calls/library-routes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M572",
+   "class": "security",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "text from outside is measured before any pattern runs over it, and no pattern over it takes longer than its length: a long run of spaces is in the test",
+   "source": "PR 49, early review and audit of 3bab90a99",
+   "added": "2026-12-24",
+   "ref": "test/node/policy/library.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M573",
+   "class": "replay",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "an add sent again with another name or role is not answered as done: the answer names the one that is there",
+   "source": "PR 49, early review and audit of 3bab90a99",
+   "added": "2026-12-24",
+   "ref": "test/worker/calls/library-routes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M574",
+   "class": "state",
+   "triggers": [
+    "form",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a refusal that names another thing to open is tried where that thing is the one open: it says so, and offers no link that does nothing",
+   "source": "PR 49, early review and audit of 3bab90a99",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/library.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M575",
+   "class": "copy",
+   "triggers": [
+    "list",
+    "form"
+   ],
+   "check": "automated",
+   "text": "a date or a time in a new list, drawer or message is drawn through keptWhole, looked at in a row too narrow for it",
+   "source": "PR 49, pictures of 41e9662cd",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-library-changes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M576",
+   "class": "form",
+   "triggers": [
+    "form"
+   ],
+   "check": "automated",
+   "text": "a file chosen in a drawer counts as something to lose: Cancel, the cross and Escape ask first, and a drawer opened from an address still forgets it",
+   "source": "PR 49, M570 held against its drawers",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/library.e2e.ts",
+   "automate": "test"
   }
  ]
 }
