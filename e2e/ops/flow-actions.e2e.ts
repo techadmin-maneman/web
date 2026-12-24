@@ -101,6 +101,7 @@ test("asks of the other flow with its start before the first publish, and sends 
   await expect(page.getByText(list.status.unpublished)).toHaveCount(0);
   await expect(page.getByText(list.nobodyYet, { exact: true })).toBeVisible();
   await expect(page.getByText(list.inItNow(0, 0))).toHaveCount(0);
+  await expect(page.getByText(pageWords.inIt(0))).toHaveCount(0);
   expect(sent).toEqual([{ based_on: "mark-1", others: { after: "off" } }]);
 });
 
