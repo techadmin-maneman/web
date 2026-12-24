@@ -1,5 +1,5 @@
 /* The ops console's drawer (./Drawer.tsx): a panel fixed under the header at the page's right, the window's full
-   height, over a page left in view, headed by its title in the serif over a rule in the text's own ink. */
+   height, over a page left in view, headed by its title over a hairline. */
 
 @layer base, ui;
 
@@ -85,7 +85,7 @@
     justify-content: space-between;
     gap: var(--sp-16);
     padding: var(--sp-12) var(--sp-20);
-    border-bottom: var(--hairline) solid var(--on-surface);
+    border-bottom: var(--hairline) solid var(--ui-line);
     background: var(--surface);
   }
 

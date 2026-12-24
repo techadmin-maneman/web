@@ -29,6 +29,10 @@
     margin: 0;
   }
 
+  html {
+    -webkit-tap-highlight-color: var(--tap-tint);
+  }
+
   /* An element hidden stays hidden, whatever display its component gives it: a file chooser opened by a button. */
   [hidden] {
     display: none !important;

@@ -96,6 +96,7 @@
 
   /* ---- Colour: the hero's scrims, from --ink-night ----------------------- */
   --hero-scrim: rgba(11, 18, 32, 0.3);
+  --tap-tint: rgba(22, 35, 58, 0.08); /* what a finger touches, as it touches it */
   --scrim: rgba(11, 18, 32, 0.36); /* the page behind a sheet, a drawer or a search */
   /* Not drawn: the camera's view around the oval a face is framed to, dimmed so the oval is where the eye goes. */
   --camera-scrim: rgba(11, 18, 32, 0.55);
