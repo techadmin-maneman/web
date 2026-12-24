@@ -2,7 +2,7 @@
 // weeks on". At another time they would be untrue, so a flow is not published so nor words approved so
 // (./flow-timing.ts), and a message late for them is not sent (../queues/send-content.ts).
 
-const TIMES_NAMED = ["tomorrow", "today", "soon", "counted", "since"] as const;
+const TIMES_NAMED = ["tomorrow", "today", "soon", "counted", "since", "either"] as const;
 export type TimeNamed = (typeof TIMES_NAMED)[number];
 
 /** Why a message would be untrue were it to go now, by the time its words might name; none for a time that holds. */
@@ -21,8 +21,8 @@ const whole = (words: string): RegExp =>
 const MANY =
   "\\p{Nd}+|half an|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:a )?few|(?:a )?couple of";
 const MANY_IN_HINDI = "\\p{Nd}+|आधे|एक|दो|तीन|चार|पाँच|पांच|छह|सात|आठ|नौ|दस|ग्यारह|बारह|कुछ(?: ही)?";
-/** What follows "just" where it tells of something over: "just finished", never "just reply". */
-const DONE = "now|been|came|come|done|finished|fitted|gone|got|had|left|made|met|seen|\\p{L}{2,}ed";
+/** What follows "just" where it tells of a visit over: "just finished", never "just reply", "just need" or "just wanted". */
+const DONE = "now|been|came|come|completed|done|ended|finished|fitted|gone|got|had|left|made|met|seen|visited";
 
 const PATTERNS: Readonly<Record<TimeNamed, RegExp>> = {
   tomorrow: whole("tomorrow|कल"),
@@ -35,8 +35,13 @@ const PATTERNS: Readonly<Record<TimeNamed, RegExp>> = {
   ),
   // Hindi is written with the dot under फ and without.
   since: whole(
-    "(?:days?|weeks?|months?) (?:on|later|ago)|yesterday|(?:last|next) week|परसों|(?:एक|पिछले) हफ़?्त(?:ा|े)|" +
-      "(?:दिन(?:ों)?|हफ़?्त(?:ा|े|ों)|महीन(?:ा|े|ों)) (?:बाद|पहले)",
+    "(?:days?|weeks?|months?) (?:on|ago)|yesterday|last week|पिछले हफ़?्त(?:ा|े)|" +
+      "(?:दिन(?:ों)?|हफ़?्त(?:ा|े|ों)|महीन(?:ा|े|ों)) पहले",
+  ),
+  /** Days or weeks away, still to come or gone by: "two days later", and परसों, which is either side of today. */
+  either: whole(
+    "(?:days?|weeks?|months?) later|next week|परसों|एक हफ़?्त(?:ा|े)(?! पहले)|" +
+      "(?:दिन(?:ों)?|हफ़?्त(?:ा|े|ों)|महीन(?:ा|े|ों)) बाद",
   ),
 };
 

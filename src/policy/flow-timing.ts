@@ -65,7 +65,14 @@ function farOf({ by }: Timed): Far | null {
   return typeof length === "number" ? { minutes: length * minutes } : null;
 }
 
-const isWithinDay = (far: Far): boolean => "minutes" in far && far.minutes <= SAME_DAY_HOURS * 60;
+const DAY_HOURS = 24;
+
+/** Whether a wait after a visit ends on its day; null where that turns on the visit's own hour. */
+function isOnVisitDay(far: Far): boolean | null {
+  if ("days" in far) return far.days === 0;
+  if (far.minutes <= SAME_DAY_HOURS * 60) return true;
+  return far.minutes >= (DAY_HOURS - SAME_DAY_HOURS) * 60 ? false : null;
+}
 
 /** How many days before a visit, or the end of a client's credits, words that name a day are true. */
 const DAYS_BEFORE: Partial<Record<TimeNamed, number>> = { tomorrow: 1, today: 0 };
@@ -77,15 +84,18 @@ function isTrueBefore(time: TimeNamed, late: Message["late"], isVisit: boolean, 
     if (day === far.days) return late === "same_day" || null;
     return isVisit && (day !== undefined || time === "counted") ? false : null;
   }
-  if (!isVisit || time === "since") return null;
+  if (!isVisit || time === "since" || time === "either") return null;
   // Nothing reads how many hours are counted: this near the visit they may be right.
   if (time === "counted") return far.minutes > SOON_MINUTES ? false : null;
-  const holds = time === "today" ? isWithinDay(far) : time === "soon" && far.minutes <= SOON_MINUTES;
+  const isNear = far.minutes <= SAME_DAY_HOURS * 60;
+  // Further off, the day turns on the visit's own hour, until it can be no other.
+  if (!isNear && day !== undefined && far.minutes < (day + 1) * DAY_HOURS * 60) return null;
+  const holds = time === "today" ? isNear : time === "soon" && far.minutes <= SOON_MINUTES;
   return holds && (late === "same_day" || late === "until_moment" || null);
 }
 
 function isTrueAfterVisit(time: TimeNamed, far: Far): boolean | null {
-  if (time === "today") return isWithinDay(far);
+  if (time === "today") return isOnVisitDay(far);
   return time === "since" && "minutes" in far ? false : null;
 }
 

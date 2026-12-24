@@ -131,6 +131,10 @@ describe("words about to be approved", () => {
     expect(denied(hoursBefore(2), "See you tomorrow.")).toMatchObject({ word: "tomorrow" });
     expect(denied(after({ days: 2 }), "Thank you for having us today.")).toMatchObject({ word: "today" });
     expect(denied(after({ hours: 3 }), "How is it a few weeks on?")).toMatchObject({ word: "weeks on" });
+    expect(denied(after({ hours: 3 }), "एक महीना पहले")).toMatchObject({ word: "महीना पहले" });
+    expect(denied(hoursBefore(48), "See you tomorrow.")).toMatchObject({ word: "tomorrow" });
+    expect(denied(hoursBefore(24), "See you today.")).toMatchObject({ word: "today" });
+    expect(denied(after({ hours: 18 }), "Thank you for having us today.")).toMatchObject({ word: "today" });
   });
 
   it("are let be where they are true, or nothing says", () => {
@@ -139,6 +143,19 @@ describe("words about to be approved", () => {
     expect(denied(hoursBefore(2), "See you soon, today, in two hours.")).toBeNull();
     expect(denied(after({ hours: 3 }), "We just finished today.")).toBeNull();
     expect(denied(after({ days: 21 }), "How is it a few weeks on?")).toBeNull();
+    // The day turns on the visit's own hour, which no wait says.
+    expect(denied(hoursBefore(24), "See you tomorrow.")).toBeNull();
+    expect(denied(hoursBefore(8), "See you today.")).toBeNull();
+    expect(denied(after({ hours: 9 }), "Thank you for having us today.")).toBeNull();
+    expect(denied(after({ days: 0 }), "Thank you for having us today.")).toBeNull();
+    // What is still to come is as true hours after a visit as days after.
+    for (const ahead of [
+      "We will call next week.",
+      "Wash it two days later.",
+      "परसों हम फ़ोन करेंगे।",
+      "एक हफ़्ते बाद धोएँ।",
+    ])
+      expect(denied(after({ hours: 3 }), ahead)).toBeNull();
     expect(denied(flow(reminder), "See you tomorrow.")).toBeNull();
     expect(deniedIn(flow(before(3), reminder), "visit_booked_v1", timesNamed("See you tomorrow."))).toBeNull();
   });
@@ -161,13 +178,25 @@ describe("the times a text names", () => {
       soon: ["See you shortly.", "जल्दी मिलते हैं।", "कुछ ही देर में मिलते हैं।"],
       counted: ["See you in two hours.", "Within 30 minutes.", "in an hour", "दो घंटे में मिलते हैं।", "30 मिनट में"],
       today: ["We have just finished."],
-      since: ["a week ago", "a week on", "last week", "next week", "परसों मिलते हैं।", "एक हफ़्ता हुआ", "पिछले हफ़्ते"],
+      since: ["a week ago", "a week on", "last week", "पिछले हफ़्ते", "एक महीना पहले"],
+      either: [
+        "next week",
+        "two days later",
+        "परसों मिलते हैं।",
+        "एक हफ़्ता हुआ",
+        "हफ़्तों बाद",
+        "हफ्तों बाद",
+        "दिनों बाद",
+      ],
     };
     for (const [time, texts] of Object.entries(said)) for (const text of texts) expect(named(text)).toEqual([time]);
-    for (const text of ["एक महीना पहले", "हफ़्तों बाद", "हफ्तों बाद", "दिनों बाद"])
-      expect(named(text)).toEqual(["since"]);
-    for (const none of ["Just reply here.", "जल्दी से जल्दी", "Open 9 to 6, one visit."])
-      expect(named(none)).toEqual([]);
+    const nothing = [
+      "Just reply here.",
+      "You just need to rinse it.",
+      "We just wanted to ask.",
+      "We just added a time.",
+    ];
+    for (const none of [...nothing, "जल्दी से जल्दी", "Open 9 to 6, one visit."]) expect(named(none)).toEqual([]);
   });
 
   it("are in the six timed messages the app came with that name one", () => {
