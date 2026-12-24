@@ -36,9 +36,16 @@ function lastOf({ checked, retired }: Listed): string {
   return copy.dayBy(at, todayInIndia(apiNow()), by === null ? copy.itself : whoDid(by));
 }
 
-/** Those due a check first, then our own, then the rest A to Z. */
+const lastAt = ({ checked, retired }: Listed): string => (retired ?? checked).at;
+
+/** Those due a check first, then our own, then the last checked, or retired, first. */
 const inOrder = (items: readonly Listed[]): readonly Listed[] =>
-  [...items].sort((one, other) => Number(other.due) - Number(one.due) || Number(other.own) - Number(one.own));
+  [...items].sort(
+    (one, other) =>
+      Number(other.due) - Number(one.due) ||
+      Number(other.own) - Number(one.own) ||
+      lastAt(other).localeCompare(lastAt(one)),
+  );
 
 interface RowsProps {
   readonly items: readonly Listed[];
@@ -76,7 +83,7 @@ function PhoneRows({ items, label, onOpen }: RowsProps) {
 function ItemTable({ items, labelledBy, last, onOpen }: RowsProps) {
   return (
     <TableScroll labelledBy={labelledBy}>
-      <Table>
+      <Table fixed>
         <thead>
           <tr>
             <th scope="col">{copy.columns.name}</th>
@@ -132,7 +139,7 @@ function Library({ list }: { list: LibraryList }) {
     setToast(({ times }) => ({ times: times + 1, words }));
   };
   const listed = inOrder(list.items.filter(({ retired }) => retired === null));
-  const retired = list.items.filter((item) => item.retired !== null);
+  const retired = inOrder(list.items.filter((item) => item.retired !== null));
   const opened = list.items.find(({ id }) => id === open);
   return (
     <div className={form.screen}>

@@ -32,17 +32,24 @@ const choose = (drawer: Locator, name: string, content: string | Uint8Array) =>
     buffer: Buffer.from(content),
   });
 
-test("lists what is due a check first, then our own, and what is retired apart", async ({ page }) => {
+test("lists what is due a check first, then our own, the last checked next, and what is retired apart in the same columns", async ({
+  page,
+}) => {
   await openLibrary(page);
   const list = page.getByRole("region", { name: copy.title, exact: true });
   await expect(list.getByRole("row")).toHaveText([
     [copy.columns.name, copy.columns.role, copy.columns.checked].join(""),
     `Patch pricesPrices14 Sep, Arjun Rao${copy.due}`,
     "Mane ManKnowledgeToday, by itself",
-    "Demo questionsScript suggestions17 Dec, Neha Kapoor",
     "Voice and toneBrand tone19 Dec, Neha Kapoor",
+    "Demo questionsScript suggestions17 Dec, Neha Kapoor",
   ]);
   await expect(button(page, copy.open(OLD_OFFER.name))).toBeHidden();
+  await page.getByRole("heading", { name: copy.retiredTitle, exact: true }).click();
+  const lefts = await page
+    .getByRole("columnheader", { name: copy.columns.role, exact: true })
+    .evaluateAll((heads) => heads.map((head) => head.getBoundingClientRect().left));
+  expect(lefts).toEqual([lefts[0], lefts[0]]);
   expect(await axeViolations(page)).toEqual([]);
 });
 

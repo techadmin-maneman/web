@@ -16,7 +16,7 @@
 .words {
   margin: 0;
   font-size: var(--fs-14);
-  line-height: var(--lh-160);
+  line-height: var(--lh-145);
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
@@ -26,11 +26,12 @@
   margin-top: var(--sp-12);
   padding: var(--sp-16);
   background: var(--ui-tint);
+  line-height: var(--lh-160);
 }
 
-/* The room a group has over its rule, which the rows after the text do not bring. */
-.boxed {
-  margin-bottom: var(--sp-20);
+/* The rows after the text, with the room over their rule that a group has. */
+.rows {
+  margin-top: var(--sp-20);
 }
 
 /* Who put each file there, and when: one width, so the files' names start on one line. */
