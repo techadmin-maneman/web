@@ -1,4 +1,4 @@
-// What Stock's "To send" list says of its transfers and orders (docs/decisions/0450-what-to-send-or-order.md): which
+// What Stock's "To send" list says of its transfers and orders (docs/decisions/0451-what-to-send-or-order.md): which
 // still wait, which are late, how many there are of each, and the items they are listed by, the soonest needed first.
 
 import type { StockToSend } from "../api.ts";

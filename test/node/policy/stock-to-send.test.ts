@@ -241,6 +241,39 @@ describe("the day it is needed", () => {
     });
     expect(said(moves).map((row) => row[4])).toEqual([3, 20]);
   });
+
+  it("is sooner for what is on its way than for what is still to be sent", () => {
+    const moves = pieces({
+      held: { central: 20 },
+      coming: [["transfer", "room-agra", 4]],
+      uses: [
+        [10, "Agra", 4],
+        [25, "Agra", 4, "kit-agra"],
+      ],
+    });
+    expect(said(moves)).toEqual([
+      ["coming-1", null, "room-agra", 4, 10],
+      ["transfer", "central", "room-agra", 4, 25],
+    ]);
+  });
+
+  it("counts what a kit gives a city met after its own", () => {
+    const moves = pieces({
+      places: [...PLACES, at("kit-agra-2", "kit", "Agra")],
+      held: { central: 1, "kit-agra": 3 },
+      coming: [["transfer", "kit-agra", 3]],
+      uses: [
+        [5, "Agra", 1, "kit-agra-2"],
+        [10, "Bhopal", 3],
+        [20, "Agra", 3, "kit-agra"],
+      ],
+    });
+    expect(said(moves)).toEqual([
+      ["transfer", "central", "kit-agra-2", 1, 5],
+      ["transfer", "kit-agra", "room-bhopal", 3, 10],
+      ["coming-1", null, "kit-agra", 3, 20],
+    ]);
+  });
 });
 
 describe("what a kit is brought", () => {
@@ -278,6 +311,43 @@ describe("what a kit is brought", () => {
     expect(rest).toEqual([]);
     expect(parcel?.needs).toEqual([{ of: "city", city: "Agra", has: 0, uses: 2, day: "2031-03-15" }]);
   });
+
+  it("covers its city by what the kit needs already, before a parcel nobody needs", () => {
+    const moves = pieces({
+      places: [...PLACES, at("kit-agra-2", "kit", "Agra")],
+      size: 10,
+      held: { central: 10 },
+      coming: [["transfer", "kit-agra-2", 10]],
+      uses: [
+        [5, "Agra", 3, "kit-agra"],
+        [10, "Agra", 5],
+      ],
+    });
+    expect(said(moves)).toEqual([
+      ["transfer", "central", "kit-agra", 10, 5],
+      ["coming-1", null, "kit-agra-2", 10, null],
+    ]);
+    expect(moves[0]?.needs.map(({ of, day }) => [of, day])).toEqual([
+      ["place", "2031-03-05"],
+      ["city", "2031-03-10"],
+    ]);
+  });
+
+  it("covers its city by all the kit has over, a parcel and a bottle from the stockroom together", () => {
+    const moves = pieces({
+      size: 100,
+      held: { central: 300, "room-agra": 100 },
+      coming: [["transfer", "kit-agra", 100]],
+      uses: [
+        [5, "Agra", 110, "kit-agra"],
+        [10, "Agra", 60],
+      ],
+    });
+    expect(said(moves)).toEqual([
+      ["coming-1", null, "kit-agra", 100, 5],
+      ["transfer", "room-agra", "kit-agra", 100, 5],
+    ]);
+  });
 });
 
 describe("what one city leaves over", () => {
@@ -311,6 +381,25 @@ describe("what one city leaves over", () => {
     expect(said(both)).toEqual([["order", null, "central", 5, 5]]);
     const loose = pieces({ places: places.slice(0, 1), uses, terms, size: 100 });
     expect(said(loose)).toEqual([["order", null, "central", 500, 5]]);
+  });
+
+  it("is not waited for by a kit, where another in its city has some to send", () => {
+    const north = (id: string, city: string) => ({ ...at(id, "kit", city), zone: "North" });
+    const moves = pieces({
+      places: [...places, north("kit-agra", "Agra"), north("kit-agra-2", "Agra"), north("kit-bhopal", "Bhopal")],
+      zones,
+      held: { "kit-agra": 4 },
+      uses: [
+        [5, "Bhopal", 2],
+        [9, "Agra", 3, "kit-agra-2"],
+        [12, "Agra", 4],
+      ],
+      terms: [lists("a", 10, 9)],
+    });
+    expect(said(moves)).toEqual([
+      ["order", null, "hub-north", 9, 5],
+      ["transfer", "kit-agra", "kit-agra-2", 3, 9],
+    ]);
   });
 
   it("is whole bottles only, where it has to be sent on", () => {

@@ -94,7 +94,10 @@ export function inTurn(code: string, moves: readonly StockMove[], held: Readonly
   const seen = new Map<string, number>();
   return [...moves]
     .sort(
-      (a, b) => (a.day ?? "9").localeCompare(b.day ?? "9") || Number(a.kind === "order") - Number(b.kind === "order"),
+      (a, b) =>
+        (a.day ?? "9").localeCompare(b.day ?? "9") ||
+        Number(a.kind === "order") - Number(b.kind === "order") ||
+        Number(a.comingId === null) - Number(b.comingId === null),
     )
     .map((move): StockMove => {
       if (move.comingId !== null) return move;

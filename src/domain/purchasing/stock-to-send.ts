@@ -1,4 +1,4 @@
-// What is read to say what to send or order for the visits booked (docs/decisions/0450-what-to-send-or-order.md): what
+// What is read to say what to send or order for the visits booked (docs/decisions/0451-what-to-send-or-order.md): what
 // each place holds and what is on its way or on order, beside what the visits booked in the days ahead use; the working
 // out is src/policy/stock-to-send.ts. A piece reserved to a client's custom order is never counted or offered, held or on
 // its way, and that client's next fit asks for no other.

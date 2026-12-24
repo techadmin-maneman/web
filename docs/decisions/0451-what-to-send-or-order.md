@@ -1,4 +1,4 @@
-# 0450. What to send or order for the visits booked
+# 0451. What to send or order for the visits booked
 
 - Status: accepted
 - Date: 2026-12-24
@@ -32,10 +32,13 @@ from where, to whom, how much and by when, and what to order.
    gives both a price and a lead time comes first. What an order brings to a hub or the warehouse over what it was for
    counts for the next city, so one order may answer several. Each kit short of part of a bottle is sent a whole one.
 7. A city with no stockroom or hub is sent to the kit of the technician doing the visit; with none set, nobody is named.
-8. The day of each row is the first its place or city runs short, with every row before it counted. What a kit is brought
-   for a later visit of its own does not put off its city's day; what it is brought over that is the city's from the
-   first day the city is short, and its parcel then names the city too. A row that answers several cities keeps each
-   one's day, and a city's staff read their own.
+8. The day of each row is the first its place or city runs short, with every row before it counted: `src/policy/stock-days.ts`,
+   once every city is met, as what a place gives brings forward the day it needs what is on its way to it. What is on its
+   way counts first, so the soonest visits have it and what is still to be sent is for the later ones. What a kit is
+   brought for a later visit of its own does not put off its city's day; what it is brought over that is the city's from
+   the first day the city is short, a parcel the kit needs already before one it does not, and its parcel then names the
+   city too. A row that answers several cities keeps each one's day, and a city's staff read their own.
+9. What an order still to be placed leaves over is not waited for by a kit while another in its city has some to send.
 
 ## Consequences
 

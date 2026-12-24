@@ -1,5 +1,5 @@
 // Which place a transfer comes from, which place a city's stock goes to, and which supplier an order goes to
-// (docs/decisions/0450-what-to-send-or-order.md, points 4, 6 and 7), for src/policy/stock-to-send.ts.
+// (docs/decisions/0451-what-to-send-or-order.md, points 4, 6 and 7), for src/policy/stock-to-send.ts.
 
 import type { PlaceAt, Standing, Terms, Use } from "./stock-moves.ts";
 

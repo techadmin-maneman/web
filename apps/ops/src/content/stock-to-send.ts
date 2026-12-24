@@ -1,4 +1,4 @@
-// Stock's first tab, "To send" (docs/decisions/0450-what-to-send-or-order.md): the words of its rows, cards and states.
+// Stock's first tab, "To send" (docs/decisions/0451-what-to-send-or-order.md): the words of its rows, cards and states.
 
 import { shortDate } from "@maneman/web-kit/dates";
 import { amountOf, quantity, skusOf, type Sku } from "@maneman/web-kit/figures";
