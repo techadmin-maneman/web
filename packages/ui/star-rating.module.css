@@ -27,6 +27,19 @@
     fill: currentColor;
   }
 
+  /* Under a finger it answers across a finger's reach, though it is drawn lower. */
+  @media (pointer: coarse) {
+    .choose {
+      position: relative;
+    }
+
+    .choose::after {
+      content: "";
+      position: absolute;
+      inset: min(0%, calc((100% - var(--touch)) / 2));
+    }
+  }
+
   /* A star to tap: no frame of its own, the star alone, its ring on focus. */
   .choose {
     padding: 0;

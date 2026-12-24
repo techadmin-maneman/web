@@ -33,6 +33,19 @@
     cursor: default;
   }
 
+  /* Under a finger it answers across a finger's reach, though it is drawn lower. */
+  @media (pointer: coarse) {
+    .key {
+      position: relative;
+    }
+
+    .key::after {
+      content: "";
+      position: absolute;
+      inset: min(0%, calc((100% - var(--touch)) / 2));
+    }
+  }
+
   .figure {
     min-width: var(--sp-48);
     font-size: var(--fs-20);

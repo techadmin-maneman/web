@@ -47,7 +47,7 @@ describe("how tall a control stands", () => {
 
   it("answers a finger across 48 px, however low it is drawn", () => {
     expect(px(new Map(), "--touch")).toBe(48);
-    for (const part of ["button", "icon-button", "text-link"]) {
+    for (const part of ["button", "disclosure", "icon-button", "sheet", "star-rating", "stepper", "text-link"]) {
       expect(readFileSync(`packages/ui/${part}.module.css`, "utf8"), part).toMatch(
         /::after \{[^}]*inset: min\(0%, calc\(\(100% - var\(--touch\)\) \/ 2\)\)/,
       );

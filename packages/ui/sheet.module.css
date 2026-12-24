@@ -39,6 +39,19 @@
     cursor: pointer;
   }
 
+  /* Under a finger it answers across a finger's reach, though it is drawn lower. */
+  @media (pointer: coarse) {
+    .close {
+      position: relative;
+    }
+
+    .close::after {
+      content: "";
+      position: absolute;
+      inset: min(0%, calc((100% - var(--touch)) / 2));
+    }
+  }
+
   .closeQuiet {
     color: var(--ink-soft);
   }
