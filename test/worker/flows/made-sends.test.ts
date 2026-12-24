@@ -5,6 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
+import { moveTold } from "../../../src/domain/flows/moving.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
 import { copyMessage } from "../../../src/domain/messages/own-messages.ts";
 import { createLogger } from "../../../src/log.ts";
@@ -29,8 +30,8 @@ const run = (sql: string, ...values: unknown[]) =>
   env.DB.prepare(sql)
     .bind(...values)
     .run();
-const looks = async (now = NOW) => {
-  const pass = passOf({ db: env.DB, now, log: createLogger(), hours: 18, figures: FIGURES });
+const looks = async (now = NOW, figures = FIGURES) => {
+  const pass = passOf({ db: env.DB, now, log: createLogger(), hours: 18, figures });
   return (await serveMadeFlows(env.DB, () => Promise.resolve(pass), await madeSources(env.DB))).messages;
 };
 
@@ -58,7 +59,7 @@ async function copied(from = "first_check_in_v1"): Promise<string> {
 }
 
 interface More {
-  readonly often?: "every_time" | "anew";
+  readonly often?: "every_time" | "anew" | "once_a_person";
   readonly falls?: readonly object[];
   /** The step between the wait and the message. */
   readonly first?: { readonly id: string };
@@ -197,6 +198,22 @@ describe("a message ops wrote, in a flow ops made", () => {
     expect(of).toEqual({ who: "rohit", why: "its step would not go now" });
   });
 
+  it.each([
+    ["tomorrow", "कल", 1, "sent", null],
+    ["today", "आज", 1, "skipped", "the visit is not today"],
+    ["tomorrow", "कल", TOMORROW - 2 * HOUR, "skipped", "the visit is not tomorrow"],
+    ["today", "आज", TOMORROW - 2 * HOUR, "sent", null],
+  ])("says %s (%s) of a visit only where that is so: %i minutes on, %s", async (en, hi, minute, state, why) => {
+    const words = {
+      en: { text: `Hi {{1}}, see you ${en}.`, labels: [] },
+      hi: { text: `नमस्ते {{1}}, ${hi} मिलते हैं।`, labels: [] },
+    };
+    await aFlow("ready", "visit_booked", await passed({ ...aboutTheirVisit(), words }), "the day before");
+    await booked();
+    const [message = ""] = await looks();
+    expect(await sent(message, minute)).toMatchObject({ state, why });
+  });
+
   it("goes once where the visit is moved again before the first has gone", async () => {
     await aFlow("news", "visit_moved", await passed(aboutTheirVisit()), "none", { often: "anew" });
     await booked({ first_seen_at: later(-DAY).toISOString() });
@@ -257,6 +274,66 @@ describe("a message ops wrote, in a flow ops made", () => {
       expect(await sent(message, 1)).toMatchObject({ state: "skipped", why: "its visit was called off" });
     });
 
+    it.each(["move_proposed", "technician_running_late"] as const)(
+      "does not go where %s started the flow",
+      async (event) => {
+        await aFlow("ready", event, await passed(aboutTheirVisit()));
+        await booked({ first_seen_at: later(-DAY).toISOString() });
+        const said = { appointment_id: "v", technician_id: "t1", created_at: later(-1).toISOString() };
+        const until = later(TOMORROW).toISOString();
+        const asked = {
+          date: "2026-09-25",
+          window_label: "morning",
+          reason: "client_asked",
+          proposed_by: "ops@localhost",
+        };
+        await (event === "move_proposed"
+          ? writeRow("move_proposals", { id: "m", ...said, ...asked, expected_start: until, expires_at: until }, {})
+          : writeRow(
+              "technician_updates",
+              { id: "w", ...said, written_at: said.created_at, preset: "running_late" },
+              {},
+            ));
+        const [message = ""] = await looks();
+        await calledOff();
+        expect(await sent(message, 1)).toMatchObject({ state: "skipped", why: "its visit was called off" });
+      },
+    );
+
+    const CALLED_OFF = { fact: "visit_cancelled" };
+    const STANDS = { not: "visit_cancelled" };
+    const check = (id: string, paths: readonly (readonly [object, string])[], otherwise: string) => ({
+      ...{ id, kind: "branch", otherwise },
+      paths: paths.map(([when, next]) => ({ when: [when], next })),
+    });
+    // The visit is called off once the message, which is for one that stands, is queued.
+    it.each([
+      ["asks twice", check("asks", [[CALLED_OFF, "again"]], "again"), [check("again", [[CALLED_OFF, "end"]], "say")]],
+      [
+        "asks twice, the second time whether it stands",
+        check("asks", [[CALLED_OFF, "again"]], "again"),
+        [check("again", [[STANDS, "say"]], "end")],
+      ],
+      [
+        "asks something else before whether it stands",
+        check(
+          "asks",
+          [
+            [{ not: "own_patch" }, "say"],
+            [STANDS, "end"],
+          ],
+          "end",
+        ),
+        [],
+      ],
+    ])("does not go where the flow %s", async (_what, first, also) => {
+      await aFlow("ready", "visit_booked", "first_check_in_v1", "the day before", { first, also });
+      await booked();
+      const [message = ""] = await looks();
+      await calledOff();
+      expect(await sent(message, 1)).toMatchObject({ state: "skipped", why: "its visit was called off" });
+    });
+
     it("goes by the way the flow has for one that was not left standing", async () => {
       const first = {
         ...{
@@ -280,6 +357,25 @@ describe("a message ops wrote, in a flow ops made", () => {
       await calledOff();
       const [message = ""] = await looks();
       expect(await sent(message, 1)).toMatchObject({ state: "sent" });
+    });
+
+    it.each([
+      ["straight", [], "any"],
+      ["by a check", [check("which", [[{ fact: "own_patch" }, "end"]], "sorry")], "any"],
+      ["straight, that day only", [], "same_day"],
+    ])("goes once by a way out that leads to it %s, with no wait before it", async (_how, checks, late) => {
+      const sorry = { id: "sorry", kind: "message", template: await passed(aboutTheirVisit()), goes: "any_time", late };
+      const falls = [{ id: "off", happens: "visit_called_off", next: checks[0]?.id ?? "sorry" }];
+      const also = [...checks, { ...sorry, next: "end" }];
+      await aFlow("ready", "visit_booked", "visit_reminder_v1", "the day before", { falls, also });
+      await booked({ window_start: later(TOMORROW + 6 * DAY).toISOString() });
+      expect(await looks()).toEqual([]);
+      await calledOff();
+      await moveTold({ db: env.DB, now: later(3 * DAY), log: createLogger() }, () => Promise.resolve(FIGURES));
+      const [message = "", ...others] = await looks(later(3 * DAY));
+      expect(others).toEqual([]);
+      expect(await looks(later(3 * DAY + 1))).toEqual([]);
+      expect(await sent(message, 3 * DAY + 1)).toMatchObject({ state: "sent" });
     });
   });
 });
@@ -323,6 +419,24 @@ describe("a visit another took the place of, in a flow that says a visit was can
       { visit: "v", outcome: "left" },
       { visit: "v-new", outcome: "done" },
     ]);
+  });
+
+  it.each([
+    ["takes a person once", BOOKED_OR_MOVED, "once_a_person", 1],
+    ["starts by bookings alone", ["visit_booked"], "every_time", 1],
+    ["went off with them in it", BOOKED_OR_MOVED, "every_time", 0],
+  ] as const)("goes on about the new one in a flow that %s", async (_what, events, often, isOn) => {
+    await aFlow("ready", events, "visit_reminder_v1", "the day before", { falls, also, often });
+    await booked({ window_start: later(TOMORROW + DAY).toISOString() });
+    await looksAll(0);
+    await run("UPDATE flows SET is_on = ?1, takes_until = ?2", isOn, isOn === 1 ? null : later(10).toISOString());
+    await replaced(TOMORROW + 3 * DAY, 30);
+    for (const at of [31, 32, 33, DAY]) await looksAll(at);
+    expect(await went()).toEqual([]);
+    await looksAll(3 * DAY);
+    expect(await went()).toEqual(["say v-new"]);
+    const runs = await env.DB.prepare("SELECT subject_id AS visit, outcome FROM flow_runs").all();
+    expect(runs.results).toEqual([{ visit: "v-new", outcome: "done" }]);
   });
 
   it("still says so of one that was cancelled", async () => {
@@ -407,6 +521,22 @@ describe("a visit moved within its day, once a flow ops made has reminded of it"
     expect(open).toEqual({ runs: 2, open: 0 });
   });
 
+  it("is not again where it was moved away and back past midnight, by a reminder some hours before", async () => {
+    // Fourteen hours before it, at ten the evening before; then moved, and moved back an hour past midnight.
+    const [evening, midnight] = [TOMORROW - 14 * HOUR, 6 * HOUR];
+    const first = { id: "hours", kind: "wait", until: { before: "visit", by: { hours: 14 } }, next: "say" };
+    await aFlow("ready", BOOKED_OR_MOVED, "visit_reminder_v1", "the day before", { often: "anew", first });
+    await booked();
+    expect(await looks()).toEqual([]);
+    expect(await looks(later(evening + 1))).toHaveLength(1);
+    await moved(TOMORROW, TOMORROW + 3 * DAY, evening + 10);
+    expect(await looks(later(evening + 11))).toEqual([]);
+    await moved(TOMORROW + 3 * DAY, TOMORROW, midnight + HOUR);
+    expect(await looks(later(midnight + HOUR + 1))).toEqual([]);
+    await run("UPDATE outbound_messages SET state = 'failed'");
+    expect(await looks(later(midnight + HOUR + 2))).toHaveLength(1);
+  });
+
   it.each(WORDS)("is where the first was refused, and not before that is known, in %s words", async (words) => {
     await reminds(words);
     await moved(TOMORROW, TOMORROW + 2 * HOUR, 30);
@@ -441,25 +571,28 @@ describe("the day's limit of promotional messages", () => {
 
   it("counts one still waiting from the day before, and the day it went as its day", async () => {
     const midnight = 6 * HOUR;
+    // No hours hold them here, so that the day turns between two looks (./promotion-hours.test.ts has the hours).
+    const allDay = { ...FIGURES, promotionTimes: { opens: 0, closes: 24 * HOUR } };
+    const looksAt = (minute: number) => looks(later(minute), allDay);
     await aFlow("one", "number_left", await passed(promotional()));
     await aLead(CLIENT, { source: "form", created_at: later(midnight - 6).toISOString() });
-    await looks(later(midnight - 5));
+    await looksAt(midnight - 5);
     await aFlow("two", "number_left", "own_patch_nudge_v1");
-    await looks(later(midnight + 1));
+    await looksAt(midnight + 1);
     expect(await written()).toEqual(["flow_message"]);
     // Held, not dropped: the one before may never go, and then this one has its place.
     await run("UPDATE outbound_messages SET state = 'failed'");
-    await looks(later(midnight + 2));
+    await looksAt(midnight + 2);
     expect(await written()).toEqual(["flow_message", "own_patch_nudge"]);
     await run("DELETE FROM outbound_messages WHERE kind = 'own_patch_nudge'");
     await run("UPDATE outbound_messages SET state = 'sent', sent_at = ?1", later(midnight + 2).toISOString());
     await aFlow("three", "number_left", "own_patch_nudge_v1");
-    await looks(later(midnight + 3));
+    await looksAt(midnight + 3);
     expect(await written()).toEqual(["flow_message"]);
     // The next day has its own place.
     await aFlow("four", "number_left", "own_patch_nudge_v1");
     await run("UPDATE outbound_messages SET sent_at = ?1", later(midnight - 1).toISOString());
-    await looks(later(midnight + 4));
+    await looksAt(midnight + 4);
     expect(await written()).toEqual(["flow_message", "own_patch_nudge"]);
   });
 

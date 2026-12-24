@@ -4,9 +4,11 @@ import { describe, expect, it } from "vitest";
 import type { Pass } from "../../../src/domain/flows/pass.ts";
 import { answersOf, changesOf, unansweredIn } from "../../../src/policy/flow-answers.ts";
 import { FLOW_CHANGES, hasCome } from "../../../src/policy/flow-changes.ts";
+import { MADE_FLOW_FACTS } from "../../../src/policy/flow-starts.ts";
 import type { FlowFact } from "../../../src/policy/flow-walk.ts";
 import { FLOW_FACTS, fallsOf, type FlowDefinition } from "../../../src/policy/flows.ts";
 import { FLOW_READS, flowRead } from "../apps/ops/flow-reads.ts";
+import { databaseThrough } from "../database/migrations.ts";
 import { SOURCES } from "./sources.ts";
 
 const CONSENTS: readonly string[] = ["agreed_to_launches", "agreed_to_visits"];
@@ -31,10 +33,13 @@ describe("what a flow can be asked", () => {
     expect(CONSENTS.filter((consent) => !answers.includes(consent))).toEqual([]);
   });
 
-  it("is nothing in a flow whose messages go at once", () => {
+  it("is that of a flow ops made where the messages go at once, and nothing where nobody may add to them", () => {
+    const db = databaseThrough();
     const atOnce = FLOW_READS.filter(({ id }) => !TIMED.includes(id));
-    expect(atOnce.length).toBeGreaterThan(0);
-    for (const { id } of atOnce) expect([...answersOf(id), ...changesOf(id)], id).toEqual([]);
+    const isLocked = ({ id }: { readonly id: string }) =>
+      db.prepare("SELECT locked FROM flows WHERE id = ?").get(id)?.locked === 1;
+    expect(atOnce.filter(isLocked).length).toBeGreaterThan(0);
+    for (const flow of atOnce) expect(answersOf(flow.id), flow.id).toEqual(isLocked(flow) ? [] : MADE_FLOW_FACTS);
   });
 
   it("lets a fall-off watch only what those facts settle", () => {

@@ -233,30 +233,59 @@ export type DayEvent = (typeof DAY_EVENTS)[number];
 const daysFrom = (from: string, days: number): string =>
   `strftime('%Y-%m-%dT%H:%M:%fZ', ${from}, '${days < 0 ? "" : "+"}${String(days)} days')`;
 
-export const DAY_RECORDS: Readonly<Record<DayEvent, (pass: Pass) => Promise<string>>> = {
+/** The days ahead ops set, and what they were, and until when, where ops changed them since a look's start. */
+interface Ahead {
+  readonly now: number;
+  readonly was: { readonly days: number; readonly until: string } | null;
+}
+
+/** The days a setting holds under `key`, as they stand and as they stood at `from`, the start of a look. */
+async function aheadOf({ db, valueOf }: Pass, setting: string, key: string, from: Date): Promise<Ahead> {
+  const changed = await db
+    .prepare(
+      `SELECT at, detail ->> '$.from' ->> ?2 AS days FROM audit_log
+       WHERE subject_kind = 'setting' AND subject_id = ?1 AND at >= ?3 AND action = 'setting.change' ORDER BY at LIMIT 1`,
+    )
+    .bind(setting, key, from.toISOString())
+    .first<{ at: string; days: unknown }>();
+  const was = typeof changed?.days === "number" ? { days: changed.days, until: changed.at } : null;
+  return { now: valueOf({ setting, key }) ?? 0, was };
+}
+
+/**
+ * When someone came by a day so many days ahead, `came` in SQL. More days ahead bring that day before the change itself:
+ * whoever had not come by the days as they were comes as ops change them, or no flow would ever take them.
+ */
+const cameBy = ({ now, was }: Ahead, came: (days: number) => string): string =>
+  was === null ? came(now) : `MAX(${came(now)}, MIN(${came(was.days)}, '${was.until}'))`;
+
+export const DAY_RECORDS: Readonly<Record<DayEvent, (pass: Pass, from: Date) => Promise<string>>> = {
   // Only visits whose service can have come due since, by the shortest and the longest any client's is.
-  service_due: async (pass) => {
+  service_due: async (pass, from) => {
     const { least, most } = await cadenceRange(pass.db);
-    const ahead = pass.valueOf({ setting: "booking_days", key: "reminder_before_due" }) ?? 0;
+    const ahead = await aheadOf(pass, "booking_days", "reminder_before_due", from);
+    const fewest = Math.min(ahead.now, ahead.was?.days ?? ahead.now);
+    const came = cameBy(ahead, (days) => cameDueFrom(days, nationalHour(pass)));
     return `SELECT * FROM (SELECT a.person_id, 'appointment' AS subject_kind, a.id AS subject_id,
-        a.window_start AS counted_from, ${cameDueFrom(pass, nationalHour(pass))} AS came_at
+        a.window_start AS counted_from, ${came} AS came_at
       FROM appointments a JOIN people p ON p.id = a.person_id
-      WHERE ${SERVICE_FOLLOWS} AND a.window_start >= ${daysFrom("?5", ahead - most - 1)}
-        AND a.window_start < ${daysFrom("?6", ahead - least + 1)} AND NOT ${bookedSinceSql("?6")})
+      WHERE ${SERVICE_FOLLOWS} AND a.window_start >= ${daysFrom("?5", fewest - most - 1)}
+        AND a.window_start < ${daysFrom("?6", ahead.now - least + 1)} AND NOT ${bookedSinceSql("?6")})
       WHERE came_at >= ?5`;
   },
   // Those that end on one day are one start, named by the first of them whether or not it is spent, or by whichever the
   // flow knows them by: one given since, or merged in, may come before it.
-  credits_ending: (pass) => {
-    const ahead = pass.valueOf({ setting: "credit_reminder_days", key: "first" }) ?? 0;
-    return Promise.resolve(`SELECT g.person_id, 'credit_ledger' AS subject_kind,
+  credits_ending: async (pass, from) => {
+    const ahead = await aheadOf(pass, "credit_reminder_days", "first", from);
+    const came = cameBy(ahead, (days) => cameToEndFrom(days, nationalHour(pass)));
+    return `SELECT g.person_id, 'credit_ledger' AS subject_kind,
         (SELECT COALESCE(MIN(had.subject_id), MIN(also.id)) FROM credit_ledger also
           LEFT JOIN flow_runs had ON had.flow_id = ?1 AND had.subject_id = also.id
           WHERE also.person_id = g.person_id AND also.kind = 'grant' AND also.expires_at = g.expires_at) AS subject_id,
-        g.expires_at AS counted_from, ${cameToEndFrom(pass, nationalHour(pass))} AS came_at
+        g.expires_at AS counted_from, ${came} AS came_at
       FROM credit_ledger g
-      WHERE g.kind = 'grant' AND g.expires_at > ?6 AND g.expires_at < ${daysFrom("?6", ahead + 1)} AND ${GRANT_REMAINING} > 0
-      GROUP BY g.person_id, g.expires_at HAVING came_at >= ?5`);
+      WHERE g.kind = 'grant' AND g.expires_at > ?6 AND g.expires_at < ${daysFrom("?6", ahead.now + 1)} AND ${GRANT_REMAINING} > 0
+      GROUP BY g.person_id, g.expires_at HAVING came_at >= ?5`;
   },
 };
 

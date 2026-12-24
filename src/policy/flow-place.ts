@@ -6,6 +6,7 @@
 import { NOT_CALLED } from "./calls.ts";
 import { cameAt, cameIfBefore, hadCome, openSpan } from "./flow-times.ts";
 import { hasCome } from "./flow-changes.ts";
+import { dayOfStart } from "./flow-starts.ts";
 import {
   atOnce,
   isBranch,
@@ -16,6 +17,7 @@ import {
   NOTHING_CAME,
   type Action,
   type Clock,
+  type Open,
   type RunNow,
   type Wait,
   type Walkable,
@@ -31,7 +33,7 @@ import {
 } from "./flows.ts";
 
 /** A version that holds each run at a place. */
-type Placed = Pick<FlowDefinition, "steps" | "asides"> & { readonly falls: readonly Fall[] };
+type Placed = Pick<FlowDefinition, "steps" | "asides"> & Pick<Walkable, "made"> & { readonly falls: readonly Fall[] };
 
 export interface Place {
   /** The step they stand at; null before the first look. */
@@ -42,11 +44,13 @@ export interface Place {
 
 interface Reached extends Place {
   /** The message or call to do now, and the wait it is judged by. */
-  readonly open: { readonly step: Action; readonly after: string } | null;
+  readonly open: Open | null;
   /** The steps whose message went outside this run. */
   readonly gone: readonly string[];
   /** The steps gone past undone, off or too late, that a later wait counts from: it counts from when they were. */
   readonly passed: readonly Action[];
+  /** The wait they first come to that counts from this, as this run never had the message or call it counts from. */
+  readonly cameTo: readonly string[];
   readonly ended: Extract<FlowStep, { kind: "end" }>["outcome"] | "left" | null;
 }
 
@@ -64,7 +68,7 @@ export const holdsPlace = <Flow extends { readonly falls?: readonly Fall[] | und
 
 const found = new WeakMap<Placed, readonly Path[]>();
 /** Every path of a version, the smallest first, so that of those a step is on the innermost comes first. */
-function pathsOf(flow: Placed): readonly Path[] {
+export function pathsOf(flow: Placed): readonly Path[] {
   const paths = found.get(flow) ?? readPaths(flow);
   found.set(flow, paths);
   return paths;
@@ -125,6 +129,29 @@ export const mayReturn = (flow: Placed, step: string): boolean =>
 function sentBefore({ steps }: Placed, wait: Wait, message: string, run: RunNow): Date | null {
   const isBefore = reachedFrom(new Map(steps.map((step) => [step.id, step])), message).has(wait.id);
   return isBefore ? null : run.sentAt(message);
+}
+
+/**
+ * Whether a wait counts from a message or call the way they came leads round, and they have not been at it before. Among
+ * steps of ops' own it would hold them for good; the runs a release's flow enters by its own waits are left as they are.
+ */
+function countsFromNone(flow: Placed, wait: Wait, run: RunNow): boolean {
+  const from = countsFromStep(wait);
+  if (flow.made !== true || from === null || run.waiting.has(from)) return false;
+  return momentOf(wait, run) === null && sentBefore(flow, wait, from, run) === null;
+}
+
+/**
+ * Whether nobody in this run can have gone past a wait: it counts from a step they never had, or from a day their start
+ * did not bring. Whoever comes to what follows it, among steps of ops' own, came by a way out: judged by it they would be
+ * held for good.
+ */
+function isNoWayHere(flow: Placed, wait: Wait, run: RunNow): boolean {
+  const { until } = wait;
+  if (flow.made !== true || "events" in until) return false;
+  const from = "before" in until ? until.before : until.after;
+  if (typeof from !== "string") return countsFromNone(flow, wait, run);
+  return from !== "trigger" && from !== dayOfStart(run.event);
 }
 
 /** The step after a wait that has come; null for one still to come, or whose moment is not known. */
@@ -211,7 +238,8 @@ function lastCome(waits: readonly Wait[], run: RunNow, at: Clock): Wait | undefi
 /**
  * The wait a step that does something is judged by, its `next` where the checks since begin: none at all from the last
  * call whose result led to it, or the wait before it, however they came to it (`lastCome`). With neither, it goes at
- * once; but a message no call is before goes from the write it tells of, and has none.
+ * once; but a message no call is before goes from the write it tells of, and has none, save in a flow ops made or where it
+ * follows one this run has done.
  */
 function judgedBy(flow: Placed, step: Action, run: RunNow, at: Clock): Wait | undefined {
   const { steps } = flow;
@@ -224,18 +252,26 @@ function judgedBy(flow: Placed, step: Action, run: RunNow, at: Clock): Wait | un
     })
     .toSorted((a, b) => b.at - a.at);
   if (last !== undefined) return last.wait;
-  const before = lastCome(waitsBefore(flow, step.id), run, at);
+  // Come to by a way out, with no time to go by at the wait before it, it is due as they came.
+  const waits = waitsBefore(flow, step.id).filter((wait) => !isNoWayHere(flow, wait, run));
+  const before = lastCome(waits, run, at);
   if (before !== undefined) return before;
-  if (step.kind === "message" && !isAfterCall(flow, step.id)) return undefined;
+  const isOfItsOwnWrite = flow.made !== true && !isAfterCall(flow, step.id);
+  if (step.kind === "message" && isOfItsOwnWrite && sinceLastDone(flow, step, run) === undefined) return undefined;
   const first = steps[0]?.id ?? step.id;
   return { ...atOnce("trigger", step.id), next: leadsAtOnce(flow, first, step.id) ? first : step.id };
 }
 
 /**
  * What a step that does something comes to, by the wait it is judged by. One about what was not there yet when that
- * wait's time came is not sent, and stands while it may still be about something else.
+ * wait's time came is not sent, and stands while it may still be about something else, save among steps of ops' own.
  */
-function judge(flow: Placed, step: Action, run: RunNow, at: Clock): { readonly is: Act; readonly after: string } {
+function judge(
+  flow: Placed,
+  step: Action,
+  run: RunNow,
+  at: Clock,
+): { readonly is: Act; readonly after: string; readonly came?: Date | null } {
   const wait = judgedBy(flow, step, run, at);
   if (wait === undefined) return { is: "past", after: step.id };
   const moment = momentOf(wait, run);
@@ -244,12 +280,18 @@ function judge(flow: Placed, step: Action, run: RunNow, at: Clock): { readonly i
   if (came !== null && run.gone(step.id, came)) return { is: "gone", after: wait.id };
   const following = flow.steps.find(({ id }) => id === step.next);
   const next = following !== undefined && isWait(following) ? following : undefined;
-  const span = openSpan({ wait, late: step.late ?? "any", next }, at.now, at.valueOf);
+  // Due as they came to it by a way out, and when that was is not kept, so it is never late.
+  const isAsTheyCome =
+    flow.made === true && wait.id === step.id && "after" in wait.until && wait.until.after === "trigger";
+  const late = isAsTheyCome ? "any" : (step.late ?? "any");
+  const span = openSpan({ wait, late, next }, at.now, at.valueOf);
   if (span === null) return { is: "stands", after: wait.id };
   const instant = moment.toISOString();
   if (span.from !== null && instant < span.from) return { is: "past", after: wait.id };
-  const isTooNew = "if_past" in wait.until && run.since !== null && hadCome(wait, moment, run.since, at.valueOf);
-  return { is: instant < span.to && !isTooNew ? "open" : "stands", after: wait.id };
+  // At steps of ops' own they came by a way out, or their visit was moved since: how late it may go decides alone.
+  const isTooNew =
+    flow.made !== true && "if_past" in wait.until && run.since !== null && hadCome(wait, moment, run.since, at.valueOf);
+  return { is: instant < span.to && !isTooNew ? "open" : "stands", after: wait.id, came };
 }
 
 /** The step after the last done of those that led at once to this one, with nothing waited for since; undefined for none. */
@@ -337,6 +379,7 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
     left,
     gone,
     passed,
+    cameTo: [],
     open: null,
     ended: null,
     ...more,
@@ -370,7 +413,8 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
     }
     if (isWait(step)) {
       const next = pastWait(flow, step, run, at);
-      if (next === null) return stop();
+      const isPassed = passed.some((each) => each.id === countsFromStep(step));
+      if (next === null) return stop({ cameTo: !isPassed && countsFromNone(flow, step, run) ? [id] : [] });
       id = next;
       continue;
     }
@@ -387,9 +431,9 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
       id = askedFrom(flow, action, run, at);
       continue;
     }
-    const { is, after } = judge(flow, action, run, at);
+    const { is, after, came = null } = judge(flow, action, run, at);
     if (is === "stands") return stop();
-    if (is === "open") return stop({ open: { step: action, after } });
+    if (is === "open") return stop({ open: { step: action, after, came } });
     if (is === "gone") gone.push(id);
     else if (isCountedFrom(flow, action, run, at)) passed.push(action);
     id = action.next;

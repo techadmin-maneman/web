@@ -290,20 +290,19 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
   it("waits for its hours", async () => {
     await minute(-120);
     expect(await theCall()).toMatchObject({ state: "due", tries: 0 });
-    await minute(8 * 60);
+    await minute(-91);
     expect(line.asked).toEqual([]);
-    await minute(-60);
+    await minute(-90);
     expect(line.asked).toHaveLength(1);
   });
 
-  it("keeps to 9 am to 9 pm, whatever hours its stored step has", async () => {
+  it("rings nobody before 9 am, whatever hours its stored step has", async () => {
     await minute(-180);
-    expect(await theCall()).toMatchObject({ state: "due", tries: 0 });
     await run(`UPDATE flow_versions SET definition = json_set(definition, '$.steps[0].hours', json('{"from":6,"to":23}'))
       WHERE flow_id = 'credits' AND version = 3`);
-    for (const outside of [-179, 600]) await minute(outside);
-    expect(line.asked).toEqual([]);
-    await minute(0);
+    await minute(-151);
+    expect(await theCall()).toMatchObject({ state: "due", tries: 0 });
+    await minute(-150);
     expect(line.asked).toHaveLength(1);
   });
 
@@ -413,11 +412,9 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     it("is never placed on the day of the visit, and the flow goes on that evening by the last try", async () => {
       await work(EVENING);
       line.ends(await reference(), { result: "no_answer" });
+      // Its next try would be at eight, and its hours are over at seven.
       await work(EVENING + 3);
-      expect(await theCall()).toMatchObject({ state: "due", tries: 1 });
-      await work(EVENING + 60);
-      expect(await theCall()).toMatchObject({ state: "ended", result: "no_answer" });
-      await work(EVENING + 61);
+      expect(await theCall()).toMatchObject({ state: "ended", tries: 1, result: "no_answer" });
       expect(await theStep()).toEqual({ state: "done", result: "no_answer" });
       await work(EVENING + 17 * 60);
       expect(line.asked).toHaveLength(1);

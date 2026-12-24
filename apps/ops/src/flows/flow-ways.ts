@@ -217,9 +217,11 @@ export function waitAhead(flow: FlowDefinition, from: string): string | undefine
   return met.size === 1 && steps.get(first ?? "")?.kind === "wait" ? first : undefined;
 }
 
-/** What a fall-off can watch: the whole flow, a path aside or a branch's path; nothing where the flow has none at all. */
+/**
+ * What a fall-off can watch: the whole flow, a path aside or a branch's path. The whole of one whose messages go at once
+ * has none: nobody is in it before its message.
+ */
 export function watchable(flow: FlowDefinition): string[] {
-  if (flow.falls === undefined) return [];
   const places: string[] = [];
   withFalls(flow, (falls, at) => {
     places.push(at);

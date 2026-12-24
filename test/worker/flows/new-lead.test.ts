@@ -39,13 +39,15 @@ interface Shown {
   readonly on: boolean;
   readonly versions: readonly { readonly definition: FlowDefinition }[];
 }
-const flow = async () => (await (await request(ops, "/api/flows/new-lead")).json<{ flow: Shown }>()).flow;
+/** The flow, by the ID it was added with. */
+let added: string;
+const flow = async () => (await (await request(ops, `/api/flows/${added}`)).json<{ flow: Shown }>()).flow;
 const inFull = async (answer: Response): Promise<unknown[]> => {
   const { error } = await answer.json<{ error?: { code: string; fields?: string[] } }>();
   return error === undefined ? [answer.status] : [answer.status, error.code, ...(error.fields ?? [])];
 };
 const write = async (what: "draft" | "publish", more: object = {}) =>
-  inFull(await post(ops, `/api/flows/new-lead/${what}`, { based_on: (await flow()).mark, ...more }));
+  inFull(await post(ops, `/api/flows/${added}/${what}`, { based_on: (await flow()).mark, ...more }));
 
 /** A message of ops' own, added as its form adds it: its ID. */
 async function aMessage(name: string, en: string, button: string | null = null): Promise<string> {
@@ -53,7 +55,7 @@ async function aMessage(name: string, en: string, button: string | null = null):
     en: { text: `Hi {{1}}, ${en}`, button },
     hi: { text: "नमस्ते {{1}}, आपसे बात करके अच्छा लगेगा।", button: button === null ? null : "दिन चुनें" },
   };
-  const answer = await post(ops, "/api/flow-messages", { flow: "new-lead", name, kind: "visit", words });
+  const answer = await post(ops, "/api/flow-messages", { flow: added, name, kind: "visit", words });
   if (answer.status !== 201) throw new Error(await answer.text());
   return (await answer.json<{ message: { message: string } }>()).message.message;
 }
@@ -65,7 +67,7 @@ const WORDS = {
   hours_apart: 2,
   longest: { days: 1 },
 } as const;
-const callPath = (step: string) => `/api/flows/new-lead/calls/${step}/words`;
+const callPath = (step: string) => `/api/flows/${added}/calls/${step}/words`;
 /** A call's words, sent before any draft has the step, as its form sends them. */
 async function callWords(step: string): Promise<void> {
   const answer = await request(ops, callPath(step), {
@@ -180,24 +182,18 @@ const HELD = [409, "not_ready", "new_words"];
 /** The steps whose words hold the draft back. */
 async function toApprove(): Promise<string[]> {
   const by = { actor: { kind: "staff", id: "ravi" }, requestId: "held", now: NOW } as const;
-  const edit = { id: "new-lead", based_on: (await flow()).mark, others: {}, callsOn: true, ...by };
+  const edit = { id: added, based_on: (await flow()).mark, others: {}, callsOn: true, ...by };
   const held = await publishDraft(env.DB, edit, createLogger());
   if (held.kind !== "faults") throw new Error(held.kind);
   return held.faults.map((fault) => (fault.check === "new_words" ? fault.step : fault.check)).toSorted();
 }
 
-/** Written, approved by us and by WhatsApp, and published, each step of it as the console takes it. */
+/** Added, written, approved by us and by WhatsApp, and published, each step of it as the console takes it. */
 async function publishNewLead(): Promise<void> {
-  await run(
-    `INSERT INTO flows (id, name, position, is_on, locked, step_locks, made_at)
-     VALUES ('new-lead', 'New lead', 90, 0, 0, '{}', ?1)`,
-    later(-600).toISOString(),
-  );
-  const blank = { starts: [{ event: "number_left", often: "once_a_person" }], only_for: [], leaves: [], falls: [] };
-  await run(
-    "INSERT INTO flow_versions (flow_id, version, definition) VALUES ('new-lead', 1, ?1)",
-    JSON.stringify({ ...blank, steps: [{ id: "end", kind: "end", outcome: "done" }] }),
-  );
+  const starts = [{ event: "number_left", often: "once_a_person" }];
+  const answer = await post(ops, "/api/flows", { name: "New lead", starts, only_for: [] });
+  if (answer.status !== 201) throw new Error(await answer.text());
+  added = (await answer.json<{ flow: { id: string } }>()).flow.id;
   const templates = {
     thanks: await aMessage("Thanks for getting in touch", "thanks for getting in touch."),
     tried: await aMessage("We tried to call", "we just tried to call."),

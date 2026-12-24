@@ -1,6 +1,8 @@
 // Which moments someone in a flow has, by what started it for them: a client marked as wearing another brand's hair patch
 // has no visit to count from, and a wait there that counted from one would never end.
 
+import { pathsOf } from "./flow-place.ts";
+import { dayOfStart } from "./flow-starts.ts";
 import { followsOf, type Fall, type FlowDefinition, type FlowStep } from "./flows.ts";
 
 type Branch = Extract<FlowStep, { kind: "branch" }>;
@@ -35,8 +37,13 @@ function pathsFor({ id, paths, otherwise, else_falls }: Branch, event: string): 
 const ledFrom = (step: FlowStep, event: string): Led[] =>
   step.kind === "branch" ? pathsFor(step, event) : followsOf(step).map((next) => ({ place: step.id, next }));
 
-/** The places someone an event started may come to: steps by their ID, and paths and fall-offs as the console names them. */
-function placesOf(flow: FlowDefinition, event: string): ReadonlySet<string> {
+/**
+ * The places someone an event started may come to: steps by their ID, and paths and fall-offs as the console names them. A
+ * step a path alone leads to is watched by its fall-offs, whichever way they came to it: asked of flows ops made, and of
+ * any edit.
+ */
+function placesOf(flow: FlowDefinition, event: string, isWatched = false): ReadonlySet<string> {
+  const watched = isWatched ? pathsOf({ ...flow, falls: flow.falls ?? [] }) : [];
   const steps = new Map(flow.steps.map((step) => [step.id, step]));
   const places = new Set<string>(["start"]);
   const left: Led[] = [
@@ -49,6 +56,7 @@ function placesOf(flow: FlowDefinition, event: string): ReadonlySet<string> {
     if (step === undefined || places.has(step.id)) continue;
     places.add(step.id);
     left.push(...ledFrom(step, event));
+    for (const { own, falls } of watched) if (own.has(step.id)) left.push(...byFalls(falls));
     for (const aside of flow.asides ?? [])
       if (aside.next === step.id)
         left.push({ place: `path:aside:${aside.id}`, next: aside.next }, ...byFalls(aside.falls));
@@ -65,21 +73,43 @@ const knownIn = (flow: FlowDefinition, places: ReadonlySet<string>): ReadonlySet
     }),
   );
 
-/** The moments that everyone who may come to a place of a flow has. */
-export function momentsAt(flow: FlowDefinition, place: string): Named[] {
+/** What a start of a flow ops made brings: its own time, and its day where it has one. */
+function broughtBy(event: string): ReadonlySet<Named> {
+  const day = dayOfStart(event);
+  return new Set<Named>(day === null ? ["trigger"] : ["trigger", day]);
+}
+
+/**
+ * The moments that everyone who may come to a place of a flow has: in a release's, those its other waits count from; in
+ * one ops made, those its starts bring, whatever waits it has.
+ */
+export function momentsAt(flow: FlowDefinition, place: string, isMade = false): Named[] {
   const known = flow.starts
-    .map(({ event }) => placesOf(flow, event))
-    .filter((places) => places.has(place))
-    .map((places) => knownIn(flow, places));
+    .map(({ event }) => ({ event, places: placesOf(flow, event, isMade) }))
+    .filter(({ places }) => places.has(place))
+    .map(({ event, places }) => (isMade ? broughtBy(event) : knownIn(flow, places)));
   const [first, ...others] = known;
   return [...(first ?? [])].filter((moment) => others.every((each) => each.has(moment)));
+}
+
+/** The waits of a flow ops made that count from a day which not everyone who comes to them brought with their start. */
+export function daylessIn(flow: FlowDefinition): string[] {
+  const without = flow.starts.flatMap(({ event }) => {
+    const places = placesOf(flow, event, true);
+    const day = dayOfStart(event);
+    return flow.steps.filter((step) => {
+      const moment = places.has(step.id) ? momentOf(step) : null;
+      return typeof moment === "string" && moment !== "trigger" && moment !== day;
+    });
+  });
+  return [...new Set(without.map(({ id }) => id))];
 }
 
 /** The waits an edit leaves counting from a moment someone who comes to them has not. */
 export function momentless(was: FlowDefinition, now: FlowDefinition): string[] {
   const without = now.starts.flatMap(({ event }) => {
-    const known = knownIn(was, placesOf(was, event));
-    const places = placesOf(now, event);
+    const known = knownIn(was, placesOf(was, event, true));
+    const places = placesOf(now, event, true);
     return now.steps.filter((step) => {
       const moment = places.has(step.id) ? momentOf(step) : null;
       return typeof moment === "string" && moment !== "trigger" && !known.has(moment);

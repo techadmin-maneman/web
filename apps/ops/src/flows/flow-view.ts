@@ -1,7 +1,9 @@
 // A flow as its page draws it, and what each part of the page does with the rest: a step opened, a path folded, a place
 // gone to.
 
+import { dayClock } from "@maneman/web-kit/dates";
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
+import { timeOfMinute } from "@rules/policy/promotion-times.ts";
 import type { components } from "../api-schema.ts";
 import { flowPage } from "../content/flows.ts";
 import type { Adding, AddKind } from "./adding.ts";
@@ -78,6 +80,16 @@ export const lockOf = (flow: FlowView, step: string): "all" | "place" | null =>
 
 export const messageOf = (flow: FlowView, step: Message): Flow["messages"][number] | undefined =>
   flow.messages.find(({ template }) => template === step.template);
+
+/** The hours a promotional message goes in, as they are said, and when those waiting for them get it; null for any other. */
+export function hoursOf(flow: FlowView, step: Message) {
+  if (messageOf(flow, step)?.promotional !== true) return null;
+  const { opens, closes, now } = flow.promotion_hours;
+  const [from, to] = [dayClock(timeOfMinute(opens)), dayClock(timeOfMinute(closes))];
+  // One that goes from the reminder hour waits for that, whichever hours are on.
+  const isHeld = !now && step.goes === "any_time" && (flow.waiting[step.id] ?? 0) > 0;
+  return { from, to, until: isHeld ? from : null };
+}
 
 /** What a message says in English: a sign-in code's words are WhatsApp's own, and one no template is known for has none. */
 export const wordsOf = (said: Flow["messages"][number] | undefined): string =>

@@ -21,6 +21,23 @@ const TURNS_TEXT = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
 /** Whether a name ops give a message or a call has a letter or a figure, and reads as it is written. */
 export const isReadable = (name: string): boolean => /[\p{L}\p{N}]/u.test(name) && !TURNS_TEXT.test(name);
 
+/** Marks that show nothing: the joiners shape a Hindi word, so a name keeps them. */
+const SHOWS_NOTHING = /[\p{Cc}\p{Cf}\u115F\u1160\u3164]/gu;
+const JOINERS = /\u200C|\u200D/g;
+const isKept = (mark: string): boolean => mark === "\u200C" || mark === "\u200D" || TURNS_TEXT.test(mark);
+
+/** A name as it reads: one space where it has several or a new line, and no mark that shows nothing. */
+export const asRead = (name: string): string =>
+  name
+    .normalize("NFC")
+    .replaceAll(/\s+/gu, " ")
+    .replaceAll(SHOWS_NOTHING, (mark) => (isKept(mark) ? mark : ""))
+    .trim();
+
+/** What two names are compared by: names that read alike, whatever their capitals, have one. */
+export const nameKey = (name: string): string =>
+  asRead(name).normalize("NFKC").replaceAll(JOINERS, "").replaceAll(/\s+/gu, " ").trim().toLowerCase();
+
 /** "{city}" on the site, "{{2}}" in a message: what the page or the sender fills. */
 const HOLE = /\{\{\d+\}\}|\{[a-zA-Z]+\}/g;
 

@@ -1,6 +1,6 @@
 // The flows that start from the same thing as another (docs/decisions/0436-flows-as-data.md): whoever puts the second in
 // force says of each other one whether it stays on, and one write does both, from the moment it was asked for: nobody
-// falls between them, and only someone a pass enters in the moment before the write lands may be in both.
+// falls between them, and none is in both.
 
 import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
@@ -96,6 +96,13 @@ export function choicesRefused(
 /** The flows ops chose to switch off. */
 export const goingOff = (others: Others): string[] =>
   Object.entries(others).flatMap(([id, stays]) => (stays === "off" ? [id] : []));
+
+/**
+ * Whether no pass has entered anyone since `at` into the flows `ids` lists, those going off: the write lands only while
+ * that holds, or whoever came in the moment between would be in both. Asked again, it is of a later moment.
+ */
+export const noneCameSince = (ids: string, at: string): string =>
+  `NOT EXISTS (SELECT 1 FROM flow_runs n WHERE n.flow_id IN (SELECT value FROM json_each(${ids})) AND n.started_at > ${at})`;
 
 const BY_DAY: ReadonlySet<string> = new Set(WORKED_OUT);
 

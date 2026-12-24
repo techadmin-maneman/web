@@ -17,6 +17,7 @@ import { NavGroup, NavItem, SideNav } from "../../packages/ui/SideNav.tsx";
 import { TabBar, TabBarItem } from "../../packages/ui/TabBar.tsx";
 import { CellDetail, RowOpener, rowRule } from "../../packages/ui/Table.tsx";
 import { ToggleButton } from "../../packages/ui/ToggleButton.tsx";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 const css = (name: string) => readFileSync(`packages/ui/${name}`, "utf8");
 const classOf = (markup: string) => /class="([^"]*)"/.exec(markup)?.[1] ?? "";
@@ -300,6 +301,7 @@ describe("a search with its results beneath", () => {
   });
 
   beforeEach(() => {
+    openDialogsAsJsdomCan();
     opened = [];
     page = document.createElement("div");
     document.body.append(page);

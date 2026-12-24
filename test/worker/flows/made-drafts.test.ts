@@ -39,10 +39,15 @@ const looks = async (at: Date, hours = 18, figures = FIGURES) => {
 };
 const leadAt = (who: string, at: Date) => aLead(who, { source: "form", created_at: at.toISOString() });
 
-const DAY = { id: "day", kind: "wait", until: { after: "trigger", by: { days: 1 } }, next: "end" } as const;
+const DAY = { id: "day", kind: "wait", until: { after: "trigger", by: { days: 1 } }, next: "quiet" } as const;
+/** A flow is published with something to send; one switched off is asked for no approval, and its words name no time. */
+const QUIET = {
+  ...{ id: "quiet", kind: "message", template: "fit_nudge_v1", off: true },
+  ...{ goes: "from_reminder_hour", late: "any", next: "end" },
+} as const;
 const END = { id: "end", kind: "end", outcome: "done" } as const;
 const defined = (event: string, more: object = {}) => ({
-  ...{ starts: [{ event, often: "every_time" }], only_for: [], leaves: [], steps: [DAY, END], falls: [] },
+  ...{ starts: [{ event, often: "every_time" }], only_for: [], leaves: [], steps: [DAY, QUIET, END], falls: [] },
   ...more,
 });
 
@@ -115,18 +120,18 @@ describe("the draft of a flow never published", () => {
   });
 
   const asks = (condition: object) => ({
-    steps: [{ id: "asks", kind: "branch", paths: [{ when: [condition], next: "end" }], otherwise: "day" }, DAY, END],
+    steps: [
+      { id: "asks", kind: "branch", paths: [{ when: [condition], next: "end" }], otherwise: "day" },
+      DAY,
+      QUIET,
+      END,
+    ],
   });
   it.each([
     ["starts from a sign-in code", defined("code_asked"), "code_asked starts no flow"],
-    ["is for what nothing tells of", defined("number_left", { only_for: ["credits_used"] }), "credits_used"],
-    ["ends by what nothing tells of", defined("number_left", { leaves: ["credits_used"] }), "credits_used"],
-    ["asks what nothing tells of", defined("number_left", asks({ fact: "service_overdue" })), "service_overdue"],
-    [
-      "watches for what nothing tells of",
-      defined("number_left", { falls: [{ id: "used", happens: "credits_used", next: "end" }] }),
-      "credits_used",
-    ],
+    ["is for what nothing tells of", defined("number_left", { only_for: ["pays_in_app"] }), "pays_in_app"],
+    ["ends by what nothing tells of", defined("number_left", { leaves: ["pays_in_app"] }), "pays_in_app"],
+    ["asks what nothing tells of", defined("number_left", asks({ fact: "pays_in_app" })), "pays_in_app"],
     [
       "goes round for ever",
       defined("number_left", { steps: [{ ...DAY, next: "day" }, END] }),
@@ -134,7 +139,7 @@ describe("the draft of a flow never published", () => {
     ],
     [
       "waits into the night",
-      defined("number_left", { steps: [{ ...DAY, until: { ...DAY.until, at: "22:30" } }, END] }),
+      defined("number_left", { steps: [{ ...DAY, until: { ...DAY.until, at: "22:30" } }, QUIET, END] }),
       "day ends outside 09:00 to 21:00",
     ],
   ])("is refused where it %s", async (_, definition, why) => {
@@ -525,9 +530,9 @@ describe("a flow switched off", () => {
       ]);
       now = later(366);
       const longer = { ...DAY, until: { after: "trigger", by: { days: 2 } } };
-      expect(await write("two", "draft", { definition: defined("credits_ending", { steps: [longer, END] }) })).toEqual([
-        200,
-      ]);
+      expect(
+        await write("two", "draft", { definition: defined("credits_ending", { steps: [longer, QUIET, END] }) }),
+      ).toEqual([200]);
       expect(await write("two", "publish", { others: {} })).toEqual([200]);
       await looks(new Date("2026-09-21T13:17:00.000Z"));
       expect(await inOps()).toEqual([{ flow: "two", who: ONE }]);

@@ -49,12 +49,20 @@ type Step = Wait | Branch | End | Action;
 
 /** As much of a flow as a walk reads. */
 export interface Walkable {
+  /**
+   * Whether what a run comes to is ops' own, as in a flow they made or after a message that goes at once: no write tells
+   * of what it says, so a message no wait is before is due once a run comes to it.
+   */
+  readonly made?: true | undefined;
   readonly leaves: readonly FlowFact[];
   readonly steps: readonly Step[];
 }
 
 /** What a step that waited came to when nothing had come by its longest. */
 export const NOTHING_CAME = "nothing_came";
+
+/** What is kept of a wait as someone first comes to it by a way round the message or call it counts from. */
+export const CAME_TO = "came_to";
 
 /** Asked by the message itself, last, so a branch on one is walked as though they had agreed. */
 const CONSENTS: ReadonlySet<FlowFact> = new Set<FlowFact>(["agreed_to_launches", "agreed_to_visits"]);
@@ -87,9 +95,15 @@ export interface Clock {
   readonly valueOf: ValueOf;
 }
 
+/** What may be done now, with the wait it follows, or the step whose result let it go on, and when that came. */
+export interface Open {
+  readonly step: Action;
+  readonly after: string;
+  readonly came: Date | null;
+}
+
 interface Walked {
-  /** What may be done now, each with the wait it follows, or the step whose result let it go on. */
-  readonly open: readonly { readonly step: Action; readonly after: string }[];
+  readonly open: readonly Open[];
   /** The steps whose message went outside this run. */
   readonly gone: readonly string[];
   /** The first wait whose step is not settled, or else the first still to come; null where none is left. */
@@ -137,12 +151,15 @@ function isWithin(length: Length, at: Date, now: Date): boolean {
   return typeof length.minutes === "number" && now.getTime() - at.getTime() <= length.minutes * 60_000;
 }
 
-/** The instant a wait counts from; null where it is not known yet. */
-export function momentOf({ until }: Wait, run: RunNow): Date | null {
+/**
+ * The instant a wait counts from; null where it is not known yet. One from a step this run never had counts from when they
+ * came to it, where that is kept (`CAME_TO`).
+ */
+export function momentOf({ id, until }: Wait, run: RunNow): Date | null {
   if ("events" in until) return null;
   const moment = "before" in until ? until.before : until.after;
   if (typeof moment === "string") return run.moments[moment] ?? null;
-  return run.done.get(moment.step)?.at ?? null;
+  return (run.done.get(moment.step) ?? run.done.get(id))?.at ?? null;
 }
 
 /** No wait at all, from what started the run or from an earlier step's result: how a step with none before it is judged. */
@@ -198,7 +215,7 @@ export function actionsAfter(steps: Walkable["steps"], wait: Wait): Action[] {
 /** What a walk has found so far. */
 interface Way {
   readonly steps: ReadonlyMap<string, Step>;
-  readonly open: { readonly step: Action; readonly after: string }[];
+  readonly open: Open[];
   readonly gone: string[];
   standsAt: string | null;
   /** How many steps on the way are ones a run does. */
@@ -241,7 +258,8 @@ function pastAction(step: Action, way: Way, run: RunNow, at: Clock): string | nu
     return step.next;
   }
   way.standsAt ??= wait.id;
-  if (moment !== null && mayGo({ step, wait, moment, following }, run, at)) way.open.push({ step, after: wait.id });
+  if (moment !== null && mayGo({ step, wait, moment, following }, run, at))
+    way.open.push({ step, after: wait.id, came: cameAt(wait, moment, at.valueOf) });
   return step.longest === undefined ? step.next : null;
 }
 

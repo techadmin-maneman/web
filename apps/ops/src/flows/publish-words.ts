@@ -288,8 +288,11 @@ function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFa
     }
     case "whole":
       return wrong.whole;
+    case "empty":
+      return wrong.empty;
     case "calls_off":
       return wrong.callsOff;
+    case "day":
     case "unreached":
     case "approved":
     case "words":
@@ -318,6 +321,8 @@ export function deniedWords(
 
 /** Which of the checks a fault fails; null for one that is only told where it is wrong. */
 const CHECK_OF = {
+  empty: "leads",
+  day: "waits",
   waits: "waits",
   launches: "launches",
   nowhere: "leads",
@@ -339,6 +344,8 @@ export interface Check {
 export function checksOf(flow: FlowRead, faults: readonly PublishFault[]): Check[] {
   const failed = new Set<string | null>(faults.map(({ check }) => CHECK_OF[check]));
   const bad = [...new Set(faults.map((fault) => faultWords(flow, fault, faults)))];
+  // With nothing to send, no other check has anything to tell of.
+  if (faults.some(({ check }) => check === "empty")) return bad.map((words) => ({ isMet: false, words }));
   const held = faults.flatMap((fault) => (fault.check === "new_words" ? [fault.standing] : []));
   const isWithWhatsApp = held.length > 0 && held.every((each) => each === "approved" || each === "with_whatsapp");
   return [

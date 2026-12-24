@@ -48,12 +48,13 @@ async function finish(
     ...flows.flatMap(({ id, problems }) => (problems.length === 0 ? [`flow_stopped:${id}`] : [])),
   ];
   if (well.length > 0) await deps.resolveAlert(...well);
-  for (const { id, name, problems } of flows) {
+  // Told by its ID: its name is what staff typed, and an alert goes outside.
+  for (const { id, problems } of flows) {
     const key = `flow_stopped:${id}`;
     const [problem] = problems;
     if (problem === undefined) continue;
     log.error("flow_stopped", { flow: id, problems });
-    await deps.alertOnce({ key, message: ALERT_WORDS.flow_stopped({ flow: name, problem }) });
+    await deps.alertOnce({ key, message: ALERT_WORDS.flow_stopped({ flow: id, problem }) });
   }
   return messages.length;
 }
@@ -87,8 +88,13 @@ const passOfMinute =
 
 async function takeMadeOn(context: CronContext, made: readonly Source[]): Promise<void> {
   const requestId = "made-flows";
-  const count = await finish(context, await serveMadeFlows(context.env.DB, passOfMinute(context), made), requestId);
+  const done = await serveMadeFlows(context.env.DB, passOfMinute(context), made);
+  const count = await finish(context, done, requestId);
   if (count > 0) context.log.info("messages_of_made_flows_queued", { count });
+  for (const { flow, error } of done.failed) context.log.error("made_flow_failed", { flow, error });
+  // The job is told as failed all the same, once the others' messages are on their way.
+  const [first] = done.failed;
+  if (first !== undefined) throw first.error;
 }
 
 async function placeCalls(context: CronContext, made: readonly Source[]): Promise<void> {
@@ -101,8 +107,8 @@ async function placeCalls(context: CronContext, made: readonly Source[]): Promis
   const calling = { provider: deps.calling, settings, budget, requestId: "flow-calls", limits };
   const done = await serveCalls(env.DB, passOfMinute(context), [...TIMED_SOURCES, ...made], calling);
   const keyOf = (id: string) => `flow_hours:${id}`;
-  for (const { id, name, never, waiting } of done.hours) {
-    if (never) await deps.alertOnce({ key: keyOf(id), message: ALERT_WORDS.flow_hours({ flow: name, waiting }) });
+  for (const { id, never, waiting } of done.hours) {
+    if (never) await deps.alertOnce({ key: keyOf(id), message: ALERT_WORDS.flow_hours({ flow: id, waiting }) });
   }
   const met = done.hours.flatMap(({ id, never }) => (never ? [] : [keyOf(id)]));
   const count = await finish({ env, deps, log }, done, calling.requestId, met);

@@ -33,14 +33,17 @@ const REMINDS = [
   { id: "day", kind: "wait", until: { before: "visit", by: { days: 1 }, at: "18:00" }, next: "remind" },
   { id: "remind", kind: "message", template: "visit_reminder_v1", goes: "any_time", late: "any", next: "end" },
 ];
+/** Any other holds a message, as one without is not published; it is switched off, so that nobody is sent it. */
+const SAYS_NOTHING = [
+  { id: "day", kind: "wait", until: { after: "trigger", by: { days: 1 } }, next: "say" },
+  {
+    ...{ id: "say", kind: "message", template: "fit_nudge_v1", off: true },
+    ...{ goes: "from_reminder_hour", late: "any", next: "end" },
+  },
+];
 const defined = (event: string, often: Often) => ({
   ...{ starts: [{ event, often }], only_for: [], leaves: [], falls: [] },
-  steps: [
-    ...(VISITS.includes(event)
-      ? REMINDS
-      : [{ id: "day", kind: "wait", until: { after: "trigger", by: { days: 1 } }, next: "end" }]),
-    { id: "end", kind: "end", outcome: "done" },
-  ],
+  steps: [...(VISITS.includes(event) ? REMINDS : SAYS_NOTHING), { id: "end", kind: "end", outcome: "done" }],
 });
 
 /** What is done to a flow: `turn` switches it the other way, `start` publishes it with its start taken away or put back. */
@@ -77,7 +80,7 @@ async function takingOver(path: string, body: () => Promise<object>): Promise<vo
   const first = await post(ops, path, await body());
   if (first.status === 200) return;
   const { error } = await first.json<{ error: { code: string; fields: string[] } }>();
-  expect(error.code).toBe("shares_start");
+  expect(error.code, JSON.stringify(error)).toBe("shares_start");
   const others = Object.fromEntries(error.fields.map((id) => [id, "off"]));
   expect((await post(ops, path, { ...(await body()), others })).status).toBe(200);
 }

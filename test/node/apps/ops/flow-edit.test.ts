@@ -59,7 +59,8 @@ function whole(flow: FlowRead, now: FlowDefinition | null): FlowDefinition {
   return now;
 }
 /** The refusals that keep a place, or Remove, off the page, rather than a fault of the edit's own. */
-const UNOFFERED = / has no wait before it$| counts from what not everyone there has$/;
+const UNOFFERED =
+  / has no wait before it$| counts from what not everyone there has$| is what the code waits for, and missing$/;
 const days = (flow: FlowDefinition, id: string): unknown => {
   const step = stepIn(flow, id);
   return step?.kind === "wait" && "by" in step.until ? step.until.by : undefined;
@@ -115,17 +116,17 @@ describe("a wait", () => {
   });
 
   it("counts from another moment, and sends those it is past for elsewhere", () => {
-    const counted = countedAt(AFTER.definition, "week");
+    const counted = countedAt(AFTER, "week");
     expect(counted).toEqual([
       { side: "after", moment: "visit" },
       { side: "after", moment: { step: "nudge" } },
     ]);
     // No visit is known of someone marked as wearing another brand's, and every visit done of ours is.
-    expect(countedAt(OWN_PATCH.definition, "few_days")).toEqual([{ side: "after", moment: { step: "welcome" } }]);
-    expect(countedAt(OWN_PATCH.definition, "own_lost")).toEqual([{ side: "after", moment: { step: "welcome" } }]);
-    expect(countedAt(OWN_PATCH.definition, "few_hours")).toEqual([{ side: "after", moment: "visit" }]);
-    expect(countedAt(OWN_PATCH.definition, "path:what:0", "what")).toEqual([{ side: "after", moment: "visit" }]);
-    expect(countedAt(OWN_PATCH.definition, "path:what:else", "what")).toEqual([]);
+    expect(countedAt(OWN_PATCH, "few_days")).toEqual([{ side: "after", moment: { step: "welcome" } }]);
+    expect(countedAt(OWN_PATCH, "own_lost")).toEqual([{ side: "after", moment: { step: "welcome" } }]);
+    expect(countedAt(OWN_PATCH, "few_hours")).toEqual([{ side: "after", moment: "visit" }]);
+    expect(countedAt(OWN_PATCH, "path:what:0", "what")).toEqual([{ side: "after", moment: "visit" }]);
+    expect(countedAt(OWN_PATCH, "path:what:else", "what")).toEqual([]);
     const now = whole(AFTER, waitFrom(AFTER.definition, "week", { side: "after", moment: { step: "nudge" } }));
     expect(stepIn(now, "week")).toMatchObject({ until: { after: { step: "nudge" }, by: { days: 7 } } });
     const skips = whole(AFTER, waitPast(AFTER.definition, "few_hours", "skip"));

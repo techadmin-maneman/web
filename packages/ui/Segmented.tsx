@@ -23,7 +23,8 @@ export function Segmented<T extends string>({
   readonly label: string;
   /** Each option's value and its words, in order, and how many it holds where that is worth a glance. */
   readonly options: readonly (readonly [T, string] | readonly [T, string, number])[];
-  readonly value: T;
+  /** Null while neither is chosen, where one has to be. */
+  readonly value: T | null;
   readonly onChange: (value: T) => void;
   /** What each option is called aloud, where its words are short of it: "III" said as "Stage III, A clear M". */
   readonly names?: Readonly<Partial<Record<T, string>>>;

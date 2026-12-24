@@ -10,7 +10,7 @@ import { Pressable } from "@maneman/ui/Pressable";
 import type { Fall, FlowStep } from "@rules/policy/flows.ts";
 import { CHANGES, flowPage as copy, flows } from "../content/flows.ts";
 import { isLost, placeOf, splits, stepsIn, type Drop, type Path } from "./flow-tree.ts";
-import { isChosen, lockOf, messageOf, wordsOf, type FlowPage } from "./flow-view.ts";
+import { hoursOf, isChosen, lockOf, messageOf, wordsOf, type FlowPage } from "./flow-view.ts";
 import { callHoursWords, lineWords, lower, placeWords, reachWords, timeWords } from "./step-words.ts";
 import styles from "./flow-parts.module.css";
 
@@ -92,11 +92,15 @@ export function Held({ page, step, className }: { page: FlowPage; step: Reach; c
   const here = (page.flow.waiting[step.id] ?? 0) - forYes;
   const time =
     step.kind === "message" ? timeWords(page.flow, step) : copy.tries(step.tries, callHoursWords(page.flow, step));
-  if (time === null && here === 0 && forYes === 0) return null;
+  const hours = step.kind === "message" ? hoursOf(page.flow, step) : null;
+  const until = hours?.until ?? null;
+  const waiting = until === null ? flows.waiting(here) : flows.waitingFor(here, until);
+  if (time === null && hours === null && here === 0 && forYes === 0) return null;
   return (
     <span className={className}>
       {time !== null && <span>{time}</span>}
-      {here > 0 && <span>{step.kind === "call" ? copy.beingCalled(here) : flows.waiting(here)}</span>}
+      {hours !== null && <span>{copy.fromTo(hours.from, hours.to)}</span>}
+      {here > 0 && <span>{step.kind === "call" ? copy.beingCalled(here) : waiting}</span>}
       {forYes > 0 && <span>{copy.waitingForYes(forYes)}</span>}
     </span>
   );
