@@ -137,7 +137,7 @@ const ToSendSchema = z
               .openapi({ description: "What the place it leaves holds when its turn comes." }),
             needed_on: z
               .union([z.iso.date(), z.null()])
-              .openapi({ description: "The first day it runs short without this; null where nobody is short." }),
+              .openapi({ description: "The first day a city in reach runs short without this; null where none does." }),
             need: z.union([
               z
                 .object({
@@ -179,10 +179,13 @@ const ToSendSchema = z
             type: z.string(),
             window_start: z.iso.datetime(),
             city: z.union([z.string(), z.null()]),
+            why: z.enum(["no_profile", "no_code"]).openapi({
+              description: "The client has no hair profile, or one that no stock code is made to.",
+            }),
           })
           .strict(),
       )
-      .openapi({ description: "Fits booked whose client has no hair profile to match a stock code by." }),
+      .openapi({ description: "Fits booked that no stock code is known for." }),
     enough: z.number().int().openapi({ description: "How many items the visits use have enough everywhere." }),
   })
   .strict()
@@ -208,12 +211,15 @@ export function registerOpsStockToSend(app: App): void {
     const placeNames = new Map(list.places.map((place) => [place.id, place.name]));
     const named = (id: string | null, names: ReadonlyMap<string, string>) =>
       id === null ? null : { id, name: names.get(id) ?? id };
-    // What is on its way to nobody short is read by either end's staff, as every transfer on Stock is.
-    const moves = list.moves.filter((move) =>
-      move.need === null
-        ? [move.from, move.to].some((id) => id !== null && isPlaceWithin(places, id))
-        : within(move.need.city),
-    );
+    // One order may be for several cities: each city's staff read their own need of it. What is on its way is read by
+    // either end's staff too, as every transfer on Stock is.
+    const moves = list.moves
+      .map((move) => ({ ...move, need: move.needs.find((need) => within(need.city)) ?? null }))
+      .filter(
+        (move) =>
+          move.need !== null ||
+          (move.comingId !== null && [move.from, move.to].some((id) => id !== null && isPlaceWithin(places, id))),
+      );
     const listed = new Set(moves.map((move) => move.code));
     const used = new Set(list.used.filter((use) => within(use.city)).map((use) => use.code));
     return c.json(
@@ -231,8 +237,11 @@ export function registerOpsStockToSend(app: App): void {
             to: named(move.to, placeNames),
             amount: move.amount,
             there: move.there,
-            needed_on: move.day,
-            need: move.need,
+            needed_on: move.need?.day ?? null,
+            need:
+              move.need === null
+                ? null
+                : { of: move.need.of, city: move.need.city, has: move.need.has, uses: move.need.uses },
             lead_days: move.leadDays,
             sent: sent === undefined ? null : { transfer_id: move.id, at: sent.at, by: sent.by },
             order:
@@ -255,6 +264,7 @@ export function registerOpsStockToSend(app: App): void {
             type: fit.type,
             window_start: fit.startsAt,
             city: fit.city,
+            why: fit.why,
           })),
         enough: [...used].filter((code) => !listed.has(code)).length,
       },

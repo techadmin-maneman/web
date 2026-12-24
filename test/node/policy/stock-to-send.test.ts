@@ -2,7 +2,8 @@
 // Random stock is held to the same rules in stock-to-send-simulation.test.ts.
 
 import { describe, expect, it } from "vitest";
-import { stockToSend, type PlaceAt, type Standing, type Terms } from "../../../src/policy/stock-to-send.ts";
+import type { PlaceAt, Standing, Terms } from "../../../src/policy/stock-moves.ts";
+import { stockToSend } from "../../../src/policy/stock-to-send.ts";
 
 const at = (id: string, kind: PlaceAt["kind"], city: string | null, active = true): PlaceAt => ({
   id,
@@ -85,6 +86,11 @@ describe("an order", () => {
     expect(asked({}, { terms })).toEqual([["order", "cheap", "room-agra", 500]]);
   });
 
+  it("goes to one who gives both a price and a lead time before one who does not", () => {
+    const terms = [{ ...lists("no-lead", 10), leadDays: null }, lists("both", 20)];
+    expect(asked({}, { terms })).toEqual([["order", "both", "room-agra", 100]]);
+  });
+
   it("names no supplier where none lists the item", () => {
     expect(asked({})).toEqual([["order", null, "room-agra", 100]]);
   });
@@ -101,5 +107,191 @@ describe("a city with no stockroom or hub", () => {
       ["transfer", "central", "kit-agra", 100],
     ]);
     expect(asked({ central: 100 }, { places, uses: uses(null) })).toEqual([["transfer", "central", null, 100]]);
+  });
+});
+
+/** One piece at a time, by day: who uses it, what each place holds and what is on its way. */
+function pieces(world: {
+  readonly held?: Readonly<Record<string, number>>;
+  readonly coming?: readonly (readonly [kind: "transfer" | "order", to: string, quantity: number, free?: number])[];
+  readonly uses: readonly (readonly [day: number, city: string, quantity: number, kit?: string])[];
+  readonly places?: readonly PlaceAt[];
+  readonly zones?: ReadonlyMap<string, string>;
+  readonly size?: number;
+  readonly terms?: readonly Terms[];
+}) {
+  return stockToSend({
+    places: world.places ?? PLACES,
+    zones: world.zones ?? new Map(),
+    sizes: new Map([["glue", world.size ?? 1]]),
+    held: Object.entries(world.held ?? {}).map(([place, quantity]) => ({ code: "glue", place, quantity })),
+    coming: (world.coming ?? []).map(([kind, to, quantity, free = quantity], nth) => ({
+      kind,
+      id: `coming-${String(nth + 1)}`,
+      code: "glue",
+      to,
+      quantity,
+      free,
+      from: "x",
+    })),
+    uses: world.uses.map(([day, city, quantity, kit]) => ({
+      code: "glue",
+      day: `2031-03-${String(day).padStart(2, "0")}`,
+      quantity,
+      city,
+      technicianId: kit ?? null,
+      allotted: kit !== undefined,
+    })),
+    terms: world.terms ?? [],
+  });
+}
+const said = (moves: ReturnType<typeof pieces>) =>
+  moves.map(({ comingId, kind, from, to, amount, day }) => [
+    comingId ?? kind,
+    comingId === null ? from : null,
+    to,
+    amount,
+    day === null ? null : Number(day.slice(-2)),
+  ]);
+
+describe("what a city holds, and its own kits need", () => {
+  it("is not sent away for a parcel still on its way to another of its kits", () => {
+    const places = [...PLACES, at("kit-bhopal-2", "kit", "Bhopal")];
+    const moves = pieces({
+      places,
+      held: { "room-bhopal": 1 },
+      coming: [["transfer", "kit-bhopal-2", 1]],
+      uses: [
+        [5, "Agra", 1],
+        [10, "Bhopal", 1, "kit-bhopal"],
+      ],
+    });
+    expect(said(moves)).toEqual([
+      ["order", null, "room-agra", 1, 5],
+      ["transfer", "room-bhopal", "kit-bhopal", 1, 10],
+      ["coming-1", null, "kit-bhopal-2", 1, null],
+    ]);
+  });
+
+  it("is not sent away for loose units in another of its kits", () => {
+    const moves = pieces({
+      places: [...PLACES, at("kit-bhopal-2", "kit", "Bhopal")],
+      size: 100,
+      held: { "room-bhopal": 100, "kit-bhopal-2": 95 },
+      uses: [
+        [5, "Agra", 10],
+        [10, "Bhopal", 90, "kit-bhopal"],
+      ],
+    });
+    expect(said(moves)).toEqual([
+      ["order", null, "room-agra", 100, 5],
+      ["transfer", "room-bhopal", "kit-bhopal", 100, 10],
+    ]);
+  });
+});
+
+describe("what is on its way to the city's stockroom", () => {
+  const parcel = { held: { central: 1 }, coming: [["transfer", "room-agra", 1]] } as const;
+
+  it("is not asked for again, before the visit is allotted or after", () => {
+    const listed = [["coming-1", null, "room-agra", 1, 5]];
+    expect(said(pieces({ ...parcel, uses: [[5, "Agra", 1]] }))).toEqual(listed);
+    expect(said(pieces({ ...parcel, uses: [[5, "Agra", 1, "kit-agra"]] }))).toEqual(listed);
+  });
+
+  it("does not keep a kit waiting for what the stockroom has already", () => {
+    const moves = pieces({ ...parcel, held: { "room-agra": 1 }, uses: [[5, "Agra", 1, "kit-agra"]] });
+    expect(said(moves)).toEqual([
+      ["transfer", "room-agra", "kit-agra", 1, 5],
+      ["coming-1", null, "room-agra", 1, null],
+    ]);
+  });
+
+  it("covers nobody with a piece reserved to a client's order", () => {
+    const moves = pieces({ coming: [["transfer", "room-agra", 2, 1]], uses: [[5, "Agra", 2]] });
+    expect(said(moves)).toEqual([
+      ["coming-1", null, "room-agra", 2, 5],
+      ["order", null, "room-agra", 1, 5],
+    ]);
+  });
+});
+
+describe("the day it is needed", () => {
+  it("is of the visit still short, once what is on its way has met the first", () => {
+    const uses = [
+      [5, "Agra", 1, "kit-agra"],
+      [20, "Agra", 1],
+    ] as const;
+    expect(said(pieces({ coming: [["order", "room-agra", 1]], uses }))).toEqual([
+      ["coming-1", null, "room-agra", 1, 5],
+      ["order", null, "room-agra", 1, 20],
+    ]);
+  });
+
+  it("is each parcel's own", () => {
+    const moves = pieces({
+      coming: [
+        ["transfer", "kit-agra", 1],
+        ["transfer", "kit-agra", 1],
+      ],
+      uses: [
+        [3, "Agra", 1, "kit-agra"],
+        [20, "Agra", 1, "kit-agra"],
+      ],
+    });
+    expect(said(moves).map((row) => row[4])).toEqual([3, 20]);
+  });
+});
+
+describe("what one city leaves over", () => {
+  const places = [at("central", "warehouse", null), { ...at("hub-north", "hub", null), zone: "North" }];
+  const zones = new Map([
+    ["Agra", "North"],
+    ["Bhopal", "North"],
+  ]);
+  const uses = [
+    [5, "Agra", 10],
+    [6, "Bhopal", 10],
+  ] as const;
+
+  it("is the next city's to use, where one hub serves them both", () => {
+    const [move, ...rest] = pieces({ places, zones, uses, size: 100, held: { central: 300 } });
+    expect(rest).toEqual([]);
+    expect(move).toMatchObject({ from: "central", to: "hub-north", amount: 100, day: "2031-03-05" });
+    expect(move?.needs.map((need) => need.city)).toEqual(["Agra", "Bhopal"]);
+  });
+
+  it("is the next city's to use, where a supplier's minimum is more than one needs", () => {
+    const terms = [lists("a", 10, 5)];
+    const both = pieces({
+      places: places.slice(0, 1),
+      uses: [
+        [5, "Agra", 1],
+        [6, "Bhopal", 1],
+      ],
+      terms,
+    });
+    expect(said(both)).toEqual([["order", null, "central", 5, 5]]);
+    const loose = pieces({ places: places.slice(0, 1), uses, terms, size: 100 });
+    expect(said(loose)).toEqual([["order", null, "central", 500, 5]]);
+  });
+
+  it("is whole bottles only, where it has to be sent on", () => {
+    const moves = pieces({ places: places.slice(0, 1), uses, terms: [lists("a", 10)], size: 100 });
+    expect(said(moves)).toEqual([
+      ["order", null, "central", 100, 5],
+      ["order", null, "central", 100, 6],
+    ]);
+  });
+});
+
+describe("two kits short of a bottle's worth between them", () => {
+  it("are a bottle each to order", () => {
+    const places = [...PLACES, at("kit-agra-2", "kit", "Agra")];
+    const uses = [
+      [5, "Agra", 10, "kit-agra"],
+      [9, "Agra", 10, "kit-agra-2"],
+    ] as const;
+    expect(said(pieces({ places, uses, size: 100 }))).toEqual([["order", null, "room-agra", 200, 5]]);
   });
 });

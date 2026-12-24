@@ -1,25 +1,27 @@
 // What is read to say what to send or order for the visits booked (docs/decisions/0450-what-to-send-or-order.md): what
 // each place holds and what is on its way or on order, beside what the visits booked in the days ahead use; the working
-// out is src/policy/stock-to-send.ts. A piece reserved to a client's custom order is never counted or offered, and that
-// client's fit asks for no other.
+// out is src/policy/stock-to-send.ts. A piece reserved to a client's custom order is never counted or offered, held or on
+// its way, and that client's next fit asks for no other.
 
 import { bookedAhead } from "../../config/statuses.ts";
 import { tierOf } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { read, readAll } from "../../lib/read-all.ts";
 import type { Rows } from "../../lib/rows.ts";
-import { stockToSend, type Coming, type StockMove, type Terms, type Use } from "../../policy/stock-to-send.ts";
+import type { Coming, StockMove, Terms, Use } from "../../policy/stock-moves.ts";
+import { stockToSend } from "../../policy/stock-to-send.ts";
 import { visitCity } from "../clients/places.ts";
 import { allPlaces, WAREHOUSE, type StockPlace } from "../inventory/stock-places.ts";
 import { codedFits, FIT_COLUMNS, weeksAhead, type FitRow } from "./stock-demand.ts";
 
-/** A fit whose client has no hair profile to match a stock code by. */
+/** A fit no stock code is known for: its client has no hair profile, or one that no stock code is made to. */
 export interface Unmatched {
   readonly appointmentId: string;
   readonly personId: string;
   readonly type: string;
   readonly startsAt: string;
   readonly city: string | null;
+  readonly why: "no_profile" | "no_code";
 }
 
 /** An open order a move is on its way as. */
@@ -51,7 +53,8 @@ type VisitUse = {
   technician_id: string | null;
   allotted: number;
 };
-type Fit = FitRow & { technician_id: string | null; allotted: number };
+type Fit = FitRow & { technician_id: string | null; allotted: number; own_pieces: number };
+type Moving = Rows["stock_transfers"] & { kept: number };
 type OrderLine = {
   id: string;
   number: number;
@@ -70,10 +73,20 @@ const ORDER_LINES = `SELECT o.id, o.number, o.state, o.expected_on, o.drafted_by
     SUM((l.quantity - l.received_quantity) * l.sku_size) AS quantity`;
 const STILL_TO_COME = "l.custom_order_id IS NULL AND l.quantity > l.received_quantity";
 
-/** The visit's client waits for, or holds, a piece made for them: a custom order paid for, its piece not yet fitted. */
-const HAS_OWN_PIECE = `EXISTS (SELECT 1 FROM custom_orders k WHERE k.person_id = a.person_id AND k.state = 'paid'
+/** The pieces made for the visit's client and not yet fitted, held or still to come: their custom orders paid for. */
+const OWN_PIECES = `(SELECT COUNT(*) FROM custom_orders k WHERE k.person_id = a.person_id AND k.state = 'paid'
     AND k.refunded_at IS NULL AND NOT EXISTS (SELECT 1 FROM stock_units u INDEXED BY stock_units_reserved
       WHERE u.custom_order_id = k.id AND u.state NOT IN ('held', 'in_transit')))`;
+
+/** A client's soonest fits are left out, one for each piece made for them; `fits` in the order booked. */
+function withoutOwnPieces(fits: readonly Fit[]): Fit[] {
+  const seen = new Map<string, number>();
+  return fits.filter((fit) => {
+    const nth = seen.get(fit.person_id) ?? 0;
+    seen.set(fit.person_id, nth + 1);
+    return nth >= fit.own_pieces;
+  });
+}
 
 const ALLOTTED = "(a.technician_id IS NOT NULL AND a.technician_draft = 0) AS allotted";
 
@@ -94,8 +107,8 @@ const standing = (db: D1Database, today: string, days: number) => {
     fits: read<Fit>(
       db
         .prepare(
-          `SELECT ${FIT_COLUMNS}, a.technician_id, ${ALLOTTED} FROM appointments a
-           WHERE ${bookedAhead("a")} AND a.type IN ('first_fit', 'replacement') AND NOT ${HAS_OWN_PIECE}
+          `SELECT ${FIT_COLUMNS}, a.technician_id, ${ALLOTTED}, ${OWN_PIECES} AS own_pieces FROM appointments a
+           WHERE ${bookedAhead("a")} AND a.type IN ('first_fit', 'replacement')
            ORDER BY a.window_start`,
         )
         .bind(from, to),
@@ -108,9 +121,11 @@ const standing = (db: D1Database, today: string, days: number) => {
          FROM stock_balances b WHERE b.quantity > 0`,
       ),
     ),
-    moving: read<Rows["stock_transfers"]>(
+    moving: read<Moving>(
       db.prepare(
-        "SELECT * FROM stock_transfers INDEXED BY stock_transfers_in_transit WHERE state = 'in_transit' ORDER BY sent_at",
+        `SELECT t.*, (SELECT COUNT(*) FROM stock_units u INDEXED BY stock_units_by_transfer WHERE u.transfer_id = t.id
+             AND u.state = 'in_transit' AND (u.custom_order_id IS NOT NULL OR u.repair_since IS NOT NULL)) AS kept
+         FROM stock_transfers t INDEXED BY stock_transfers_in_transit WHERE t.state = 'in_transit' ORDER BY t.sent_at`,
       ),
     ),
     ordered: read<OrderLine>(
@@ -141,7 +156,7 @@ const standing = (db: D1Database, today: string, days: number) => {
 /** Everything to send or order for the visits booked in the days ahead from `today`, and what is on its way. */
 export async function toSendAndOrder(db: D1Database, today: string, days: number): Promise<ToSend> {
   const [rows, places] = await Promise.all([standing(db, today, days), allPlaces(db)]);
-  const fits = await codedFits(db, rows.fits);
+  const fits = await codedFits(db, withoutOwnPieces(rows.fits));
   const uses: Use[] = [
     ...rows.used.map((row) => ({ ...row, technicianId: row.technician_id, allotted: row.allotted === 1 })),
     ...fits.flatMap(({ fit, code }) => {
@@ -158,6 +173,7 @@ export async function toSendAndOrder(db: D1Database, today: string, days: number
       code: row.consumable_code,
       to: row.to_place,
       quantity: row.quantity,
+      free: Math.max(0, row.quantity - row.kept),
       from: row.from_place,
     })),
     ...rows.ordered.map((row) => ({
@@ -166,6 +182,7 @@ export async function toSendAndOrder(db: D1Database, today: string, days: number
       code: row.code,
       to: row.place,
       quantity: row.quantity,
+      free: row.quantity,
       from: row.supplier_id,
     })),
   ];
@@ -195,7 +212,7 @@ export async function toSendAndOrder(db: D1Database, today: string, days: number
         },
       ]),
     ),
-    unmatched: fits.flatMap(({ fit, code }) =>
+    unmatched: fits.flatMap(({ fit, code, hasProfile }) =>
       code === null
         ? [
             {
@@ -204,6 +221,7 @@ export async function toSendAndOrder(db: D1Database, today: string, days: number
               type: fit.type,
               startsAt: fit.window_start,
               city: fit.city,
+              why: hasProfile ? ("no_code" as const) : ("no_profile" as const),
             },
           ]
         : [],

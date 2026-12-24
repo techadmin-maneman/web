@@ -3,13 +3,14 @@
 //
 // What these hold: a booked visit's use is asked for from the place that has it, by the India day it is needed; what is
 // on its way or on an open order, a draft included, is not asked for again; a retired item is asked for by nobody; a
-// fit whose client has no profile is named apart; a piece reserved to a client's custom order is never offered, nor is
-// that client's fit or that order counted with the rest; and a city's staff read their own cities alone.
+// fit no stock code is known for is named apart, with why; a piece reserved to a client's custom order is never offered,
+// on its way or held, nor is one of that client's fits or that order counted with the rest; and a city's staff read their
+// own cities alone, and their own need of an order that serves another too.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { toSendAndOrder } from "../../../src/domain/purchasing/stock-to-send.ts";
-import { aCustomOrder, aHairProfile } from "../fixtures/index.ts";
+import { aCustomOrder, aHairProfile, aPerson, aVisit } from "../fixtures/index.ts";
 import { NOW, markDatabase, request } from "../helpers.ts";
 import { IMRAN, SAMEER, working, type Working } from "../job-fixtures.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
@@ -17,26 +18,25 @@ import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 let job: Working;
 const list = () => toSendAndOrder(env.DB, "2026-09-21", 28);
 
-let clients = 0;
-const visit = (
+const visit = async (
   id: string,
   type: string,
   tier: string,
   starts: string,
   { technician, city } = { technician: IMRAN, city: "Gurgaon" },
-) =>
-  env.DB.batch([
-    env.DB.prepare("INSERT INTO people (id, created_at, mobile_e164, name) VALUES (?1, ?2, ?3, 'A client')").bind(
-      `person-${id}`,
-      NOW.toISOString(),
-      `+9198100${String(77_000 + (clients += 1))}`,
-    ),
-    env.DB.prepare(
-      `INSERT INTO appointments (id, fsm_id, person_id, type, tier, status, window_start, window_end, technician_id,
-         technician_draft, service_city, service_pincode, synced_at)
-       VALUES (?1, ?1, ?2, ?3, ?4, 'scheduled', ?5, ?5, ?6, 0, ?8, '122018', ?7)`,
-    ).bind(id, `person-${id}`, type, tier, starts, technician, NOW.toISOString(), city),
-  ]);
+) => {
+  await aPerson({ id: `person-${id}` });
+  await aVisit({
+    id,
+    person_id: `person-${id}`,
+    type,
+    tier,
+    window_start: starts,
+    technician_id: technician,
+    technician_draft: 0,
+    service_city: city,
+  });
+};
 
 const drafted = (quantity: number) =>
   env.DB.batch([
@@ -113,7 +113,15 @@ describe("what to send or order for the visits booked", () => {
     const { moves, unmatched } = await list();
     expect(moves).toEqual([]);
     expect((await (await request(job.ops, "/api/stock/to-send")).json<{ enough: number }>()).enough).toBe(1);
-    expect(unmatched).toMatchObject([{ appointmentId: "f1", personId: "person-f1", city: "Gurgaon" }]);
+    expect(unmatched).toMatchObject([
+      { appointmentId: "f1", personId: "person-f1", city: "Gurgaon", why: "no_profile" },
+    ]);
+  });
+
+  it("says when a fit's client has a profile that no stock code is made to", async () => {
+    await visit("f1", "first_fit", "essential", "2026-09-25T05:30:00.000Z");
+    await aHairProfile("person-f1");
+    expect((await list()).unmatched).toMatchObject([{ appointmentId: "f1", why: "no_code" }]);
   });
 });
 
@@ -140,12 +148,43 @@ describe("a piece made for a client", () => {
   it("is never offered to another's fit, and its own client's fit asks for no other", async () => {
     await job.opsPost("/api/stock/deliveries", { consumable_code: code, quantity: 1 });
     expect((await list()).moves).toMatchObject([
-      { kind: "transfer", code, from: "central", amount: 1, need: { uses: 2 } },
+      { kind: "transfer", code, from: "central", amount: 1, needs: [{ uses: 2 }] },
       { kind: "order", code, amount: 1 },
     ]);
     const { id } = await aCustomOrder({ person_id: "person-own" });
     await env.DB.prepare("UPDATE stock_units SET custom_order_id = ?1").bind(id).run();
-    expect((await list()).moves).toMatchObject([{ kind: "order", code, amount: 1, need: { uses: 1 } }]);
+    expect((await list()).moves).toMatchObject([{ kind: "order", code, amount: 1, needs: [{ uses: 1 }] }]);
+  });
+
+  it("is not counted for another's fit while it is on its way", async () => {
+    await job.opsPost("/api/stock/deliveries", { consumable_code: code, quantity: 1 });
+    const { id } = await aCustomOrder({ person_id: "person-own" });
+    const onItsWay = (order: string | null) =>
+      env.DB.prepare(
+        "UPDATE stock_units SET state = 'in_transit', transfer_id = 't1', place = ?1, custom_order_id = ?2",
+      )
+        .bind(IMRAN, order)
+        .run();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM stock_balances WHERE consumable_code = ?1").bind(code),
+      env.DB.prepare(
+        `INSERT INTO stock_transfers (id, consumable_code, quantity, from_place, to_place, state, sent_by, sent_at)
+         VALUES ('t1', ?1, 1, 'central', ?2, 'in_transit', 'test', ?3)`,
+      ).bind(code, IMRAN, NOW.toISOString()),
+    ]);
+    await onItsWay(id ?? null);
+    expect((await list()).moves).toMatchObject([
+      { kind: "order", amount: 1, comingId: null, day: "2026-09-25" },
+      { comingId: "t1", amount: 1, day: null },
+    ]);
+    await onItsWay(null);
+    expect((await list()).moves).toMatchObject([{ comingId: "t1", day: "2026-09-25" }]);
+  });
+
+  it("answers for one of its client's fits, not for every one", async () => {
+    await aCustomOrder({ person_id: "person-own" });
+    await env.DB.prepare("UPDATE appointments SET person_id = 'person-own'").run();
+    expect((await list()).moves).toMatchObject([{ kind: "order", code, amount: 1, needs: [{ uses: 1 }] }]);
   });
 
   it("is not counted as stock on order for the rest", async () => {
@@ -202,6 +241,29 @@ describe("a city's own staff", () => {
     expect(own.moves.map((move) => move.need?.city ?? move.id).sort()).toEqual(["Gurgaon", "out"]);
     expect(own.unmatched.map((fit) => fit.appointment_id)).toEqual(["f1"]);
     expect(own.enough).toBe(0);
+  });
+
+  it("read their own need of an order that serves another city too", async () => {
+    await env.DB.prepare("UPDATE technicians SET city = 'Mumbai' WHERE id = ?1").bind(SAMEER).run();
+    await visit("v2", "service", "standard", "2026-09-26T05:30:00.000Z", mumbai);
+    await drafted(1);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM po_lines"),
+      env.DB.prepare("DELETE FROM purchase_orders"),
+      env.DB.prepare(
+        `INSERT INTO supplier_items (supplier_id, consumable_code, unit_price, pack_size, minimum_order, lead_time_days,
+           gst_percent, updated_at) VALUES ('sup', 'solvent', 100, 1, 100, 7, 18, ?1)`,
+      ).bind(NOW.toISOString()),
+    ]);
+    await listStaff("head@maneman.in", ["supply_chain:view:city:Gurgaon"]);
+    await listStaff("west@maneman.in", ["supply_chain:view:city:Mumbai"]);
+    await enforce();
+    const order = { needed_on: "2026-09-24", need: { city: "Gurgaon" } };
+    expect((await read(job.ops)).moves).toMatchObject([order]);
+    expect((await read(opsAs(person("head@maneman.in")))).moves).toMatchObject([order]);
+    expect((await read(opsAs(person("west@maneman.in")))).moves).toMatchObject([
+      { needed_on: "2026-09-26", need: { city: "Mumbai" } },
+    ]);
   });
 
   it("count as enough only what their own visits use", async () => {

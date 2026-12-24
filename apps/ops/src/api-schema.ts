@@ -48832,7 +48832,7 @@ export interface components {
                 amount: number;
                 /** @description What the place it leaves holds when its turn comes. */
                 there: number | null;
-                /** @description The first day it runs short without this; null where nobody is short. */
+                /** @description The first day a city in reach runs short without this; null where none does. */
                 needed_on: string | null;
                 need: {
                     /** @enum {string} */
@@ -48857,7 +48857,7 @@ export interface components {
                     drafted_by: string;
                 } | null;
             }[];
-            /** @description Fits booked whose client has no hair profile to match a stock code by. */
+            /** @description Fits booked that no stock code is known for. */
             unmatched: {
                 appointment_id: string;
                 person_id: string;
@@ -48865,6 +48865,11 @@ export interface components {
                 /** Format: date-time */
                 window_start: string;
                 city: string | null;
+                /**
+                 * @description The client has no hair profile, or one that no stock code is made to.
+                 * @enum {string}
+                 */
+                why: "no_profile" | "no_code";
             }[];
             /** @description How many items the visits use have enough everywhere. */
             enough: number;

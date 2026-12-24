@@ -18,15 +18,21 @@ from where, to whom, how much and by when, and what to order.
    counts all its open places hold. A city's kits are met before the city, so what reaches a kit from outside is not
    asked for twice. Cities take their turn by the first day they run short.
 3. What is on its way to the place, and an open order to the city's stockroom, a draft included, come off first. What
-   comes to the hub or the warehouse comes off only what would be ordered, as it still has to be sent on.
+   comes to the hub or the warehouse comes off only what would be ordered, as it still has to be sent on. A kit has what
+   its city's stockroom holds before what is on its way there. Where the two together are too little, what is on its way
+   comes off, and the first place that holds enough of the rest sends it.
 4. A transfer comes from the city's stockroom or hub, then the warehouse, then any other place, a kit last: the first
    that holds enough, else what each has, and an order for the rest. A city is never sent stock from its own open places.
 5. What a kit needs for its own visits, and a city for its own, is not offered to another. A piece reserved to a client's
-   custom order, or a tool in repair, is never counted; that client's fit asks for no other piece.
+   custom order, or a tool in repair, is never counted, held or on its way; one of that client's fits, the soonest, asks
+   for no other piece.
 6. Amounts are whole bottles, packs or pieces. An order goes to the cheapest supplier who lists the item, raised to their
-   minimum and whole packs, and is delivered to the city's stockroom or hub, else the warehouse: never to a kit.
+   minimum and whole packs, and is delivered to the city's stockroom or hub, else the warehouse: never to a kit. One who
+   gives both a price and a lead time comes first. What an order brings to a hub or the warehouse over what it was for
+   counts for the next city, so one order may answer several. Each kit short of part of a bottle is sent a whole one.
 7. A city with no stockroom or hub is sent to the kit of the technician doing the visit; with none set, nobody is named.
-8. The day of each row is the first its place or city runs short, with every row before it counted.
+8. The day of each row is the first its place or city runs short, with every row before it counted. A row that answers
+   several cities keeps each one's day, and a city's staff read their own.
 
 ## Consequences
 

@@ -85,11 +85,11 @@ const fitsStatement = (db: D1Database, from: string, to: string) =>
     )
     .bind(from, to);
 
-/** Each fit with the stock code its client's profile matches; null where it matches none. */
+/** Each fit with the stock code its client's profile matches; null where it matches none, or there is no profile. */
 export async function codedFits<Fit extends FitRow>(
   db: D1Database,
   fits: readonly Fit[],
-): Promise<{ readonly fit: Fit; readonly code: string | null }[]> {
+): Promise<{ readonly fit: Fit; readonly code: string | null; readonly hasProfile: boolean }[]> {
   if (fits.length === 0) return [];
   const profiles = await latestFits(
     db,
@@ -99,6 +99,7 @@ export async function codedFits<Fit extends FitRow>(
   return fits.map((fit) => ({
     fit,
     code: codeFor(fit, profiles.get(fit.person_id), specs),
+    hasProfile: profiles.has(fit.person_id),
   }));
 }
 

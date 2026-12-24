@@ -98973,7 +98973,7 @@ Request body:
                 "type": "null"
               }
             ],
-            "description": "The first day it runs short without this; null where nobody is short."
+            "description": "The first day a city in reach runs short without this; null where none does."
           },
           "need": {
             "anyOf": [
@@ -99151,6 +99151,14 @@ Request body:
                 "type": "null"
               }
             ]
+          },
+          "why": {
+            "type": "string",
+            "enum": [
+              "no_profile",
+              "no_code"
+            ],
+            "description": "The client has no hair profile, or one that no stock code is made to."
           }
         },
         "required": [
@@ -99158,11 +99166,12 @@ Request body:
           "person_id",
           "type",
           "window_start",
-          "city"
+          "city",
+          "why"
         ],
         "additionalProperties": false
       },
-      "description": "Fits booked whose client has no hair profile to match a stock code by."
+      "description": "Fits booked that no stock code is known for."
     },
     "enough": {
       "type": "integer",

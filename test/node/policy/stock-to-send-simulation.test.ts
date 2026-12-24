@@ -1,14 +1,10 @@
 // Random stock, visits, transfers and orders, from fixed seeds: whatever they are, the list of what to send or order
-// offers nothing twice, leaves no place below zero or short for its own visits, and meets every need it says it meets.
+// offers nothing twice, leaves no place below zero or short for its own visits, meets every need it says it meets, asks
+// for nothing that could be left out, and gives each row the day its place or city would run short without it.
 
 import { describe, expect, it } from "vitest";
-import {
-  stockToSend,
-  type PlaceAt,
-  type Standing,
-  type StockMove,
-  type Use,
-} from "../../../src/policy/stock-to-send.ts";
+import type { Coming, PlaceAt, Standing, StockMove, Use } from "../../../src/policy/stock-moves.ts";
+import { stockToSend } from "../../../src/policy/stock-to-send.ts";
 
 const RUNS = 1500;
 const CODE = "glue";
@@ -77,7 +73,9 @@ function world(seed: number): Standing & { readonly size: number } {
     coming: Array.from({ length: roll.upTo(3) }, (_, nth) => {
       const kind = roll.one(["transfer", "order"] as const);
       const to = roll.one(kind === "order" ? stores : places.filter((place) => place.active)).id;
-      return { kind, id: `on-its-way-${String(nth)}`, code: CODE, to, quantity: (1 + roll.upTo(2)) * size, from: "x" };
+      const free = (1 + roll.upTo(2)) * size;
+      const quantity = free + (kind === "transfer" && roll.chance(0.2) ? size : 0);
+      return { kind, id: `on-its-way-${String(nth)}`, code: CODE, to, quantity, free, from: "x" };
     }),
     uses,
     terms: roll.chance(0.8)
@@ -95,6 +93,8 @@ function world(seed: number): Standing & { readonly size: number } {
   };
 }
 
+/** A suggestion is for one city first; what it brings over may be another's. */
+const cityOf = (move: StockMove) => move.needs[0]?.city;
 const total = <T>(rows: readonly T[], of: (row: T) => number) => rows.reduce((all, row) => all + of(row), 0);
 const firstShort = (uses: readonly Use[], cover: number): string | null => {
   let used = 0;
@@ -111,7 +111,8 @@ function after(at: Standing, moves: readonly StockMove[]) {
   const out = (id: string) => total(sent, (move) => (move.from === id ? move.amount : 0));
   const into = (id: string) => total(sent, (move) => (move.to === id ? move.amount : 0));
   const comes = (id: string, kind: "transfer" | "order") =>
-    total(at.coming, (each) => (each.to === id && each.kind === kind ? each.quantity : 0));
+    total(at.coming, (each) => (each.to === id && each.kind === kind ? each.free : 0));
+  const toCome = (id: string) => comes(id, "transfer") + comes(id, "order");
   const inCity = (city: string) =>
     at.places.filter(
       (place) => place.active && place.city === city && (place.kind === "kit" || place.kind === "stockroom"),
@@ -122,7 +123,74 @@ function after(at: Standing, moves: readonly StockMove[]) {
   const kitEnd = (id: string) => heldAt(id) - out(id) + into(id) + comes(id, "transfer") - uses(ofKit(id));
   const cityEnd = (city: string) =>
     total(inCity(city), ({ id }) => heldAt(id) - out(id) + into(id) + comes(id, "transfer")) - uses(ofCity(city));
-  return { suggested, sent, heldAt, out, into, comes, inCity, ofKit, ofCity, uses, kitEnd, cityEnd };
+  return { suggested, sent, heldAt, out, into, comes, toCome, inCity, ofKit, ofCity, uses, kitEnd, cityEnd };
+}
+
+const whole = (units: number, size: number) => Math.max(0, Math.floor(units / size));
+const bottles = (units: number, size: number) => Math.max(0, Math.ceil(units / size));
+
+/**
+ * Whether a city with a stockroom has all its visits up to a day use, by what it holds after giving, what is on its way
+ * and the suggestions named: each kit with whole bottles from the stockroom for what it lacks, and enough in all. With
+ * some of it left out, what the stockroom holds is not counted for a kit: too little there is sent from elsewhere whole.
+ */
+function hasEnough(
+  at: Standing & { size: number },
+  end: ReturnType<typeof after>,
+  city: string,
+  day: string,
+  less = 0,
+) {
+  return (rows: readonly StockMove[]): boolean => {
+    const upTo = (uses: readonly Use[]) => end.uses(uses.filter((use) => use.day <= day));
+    const inCity = end.inCity(city);
+    const into = (id: string) => total(rows, (move) => (move.to === id ? move.amount : 0));
+    const has = (id: string) => end.heldAt(id) - total(rows, (move) => (move.from === id ? move.amount : 0)) + into(id);
+    const direct = (id: string) => has(id) + end.comes(id, "transfer");
+    const rooms = inCity.filter((place) => place.kind === "stockroom");
+    const inRooms = total(rooms, ({ id }) =>
+      whole((less === 0 ? direct(id) : into(id) + end.comes(id, "transfer")) + end.comes(id, "order"), at.size),
+    );
+    const kits = inCity.filter((place) => place.kind === "kit");
+    const lacks = total(kits, ({ id }) => bottles(upTo(end.ofKit(id)) - direct(id), at.size));
+    const all = total(inCity, ({ id }) => direct(id)) + total(rooms, ({ id }) => end.comes(id, "order")) - less;
+    return lacks * at.size <= inRooms * at.size - less && all >= upTo(end.ofCity(city));
+  };
+}
+const LAST = "2031-03-31";
+
+/** The world once some suggestions are done: a kit has its transfer at once, any other place has it on its way. */
+function done(at: ReturnType<typeof world>, moves: readonly StockMove[]): ReturnType<typeof world> {
+  const kits = new Set(at.places.filter((place) => place.kind === "kit").map((place) => place.id));
+  const change = (id: string) =>
+    total(moves, (move) => (move.from === id ? -move.amount : 0) + (move.to === id && kits.has(id) ? move.amount : 0));
+  const sent = moves.filter((move) => move.to !== null && !kits.has(move.to));
+  return {
+    ...at,
+    held: at.held.map((row) => ({ ...row, quantity: row.quantity + change(row.place) })),
+    coming: [
+      ...at.coming,
+      ...sent.map((move): Coming => ({
+        kind: move.kind,
+        id: `done/${move.id}`,
+        code: CODE,
+        to: move.to ?? "",
+        quantity: move.amount,
+        free: move.amount,
+        from: "x",
+      })),
+    ],
+  };
+}
+const askedOf = (at: ReturnType<typeof world>) => stockToSend(at).filter((move) => move.comingId === null);
+
+/** The whole bottles a city's places hold at the end, or have on their way to its stockroom, over what its kits lack. */
+function beyondKits(at: { size: number }, end: ReturnType<typeof after>, city: string): number {
+  return total(end.inCity(city), ({ id, kind }) => {
+    const left = end.heldAt(id) - end.out(id);
+    if (kind === "stockroom") return whole(left + end.into(id), at.size) + whole(end.comes(id, "transfer"), at.size);
+    return whole(Math.min(left, end.kitEnd(id)), at.size) - bottles(-end.kitEnd(id), at.size);
+  });
 }
 
 /** What a place could still send to a city, in whole SKUs, once everything suggested is sent. */
@@ -134,7 +202,8 @@ function stillSpare(
 ): number {
   let spare = end.heldAt(place.id) - end.out(place.id);
   if (place.active && place.kind === "kit") spare = Math.min(spare, end.kitEnd(place.id));
-  if (place.active && place.city !== null && place.city !== to) spare = Math.min(spare, end.cityEnd(place.city));
+  if (place.active && place.city !== null && place.city !== to)
+    spare = Math.min(spare, end.cityEnd(place.city), beyondKits(at, end, place.city) * at.size);
   return Math.floor(spare / at.size);
 }
 
@@ -197,14 +266,14 @@ describe("what to send or order, on random stock", () => {
           (place) => place.kind !== "kit" && (place.city ?? city) === city && (place.zone ?? zone) === zone,
         );
         const ordered = total(end.suggested, (move) =>
-          move.kind === "order" && move.need?.city === city ? move.amount : 0,
+          move.kind === "order" && move.needs.some((need) => need.city === city) ? move.amount : 0,
         );
         const inStores = total(stores, ({ id, kind }) =>
           kind === "stockroom"
             ? end.comes(id, "order")
             : end.comes(id, "order") + end.comes(id, "transfer") + end.heldAt(id) - end.out(id) + end.into(id),
         );
-        const toChoose = total(end.sent, (move) => (move.to === null && move.need?.city === city ? move.amount : 0));
+        const toChoose = total(end.sent, (move) => (move.to === null && cityOf(move) === city ? move.amount : 0));
         const reach = ordered + inStores + toChoose;
         expect(reach, `${String(seed)} ${city}`).toBeGreaterThanOrEqual(-end.cityEnd(city));
         // What is on its way to the city's stockroom is a kit's to have once it is there.
@@ -221,8 +290,13 @@ describe("what to send or order, on random stock", () => {
         );
         for (const from of others)
           expect(stillSpare(at, end, from, city), `${String(seed)} ${from.id}`).toBeLessThan(1);
+        // Another kit is asked last, once what is to come to the stockroom is not enough for the kits short.
+        const lacks = total(kits, (kit) => bottles(-end.kitEnd(kit.id), at.size)) * at.size;
+        const toRooms = total(end.inCity(city), ({ id, kind }) => (kind === "stockroom" ? end.toCome(id) : 0));
         for (const kit of kits) {
-          const near = at.places.filter((from) => from.id !== kit.id && from.city === city);
+          const near = at.places.filter(
+            (from) => from.id !== kit.id && from.city === city && (from.kind !== "kit" || lacks > toRooms),
+          );
           for (const from of near)
             expect(stillSpare(at, end, from, city), `${String(seed)} ${from.id}`).toBeLessThan(1);
         }
@@ -233,14 +307,129 @@ describe("what to send or order, on random stock", () => {
   it("asks for no more than is short, once what is on its way is counted", () => {
     for (const { seed, at, end } of ran) {
       for (const kit of at.places.filter((place) => place.kind === "kit" && place.active)) {
-        if (end.into(kit.id) === 0 || end.sent.some((move) => move.to === kit.id && move.need?.of === "city")) continue;
+        if (end.into(kit.id) === 0 || end.sent.some((move) => move.to === kit.id && move.needs[0]?.of === "city"))
+          continue;
         const short = end.uses(end.ofKit(kit.id)) - end.heldAt(kit.id) - end.comes(kit.id, "transfer");
         expect(end.into(kit.id) - short, String(seed)).toBeLessThan(at.size);
+        // A parcel on its way to the city's stockroom or hub may have met the first of it.
+        if (at.places.some((place) => place.kind !== "kit" && end.toCome(place.id) > 0)) continue;
         const days = end.sent.filter((move) => move.to === kit.id).map((move) => move.day);
         expect(days.sort()[0], String(seed)).toBe(
           firstShort(end.ofKit(kit.id), end.heldAt(kit.id) + end.comes(kit.id, "transfer")),
         );
       }
     }
+  });
+
+  it("lets nothing leave a city whose own kit is left short", () => {
+    for (const { seed, at, end } of ran) {
+      for (const city of CITIES) {
+        const own = new Set(end.inCity(city).map((place) => place.id));
+        const leaves = end.sent.some(
+          (move) => own.has(move.from ?? "") && !own.has(move.to ?? "") && cityOf(move) !== city,
+        );
+        if (!leaves) continue;
+        const ordered = total(end.inCity(city), ({ id }) => whole(end.comes(id, "order"), at.size));
+        expect(beyondKits(at, end, city) + ordered, `${String(seed)} ${city}`).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it("sends nothing into a city that could do without a bottle of it", () => {
+    let tried = 0;
+    for (const { seed, at, end } of ran) {
+      for (const city of CITIES) {
+        const own = new Set(end.inCity(city).map((place) => place.id));
+        if (!end.inCity(city).some((place) => place.kind === "stockroom")) continue;
+        if (!end.sent.some((move) => own.has(move.to ?? "") && !own.has(move.from ?? ""))) continue;
+        // A kit sent the rest from elsewhere has the last of it from the stockroom at once, not from what is to come.
+        const both = end.inCity(city).some(({ id, kind }) => {
+          const from = end.sent.filter((move) => kind === "kit" && move.to === id).map((move) => move.from ?? "");
+          return from.some((each) => own.has(each)) && from.some((each) => !own.has(each));
+        });
+        const roomGets = total(end.inCity(city), ({ id, kind }) => (kind === "stockroom" ? end.toCome(id) : 0));
+        if (both && roomGets > 0) continue;
+        tried += 1;
+        expect(hasEnough(at, end, city, LAST, at.size)(end.sent), `${String(seed)} ${city}`).toBe(false);
+      }
+    }
+    expect(tried).toBeGreaterThan(200);
+  });
+
+  it("asks for nothing more once it is done, and for something while any one row is not", () => {
+    let tried = 0;
+    for (const { seed, at, end } of ran) {
+      // A row for nobody named cannot be done until somebody is.
+      if (end.suggested.some((move) => move.to === null)) continue;
+      // Two cities served from one hub may change turns, and it then passes on what it holds already.
+      const onward = (move: StockMove) => {
+        const hub = at.places.find((place) => place.id === move.from && place.kind === "hub");
+        const served = CITIES.filter(
+          (city) => ZONES.get(city) === hub?.zone && !end.inCity(city).some(({ kind }) => kind === "stockroom"),
+        );
+        return served.length > 1 && at.places.some((place) => place.id === move.to && place.kind === "kit");
+      };
+      const more = askedOf(done(at, end.suggested)).filter((move) => !onward(move));
+      expect(more, String(seed)).toEqual([]);
+      const orders = end.suggested.filter((move) => move.kind === "order");
+      // A supplier's minimum can bring a stockroom more than its city needs, which another city may then be sent.
+      const exact = at.terms.every((each) => each.minimum === 1 && each.packSize === 1);
+      const shared = new Set(at.places.filter((each) => ["hub", "warehouse"].includes(each.kind)).map(({ id }) => id));
+      const needed = exact || orders.every((move) => shared.has(move.to ?? "")) ? orders : [];
+      for (const left of orders.length > 0 ? needed : end.sent) {
+        tried += 1;
+        const others = end.suggested.filter((move) => move !== left);
+        expect(askedOf(done(at, others)).length, `${String(seed)} ${left.id}`).toBeGreaterThan(0);
+      }
+    }
+    expect(tried).toBeGreaterThan(500);
+  });
+
+  it("gives each of a city's rows the first day it runs short without it", () => {
+    let tried = 0;
+    for (const { seed, at, moves, end } of ran) {
+      // What is on its way to a hub or the warehouse counts too, and which city has it is the list's to say.
+      if (at.places.some((place) => place.city === null && end.toCome(place.id) > 0)) continue;
+      for (const city of CITIES) {
+        if (!end.inCity(city).some((place) => place.kind === "stockroom")) continue;
+        // So does what another city's order brings there over what that city needs.
+        const shares = end.suggested.some(
+          (move) =>
+            at.places.some((place) => place.id === move.to && place.city === null) &&
+            move.needs.some((need) => need.city === city),
+        );
+        if (shares) continue;
+        const rooms = end.inCity(city).map((place) => place.id);
+        const toKits = end.sent.filter((move) => move.needs[0]?.of === "place" || rooms.includes(move.from ?? ""));
+        const others = end.sent.filter((move) => !toKits.includes(move) && rooms.includes(move.from ?? ""));
+        const ofCity = moves.filter(
+          (move) => move.comingId === null && rooms.includes(move.to ?? "") && !toKits.includes(move),
+        );
+        const days = [...new Set(end.ofCity(city).map((use) => use.day))].sort();
+        ofCity.forEach((move, nth) => {
+          tried += 1;
+          const before = [...toKits, ...others, ...ofCity.slice(0, nth)];
+          const first = days.find((day) => !hasEnough(at, end, city, day)(before));
+          expect(move.day, `${String(seed)} ${move.id}`).toBe(first);
+        });
+      }
+    }
+    expect(tried).toBeGreaterThan(100);
+  });
+
+  it("gives each parcel on its way to a kit the day of what it covers", () => {
+    let tried = 0;
+    for (const { seed, at, moves, end } of ran) {
+      for (const kit of at.places.filter((place) => place.kind === "kit" && place.active)) {
+        let cover = end.heldAt(kit.id) - end.out(kit.id);
+        for (const each of at.coming.filter((parcel) => parcel.kind === "transfer" && parcel.to === kit.id)) {
+          const day = moves.find((move) => move.comingId === each.id)?.day ?? null;
+          expect(day, `${String(seed)} ${each.id}`).toBe(firstShort(end.ofKit(kit.id), cover));
+          cover += each.free;
+          tried += 1;
+        }
+      }
+    }
+    expect(tried).toBeGreaterThan(100);
   });
 });
