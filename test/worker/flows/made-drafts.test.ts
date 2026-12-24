@@ -40,9 +40,9 @@ const looks = async (at: Date, hours = 18, figures = FIGURES) => {
 const leadAt = (who: string, at: Date) => aLead(who, { source: "form", created_at: at.toISOString() });
 
 const DAY = { id: "day", kind: "wait", until: { after: "trigger", by: { days: 1 } }, next: "quiet" } as const;
-/** A flow is published with something to send, and one switched off is asked for no approval. */
+/** A flow is published with something to send; one switched off is asked for no approval, and its words name no time. */
 const QUIET = {
-  ...{ id: "quiet", kind: "message", template: "visit_reminder_v1", off: true },
+  ...{ id: "quiet", kind: "message", template: "fit_nudge_v1", off: true },
   ...{ goes: "from_reminder_hour", late: "any", next: "end" },
 } as const;
 const END = { id: "end", kind: "end", outcome: "done" } as const;
