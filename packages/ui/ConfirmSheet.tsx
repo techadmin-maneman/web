@@ -21,7 +21,7 @@ type Ground =
       readonly onPaper: true;
       /** The risky answer first and the safe one last, filled. */
       readonly safeLast?: boolean;
-      /** The answer that cannot be taken back in the error's words on a control's quiet edge, not a red one. */
+      /** The answer that cannot be taken back, said quietly (./Button.tsx's `dangerQuiet`). */
       readonly quietYes?: boolean;
     };
 

@@ -14,7 +14,7 @@
   .sheet {
     display: block;
     color: var(--sheet-ink);
-    background: var(--sheet-ground);
+    background: var(--printed-ground);
     font-family: var(--font-sans);
   }
 
@@ -25,7 +25,7 @@
   /* White paper under the sheet, never the console's ground. */
   :global(html),
   :global(body) {
-    background: var(--sheet-ground);
+    background: var(--printed-ground);
   }
 }
 

@@ -32,9 +32,9 @@ export const BUTTON_VARIANTS = [
   "quiet",
   /** An answer on ink that can cost the client: the error's line, with paper words, never the gold. */
   "dangerOnInk",
-  /** An action that takes something away that can be put back or made again, on a card: red edge and words. */
+  /** An action that takes something away that can be put back or made again, on a card: red words on a quiet fill. */
   "danger",
-  /** The same said quietly, as the technician's Sign out: red words on a control's own edge. */
+  /** The same said quietly, as the technician's Sign out; drawn as `danger` is while neither has an edge. */
   "dangerQuiet",
   /** One that cannot be undone, as deleting, erasing or refunding: red, with white words. */
   "destructive",
