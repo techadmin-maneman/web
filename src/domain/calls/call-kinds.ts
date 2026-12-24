@@ -2,6 +2,7 @@
 // first, of which only the newest may be a draft. Calls go by the newest approved one. Every write is in
 // ./call-kind-changes.ts.
 
+import { z } from "zod";
 import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
 import { CallKindShape, type Team } from "../../policy/call-kinds.ts";
@@ -44,10 +45,13 @@ type Row = Pick<Rows["call_kinds"], "id" | "name" | "retired_by" | "retired_at">
 
 const did = (by: string | null, at: string | null): Did | null => (by === null || at === null ? null : { by, at });
 
+/** A version kept before kinds used the library has no files. */
+const Stored = CallKindShape.extend({ library: z.array(z.string()).default([]) });
+
 const versionOf = (row: Row): KindVersion => ({
   version: row.version,
   revision: row.revision,
-  shape: storedJson(CallKindShape, row.shape, "call_kind_versions.shape"),
+  shape: storedJson(Stored, row.shape, "call_kind_versions.shape"),
   set: did(row.set_by, row.set_at),
   approved: did(row.approved_by, row.approved_at),
 });

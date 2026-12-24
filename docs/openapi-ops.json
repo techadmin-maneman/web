@@ -29280,6 +29280,13 @@
                       "type": "null"
                     }
                   ]
+                },
+                "used_by": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The kinds of call that use it, by ID, drafts included."
                 }
               },
               "required": [
@@ -29289,10 +29296,31 @@
                 "own",
                 "checked",
                 "due",
-                "retired"
+                "retired",
+                "used_by"
               ],
               "additionalProperties": false
             }
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The kinds of call not retired, in order."
           },
           "may_add": {
             "type": "boolean"
@@ -29304,6 +29332,7 @@
         },
         "required": [
           "items",
+          "kinds",
           "may_add",
           "sees_prices"
         ],
@@ -29413,6 +29442,26 @@
             ],
             "description": "When it is next due a check; null for our own, and for one retired."
           },
+          "used_by": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The kinds of call that use it, drafts included: none may as it is retired. Our own, every kind."
+          },
           "mine": {
             "type": "boolean",
             "description": "Whether the caller may change it."
@@ -29513,6 +29562,7 @@
           "retired",
           "revision",
           "due_at",
+          "used_by",
           "mine",
           "hidden",
           "text",
@@ -29926,6 +29976,82 @@
             },
             "description": "The flows that branch on an answer or a choice the draft takes out: it is not approved until they do not."
           },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "knowledge",
+                    "prices",
+                    "script",
+                    "tone"
+                  ]
+                },
+                "own": {
+                  "type": "boolean",
+                  "description": "Whether it is our own item, which every kind uses."
+                },
+                "retired": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "role",
+                "own",
+                "retired"
+              ],
+              "additionalProperties": false
+            },
+            "description": "What is in the library, A to Z, those retired included: `library` names them by ID."
+          },
+          "too_long": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "pages": {
+                    "type": "integer"
+                  },
+                  "longest": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "pages",
+                  "longest"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "By about how many pages the files its draft uses are too long together, and the longest: it is not approved then."
+          },
           "revision": {
             "type": "string",
             "format": "uuid",
@@ -29974,6 +30100,7 @@
                               "never",
                               "low_below",
                               "told",
+                              "library",
                               "books",
                               "model",
                               "voice",
@@ -30027,6 +30154,8 @@
           "live",
           "draft",
           "held_by",
+          "files",
+          "too_long",
           "revision",
           "history"
         ],
@@ -30253,6 +30382,13 @@
               ]
             }
           },
+          "library": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+            }
+          },
           "books": {
             "type": "string",
             "enum": [
@@ -30300,6 +30436,7 @@
           "never",
           "low_below",
           "told",
+          "library",
           "books",
           "model",
           "voice"
@@ -30514,6 +30651,13 @@
                 "staff_notes",
                 "chats"
               ]
+            }
+          },
+          "library": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
             }
           },
           "books": {
@@ -79192,7 +79336,7 @@
             }
           },
           "409": {
-            "description": "superseded: it changed since it was read; not_changeable: it is our own, or retired",
+            "description": "superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which",
             "content": {
               "application/json": {
                 "schema": {
@@ -79210,7 +79354,8 @@
                               "type": "string",
                               "enum": [
                                 "not_changeable",
-                                "superseded"
+                                "superseded",
+                                "in_use"
                               ]
                             }
                           },
@@ -79700,7 +79845,7 @@
             }
           },
           "409": {
-            "description": "superseded: it changed since it was read; not_changeable: it is our own, or retired",
+            "description": "superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which",
             "content": {
               "application/json": {
                 "schema": {
@@ -79718,7 +79863,8 @@
                               "type": "string",
                               "enum": [
                                 "not_changeable",
-                                "superseded"
+                                "superseded",
+                                "in_use"
                               ]
                             }
                           },
@@ -79906,7 +80052,7 @@
             }
           },
           "409": {
-            "description": "superseded: it changed since it was read; not_changeable: it is our own, or retired",
+            "description": "superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which",
             "content": {
               "application/json": {
                 "schema": {
@@ -79924,7 +80070,8 @@
                               "type": "string",
                               "enum": [
                                 "not_changeable",
-                                "superseded"
+                                "superseded",
+                                "in_use"
                               ]
                             }
                           },
@@ -80107,7 +80254,7 @@
             }
           },
           "409": {
-            "description": "superseded: it changed since it was read; not_changeable: it is our own, or retired",
+            "description": "superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which",
             "content": {
               "application/json": {
                 "schema": {
@@ -80125,7 +80272,8 @@
                               "type": "string",
                               "enum": [
                                 "not_changeable",
-                                "superseded"
+                                "superseded",
+                                "in_use"
                               ]
                             }
                           },
@@ -80150,7 +80298,7 @@
     },
     "/api/library/{item}/retire": {
       "post": {
-        "summary": "Take an item out of the library, its versions kept",
+        "summary": "Take an item no kind of call uses out of the library, its versions kept",
         "parameters": [
           {
             "schema": {
@@ -80308,7 +80456,7 @@
             }
           },
           "409": {
-            "description": "superseded: it changed since it was read; not_changeable: it is our own, or retired",
+            "description": "superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which",
             "content": {
               "application/json": {
                 "schema": {
@@ -80326,7 +80474,8 @@
                               "type": "string",
                               "enum": [
                                 "not_changeable",
-                                "superseded"
+                                "superseded",
+                                "in_use"
                               ]
                             }
                           },
@@ -80509,7 +80658,7 @@
             }
           },
           "409": {
-            "description": "superseded: it changed since it was read; not_changeable: it is our own, or retired",
+            "description": "superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which",
             "content": {
               "application/json": {
                 "schema": {
@@ -80527,7 +80676,8 @@
                               "type": "string",
                               "enum": [
                                 "not_changeable",
-                                "superseded"
+                                "superseded",
+                                "in_use"
                               ]
                             }
                           },
@@ -81327,7 +81477,7 @@
             }
           },
           "400": {
-            "description": "invalid_request: fields names what is wrong, and where: opening_en, opening_hi, brief or never with why, as brief.price; an answer or a line by its place from 0 and its box, as finds.1.choices.twice; finds.too_many; or key, for one the kind never had",
+            "description": "invalid_request: fields names what is wrong, and where: opening_en, opening_hi, brief or never with why, as brief.price; an answer or a line by its place from 0 and its box, as finds.1.choices.twice; finds.too_many; key, for one the kind never had; or library, where a file is retired or not there",
             "content": {
               "application/json": {
                 "schema": {
@@ -81518,7 +81668,7 @@
             }
           },
           "400": {
-            "description": "invalid_request: fields names each part still missing, as brief or opening_hi",
+            "description": "invalid_request: fields names each part still missing, as brief or opening_hi; or library, where a file it uses is retired, or `too_long` has by how much they are",
             "content": {
               "application/json": {
                 "schema": {
@@ -82264,7 +82414,7 @@
             }
           },
           "400": {
-            "description": "invalid_request",
+            "description": "invalid_request: library, where its calls would go by a file since retired",
             "content": {
               "application/json": {
                 "schema": {

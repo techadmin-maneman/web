@@ -18789,7 +18789,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired */
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -18798,7 +18798,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "not_changeable" | "superseded";
+                                code: "not_changeable" | "superseded" | "in_use";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -19093,7 +19093,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired */
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -19102,7 +19102,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "not_changeable" | "superseded";
+                                code: "not_changeable" | "superseded" | "in_use";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -19210,7 +19210,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired */
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -19219,7 +19219,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "not_changeable" | "superseded";
+                                code: "not_changeable" | "superseded" | "in_use";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -19326,7 +19326,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired */
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -19335,7 +19335,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "not_changeable" | "superseded";
+                                code: "not_changeable" | "superseded" | "in_use";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -19361,7 +19361,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Take an item out of the library, its versions kept */
+        /** Take an item no kind of call uses out of the library, its versions kept */
         post: {
             parameters: {
                 query?: never;
@@ -19442,7 +19442,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired */
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -19451,7 +19451,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "not_changeable" | "superseded";
+                                code: "not_changeable" | "superseded" | "in_use";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -19558,7 +19558,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired */
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -19567,7 +19567,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "not_changeable" | "superseded";
+                                code: "not_changeable" | "superseded" | "in_use";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -20057,7 +20057,7 @@ export interface paths {
                         "application/json": components["schemas"]["CallKindAnswer"];
                     };
                 };
-                /** @description invalid_request: fields names what is wrong, and where: opening_en, opening_hi, brief or never with why, as brief.price; an answer or a line by its place from 0 and its box, as finds.1.choices.twice; finds.too_many; or key, for one the kind never had */
+                /** @description invalid_request: fields names what is wrong, and where: opening_en, opening_hi, brief or never with why, as brief.price; an answer or a line by its place from 0 and its box, as finds.1.choices.twice; finds.too_many; key, for one the kind never had; or library, where a file is retired or not there */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -20167,7 +20167,7 @@ export interface paths {
                         "application/json": components["schemas"]["CallKindAnswer"];
                     };
                 };
-                /** @description invalid_request: fields names each part still missing, as brief or opening_hi */
+                /** @description invalid_request: fields names each part still missing, as brief or opening_hi; or library, where a file it uses is retired, or `too_long` has by how much they are */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -20615,7 +20615,7 @@ export interface paths {
                         "application/json": components["schemas"]["CallKindAnswer"];
                     };
                 };
-                /** @description invalid_request */
+                /** @description invalid_request: library, where its calls would go by a file since retired */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -47792,6 +47792,13 @@ export interface components {
                     /** Format: date-time */
                     at: string;
                 } | null;
+                /** @description The kinds of call that use it, by ID, drafts included. */
+                used_by: string[];
+            }[];
+            /** @description The kinds of call not retired, in order. */
+            kinds: {
+                id: string;
+                name: string;
             }[];
             may_add: boolean;
             /** @description Whether the caller may read, add and change a price file. */
@@ -47827,6 +47834,11 @@ export interface components {
             revision: string;
             /** @description When it is next due a check; null for our own, and for one retired. */
             due_at: string | null;
+            /** @description The kinds of call that use it, drafts included: none may as it is retired. Our own, every kind. */
+            used_by: {
+                id: string;
+                name: string;
+            }[];
             /** @description Whether the caller may change it. */
             mine: boolean;
             /** @description Whether its text and files are kept from the caller, who may not see prices. */
@@ -47949,6 +47961,24 @@ export interface components {
                 id: string;
                 name: string;
             }[];
+            /** @description What is in the library, A to Z, those retired included: `library` names them by ID. */
+            files: {
+                id: string;
+                name: string;
+                /** @enum {string} */
+                role: "knowledge" | "prices" | "script" | "tone";
+                /** @description Whether it is our own item, which every kind uses. */
+                own: boolean;
+                retired: boolean;
+            }[];
+            /** @description By about how many pages the files its draft uses are too long together, and the longest: it is not approved then. */
+            too_long: {
+                pages: number;
+                longest: {
+                    id: string;
+                    name: string;
+                };
+            } | null;
             /**
              * Format: uuid
              * @description The newest version as it stands, which a change names.
@@ -47965,7 +47995,7 @@ export interface components {
                 /** @description What it changed of the version approved before it; null for the first. */
                 changes: {
                     /** @enum {string} */
-                    part: "opening_en" | "opening_hi" | "brief" | "finds" | "scorecard" | "never" | "low_below" | "told" | "books" | "model" | "voice" | "team";
+                    part: "opening_en" | "opening_hi" | "brief" | "finds" | "scorecard" | "never" | "low_below" | "told" | "library" | "books" | "model" | "voice" | "team";
                     /** @description The answer or the line, for finds and scorecard. */
                     name?: string;
                     /** @enum {string} */
@@ -48015,6 +48045,7 @@ export interface components {
             never: string[];
             low_below: number;
             told: ("first_name" | "full_name" | "language" | "lead_or_client" | "area" | "area_served" | "address" | "visit_day" | "visit_time" | "technician_first_name" | "fit_date" | "patch_range" | "service_due" | "hair_profile" | "amount_due" | "last_payment" | "bought" | "staff_notes" | "chats")[];
+            library: string[];
             /** @enum {string} */
             books: "none" | "demo" | "move";
             model: ("model_1" | "model_2") | null;
@@ -48059,6 +48090,7 @@ export interface components {
             never?: string[];
             low_below?: number;
             told?: ("first_name" | "full_name" | "language" | "lead_or_client" | "area" | "area_served" | "address" | "visit_day" | "visit_time" | "technician_first_name" | "fit_date" | "patch_range" | "service_due" | "hair_profile" | "amount_due" | "last_payment" | "bought" | "staff_notes" | "chats")[];
+            library?: string[];
             /** @enum {string} */
             books?: "none" | "demo" | "move";
             model?: ("model_1" | "model_2") | null;

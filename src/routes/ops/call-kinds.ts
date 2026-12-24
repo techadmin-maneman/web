@@ -6,7 +6,9 @@ import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { addCallKind } from "../../domain/calls/call-kind-record.ts";
 import { callKind, listCallKinds, newestOf, type KindVersion } from "../../domain/calls/call-kinds.ts";
+import { tooLongTogether } from "../../domain/calls/kind-library.ts";
 import { flowsBranchingOn, flowsUsing } from "../../domain/calls/kind-uses.ts";
+import { libraryItems } from "../../domain/calls/library.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -23,6 +25,7 @@ import {
   NEEDED,
   TEAMS,
 } from "../../policy/call-kinds.ts";
+import { LIBRARY_ROLES, pagesLong } from "../../policy/library.ts";
 
 const DidSchema = z.object({ by: z.string(), at: z.iso.datetime() }).strict();
 const DidOrNull = z.union([DidSchema, z.null()]);
@@ -51,7 +54,7 @@ const ChangeSchema = z
   .object({
     part: z.enum([
       ...(["opening_en", "opening_hi", "brief", "finds", "scorecard"] as const),
-      ...(["never", "low_below", "told", "books", "model", "voice", "team"] as const),
+      ...(["never", "low_below", "told", "library", "books", "model", "voice", "team"] as const),
     ]),
     name: z.string().optional().openapi({ description: "The answer or the line, for finds and scorecard." }),
     how: z.enum(["added", "changed", "removed"]).optional(),
@@ -73,6 +76,30 @@ const KindSchema = z
       description:
         "The flows that branch on an answer or a choice the draft takes out: it is not approved until they do not.",
     }),
+    files: z
+      .array(
+        z
+          .object({
+            id: z.string(),
+            name: z.string(),
+            role: z.enum(LIBRARY_ROLES),
+            own: z.boolean().openapi({ description: "Whether it is our own item, which every kind uses." }),
+            retired: z.boolean(),
+          })
+          .strict(),
+      )
+      .openapi({ description: "What is in the library, A to Z, those retired included: `library` names them by ID." }),
+    too_long: z
+      .union([
+        z
+          .object({ pages: z.number().int(), longest: z.object({ id: z.string(), name: z.string() }).strict() })
+          .strict(),
+        z.null(),
+      ])
+      .openapi({
+        description:
+          "By about how many pages the files its draft uses are too long together, and the longest: it is not approved then.",
+      }),
     revision: z.uuid().openapi({ description: "The newest version as it stands, which a change names." }),
     history: z
       .array(
@@ -181,6 +208,10 @@ export async function asItStands(c: Ops, id: string) {
   if (kind === null) return null;
   const { live, draft } = kind;
   const lost = live === null || draft === null ? [] : answersLost(live.shape, draft.shape);
+  const [items, over] = await Promise.all([
+    libraryItems(db),
+    draft === null ? null : tooLongTogether(db, draft.shape.library),
+  ]);
   const approved = kind.versions.filter((version) => version.approved !== null);
   return {
     kind: {
@@ -194,6 +225,10 @@ export async function asItStands(c: Ops, id: string) {
       live: live === null ? null : versionShown(live),
       draft: draft === null ? null : versionShown(draft),
       held_by: lost.length === 0 ? [] : [...(await flowsBranchingOn(db, id, JSON.stringify(lost)))],
+      files: items.map(({ role, own, retired, ...item }) => ({
+        ...{ id: item.id, name: item.name, role, own, retired: retired !== null },
+      })),
+      too_long: over === null ? null : { pages: pagesLong(over.over), longest: over.longest },
       revision: newestOf(kind).revision,
       history: approved.flatMap(({ version, approved: did, shape }, at) => {
         const before = approved[at + 1];

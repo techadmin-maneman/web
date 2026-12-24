@@ -69,6 +69,8 @@ export const CallKindShape = z.strictObject({
   /** A score below this is low. */
   low_below: z.number().int().min(1).max(100),
   told: z.array(z.enum(DETAILS)),
+  /** The library files it uses, by ID and in the order of those; our own item goes to every kind, so it is not here. */
+  library: z.array(Key),
   books: z.enum(BOOKS),
   model: z.union([z.enum(MODELS), z.null()]),
   voice: z.union([z.enum(VOICES), z.null()]),
@@ -91,6 +93,7 @@ export const newKind = (team: Team): CallKindShape => ({
   never: ["Said a price", "Claimed a cure", "Claimed to be a person"],
   low_below: 70,
   told: ["first_name", "language"],
+  library: [],
   books: "none",
   model: "model_1",
   voice: null,
@@ -110,7 +113,7 @@ export const missingFrom = (shape: CallKindShape): Needed[] =>
 /** One thing a version changed of the one before it. An answer or a line is named as it now reads, or as it last did. */
 export type KindChange =
   | { readonly part: "opening_en" | "opening_hi" | "brief" | "never" | "low_below" }
-  | { readonly part: "told" | "books" | "model" | "voice" | "team" }
+  | { readonly part: "told" | "library" | "books" | "model" | "voice" | "team" }
   | {
       readonly part: "finds" | "scorecard";
       readonly key: string;
@@ -118,7 +121,7 @@ export type KindChange =
       readonly how: "added" | "changed" | "removed";
     };
 
-const ONE_VALUE = ["never", "low_below", "told", "books", "model", "voice", "team"] as const;
+const ONE_VALUE = ["never", "low_below", "told", "library", "books", "model", "voice", "team"] as const;
 const isEven = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other);
 
 interface Keyed {

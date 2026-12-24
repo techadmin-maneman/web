@@ -29,9 +29,17 @@ Settings, and some of what a call should know (prices, script suggestions, the b
 6. **A price file's text and original are given only to whoever may see Settings, Prices**, who alone may change one or move a file into or
    out of that role. Others see its name and role.
 7. **A file is due a check 90 days after its last**, a setting (`library_check_days`).
+8. **A kind of call picks its files as part of its version** ([0453](0453-kinds-of-call.md)), so a pick reaches calls once the kind is
+   approved. Our own item goes to every kind. A file's next text reaches the kinds that use it at once: it was read as it was put in.
+9. **A file is not retired while a kind uses it**, in the version calls go by or in its draft. The two are asked again in SQL as each is
+   written, so an item is never retired as a kind takes it up. A retired kind uses none, and comes back only once its files have. A
+   version gone back to may name a retired file, which holds back its approval.
+10. **A kind's files and our own item are at most 80,000 characters together**, asked as the kind is approved.
 
 ## Consequences
 
 - The `LIBRARY` bucket must exist in an environment before a deploy that binds it.
 - A Words change reaches calls within minutes of its publish, on production too, where the site itself waits for a release.
-- 40,000 characters is a guess until calls on staging prove it.
+- 40,000 characters, and 80,000 together, are guesses until calls on staging prove them.
+- A longer text put in place of a file can take a kind on calls past what its files may be together. Its next approval says so.
+- A release from before this one cannot read a kind saved since, as its version names files.

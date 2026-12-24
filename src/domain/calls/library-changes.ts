@@ -4,6 +4,7 @@
 
 import { evenedText, nameRefusal, textRefusal, wordsOnly, type LibraryRole } from "../../policy/library.ts";
 import { auditStatementWhen, opsEntry, type AuditAction, type Written } from "../platform/audit.ts";
+import { kindsUsingSql } from "./kind-library.ts";
 import { filesInUse } from "./library-files.ts";
 import { libraryItem } from "./library.ts";
 
@@ -16,7 +17,8 @@ export type LibraryWrong =
   /** The file was not uploaded by them, or has gone since. */
   | { readonly outcome: "no_file" };
 type Done = { readonly outcome: "done"; readonly id: string };
-export type LibraryMoved = Done | LibraryWrong | { readonly outcome: "conflict" | "not_found" | "not_changeable" };
+export type LibraryMoved =
+  Done | LibraryWrong | { readonly outcome: "conflict" | "not_found" | "not_changeable" | "in_use" };
 
 /** What is changed, over which revision of it. */
 interface Move {
@@ -247,18 +249,21 @@ export async function checkLibraryItem(db: D1Database, move: Move, written: Writ
   return (await whyNot(db, move)) ?? { outcome: "conflict" };
 }
 
-/** Takes an item out of the library. Its versions are kept, and it can be brought back. */
+/** Takes an item no kind of call uses out of the library. Its versions are kept, and it can be brought back. */
 export async function retireLibraryItem(db: D1Database, move: Move, written: Written): Promise<LibraryMoved> {
   const revision = crypto.randomUUID();
   const [retired] = await db.batch([
     db
-      .prepare(`UPDATE library_items SET revision = ?3, retired_by = ?4, retired_at = ?5 WHERE ${CHANGEABLE}`)
+      .prepare(
+        `UPDATE library_items SET revision = ?3, retired_by = ?4, retired_at = ?5
+         WHERE ${CHANGEABLE} AND NOT EXISTS (${kindsUsingSql(1)})`,
+      )
       .bind(move.id, move.revision, revision, written.actor.id, written.now.toISOString()),
     filesInUse(db, move.id, written.now),
     entered(db, written, { action: "library.retire", id: move.id, revision }),
   ]);
   if (retired?.meta.changes === 1) return { outcome: "done", id: move.id };
-  return (await whyNot(db, move)) ?? { outcome: "conflict" };
+  return (await whyNot(db, move)) ?? { outcome: "in_use" };
 }
 
 /** Brings a retired item back as it was. */

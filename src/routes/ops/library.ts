@@ -5,6 +5,7 @@
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
+import { kindsByFile } from "../../domain/calls/kind-library.ts";
 import {
   addLibraryItem,
   checkLibraryItem,
@@ -45,6 +46,7 @@ import {
 
 type Ops = Context<AppEnv>;
 
+const KindsSchema = z.array(z.object({ id: z.string(), name: z.string() }).strict());
 const DidSchema = z.object({ by: z.string(), at: z.iso.datetime() }).strict();
 const BySomeoneSchema = z.object({ by: z.union([z.string(), z.null()]), at: z.iso.datetime() }).strict();
 const RoleSchema = z.enum(LIBRARY_ROLES).openapi({ description: "`script` is suggestions, `tone` the brand's voice." });
@@ -67,6 +69,9 @@ const ItemSchema = z
     due_at: z
       .union([z.iso.datetime(), z.null()])
       .openapi({ description: "When it is next due a check; null for our own, and for one retired." }),
+    used_by: KindsSchema.openapi({
+      description: "The kinds of call that use it, drafts included: none may as it is retired. Our own, every kind.",
+    }),
     mine: z.boolean().openapi({ description: "Whether the caller may change it." }),
     hidden: z
       .boolean()
@@ -98,7 +103,9 @@ const params = z.object({ item: z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/) });
 const PATH = "/api/library/{item}";
 const NO_ITEM = errorResponse("not_found: there is no such item");
 const NOT_THEIRS = errorResponse("not_permitted: it is a price file, or would be, and the caller may not see prices");
-const LATE = errorResponse("superseded: it changed since it was read; not_changeable: it is our own, or retired");
+const LATE = errorResponse(
+  "superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which",
+);
 const WRONG = errorResponse(
   "invalid_request: `name.` or `text.` with `empty`, `too_long`, `taken` or `twice`, the last with `item.` and the ID " +
     "of the one that has the same words; `file` where it is not the caller's, or has gone",
@@ -123,7 +130,17 @@ const listRoute = opsRoute({
       ...json(
         z
           .object({
-            items: z.array(z.object(listed).strict()),
+            items: z.array(
+              z
+                .object({
+                  ...listed,
+                  used_by: z
+                    .array(z.string())
+                    .openapi({ description: "The kinds of call that use it, by ID, drafts included." }),
+                })
+                .strict(),
+            ),
+            kinds: KindsSchema.openapi({ description: "The kinds of call not retired, in order." }),
             may_add: z.boolean(),
             sees_prices: z
               .boolean()
@@ -205,10 +222,14 @@ const overRoute = <A extends string>(act: A, summary: string) =>
     responses: { ...changed, 400: WRONG },
   });
 const checkRoute = overRoute("check", "Say an item's text is still right");
-const retireRoute = overRoute("retire", "Take an item out of the library, its versions kept");
+const retireRoute = overRoute("retire", "Take an item no kind of call uses out of the library, its versions kept");
 const restoreRoute = overRoute("restore", "Bring a retired item back as it was");
 
 const seesPrices = (c: Ops): Promise<boolean> => wouldPermit(c, SEEING_PRICES);
+
+/** The kinds that use an item, in their order: our own goes to every one. */
+const usersOf = ({ id, own }: LibraryItem, { kinds, using }: Awaited<ReturnType<typeof kindsByFile>>) =>
+  own ? [...kinds] : kinds.filter((kind) => using.get(id)?.has(kind.id));
 
 /** The fields of a refusal of what was given: `item.` and its ID where another has the same words. */
 function wrongFields(wrong: LibraryWrong): string[] {
@@ -233,9 +254,10 @@ async function asItStands(c: Ops, id: string) {
   const db = c.env.DB;
   const item = await libraryItem(db, id);
   if (item === null) return null;
-  const [text, versions, dueAt, prices, manages] = await Promise.all([
+  const [text, versions, uses, dueAt, prices, manages] = await Promise.all([
     libraryText(db, id),
     libraryVersions(db, id),
+    kindsByFile(db),
     dueAtOf(c),
     seesPrices(c),
     wouldPermit(c, CHANGING_THE_LIBRARY),
@@ -246,6 +268,7 @@ async function asItStands(c: Ops, id: string) {
       ...inList(c, item, dueAt),
       due_at: dueAt(item),
       revision: item.revision,
+      used_by: usersOf(item, uses),
       mine: manages && !hidden && !item.own,
       hidden,
       text: hidden ? null : text,
@@ -259,13 +282,18 @@ async function asItStands(c: Ops, id: string) {
 
 function registerReads(app: App): void {
   app.openapi(listRoute, async (c) => {
-    const [items, dueAt, prices, manages] = await Promise.all([
+    const [items, uses, dueAt, prices, manages] = await Promise.all([
       libraryItems(c.env.DB),
+      kindsByFile(c.env.DB),
       dueAtOf(c),
       seesPrices(c),
       wouldPermit(c, CHANGING_THE_LIBRARY),
     ]);
-    return c.json({ items: items.map((item) => inList(c, item, dueAt)), may_add: manages, sees_prices: prices }, 200);
+    const shown = items.map((item) => ({
+      ...inList(c, item, dueAt),
+      used_by: usersOf(item, uses).map(({ id }) => id),
+    }));
+    return c.json({ items: shown, kinds: [...uses.kinds], may_add: manages, sees_prices: prices }, 200);
   });
 
   app.openapi(oneRoute, async (c) => {
@@ -334,6 +362,7 @@ async function moving(c: Ops, id: string, move: () => Promise<LibraryMoved>, rol
       return refuse(c, "superseded");
     case "not_found":
     case "not_changeable":
+    case "in_use":
       return refuse(c, moved.outcome);
     case "wrong":
     case "twice":

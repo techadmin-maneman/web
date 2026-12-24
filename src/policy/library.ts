@@ -27,6 +27,8 @@ export const FILE_BYTES_AT_MOST = 10 * 1024 * 1024;
 /** An agent slows down and misses things in more. */
 export const PAGES_AT_MOST = 15;
 export const TEXT_AT_MOST = 40_000;
+/** What one kind of call may use together, our own item included. */
+export const TEXT_TOGETHER_AT_MOST = 2 * TEXT_AT_MOST;
 export const NAME_AT_MOST = 60;
 export const FILE_NAME_AT_MOST = 200;
 
@@ -52,8 +54,9 @@ export const evenedText = (text: string): string =>
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
-/** About how many pages a text is, as a person counts a file. */
-export const pagesOf = (text: string): number => Math.ceil((text.length * PAGES_AT_MOST) / TEXT_AT_MOST);
+/** About how many pages so many characters are, as a person counts a file. */
+export const pagesLong = (characters: number): number => Math.ceil((characters * PAGES_AT_MOST) / TEXT_AT_MOST);
+export const pagesOf = (text: string): number => pagesLong(text.length);
 
 /** The words of a text however they are spaced, which two copies of a file share. */
 export const wordsOnly = (text: string): string => text.replace(/\s+/g, " ").trim();

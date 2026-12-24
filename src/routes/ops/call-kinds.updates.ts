@@ -50,8 +50,8 @@ const setRoute = opsRoute({
     200: answer,
     400: errorResponse(
       "invalid_request: fields names what is wrong, and where: opening_en, opening_hi, brief or never with why, as " +
-        "brief.price; an answer or a line by its place from 0 and its box, as finds.1.choices.twice; finds.too_many; or " +
-        "key, for one the kind never had",
+        "brief.price; an answer or a line by its place from 0 and its box, as finds.1.choices.twice; finds.too_many; key, " +
+        "for one the kind never had; or library, where a file is retired or not there",
     ),
     403: NOT_THEIRS,
     404: NO_KIND,
@@ -67,7 +67,10 @@ const approveRoute = opsRoute({
   request: { params, body: { required: true, ...json(RevisionSchema.openapi("CallKindApprove")) } },
   responses: {
     200: answer,
-    400: errorResponse("invalid_request: fields names each part still missing, as brief or opening_hi"),
+    400: errorResponse(
+      "invalid_request: fields names each part still missing, as brief or opening_hi; or library, where a file it uses is " +
+        "retired, or `too_long` has by how much they are",
+    ),
     403: NOT_THEIRS,
     404: NO_KIND,
     409: errorResponse(`${LATE}; in_use: a flow branches on what it takes out, and \`held_by\` has which`),
@@ -124,6 +127,7 @@ const restoreRoute = opsRoute({
   request: { params },
   responses: {
     200: answer,
+    400: errorResponse("invalid_request: library, where its calls would go by a file since retired"),
     403: NOT_THEIRS,
     404: NO_KIND,
     409: errorResponse("superseded: it is back already, or went to another team"),
@@ -137,11 +141,12 @@ async function theirs(c: Ops, id: string): Promise<{ id: string; team: Team } | 
   return (await permits(c, managingKindsOf(kind.team))) ? { id, team: kind.team } : "not_permitted";
 }
 
+type Moved = KindMoved | KindRetired | Awaited<ReturnType<typeof restoreCallKind>>;
 type Refused =
   | { readonly code: "invalid_request"; readonly fields: string[] }
   | { readonly code: "not_changeable" | "superseded" | "in_use" };
 /** Why a move of a kind was not made; null once it was. */
-function refusalOf(moved: KindMoved | KindRetired): Refused | null {
+function refusalOf(moved: Moved): Refused | null {
   switch (moved.outcome) {
     case "done":
       return null;
@@ -151,6 +156,8 @@ function refusalOf(moved: KindMoved | KindRetired): Refused | null {
       return { code: "invalid_request", fields: [...moved.parts] };
     case "unknown_key":
       return { code: "invalid_request", fields: ["key"] };
+    case "files":
+      return { code: "invalid_request", fields: ["library"] };
     case "in_use":
       return { code: "in_use" };
     case "retired":
@@ -169,7 +176,7 @@ function refusalOf(moved: KindMoved | KindRetired): Refused | null {
 async function moving<Wrong>(
   c: Ops,
   id: string,
-  move: (kind: { readonly id: string; readonly team: Team }) => Promise<KindMoved | KindRetired>,
+  move: (kind: { readonly id: string; readonly team: Team }) => Promise<Moved>,
   wrong: (fields: string[]) => Wrong,
 ) {
   const kind = await theirs(c, id);
@@ -224,6 +231,11 @@ export function registerOpsCallKindUpdates(app: App): void {
     moving(c, c.req.valid("param").kind, (kind) => retireCallKind(c.env.DB, kind, writtenBy(c)), gaveNothing),
   );
   app.openapi(restoreRoute, (c) =>
-    moving(c, c.req.valid("param").kind, (kind) => restoreCallKind(c.env.DB, kind, writtenBy(c)), gaveNothing),
+    moving(
+      c,
+      c.req.valid("param").kind,
+      (kind) => restoreCallKind(c.env.DB, kind, writtenBy(c)),
+      (fields) => refuse(c, "invalid_request", fields),
+    ),
   );
 }

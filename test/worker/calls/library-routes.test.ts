@@ -224,6 +224,43 @@ describe("an item of the library", () => {
     expect(back).toMatchObject({ retired: null, text: TONE, name: "Voice and tone" });
   });
 
+  it("says which kinds of call use it, drafts included, and is not retired until none does", async () => {
+    const tone = await itemIn(await add(growth), 201);
+    const kind = async (body: object, act = "") =>
+      request(growth, `/api/call-kinds/demo_booking${act}`, {
+        method: act === "" ? "PATCH" : "POST",
+        headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+        body: JSON.stringify({ ...body, revision: (await kindNow()).revision }),
+      });
+    const kindNow = async () =>
+      (
+        await (
+          await request(growth, "/api/call-kinds/demo_booking")
+        ).json<{ kind: { revision: string; files: { id: string; own: boolean; retired: boolean }[] } }>()
+      ).kind;
+    expect((await kind({ library: [tone.id] })).status).toBe(200);
+    const demo = { id: "demo_booking", name: "Demo booking" };
+    expect(await read(growth, tone.id)).toMatchObject({ used_by: [demo] });
+    const list = await (
+      await request(growth, "/api/library")
+    ).json<{ kinds: { id: string }[]; items: (Item & { used_by: string[] })[] }>();
+    const every = list.kinds.map(({ id }) => id);
+    expect(every).toEqual(["demo_booking", "visit_reminder", "check_after_fit", "service_due", "calls_to_us"]);
+    expect(list.items.map(({ name, used_by: users }) => [name, users])).toEqual([
+      ["Mane Man", every],
+      ["Voice and tone", ["demo_booking"]],
+    ]);
+    const retire = async () => send(growth, "POST", `/${tone.id}/retire`, { revision: tone.revision });
+    expect(await errorOf(await retire())).toEqual([409, "in_use"]);
+    expect((await kind({ library: [] })).status).toBe(200);
+    await itemIn(await retire());
+    expect((await kindNow()).files).toMatchObject([
+      { id: "mane_man", own: true, retired: false },
+      { id: tone.id, own: false, retired: true },
+    ]);
+    expect(await errorOf(await kind({ library: [tone.id] }))).toEqual([400, "invalid_request", "library"]);
+  });
+
   it("is ours to read and nobody's to change where it is made by itself", async () => {
     const own = await read(admin, "mane_man");
     expect(own).toMatchObject({ own: true, mine: false });
