@@ -3,6 +3,7 @@
 // Today's first load leaves them out.
 
 import { lazyScreen } from "@maneman/ui/lazyScreen";
+import { Refusal } from "@maneman/ui/Refusal";
 import type { Success } from "@maneman/web-kit/api";
 import { Suspense, useState } from "react";
 import type { Task } from "../api.ts";
@@ -12,6 +13,7 @@ import { useCity } from "../lib/city.ts";
 import shared from "./tasks.module.css";
 
 const AskDecision = lazyScreen(() => import("./AskDecision.tsx").then((module) => module.AskDecision));
+const LateLine = lazyScreen(() => import("./AskDecision.tsx").then((module) => module.LateLine));
 
 /** How an ask stands once somebody has answered it. */
 export type AskStands = Success<paths["/api/call-asks/{id}/decision"]["post"]>;
@@ -58,14 +60,36 @@ export interface AskStepProps {
   /** Their answer stands: the task leaves. */
   readonly onDecided: () => void;
   readonly inDrawer?: boolean;
-  /** Other buttons stand on the same line before it. */
-  readonly beside?: boolean;
+  /**
+   * On a row with a line beneath it for them (`useSaidBeneath`): told why an answer did not go through, and null as one
+   * is pressed again. Without it the words stand beside the buttons, or in their place.
+   */
+  readonly onRefused?: (why: string | null) => void;
 }
 
 /** Whether this is such a task, and theirs to decide. */
 export function useMayDecide(task: Task): boolean {
   const access = useAccess();
   return task.facts.group === "call_this_number" && access.mayCall("POST /api/call-asks/{id}/decision");
+}
+
+/**
+ * What a row's line beneath it says, null while there is nothing to: why an answer pressed on the row did not go
+ * through, or why it was too late for one.
+ */
+export function useSaidBeneath({ task, asked, me }: Pick<AskStepProps, "task" | "asked" | "me">) {
+  const [refused, onRefused] = useState<string | null>(null);
+  const mayDecide = useMayDecide(task);
+  const said = () => {
+    if (!mayDecide) return null;
+    if (asked.stands === null) return refused === null ? null : <Refusal said={refused} inline />;
+    return (
+      <Suspense fallback={null}>
+        <LateLine stands={asked.stands} me={me} />
+      </Suspense>
+    );
+  };
+  return [said(), onRefused] as const;
 }
 
 /** The two answers, or why neither is left; nothing for any other task, or for one who only sees it. */

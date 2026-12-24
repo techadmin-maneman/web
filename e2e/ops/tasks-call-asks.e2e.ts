@@ -84,47 +84,30 @@ test("shows in the drawer what one decides by, and sends a no from it", async ({
   expect(api.sent).toEqual([{ decision: "dont_call" }]);
 });
 
-test("says who decided first and what, where the two were, and moves no other row", async ({ page }) => {
+/** The line said beneath a task's row, or beneath the task on a client's page. */
+const beneath = (listed: Locator) => listed.locator("+ *");
+
+test("says who decided first and what, on a line beneath the row, which stays as it was", async ({ page }) => {
   const api = asking();
   await open(page, ASKS, NO_ALERTS, {
     ...api.answers,
     [DECIDE]: api.stands({ outcome: "dont_call", decided_by: KARAN }),
   });
   const rohit = row(page, ROHIT.name);
-  const vikram = row(page, VIKRAM.name);
-  await expect(callOf(vikram, VIKRAM.name)).toBeVisible();
-  const before = [await boxOf(rohit), await boxOf(vikram)];
+  await expect(callOf(rohit, ROHIT.name)).toBeVisible();
+  const before = await boxOf(rohit);
   await callOf(rohit, ROHIT.name).click();
-  await expect(rohit).toContainText(copy.first("Karan", "dont_call"));
+  await expect(beneath(rohit)).toHaveText(copy.first("Karan", "dont_call"));
   await expect(callOf(rohit, ROHIT.name)).toHaveCount(0);
   await expect(dontCallOf(rohit, ROHIT.name)).toHaveCount(0);
   await expect(rohit.locator("th button")).toBeFocused();
-  expect([await boxOf(rohit), await boxOf(vikram)]).toEqual(before);
+  expect(await boxOf(rohit)).toEqual(before);
   // Opened after, it says so in full, with nothing left to do with it.
   const drawer = await detail(page, ROHIT.name);
   await expect(drawer.getByRole("status")).toHaveText(copy.first("Karan Bedi", "dont_call"));
   await expect(drawer.getByRole("button", { name: copy.call, exact: true })).toHaveCount(0);
   await expect(drawer.getByRole("button", { name: tasks.owner.give })).toHaveCount(0);
 });
-
-/** How far the middle of `words` is from the middle of what holds them, in pixels. */
-const offMiddle = async (words: Locator, holder: Locator) => {
-  const [inner, outer] = [await words.boundingBox(), await holder.boundingBox()];
-  if (inner === null || outer === null) throw new Error("not on the page");
-  return Math.abs(inner.y + inner.height / 2 - (outer.y + outer.height / 2));
-};
-
-for (const outcome of ["dont_call", "let_go"] as const)
-  test(`stands why it was too late in the middle of its row: ${outcome}`, async ({ page }) => {
-    const api = asking();
-    const decided_by = outcome === "let_go" ? null : KARAN;
-    await open(page, ASKS, NO_ALERTS, { ...api.answers, [DECIDE]: api.stands({ outcome, decided_by }) });
-    const rohit = row(page, ROHIT.name);
-    await callOf(rohit, ROHIT.name).click();
-    const words = rohit.getByText(outcome === "let_go" ? copy.ended.let_go : copy.first("Karan", outcome));
-    await expect(words).toBeVisible();
-    expect(await offMiddle(words, rohit)).toBeLessThanOrEqual(1.5);
-  });
 
 test("takes an answer that stands as theirs, though who is signed in is not read yet", async ({ page }) => {
   const api = asking();
@@ -165,7 +148,7 @@ for (const { reply, words } of OVER) {
     await expect(drawer).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(drawer).toHaveCount(0);
-    await expect(row(page, ROHIT.name)).toContainText(words);
+    await expect(beneath(row(page, ROHIT.name))).toHaveText(words);
     expect(await boxOf(row(page, ROHIT.name))).toEqual(before);
   });
 }
@@ -181,7 +164,7 @@ test("keeps both answers after one that did not get through, and says so", async
   const rohit = row(page, ROHIT.name);
   const before = await boxOf(rohit);
   await callOf(rohit, ROHIT.name).click();
-  await expect(rohit.getByRole("alert")).toHaveText(copy.errors.unknown);
+  await expect(beneath(rohit).getByRole("alert")).toHaveText(copy.errors.unknown);
   await expect(callOf(rohit, ROHIT.name)).toBeEnabled();
   expect(await boxOf(rohit)).toEqual(before);
   cut = false;
@@ -198,60 +181,116 @@ const REFUSALS = {
   "their access has changed": [fails(403, "not_permitted"), copy.errors.not_permitted],
 } satisfies Record<string, [Answer, string]>;
 
-/** Whether `words` stand over a button, or over what is written in `cell`, its empty room left out. */
-const covers = async (words: Locator, cell: Locator) => {
-  const said = await words.boundingBox();
-  if (said === null) throw new Error("not on the page");
-  const written = await cell.evaluate((node) => {
-    const range = document.createRange();
-    if (node instanceof HTMLButtonElement) range.selectNode(node);
-    else range.selectNodeContents(node);
-    const { left, right, top, bottom } = range.getBoundingClientRect();
-    return { left, right, top, bottom };
-  });
-  const across = said.x < written.right && said.x + said.width > written.left;
-  return across && said.y < written.bottom && said.y + said.height > written.top;
+/** Tasks with this client's own alone, as their page reads it. */
+const theirs = (): typeof ASKS => ({
+  ...ASKS,
+  groups: ASKS.groups.slice(0, 1).map((group) => ({ ...group, count: 1, tasks: group.tasks.slice(0, 1) })),
+});
+
+const HOW = {
+  refused: { reply: fails(403, "not_permitted"), words: copy.errors.not_permitted, left: 1 },
+  "too late": {
+    reply: asking().stands({ outcome: "stopped", decided_by: null }),
+    words: copy.ended.stopped,
+    left: 0,
+  },
 };
 
-/** A row's own cells but its last: what it is, who, when it is due and whom it is assigned to. */
-const cellsOf = (listed: Locator) => listed.locator("th[scope=row], td:not(:first-child):not(:last-child)").all();
-
-for (const width of [1280, 1100, 1024])
-  for (const [how, reply, words] of [
-    ["refused", fails(403, "not_permitted"), copy.errors.not_permitted],
-    ["too late", asking().stands({ outcome: "stopped", decided_by: null }), copy.ended.stopped],
-  ] as const)
-    test(`says it under the row's own words on a narrower desk: ${how}, at ${String(width)}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await open(page, ASKS, NO_ALERTS, { ...asking().answers, [DECIDE]: reply });
-      const rohit = row(page, ROHIT.name);
-      const before = [await boxOf(rohit), await boxOf(row(page, VIKRAM.name))];
-      await callOf(rohit, ROHIT.name).click();
-      const said = rohit.getByText(words, { exact: true });
-      await expect(said).toBeVisible();
-      expect([await boxOf(rohit), await boxOf(row(page, VIKRAM.name))]).toEqual(before);
-      for (const cell of await cellsOf(rohit)) expect(await covers(said, cell)).toBe(false);
-      for (const button of await rohit.locator("td:last-child button").all())
-        expect(await covers(said, button)).toBe(false);
-      const [line, own] = [await said.boundingBox(), await rohit.boundingBox()];
-      expect((line?.y ?? 0) + (line?.height ?? 0)).toBeLessThanOrEqual((own?.y ?? 0) + (own?.height ?? 0) + 0.5);
+/** Each page such a task stands on, opened with what a press there is answered: the task, and whose it is. */
+const PAGES = {
+  Tasks: async (page: Page, reply: Answer) => {
+    await open(page, ASKS, NO_ALERTS, { ...asking().answers, [DECIDE]: reply });
+    return [row(page, ROHIT.name), ROHIT.name] as const;
+  },
+  "the client's page": async (page: Page, reply: Answer) => {
+    await openClient(page, `/clients/${CLIENT.id}/visits`, {
+      ...asking({ board: theirs() }).answers,
+      "GET /api/alerts": json(NO_ALERTS),
+      [DECIDE]: reply,
     });
+    const task = openTasks(page).getByRole("listitem").first();
+    await expect(task.getByRole("button", { name: new RegExp(tasks.owner.take) })).toBeVisible();
+    return [task, CLIENT.name] as const;
+  },
+};
+
+/** Where a task and every part of it stand. */
+const partsOf = (listed: Locator) =>
+  listed.evaluate((node) =>
+    [node, ...node.querySelectorAll("*")].map((part) => {
+      const { x, y, width, height } = part.getBoundingClientRect();
+      return `${part.tagName} ${[x, y, width, height].map((side) => side.toFixed(1)).join(" ")}`;
+    }),
+  );
+
+/** Every width that has a table, with a mouse; and the two between a phone's and a laptop's by a finger. */
+const WINDOWS = [
+  { width: 1440, hasTouch: false },
+  { width: 1280, hasTouch: false },
+  { width: 1024, hasTouch: false },
+  { width: 601, hasTouch: false },
+  { width: 1024, hasTouch: true },
+  { width: 820, hasTouch: true },
+];
+
+for (const { width, hasTouch } of WINDOWS)
+  test.describe(`at ${String(width)}, by ${hasTouch ? "a finger" : "a mouse"}`, () => {
+    test.use({ hasTouch, isMobile: hasTouch, viewport: { width, height: 900 } });
+    for (const [where, opened] of Object.entries(PAGES))
+      for (const [how, { reply, words, left }] of Object.entries(HOW))
+        test(`says it on a line beneath the task, no part of which moves: ${how}, on ${where}`, async ({ page }) => {
+          const [task, who] = await opened(page, reply);
+          await expect(callOf(task, who)).toBeVisible();
+          const before = await partsOf(task);
+          await callOf(task, who).click();
+          const line = beneath(task);
+          await expect(line.getByRole("alert")).toHaveText(words);
+          expect(await partsOf(task)).toEqual(before);
+          expect((await boxOf(line)).width).toBe((await boxOf(task)).width);
+          await expect(callOf(task, who)).toHaveCount(left);
+          await expect(dontCallOf(task, who)).toHaveCount(left);
+        });
+
+    test("holds both answers inside their column", async ({ page }) => {
+      const [rohit, who] = await PAGES.Tasks(page, HOW.refused.reply);
+      await expect(callOf(rohit, who)).toBeVisible();
+      const [first, last, column] = await Promise.all(
+        [callOf(rohit, who), dontCallOf(rohit, who), rohit.locator("td").last()].map((part) => part.boundingBox()),
+      );
+      if (!first || !last || !column) throw new Error("not on the page");
+      expect(first.x).toBeGreaterThanOrEqual(column.x + 7.5);
+      expect(last.x + last.width).toBeLessThanOrEqual(column.x + column.width - 19.5);
+    });
+  });
+
+test("moves by the keys from a task past the line beneath it", async ({ page }) => {
+  const [rohit, who] = await PAGES.Tasks(page, HOW.refused.reply);
+  await callOf(rohit, who).click();
+  await expect(beneath(rohit)).toHaveText(HOW.refused.words);
+  await rohit.locator("th button").focus();
+  await page.keyboard.press("j");
+  await expect(row(page, VIKRAM.name).locator("th button")).toBeFocused();
+  await page.keyboard.press("k");
+  await expect(rohit.locator("th button")).toBeFocused();
+});
 
 for (const [why, [refusal, words]] of Object.entries(REFUSALS))
-  for (const width of [1440, 1420, 1280, 1100, 390])
+  for (const width of [1440, 390])
     test(`moves nothing as ${why}, and leaves both answers to press again, at ${String(width)}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await open(page, ASKS, NO_ALERTS, { ...asking().answers, [DECIDE]: refusal });
       const listed = list(page)
         .locator("tr, li")
         .filter({ has: callOf(page, ROHIT.name) });
-      const next = callOf(list(page), VIKRAM.name);
-      const ofRow = [listed, callOf(listed, ROHIT.name), dontCallOf(listed, ROHIT.name), next];
+      const isPhone = width === 390;
+      // A phone says it beside the buttons, so the next row stays too.
+      const next = isPhone ? [callOf(list(page), VIKRAM.name)] : [];
+      const ofRow = [listed, callOf(listed, ROHIT.name), dontCallOf(listed, ROHIT.name), ...next];
       const places = (parts: readonly Locator[]) => Promise.all(parts.map((part) => part.boundingBox()));
       await expect(callOf(listed, ROHIT.name)).toBeVisible();
       const before = await places(ofRow);
       await callOf(listed, ROHIT.name).click();
-      await expect(listed.getByRole("alert")).toHaveText(words);
+      await expect((isPhone ? listed : beneath(listed)).getByRole("alert")).toHaveText(words);
       expect(await places(ofRow)).toEqual(before);
       await page.getByRole("button").filter({ hasText: tasks.groups.call_this_number }).first().click();
       const drawer = page.getByRole("dialog");
@@ -276,7 +315,7 @@ test("leaves nothing to do with a task whose number went before it was opened", 
   await expect(drawer.getByRole("status")).toHaveText(copy.ended.let_go);
   await expect(drawer.getByRole("button")).toHaveCount(1);
   await page.keyboard.press("Escape");
-  await expect(row(page, ROHIT.name)).toContainText(copy.ended.let_go);
+  await expect(beneath(row(page, ROHIT.name))).toHaveText(copy.ended.let_go);
   await expect(callOf(list(page), ROHIT.name)).toHaveCount(0);
   await expect(callOf(list(page), VIKRAM.name)).toBeVisible();
 });
@@ -328,52 +367,31 @@ test("leaves both answers where they were on a phone after a refusal", async ({ 
   expect(await places()).toEqual(before);
 });
 
-/** Tasks with this client's own alone, as their page reads it. */
-const theirs = (): typeof ASKS => ({
-  ...ASKS,
-  groups: ASKS.groups.slice(0, 1).map((group) => ({ ...group, count: 1, tasks: group.tasks.slice(0, 1) })),
-});
-
-for (const width of [1440, 390])
-  for (const [why, [refusal, words]] of Object.entries(REFUSALS))
-    test(`moves nothing on the client's page as ${why}, at ${String(width)}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await openClient(page, `/clients/${CLIENT.id}/visits`, {
-        ...asking({ board: theirs() }).answers,
-        "GET /api/alerts": json(NO_ALERTS),
-        [DECIDE]: refusal,
-      });
-      const task = openTasks(page).getByRole("listitem");
-      const parts = [
-        task,
-        task.getByRole("button", { name: new RegExp(tasks.owner.take) }),
-        callOf(task, CLIENT.name),
-        dontCallOf(task, CLIENT.name),
-      ];
-      for (const part of parts) await expect(part).toBeVisible();
-      const places = () => Promise.all(parts.map((part) => part.boundingBox()));
-      const before = await places();
-      await callOf(task, CLIENT.name).click();
-      await expect(task.getByRole("alert")).toHaveText(words);
-      expect(await places()).toEqual(before);
-    });
-
-for (const width of [1440, 390])
-  test(`keeps the task on the client's page as tall once it was too late, at ${String(width)}`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    const api = asking({ board: theirs() });
-    await openClient(page, `/clients/${CLIENT.id}/visits`, {
-      ...api.answers,
-      "GET /api/alerts": json(NO_ALERTS),
-      [DECIDE]: api.stands({ outcome: "proved", decided_by: null }),
-    });
-    const task = openTasks(page).getByRole("listitem");
-    await expect(task.getByRole("button", { name: new RegExp(tasks.owner.take) })).toBeVisible();
-    const before = await boxOf(task);
-    await callOf(task, CLIENT.name).click();
-    await expect(task).toContainText(copy.ended.proved);
-    expect(await boxOf(task)).toEqual(before);
+for (const [why, [refusal, words]] of Object.entries(REFUSALS))
+  test(`says it beneath the task on a phone's page of the client, which stays as it was, as ${why}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const [task, who] = await PAGES["the client's page"](page, refusal);
+    await expect(callOf(task, who)).toBeVisible();
+    const before = await partsOf(task);
+    await callOf(task, who).click();
+    await expect(beneath(task).getByRole("alert")).toHaveText(words);
+    expect(await partsOf(task)).toEqual(before);
   });
+
+test("takes the buttons' line off a phone's page of the client once it was too late", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const [task, who] = await PAGES["the client's page"](page, HOW["too late"].reply);
+  await expect(callOf(task, who)).toBeVisible();
+  const words = task.getByText(tasks.groups.call_this_number);
+  const before = await boxOf(words);
+  await callOf(task, who).click();
+  await expect(beneath(task).getByRole("alert")).toHaveText(HOW["too late"].words);
+  await expect(task.getByRole("button")).toHaveCount(0);
+  await expect(page.locator("#content")).toBeFocused();
+  expect(await boxOf(words)).toEqual(before);
+});
 
 test("keeps a number not proved on one line of its task, however long the flow's name", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

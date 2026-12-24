@@ -49,22 +49,33 @@
   width: 10%;
 }
 
-/* On a narrower window, when it is due keeps room for "12 days overdue" and whose for a name. */
+/* On a narrower window, when it is due keeps room for "12 days overdue" and whose for a name; the step's column, for two
+   buttons, a finger's size under one, and the room about them; and what it is has the rest. */
 @media (max-width: 1279px) {
+  .table {
+    --who: 20%;
+    --due: 18%;
+    --owner: 13%;
+  }
+
   .table th:nth-child(1) {
-    width: 28%;
+    width: auto;
   }
 
   .table th:nth-child(2) {
-    width: 20%;
+    width: var(--who);
   }
 
   .table th:nth-child(3) {
-    width: 20%;
+    width: var(--due);
   }
 
   .table th:nth-child(4) {
-    width: 14%;
+    width: var(--owner);
+  }
+
+  .table th:last-child {
+    width: calc(2 * var(--button, var(--compact-height)) + 2 * var(--sp-8) + var(--sp-20));
   }
 
   .chooses th:nth-child(1) {
@@ -72,19 +83,32 @@
   }
 
   .chooses th:nth-child(2) {
-    width: 28%;
+    width: auto;
   }
 
   .chooses th:nth-child(3) {
-    width: 20%;
+    width: var(--who);
   }
 
   .chooses th:nth-child(4) {
-    width: 20%;
+    width: var(--due);
   }
 
   .chooses th:nth-child(5) {
-    width: 14%;
+    width: var(--owner);
+  }
+}
+
+@media (max-width: 760px) {
+  .table {
+    --who: 17%;
+    --due: 16%;
+  }
+}
+
+@media (pointer: coarse) {
+  .table {
+    --button: var(--tap);
   }
 }
 

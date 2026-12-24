@@ -1,6 +1,6 @@
 // What the tasks feature offers the rest of the app; every other feature imports it from here alone.
 
-export { AskStep, useAsked } from "./AskStep.tsx";
+export { AskStep, useAsked, useSaidBeneath } from "./AskStep.tsx";
 export { BookFromTask } from "./BookFromTask.tsx";
 export { CallClient } from "./CallClient.tsx";
 export { ClientChoice, type Found } from "./ClientChoice.tsx";

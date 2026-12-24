@@ -3,6 +3,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
+import { classes } from "@maneman/ui/classes";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Notice } from "@maneman/ui/Notice";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -29,39 +30,50 @@ const fullName = (email: string) => staffName(whoWords(email));
 const firstName = (email: string) =>
   email.includes("@") ? (staffName(email).split(" ")[0] ?? email) : fullName(email);
 
-/** Why it was too late: a line on a row, which keeps its height; a notice in the drawer. */
-export function Late({ stands, me, inDrawer }: { stands: AskStands; me: string | null; inDrawer: boolean }) {
-  if (inDrawer)
-    return (
-      <div role="status">
-        <Notice>{whyLate(stands, me, fullName)}</Notice>
-      </div>
-    );
-  return (
-    <span className={shared.asked}>
-      <InlineMessage tone="error" inline className={shared.askedWords}>
-        {whyLate(stands, me, firstName)}
-      </InlineMessage>
-    </span>
-  );
+interface LateProps {
+  readonly stands: AskStands;
+  readonly me: string | null;
 }
+
+/** Why it was too late, as the drawer says it. */
+export const LateNotice = ({ stands, me }: LateProps) => (
+  <div role="status">
+    <Notice>{whyLate(stands, me, fullName)}</Notice>
+  </div>
+);
+
+/** The same for a row, or for the line beneath one. */
+export const LateLine = ({ stands, me, className }: LateProps & { readonly className?: string | undefined }) => (
+  <InlineMessage tone="error" inline className={className}>
+    {whyLate(stands, me, firstName)}
+  </InlineMessage>
+);
 
 /** Hands the keyboard on once the buttons pressed have gone: to their drawer, or to what opens their row. */
 function goOnFromAnswers(): void {
   const row = document.activeElement?.closest("tr, li");
+  const inRow = () => [...(row?.querySelectorAll<HTMLElement>("th button, a, button") ?? [])];
   goOnFrom(
     () =>
       document.querySelector<HTMLElement>("dialog[open]") ??
-      row?.querySelector<HTMLElement>("th button, a, button") ??
+      inRow().find((each) => each.checkVisibility({ visibilityProperty: true })) ??
       document.getElementById("content"),
   );
 }
 
 export function AskDecision(props: AskStepProps) {
-  const { task, subject, me, asked, onDecided, inDrawer = false, beside = false } = props;
+  const { task, subject, me, asked, onDecided, inDrawer = false, onRefused } = props;
   const [busy, once] = useOneAtATime();
-  const [refused, setRefused] = useState<string | null>(null);
-  if (asked.stands !== null) return <Late stands={asked.stands} me={me} inDrawer={inDrawer} />;
+  const [refused, setOwnRefused] = useState<string | null>(null);
+  const setRefused = onRefused ?? setOwnRefused;
+  const isLate = asked.stands !== null;
+  if (asked.stands !== null && inDrawer) return <LateNotice stands={asked.stands} me={me} />;
+  if (asked.stands !== null && onRefused === undefined)
+    return (
+      <span className={shared.asked}>
+        <LateLine stands={asked.stands} me={me} className={shared.askedWords} />
+      </span>
+    );
   const decide = (decision: Answer) => () =>
     void once(async () => {
       setRefused(null);
@@ -95,9 +107,10 @@ export function AskDecision(props: AskStepProps) {
         {why}
       </div>
     );
+  // Too late, with the reason beneath the row: the buttons leave their room empty, so nothing in the row moves. Keyed, so
+  // the one pressed is gone from the page and the keyboard goes on.
   return (
-    <span className={beside ? shared.askedBeside : shared.asked}>
-      {why}
+    <span key={String(isLate)} className={classes(shared.asked, isLate && shared.askedGone)}>
       <RowButton
         icon={ACTION_ICONS.circleCheck}
         aria-label={copy.callLabel(subject)}
@@ -114,6 +127,7 @@ export function AskDecision(props: AskStepProps) {
       >
         {copy.dontCall}
       </RowButton>
+      {why}
     </span>
   );
 }

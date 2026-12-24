@@ -48,6 +48,15 @@
   gap: var(--sp-8);
 }
 
+/* Too late to decide: the steps' room, empty; and why, on a line of its own beneath the task. */
+.taskOver {
+  visibility: hidden;
+}
+
+.taskSaid {
+  padding: var(--sp-8) var(--row-pad-x);
+}
+
 /* Staff's notes on the client (./StaffNotes.tsx) and the alerts for technicians (./ClientAlerts.tsx), in their
    panels at the right of the page, as far in as each panel's head. */
 .notes {

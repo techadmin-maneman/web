@@ -45,31 +45,30 @@
   font-size: var(--fs-14);
 }
 
-/* The answers on a row to whether a number is called (./AskDecision.tsx), or why it was too late for one: as tall as
-   the buttons either way, so no row below moves. */
+/* The answers on a row to whether a number is called (./AskDecision.tsx), or on a phone's list why it was too late for
+   one: as tall as the buttons before they load and after they go, so no row below moves. */
 .asked {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
   gap: var(--sp-8);
   min-height: var(--small-height);
   /* Where it stands never hangs on whether words or a button come first in it. */
   vertical-align: top;
 }
 
-/* Beside Take it on a client's page (../clients/OpenTasks.tsx): the words come before every button at a desk and after
-   them on a phone, on the same line, so none of the three moves. */
-.askedBeside {
-  display: contents;
+@media (pointer: coarse) {
+  .asked {
+    min-height: var(--tap);
+  }
 }
 
-.askedBeside > .askedWords {
-  flex: 1 1 0;
-  order: -1;
+/* Too late, with why on a line beneath the row: the buttons' room, empty. */
+.askedGone {
+  visibility: hidden;
 }
 
-/* Its words, up to three lines of them within the table's row: at the table's own leading, and into the room a cell
-   without a button keeps above and below. */
+/* Its words on a phone's list and in the drawer, after the buttons: up to three lines of them, into the room above and
+   below, so the row and what is beneath stay where they are. */
 .askedWords {
   margin-block: calc(-1 * var(--sp-8));
   line-height: var(--lh-115);
@@ -79,41 +78,6 @@
 .cardActions > .askedWords {
   flex: 1 1 0;
   align-self: center;
-}
-
-@media (max-width: 760px), (pointer: coarse) {
-  .asked {
-    justify-content: flex-start;
-    min-height: var(--tap);
-  }
-
-  /* After the buttons, which stay where they were pressed. */
-  .askedWords,
-  .askedBeside > .askedWords {
-    order: 1;
-  }
-}
-
-/* In a table too narrow for three lines beside the buttons: one line at the foot of the row, in room kept for it
-   whether or not anything is said, under who it is assigned to and not over them. */
-@media (min-width: 601px) and (max-width: 1419px) {
-  td .asked {
-    position: relative;
-    min-height: calc(var(--small-height) + var(--sp-24) + var(--sp-4));
-  }
-
-  /* A cell without a button has more room above and below: as tall before the buttons load and once they have gone. */
-  td .asked:not(:has(button)) {
-    margin-block: calc(-1 * var(--sp-4));
-  }
-
-  td .asked > .askedWords {
-    position: absolute;
-    right: 0;
-    bottom: calc(-1 * var(--sp-4));
-    margin-block: 0;
-    white-space: nowrap;
-  }
 }
 
 /* What the call would say, across the drawer. */

@@ -21,7 +21,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { useMayCall } from "../lib/access.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { flowPath, mayFollow } from "../route.ts";
-import { Late } from "./AskDecision.tsx";
+import { LateNotice } from "./AskDecision.tsx";
 import { AskStep, type AskStands, type AskStepProps } from "./AskStep.tsx";
 import { tasksApi, type CallAsk } from "./tasks-api.ts";
 import shared from "./tasks.module.css";
@@ -89,7 +89,7 @@ function Says({ says }: Pick<CallAsk, "says">) {
 
 const LET_GO: AskStands = { outcome: "let_go", decided_by: null };
 
-interface Props extends Omit<AskStepProps, "inDrawer"> {
+interface Props extends Omit<AskStepProps, "inDrawer" | "onRefused"> {
   readonly facts: Facts;
   /** The facts any task has, with these between its client and whose it is. */
   readonly draw: (between: readonly Fact[]) => ReactNode;
@@ -113,7 +113,7 @@ export function AskDetail({ facts, draw, ...step }: Props) {
     return (
       <>
         {draw([flow])}
-        <Late stands={stands ?? LET_GO} me={me} inDrawer />
+        <LateNotice stands={stands ?? LET_GO} me={me} />
       </>
     );
   return (

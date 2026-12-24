@@ -1,6 +1,7 @@
 // What waits on Tasks for this client, under the head of their page: a row each, ruled in the tone of how late it is,
 // with how long it has left, Take it, and the task's own step. Nothing open, nothing is drawn.
 
+import { classes } from "@maneman/ui/classes";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { PanelFailed } from "@maneman/ui/States";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
@@ -12,6 +13,7 @@ import { taskNeed, useAccess, useMayCall, whoami } from "../lib/access.ts";
 import { dueRule } from "../lib/due.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { Left } from "../lib/Left.tsx";
+import { useIsPhone } from "../lib/media.ts";
 import { decidedAt } from "../lib/task-links.ts";
 import { mayFollow } from "../route.ts";
 import {
@@ -23,6 +25,7 @@ import {
   TakeButton,
   subOf,
   useAsked,
+  useSaidBeneath,
   without,
   type Acting,
 } from "../tasks/index.ts";
@@ -45,11 +48,21 @@ const keyOf = (open: Open): string => `${open.group}/${open.task.id}`;
 const calledFromHere = ({ facts }: Task): boolean =>
   facts.group === "asked_for_person" || facts.group === "call_not_known";
 
+interface StepsProps {
+  readonly open: Open;
+  readonly name: string;
+  readonly acting: Acting;
+  readonly onRefused: (why: string | null) => void;
+}
+
 /** Take it, where nobody has, then the way to where it is decided, the call, or the booking it waits for. */
-function Steps({ open, name, acting }: { open: Open; name: string; acting: Acting }) {
+function Steps({ open, name, acting, onRefused }: StepsProps) {
   const { group, task } = open;
+  const isOver = acting.asked.stands !== null;
+  // Over, they leave their room empty, so nothing before them moves. Keyed, so the one pressed is gone from the page
+  // and the keyboard goes on.
   return (
-    <span className={styles.taskSteps}>
+    <span key={String(isOver)} className={classes(styles.taskSteps, isOver && styles.taskOver)}>
       <TakeButton group={group} task={task} subject={name} {...acting} />
       {calledFromHere(task) ? (
         <CallClient task={task} subject={name} primary />
@@ -57,8 +70,40 @@ function Steps({ open, name, acting }: { open: Open; name: string; acting: Actin
         <DecideLink group={group} task={task} subject={name} primary />
       )}
       <BookFromTask task={task} subject={name} primary onBooked={acting.onClosed} />
-      <AskStep {...{ task, me: acting.me, asked: acting.asked }} subject={name} onDecided={acting.onClosed} beside />
+      <AskStep
+        {...{ task, me: acting.me, asked: acting.asked, onRefused }}
+        subject={name}
+        onDecided={acting.onClosed}
+      />
     </span>
+  );
+}
+
+interface TaskProps extends Omit<StepsProps, "onRefused"> {
+  readonly now: Date;
+  readonly to: string | undefined;
+}
+
+/** One task; why an answer on it did not go through, or came too late, on a line of its own beneath it. */
+function OpenTask({ open, name, acting, now, to }: TaskProps) {
+  const { group, task } = open;
+  const isPhone = useIsPhone();
+  const [said, onRefused] = useSaidBeneath({ task, asked: acting.asked, me: acting.me });
+  // A phone has them on a line of their own, which goes with them.
+  const leavesNone = isPhone && acting.asked.stands !== null;
+  return (
+    <>
+      <ListRow
+        title={taskCopy.groups[group]}
+        meta={subOf(task, now)}
+        end={<Left due={task.due} now={now} />}
+        endTone="plain"
+        rule={dueRule(task.due, now) ?? "attention"}
+        to={to}
+        action={leavesNone ? undefined : <Steps {...{ open, name, acting, onRefused }} />}
+      />
+      {said !== null && <li className={styles.taskSaid}>{said}</li>}
+    </>
   );
 }
 
@@ -81,7 +126,7 @@ function List({ board, onBoard, name }: { board: Tasks; onBoard: (change: OnBoar
   const actingOn = (each: Open): Acting => ({
     me,
     staff: board.staff,
-    mayOwn: askedOf(each).stands === null && access.reaches(taskNeed(each.group, "act")),
+    mayOwn: access.reaches(taskNeed(each.group, "act")),
     asked: askedOf(each),
     closable: false,
     snoozable: board.groups.find((group) => group.group === each.group)?.snoozable ?? false,
@@ -97,16 +142,7 @@ function List({ board, onBoard, name }: { board: Tasks; onBoard: (change: OnBoar
   return (
     <ListRows label={clients.openTasks.title}>
       {open.map((each) => (
-        <ListRow
-          key={keyOf(each)}
-          title={taskCopy.groups[each.group]}
-          meta={subOf(each.task, now)}
-          end={<Left due={each.task.due} now={now} />}
-          endTone="plain"
-          rule={dueRule(each.task.due, now) ?? "attention"}
-          to={placeOf(each)}
-          action={<Steps open={each} name={name} acting={actingOn(each)} />}
-        />
+        <OpenTask key={keyOf(each)} open={each} {...{ name, now }} acting={actingOn(each)} to={placeOf(each)} />
       ))}
     </ListRows>
   );
