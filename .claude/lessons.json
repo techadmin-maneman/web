@@ -6257,6 +6257,62 @@
    "added": "2026-12-24",
    "ref": "test/node/architecture/design-standard.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M560",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a sent message's state says it did not go only where the API says so: no signal, an answer nobody can read and the day's limit leave the state as the last sure answer left it, and one never sent claims neither",
+   "source": "PR 57 round 1 on 35f869acc (logic, audit)",
+   "added": "2026-12-24",
+   "ref": "test/dom/tech-link-not-sent.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M561",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a screen that borrows another act's refusal words is read against each code its own route gives: a borrowed word can be a false reason, and a refusal that means the list is old reads the list again",
+   "source": "PR 57 round 1 on 35f869acc (logic)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-price-withdrawn.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M562",
+   "class": "money",
+   "triggers": [
+    "money",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a question that confirms a sum reads that sum again as it opens, and keeps the figures and its button while it is read again after a part refusal; a read that fails leaves nothing to press but Try again",
+   "source": "PR 57 round 1 on 35f869acc (ui, audit)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-pay-question.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M563",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a refusal scrolled into view is tried from the foot of a list longer than the screen, and is whole in view with room round it, not cut at the edge",
+   "source": "PR 57 round 1 on 35f869acc (ui)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/remedies.e2e.ts",
+   "automate": "test"
   }
  ]
 }
