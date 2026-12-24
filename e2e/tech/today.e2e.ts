@@ -141,7 +141,7 @@ test("starts no line on a dot, however narrow the phone", async ({ page }) => {
   }
 });
 
-test("says there are no more jobs under the title once every job has closed, the list headed Today", async ({
+test("says there are no more jobs once every job has closed, in the list headed Today", async ({
   page,
 }) => {
   await fakeTech(page);

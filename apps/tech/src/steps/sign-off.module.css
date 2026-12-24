@@ -24,6 +24,11 @@
   margin-top: var(--sp-16);
 }
 
+/* Before the first ask nothing stands over it. */
+.ways:first-child {
+  margin-top: 0;
+}
+
 .panel {
   display: flex;
   flex-direction: column;

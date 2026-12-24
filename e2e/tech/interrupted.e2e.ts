@@ -24,6 +24,10 @@ test("a job ops cancelled under the phone says so once, with a call to ops and t
   const dialog = page.getByRole("dialog", { name: interrupted.cancelledOf("Rohit M.") });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("link", { name: techCopy.ops.call })).toHaveAttribute("href", /^tel:\+/);
+  // However short the title, the dialog keeps its width and its two ways on stand side by side.
+  const call = await dialog.getByRole("link", { name: techCopy.ops.call }).boundingBox();
+  const today = await dialog.getByRole("button", { name: interrupted.today }).boundingBox();
+  expect(call?.y).toBe(today?.y);
   expect(await axeViolations(page)).toEqual([]);
 
   await dialog.getByRole("button", { name: interrupted.today }).click();

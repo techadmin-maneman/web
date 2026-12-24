@@ -1,7 +1,9 @@
 /* The dialog a job cancelled or given away opens (./Interrupted.tsx): a panel on paper, in the new look, over the
    screen. The dialog itself draws nothing: it opens outside every screen's look, so the panel carries it. */
 
+/* As wide as the column lets it, however short its title, so its two buttons stand side by side. */
 .dialog {
+  width: 100%;
   max-width: calc(min(100%, var(--app-column-max)) - 2 * var(--sp-16));
   padding: 0;
   border: 0;
