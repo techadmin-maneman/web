@@ -5620,6 +5620,19 @@
    "added": "2026-12-23",
    "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M512",
+   "class": "a11y",
+   "triggers": [
+    "focus"
+   ],
+   "check": "automated",
+   "text": "the keyboard given back to a button in a pinned foot scrolls the drawer to where the foot would stand: focus it with preventScroll, and test that the drawer is still at its top",
+   "source": "PR-33-own-check",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/flow-editing.e2e.ts",
+   "automate": "test"
   }
  ]
 }
