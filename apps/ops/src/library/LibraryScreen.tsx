@@ -184,6 +184,12 @@ const apart = (items: readonly Listed[]) => ({
   retired: inOrder(items.filter(({ retired }) => retired !== null)),
 });
 
+const AddDrawer = (props: Parameters<typeof AddFile>[0]) => (
+  <FormDrawer title={copy.add} onClose={props.onCancel}>
+    <AddFile {...props} />
+  </FormDrawer>
+);
+
 function Library({ list }: { list: LibraryList }) {
   /** An item's ID, or ADDING. */
   const [open, setOpen] = useState<string | null>(null);
@@ -244,16 +250,14 @@ function Library({ list }: { list: LibraryList }) {
       )}
       {toast.times > 0 && <Toast key={toast.times}>{toast.words}</Toast>}
       {open === ADDING && (
-        <FormDrawer title={copy.add} onClose={close}>
-          <AddFile
-            list={list}
-            onAdded={() => {
-              done(copy.added);
-            }}
-            onCancel={close}
-            onOpen={setOpen}
-          />
-        </FormDrawer>
+        <AddDrawer
+          list={list}
+          onAdded={() => {
+            done(copy.added);
+          }}
+          onCancel={close}
+          onOpen={setOpen}
+        />
       )}
       {opened !== undefined && (
         <ItemDrawer
