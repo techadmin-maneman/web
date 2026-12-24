@@ -310,6 +310,31 @@ test("asks to send a month only over its own figures, never those of the month s
   await expect(
     asking.getByRole("button", { name: copy.statement.payroll.sendMonth(july), exact: true }),
   ).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: copy.statement.download })).toBeDisabled();
+});
+
+test("says each whole send of a month, the same month sent again included", async ({ page }) => {
+  await answer(page, {
+    "GET /api/whoami": signedInLocally(PAY.cities),
+    "GET /api/technician-pay": json(PAY),
+    "GET /api/technician-pay/statement": json(STATEMENT),
+    "POST /api/technician-pay/send-to-payroll": json({
+      sent_at: "2026-09-01T00:42:00.000Z",
+      sent_by: "finance@maneman.in",
+      lines_sent: 1,
+      without_rate: [],
+      not_in_frappe: [],
+      refused: 0,
+    }),
+  });
+  await page.goto("/technician-pay");
+  const said = page.getByRole("status").filter({ hasText: copy.statement.payroll.sentNow });
+  await sendMonth(page);
+  await expect(said).toBeVisible();
+  await expect(said).toHaveCount(0, { timeout: 15_000 });
+  await sendMonth(page);
+  await expect(said).toBeVisible();
 });
 
 // Visit and holiday pay go to Frappe HR's payroll from here (docs/hr/frappe-hr-design.md), once a month has ended.

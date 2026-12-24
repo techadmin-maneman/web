@@ -10,7 +10,7 @@ import { Button } from "@maneman/ui/Button";
 import { Field, Select } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { NoValue } from "@maneman/ui/NoValue";
-import { TextButton } from "@maneman/ui/TextLink";
+import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
 import { Notice } from "@maneman/ui/Notice";
 import { Panel } from "@maneman/ui/Panel";
 import { Note } from "@maneman/ui/Note";
@@ -30,12 +30,12 @@ import type { components } from "../api-schema.ts";
 import { type TechnicianPay as Pay } from "../api.ts";
 import { technicianPay } from "../content/technician-pay.ts";
 import { OpsLink } from "../frame/Shell.tsx";
-import { textLinkLook } from "@maneman/ui/TextLink";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
 import { AskFirst } from "../lib/AskFirst.tsx";
 import { csvText } from "../lib/csv.ts";
 import { saveFile } from "../lib/save-file.ts";
+import { useSaid } from "../lib/said.ts";
 import { whoWords } from "../lib/who.ts";
 import { settingsPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -389,17 +389,19 @@ export function PayStatement({ pay }: { pay: Pay }) {
   const [month, setMonth] = useState(months[1] ?? pay.today.slice(0, 7));
   const load = useCallback(() => technicianPayApi.payStatement(month), [month]);
   const [loaded, retry] = useLoad(load);
-  // The month shown before stays while the next is read: a month is never sent on another's figures.
+  // The month shown before stays while the next is read: a month is never sent or saved on another's
+  // figures.
   const ofMonth = loaded.state === "loaded" && loaded.value.month !== month ? LOADING : loaded;
   useHeaderSub(copy.monthHead(month, month === months[0]));
   const lines = loaded.state === "loaded" ? loaded.value.lines : [];
+  const ownLines = ofMonth.state === "loaded" ? ofMonth.value.lines : [];
   // Kept in its place while a month loads, so the page's head does not move beneath a finger.
-  const downloads = loaded.state === "loading" || lines.length > 0;
+  const downloads = ofMonth.state === "loading" || ownLines.length > 0;
   // A month goes to payroll once it has ended, by Finance who may send everyone's.
   const maySend = useAccess().mayCall("POST /api/technician-pay/send-to-payroll") && month !== months[0];
-  const [sent, setSent] = useState(false);
+  const [said, say] = useSaid();
   const pick = (picked: string) => {
-    setSent(false);
+    say(null);
     setMonth(picked);
   };
   return (
@@ -412,7 +414,7 @@ export function PayStatement({ pay }: { pay: Pay }) {
               statement={ofMonth}
               onRetry={retry}
               onSent={(whole) => {
-                setSent(whole);
+                say(whole ? copy.payroll.sentNow : null);
                 retry();
               }}
             />
@@ -422,9 +424,9 @@ export function PayStatement({ pay }: { pay: Pay }) {
               icon={ACTION_ICONS.download}
               variant="outline"
               size="control"
-              disabled={lines.length === 0}
+              disabled={ownLines.length === 0}
               onClick={() => {
-                saveFile(copy.fileName(month), statementCsv(lines), "text/csv");
+                saveFile(copy.fileName(month), statementCsv(ownLines), "text/csv");
               }}
             >
               {copy.download}
@@ -433,7 +435,7 @@ export function PayStatement({ pay }: { pay: Pay }) {
         </PageActions>
       )}
       <Ungraded pay={pay} />
-      {sent && <Toast>{copy.payroll.sentNow}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       <PayrollState payroll={loaded.state === "loaded" ? loaded.value.payroll : null} />
       <Panel
         titleId="pay-statement"
