@@ -185,6 +185,16 @@ describe("a call's words changed in its drawer", () => {
     expect(pencils()).toHaveLength(offered);
   });
 
+  it("have who approved those heard now under them, and that nobody has the new ones", async () => {
+    await open(draft);
+    expect(text()).toContain(copy.notApproved);
+    await press(copy.versions.now);
+    expect(text()).not.toContain(copy.notApproved);
+    expect(text()).toContain(copy.by("Neha Kapoor", NEHA.at));
+    await press(copy.versions.new);
+    expect(text()).toContain(copy.notApproved);
+  });
+
   it("give a new answer no key that one taken out had", async () => {
     await open(live);
     write = takes(draft);

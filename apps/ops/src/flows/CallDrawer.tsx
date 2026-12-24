@@ -122,7 +122,7 @@ function CallBody({ page, step, call, words }: BodyProps) {
   return (
     <>
       {call !== null && <SaidTop said={saidOf(call, words.keep)} onLanguage={setLanguage} onVersion={setVersion} />}
-      {isOld && <Beneath key="old" {...rest} shown={going.words} keep={null} />}
+      {isOld && <Beneath key="old" {...rest} call={call && { ...call, new: null }} shown={going.words} keep={null} />}
       <TypedIn value={tell}>
         {/* With something typed in them they stay as they are, out of sight, while the old ones are read. */}
         {(!isOld || typedIn.size > 0) && (

@@ -215,6 +215,17 @@ describe("a message's words changed in its drawer", () => {
     expect(document.querySelector("textarea")?.value).toContain("Rs. 500");
   });
 
+  it("have who approved those going out now under them, and where those stand with WhatsApp", async () => {
+    await open({ ...draft, going: { ...live.going, approved: KARAN } });
+    expect(text()).toContain(copy.notApproved);
+    expect(text()).toContain(copy.stands.draft[0]);
+    await press(copy.versions.now);
+    expect(text()).not.toContain(copy.notApproved);
+    expect(text()).not.toContain(copy.stands.draft[0]);
+    expect(text()).toContain(copy.by("Karan Sethi", KARAN.at));
+    expect(text()).toContain(copy.stands.passed[0]);
+  });
+
   it("stay in their box as the other language and the old words are read", async () => {
     await open(draft);
     await change(0);
