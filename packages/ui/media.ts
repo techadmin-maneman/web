@@ -1,6 +1,6 @@
 // Whether the window is a phone's (MEDIA.phone, @maneman/brand/breakpoints): what is drawn there alone is not drawn at
 // all on a desk, so nothing hidden there shares a name with what is shown. And whether it is short of a laptop
-// (MEDIA.belowWide).
+// (MEDIA.belowWide), or of a desktop (MEDIA.belowDesk).
 
 import { MEDIA } from "@maneman/brand/breakpoints";
 import { useSyncExternalStore } from "react";
@@ -23,7 +23,10 @@ function watching(condition: string) {
 
 const phone = watching(MEDIA.phone);
 const belowWide = watching(MEDIA.belowWide);
+const belowDesk = watching(MEDIA.belowDesk);
 
 export const useIsPhone = (): boolean => useSyncExternalStore(phone.subscribe, phone.matches);
 
 export const useIsBelowWide = (): boolean => useSyncExternalStore(belowWide.subscribe, belowWide.matches);
+
+export const useIsBelowDesk = (): boolean => useSyncExternalStore(belowDesk.subscribe, belowDesk.matches);
