@@ -420,12 +420,10 @@
   }
 
   /*
-   * Keyboard focus. The designs draw none, so it follows the ground, as the
-   * public site's does: navy by default. An app on another ground sets
-   * --focus-colour on its body, and a block on a ground of its own sets it there.
+   * Keyboard focus. The designs draw none, so it follows the ground, as the public site's does: --focus-colour is a
+   * role (packages/brand/tokens.css), navy on white and white on navy.
    */
   :root {
-    --focus-colour: var(--ink);
     --focus-gap: initial; /* the line within the ring: the card's white, but over a photograph */
   }
 

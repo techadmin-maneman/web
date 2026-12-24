@@ -20,7 +20,6 @@
   --title-font: var(--font-plex);
   --title-weight: var(--weight-semibold);
   --action-weight: var(--weight-semibold);
-  --focus-colour: var(--ui-strong);
   --screen-gutter: var(--sp-20);
   --action-text: var(--fs-16);
   /* A section's small capitals (packages/ui/Caps.tsx) as the brief's section titles: Plex's semibold, as written. */

@@ -236,8 +236,8 @@
  * role, never the palette: grey page, white cards, navy for what is pressed or chosen. The console's dark theme
  * (apps/ops/src/styles/theme.css) sets the same names again.
  */
-/* The light set: the page's, and again a white card's that stands on a navy one. */
-:where([data-ground="ink"]) [data-ground="card"],
+/* The light set: the page's, and again that of what is white on a navy one: a card, and the technician app's screens. */
+:where([data-ground="ink"]) :is([data-ground="card"], [data-look="light"]),
 :root {
   --ui-ground: var(--cool-100); /* the page */
   --ui-raised: var(--white); /* a card, a sheet, a drawer, a menu */
@@ -277,6 +277,8 @@
   --status-note-wash: var(--disabled);
   --ui-error: var(--status-error);
   --ui-attention: var(--status-warning);
+
+  --focus-colour: var(--ink); /* the keyboard's ring */
 
   /* What a part reads on whichever ground it stands. */
   --surface: var(--ui-raised);
