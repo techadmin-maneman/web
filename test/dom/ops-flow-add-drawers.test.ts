@@ -211,16 +211,30 @@ describe.each(FORMS)("a new $kind", ({ kind, Form, fill }) => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it("is in the flow once, where one refused was changed and then landed with no answer", async () => {
+    filled();
+    theirs(messageGoes(standing.definition, "follow_up", "any_time"));
+    await add();
+    type(drawers.comesAfter, "follow_up");
+    lost = true;
+    await add();
+    lost = false;
+    await add();
+    expect(steps).toHaveLength(1);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ["its name", copy.name, "Third try"],
     ["its words", copy.words, "Hello, a word?"],
     ["its place", drawers.comesAfter, "follow_up"],
+    ["how late it may go", drawers.howLate, null],
   ])("says it is in the flow already, where it landed and %s changed since", async (_, box, value) => {
     filled();
     lost = true;
     await add();
     lost = false;
-    type(box, value);
+    type(box, value ?? [...boxOf(box).querySelectorAll("option")].at(-1)?.value ?? "");
     await add();
     expect(page.textContent).toContain(words.errors.in_flow);
     expect(onDone).not.toHaveBeenCalled();

@@ -13,11 +13,12 @@ interface Press {
 }
 
 export function useSendSaid({ flow, editing }: AddTo, reread: () => Promise<void>) {
-  const refused = useRef<Press[]>([]);
+  // The presses that may have landed though they were not said to: never one refused for the flow as it stood.
+  const unsure = useRef<Press[]>([]);
   return {
     /** Where an earlier press landed though no answer came: added, or in the flow otherwise than it reads now. */
     landed: (as: string): Sent | null => {
-      const one = refused.current.find(({ isIt }) => flow.definition.steps.some(isIt));
+      const one = unsure.current.find(({ isIt }) => flow.definition.steps.some(isIt));
       if (one === undefined) return null;
       return one.as === as ? { ok: true, body: null } : { ok: false, code: "in_flow" };
     },
@@ -28,7 +29,7 @@ export function useSendSaid({ flow, editing }: AddTo, reread: () => Promise<void
     send: async (press: Press, now: FlowDefinition | null): Promise<Sent> => {
       const answer: Sent = await sendAdded(editing, now, "held");
       if (answer.ok) return answer;
-      refused.current.push(press);
+      if (answer.code !== "superseded" && answer.code !== "held") unsure.current.push(press);
       if (answer.code !== "superseded" && answer.code !== "unconfirmed") return answer;
       await reread();
       return answer.code === "superseded" ? { ...answer, code: "add_again" } : answer;
