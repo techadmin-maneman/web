@@ -33,11 +33,21 @@ was refused any text the flow did not have. The two now stand side by side in a 
    hold them.
 9. **A wait in days may have a time, from 9 am to 9 pm.** A message right after one may then go at once, not from the
    reminder hour. A wait with none ends as its day begins, as before.
+10. **A message at once never goes in the night because a wait's time had passed already.** A visit booked, or brought
+    forward, at 11:30 pm is past a wait for 10 am the day before, and its message would go a minute later. It goes at
+    once from 9 am to 9 pm, and at night as those hours open (`src/policy/flow-night.ts`). One whose time comes as it
+    should goes then. A time over an hour old counts as passed, an hour being the longest between two looks at a flow;
+    so does one before the visit was booked or the step before was done. A wait in hours is as it was.
 
 ## Consequences
 
 - A draft holding a named call cannot be read by the release before. Going back to that release means discarding the
   draft first.
-- Nothing about how a step is walked or sent changes, so the flows there are send what they sent.
-- Tests: `test/worker/flows/new-lead.test.ts` (a whole flow written, approved, published and walked),
+- How a step is walked does not change, and point 10 reads only waits with a time of day, which no flow of today has, so
+  the flows there are send what they sent.
+- Ops see nothing of point 10. A message kept until morning may then be too late to go, where it is set to go that day
+  alone.
+- A visit brought forward between 9 and 10 pm, past a time less than an hour old, still has its message at once.
+- Tests: `test/worker/flows/made-at-night.test.ts` and `test/node/flows/night.test.ts` (point 10),
+  `test/worker/flows/new-lead.test.ts` (a whole flow written, approved, published and walked),
   `test/node/flows/flow-edits.test.ts`, `test/node/flows/flow-checks.test.ts`, `e2e/ops/flow-new-steps.e2e.ts`.

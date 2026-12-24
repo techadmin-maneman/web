@@ -5998,6 +5998,20 @@
    "added": "2026-12-24",
    "ref": "e2e/ops/flow-editing.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M540",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "india-day"
+   ],
+   "check": "automated",
+   "text": "A message set to go at once goes by the hour it is sent, not the hour its wait names: where that time had passed already (booked, or brought forward, late at night), it is kept for the day's hours.",
+   "source": "Audit of 82aa15c72 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "test/worker/flows/made-at-night.test.ts",
+   "automate": "test"
   }
  ]
 }
