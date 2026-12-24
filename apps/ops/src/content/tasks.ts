@@ -588,8 +588,8 @@ export const tasks = {
       ].join(" "),
     asked_for_person: "On a call from our assistant",
     call_not_known: "We don’t know how our assistant’s call went",
-    /** "New lead, First call · Not proved · Meta Ads". */
-    call_this_number: (step: string, channel: string) => `${step} · Not proved · ${channel}`,
+    /** After its flow and step: "New lead, First call · Not proved · Meta Ads". */
+    call_this_number: (channel: string) => `Not proved · ${channel}`,
     /** "Visit cancelled · WhatsApp refused it (131049)". */
     message_undelivered: (kind: string, code: string | null) =>
       keptWhole(`${kind} · WhatsApp refused it${code === null ? "" : ` (${code})`}`),

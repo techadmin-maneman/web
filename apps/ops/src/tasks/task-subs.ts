@@ -3,6 +3,7 @@
 
 import { indiaClock, indiaDate, shortDate, shortMonth } from "@maneman/web-kit/dates";
 import { plainDate, plainRange, plainDay } from "@maneman/web-kit/plain-date";
+import { dotted } from "@maneman/web-kit/kept-whole";
 import { inSkus } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
 import type { Task } from "../api.ts";
@@ -37,6 +38,10 @@ const fitWindow = (window: keyof typeof dispatch.windows | null): string | null 
 
 /** Whole weeks from one instant to another. */
 const weeksBetween = (from: string, to: Date): number => Math.floor((to.getTime() - Date.parse(from)) / WEEK_MS);
+
+/** "New lead, First call": the flow, and which of its calls. */
+const callStep = (facts: Extract<Facts, { group: "call_this_number" }>): string =>
+  timeline.call.step(facts.flow_name, facts.nth);
 
 /** A day and the time on it: "Wed 23 Sep, 9:00 am". */
 const dayAndTime = (instant: string) => `${shortDate(indiaDate(instant))}, ${indiaClock(instant)}`;
@@ -158,8 +163,7 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   // The assistant's note is sentences; a line under a task ends with no full stop.
   asked_for_person: (facts) => facts.note?.replace(/\.$/, "") ?? copy.asked_for_person,
   call_not_known: () => copy.call_not_known,
-  call_this_number: (facts) =>
-    copy.call_this_number(timeline.call.step(facts.flow_name, facts.nth), channelNamed(facts.channel)),
+  call_this_number: (facts) => dotted(callStep(facts), copy.call_this_number(channelNamed(facts.channel))),
   // Which message, and WhatsApp's code for why it refused.
   message_undelivered: (facts) => copy.message_undelivered(messageKindName(facts.kind), facts.code),
   // The stars, the visit and its day, and whose job.
@@ -205,6 +209,14 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   staff_task_growth: (_, task) => task.detail ?? tasks.unknown,
   staff_task_admin: (_, task) => task.detail ?? tasks.unknown,
 };
+
+/** A task's line where whom it is about shares it, as on a phone: a call's has no room for its flow. */
+export const besideWhomOf = (task: Task, now: Date): string =>
+  task.facts.group === "call_this_number" ? copy.call_this_number(channelNamed(task.facts.channel)) : subOf(task, now);
+
+/** A task's line at the head of its drawer: a call's says which it is, as the rest is beneath. */
+export const headSubOf = (task: Task, now: Date): string =>
+  task.facts.group === "call_this_number" ? callStep(task.facts) : subOf(task, now);
 
 /** The second line of a task. */
 export const subOf = (task: Task, now: Date): string =>

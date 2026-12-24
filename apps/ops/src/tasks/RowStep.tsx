@@ -1,4 +1,4 @@
-// A task's one action on its row on Tasks: the way to where it is decided, the booking or the call that does it, Mark
+// A task's one action on its row on Tasks: whether a number is called, the way to where it is decided, the booking or the call that does it, Mark
 // done for one written by hand, or else taking it while nobody has it. What else is done on a task is in its drawer (./TaskDetail.tsx).
 
 import { isWrittenTask } from "@rules/policy/tasks.ts";
@@ -7,6 +7,7 @@ import { tasks } from "../content.ts";
 import { useAccess, useMayCall } from "../lib/access.ts";
 import { decidedAt } from "../lib/task-links.ts";
 import { mayFollow } from "../route.ts";
+import { AskStep, useMayDecide } from "./AskStep.tsx";
 import { AboutALead } from "./AboutALead.tsx";
 import { BookFromTask, booksFrom } from "./BookFromTask.tsx";
 import { CallClient, callsFrom } from "./CallClient.tsx";
@@ -33,6 +34,18 @@ function Step({ row, subject, acting, onBooked }: StepProps) {
   const mayCall = useMayCall();
   const mayBook = useAccess().mayCall("POST /api/visits");
   const { group, task } = row;
+  const mayDecide = useMayDecide(task);
+  if (mayDecide)
+    return (
+      <AskStep
+        {...{ task, subject }}
+        me={acting.me}
+        asked={acting.asked}
+        onDecided={() => {
+          onBooked(row);
+        }}
+      />
+    );
   if (isWrittenTask(group))
     return !acting.mayOwn ? null : (
       <StaffTaskDone

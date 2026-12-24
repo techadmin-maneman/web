@@ -83,6 +83,11 @@
       flex-basis: 100%;
     }
 
+    /* Its rule runs on past the row to the action's foot. */
+    .acting {
+      box-shadow: inset var(--rule-strong) 0 0 0 var(--rule, transparent);
+    }
+
     .action {
       flex: 1 1 100%;
       min-width: 0;

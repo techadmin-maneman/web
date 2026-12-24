@@ -45,6 +45,30 @@
   font-size: var(--fs-14);
 }
 
+/* The answers on a row to whether a number is called (./AskDecision.tsx), or why it was too late for one: as tall as
+   the buttons either way, so no row below moves. */
+.asked {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-8);
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .asked {
+    justify-content: flex-start;
+    min-height: var(--tap);
+  }
+}
+
+/* What the call would say, across the drawer. */
+.says {
+  display: grid;
+  align-self: stretch;
+  gap: var(--sp-12);
+}
+
 /* A task's drawer (TaskDetail.tsx): its lines and actions one under another. */
 .detail {
   display: flex;

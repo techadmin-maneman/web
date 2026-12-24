@@ -14,12 +14,14 @@ import { Left } from "../lib/Left.tsx";
 import { decidedAt } from "../lib/task-links.ts";
 import { mayFollow } from "../route.ts";
 import {
+  AskStep,
   BookFromTask,
   CallClient,
   DecideLink,
   ownedBy,
   TakeButton,
   subOf,
+  useAsked,
   without,
   type Acting,
 } from "../tasks/index.ts";
@@ -54,6 +56,7 @@ function Steps({ open, name, acting }: { open: Open; name: string; acting: Actin
         <DecideLink group={group} task={task} subject={name} primary />
       )}
       <BookFromTask task={task} subject={name} primary onBooked={acting.onClosed} />
+      <AskStep {...{ task, me: acting.me, asked: acting.asked }} subject={name} onDecided={acting.onClosed} />
     </span>
   );
 }
@@ -64,7 +67,9 @@ function List({ board, onBoard, name }: { board: Tasks; onBoard: (change: OnBoar
   const mayCall = useMayCall();
   const [signedIn] = useLoad(whoami);
   const me = signedIn.state === "loaded" ? signedIn.value.signed_in_as : null;
-  const open = board.groups.flatMap((group) => group.tasks.map((task) => ({ group: group.group, task })));
+  const [open, askedOf] = useAsked<Open>(
+    board.groups.flatMap((group) => group.tasks.map((task) => ({ group: group.group, task }))),
+  );
   if (open.length === 0) return null;
   // A phone leaves a row's actions out: the row itself goes to where the task is decided.
   const placeOf = (each: Open): string | undefined => {
@@ -75,7 +80,8 @@ function List({ board, onBoard, name }: { board: Tasks; onBoard: (change: OnBoar
   const actingOn = (each: Open): Acting => ({
     me,
     staff: board.staff,
-    mayOwn: access.reaches(taskNeed(each.group, "act")),
+    mayOwn: askedOf(each).stands === null && access.reaches(taskNeed(each.group, "act")),
+    asked: askedOf(each),
     closable: false,
     snoozable: board.groups.find((group) => group.group === each.group)?.snoozable ?? false,
     owner: each.task.owner,
