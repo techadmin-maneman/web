@@ -208,6 +208,7 @@ test("picks the library files a kind uses, our own item fixed among them", async
   await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
   await button(page, copy.library.title).click();
   const drawer = drawerOf(page, copy.library.title);
+  await expect(drawer.getByRole("group").first().locator("label")).toHaveText(["Mane Man", "Care at home"]);
   await expect(drawer.getByLabel("Mane Man")).toBeChecked();
   await expect(drawer.getByLabel("Mane Man")).toBeDisabled();
   expect(await axeViolations(page)).toEqual([]);

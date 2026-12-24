@@ -23,7 +23,9 @@ export function EditLibrary(props: EditProps) {
   const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set(newestShape(props.kind).library));
   // One retired since a version used it is here only to be taken out.
   const [first] = useState(chosen);
-  const offered = files.filter(({ id, retired }) => !retired || first.has(id));
+  const offered = files
+    .filter(({ id, retired }) => !retired || first.has(id))
+    .sort((one, other) => Number(other.own) - Number(one.own));
   return (
     <EditDrawer
       {...props}

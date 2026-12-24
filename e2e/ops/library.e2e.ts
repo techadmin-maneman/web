@@ -8,6 +8,7 @@ import { axeViolations } from "../a11y.ts";
 import { fails } from "./answer.ts";
 import { keptLibrary, LIBRARY, openLibrary } from "./fixtures/library.ts";
 import { library as copy } from "../../apps/ops/src/content/library.ts";
+import { DISMISS } from "../../packages/ui/words.ts";
 
 const { TONE, PRICES, OWN, QUESTIONS, CARE, OLD_OFFER } = LIBRARY;
 const button = (within: Page | Locator, name: string) => within.getByRole("button", { name, exact: true });
@@ -200,6 +201,37 @@ test("retires an item once asked, and brings it back from those retired", async 
   await expect(button(page, copy.open(CARE.name))).toBeVisible();
 });
 
+test("keeps the keyboard in a drawer that is changed, and in the page once one has closed", async ({ page }) => {
+  await openLibrary(page);
+  const opener = (name: string) => button(page, copy.open(name));
+  const heading = page.getByRole("heading", { level: 1 });
+  const replacing = page.getByRole("dialog", { name: copy.replace.title, exact: true });
+
+  const drawer = await openItem(page, TONE.name);
+  const held = drawer.locator(":focus").or(page.locator("dialog:focus"));
+  await button(drawer, copy.history.useLabel("Neha Kapoor, 9 Dec")).click();
+  await button(page, copy.history.yes).click();
+  await expect(drawer.getByText("Neha Kapoor, today")).toBeVisible();
+  await expect(held).toHaveCount(1);
+  await button(drawer, copy.replace.button).click();
+  await button(replacing, DISMISS.cancel).click();
+  await expect(held).toHaveCount(1);
+  await button(drawer, copy.replace.button).click();
+  await choose(replacing, "tone-2.txt", "Say one thing, then listen.");
+  await button(replacing, copy.replace.button).click();
+  await expect(replacing).toBeHidden();
+  await expect(opener(TONE.name)).toBeFocused();
+
+  await button(await openItem(page, CARE.name), copy.retire.button).click();
+  await button(page.getByRole("dialog", { name: copy.retire.asks(CARE.name) }), copy.retire.button).click();
+  await expect(page.getByText(copy.retire.done)).toBeVisible();
+  await expect(heading).toBeFocused();
+  await page.getByRole("heading", { name: copy.retiredTitle, exact: true }).click();
+  await button(await openItem(page, CARE.name), copy.restore.button).click();
+  await expect(page.getByText(copy.restore.done)).toBeVisible();
+  await expect(heading).toBeFocused();
+});
+
 test("names the kinds of call that use an item, each a link, and retires it from under none", async ({ page }) => {
   const library = await openLibrary(page);
   const drawer = await openItem(page, TONE.name);
@@ -285,6 +317,24 @@ test("downloads a file as it was uploaded, and says where it is missing", async 
   const drawer = await openItem(page, QUESTIONS.name);
   await button(drawer, copy.downloadLabel("demo-questions.txt")).click();
   await expect(drawer.getByRole("alert")).toHaveText(copy.fileMissing);
+});
+
+test("gives a long name two lines at a desk, what is retired in the same columns", async ({ page }) => {
+  const LONG = "What people ask us before a first demo, and what we say back";
+  await openLibrary(page, keptLibrary({ items: [OWN, { ...TONE, name: LONG }, OLD_OFFER] }));
+  const name = button(page, copy.open(LONG));
+  await expect(name).toBeVisible();
+  const lines = await name.evaluate((shown) => {
+    const range = document.createRange();
+    range.selectNodeContents(shown);
+    return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+  });
+  expect(lines).toBe(2);
+  await page.getByRole("heading", { name: copy.retiredTitle, exact: true }).click();
+  const lefts = await page
+    .getByRole("columnheader", { name: copy.columns.role, exact: true })
+    .evaluateAll((heads) => heads.map((head) => head.getBoundingClientRect().left));
+  expect(lefts).toEqual([lefts[0], lefts[0]]);
 });
 
 test("is rows on a phone, each opening its item", async ({ page }) => {

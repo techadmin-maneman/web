@@ -24,6 +24,7 @@ import { dotted } from "@maneman/web-kit/kept-whole";
 import { useState } from "react";
 import { library as copy } from "../content/library.ts";
 import { PageActions } from "../frame/PageHead.tsx";
+import { focusHead } from "../lib/focus-head.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { AddFile } from "./AddFile.tsx";
 import { whoDid } from "./changing.ts";
@@ -40,6 +41,9 @@ function lastOf({ checked, retired }: Listed): string {
 }
 
 const lastAt = ({ checked, retired }: Listed): string => (retired ?? checked).at;
+
+/** A name longer than this has more of the table's width, so that it takes two lines at most at a desk. */
+const SHORT_NAME = 28;
 
 /** Those due a check first, then our own, then the last checked, or retired, first. */
 const inOrder = (items: readonly Listed[]): readonly Listed[] =>
@@ -190,11 +194,14 @@ function Library({ list }: { list: LibraryList }) {
   const done = (words: string) => {
     close();
     setToast(({ times }) => ({ times: times + 1, words }));
+    // One retired or brought back has left the row it was opened from.
+    focusHead();
   };
   const { listed, retired } = apart(list.items);
   const opened = list.items.find(({ id }) => id === open);
+  const hasLong = list.items.some(({ name }) => name.length > SHORT_NAME);
   return (
-    <div className={form.screen}>
+    <div className={classes(form.screen, hasLong && styles.long)}>
       {list.may_add && (
         <PageActions>
           <Button
