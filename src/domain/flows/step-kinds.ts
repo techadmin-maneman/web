@@ -4,7 +4,7 @@
 import type { MessageKind } from "../../config/message-kinds.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { GOOGLE_REVIEW_LINK } from "../../config/reviews.ts";
-import type { Action } from "../../policy/flow-walk.ts";
+import { actionsAfter, isWait, type Action, type Walkable } from "../../policy/flow-walk.ts";
 import { consentOfOwn } from "../../policy/own-messages.ts";
 import { isTimed, TIMED_KINDS, UNDER_LAUNCHES, type TimedTemplate } from "../../policy/timed-messages.ts";
 import { awaitingOf } from "../messages/template-rows.ts";
@@ -25,6 +25,32 @@ export function onceBy(step: Pick<Action, "id" | "template" | "own">): string | 
 /** That of a message `m` that went, in SQL, as `onceBy` has it. */
 export const onceBySql = (m: string): string =>
   `IIF(${m}.kind = 'flow_message', ${m}.kind || ' ' || ${m}.flow_step, ${m}.kind)`;
+
+/** Worked out once a version, as each run a pass reads asks it. */
+const IN_PLACE = new WeakMap<Walkable, ReadonlyMap<string, readonly string[]>>();
+
+/**
+ * The messages that go the days before a visit, each by its step, with itself and those another path has in its place
+ * after the same wait. One that goes before or after it on the same path is another message, not one in its place.
+ */
+export function inPlaceOf(version: Walkable): ReadonlyMap<string, readonly string[]> {
+  const kept = IN_PLACE.get(version);
+  if (kept !== undefined) return kept;
+  const { steps } = version;
+  const found = new Map<string, readonly string[]>();
+  IN_PLACE.set(version, found);
+  for (const wait of steps.filter(isWait)) {
+    const { until } = wait;
+    if (!("before" in until) || until.before !== "visit" || !("days" in until.by)) continue;
+    const messages = actionsAfter(steps, wait).filter((step) => messageKindOf(step) !== null);
+    const leadsTo = (from: Action, to: Action) => actionsAfter(steps, { ...wait, next: from.next }).includes(to);
+    for (const step of messages) {
+      const others = messages.filter((other) => !leadsTo(step, other) && !leadsTo(other, step));
+      found.set(step.id, [...(found.get(step.id) ?? []), ...others.map(({ id }) => id)]);
+    }
+  }
+  return found;
+}
 
 /** Whether and how a person can be reached now, asked before every step that reaches one. */
 interface Reach {

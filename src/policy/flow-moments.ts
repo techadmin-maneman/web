@@ -1,0 +1,89 @@
+// Which moments someone in a flow has, by what started it for them: a client marked as wearing another brand's hair patch
+// has no visit to count from, and a wait there that counted from one would never end.
+
+import { followsOf, type Fall, type FlowDefinition, type FlowStep } from "./flows.ts";
+
+type Branch = Extract<FlowStep, { kind: "branch" }>;
+type Until = Exclude<Extract<FlowStep, { kind: "wait" }>["until"], { events: unknown }>;
+type Moment = Extract<Until, { after: unknown }>["after"];
+type Named = Extract<Moment, string>;
+
+/** What a wait counts from; null for one that waits for an event. */
+function momentOf(step: FlowStep): Moment | null {
+  if (step.kind !== "wait" || "events" in step.until) return null;
+  return "before" in step.until ? step.until.before : step.until.after;
+}
+
+interface Led {
+  readonly place: string;
+  readonly next: string;
+}
+const byFalls = (falls: readonly Fall[] = []): Led[] =>
+  falls.flatMap((fall) => ("next" in fall ? [{ place: `fall:${fall.id}`, next: fall.next }] : []));
+
+/** The paths of a branch that someone an event started may take. */
+function pathsFor({ id, paths, otherwise, else_falls }: Branch, event: string): Led[] {
+  const led: Led[] = [];
+  for (const [at, { when, next, falls }] of paths.entries()) {
+    if (when.every((each) => "event" in each && each.event !== event)) continue;
+    led.push({ place: `path:${id}:${String(at)}`, next }, ...byFalls(falls));
+    if (when.some((each) => "event" in each && each.event === event)) return led;
+  }
+  return [...led, { place: `path:${id}:else`, next: otherwise }, ...byFalls(else_falls)];
+}
+
+const ledFrom = (step: FlowStep, event: string): Led[] =>
+  step.kind === "branch" ? pathsFor(step, event) : followsOf(step).map((next) => ({ place: step.id, next }));
+
+/** The places someone an event started may come to: steps by their ID, and paths and fall-offs as the console names them. */
+function placesOf(flow: FlowDefinition, event: string): ReadonlySet<string> {
+  const steps = new Map(flow.steps.map((step) => [step.id, step]));
+  const places = new Set<string>(["start"]);
+  const left: Led[] = [
+    ...flow.steps.slice(0, 1).map(({ id }) => ({ place: "start", next: id })),
+    ...byFalls(flow.falls),
+  ];
+  for (let led = left.pop(); led !== undefined; led = left.pop()) {
+    places.add(led.place);
+    const step = steps.get(led.next);
+    if (step === undefined || places.has(step.id)) continue;
+    places.add(step.id);
+    left.push(...ledFrom(step, event));
+    for (const aside of flow.asides ?? [])
+      if (aside.next === step.id)
+        left.push({ place: `path:aside:${aside.id}`, next: aside.next }, ...byFalls(aside.falls));
+  }
+  return places;
+}
+
+/** The moments known of whoever an event started, by the waits a flow has for them. */
+const knownIn = (flow: FlowDefinition, places: ReadonlySet<string>): ReadonlySet<Named> =>
+  new Set(
+    flow.steps.flatMap((step) => {
+      const moment = places.has(step.id) ? momentOf(step) : null;
+      return typeof moment === "string" ? moment : [];
+    }),
+  );
+
+/** The moments that everyone who may come to a place of a flow has. */
+export function momentsAt(flow: FlowDefinition, place: string): Named[] {
+  const known = flow.starts
+    .map(({ event }) => placesOf(flow, event))
+    .filter((places) => places.has(place))
+    .map((places) => knownIn(flow, places));
+  const [first, ...others] = known;
+  return [...(first ?? [])].filter((moment) => others.every((each) => each.has(moment)));
+}
+
+/** The waits an edit leaves counting from a moment someone who comes to them has not. */
+export function momentless(was: FlowDefinition, now: FlowDefinition): string[] {
+  const without = now.starts.flatMap(({ event }) => {
+    const known = knownIn(was, placesOf(was, event));
+    const places = placesOf(now, event);
+    return now.steps.filter((step) => {
+      const moment = places.has(step.id) ? momentOf(step) : null;
+      return typeof moment === "string" && moment !== "trigger" && !known.has(moment);
+    });
+  });
+  return [...new Set(without.map(({ id }) => id))];
+}

@@ -62,7 +62,7 @@ A release from before migration 0326 places a call that is already waiting and s
 ```sql
 SELECT DISTINCT v.flow_id
 FROM flow_versions v JOIN json_each(v.definition, '$.steps') s
-WHERE v.engine = 3 AND s.value ->> '$.kind' = 'call' AND instr(s.value ->> '$.script', '{{1}}') > 0;
+WHERE v.engine >= 3 AND s.value ->> '$.kind' = 'call' AND instr(s.value ->> '$.script', '{{1}}') > 0;
 ```
 
 ```sql

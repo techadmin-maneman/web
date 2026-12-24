@@ -12,9 +12,9 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { flowPage as copy } from "../content/flows.ts";
 import { Column } from "./CanvasSteps.tsx";
 import { FlowMap } from "./FlowMap.tsx";
-import { FallRow, Lock, PathHead } from "./FlowParts.tsx";
+import { ChangedDot, FallRow, Lock, PathHead } from "./FlowParts.tsx";
 import { foldable } from "./flow-tree.ts";
-import type { FlowPage } from "./flow-view.ts";
+import type { FlowPage, FlowView } from "./flow-view.ts";
 import { startWords } from "./step-words.ts";
 import styles from "./flow-canvas.module.css";
 
@@ -49,7 +49,7 @@ function Start({ page }: { page: FlowPage }) {
           {tree.asides.map((path) => (
             <div key={path.id} className={classes(styles.lane, styles.watched, styles.shut, styles.aside)}>
               <PathHead page={page} path={path} />
-              <Column page={page} nodes={path.steps} />
+              <Column page={page} nodes={path.steps} first={`path:${path.id}`} />
             </div>
           ))}
         </div>
@@ -88,16 +88,34 @@ function fitting(canvas: HTMLElement, tree: HTMLElement): number {
   return fits;
 }
 
-/** The key to the lock, where only some of the steps are locked. */
+/** The key to the dot of what the draft changes, though all it changes is gone, and to the lock of some steps alone. */
 function Key({ page }: { page: FlowPage }) {
   const step = page.flow.definition.steps.find(({ id }) => page.flow.step_locks?.[id] === "all");
-  if (page.flow.locked || step === undefined) return null;
+  const isSomeLocked = !page.flow.locked && step !== undefined;
+  if (!isSomeLocked && !page.flow.isChanged) return null;
   return (
     <span className={styles.legend}>
-      <Lock page={page} step={step.id} /> {copy.locked}
+      {page.flow.isChanged && (
+        <span className={styles.key}>
+          <ChangedDot /> {copy.changed}
+        </span>
+      )}
+      {isSomeLocked && (
+        <span className={styles.key}>
+          <Lock page={page} step={step.id} /> {copy.locked}
+        </span>
+      )}
     </span>
   );
 }
+
+/** The canvas's look: less high for each thing over it. */
+const heightOf = (flow: FlowView) =>
+  classes(
+    styles.canvas,
+    flow.isOutOfOrder && styles.underNotice,
+    flow.versions.some((version) => version.published_at === null) && styles.underVersions,
+  );
 
 export function FlowCanvas({ page, foldAll }: { page: FlowPage; foldAll: (isShut: boolean) => void }) {
   const canvas = useRef<HTMLDivElement>(null);
@@ -122,7 +140,7 @@ export function FlowCanvas({ page, foldAll }: { page: FlowPage; foldAll: (isShut
     <div className={styles.frame}>
       <div
         ref={canvas}
-        className={classes(styles.canvas, flow.isOutOfOrder && styles.underNotice)}
+        className={heightOf(flow)}
         role="region"
         aria-label={copy.region(flow.name)}
         // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- a region that scrolls is scrolled by keys too
@@ -130,7 +148,7 @@ export function FlowCanvas({ page, foldAll }: { page: FlowPage; foldAll: (isShut
       >
         <div ref={tree} className={styles.tree}>
           <Start page={page} />
-          <Column page={page} nodes={page.tree.steps} />
+          <Column page={page} nodes={page.tree.steps} first="start" />
         </div>
       </div>
       <FlowMap canvas={canvas} tree={tree} drawn={`${String(zoom)} ${[...folded].join(" ")}`} />

@@ -8,7 +8,7 @@ import { holdsPlace, isTakenBack, settle } from "../../policy/flow-place.ts";
 import { walk } from "../../policy/flow-walk.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { openRuns, type OpenRun } from "./open-runs.ts";
-import { nowOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
+import { closingBefore, nowOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { TIMED_SOURCES } from "./sources.ts";
 import { figuresOf, loadFlows } from "./timed.ts";
 
@@ -31,9 +31,13 @@ async function readAgain(pass: Pass, { flow, runId, writtenAt }: Written) {
 }
 
 /** Whether the engine reads no such run any more, as one whose visit is past. */
-function isClosed(pass: Pass, source: Source, { now: { moments } }: OpenRun): boolean {
-  const before = source.closesBefore(pass);
-  const moment = moments[source.reads(pass, () => "NULL").moment.name];
+function isClosed(
+  pass: Pass,
+  flow: FlowToRun,
+  { run, source }: { readonly run: OpenRun; readonly source: Source },
+): boolean {
+  const before = closingBefore(pass, flow, source);
+  const moment = run.now.moments[source.reads(pass, () => "NULL").moment.name];
   return before !== null && moment !== undefined && moment < before;
 }
 
@@ -68,6 +72,6 @@ export async function stillGoes(db: D1Database, written: Written, now: Date): Pr
   const pass: Pass = { db, now, log: createLogger(), hours: 0, valueOf: figuresOf(figures), kinds: {} };
   const found = await readAgain(pass, written);
   if (found === null) return "what it is about has changed";
-  const goes = !isClosed(pass, found.source, found.run) && wouldDo(pass, flow, found, written);
+  const goes = !isClosed(pass, flow, found) && wouldDo(pass, flow, found, written);
   return goes ? null : "its step would not go now";
 }

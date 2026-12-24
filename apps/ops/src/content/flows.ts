@@ -1,6 +1,7 @@
 // The Flows page's words (Settings, Care; docs/decisions/0436-flows-as-data.md). The page imports them itself, so they
 // stay out of the console's first load. The steps' own words are put together in src/flows/step-words.ts.
 
+import { dayMonth, indiaClock, indiaDate } from "@maneman/web-kit/dates";
 import type { FlowChange } from "@rules/policy/flow-changes.ts";
 import type { FlowDefinition } from "@rules/policy/flows.ts";
 
@@ -292,7 +293,6 @@ export const COUNTED_MESSAGE: Readonly<Record<string, string>> = {
 
 /** A path's first wait, called by its path where the same wait stands on more than one. */
 export const PLACES: Readonly<Record<string, string>> = {
-  "after.lost_wait": "Lost",
   "after.week_own": "They wear their own hair patch",
   "after.day_own": "They wear their own hair patch",
   "after.week_booked": "A fit is booked or a hair patch is on order",
@@ -432,6 +432,7 @@ export const steps = {
   thatDay: "that day only",
   orWithin: (length: string) => `or within ${length}`,
   which: "Which?",
+  asked: (condition: string) => `${condition}?`,
   whatStarted: "What started it?",
   unnamed: { message: "WhatsApp message", call: "Call" },
   nowhere: "Nowhere",
@@ -461,8 +462,10 @@ export const flows = {
   hasOutOfOrder: (flow: string) => `${flow} has a step out of order.`,
   swapped: (wait: string, before: string) => `“${wait}” comes after “${before}”, which it should come before.`,
   notPublished: (changes: number) => `${counted(changes, "change", "changes")} not published`,
+  published: (at: string) => `Published ${dayMonth(indiaDate(at))}, ${indiaClock(at)}`,
   withWhatsApp: (messages: number) => `${String(messages)} with WhatsApp`,
-  inItNow: (clients: number) => `${counted(clients, "client", "clients")} in it now`,
+  inItNow: (clients: number, older: number) =>
+    `${counted(clients, "client", "clients")} in it now${older === 0 ? "" : `, ${String(older)} on an older version`}`,
   inItShort: (clients: number) => `${String(clients)} in it now`,
   waiting: (clients: number) => `${String(clients)} waiting`,
 };
@@ -493,6 +496,7 @@ export const flowPage = {
   kinds: { message: "WhatsApp", call: "Call", branch: "Branch" },
   if: (change: string) => `If ${change}`,
   whereTheyWere: "Where they were",
+  leadsNowhere: "Leads nowhere",
   goesTo: (place: string) => `Goes to “${place}”`,
   goesOnTo: (place: string) => `Goes on to “${place}”`,
   ofItsOwn: (steps: number) => `${counted(steps, "step", "steps")} of its own`,
@@ -500,6 +504,7 @@ export const flowPage = {
   pastEnds: "Already past: ends",
   isSwapped: "Comes after the step below it",
   locked: "Locked",
+  changed: "Changed, not published",
   off: "Off",
   withWhatsApp: "With WhatsApp",
   inIt: (clients: number) => `· ${String(clients)} in it now`,

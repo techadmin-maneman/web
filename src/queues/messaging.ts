@@ -56,6 +56,7 @@ import { runConsumer, type Settle } from "./consumer.ts";
 import { composeOwnMessage, ownSendOf, type OwnSend } from "../domain/flows/own-sends.ts";
 import { consentOfOwn } from "../policy/own-messages.ts";
 import { composeRecallNotice } from "../domain/inventory/recall-notice.ts";
+import { isSwitchedOff } from "../domain/flows/switched-off.ts";
 import { composeFollowUp } from "../domain/visits/follow-ups.ts";
 import { composeNudge } from "../domain/visits/nudges.ts";
 import { composeOwnPatchMessage } from "../domain/visits/own-patch-messages.ts";
@@ -244,7 +245,7 @@ async function contentOf(
     case "first_check_in":
     case "second_check_in":
     case "own_patch_care":
-      return composeFollowUp(db, { kind: row.kind, visitId: row.subject_id, personId: row.person_id, origin });
+      return composeFollowUp(db, { kind: row.kind, visitId: row.subject_id, personId: row.person_id, origin }, now);
     case "fit_nudge":
     case "fit_last_nudge":
     case "review_request":
@@ -384,6 +385,7 @@ export async function sendMessage({
   const paysInApp = config.settings.payBeforeFit && takesPaymentsOnline(deps.payments);
   const composed = await composedOf(db, config, row, { now, paysInApp });
   if ("skip" in composed) return skip(composed.skip);
+  if (await isSwitchedOff(db, { messageId, template: composed.template })) return skip("switched off in its flow");
   const sending = { db, deps, log, messaging };
   const content = await inItsTemplate(sending, row.person_id, composed);
   if ("skip" in content) return skip(content.skip);

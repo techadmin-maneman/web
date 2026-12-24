@@ -15,7 +15,7 @@ import {
   whoWords,
 } from "../../../../apps/ops/src/flows/step-words.ts";
 import { drawers } from "../../../../apps/ops/src/content/flow-drawers.ts";
-import { flowPage, flows, steps } from "../../../../apps/ops/src/content/flows.ts";
+import { flowPage, flows, PLACES, steps } from "../../../../apps/ops/src/content/flows.ts";
 import { FLOW_READS as FLOWS, flowRead } from "./flow-reads.ts";
 
 function stepOf(name: string) {
@@ -72,6 +72,23 @@ describe("the Flows page's words for a step", () => {
     expect(lineWords("Hi Rohan, your demo is done.\nPick a day.")).toBe("Your demo is done. Pick a day.");
   });
 
+  it("call a step that has gone nowhere, whatever its place was called", () => {
+    for (const flow of FLOWS)
+      for (const { id } of flow.definition.steps) {
+        const steps = flow.definition.steps.filter((step) => step.id !== id);
+        expect(placeWords({ ...flow, definition: { ...flow.definition, steps } }, id), `${flow.id} ${id}`).toBe(
+          "Nowhere",
+        );
+      }
+  });
+
+  it("names each step by the path a release put it first on", () => {
+    for (const [place, words] of Object.entries(PLACES)) {
+      const [id = "", step = ""] = place.split(".");
+      expect(placeWords(flowRead(id), step), place).toBe(words);
+    }
+  });
+
   it("has words of its own for every wait, path and question", () => {
     for (const flow of FLOWS) {
       for (const step of flow.definition.steps) {
@@ -99,7 +116,12 @@ describe("the Flows page's words for a step", () => {
   });
 
   it("counts none, one and several", () => {
-    expect([0, 1, 2].map(flows.inItNow)).toEqual(["0 clients in it now", "1 client in it now", "2 clients in it now"]);
+    expect([0, 1, 2].map((clients) => flows.inItNow(clients, 0))).toEqual([
+      "0 clients in it now",
+      "1 client in it now",
+      "2 clients in it now",
+    ]);
+    expect(flows.inItNow(6, 5)).toBe("6 clients in it now, 5 on an older version");
     expect([0, 1, 2].map(drawers.clients)).toEqual(["0 clients", "1 client", "2 clients"]);
     expect([steps.reaches(0, 0), steps.reaches(1, 0), steps.reaches(0, 1), steps.reaches(2, 2)]).toEqual([
       "Nothing sent",

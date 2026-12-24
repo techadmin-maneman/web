@@ -74,8 +74,15 @@
       font-size: var(--fs-18);
     }
 
-    /* Beside a mark or an action, at text a third larger, a phone's line is this short: its longest word is still whole. */
-    @container page-heading (width < 8rem) {
+    /* Beside a mark or an action a phone's line is this short, and at text a third larger shorter still: its longest word
+       is still whole. "Technicians" and "commission" are 8rem wide. */
+    @container page-heading (width < 8.5rem) {
+      .heading .title.long {
+        font-size: var(--fs-18);
+      }
+    }
+
+    @container page-heading (width < 7rem) {
       .heading .title {
         font-size: var(--fs-18);
       }
@@ -154,6 +161,19 @@
     .under {
       flex: 0 0 calc(100% + var(--page-head-right));
       margin-right: calc(var(--page-head-right) * -1);
+    }
+  }
+
+  /* At text a third larger a phone's line has no room for a word between a record's mark and even one action, so it too
+     takes a line of its own. */
+  @media (max-width: 340px) {
+    .row:has(> .lead > :not(.heading, a)):has(> .actions > * > :is(a, button)) {
+      flex-wrap: wrap;
+
+      > .actions {
+        flex: 0 0 calc(100% + var(--page-head-right));
+        margin-right: calc(var(--page-head-right) * -1);
+      }
     }
   }
 }

@@ -6,9 +6,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
 import { createLogger } from "../../../src/log.ts";
 import { flowInFull, listFlows } from "../../../src/domain/flows/flows.ts";
+import type { FlowDefinition } from "../../../src/policy/flows.ts";
 import { markDatabase, NOW } from "../basics.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
-import { followUp, remindOfTomorrow } from "./timed-pass.ts";
+import { opsPublish } from "./edits.ts";
+import { followUp, remindOfCredits, remindOfTomorrow } from "./timed-pass.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
@@ -25,6 +27,16 @@ const done = (type: string, start: string, person = PERSON) =>
   aVisit({ person_id: person, type, status: "completed", window_start: start, technician_id: "t1" });
 const booked = (type: string, start: string, person = PERSON) =>
   aVisit({ person_id: person, type, window_start: start });
+
+const give = (person: string, sourceId: string, expiresAt: string) =>
+  grantCredits(env.DB, {
+    personId: person,
+    visits: 1,
+    source: "ops",
+    sourceId,
+    now: new Date("2026-01-05T06:30:00Z"),
+    expiresAt: new Date(expiresAt),
+  }).run();
 
 /** Who is in a flow and at which steps; the list is held to the same number. */
 async function counted(id: string, now = NOW) {
@@ -68,19 +80,58 @@ describe("who has started a flow", () => {
     expect(await counted("day", EVENING)).toEqual([1, { evening_before: 1 }]);
   });
 
+  it("is on an older version until its visit is moved, which starts it again on the one in force", async () => {
+    const older = async () => (await flowInFull(env.DB, "day", EVENING, createLogger()))?.on_older;
+    const { id } = await booked("consultation", "2026-09-22T05:00:00.000Z");
+    await remindOfTomorrow(EVENING);
+    expect(await older()).toBe(0);
+    await opsPublish("day", (flow) => ({
+      ...flow,
+      steps: flow.steps.map((step) =>
+        step.id === "soon" && step.kind === "message" ? { ...step, off: true as const } : step,
+      ),
+    }));
+    expect(await older()).toBe(1);
+    await run("UPDATE appointments SET window_start = ?2 WHERE id = ?1", id, NEXT_WEEK);
+    expect(await older()).toBe(0);
+  });
+
   it("is in it from the day free visits begin to run out, not from the day they are given", async () => {
-    const give = (person: string, sourceId: string, expiresAt: string) =>
-      grantCredits(env.DB, {
-        personId: person,
-        visits: 1,
-        source: "ops",
-        sourceId,
-        now: new Date("2026-01-05T06:30:00Z"),
-        expiresAt: new Date(expiresAt),
-      }).run();
     await give(PERSON, "o1", "2026-10-21T18:29:59.999Z");
     await give(OTHER, "o2", "2026-10-22T18:29:59.999Z");
     expect(await counted("credits")).toEqual([1, { first_days: 1 }]);
+  });
+
+  it.each([
+    ["days", { days: 40 }, "2026-10-31T06:00:00.000Z", "2026-11-01T18:29:59.999Z"],
+    ["hours", { hours: 240 }, "2026-10-01T06:29:00.000Z", "2026-10-01T06:31:00.000Z"],
+  ])("is in it from the first wait as ops set it, in %s", async (_, by, come, toCome) => {
+    await opsPublish("credits", (flow) => ({
+      ...flow,
+      steps: flow.steps.map((step) =>
+        step.id === "first_days" && step.kind === "wait"
+          ? { ...step, until: { ...step.until, by } as typeof step.until }
+          : step,
+      ),
+    }));
+    await give(PERSON, "o1", come);
+    await give(OTHER, "o2", toCome);
+    expect(await counted("credits")).toEqual([1, { first_days: 1 }]);
+  });
+
+  it("is in it as a longer first wait is published, who would have come later by the one before", async () => {
+    // The flow began yesterday: by 45 days a visit that ends in 40 began to run out before that.
+    await run("UPDATE flows SET begins_at = '2026-09-20T06:30:00.000Z'");
+    await give(PERSON, "o1", "2026-10-31T06:00:00.000Z");
+    // One already past the first reminder before the flow began was told by the release before.
+    await give(OTHER, "o2", "2026-10-11T06:00:00.000Z");
+    const first = (step: FlowDefinition["steps"][number]) =>
+      step.id === "first_days" && step.kind === "wait"
+        ? { ...step, until: { ...step.until, by: { days: 45 } } as typeof step.until }
+        : step;
+    await opsPublish("credits", (flow) => ({ ...flow, steps: flow.steps.map(first) }));
+    expect((await counted("credits"))[0]).toBe(1);
+    expect([await remindOfCredits(EVENING), await remindOfCredits(EVENING)].map((sent) => sent.length)).toEqual([1, 0]);
   });
 
   it("is in it from the first day a service due may be reminded of, until one is booked", async () => {
@@ -92,6 +143,25 @@ describe("who has started a flow", () => {
     expect(await counted("next")).toEqual([1, { before_due: 1 }]);
     await booked("service", NEXT_WEEK);
     expect(await counted("next")).toEqual([0, {}]);
+  });
+
+  it("is not entered as a version is published, where the service is not to be reminded of yet", async () => {
+    const start = "2026-08-29T04:30:00.000Z";
+    const visit = { type: "service", status: "completed", window_start: start, synced_at: start };
+    await aVisit({ person_id: PERSON, technician_id: "t1", ...visit });
+    const reminded = (days: number) => (flow: FlowDefinition) => ({
+      ...flow,
+      steps: flow.steps.map((step) =>
+        step.id === "before_due" && step.kind === "wait"
+          ? { ...step, until: { before: "service_due" as const, by: { days } } }
+          : step,
+      ),
+    });
+    const entered = () => env.DB.prepare("SELECT COUNT(*) AS n FROM flow_runs").first("n");
+    await opsPublish("next", reminded(6), new Date("2026-09-20T18:29:00.000Z"));
+    expect(await entered()).toBe(0);
+    await opsPublish("next", reminded(5), new Date("2026-09-22T06:30:00.000Z"));
+    expect(await entered()).toBe(1);
   });
 
   it("is in it from the welcome sent to one who wears their own patch, until they are erased", async () => {
@@ -116,5 +186,32 @@ describe("who a flow does not count", () => {
     await done("consultation", start);
     await run(change);
     expect(await counted("after")).toEqual([0, {}]);
+  });
+});
+
+describe("a flow whose messages go however late", () => {
+  const howeverLate = async (id: string) => {
+    const { definition } = (await flowInFull(env.DB, id, NOW, createLogger()))?.versions.at(0) ?? {};
+    const steps = definition?.steps.map((step) => (step.kind === "message" ? { ...step, late: "any" } : step));
+    const late = JSON.stringify({ ...definition, steps });
+    await run("UPDATE flow_versions SET definition = ?2 WHERE flow_id = ?1", id, late);
+  };
+
+  it.each([
+    ["counts a service long due", "2026-07-01T04:30:00.000Z", [1, { before_due: 1 }]],
+    ["leaves out one due before any run is kept for", "2026-01-05T04:30:00.000Z", [0, {}]],
+  ])("%s", async (_, start, expected) => {
+    await howeverLate("next");
+    const visit = { type: "service", status: "completed", window_start: start, synced_at: start };
+    await aVisit({ person_id: PERSON, technician_id: "t1", ...visit });
+    await run("UPDATE flows SET begins_at = '2026-01-01T00:00:00.000Z' WHERE id = 'next'");
+    expect(await counted("next")).toEqual(expected);
+  });
+
+  it("leaves out a visit gone by that still stands as booked", async () => {
+    await howeverLate("day");
+    await booked("consultation", "2026-09-20T05:00:00.000Z");
+    await booked("consultation", NEXT_WEEK, OTHER);
+    expect(await counted("day")).toEqual([1, { evening_before: 1 }]);
   });
 });

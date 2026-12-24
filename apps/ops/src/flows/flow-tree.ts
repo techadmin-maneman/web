@@ -3,7 +3,7 @@
 
 import type { Fall, FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
 import { EVENTS, OTHERWISE, steps as copy, tree as words } from "../content/flows.ts";
-import { eitherWords, isByStart, whenWords, type FlowRead } from "./step-words.ts";
+import { asksAsBrought, eitherWords, isByStart, whenWords, type FlowRead } from "./step-words.ts";
 
 type EndStep = Extract<FlowStep, { kind: "end" }>;
 export type WorkStep = Exclude<FlowStep, EndStep>;
@@ -59,14 +59,17 @@ function branchWays(flow: FlowRead, step: BranchStep): Way[] {
     path.when.flatMap((each) => ("event" in each ? [each.event] : []));
   const left = starts.filter(({ event }) => !step.paths.some((path) => asked(path).includes(event)));
   const [only] = step.paths;
+  const isBrought = asksAsBrought(flow, step);
   const isYesOrNo =
+    isBrought &&
     step.paths.length === 1 &&
     only?.when.length === 1 &&
     only.falls === undefined &&
     step.else_falls === undefined &&
     OTHERWISE[`${flow.id}.${step.id}`] === undefined;
   const unasked = byStart ? eitherWords(left.map(({ event }) => EVENTS[event])) : words.everyoneElse;
-  const otherwise = OTHERWISE[`${flow.id}.${step.id}`] ?? (isYesOrNo && !byStart ? words.no : unasked);
+  const named = isBrought ? OTHERWISE[`${flow.id}.${step.id}`] : undefined;
+  const otherwise = named ?? (isYesOrNo && !byStart ? words.no : unasked);
   const ways = [
     ...step.paths.map((path, at) => ({
       key: String(at),
@@ -130,7 +133,16 @@ function waysThrough(flow: FlowRead) {
   return { byId, waysOf, reachOf, meetingOf };
 }
 
+const TREES = new WeakMap<FlowRead, FlowTree>();
+
+/** A flow as its page draws it, worked out once: what a step may be moved to asks it many times over. */
 export function treeOf(flow: FlowRead): FlowTree {
+  const tree = TREES.get(flow) ?? treeIn(flow);
+  TREES.set(flow, tree);
+  return tree;
+}
+
+function treeIn(flow: FlowRead): FlowTree {
   const { steps, falls = [], asides = [] }: FlowDefinition = flow.definition;
   const { byId, waysOf, reachOf, meetingOf } = waysThrough(flow);
   const main = reachOf(steps[0]?.id ?? "");
@@ -173,7 +185,8 @@ export function treeOf(flow: FlowRead): FlowTree {
 
   function dropsOf(all: readonly Fall[], meetings: readonly string[]): Drop[] {
     return all.map((fall) => {
-      const isOwn = "next" in fall && !main.has(fall.next) && !asides.some(({ next }) => next === fall.next);
+      const isOwn =
+        "next" in fall && byId.has(fall.next) && !main.has(fall.next) && !asides.some(({ next }) => next === fall.next);
       if (!isOwn) return { fall, steps: null };
       const was = isOfFall;
       isOfFall = true;
@@ -210,11 +223,19 @@ export const pathOf = (tree: FlowTree, id: string): Path | undefined => allPaths
 export const pathsOfStep = (tree: FlowTree, id: string): Path[] =>
   allPaths(tree).filter((path) => path.id.startsWith(`${id}:`));
 
-/** The step a fall-off goes to; null where it has steps of its own, goes back or ends: many paths end, so an end is no one place. */
+/**
+ * The step a fall-off goes to; null where it has steps of its own, goes back, leads nowhere or ends: many paths end, so
+ * an end is no one place.
+ */
 export function placeOf({ definition }: FlowRead, { fall, steps }: Drop): string | null {
   if (steps !== null || "back" in fall) return null;
-  return definition.steps.some(({ id, kind }) => id === fall.next && kind === "end") ? null : fall.next;
+  const to = definition.steps.find(({ id }) => id === fall.next);
+  return to === undefined || to.kind === "end" ? null : to.id;
 }
+
+/** Whether a fall-off leads nowhere, the step it led to taken out: ops say where instead before they publish. */
+export const isLost = ({ definition }: FlowRead, { fall }: Drop): boolean =>
+  "next" in fall && !definition.steps.some(({ id }) => id === fall.next);
 
 /** A fall-off, and the path it watches; null for one of the whole flow. */
 export function dropOf(tree: FlowTree, id: string): { readonly drop: Drop; readonly path: Path | null } | null {

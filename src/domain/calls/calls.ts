@@ -13,6 +13,8 @@ import { stepOf, versionOf } from "../flows/runs.ts";
 import { mayBeCalledSql } from "../messages/call-stops.ts";
 import { holdsNextSql } from "./call-tasks.ts";
 
+/** The least engine a version that calls has. */
+const ENGINE_CALLS = 2;
 /** How many a minute asks the provider about, and how many it places. */
 const PER_MINUTE = 10;
 /** How soon a call not over is asked after again, and for how long before it is asked only each hour. */
@@ -59,12 +61,11 @@ const mayStillGoSql = (c: string, { pass, sources }: Served, bind: Bind): string
        AND p.erased_at IS NULL AND ${hasNumberSql("p.mobile_e164")} AND NOT ${askedNotSql("p.id")} AND ${mayBeCalledSql("p.id")})`;
 
 /**
- * That it may be placed in this hour of India's: its flow is on, nothing told of its person is yet to be looked at, no
- * other call of theirs is under way, and none was answered with nobody able to tell what they said.
+ * That it may be placed in this hour of India's: nothing told of its person is yet to be looked at, no other call of
+ * theirs is under way, and none was answered with nobody able to tell what they said.
  */
 const mayGoNowSql = (c: string, hour: string, now: Date, bind: Bind): string =>
-  `EXISTS (SELECT 1 FROM flows f WHERE f.id = ${c}.flow_id AND f.is_on = 1)
-   AND NOT EXISTS (SELECT 1 FROM flow_events e WHERE e.person_id = ${c}.person_id AND e.looked_at IS NULL)
+  `NOT EXISTS (SELECT 1 FROM flow_events e WHERE e.person_id = ${c}.person_id AND e.looked_at IS NULL)
    AND NOT EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id
      AND o.state IN ('placing', 'placed') AND o.placed_at > ${bind(new Date(now.getTime() - HOLDS_NEXT_MS).toISOString())})
    AND NOT EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id AND ${holdsNextSql("o")})
@@ -74,10 +75,11 @@ const mayGoNowSql = (c: string, hour: string, now: Date, bind: Bind): string =>
 export async function callsToLookAt(db: D1Database): Promise<{ flows: string[]; open: boolean }> {
   const found = await db
     .prepare(
-      `SELECT (SELECT json_group_array(DISTINCT v.flow_id) FROM flow_versions v WHERE v.live_at IS NOT NULL AND v.engine BETWEEN 2 AND ?1) AS flows,
+      `SELECT (SELECT json_group_array(DISTINCT v.flow_id) FROM flow_versions v INDEXED BY flow_versions_calling
+           WHERE v.live_at IS NOT NULL AND instr(v.definition, '"kind":"call"') > 0 AND v.engine BETWEEN ?1 AND ?2) AS flows,
          EXISTS (SELECT 1 FROM calls WHERE state IN ('due', 'placing', 'placed')) AS open`,
     )
-    .bind(ENGINE)
+    .bind(ENGINE_CALLS, ENGINE)
     .first<{ flows: string; open: number }>();
   return { flows: JSON.parse(found?.flows ?? "[]") as string[], open: found?.open === 1 };
 }

@@ -4,15 +4,19 @@
 import { describe, expect, it } from "vitest";
 import { settings } from "../../../../apps/ops/src/content/settings.ts";
 import { OTHER_GROUP, RULE_GROUPS, sectionsOf } from "../../../../apps/ops/src/settings/rule-groups.ts";
+import { isSetInFlow } from "../../../../src/policy/flow-settings.ts";
 import { OPS_SETTINGS } from "../../../../src/policy/ops-settings.ts";
 
 const rule = (name: string) => ({ name });
 
 describe("the rules' groups", () => {
-  it.each(OPS_SETTINGS.map((setting) => setting.name))("put %s in exactly one group", (name) => {
-    const holding = RULE_GROUPS.filter((group) => (group.rules as readonly string[]).includes(name));
-    expect(holding.map((group) => group.id)).toHaveLength(1);
-  });
+  it.each(OPS_SETTINGS.map((setting) => setting.name))(
+    "put %s in exactly one group, or none where a flow has it",
+    (name) => {
+      const holding = RULE_GROUPS.filter((group) => (group.rules as readonly string[]).includes(name));
+      expect(holding.map((group) => group.id)).toHaveLength(isSetInFlow(name) ? 0 : 1);
+    },
+  );
 
   it("name no rule the register does not hold", () => {
     const registered = new Set<string>(OPS_SETTINGS.map((setting) => setting.name));

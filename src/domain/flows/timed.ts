@@ -35,11 +35,13 @@ export function figuresOf(given: TimedFigures): ValueOf {
   };
 }
 
-/** A flow a job asked for: as it is run, null while it is off or cannot be, and why it cannot. */
+/** A flow a job asked for: as it is run, null where it cannot be, and why it cannot. */
 interface Loaded {
   readonly id: string;
   /** As the console names it. */
   readonly name: string;
+  /** Off, it takes nobody new (`entering`, ./runs.ts), and whoever is in it goes on to its end. */
+  readonly on: boolean;
   readonly flow: FlowToRun | null;
   readonly problems: readonly string[];
 }
@@ -64,10 +66,10 @@ function stepsOf({ version, definition: text }: VersionRow): FlowDefinition | st
 /** A flow from the versions in force that this release can run, the newest first. One in force that cannot be walked stops it whole. */
 function loaded(id: string, found: readonly LoadedRow[]): Loaded {
   const rows = found.filter((row) => row.version !== null);
-  const name = found[0]?.name ?? id;
+  const [first] = found;
+  const about = { id, name: first?.name ?? id, on: first?.is_on === 1 };
   const [newest] = rows;
-  if (newest === undefined) return { id, name, flow: null, problems: ["it has no published version"] };
-  if (newest.is_on === 0) return { id, name, flow: null, problems: [] };
+  if (newest === undefined) return { ...about, flow: null, problems: ["it has no published version"] };
   const versions = new Map<number, FlowDefinition>();
   const problems: string[] = [];
   for (const row of rows) {
@@ -76,7 +78,7 @@ function loaded(id: string, found: readonly LoadedRow[]): Loaded {
     else versions.set(row.version, steps);
   }
   const { version } = newest;
-  return { id, name, flow: versions.has(version) ? { id, version, versions } : null, problems };
+  return { ...about, flow: versions.has(version) ? { id, version, versions } : null, problems };
 }
 
 export async function loadFlows(db: D1Database, ids: readonly string[]): Promise<Loaded[]> {
@@ -169,16 +171,19 @@ export function passOf({ figures, held, ...rest }: TimedPass): Pass {
   return { ...rest, valueOf: figuresOf(figures), kinds: { message: messageStep(rest.db, held), call: callStep } };
 }
 
-/** One job's pass over the flows its sources are of. Before any city's hour has come, nothing at all is read. */
+/** One job's pass over the flows its sources are of; none that waits for an hour not come in any city is answered. */
 export async function serveTimed(given: TimedPass, sources: readonly Source[]): Promise<TimedDone> {
   const pass = passOf(given);
-  const due = sources.filter((source) => hasHourCome(pass, source));
-  if (due.length === 0) return { messages: [], flows: [] };
-  const flows = await loadFlows(given.db, [...new Set(due.map(({ flow }) => flow))]);
+  const loadedOf = new Map(
+    (await loadFlows(given.db, [...new Set(sources.map(({ flow }) => flow))])).map((each) => [each.id, each]),
+  );
   const messages: string[] = [];
-  for (const source of due) {
-    const flow = flows.find(({ id }) => id === source.flow)?.flow ?? null;
-    if (flow !== null) messages.push(...(await serve(pass, flow, source)));
+  const looked = new Map<string, Loaded>();
+  for (const source of sources) {
+    const found = loadedOf.get(source.flow);
+    if (found === undefined || !hasHourCome(pass, found.flow, source)) continue;
+    looked.set(found.id, found);
+    if (found.flow !== null) messages.push(...(await serve(pass, found.flow, source)));
   }
-  return { messages, flows: flows.map(({ id, name, problems }) => ({ id, name, problems })) };
+  return { messages, flows: [...looked.values()].map(({ id, name, problems }) => ({ id, name, problems })) };
 }

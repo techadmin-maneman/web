@@ -231,10 +231,11 @@ function useHeadTold() {
 }
 
 /** A title's size on a small phone, so its longest word stands on one line; words in a name's place are small too. */
-function smallTitleOf(record: string): "small" | "smaller" | undefined {
+function smallTitleOf(record: string): "long" | "small" | "smaller" | undefined {
   const longest = Math.max(...record.split(/\s+/).map((word) => word.length));
   if (longest > 14) return "smaller";
-  return longest > 12 || markOf(record) === "" ? "small" : undefined;
+  if (longest > 12 || markOf(record) === "") return "small";
+  return longest > 9 ? "long" : undefined;
 }
 
 /** A record's initials before its name, its badges beside it and its facts beneath, where its page gives them. */
@@ -341,6 +342,7 @@ export function Shell({ route, flush = false, note = null, round = 0, children }
                 meta={sub}
                 over={over}
                 mark={phone && route.page === "settings" ? <SettingsBack tab={route.tab} /> : undefined}
+                smallTitle="long"
                 {...recordParts(record, recordHead)}
                 actions={<div className={styles.actions} ref={setActions} />}
                 tabs={

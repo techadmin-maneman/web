@@ -79,7 +79,8 @@ flow. A client must notice nothing as it takes over: the same messages, in the s
   its runs need telling apart by those.
 - Day 7 is the flow's own (`migrations/0314_flows.sql`) and `REVIEW_REQUEST_DAY`, held equal by a test. Once ops may edit
   that wait, the refusal has to read it from the flow.
-- A flow turned off sends nothing, and one whose version in force cannot be walked sends nothing and tells ops.
+- A flow turned off sends nothing ([0444](0444-ops-change-the-flows.md): whoever is in it finishes), and one whose version
+  in force cannot be walked sends nothing and tells ops.
 - An evening run of the cron reads about 130 rows more, a fixed figure, for each job's steps and for looks that find nobody
   (`scripts/lib/usage-budget.ts`).
 - Erasure deletes a person's runs and their steps. The export holds them, and says of each message what became of it, not

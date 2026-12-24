@@ -7,9 +7,10 @@ import { classes } from "@maneman/ui/classes";
 import { Icon } from "@maneman/ui/Icon";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Pressable } from "@maneman/ui/Pressable";
+import { isHeldToWords } from "@rules/policy/flow-edits.ts";
 import type { Fall, FlowStep } from "@rules/policy/flows.ts";
 import { CHANGES, flowPage as copy, flows } from "../content/flows.ts";
-import { placeOf, splits, stepsIn, type Drop, type Path } from "./flow-tree.ts";
+import { isLost, placeOf, splits, stepsIn, type Drop, type Path } from "./flow-tree.ts";
 import { isChosen, lockOf, messageOf, wordsOf, type FlowPage } from "./flow-view.ts";
 import { hourWords, lineWords, lower, placeWords, reachWords, timeWords } from "./step-words.ts";
 import styles from "./flow-parts.module.css";
@@ -27,12 +28,22 @@ export const STEP_ICONS = {
 
 /** The lock of a step no one may change, where the flow is not locked whole: its head says that. */
 export function Lock({ page, step }: { page: FlowPage; step: string }) {
-  if (page.flow.locked || lockOf(page.flow, step) !== "all") return null;
+  const { flow } = page;
+  if (flow.locked || (lockOf(flow, step) !== "all" && !isHeldToWords(flow.definition, step))) return null;
   return (
     <span className={styles.lock} role="img" aria-label={copy.locked} title={copy.locked}>
       <Icon d={ACTION_ICONS.lock} size="xs" />
     </span>
   );
+}
+
+export function ChangedDot() {
+  return <span className={styles.changed} role="img" aria-label={copy.changed} title={copy.changed} />;
+}
+
+/** The dot of what the draft changes: a step by its id, a path as `path:<id>`, a fall-off as `fall:<id>`. */
+export function Changed({ page, part }: { page: FlowPage; part: string }) {
+  return page.flow.changed.has(part) ? <ChangedDot /> : null;
 }
 
 /** Whether a message that is on waits for WhatsApp to approve it. */
@@ -72,7 +83,12 @@ export function Held({ page, step, className }: { page: FlowPage; step: Reach; c
 /** Where a fall-off's people go, as it stands on its row. */
 function FallPlace({ page, drop }: { page: FlowPage; drop: Drop }) {
   const { fall, steps } = drop;
-  if (steps !== null) return <span className={styles.fallTo}>{copy.ofItsOwn(stepsIn(steps).length)}</span>;
+  if (steps !== null) {
+    const own = stepsIn(steps).length;
+    const ends = own === 0 && "next" in fall ? placeWords(page.flow, fall.next) : null;
+    return <span className={styles.fallTo}>{ends ?? copy.ofItsOwn(own)}</span>;
+  }
+  if (isLost(page.flow, drop)) return <span className={classes(styles.fallTo, styles.lost)}>{copy.leadsNowhere}</span>;
   const isBack = "back" in fall;
   return (
     <span className={classes(styles.fallTo, placeOf(page.flow, drop) !== null && styles.fallPlace)}>
@@ -100,6 +116,7 @@ export function FallRow({ page, drop, whole = false }: { page: FlowPage; drop: D
           <span className={styles.fallIf}>{fallWords(drop.fall)}</span>
           <FallPlace page={page} drop={drop} />
         </span>
+        <Changed page={page} part={`fall:${id}`} />
       </Pressable>
     );
   }
@@ -121,6 +138,7 @@ export function FallRow({ page, drop, whole = false }: { page: FlowPage; drop: D
           </Pressable>
         )}
       </span>
+      <Changed page={page} part={`fall:${id}`} />
     </div>
   );
 }
@@ -142,6 +160,7 @@ export function PathHead({ page, path, bar = false }: { page: FlowPage; path: Pa
         >
           {path.label}
         </Pressable>
+        <Changed page={page} part={`path:${path.id}`} />
         {splits(path) && (
           <IconButton
             d={isShut ? ACTION_ICONS.chevronDown : ACTION_ICONS.chevronUp}

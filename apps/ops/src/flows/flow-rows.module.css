@@ -71,6 +71,12 @@
   color: var(--ui-text-muted);
 }
 
+.marks {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
 .badge {
   display: block;
   margin-top: var(--sp-4);

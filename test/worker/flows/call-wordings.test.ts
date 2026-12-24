@@ -155,7 +155,8 @@ describe("publishing a flow", () => {
   const note = (template: string) => ({
     ...{ id: "note", kind: "message", template, goes: "any_time", late: "any", next: "end" },
   });
-  const problems = (definition: FlowDefinition) => publishWordProblems(env.DB, FLOW, definition);
+  const problems = async (definition: FlowDefinition, of = FLOW) =>
+    (await publishWordProblems(env.DB, of, definition)).map(({ problem }) => problem);
   /** Its words approved by ops, then passed by WhatsApp in both languages. */
   const pass = async (message: OwnMessageId) => {
     const { next } = await messageWords(env.DB, message);
@@ -192,7 +193,7 @@ describe("publishing a flow", () => {
     expect(await problems(flow([ring()]))).toEqual(refused);
     await approve((await newest()) ?? "");
     expect(await problems(flow([ring()]))).toEqual([]);
-    expect(await publishWordProblems(env.DB, "fit", flow([ring()]))).toEqual(refused);
+    expect(await problems(flow([ring()]), "fit")).toEqual(refused);
     expect(await problems(flow([{ ...ring(), id: "again" }]))).toEqual([expect.stringContaining("again has words")]);
     const next = saying("Hello, a word?");
     await set(next, await newest());

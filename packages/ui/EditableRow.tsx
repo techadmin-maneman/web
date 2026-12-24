@@ -71,6 +71,8 @@ interface EditableRowProps<Draft> {
   readonly stacked?: boolean;
   /** An item of a list, as a checklist's, on a page too: its name above its words, and Change at the row's end. */
   readonly item?: boolean;
+  /** Its box a line of its own, its name above, while it is changed; it reads as any row does. */
+  readonly wholeLine?: boolean | undefined;
   /** A way on from a value that only reads, at the row's end where Change would stand: a link to see more. */
   readonly action?: ReactNode;
 }
@@ -346,6 +348,7 @@ export function EditableRow<Draft>({
   opened = false,
   stacked: asked,
   item = false,
+  wholeLine = false,
   action,
 }: EditableRowProps<Draft>) {
   const inPairs = useContext(StackedRows);
@@ -379,7 +382,15 @@ export function EditableRow<Draft>({
   }
 
   return (
-    <InlineEditing label={label} value={value} words={words} unit={unit} row={row} id={id} className={look}>
+    <InlineEditing
+      label={label}
+      value={value}
+      words={words}
+      unit={unit}
+      row={row}
+      id={id}
+      className={classes(look, wholeLine && styles.wholeLine)}
+    >
       {children}
     </InlineEditing>
   );

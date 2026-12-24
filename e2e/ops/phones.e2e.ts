@@ -8,6 +8,7 @@ import {
   answer,
   BOARD,
   CLIENT,
+  DISCOUNT_CODES,
   fails,
   HAIR_PROFILE,
   HELD,
@@ -28,6 +29,7 @@ import { EDITING, tables } from "../../packages/ui/words.ts";
 import { today } from "../../apps/ops/src/content/today.ts";
 import { quality } from "../../apps/ops/src/content/quality.ts";
 import { partners } from "../../apps/ops/src/content/partners.ts";
+import { settings } from "../../apps/ops/src/content/settings.ts";
 import { settingsGroupNames, settingsPageNames } from "../../apps/ops/src/content/settings-shell.ts";
 
 const PHONE = { width: 390, height: 844 };
@@ -307,8 +309,24 @@ test("keeps a page's title on one line beside its button at text a third larger"
   const title = page.getByRole("heading", { level: 1, name: opsCopy.technicians.title });
   await expect(page.getByRole("main").getByRole("button", { name: opsCopy.technicians.add.open })).toBeVisible();
   const one = await title.boundingBox();
-  await page.setViewportSize({ width: 300, height: 650 });
-  expect((await title.boundingBox())?.height).toBe(one?.height);
+  // Every width between, as a scroll bar takes its own from the line on some machines and not on others.
+  const broken: number[] = [];
+  for (let width = PHONE.width; width >= 300; width -= 5) {
+    await page.setViewportSize({ width, height: 650 });
+    if ((await title.boundingBox())?.height !== one?.height) broken.push(width);
+  }
+  expect(broken).toEqual([]);
+});
+
+// A record's one button takes a line of its own there; a Settings page's, whose arrow back is narrow, does not.
+test("keeps a Settings page's one button on its title's line at text a third larger", async ({ page }) => {
+  await page.setViewportSize({ width: 340, height: 650 });
+  await answer(page, { "GET /api/discount-codes": json(DISCOUNT_CODES) });
+  await page.goto("/settings/discount-codes");
+  const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+  const add = await page.getByRole("main").getByRole("button", { name: settings.discountCodes.make }).boundingBox();
+  if (title === null || add === null) throw new Error("the head is not drawn");
+  expect(add.y).toBeLessThan(title.y + title.height);
 });
 
 // Each visit was a card, a value to a line under its column's name.

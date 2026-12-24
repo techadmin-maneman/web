@@ -253,13 +253,18 @@ describe("a flow's waits", () => {
     expect(apart(3, 240)).toEqual([]);
   });
 
-  it("are not held against each other across moments, nor days against hours", () => {
+  it("are not held against each other across moments", () => {
     expect(
       swappedWaits(waits({ after: "visit", by: { days: 7 } }, { after: "trigger", by: { days: 2 } }), () => null),
     ).toEqual([]);
-    expect(
-      swappedWaits(waits({ after: "visit", by: { hours: 30 } }, { after: "visit", by: { days: 2 } }), () => null),
-    ).toEqual([]);
+  });
+
+  it("are held against each other in hours and in days", () => {
+    const apart = (hours: number, days: number) =>
+      swappedWaits(waits({ after: "visit", by: { hours } }, { after: "visit", by: { days } }), () => null);
+    expect(apart(200, 7)).toEqual([{ step: "one", before: "two" }]);
+    expect(apart(168, 7)).toEqual([]);
+    expect(apart(30, 2)).toEqual([]);
   });
 });
 

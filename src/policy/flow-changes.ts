@@ -50,6 +50,18 @@ const HOLDS: Readonly<Record<FlowChange, (is: Is) => boolean>> = {
   credits_given_back: (is) => !is("credits_used"),
 };
 
+/** The facts a change is told by. */
+export function factsBehind(change: FlowChange): FlowFact[] {
+  const asked = new Set<FlowFact>();
+  // Asked with every fact so, then with none, so that no "or" or "and" stops short of one both times.
+  for (const answer of [true, false])
+    HOLDS[change]((fact) => {
+      asked.add(fact);
+      return answer;
+    });
+  return [...asked];
+}
+
 /** Whether a change has come about, by the facts as they stand. */
 export const hasCome = (change: FlowChange, facts: ReadonlySet<FlowFact>): boolean =>
   HOLDS[change]((fact) => facts.has(fact));

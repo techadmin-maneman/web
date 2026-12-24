@@ -4,21 +4,29 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Notice } from "@maneman/ui/Notice";
+import { Segmented } from "@maneman/ui/Segmented";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { editing as words } from "../content/flow-drawers.ts";
 import { flowPage as copy, flows } from "../content/flows.ts";
 import { useRecordHead, useRecordTitle } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useIsPhone } from "../lib/media.ts";
 import { settingsPath } from "../route.ts";
+import { AddDrawer } from "./AddDrawer.tsx";
+import { addsIn, type Adding, type AddKind } from "./adding.ts";
+import { FlowActions } from "./FlowActions.tsx";
 import { FlowCanvas } from "./FlowCanvas.tsx";
 import { FlowRows } from "./FlowRows.tsx";
+import type { Editing } from "./editing.ts";
 import { foldable, foldedAtFirst, pathsAround, treeOf } from "./flow-tree.ts";
-import { viewOf, type Chosen, type Flow, type FlowPage, type FlowView } from "./flow-view.ts";
+import { viewOf, type Chosen, type Flow, type FlowPage, type FlowView, type Shown } from "./flow-view.ts";
 import { flowsApi } from "./flows-api.ts";
 import { reachWords, waitWords } from "./step-words.ts";
 import { StepDrawer } from "./StepDrawer.tsx";
+import { placesIn } from "./drawer-words.ts";
+import { useEditing } from "./useEditing.ts";
 import styles from "./flow-screen.module.css";
 
 const drawnAt = (step: string): HTMLElement | null =>
@@ -42,13 +50,27 @@ interface Pressed {
   readonly wasOnCard: boolean;
 }
 
+const NOTHING: ReadonlyMap<string, readonly AddKind[]> = new Map();
+
+/** The step a link names, as Find a setting's does (../SettingsHub.tsx); null where the flow has none of that name. */
+function stepLinked({ definition }: FlowView): string | null {
+  const named = window.location.hash.slice(1);
+  return definition.steps.find(({ id }) => id === named)?.id ?? null;
+}
+
 /** What of the flow is open, folded and gone to. */
-function useFlowPage(flow: FlowView) {
+function useFlowPage(flow: FlowView, editing: Editing | null) {
   const tree = useMemo(() => treeOf(flow), [flow]);
-  const [chosen, choose] = useState<Chosen | null>(null);
-  const [folded, setFolded] = useState<ReadonlySet<string>>(() => foldedAtFirst(tree.steps));
+  const [linked] = useState(() => stepLinked(flow));
+  const [chosen, choose] = useState<Chosen | null>(linked === null ? null : { kind: "step", id: linked });
+  const adds = useMemo(() => (editing === null ? NOTHING : addsIn({ flow, tree, editing })), [flow, tree, editing]);
+  const [adding, setAdding] = useState<Adding | null>(null);
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() => {
+    const shut = foldedAtFirst(tree.steps);
+    return linked === null ? shut : without(shut, pathsAround(tree, linked));
+  });
   // Each press goes there again, so the step is held in an object of its own.
-  const [gone, setGone] = useState<{ readonly to: string } | null>(null);
+  const [gone, setGone] = useState<{ readonly to: string } | null>(linked === null ? null : { to: linked });
   const pressed = useRef<Pressed | null>(null);
 
   // A path folded or opened keeps its head where it was pressed, and the keyboard, whose card has gone, by it.
@@ -67,11 +89,20 @@ function useFlowPage(flow: FlowView) {
     step?.focus({ preventScroll: true });
   }, [gone]);
 
+  const places = useMemo(() => new Map(adds.size === 0 ? [] : placesIn(flow, tree)), [adds, flow, tree]);
   const page: FlowPage = {
     flow,
+    places,
     tree,
+    editing,
     chosen,
     choose,
+    adds,
+    adding,
+    add: (what) => {
+      choose(null);
+      setAdding(what);
+    },
     folded,
     fold: (path) => {
       const head = `path:${path}`;
@@ -93,11 +124,13 @@ function useFlowPage(flow: FlowView) {
   return { page, foldAll };
 }
 
-function Steps({ flow }: { flow: FlowView }) {
-  const { page, foldAll } = useFlowPage(flow);
+function Steps({ flow, editing }: { flow: FlowView; editing: Editing | null }) {
+  const { page, foldAll } = useFlowPage(flow, editing);
   const isPhone = useIsPhone();
   return (
     <>
+      {/* Before the steps, as what was refused of it is said there, in sight. */}
+      {page.adding !== null && <AddDrawer key={JSON.stringify(page.adding)} page={page} adding={page.adding} />}
       {isPhone ? <FlowRows page={page} /> : <FlowCanvas page={page} foldAll={foldAll} />}
       {page.chosen !== null && <StepDrawer key={JSON.stringify(page.chosen)} page={page} chosen={page.chosen} />}
     </>
@@ -113,12 +146,23 @@ function orderWords(flow: FlowView): string {
   return flows.swapped(waitWords(flow, wait), waitWords(flow, before));
 }
 
-function FlowRecord({ flow }: { flow: Flow }) {
-  const view = useMemo(() => viewOf(flow), [flow]);
+const SHOWN = [
+  ["draft", words.versions.draft],
+  ["live", words.versions.live],
+] as const;
+
+function FlowRecord({ flow, reread }: { flow: Flow; reread: () => Promise<void> }) {
+  const [asked, setAsked] = useState<Shown>("draft");
+  const hasDraft = flow.versions.some((version) => version.published_at === null);
+  const view = useMemo(() => viewOf(flow, asked), [flow, asked]);
+  // What is live is changed only where there is no draft, which the first change makes.
+  const editing = useEditing(flow, hasDraft && asked === "live" ? null : view, reread);
   useRecordTitle(flow.name);
   useRecordHead(
     useMemo(() => {
       const standing = flow.on ? "on" : "off";
+      const changes = flow.draft_state?.changes.length ?? 0;
+      const published = flow.versions.find(({ version }) => version === flow.version)?.published_at ?? null;
       return {
         icon: ACTION_ICONS.merge,
         badges: [
@@ -126,10 +170,12 @@ function FlowRecord({ flow }: { flow: Flow }) {
             words: flows.status[flow.locked ? "locked" : standing],
             tone: flow.on && !flow.locked ? "done" : "neutral",
           },
+          ...(changes === 0 ? [] : [{ words: flows.notPublished(changes), tone: "attention" } as const]),
         ],
         facts: [
           ...(view === null ? [] : [reachWords(view.definition.steps)]),
-          ...(flow.in_it === null ? [] : [flows.inItNow(flow.in_it)]),
+          ...(flow.in_it === null ? [] : [flows.inItNow(flow.in_it, flow.on_older)]),
+          ...(flow.locked || published === null ? [] : [flows.published(published)]),
         ],
       };
     }, [flow, view]),
@@ -137,8 +183,10 @@ function FlowRecord({ flow }: { flow: Flow }) {
   if (view === null) return <EmptyState look="panel" line={copy.unreadable} />;
   return (
     <div className={styles.page}>
+      <FlowActions flow={flow} reread={reread} />
       {view.isOutOfOrder && <Notice tone="warning">{orderWords(view)}</Notice>}
-      <Steps flow={view} />
+      {hasDraft && <Segmented label={words.version} options={SHOWN} value={asked} onChange={setAsked} />}
+      <Steps flow={view} editing={editing} />
     </div>
   );
 }
@@ -156,7 +204,7 @@ function NoFlow() {
 }
 
 export function FlowScreen({ flowId }: { flowId: string }) {
-  const [loaded, retry] = useLoad(
+  const [loaded, retry, , reread] = useLoad(
     useCallback(() => flowsApi.flow(flowId), [flowId]),
     `flow ${flowId}`,
   );
@@ -164,5 +212,5 @@ export function FlowScreen({ flowId }: { flowId: string }) {
   if (loaded.state === "failed") {
     return loaded.notFound ? <NoFlow /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   }
-  return <FlowRecord key={flowId} flow={loaded.value.flow} />;
+  return <FlowRecord key={flowId} flow={loaded.value.flow} reread={reread} />;
 }

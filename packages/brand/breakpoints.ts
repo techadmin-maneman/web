@@ -5,6 +5,8 @@
 export const MEDIA = {
   /** A phone held upright. */
   phone: "(max-width: 600px)",
+  /** A phone at text a third larger: a record's head no longer holds a word between its mark and one action. */
+  recordHead: "(max-width: 340px)",
   /** Anything wider than a phone held upright: a table drawn as rows, not cards. */
   beyondPhone: "(min-width: 601px)",
   /** A phone, or a narrow window: the site's one-column layouts. */
@@ -41,7 +43,8 @@ export const CONTAINER = {
   /** Under it the line saying how long a chat has waited has no room beside those actions: beneath them, then. */
   chatWaiting: "(width < 30rem)",
   /** Under it a page's title at a phone's size breaks a long word, as "Technicians": a smaller title, then. */
-  pageTitle: "(width < 8rem)",
+  pageTitle: "(width < 8.5rem)",
+  pageTitleShort: "(width < 7rem)",
   /** Under it the door camera's frame no longer clears its prompt: in the middle of the room above it, then. */
   doorView: "(height < 21rem)",
   /** Under each, a client's tabs stand closer together again, to keep to one line beside the page's second column. */

@@ -168,40 +168,56 @@ describe("setting one", () => {
 // The seven figures the next visit turns on, as one input with each figure's own bounds, which is how ADR 0086 kept
 // them inside the ten inputs the register then held (docs/decisions/0086-the-next-visit-is-offered.md).
 describe("the next visit's days", () => {
+  // The reminder before a service is due is its flow's to set (src/policy/flow-settings.ts).
+  const { reminder_before_due: reminder, ...DAYS } = NEXT_VISIT_DAYS;
+
   it("answers the committed figures, each key with its own bounds, before anybody sets them", async () => {
     const days = await named("booking_days");
-    expect(days).toMatchObject({
-      unit: "days",
-      value: NEXT_VISIT_DAYS,
-      default: NEXT_VISIT_DAYS,
-      set_by: null,
-    });
+    expect(days).toMatchObject({ unit: "days", keys: Object.keys(DAYS), set_by: null });
+    expect([days.value, (days as Setting & { default: unknown }).default]).toEqual([DAYS, DAYS]);
     // Each key's bounds, and the unit its figure counts in, which for these is every figure's.
-    const inDays = Object.fromEntries(
-      Object.entries(NEXT_VISIT_DAY_BOUNDS).map(([key, bounds]) => [key, { ...bounds, unit: "days" }]),
-    );
+    const { reminder_before_due: _in_its_flow, ...bounds } = NEXT_VISIT_DAY_BOUNDS;
+    const inDays = Object.fromEntries(Object.entries(bounds).map(([key, each]) => [key, { ...each, unit: "days" }]));
     expect((days as Setting & { bounds: unknown }).bounds).toEqual(inDays);
     expect(COMMITTED.nextVisitDays).toEqual(NEXT_VISIT_DAYS);
   });
 
   it("takes a figure inside its own key's bounds, a lead time of nought among them", async () => {
-    const value = { ...NEXT_VISIT_DAYS, first_fit_lead: 0, reminder_before_due: 5, horizon: 60 };
+    const value = { ...DAYS, first_fit_lead: 0, horizon: 60 };
     const answer = await post("/api/settings/booking_days", { value });
     expect(answer.status).toBe(200);
-    expect(await answer.json<Setting>()).toMatchObject({ value, set_by: "ops@localhost" });
-    expect((await createCachedOpsInputs()(env.DB, NOW)).nextVisitDays).toEqual(value);
+    const body = await answer.json<Setting>();
+    expect([body.value, body.set_by]).toEqual([value, "ops@localhost"]);
+    expect((await createCachedOpsInputs()(env.DB, NOW)).nextVisitDays).toEqual({
+      ...value,
+      reminder_before_due: reminder,
+    });
+  });
+
+  it("keeps the reminder set before it moved to its flow, through a set and a reset of the others", async () => {
+    await env.DB.prepare(
+      "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('booking_days', ?1, 'ops@localhost', ?2)",
+    )
+      .bind(JSON.stringify({ ...NEXT_VISIT_DAYS, reminder_before_due: 5 }), NOW.toISOString())
+      .run();
+    const inForce = async () => (await createCachedOpsInputs()(env.DB, NOW)).nextVisitDays;
+    expect((await post("/api/settings/booking_days", { value: { ...DAYS, horizon: 60 } })).status).toBe(200);
+    expect(await inForce()).toEqual({ ...DAYS, horizon: 60, reminder_before_due: 5 });
+    const reset = await post("/api/settings/booking_days", { value: null });
+    expect((await reset.json<Setting>()).value).toEqual(DAYS);
+    expect(await inForce()).toEqual({ ...DAYS, reminder_before_due: 5 });
   });
 
   it("refuses a figure outside its own key's bounds, though inside another's, naming the box", async () => {
     // Nought is a lead time ops may set; a horizon of nought, or of ten days, is shorter than the date strip.
-    const answer = await post("/api/settings/booking_days", { value: { ...NEXT_VISIT_DAYS, horizon: 10 } });
+    const answer = await post("/api/settings/booking_days", { value: { ...DAYS, horizon: 10 } });
     expect(answer.status).toBe(400);
     expect(await answer.json()).toMatchObject({ error: { fields: ["booking_days.horizon"] } });
-    const reminder = await post("/api/settings/booking_days", {
-      value: { ...NEXT_VISIT_DAYS, reminder_before_due: 0 },
-    });
-    expect(await reminder.json()).toMatchObject({ error: { fields: ["booking_days.reminder_before_due"] } });
-    expect((await named("booking_days")).value).toEqual(NEXT_VISIT_DAYS);
+    // The reminder is refused whatever it says, as its flow holds it.
+    const reminded = await post("/api/settings/booking_days", { value: { ...DAYS, reminder_before_due: 5 } });
+    expect(reminded.status).toBe(400);
+    expect(await reminded.json()).toMatchObject({ error: { fields: ["booking_days.reminder_before_due"] } });
+    expect((await named("booking_days")).value).toEqual(DAYS);
     expect((await auditFor("setting.change")).results).toHaveLength(0);
   });
 
@@ -232,55 +248,48 @@ describe("the next visit's days", () => {
     expect(await lapse.json()).toMatchObject({ error: { code: "figures_conflict" } });
   });
 
-  it("refuses a first check-in after the review request, or a second before it, and keeps the days in force", async () => {
-    for (const [value, box] of [
-      [{ first: 8, second: 21 }, "check_in_days.first"],
-      [{ first: 2, second: 6 }, "check_in_days.second"],
-    ] as const) {
-      const answer = await post("/api/settings/check_in_days", { value });
-      expect(answer.status).toBe(422);
-      expect(await answer.json()).toMatchObject({
-        error: { code: "figures_conflict", fields: [box, "review_request"] },
-      });
-    }
-    expect((await named("check_in_days")).set_by).toBeNull();
-    expect((await post("/api/settings/check_in_days", { value: { first: 7, second: 8 } })).status).toBe(200);
+  it.each([
+    ["move_proposal_hours", 24],
+    ["credit_reminder_days", { first: 20, last: 5 }],
+    ["check_in_days", { first: 2, second: 21 }],
+    ["own_patch_nudge_days", 10],
+  ])("neither lists nor sets %s, a wait of a flow's", async (name, value) => {
+    expect((await post(`/api/settings/${name}`, { value })).status).toBe(400);
+    expect((await post(`/api/settings/${name}`, { value: null })).status).toBe(400);
+    expect((await settings()).map((each) => each.name)).not.toContain(name);
   });
 
-  // With services every 60 days and a horizon of 45, Home offered a day the sheet could not show.
   it("refuses figures that fit their own bounds but not each other, naming the box and the one it must reach", async () => {
     await env.DB.prepare("UPDATE packages SET service_every_days = 60 WHERE code = 'standard'").run();
-    const value = { ...NEXT_VISIT_DAYS, horizon: 45 };
+    const value = { ...DAYS, horizon: 45 };
     const answer = await post("/api/settings/booking_days", { value });
     expect(answer.status).toBe(422);
     expect(await answer.json()).toMatchObject({
       error: { code: "figures_conflict", fields: ["booking_days.horizon", "packages.service_every_days"] },
     });
     await env.DB.prepare("UPDATE packages SET service_every_days = 14 WHERE code = 'standard'").run();
-    const lead = { ...NEXT_VISIT_DAYS, first_fit_lead: 30, horizon: 20 };
+    const lead = { ...DAYS, first_fit_lead: 30, horizon: 20 };
     expect(await (await post("/api/settings/booking_days", { value: lead })).json()).toMatchObject({
       error: { fields: ["booking_days.horizon", "booking_days.first_fit_lead"] },
     });
-    expect((await named("booking_days")).value).toEqual(NEXT_VISIT_DAYS);
+    expect((await named("booking_days")).value).toEqual(DAYS);
   });
 
   it("wants every figure, and refuses a set that leaves one out", async () => {
-    const { invoice_prompt: _left_out, ...short } = NEXT_VISIT_DAYS;
+    const { invoice_prompt: _left_out, ...short } = DAYS;
     expect((await post("/api/settings/booking_days", { value: short })).status).toBe(400);
   });
 
   it("records who changed them, the old figures beside the new, and puts the committed ones back", async () => {
-    await post("/api/settings/booking_days", { value: { ...NEXT_VISIT_DAYS, reminder_before_due: 5 } });
+    await post("/api/settings/booking_days", { value: { ...DAYS, invoice_prompt: 5 } });
     await post("/api/settings/booking_days", { value: null });
     const { results } = await auditFor("setting.change");
     expect(results.map((entry) => entry.subject_id)).toEqual(["booking_days", "booking_days"]);
-    expect(JSON.parse(results[0]?.detail ?? "{}")).toEqual({
-      from: JSON.stringify(NEXT_VISIT_DAYS),
-      to: JSON.stringify({ ...NEXT_VISIT_DAYS, reminder_before_due: 5 }),
-      reset: false,
-    });
+    const first = JSON.parse(results[0]?.detail ?? "{}") as { from: string; to: string; reset: boolean };
+    expect(first).toMatchObject({ from: JSON.stringify(NEXT_VISIT_DAYS), reset: false });
+    expect(JSON.parse(first.to)).toEqual({ ...NEXT_VISIT_DAYS, invoice_prompt: 5 });
     expect(JSON.parse(results[1]?.detail ?? "{}")).toMatchObject({ to: JSON.stringify(NEXT_VISIT_DAYS), reset: true });
-    expect(await named("booking_days")).toMatchObject({ value: NEXT_VISIT_DAYS, set_by: null });
+    expect(await named("booking_days")).toMatchObject({ value: DAYS, set_by: null });
   });
 });
 

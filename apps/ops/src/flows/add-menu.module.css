@@ -1,0 +1,49 @@
+/* The plus on a line of the canvas and the one under a phone's list (./AddMenu.tsx). */
+
+.here {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Open, its menu lies over the steps beneath it. */
+.here:has(> [aria-expanded="true"]) {
+  z-index: var(--z-sticky);
+}
+
+.here > button {
+  width: var(--sp-24);
+  min-width: 0;
+  height: var(--sp-24);
+  min-height: 0;
+  padding: 0;
+  border-color: var(--ui-line-control);
+  border-radius: 50%;
+  background: var(--ui-raised);
+  color: var(--ui-text-muted);
+}
+
+.here > button[aria-expanded="true"] {
+  border-color: var(--ui-strong);
+  background: var(--ui-strong);
+  color: var(--ui-on-strong);
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.foot {
+  display: flex;
+  justify-content: center;
+  margin-block: var(--sp-4);
+}
+
+.step > button {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border-color: var(--ui-line-control);
+}

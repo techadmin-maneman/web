@@ -19,6 +19,7 @@ import { settings as copy } from "./content/settings.ts";
 import { useMayCall } from "./lib/access.ts";
 import { useIsPhone } from "./lib/media.ts";
 import {
+  flowPath,
   mayOpenSetting,
   rulePageOf,
   rulePath,
@@ -88,7 +89,7 @@ function useRules(wanted: boolean): readonly OpsSetting[] {
 
 const holds = (text: string, typed: string) => text.toLocaleLowerCase("en-IN").includes(typed);
 
-/** A match a search finds: a page by its name, or a rule by its title or note, with the group and page it is in. */
+/** A match a search finds: a page by its name, a rule by its title or note, or a flow's wait, with where it is. */
 interface Match {
   readonly key: string;
   readonly name: string;
@@ -117,6 +118,18 @@ function matchesOf(pages: readonly SettingsPage[], rules: readonly OpsSetting[],
           to: rulePath(rule.name),
         };
       }),
+    ...pages
+      .filter((page) => page.tab === "flows")
+      .flatMap((page) =>
+        copy.inFlows
+          .filter(({ name, also }) => holds(name, typed) || holds(also, typed))
+          .map(({ name, flow, step }) => ({
+            key: `${flow}#${step}`,
+            name,
+            where: copy.ruleIn(SETTINGS_GROUP_NAMES[page.group], SETTINGS_PAGE_NAMES[page.tab]),
+            to: `${flowPath(flow)}#${step}`,
+          })),
+      ),
   ];
 }
 

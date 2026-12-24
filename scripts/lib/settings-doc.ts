@@ -8,6 +8,7 @@
 import { readFileSync } from "node:fs";
 import { FIXED_LIMITS } from "../../src/config/limits.ts";
 import * as environments from "../../src/config/environments.ts";
+import { insideFlows, isSetInFlow } from "../../src/policy/flow-settings.ts";
 import { isChoice, OPS_SETTINGS } from "../../src/policy/ops-settings.ts";
 import { readJsonc } from "./jsonc.ts";
 
@@ -28,7 +29,7 @@ const DATED_TABLES: readonly (readonly [table: string, holds: string, where: str
   ["not_fitted_reasons", "Why a hair patch could not be fitted today", "Settings · Job sheet"],
   ["failure_reasons", "Why a hair patch failed", "Settings · Job sheet"],
   ["word_versions", "The words the site and the apps show, as ops edit them", "Words"],
-  ["flow_versions", "What starts each flow of messages, its waits and its steps", "none yet: a migration"],
+  ["flow_versions", "What starts each flow of messages, its waits and its steps", "Settings · Flows"],
 ];
 
 const cell = (value: string): string => (value === "" ? "—" : `\`${value.replaceAll("|", "\\|")}\``);
@@ -60,6 +61,13 @@ function secretNames(vars: ReadonlySet<string>): string[] {
 const CONSTANT_ROWS = Object.entries(environments)
   .filter(([name, value]) => /^[A-Z_]+$/.test(name) && typeof value !== "function" && name !== "PROVIDER_VARS")
   .sort(([a], [b]) => a.localeCompare(b));
+
+/** The rules, or the figures of one, that a flow's page holds. */
+const IN_FLOWS = OPS_SETTINGS.flatMap(({ name, fallback }) => {
+  if (isSetInFlow(name)) return [`\`${name}\``];
+  const figures = typeof fallback === "object" ? Object.keys(insideFlows<unknown>(name, { ...fallback })) : [];
+  return figures.map((figure) => `\`${name}.${figure}\``);
+}).join(", ");
 
 function opsRows(): string[] {
   return OPS_SETTINGS.map((setting) => {
@@ -113,6 +121,8 @@ export function settingsDoc(): string {
     "| Rule | Title | Unit | Committed figure |",
     "| --- | --- | --- | --- |",
     ...opsRows(),
+    "",
+    `A flow's own waits are not set there but on the flow's page, Settings · Flows (docs/decisions/0444-ops-change-the-flows.md): ${IN_FLOWS}. A wait not changed there yet still reads the figure last set here.`,
     "",
     "## Dated tables",
     "",

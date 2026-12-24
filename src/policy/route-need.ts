@@ -7,6 +7,8 @@ export interface RouteNeed {
   /** The area it is asked in, or any of several (./decide.ts). */
   readonly area: Area | readonly Area[];
   readonly level: Level;
+  /** An area of these that is asked another level than the rest. */
+  readonly levelIn?: Readonly<Partial<Record<Area, Level>>>;
   /**
    * The route narrows what it reads or changes to the caller's places, or reads only what is the same in every place,
    * so a role over any place lets them in.

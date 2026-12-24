@@ -288,6 +288,11 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "staff.role_take": "Role taken back",
   "access.roles_use": "Switched to roles",
   "access.roles_back": "Switched back to grants",
+  "flow.draft": "Flow draft changed",
+  "flow.discard": "Flow draft discarded",
+  "flow.off": "Flow switched off",
+  "flow.on": "Flow switched on",
+  "flow.publish": "Flow published",
   "staff.delete": "Staff member removed",
 };
 
@@ -443,6 +448,7 @@ export const activity = {
     payment: "Payment",
     piece_return: "Returned hair patch",
     pincode: "Pincode",
+    flow: "Flow",
     plan_line: "Supply plan line",
     po_letterhead: "Purchase order letterhead",
     price: "Price",

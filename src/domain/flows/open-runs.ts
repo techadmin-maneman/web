@@ -23,8 +23,8 @@ export interface RunReads {
   readonly joins?: string;
   /** Whether what started the run still stands: one that does not is left as it is, and may stand again. */
   readonly stands: string;
-  /** Whose reminder hour is asked; null where no message of it waits for one. */
-  readonly city: string | null;
+  /** Whose reminder hour is asked. */
+  readonly city: string;
   /** What its messages are about; the run's own subject without one. */
   readonly about?: string;
   /** The moment its waits count from, by name; the run's own without `sql`. */
@@ -130,14 +130,15 @@ export interface Later {
 
 /**
  * Which of a flow's open runs are read: those whose moment is in a span, every one but those at a later wait, one by its
- * ID, some people's, or those a result may move on: all but a run whose own step still waits, or that no result has
- * moved and that stands at one of the waits given. One whose message is being sent is read ended or not, as the pass
- * that wrote it may have ended it, and with only what was sent before that message.
+ * ID, some people's, those that stand at some steps, or those a result may move on: all but a run whose own step still
+ * waits, or that no result has moved and that stands at one of the waits given. One whose message is being sent is read
+ * ended or not, as the pass that wrote it may have ended it, and with only what was sent before that message.
  */
 export type Which =
   | Span
   | { readonly run: string }
   | { readonly people: readonly string[] }
+  | { readonly standing: readonly string[] }
   | { readonly later: Later }
   | { readonly afterResults: readonly string[] }
   | { readonly sending: string; readonly writtenAt: string }
@@ -159,6 +160,8 @@ function whichSql(which: Which, moment: string, bind: Bind): string {
   if ("run" in which) return `r.id = ${bind(which.run)}`;
   if ("sending" in which) return `r.id = ${bind(which.sending)}`;
   if ("people" in which) return `r.person_id IN (SELECT value FROM json_each(${bind(JSON.stringify(which.people))}))`;
+  if ("standing" in which)
+    return `${stepOf("r")} IN (SELECT value FROM json_each(${bind(JSON.stringify(which.standing))}))`;
   const { from, to } = which;
   return `${from === null ? "" : `r.moment_at >= ${bind(from)} AND `}r.moment_at < ${bind(to)}`;
 }
@@ -186,7 +189,7 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
   const each = source.reads(pass, bind);
   const isSending = which !== "every" && "sending" in which;
   const reads = isSending ? { ...each, ...each.asSent } : each;
-  const came = reads.city === null ? null : reminderHourCame(reads.city, values.length + 1, pass.hours, pass.now);
+  const came = reminderHourCame(reads.city, values.length + 1, pass.hours, pass.now);
   values.push(...(came?.values ?? []));
   const { known, sent = "m.subject_id = r.subject_id" } = reads;
   const sentBefore = isSending ? ` AND m.created_at < ${bind(which.writtenAt)}` : "";

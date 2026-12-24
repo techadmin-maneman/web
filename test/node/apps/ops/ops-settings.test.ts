@@ -24,6 +24,7 @@ import {
 } from "../../../../src/policy/ops-settings.ts";
 import { COMMITTED, SETTINGS_TTL_MS } from "../../../../src/domain/platform/ops-settings.ts";
 import { CHECKIN_RADIUS_M } from "../../../../src/policy/check-in.ts";
+import { isSetInFlow, outsideFlows } from "../../../../src/policy/flow-settings.ts";
 import { UNLOCK_HOUR } from "../../../../src/policy/job-visibility.ts";
 import { NEXT_VISIT_DAY_BOUNDS, NEXT_VISIT_DAYS } from "../../../../src/policy/next-visit.ts";
 import { NO_SHOW_WAIT_MIN } from "../../../../src/policy/no-show.ts";
@@ -74,8 +75,10 @@ describe("the register", () => {
   });
 
   // Ops were shown "no show decision" and "PLACEHOLDER STANDARD".
-  const fixedKeys = (setting: OpsSetting): readonly string[] =>
-    setting.keys === null || setting.keys === "open" ? [] : setting.keys;
+  const fixedKeys = (setting: OpsSetting): readonly string[] => {
+    if (setting.keys === null || setting.keys === "open" || isSetInFlow(setting.name)) return [];
+    return Object.keys(outsideFlows(setting.name, Object.fromEntries(setting.keys.map((key) => [key, key]))));
+  };
 
   it.each(REGISTER.filter((setting) => fixedKeys(setting).length > 0))(
     "$name’s every box is named in the console’s words, not its key",
