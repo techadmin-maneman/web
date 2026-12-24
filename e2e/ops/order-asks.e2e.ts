@@ -65,3 +65,21 @@ for (const step of [
     await expect(asking.getByRole("alert")).toHaveCount(0);
   });
 }
+
+test("keeps the question's buttons at the right where the sum puts them on two lines", async ({ page }) => {
+  await page.setViewportSize({ width: 300, height: 664 });
+  const large = { ...BOOK, orders: [{ ...ORDER, gst: 1914223500, total: 12548798550 }] };
+  await open(page, { "GET /api/purchase-orders": json(large) });
+  await page.getByRole("button", { name: copy.open("PO-0007") }).click();
+  await page.getByRole("button", { name: copy.order.approve, exact: true }).click();
+  const asking = page.getByRole("dialog", { name: copy.order.askApprove("PO-0007") });
+  const right = async (name: string) => {
+    const box = await asking.getByRole("button", { name, exact: true }).last().boundingBox();
+    return box === null ? null : { x: box.x + box.width, y: box.y };
+  };
+  const cancel = await right(DISMISS.cancel);
+  const act = await right(copy.order.approveTotal("Rs. 12,54,87,985.50"));
+  expect(act?.y).toBeGreaterThan(cancel?.y ?? Infinity);
+  expect(act?.x).toBeCloseTo(cancel?.x ?? 0, 0);
+  expect(act?.x).toBeGreaterThan(270);
+});
