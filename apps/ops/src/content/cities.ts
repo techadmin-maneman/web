@@ -117,6 +117,7 @@ export const cities = {
     conflicts: {
       checkin_radius_m: "A city’s check-in radius can’t be wider than the national radius at a rough pin.",
       reminder_hour: "A city’s reminders can’t go out after the address unlocks.",
+      promotion_hours: "A city’s reminders must go out before promotional message hours end.",
     },
   },
   prices: {

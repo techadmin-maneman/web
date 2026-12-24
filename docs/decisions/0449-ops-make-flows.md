@@ -24,7 +24,7 @@ messages to keep to the day.
    name and words of its own, and a call's words wait for a yes of their own: nothing changed in the copy reaches the
    first flow, and nothing is published unseen.
 3. **A flow with a locked step has no Copy.** What is locked is held by the code that sends it, which a copy would not have.
-4. **Two flows never have one name,** compared without their capitals. Two people taking one at once: the second write is
+4. **Two flows never have one name,** compared as they read: without their capitals, spare spaces or marks nobody sees. Two people taking one at once: the second write is
    undone whole. A rename names the one it was made from, and is refused where someone renamed the flow meanwhile.
 5. **Where another flow has the same start, whoever publishes or switches on says whether it stays on.** The write that
    puts the second in force switches the first off, or neither happens
@@ -44,7 +44,9 @@ messages to keep to the day.
 
 8. **Every promotional message of every flow goes between two hours in Settings** (`promotion_hours`, 9 am and 9 pm to
    begin with, and at the widest). One due outside them waits for the next opening. A message about a visit, one a client
-   asked for, and Growth's cohort messages are not held.
+   asked for, and Growth's cohort messages are not held. The hours may not end by the reminder hour, the nation's or any
+   city's, nor that hour be set past their end: what goes at it would never go
+   ([0319](0319-rules-that-hold-together.md)).
 9. **The hours are asked as the step comes up and again as the message is sent,** so one tried again at night waits too.
    It counts in the day's limit on the day it goes. Set to "That day only", one that falls due after the hours is not
    sent; nor is one whose words name a time the wait would make untrue.

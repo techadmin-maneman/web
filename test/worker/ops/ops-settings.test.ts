@@ -242,6 +242,12 @@ describe("the next visit's days", () => {
       error: { code: "figures_conflict", fields: ["address_unlock_hour", "reminder_hour"] },
     });
     expect((await named("address_unlock_hour")).value).toBe(20);
+    // Delhi's reminders at 8 pm would send nothing promotional, were its hours over by then.
+    const over = await post("/api/settings/promotion_hours", { value: { opens: 540, closes: 1200 } });
+    expect(over.status).toBe(422);
+    expect(await over.json()).toMatchObject({
+      error: { code: "figures_conflict", fields: ["promotion_hours.closes", "reminder_hour"] },
+    });
     // And the other way: deadlines may not outrun the lapse.
     const lapse = await post("/api/settings/task_lapse_days", { value: 14 });
     expect(lapse.status).toBe(422);

@@ -523,6 +523,9 @@ export const settings = {
       "address_unlock_hour|reminder_hour":
         "The address can’t unlock before reminders go out, nationally or in any city.",
       "reminder_hour|address_unlock_hour": "Reminders can’t go out after the address unlocks.",
+      "promotion_hours|reminder_hour":
+        "Promotional message hours must end after reminders go out, nationally and in every city.",
+      "reminder_hour|promotion_hours": "Reminders must go out before promotional message hours end.",
       "booking_rules|working_hours": "The break must fall within the working day.",
       "working_hours|booking_rules": "The working day must hold the break.",
       "task_lapse_days|task_sla_hours": "Tasks can’t lapse before their longest deadline.",
