@@ -24028,163 +24028,6 @@ Request body:
 }
 ```
 
-### GET /api/flows/{id}/calls/{step}/test
-
-What a test of a call has come to
-
-**200**: Still calling, or how it ended
-
-```json
-{
-  "$ref": "#/components/schemas/TestCallNow"
-}
-```
-
-**400**: invalid_request
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "invalid_request"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "access_required",
-                "not_permitted"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-**404**: not_found: it is no test of this call
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "not_found"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-**503**: unavailable: calls are off
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "unavailable"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
 ### POST /api/flows/{id}/calls/{step}/test
 
 Ring one of the team with a call's approved words. No client's record or count has it
@@ -24335,6 +24178,163 @@ Request body:
                 "not_ready",
                 "not_changeable",
                 "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: unavailable: calls are off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unavailable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/flows/{id}/calls/{step}/test/{call}
+
+What a test of a call has come to
+
+**200**: Still calling, or how it ended
+
+```json
+{
+  "$ref": "#/components/schemas/TestCallNow"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: it is no test of this call
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
               ]
             }
           },

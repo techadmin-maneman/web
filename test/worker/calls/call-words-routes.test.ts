@@ -147,7 +147,7 @@ describe("a call's words over the routes", () => {
 });
 
 describe("a test of a call over the routes", () => {
-  const readTest = (call = "call-1", path = PATH) => request(ops, `${path}/test?call=${call}`);
+  const readTest = (call = "call-1", path = PATH) => request(ops, `${path}/test/${call}`);
 
   it("rings one of the team and is read back, with its line in the log and no number in it", async () => {
     const placed = await test();
@@ -183,6 +183,13 @@ describe("a test of a call over the routes", () => {
     ops = opsWith(provider);
     await callOf(await write(TWO));
     expect(await errorOf(await test())).toEqual([409, "superseded"]);
+    expect(reference).toBeNull();
+  });
+
+  it("is refused as every change of the words is, once the flow is locked", async () => {
+    await env.DB.prepare("UPDATE flows SET locked = 1 WHERE id = 'after'").run();
+    const refused = [await test(), await write(TWO), await move("approve"), await move("give-up"), await goBack()];
+    for (const answer of refused) expect(await errorOf(answer)).toEqual([409, "not_changeable"]);
     expect(reference).toBeNull();
   });
 });

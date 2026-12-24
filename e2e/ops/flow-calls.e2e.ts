@@ -223,7 +223,7 @@ for (const size of SIZES) {
         sent.push(route.request().postDataJSON());
         return json({ state: "calling", call: "test-1" })(route);
       },
-      [`GET ${AT}/test`]: reply,
+      [`GET ${AT}/test/{call}`]: reply,
     }));
     await button(page, said.test.title).click();
     await drawerOf(page).getByRole("combobox", { name: said.test.to }).selectOption(NEHA.by);

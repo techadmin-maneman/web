@@ -25,5 +25,5 @@ export const callWordsApi = {
   test: (at: CallAt, given: Schemas["CallWordsTest"]) =>
     client.post("/api/flows/{id}/calls/{step}/test", { path: at, body: given }),
   readTest: (at: CallAt, call: string) =>
-    client.get("/api/flows/{id}/calls/{step}/test", { path: at, query: { call } }),
+    client.get("/api/flows/{id}/calls/{step}/test/{call}", { path: { ...at, call } }),
 };

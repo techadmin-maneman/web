@@ -50,14 +50,14 @@ beforeEach(() => {
   readings = [() => Response.json({ state: "calling" }), () => Response.json(ENDED)];
   onClose.mockClear();
   const answers = (url: string, init?: RequestInit) => {
-    const { pathname, searchParams } = new URL(url, "https://ops.maneman.test");
+    const { pathname } = new URL(url, "https://ops.maneman.test");
     if (pathname === "/api/whoami") return Promise.resolve(refused("internal_error", 500));
     if (pathname === "/api/step-testers") return Promise.resolve(Response.json({ people: testers }));
     if (typeof init?.body === "string") {
       sent.push(JSON.parse(init.body));
       return Promise.resolve(placed());
     }
-    read.push(searchParams.get("call") ?? "");
+    read.push(pathname.split("/test/")[1] ?? "");
     const reading = readings.length > 1 ? readings.shift() : readings[0];
     return Promise.resolve(reading?.() ?? refused("internal_error", 500));
   };

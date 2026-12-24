@@ -75630,7 +75630,9 @@
             }
           }
         }
-      },
+      }
+    },
+    "/api/flows/{id}/calls/{step}/test/{call}": {
       "get": {
         "summary": "What a test of a call has come to",
         "parameters": [
@@ -75661,7 +75663,7 @@
             },
             "required": true,
             "name": "call",
-            "in": "query"
+            "in": "path"
           }
         ],
         "responses": {

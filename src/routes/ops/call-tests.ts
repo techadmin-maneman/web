@@ -62,9 +62,9 @@ const placeRoute = opsRoute({
 
 const readRoute = opsRoute({
   method: "get",
-  path: PATH,
+  path: `${PATH}/{call}`,
   summary: "What a test of a call has come to",
-  request: { params: callParams, query: z.object({ call: z.string().min(1).max(200) }) },
+  request: { params: callParams.extend({ call: z.string().min(1).max(200) }) },
   responses: {
     200: {
       description: "Still calling, or how it ended",
@@ -141,7 +141,7 @@ export function registerOpsCallTests(app: App): void {
     const provider = c.var.deps.calling;
     if (provider === null) return refuse(c, "unavailable");
     const { flow, step } = held;
-    const now = await readTestCall({ db: c.env.DB, provider }, { flow, step, call: c.req.valid("query").call });
+    const now = await readTestCall({ db: c.env.DB, provider }, { flow, step, call: c.req.valid("param").call });
     if (now === null) return refuse(c, "not_found");
     if (now.state === "calling") return c.json({ state: now.state }, 200);
     const found = now.found.map((each) => ({ ...each }));
