@@ -150,6 +150,7 @@ export const SETTINGS_PAGES = [
   { tab: "remedies", group: "care", reads: "GET /api/remedies" },
   { tab: "quick-replies", group: "care", reads: "GET /api/quick-replies" },
   { tab: "flows", group: "care", reads: "GET /api/flows" },
+  { tab: "kinds-of-call", group: "calls", reads: "GET /api/call-kinds" },
   { tab: "stock", group: "inventory", reads: "GET /api/settings", rules: ["stock"] },
   { tab: "purchasing", group: "inventory", reads: "GET /api/settings", rules: ["purchasing"] },
   { tab: "supply-plan", group: "inventory", reads: "GET /api/settings", rules: ["supply_plan"] },
@@ -330,6 +331,9 @@ export const settingsPath = (tab: SettingsTab): string => `/settings/${tab}`;
 
 /** A flow's page: its steps. */
 export const flowPath = (flowId: string): string => `${settingsPath("flows")}/${flowId}`;
+
+/** A kind of call's page: what it says, finds out and is told. */
+export const kindPath = (kindId: string): string => `${settingsPath("kinds-of-call")}/${kindId}`;
 
 /** Settings' page that holds a rule. */
 export function rulePageOf(name: string): SettingsPage {
