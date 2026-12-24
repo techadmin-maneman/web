@@ -8,17 +8,21 @@ import { said as copy } from "../content/said.ts";
 import { staffName } from "../lib/who.ts";
 import type { MessageWords } from "./message-said.ts";
 import { messageWordsApi as api } from "./message-words-api.ts";
-import { LANGUAGES } from "./said.ts";
+import type { Language } from "./said.ts";
 import { SendTest } from "./SendTest.tsx";
 
 interface Props {
   readonly name: string;
   readonly message: MessageWords;
+  /** The languages WhatsApp has passed its words in: a test goes in no other. */
+  readonly passed: readonly Language[];
   readonly onSent: (who: string) => void;
+  /** Reads the words again and closes the test, as they are no longer the ones read. */
+  readonly onMoved: () => Promise<void>;
   readonly onClose: () => void;
 }
 
-export function TestMessage({ name, message, onSent, onClose }: Props) {
+export function TestMessage({ name, message, passed, onSent, onMoved, onClose }: Props) {
   const [loaded, retry] = useLoad(api.testers, "step testers");
   const emails = valueOfLoad(loaded)?.people ?? null;
   if (emails === null) {
@@ -34,10 +38,13 @@ export function TestMessage({ name, message, onSent, onClose }: Props) {
     <SendTest
       name={name}
       people={emails.map((email) => [email, isShared(staffName(email)) ? email : staffName(email)])}
-      languages={LANGUAGES.flatMap(([each]) => (message.going[each] === null ? [] : [each]))}
+      languages={passed.filter((each) => message.going[each] !== null)}
       send={async (to, language) => {
         const answer = await api.test(message.message, { to, language, going_revision: message.going.revision });
-        return answer.ok ? null : errorText(copy.test.errors, answer);
+        if (answer.ok) return null;
+        if (answer.code !== "superseded") return errorText(copy.test.errors, answer);
+        await onMoved();
+        return copy.test.moved;
       }}
       onSent={onSent}
       onClose={onClose}

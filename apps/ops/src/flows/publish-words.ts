@@ -2,7 +2,9 @@
 
 import type { PublishFault } from "@rules/policy/flow-checks.ts";
 import type { FlowChange, PutOn } from "@rules/policy/flow-diff.ts";
+import { deniedIn } from "@rules/policy/flow-timing.ts";
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
+import { timesNamed } from "@rules/policy/time-words.ts";
 import { drawers, editing } from "../content/flow-drawers.ts";
 import { CHANGES, steps, tree } from "../content/flows.ts";
 import {
@@ -19,6 +21,7 @@ import {
   watchedWords,
 } from "./drawer-words.ts";
 import { allPaths, dropOf, otherWay, pathOf, stepsIn, treeOf } from "./flow-tree.ts";
+import type { FlowView } from "./flow-view.ts";
 import { goesWords, lower, placeWords, waitWords, type FlowRead } from "./step-words.ts";
 
 const { changes: copy, faults: wrong, checks: right, ours } = editing;
@@ -295,6 +298,14 @@ export function faultWords(flow: FlowRead, fault: PublishFault, all: readonly Pu
     case "words":
       return wrong[fault.check](named(flow, fault.step));
   }
+}
+
+/** Why the flow open denies words to be approved or gone back to, as its publish check says it; null where another does. */
+export function deniedWords(flow: FlowView, message: string, texts: readonly string[]): string | null {
+  const inForce = flow.versions.find(({ version }) => version === flow.version)?.definition ?? null;
+  if (inForce === null) return null;
+  const denied = deniedIn(inForce, message, texts.flatMap(timesNamed));
+  return denied === null ? null : faultWords(readAs(flow, inForce), { check: "untrue", ...denied });
 }
 
 /** Which of the checks a fault fails; null for one that is only told where it is wrong. */

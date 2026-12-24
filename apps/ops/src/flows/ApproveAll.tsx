@@ -4,15 +4,15 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useEffect, useState } from "react";
 import { said as copy } from "../content/said.ts";
 import { Approval } from "./Approval.tsx";
 import { isToApprove, type MessageWords } from "./message-said.ts";
 import { saidOf } from "./MessageDrawer.tsx";
 import { messageWordsApi as api } from "./message-words-api.ts";
+import type { FlowView } from "./flow-view.ts";
 import type { MessageStep } from "./publish-words.ts";
-import { movedWords } from "./useMessageWords.ts";
+import { movedWords, refusedWords } from "./useMessageWords.ts";
 
 /** The words of several messages at once; the first that cannot be read tells for them all. */
 async function wordsOfAll(steps: readonly MessageStep[]) {
@@ -27,14 +27,14 @@ async function wordsOfAll(steps: readonly MessageStep[]) {
 
 interface Props {
   /** The flow they are in. */
-  readonly name: string;
+  readonly flow: FlowView;
   readonly steps: readonly MessageStep[];
   /** Reads the flow again, whose checks tell of these words too. */
   readonly reread: () => Promise<void>;
   readonly onClose: () => void;
 }
 
-export function ApproveAll({ name, steps: asked, reread, onClose }: Props) {
+export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
   // Each one approved leaves the flow's list of them: the drawer keeps to those it opened with.
   const [steps] = useState(asked);
   const read = useCallback(() => wordsOfAll(steps), [steps]);
@@ -74,28 +74,26 @@ export function ApproveAll({ name, steps: asked, reread, onClose }: Props) {
         // Those approved before it stay so: the next press takes what is left.
         const left = await read();
         if (left.ok) answered(left.body);
-        setRefusal(errorText(copy.errors, answer));
+        setRefusal(refusedWords(answer, flow, message.message, message.new));
         return;
       }
       await reread();
       onClose();
     });
 
+  const nameOf = ({ message }: MessageWords) => steps.find(({ template }) => template === message)?.name ?? "";
   if (loaded.state !== "loaded" || isNothingLeft) {
     return (
-      <FormDrawer title={copy.approve.title} sub={name} onClose={onClose}>
+      <FormDrawer title={copy.approve.title} sub={flow.name} onClose={onClose}>
         {loaded.state === "failed" ? <PanelFailed onRetry={retry} requestId={loaded.requestId} /> : <PanelLoading />}
       </FormDrawer>
     );
   }
   return (
     <Approval
-      name={name}
-      steps={open.map((message) => ({
-        id: message.message,
-        name: steps.find(({ template }) => template === message.message)?.name ?? "",
-        said: saidOf(message, null),
-      }))}
+      // One alone has no heading of its own.
+      name={open.length === 1 && open[0] !== undefined ? nameOf(open[0]) : flow.name}
+      steps={open.map((message) => ({ id: message.message, name: nameOf(message), said: saidOf(message, null) }))}
       moved={moved}
       busy={busy}
       refusal={refusal}

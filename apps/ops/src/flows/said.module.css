@@ -117,5 +117,6 @@
   align-items: center;
   gap: var(--sp-8);
   margin: 0;
+  font-size: inherit;
   font-weight: var(--weight-medium);
 }

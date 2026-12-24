@@ -106,14 +106,30 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const open = async (message: MessageWords) => {
+/** The flow open: in force, it sends the message three days before a visit. */
+const IN_FORCE = {
+  starts: [{ event: "visit_booked", often: "once_a_subject" }],
+  ...{ only_for: [], leaves: [], falls: [] },
+  steps: [
+    { id: "wait", kind: "wait", until: { before: "visit", by: { days: 3 } }, next: "message" },
+    { id: "message", kind: "message", template: "after_demo_v1", goes: "any_time", late: "any", next: "end" },
+    { id: "end", kind: "end", outcome: "done" },
+  ],
+};
+const FLOW = {
+  ...{ id: "after", name: "After the demo", version: 2, links: [], reminder_hour: 18, messages: [] },
+  definition: IN_FORCE,
+  versions: [{ version: 2, definition: IN_FORCE }],
+};
+
+const open = async (message: MessageWords, { hi_approved = true, isLocked = false } = {}) => {
   kept = message;
-  const shown = { flow: { name: "After the demo" }, reread, choose: vi.fn() } as unknown as FlowPage;
-  const said = { template: "after_demo_v1", approved: true, hi_approved: true } as FlowPage["flow"]["messages"][number];
+  const shown = { flow: FLOW, reread, choose: vi.fn() } as unknown as FlowPage;
+  const said = { template: "after_demo_v1", approved: true, hi_approved } as FlowPage["flow"]["messages"][number];
   await act(async () => {
     root.render(
       createElement(MessageDrawer, {
-        ...{ page: shown, said, title: "Follow-up", above: null, remove: undefined },
+        ...{ page: shown, said, title: "Follow-up", above: null, isLocked, remove: undefined },
         rows: (stands) => stands,
       }),
     );
@@ -234,6 +250,13 @@ describe("a message's words changed in its drawer", () => {
     expect(document.querySelector("textarea")).toBeNull();
   });
 
+  it("say that another flow locks them, where this one does not", async () => {
+    await open({ ...live, locked: true });
+    expect(text()).toContain(copy.lockedElsewhere);
+    await open({ ...live, locked: true }, { isLocked: true });
+    expect(text()).not.toContain(copy.lockedElsewhere);
+  });
+
   it("offer nothing where the flow is locked", async () => {
     await open({ ...draft, locked: true });
     expect(buttonsOf(copy.approve.title)).toHaveLength(0);
@@ -266,6 +289,59 @@ describe("a message's new words approved", () => {
     write = takes({ ...kept, standing: "with_whatsapp" });
     await press(copy.approve.both);
     expect(sent[1]?.body).toEqual({ revision: LATER });
+  });
+
+  it.each([
+    ["approved them first", { ...draft, standing: "with_whatsapp" as const }, copy.approve.approved],
+    [
+      "approved them first, and they go out",
+      {
+        ...live,
+        going: {
+          ...{ en: words("Hi {{1}}, thank you.", "Open the app"), hi: words("नमस्ते {{1}}, धन्यवाद।", "ऐप खोलें") },
+          ...{ approved: KARAN, revision: LATER },
+        },
+      },
+      copy.approve.approved,
+    ],
+    ["discarded them first", live, copy.approve.discarded],
+    ["went back first", { ...live, going: { ...live.going, revision: LATER } }, copy.discard.moved],
+  ])("no more once somebody else %s, and says so", async (_, now, says) => {
+    await open(draft);
+    await press(copy.approve.title);
+    kept = now;
+    write = () => refused("superseded", 409);
+    await press(copy.approve.both);
+    expect(text()).toContain(says);
+    expect(buttonsOf(copy.approve.both)).toHaveLength(0);
+  });
+
+  it("not where a wait of the flow open denies them, which it names", async () => {
+    await open({ ...draft, new: { ...NEW, en: fresh("Hi {{1}}, see you tomorrow.", "Open the app") } });
+    await press(copy.approve.title);
+    write = () => refused("invalid_request", 400, ["text.untrue"]);
+    await press(copy.approve.both);
+    expect(text()).toMatch(/says “tomorrow”, and now goes 3 days before .+\. Change its words or the wait\./);
+  });
+
+  it("not where another flow's wait denies them", async () => {
+    await open(draft);
+    await press(copy.approve.title);
+    write = () => refused("invalid_request", 400, ["text.untrue"]);
+    await press(copy.approve.both);
+    expect(text()).toContain(copy.errors.untrue);
+  });
+
+  it("with a button's label under each version where it changed, and once where it did not", async () => {
+    await open({ ...draft, new: { ...NEW, en: fresh("Hi {{1}}, thank you.", "See your visits") } });
+    await press(copy.approve.title);
+    const said = text();
+    const at = (words: string) => said.indexOf(words);
+    expect(at("See your visits")).toBeGreaterThan(at("Hi Rohan, thank you."));
+    expect(at(copy.versions.now)).toBeGreaterThan(at("See your visits"));
+    expect(at("Open the app")).toBeGreaterThan(at("Hi Rohan, all done."));
+    expect(said.split("Stop these messages")).toHaveLength(3);
+    expect(said.split("ऐप खोलें")).toHaveLength(2);
   });
 
   it("not before the Hindi is written", async () => {
@@ -361,6 +437,15 @@ describe("a message's words left for the ones before", () => {
     expect(text()).toContain(copy.discard.moved);
   });
 
+  it("not where a wait of the flow open denies the ones before, which it names", async () => {
+    const said = { ...older, en: words("Hello {{1}}, see you today.", "Open the app") };
+    await open({ ...had, history: [had.history[0], { ...said, approved: KARAN }].flatMap((each) => each ?? []) });
+    write = () => refused("invalid_request", 400, ["text.untrue"]);
+    await press(use()[0]?.ariaLabel ?? "");
+    await press(copy.history.yes);
+    expect(text()).toMatch(/says “today”, and now goes 3 days before /);
+  });
+
   it("not where the message is locked, whose history only reads", async () => {
     await open({ ...had, locked: true });
     expect(text()).toContain(copy.history.title);
@@ -400,6 +485,32 @@ describe("a test of the words going out", () => {
     choose("neha.kapoor@maneman.test");
     await press(copy.test.send);
     expect(text()).toContain(copy.test.errors.number_in_use);
+  });
+
+  it("closes over the words read again, once they changed since", async () => {
+    await open(live);
+    await press(copy.test.title);
+    choose("neha.kapoor@maneman.test");
+    kept = { ...live, going: { ...live.going, en: words("Hi {{1}}, see you.", "Open the app"), revision: LATER } };
+    write = () => refused("superseded", 409);
+    await press(copy.test.send);
+    expect(buttonsOf(copy.test.send)).toHaveLength(0);
+    expect(text()).toContain(copy.test.moved);
+    expect(text()).toContain("Hi Rohan, see you.");
+    await press(copy.test.title);
+    await press("Cancel");
+    expect(text()).not.toContain(copy.test.moved);
+  });
+
+  it("goes in no language WhatsApp has not passed", async () => {
+    const languages = () => [...(document.querySelectorAll("select")[1]?.options ?? [])].map((each) => each.text);
+    await open(live);
+    await press(copy.test.title);
+    expect(languages()).toEqual(["English", "Hindi"]);
+    await press("Cancel");
+    await open(live, { hi_approved: false });
+    await press(copy.test.title);
+    expect(languages()).toEqual(["English"]);
   });
 
   it("has no one to go to while nobody has a mobile, and is not offered over words not passed", async () => {

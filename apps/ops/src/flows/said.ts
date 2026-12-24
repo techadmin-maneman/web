@@ -42,9 +42,15 @@ export interface StepSaid {
   readonly opensOn?: Language;
   /** Keeps new words in a language: null once kept, else why not. Null where they may not be changed. */
   readonly keep: ((language: Language, text: string) => Promise<string | null>) | null;
-  /** The rows beneath the words, as a button or what a call finds out; they only read in the approval. */
-  readonly rows?: (language: Language, version: Version, mayChange: boolean) => ReactNode;
+  /**
+   * The rows beneath the words, as a button or what a call finds out; they only read in the approval, which asks for
+   * those the new words change apart from the rest. Null where there are none of those asked for.
+   */
+  readonly rows?: (language: Language, version: Version, mayChange: boolean, which?: Which) => ReactNode;
 }
+
+/** Of a step's rows, those that read otherwise in the new words than in the ones going out, or those that do not. */
+export type Which = "changed" | "same";
 
 /** Words a step has had, in one language. */
 export interface Past {

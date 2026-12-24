@@ -53,7 +53,7 @@ export function PublishDrawer(props: Props) {
   if (isApproving) {
     return (
       <ApproveAll
-        name={draft.name}
+        flow={draft}
         steps={toApprove}
         reread={reread}
         onClose={() => {

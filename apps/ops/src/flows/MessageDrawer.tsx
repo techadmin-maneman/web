@@ -10,6 +10,7 @@ import { TextInput, type FieldControl } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Icon } from "@maneman/ui/Icon";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Notice } from "@maneman/ui/Notice";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Held } from "@maneman/ui/hold-open";
@@ -22,7 +23,7 @@ import type { Flow, FlowPage } from "./flow-view.ts";
 import { backAsks, pastOf, shownOf, standsIn, standsOf, wordsFrom, type MessageWords } from "./message-said.ts";
 import { SaidHistory } from "./SaidHistory.tsx";
 import { ApprovedRow, SaidTop } from "./SaidTop.tsx";
-import { LANGUAGES, type Language, type StepSaid } from "./said.ts";
+import { LANGUAGES, type Language, type StepSaid, type Which } from "./said.ts";
 import { TestMessage } from "./TestMessage.tsx";
 import { Told } from "./Told.tsx";
 import { useTyped, useUnsaved } from "./Unsaved.tsx";
@@ -106,6 +107,12 @@ function ButtonRows(props: {
   });
 }
 
+/** Whether a button's label, by its place, is one the new words change, or one they leave. */
+const isOf =
+  (which: Which, before: readonly ButtonWords[], { buttons: after }: { readonly buttons: readonly ButtonWords[] }) =>
+  (_: ButtonWords, at: number): boolean =>
+    (before[at]?.label === after[at]?.label) === (which === "same");
+
 /** The message's words as every step's are drawn (./said.ts). */
 export function saidOf(message: MessageWords, keep: Words["keep"]): StepSaid {
   const labelsIn = (language: Language) => wordsFrom(message, language).buttons.map(({ label }) => label);
@@ -114,21 +121,30 @@ export function saidOf(message: MessageWords, keep: Words["keep"]): StepSaid {
     ...standsOf(message),
     noHindi: drawers.noHindi,
     keep: keep === null ? null : (language, text) => keep(language, text, labelsIn(language)),
-    rows: (language, version, mayChange) => (
-      <ButtonRows
-        buttons={(version === "now" ? message.going[language] : wordsFrom(message, language))?.buttons ?? []}
-        language={language}
-        longest={message.longest.label}
-        mayChange={mayChange}
-        keep={async (labels) => (await keep?.(language, wordsFrom(message, language).text, labels)) ?? null}
-      />
-    ),
+    rows: (language, version, mayChange, which) => {
+      const before = message.going[language]?.buttons ?? [];
+      const buttons = version === "now" ? before : wordsFrom(message, language).buttons;
+      const shown = which === undefined ? buttons : buttons.filter(isOf(which, before, wordsFrom(message, language)));
+      if (shown.length === 0) return null;
+      return (
+        <ButtonRows
+          buttons={shown}
+          language={language}
+          longest={message.longest.label}
+          mayChange={mayChange}
+          keep={async (labels) => (await keep?.(language, wordsFrom(message, language).text, labels)) ?? null}
+        />
+      );
+    },
   };
 }
 
+/** Whether WhatsApp has passed the words going out, in each language. */
+const isPassedIn = ({ approved, hi_approved }: Said) => ({ en: approved, hi: hi_approved });
+
 /** Where each language stands with WhatsApp, and who approved both. */
 function StandingRows({ message, passed }: { message: MessageWords; passed: Said }) {
-  const isPassed = { en: passed.approved, hi: passed.hi_approved };
+  const isPassed = isPassedIn(passed);
   const approved = message.new === null ? message.going.approved : message.new.approved;
   return (
     <>
@@ -208,9 +224,9 @@ function ApproveOne(props: {
   readonly message: MessageWords;
   readonly words: Words;
   readonly approve: NonNullable<Words["approve"]>;
-  readonly onClose: () => void;
+  readonly approver: RefObject<HTMLButtonElement | null>;
 }) {
-  const { name, message, words, approve, onClose } = props;
+  const { name, message, words, approve, approver } = props;
   return (
     <Approval
       name={name}
@@ -219,7 +235,10 @@ function ApproveOne(props: {
       busy={words.busy}
       refusal={words.refusal}
       onApprove={() => void approve(message)}
-      onClose={onClose}
+      onClose={() => {
+        words.openApproval(false);
+        giveBack(approver);
+      }}
     />
   );
 }
@@ -263,21 +282,33 @@ function Foot(props: {
   );
 }
 
+/** Whether the foot has anything of the words' own to show. */
+const offers = ({ mayTest, approve, discard, refusal }: Words): boolean =>
+  mayTest || approve !== null || discard !== null || refusal !== null;
+
+const LockedElsewhere = () => (
+  <div className={styles.note}>
+    <Notice tone="info">{copy.lockedElsewhere}</Notice>
+  </div>
+);
+
 interface Props {
   readonly page: FlowPage;
   readonly said: Said;
   readonly title: string;
   /** What the flow says of the step, over its words. */
   readonly above: ReactNode;
+  /** Whether this flow locks its words, which `above` then says. */
+  readonly isLocked: boolean;
   /** The step's other rows, around where its words stand with WhatsApp. */
   readonly rows: (stands: ReactNode) => ReactNode;
   /** Takes the step out of the flow; undefined where it may not be. */
   readonly remove: ReactNode;
 }
 
-export function MessageDrawer({ page, said, title, above, rows, remove }: Props) {
-  const words = useMessageWords(said.template, page.reread);
-  const { loaded, words: message, approve, late, refusal } = words;
+export function MessageDrawer({ page, said, title, above, isLocked, rows, remove }: Props) {
+  const words = useMessageWords(said.template, page);
+  const { loaded, words: message, approve, late } = words;
   const [chosen, setChosen] = useState<Language | null>(null);
   const [isTesting, setTesting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -290,18 +321,19 @@ export function MessageDrawer({ page, said, title, above, rows, remove }: Props)
     giveBack(tester);
   };
   if (message !== null && approve !== null && words.isApproving) {
-    const close = () => {
-      words.openApproval(false);
-      giveBack(approver);
-    };
-    return <ApproveOne name={title} message={message} words={words} approve={approve} onClose={close} />;
+    return <ApproveOne name={title} message={message} words={words} approve={approve} approver={approver} />;
   }
   if (message !== null && words.mayTest && isTesting) {
     return (
       <TestMessage
         name={title}
         message={message}
+        passed={LANGUAGES.flatMap(([each]) => (isPassedIn(said)[each] ? [each] : []))}
         onSent={endTest}
+        onMoved={async () => {
+          await words.testMoved();
+          endTest(null);
+        }}
         onClose={() => {
           endTest(null);
         }}
@@ -322,19 +354,18 @@ export function MessageDrawer({ page, said, title, above, rows, remove }: Props)
       }}
       onTest={() => {
         leave(() => {
+          words.startTest();
           setSentTo(null);
           setTesting(true);
         });
       }}
     />
   );
-  const hasFoot =
-    words.mayTest || approve !== null || words.discard !== null || remove !== undefined || refusal !== null;
   return (
     <FormDrawer
       title={title}
       sub={page.flow.name}
-      foot={loaded.state === "loading" || !hasFoot ? undefined : foot}
+      foot={loaded.state === "loading" || !(offers(words) || remove !== undefined) ? undefined : foot}
       onClose={() => {
         leave(() => {
           page.choose(null);
@@ -342,6 +373,7 @@ export function MessageDrawer({ page, said, title, above, rows, remove }: Props)
       }}
     >
       {above}
+      {message?.locked === true && !isLocked && <LockedElsewhere />}
       {late !== null && <Told tone="warning" words={late} />}
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={words.retry} requestId={loaded.requestId} />}

@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { said as copy } from "../../apps/ops/src/content/said.ts";
 import { ApproveAll } from "../../apps/ops/src/flows/ApproveAll.tsx";
+import type { FlowView } from "../../apps/ops/src/flows/flow-view.ts";
 import type { MessageWords } from "../../apps/ops/src/flows/message-said.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -76,7 +77,8 @@ beforeEach(async () => {
 });
 const open = () =>
   act(async () => {
-    root.render(createElement(ApproveAll, { name: "After the demo", steps: STEPS, reread, onClose }));
+    const flow = { name: "After the demo", version: 1, versions: [] } as unknown as FlowView;
+    root.render(createElement(ApproveAll, { flow, steps: STEPS, reread, onClose }));
     await answered();
   });
 afterEach(() => {
@@ -115,6 +117,9 @@ describe("a flow's new words approved together", () => {
     expect(text()).toContain(copy.approve.moved);
     expect(text()).toContain("Any questions?");
     expect(text()).not.toContain("Thank you.");
+    // The one left is named, though no heading of its own stands over it.
+    expect(text()).toContain("First nudge");
+    expect(text()).not.toContain("After the demo");
     await press(copy.approve.both);
     expect(approved.at(-1)).toEqual(["first_nudge_v1", LATER]);
     expect(onClose).toHaveBeenCalledOnce();
