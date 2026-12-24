@@ -13,6 +13,7 @@ import {
   CALLS_STORY,
   LEAD_STORY,
   longStory,
+  MESSAGES_STORY,
   MONEY_STORY,
   SAID_ON_A_CALL,
   STORY,
@@ -174,6 +175,24 @@ test("tells what each of our assistant’s calls came to, under the contacts", a
     ],
   ]);
   await expect(filter(page, copy.kinds.contact)).toHaveText(/6$/);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("tells the messages our flows sent beside their calls, under the contacts, each opening the chat", async ({
+  page,
+}) => {
+  await openStory(page, { [READ_TIMELINE]: json(MESSAGES_STORY) });
+  await expect(lines(page)).toHaveCount(MESSAGES_STORY.lines.length);
+  expect(await told(page)).toEqual([
+    ["WhatsApp, Fit nudge · New leadPick a day for your free demo at home.10:04 am", `${HERE}/messages`],
+    ["Assistant’s call, no answer · New lead10:12 am", null],
+    [
+      "WhatsApp, Pick another day · New leadSorry, that day went. Pick another for your demo.9:32 am",
+      `${HERE}/messages`,
+    ],
+    ["WhatsApp, Demo booked · New lead9:36 am", `${HERE}/messages`],
+  ]);
+  await expect(filter(page, copy.kinds.contact)).toHaveText(new RegExp(`${String(MESSAGES_STORY.lines.length)}$`));
   expect(await axeViolations(page)).toEqual([]);
 });
 

@@ -38,13 +38,15 @@ describe("what a flow can be asked", () => {
   });
 
   it("lets a fall-off watch only what those facts settle", () => {
-    expect(changesOf("next")).toEqual(["agreed_to_launches", "next_visit_booked", "next_visit_called_off"]);
+    const run = (facts: readonly FlowFact[]) => ({ facts: new Set(facts), done: new Map() });
+    const ofNext = ["agreed_to_launches", "next_visit_booked", "next_visit_called_off", "replied"];
+    expect(changesOf("next")).toEqual(ofNext);
     for (const flow of TIMED) {
       const answers = answersOf(flow);
       const unread: FlowFact[] = FLOW_FACTS.filter((fact) => !answers.includes(fact));
       for (const change of changesOf(flow))
         for (const known of [[], answers])
-          expect(hasCome(change, new Set([...known, ...unread])), change).toBe(hasCome(change, new Set(known)));
+          expect(hasCome(change, run([...known, ...unread])), change).toBe(hasCome(change, run(known)));
     }
     expect(FLOW_CHANGES.length).toBeGreaterThan(changesOf("after").length);
   });

@@ -2,7 +2,7 @@
 // are, a message is neither added nor given another text, none is left to go in the night or at a time its words deny,
 // and a locked step keeps what its lock names.
 
-import { linkedIn, timeOf } from "./flow-lengths.ts";
+import { isLinkedSetting, linkedIn, minutesAfter } from "./flow-lengths.ts";
 import { momentless } from "./flow-moments.ts";
 import { countsFromStep, isTimed, waitsBefore } from "./flow-place.ts";
 import type { Wait } from "./flow-walk.ts";
@@ -90,14 +90,13 @@ const unsent = (was: FlowDefinition, now: FlowDefinition): FlowStep[] =>
 function endsAfter({ steps }: FlowDefinition, wait: Wait, inDays: Wait): boolean {
   const from = countsFromStep(wait);
   if (from !== null) return reachedFrom(new Map(steps.map((step) => [step.id, step])), inDays.id).has(from);
-  const [its, before] = [timeOf(wait, () => null), timeOf(inDays, () => null)];
-  if (its === null || before === null) return false;
-  return its.counts === before.counts && its.at >= before.at;
+  const after = minutesAfter(wait, inDays, () => null);
+  return after !== null && after >= 0;
 }
 
 /**
- * The waits in days whose end, midnight, may be when a wait ends: its own, or that of one before it, as a wait whose
- * time has come already is gone straight past. `known` holds each wait's once found, as many ways may lead to one.
+ * The waits in days whose end, midnight, may be when a wait ends: its own where it has no time of day, or that of one
+ * before it, as a wait whose time has come already is gone straight past. `known` holds each wait's once found, as many ways may lead to one.
  */
 function midnightsOf(flow: FlowDefinition, wait: Wait, known: Map<string, readonly Wait[]>): readonly Wait[] {
   const found = known.get(wait.id);
@@ -106,7 +105,7 @@ function midnightsOf(flow: FlowDefinition, wait: Wait, known: Map<string, readon
   known.set(wait.id, []);
   if ("events" in wait.until) return [];
   const before =
-    "days" in wait.until.by
+    "days" in wait.until.by && wait.until.at === undefined
       ? [wait]
       : [...new Set(waitsBefore(flow, wait.id).flatMap((each) => midnightsOf(flow, each, known)))];
   const its = before.filter((inDays) => inDays === wait || !endsAfter(flow, wait, inDays));
@@ -114,10 +113,7 @@ function midnightsOf(flow: FlowDefinition, wait: Wait, known: Map<string, readon
   return its;
 }
 
-/**
- * The messages that would go at once as a wait in days is over, which is as its day begins, at midnight. No wait has a
- * time of day of its own; one that had would let them.
- */
+/** The messages that would go at once as a wait in days with no time of day is over, which is as its day begins, at midnight. */
 function inTheNight(flow: FlowDefinition): string[] {
   const known = new Map<string, readonly Wait[]>();
   return flow.steps.flatMap((step) => {
@@ -204,9 +200,9 @@ export const isHeldToWords = (flow: FlowDefinition, wait: string): boolean =>
 const untilsOf = ({ steps }: FlowDefinition): Wait["until"][] =>
   steps.flatMap((step) => (step.kind === "wait" ? [step.until] : []));
 
-/** The waits with no longest that the version in force does not have: whoever came to one could stay in it for good. */
-function endless(was: FlowDefinition, now: FlowDefinition): string[] {
-  const had = new Set(untilsOf(was).map(textOf));
+/** The waits with no longest that the version in force, where there is one, does not have: whoever came to one could stay in it for good. */
+function endless(was: FlowDefinition | null, now: FlowDefinition): string[] {
+  const had = new Set(was === null ? [] : untilsOf(was).map(textOf));
   const isEndless = ({ until }: Wait) => "events" in until && until.longest === null && !had.has(textOf(until));
   return now.steps.flatMap((step) => (step.kind === "wait" && isEndless(step) ? [step.id] : []));
 }
@@ -227,6 +223,28 @@ function pastToNext(was: FlowDefinition, now: FlowDefinition): string[] {
 
 /** The longest name of a path aside, as its box on the page holds it to too. */
 export const LONGEST_NAME = 60;
+const namedLong = ({ asides = [] }: FlowDefinition): string[] =>
+  asides.filter(({ name }) => name.length > LONGEST_NAME).map(({ id }) => `${id} has too long a name`);
+
+/** Whether whom a flow is for says one thing twice, or two links: nobody came by both, and each is a value its read binds. */
+function repeatsWhom({ only_for: only }: FlowDefinition): boolean {
+  const kinds = only.map((each) => (typeof each === "string" ? each : "a link"));
+  return new Set(kinds).size < kinds.length;
+}
+
+/** The same of a flow ops made: what starts it, whom it is for and its words are theirs to change. */
+export function madeEditProblems(now: FlowDefinition): string[] {
+  if (isTooLarge(now)) return ["it is too large"];
+  const links = linkedIn(now).filter(({ setting }) => !isLinkedSetting(setting));
+  return [
+    ...shapeProblems(now),
+    ...namedLong(now),
+    ...links.map(({ setting }) => `it links to ${setting}, which no flow may`),
+    ...(repeatsWhom(now) ? ["it is only for the same people twice, or for two links"] : []),
+    ...inTheNight(now).map((id) => `${id} goes at once after a wait in days`),
+    ...endless(null, now).map((id) => `${id} waits with no longest`),
+  ];
+}
 
 /** Why an edit of a version may not be kept; empty where it may. Locks that cannot be read, null, let nothing be. */
 export function editProblems(was: FlowDefinition, now: FlowDefinition, locks: StepLocks | null): string[] {
@@ -238,10 +256,9 @@ export function editProblems(was: FlowDefinition, now: FlowDefinition, locks: St
   const asked = (["starts", "only_for", "leaves"] as const).filter((part) => textOf(was[part]) !== textOf(now[part]));
   const says = new Map(was.steps.map((step) => [step.id, saysOf(step)]));
   const spoken = now.steps.filter((step) => saysOf(step) !== null && says.get(step.id) !== saysOf(step));
-  const long = (now.asides ?? []).filter(({ name }) => name.length > LONGEST_NAME);
   return [
     ...shapeProblems(now),
-    ...long.map(({ id }) => `${id} has too long a name`),
+    ...namedLong(now),
     ...asked.map((part) => `its ${part} may not be changed`),
     // Whether it has the list says how the flow is run.
     ...((was.falls === undefined) === (now.falls === undefined) ? [] : ["its falls may not be brought or dropped"]),

@@ -10,6 +10,7 @@ import { FlowDefinition, problemsOf, type FlowStep } from "../../../src/policy/f
 import { CHECK_IN_DAYS } from "../../../src/policy/follow-ups.ts";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { OWN_PATCH_NUDGE_DAYS } from "../../../src/policy/own-patch.ts";
+import { PERSON_LIMITS } from "../../../src/policy/person-limits.ts";
 import { databaseThrough } from "../database/migrations.ts";
 import { SOURCES } from "./sources.ts";
 
@@ -18,6 +19,7 @@ const FIGURES = {
   creditReminderDays: CREDIT_REMINDER_DAYS,
   nextVisitDays: NEXT_VISIT_DAYS,
   ownPatchNudgeDays: OWN_PATCH_NUDGE_DAYS,
+  personLimits: PERSON_LIMITS,
 };
 const db = databaseThrough();
 const versionsOf = (flow: string) =>

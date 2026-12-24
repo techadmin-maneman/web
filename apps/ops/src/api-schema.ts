@@ -15854,7 +15854,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["FlowDraftNamed"];
+                    "application/json": components["schemas"]["FlowPublish"];
                 };
             };
             responses: {
@@ -15923,7 +15923,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description superseded: someone changed or published it since; read the flow again; not_changeable: no one may change it, or its version in force cannot be read; not_ready: a check stops it, and fields names each */
+                /** @description superseded: someone changed or published it since; read the flow again; not_changeable: no one may change it, or its version in force cannot be read; not_ready: a check stops it, and fields names each; shares_start: fields names the flows on that start from the same thing */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -15932,7 +15932,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "not_ready" | "not_changeable" | "superseded";
+                                code: "not_ready" | "not_changeable" | "superseded" | "shares_start";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -16039,7 +16039,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description superseded: it is so already; not_changeable: no one may change it */
+                /** @description superseded: it is so already; not_changeable: no one may change it, or it was never published; shares_start: fields names the flows on that start from the same thing */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -16048,7 +16048,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "not_changeable" | "superseded";
+                                code: "not_changeable" | "superseded" | "shares_start";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -16205,7 +16205,99 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete a flow never published, which nobody was ever in */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_changeable: it was published once, or a release brought it; switch it off instead */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -17972,7 +18064,7 @@ export interface paths {
                     /** @description automatic: what nobody did, a job of ours or another system's token. */
                     actor_kind?: "staff" | "service" | "client" | "technician" | "system" | "automatic";
                     actor?: string;
-                    action?: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "flow_message.add" | "flow_message.set" | "flow_message.copy" | "call_words.set" | "call_words.approve" | "message_words.set" | "message_words.approve" | "message_words.give_up" | "message_words.go_back" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "purchase_order.deliver_to" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back" | "flow.draft" | "flow.discard" | "flow.off" | "flow.on" | "flow.publish";
+                    action?: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "flow_message.add" | "flow_message.set" | "flow_message.copy" | "call_words.set" | "call_words.approve" | "message_words.set" | "message_words.approve" | "message_words.give_up" | "message_words.go_back" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "purchase_order.deliver_to" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back" | "flow.delete" | "flow.draft" | "flow.discard" | "flow.off" | "flow.on" | "flow.publish";
                     /** @description The part of the business it is about. */
                     area?: "campaigns" | "cities" | "clients" | "discount_codes" | "messages" | "money" | "prices" | "referrals" | "settings" | "staff" | "stock" | "tasks" | "technicians" | "visits";
                     /** @description What was done. refused: what the API refused, which none of the others holds. */
@@ -24153,7 +24245,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "guarantee_days" | "ratings" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "ad_limits" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
+                    name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "guarantee_days" | "ratings" | "call_hours" | "person_limits" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "ad_limits" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
                 };
                 cookie?: never;
             };
@@ -38248,7 +38340,7 @@ export interface components {
         ErrorResponse: {
             error: {
                 /** @enum {string} */
-                code: "not_found" | "invalid_request" | "turnstile_failed" | "rate_limited" | "idempotency_in_progress" | "idempotency_key_reused" | "environment_mismatch" | "unavailable" | "internal_error" | "busy" | "photo_invalid_file" | "photos_full" | "upload_already_received" | "upload_missing" | "session_required" | "job_not_claimable" | "look_limit_reached" | "claim_required" | "whatsapp_unavailable" | "window_closed" | "number_not_proved" | "unauthorized" | "visit_booked" | "payment_held" | "payment_owed" | "forbidden_origin" | "access_required" | "code_expired" | "too_early" | "number_in_use" | "name_taken" | "not_ready" | "ops_assisted" | "taken" | "not_bookable" | "hold_expired" | "address_required" | "not_served" | "already_booked" | "not_changeable" | "terms_changed" | "consent_required" | "not_consulted" | "not_fitted" | "not_paid" | "own_patch_not_accepted" | "device_revoked" | "sign_in_stopped" | "superseded" | "out_of_order" | "not_today" | "already_started" | "piece_code" | "technician_inactive" | "clash" | "on_leave" | "does_not_fit" | "back_to_back" | "past_day" | "window_passed" | "blackout" | "other_city" | "not_trained" | "in_training" | "in_progress" | "too_early_to_close" | "no_check_in" | "too_early_to_arrive" | "already_closed" | "no_service_area" | "launch_in_future" | "no_technician" | "pincode_held" | "already_served" | "already_scheduled" | "template_awaiting" | "nobody_to_send" | "service_exists" | "last_of_kind" | "service_retired" | "no_product" | "no_profile" | "made_to_order" | "not_made_to_order" | "unknown_invite" | "own_invite" | "already_invited" | "already_disputed" | "not_disputable" | "dispute_window_closed" | "sign_off_not_asked" | "sign_off_closed" | "sign_off_checks_open" | "fit_not_asked" | "fit_unpriced" | "fit_price_changing" | "already_rated" | "visit_not_done" | "rating_closed" | "already_imported" | "move_gone" | "ask_the_client" | "code_not_applicable" | "code_off" | "already_discounted" | "price_settled" | "code_exists" | "slot_times_too_soon" | "slot_times_in_use" | "not_permitted" | "last_admin" | "in_use" | "has_pieces" | "has_stock" | "used_on_visit" | "has_orders" | "supplier_lists" | "figures_conflict" | "transfer_settled" | "order_state" | "same_approver" | "custom_order" | "claim_state" | "return_settled" | "out_of_warranty" | "refund_not_due" | "refund_asked" | "paid_by_upi" | "not_due" | "already_paid" | "reference_used";
+                code: "not_found" | "invalid_request" | "turnstile_failed" | "rate_limited" | "idempotency_in_progress" | "idempotency_key_reused" | "environment_mismatch" | "unavailable" | "internal_error" | "busy" | "photo_invalid_file" | "photos_full" | "upload_already_received" | "upload_missing" | "session_required" | "job_not_claimable" | "look_limit_reached" | "claim_required" | "whatsapp_unavailable" | "window_closed" | "number_not_proved" | "unauthorized" | "visit_booked" | "payment_held" | "payment_owed" | "forbidden_origin" | "access_required" | "code_expired" | "too_early" | "number_in_use" | "name_taken" | "not_ready" | "ops_assisted" | "taken" | "not_bookable" | "hold_expired" | "address_required" | "not_served" | "already_booked" | "not_changeable" | "terms_changed" | "consent_required" | "not_consulted" | "not_fitted" | "not_paid" | "own_patch_not_accepted" | "device_revoked" | "sign_in_stopped" | "superseded" | "shares_start" | "out_of_order" | "not_today" | "already_started" | "piece_code" | "technician_inactive" | "clash" | "on_leave" | "does_not_fit" | "back_to_back" | "past_day" | "window_passed" | "blackout" | "other_city" | "not_trained" | "in_training" | "in_progress" | "too_early_to_close" | "no_check_in" | "too_early_to_arrive" | "already_closed" | "no_service_area" | "launch_in_future" | "no_technician" | "pincode_held" | "already_served" | "already_scheduled" | "template_awaiting" | "nobody_to_send" | "service_exists" | "last_of_kind" | "service_retired" | "no_product" | "no_profile" | "made_to_order" | "not_made_to_order" | "unknown_invite" | "own_invite" | "already_invited" | "already_disputed" | "not_disputable" | "dispute_window_closed" | "sign_off_not_asked" | "sign_off_closed" | "sign_off_checks_open" | "fit_not_asked" | "fit_unpriced" | "fit_price_changing" | "already_rated" | "visit_not_done" | "rating_closed" | "already_imported" | "move_gone" | "ask_the_client" | "code_not_applicable" | "code_off" | "already_discounted" | "price_settled" | "code_exists" | "slot_times_too_soon" | "slot_times_in_use" | "not_permitted" | "last_admin" | "in_use" | "has_pieces" | "has_stock" | "used_on_visit" | "has_orders" | "supplier_lists" | "figures_conflict" | "transfer_settled" | "order_state" | "same_approver" | "custom_order" | "claim_state" | "return_settled" | "out_of_warranty" | "refund_not_due" | "refund_asked" | "paid_by_upi" | "not_due" | "already_paid" | "reference_used";
                 request_id: string;
                 /** @description invalid_request: the fields that failed validation, never their values; superseded: what changed under the caller. */
                 fields?: string[];
@@ -39429,6 +39521,27 @@ export interface components {
                 name: string | null;
             };
             /** @enum {string} */
+            kind: "message";
+            /** @description What the message is, as visit_reminder. */
+            message: string;
+            /** @description The name ops gave a message they wrote; null for one of ours. */
+            called: string | null;
+            /** @description The name of the flow that sent it. */
+            flow: string;
+            /** @description Its words as they went; null for one sent before they were kept. */
+            text: string | null;
+        } | {
+            /** @description One line's alone, within its kind. */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            by: {
+                /** @enum {string} */
+                side: "client" | "staff" | "technician" | "nobody";
+                name: string | null;
+            };
+            /** @enum {string} */
             kind: "follow_up";
             /** @description When they are contacted next; null where the log kept only that one was set. */
             due: string | null;
@@ -40469,7 +40582,7 @@ export interface components {
         AlreadyInvited: {
             error: {
                 /** @enum {string} */
-                code: "not_found" | "invalid_request" | "turnstile_failed" | "rate_limited" | "idempotency_in_progress" | "idempotency_key_reused" | "environment_mismatch" | "unavailable" | "internal_error" | "busy" | "photo_invalid_file" | "photos_full" | "upload_already_received" | "upload_missing" | "session_required" | "job_not_claimable" | "look_limit_reached" | "claim_required" | "whatsapp_unavailable" | "window_closed" | "number_not_proved" | "unauthorized" | "visit_booked" | "payment_held" | "payment_owed" | "forbidden_origin" | "access_required" | "code_expired" | "too_early" | "number_in_use" | "name_taken" | "not_ready" | "ops_assisted" | "taken" | "not_bookable" | "hold_expired" | "address_required" | "not_served" | "already_booked" | "not_changeable" | "terms_changed" | "consent_required" | "not_consulted" | "not_fitted" | "not_paid" | "own_patch_not_accepted" | "device_revoked" | "sign_in_stopped" | "superseded" | "out_of_order" | "not_today" | "already_started" | "piece_code" | "technician_inactive" | "clash" | "on_leave" | "does_not_fit" | "back_to_back" | "past_day" | "window_passed" | "blackout" | "other_city" | "not_trained" | "in_training" | "in_progress" | "too_early_to_close" | "no_check_in" | "too_early_to_arrive" | "already_closed" | "no_service_area" | "launch_in_future" | "no_technician" | "pincode_held" | "already_served" | "already_scheduled" | "template_awaiting" | "nobody_to_send" | "service_exists" | "last_of_kind" | "service_retired" | "no_product" | "no_profile" | "made_to_order" | "not_made_to_order" | "unknown_invite" | "own_invite" | "already_invited" | "already_disputed" | "not_disputable" | "dispute_window_closed" | "sign_off_not_asked" | "sign_off_closed" | "sign_off_checks_open" | "fit_not_asked" | "fit_unpriced" | "fit_price_changing" | "already_rated" | "visit_not_done" | "rating_closed" | "already_imported" | "move_gone" | "ask_the_client" | "code_not_applicable" | "code_off" | "already_discounted" | "price_settled" | "code_exists" | "slot_times_too_soon" | "slot_times_in_use" | "not_permitted" | "last_admin" | "in_use" | "has_pieces" | "has_stock" | "used_on_visit" | "has_orders" | "supplier_lists" | "figures_conflict" | "transfer_settled" | "order_state" | "same_approver" | "custom_order" | "claim_state" | "return_settled" | "out_of_warranty" | "refund_not_due" | "refund_asked" | "paid_by_upi" | "not_due" | "already_paid" | "reference_used";
+                code: "not_found" | "invalid_request" | "turnstile_failed" | "rate_limited" | "idempotency_in_progress" | "idempotency_key_reused" | "environment_mismatch" | "unavailable" | "internal_error" | "busy" | "photo_invalid_file" | "photos_full" | "upload_already_received" | "upload_missing" | "session_required" | "job_not_claimable" | "look_limit_reached" | "claim_required" | "whatsapp_unavailable" | "window_closed" | "number_not_proved" | "unauthorized" | "visit_booked" | "payment_held" | "payment_owed" | "forbidden_origin" | "access_required" | "code_expired" | "too_early" | "number_in_use" | "name_taken" | "not_ready" | "ops_assisted" | "taken" | "not_bookable" | "hold_expired" | "address_required" | "not_served" | "already_booked" | "not_changeable" | "terms_changed" | "consent_required" | "not_consulted" | "not_fitted" | "not_paid" | "own_patch_not_accepted" | "device_revoked" | "sign_in_stopped" | "superseded" | "shares_start" | "out_of_order" | "not_today" | "already_started" | "piece_code" | "technician_inactive" | "clash" | "on_leave" | "does_not_fit" | "back_to_back" | "past_day" | "window_passed" | "blackout" | "other_city" | "not_trained" | "in_training" | "in_progress" | "too_early_to_close" | "no_check_in" | "too_early_to_arrive" | "already_closed" | "no_service_area" | "launch_in_future" | "no_technician" | "pincode_held" | "already_served" | "already_scheduled" | "template_awaiting" | "nobody_to_send" | "service_exists" | "last_of_kind" | "service_retired" | "no_product" | "no_profile" | "made_to_order" | "not_made_to_order" | "unknown_invite" | "own_invite" | "already_invited" | "already_disputed" | "not_disputable" | "dispute_window_closed" | "sign_off_not_asked" | "sign_off_closed" | "sign_off_checks_open" | "fit_not_asked" | "fit_unpriced" | "fit_price_changing" | "already_rated" | "visit_not_done" | "rating_closed" | "already_imported" | "move_gone" | "ask_the_client" | "code_not_applicable" | "code_off" | "already_discounted" | "price_settled" | "code_exists" | "slot_times_too_soon" | "slot_times_in_use" | "not_permitted" | "last_admin" | "in_use" | "has_pieces" | "has_stock" | "used_on_visit" | "has_orders" | "supplier_lists" | "figures_conflict" | "transfer_settled" | "order_state" | "same_approver" | "custom_order" | "claim_state" | "return_settled" | "out_of_warranty" | "refund_not_due" | "refund_asked" | "paid_by_upi" | "not_due" | "already_paid" | "reference_used";
                 request_id: string;
                 /** @description invalid_request: the fields that failed validation, never their values; superseded: what changed under the caller. */
                 fields?: string[];
@@ -43033,7 +43146,9 @@ export interface components {
                 /** @enum {string} */
                 often: "every_time" | "anew" | "once_a_subject" | "once_a_person";
             }[];
-            only_for: ("agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused")[];
+            only_for: (("agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused") | ("lead" | "consulted" | "fitted" | "active" | "a_fit" | "a_service") | {
+                came_by: string;
+            })[];
             leaves: ("agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused")[];
             steps: ({
                 id: string;
@@ -43203,6 +43318,7 @@ export interface components {
                             plus?: number;
                         };
                     };
+                    at?: string;
                     if_past?: string;
                 } | {
                     after: ("trigger" | "visit" | "service_due" | "credits_end") | {
@@ -43227,6 +43343,7 @@ export interface components {
                             plus?: number;
                         };
                     };
+                    at?: string;
                     if_past?: string;
                 } | {
                     events: ("number_left" | "messaged_us" | "tryon_done" | "area_not_served" | "area_opened" | "site_booking_answered" | "visit_booked" | "visit_moved" | "move_proposed" | "visit_cancelled" | "booking_given_back" | "technician_on_the_way" | "technician_at_gate" | "technician_running_late" | "technician_arrived" | "client_not_home" | "no_show_ruled" | "dispute_ruled" | "demo_done" | "fit_done" | "service_done" | "own_patch_service_done" | "service_due" | "payment_asked" | "payment_made" | "nothing_to_pay" | "refund_made" | "credits_ending" | "friend_fitted" | "referral_ruled" | "own_patch_marked" | "batch_recalled" | "code_asked" | "concern_raised" | "concern_answered" | "deletion_asked" | "deletion_ruled")[];
@@ -43324,12 +43441,12 @@ export interface components {
                     falls?: ({
                         id: string;
                         /** @enum {string} */
-                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                         next: string;
                     } | {
                         id: string;
                         /** @enum {string} */
-                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                         /** @enum {boolean} */
                         back: true;
                     })[];
@@ -43338,12 +43455,12 @@ export interface components {
                 else_falls?: ({
                     id: string;
                     /** @enum {string} */
-                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                     next: string;
                 } | {
                     id: string;
                     /** @enum {string} */
-                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                     /** @enum {boolean} */
                     back: true;
                 })[];
@@ -43357,12 +43474,12 @@ export interface components {
             falls?: ({
                 id: string;
                 /** @enum {string} */
-                happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                 next: string;
             } | {
                 id: string;
                 /** @enum {string} */
-                happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                 /** @enum {boolean} */
                 back: true;
             })[];
@@ -43373,12 +43490,12 @@ export interface components {
                 falls: ({
                     id: string;
                     /** @enum {string} */
-                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                     next: string;
                 } | {
                     id: string;
                     /** @enum {string} */
-                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                     /** @enum {boolean} */
                     back: true;
                 })[];
@@ -43484,7 +43601,9 @@ export interface components {
                     /** @enum {string} */
                     often: "every_time" | "anew" | "once_a_subject" | "once_a_person";
                 }[];
-                only_for: ("agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused")[];
+                only_for: (("agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused") | ("lead" | "consulted" | "fitted" | "active" | "a_fit" | "a_service") | {
+                    came_by: string;
+                })[];
                 leaves: ("agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused")[];
                 steps: ({
                     id: string;
@@ -43654,6 +43773,7 @@ export interface components {
                                 plus?: number;
                             };
                         };
+                        at?: string;
                         if_past?: string;
                     } | {
                         after: ("trigger" | "visit" | "service_due" | "credits_end") | {
@@ -43678,6 +43798,7 @@ export interface components {
                                 plus?: number;
                             };
                         };
+                        at?: string;
                         if_past?: string;
                     } | {
                         events: ("number_left" | "messaged_us" | "tryon_done" | "area_not_served" | "area_opened" | "site_booking_answered" | "visit_booked" | "visit_moved" | "move_proposed" | "visit_cancelled" | "booking_given_back" | "technician_on_the_way" | "technician_at_gate" | "technician_running_late" | "technician_arrived" | "client_not_home" | "no_show_ruled" | "dispute_ruled" | "demo_done" | "fit_done" | "service_done" | "own_patch_service_done" | "service_due" | "payment_asked" | "payment_made" | "nothing_to_pay" | "refund_made" | "credits_ending" | "friend_fitted" | "referral_ruled" | "own_patch_marked" | "batch_recalled" | "code_asked" | "concern_raised" | "concern_answered" | "deletion_asked" | "deletion_ruled")[];
@@ -43775,12 +43896,12 @@ export interface components {
                         falls?: ({
                             id: string;
                             /** @enum {string} */
-                            happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                            happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                             next: string;
                         } | {
                             id: string;
                             /** @enum {string} */
-                            happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                            happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                             /** @enum {boolean} */
                             back: true;
                         })[];
@@ -43789,12 +43910,12 @@ export interface components {
                     else_falls?: ({
                         id: string;
                         /** @enum {string} */
-                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                         next: string;
                     } | {
                         id: string;
                         /** @enum {string} */
-                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                         /** @enum {boolean} */
                         back: true;
                     })[];
@@ -43808,12 +43929,12 @@ export interface components {
                 falls?: ({
                     id: string;
                     /** @enum {string} */
-                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                     next: string;
                 } | {
                     id: string;
                     /** @enum {string} */
-                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                     /** @enum {boolean} */
                     back: true;
                 })[];
@@ -43824,12 +43945,12 @@ export interface components {
                     falls: ({
                         id: string;
                         /** @enum {string} */
-                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                         next: string;
                     } | {
                         id: string;
                         /** @enum {string} */
-                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                         /** @enum {boolean} */
                         back: true;
                     })[];
@@ -43839,9 +43960,20 @@ export interface components {
         FlowDraftNamed: {
             based_on: string;
         };
+        FlowPublish: {
+            based_on: string;
+            /** @description Whether each other flow that starts from the same thing stays on, by its ID. */
+            others?: {
+                [key: string]: "on" | "off";
+            };
+        };
         FlowSwitch: {
             on: boolean;
             stop_them: boolean;
+            /** @description Whether each other flow that starts from the same thing stays on, by its ID. */
+            others?: {
+                [key: string]: "on" | "off";
+            };
         };
         Flows: {
             flows: components["schemas"]["FlowSummary"][];
@@ -43858,7 +43990,9 @@ export interface components {
             in_it: number | null;
             /** @description What starts the version in force, or the draft where none is published; so with the next two. */
             starts: ("number_left" | "messaged_us" | "tryon_done" | "area_not_served" | "area_opened" | "site_booking_answered" | "visit_booked" | "visit_moved" | "move_proposed" | "visit_cancelled" | "booking_given_back" | "technician_on_the_way" | "technician_at_gate" | "technician_running_late" | "technician_arrived" | "client_not_home" | "no_show_ruled" | "dispute_ruled" | "demo_done" | "fit_done" | "service_done" | "own_patch_service_done" | "service_due" | "payment_asked" | "payment_made" | "nothing_to_pay" | "refund_made" | "credits_ending" | "friend_fitted" | "referral_ruled" | "own_patch_marked" | "batch_recalled" | "code_asked" | "concern_raised" | "concern_answered" | "deletion_asked" | "deletion_ruled")[];
-            only_for: ("agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused")[];
+            only_for: (("agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused") | ("lead" | "consulted" | "fitted" | "active" | "a_fit" | "a_service") | {
+                came_by: string;
+            })[];
             /** @description The message each step sends, in the order of the steps. */
             messages: string[];
             /** @description How many of its steps call the client. */
@@ -44250,7 +44384,7 @@ export interface components {
                 name: string | null;
             };
             /** @enum {string} */
-            action: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "flow_message.add" | "flow_message.set" | "flow_message.copy" | "call_words.set" | "call_words.approve" | "message_words.set" | "message_words.approve" | "message_words.give_up" | "message_words.go_back" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "purchase_order.deliver_to" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back" | "flow.draft" | "flow.discard" | "flow.off" | "flow.on" | "flow.publish";
+            action: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "flow_message.add" | "flow_message.set" | "flow_message.copy" | "call_words.set" | "call_words.approve" | "message_words.set" | "message_words.approve" | "message_words.give_up" | "message_words.go_back" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "purchase_order.deliver_to" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back" | "flow.delete" | "flow.draft" | "flow.discard" | "flow.off" | "flow.on" | "flow.publish";
             subject: {
                 kind: string;
                 id: string;
@@ -46093,7 +46227,7 @@ export interface components {
         OpsSetting: components["schemas"]["NumberRule"] | components["schemas"]["ChoiceRule"];
         NumberRule: {
             /** @enum {string} */
-            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "guarantee_days" | "ratings" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "ad_limits" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
+            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "guarantee_days" | "ratings" | "call_hours" | "person_limits" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "ad_limits" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
             title: string;
             note: string;
             set_by: string | null;
@@ -46126,7 +46260,7 @@ export interface components {
         };
         ChoiceRule: {
             /** @enum {string} */
-            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "guarantee_days" | "ratings" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "ad_limits" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
+            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "guarantee_days" | "ratings" | "call_hours" | "person_limits" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "ad_limits" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
             title: string;
             note: string;
             set_by: string | null;

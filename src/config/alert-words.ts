@@ -229,6 +229,10 @@ export const ALERT_WORDS = {
   flow_stopped: (a: { readonly flow: string; readonly problem: string }) =>
     `Look into the "${a.flow}" WhatsApp flow (runbook, "Alerts and the cron"): ${a.problem}, so its timed messages ` +
     "are not all going.",
+  flow_hours: (a: { readonly flow: string; readonly waiting: number }) =>
+    `Change Call hours in Settings, or the call's hours or the wait before it in the "${a.flow}" WhatsApp flow ` +
+    `(runbook, "Alerts and the cron"): they leave no time for the call, so it rings nobody, with ` +
+    `${String(a.waiting)} in it now.`,
   messages_refused: (a: { readonly kind: string; readonly refused: number; readonly sent: number }) =>
     `Look into the ${a.kind} WhatsApp (runbook, "WhatsApp refused"): WhatsApp refused ${String(a.refused)} of the ` +
     `${String(a.sent)} sent in the last day, so most clients are not getting it. Its template may be filed as ` +

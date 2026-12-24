@@ -39,6 +39,12 @@ const kinds = async () =>
   ).results.map(({ kind }) => kind);
 const launches = (granted: number, at: string, person = PERSON) =>
   aConsent(person, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1", granted, created_at: at });
+/** Another client, who agreed to the same. */
+const another = async (): Promise<string> => {
+  const { id = "" } = await aPerson({ mobile_e164: "+919810000093" });
+  await launches(1, "2026-09-01T06:30:00.000Z", id);
+  return id;
+};
 
 beforeEach(async () => {
   await markDatabase();
@@ -58,7 +64,7 @@ describe("a pass that comes late", () => {
 
   it("sends a day's message to the end of that day alone", async () => {
     await done("consultation", "2026-09-19T04:30:00.000Z");
-    await done("first_fit", "2026-09-14T04:30:00.000Z");
+    await done("first_fit", "2026-09-14T04:30:00.000Z", await another());
     expect(await nudge(evening(1), 18, HELD)).toEqual([]);
     expect(await nudge(evening(0, 5), 18, HELD)).toHaveLength(2); // 11 pm
     expect(await kinds()).toEqual(["fit_nudge", "review_request"]);
@@ -157,21 +163,22 @@ describe("the nudges", () => {
   });
 
   it("go once a visit, and the review and the invite once a client, whatever two visits ask in one pass", async () => {
+    const other = await another();
     await done("consultation", "2026-09-19T04:30:00.000Z");
-    await done("consultation", "2026-09-19T06:30:00.000Z");
-    await done("first_fit", "2026-09-14T04:30:00.000Z");
-    await done("first_fit", "2026-09-14T06:30:00.000Z");
+    await done("first_fit", "2026-09-14T04:30:00.000Z", other);
+    await done("first_fit", "2026-09-14T06:30:00.000Z", other);
     await nudge(evening(), 18, HELD);
     await nudge(evening(0, 1), 18, HELD);
-    expect((await kinds()).filter((kind) => kind === "review_request")).toHaveLength(1);
+    expect(await kinds()).toEqual(["fit_nudge", "review_request"]);
   });
 
-  it("go for each of two demos on one day, an hour apart, and both ways to the recommendation at once", async () => {
+  it("go for one of two demos on one day, as one a day may, and both ways to the recommendation at once", async () => {
     await done("consultation", "2026-09-19T04:30:00.000Z");
     await done("consultation", "2026-09-19T06:30:00.000Z");
     expect(await nudge(evening(), 18, HELD)).toHaveLength(1);
-    expect(await nudge(evening(0, 1), 18, HELD)).toHaveLength(1);
-    expect(await nudge(evening(0, 2), 18, HELD)).toEqual([]);
+    expect(await nudge(evening(0, 1), 18, HELD)).toEqual([]);
+    // The other's own day has passed by then.
+    expect(await nudge(evening(1), 18, HELD)).toEqual([]);
     await done("consultation", "2026-09-21T04:30:00.000Z");
     await done("consultation", "2026-09-21T06:30:00.000Z");
     expect(await followUp(evening(), DAYS, 18)).toHaveLength(2);

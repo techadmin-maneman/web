@@ -225,7 +225,9 @@ describe("POST /api/clients/{id}/service-every", () => {
   });
 
   it("takes no more than 90 days, however far ahead clients may book", async () => {
-    const far = await post(ops, "/api/settings/booking_days", { value: { ...NEXT_VISIT_DAYS, horizon: 90 } });
+    // The service reminder's days are the flow's to hold, and Settings refuses them.
+    const { reminder_before_due: _, ...days } = NEXT_VISIT_DAYS;
+    const far = await post(ops, "/api/settings/booking_days", { value: { ...days, horizon: 90 } });
     expect(far.status).toBe(200);
     expect((await setDays(90)).status).toBe(200);
     await refusedDays(91);

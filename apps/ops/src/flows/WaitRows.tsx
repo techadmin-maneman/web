@@ -9,10 +9,10 @@ import type { FlowStep } from "@rules/policy/flows.ts";
 import { EDITING } from "../content/common.ts";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
 import { steps } from "../content/flows.ts";
-import { ifPast } from "./drawer-words.ts";
+import { ifPast, skipsToNext } from "./drawer-words.ts";
 import type { Editing } from "./editing.ts";
 import { AfterRow, PickRow, type Pick } from "./EditRows.tsx";
-import { typedOf, waitOf, waitPast, type IfPast, type Unit } from "./flow-edit.ts";
+import { pastPick, typedOf, waitOf, type IfPast, type Unit } from "./flow-edit.ts";
 import { otherWay } from "./flow-tree.ts";
 import type { FlowPage, FlowView } from "./flow-view.ts";
 import { countedWords, waitWords } from "./step-words.ts";
@@ -116,21 +116,24 @@ const PASTS = [
   ["end", copy.leaves],
 ] as const satisfies readonly (readonly [IfPast, string])[];
 
-/** Which of the three a wait does now; none of them for one whose time past leads to steps of its own. */
+/** Which of the three a wait does now; none of them for one whose time past leads to steps of its own, or past the next wait. */
 function pastNow(flow: FlowView, step: Wait): IfPast | "other" {
   const to = otherWay(step);
   if (to === null) return "on";
   const kind = flow.definition.steps.find(({ id }) => id === to)?.kind;
   if (kind === "end") return "end";
-  return kind === "wait" ? "skip" : "other";
+  return kind === "wait" && skipsToNext(flow, step) ? "skip" : "other";
 }
 
 function PastRow({ page, step }: { page: FlowPage; step: Wait }) {
   const { flow } = page;
   const shown = ifPast(flow, step);
   if (shown === null) return null;
-  const picks = PASTS.map(([past, said]): Pick => [past, said, waitPast(flow.definition, step.id, past)]);
-  return <PickRow page={page} label={copy.ifPast} value={pastNow(flow, step)} shown={shown} picks={picks} />;
+  const picks = PASTS.map(([past, said]): Pick => [past, said, pastPick(flow.definition, step, past)]);
+  const value = pastNow(flow, step);
+  // One that names where it goes is as long as a sentence.
+  const isLong = value === "other";
+  return <PickRow page={page} label={copy.ifPast} wholeLine={isLong} value={value} shown={shown} picks={picks} />;
 }
 
 export function WaitRows({ page, step }: { page: FlowPage; step: Wait }) {

@@ -3,13 +3,15 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { AFTER_DEMO } from "../../../src/domain/flows/after-visit.ts";
 import { copyMessage } from "../../../src/domain/messages/own-messages.ts";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
 import { ENGINE } from "../../../src/policy/flows.ts";
+import { PERSON_LIMITS } from "../../../src/policy/person-limits.ts";
 import { markDatabase } from "../basics.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { aboutTheirVisit, added, ASHA, passAll, promotional } from "../messages/own-message-fixtures.ts";
-import { followUp, remindOfCredits } from "./timed-pass.ts";
+import { passOf, remindOfCredits } from "./timed-pass.ts";
 
 const PERSON = "99999999-9999-4999-8999-999999999999";
 /** The last instant of 21 October 2026 in India, a month after the first reminder and a week after the last. */
@@ -129,8 +131,10 @@ describe("two messages of ops' own at once", () => {
   const AFTER = { flow: "after", was: "consultation_follow_up_v3" };
   /** 6 pm on the day of two demos, an hour apart. */
   const EVENING = evening("2026-09-21");
-  const followUps = (hour = 0) =>
-    followUp(new Date(EVENING.getTime() + hour * 3_600_000), { first: 2, second: 21 }, 18);
+  const followUps = (hour = 0, promotions: number = PERSON_LIMITS.promotions) =>
+    passOf([AFTER_DEMO], new Date(EVENING.getTime() + hour * 3_600_000), {
+      figures: { personLimits: { ...PERSON_LIMITS, promotions } },
+    });
   const demoAt = (start: string) =>
     aVisit({ person_id: PERSON, type: "consultation", status: "completed", window_start: start, technician_id: "t1" });
 
@@ -140,16 +144,17 @@ describe("two messages of ops' own at once", () => {
   });
 
   it.each([
-    ["a client is sent one promotional one a pass", promotional, [1, 1, 0]],
-    ["one about each visit goes in the same pass", aboutTheirVisit, [2, 0, 0]],
-  ] as const)("%s", async (_what, message, passes) => {
+    ["a client is sent one promotional one a pass", promotional, 2, [1, 1, 0]],
+    ["and no more than ops let one person have a day", promotional, 1, [1, 0, 0]],
+    ["one about each visit goes in the same pass", aboutTheirVisit, 1, [2, 0, 0]],
+  ] as const)("%s", async (_what, message, aDay, passes) => {
     const id = await added(message());
     await passAll(id);
     await sends(id, AFTER);
     await demoAt("2026-09-21T04:30:00.000Z");
     await demoAt("2026-09-21T06:30:00.000Z");
     const counts: number[] = [];
-    for (const hour of [0, 1, 2]) counts.push((await followUps(hour)).length);
+    for (const hour of [0, 1, 2]) counts.push((await followUps(hour, aDay)).length);
     expect(counts).toEqual(passes);
   });
 

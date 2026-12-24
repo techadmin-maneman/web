@@ -175,6 +175,7 @@ describe("restoring the whole database", () => {
       "lead_owners",
       "waitlist_entries",
       "flow_events",
+      "calls",
     ]);
   });
 

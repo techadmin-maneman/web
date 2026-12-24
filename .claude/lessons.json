@@ -5620,6 +5620,114 @@
    "added": "2026-12-23",
    "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M512",
+   "class": "logic",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a choice named by what comes next (\"the next wait\") is offered only where every way on from there comes to the same one: the first found by walking a branch is one path's alone, and would have sent a service visit the demo's message; a step moved asks it again where it lands",
+   "source": "PR-32-round-11-audit",
+   "added": "2026-12-24",
+   "ref": "test/node/apps/ops/flow-adding.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M513",
+   "class": "logic",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a list of changes told by where each way leads says nothing of a way that leads where it did past steps that are others now: what it passes over is held against the version in force too",
+   "source": "PR-32-round-11-audit",
+   "added": "2026-12-24",
+   "ref": "test/node/flows/flow-diff.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M514",
+   "class": "copy",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "words that say where something goes by its order (\"the next wait\") are worked out from where it goes now, not from its kind: a wait put before it later in the same draft made them false, on the row and on the list; walk each edit after the choice, a step put between included",
+   "source": "PR-32-round-12",
+   "added": "2026-12-24",
+   "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M515",
+   "class": "visual",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "a size that turns at a container's width is measured at every width between, never at the narrowest alone: a scroll bar takes 15 px of the line on one machine and none on CI, so a title that broke from 315 to 330 passed at 300 here and failed there",
+   "source": "PR-32-CI",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/phones.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M516",
+   "class": "ci",
+   "triggers": [
+    "data",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a new DELETE, a map of refusals or a figure taken out of a setting trips tests that import none of it: run by name foreign-keys, ops-error-maps and every worker test that posts that setting (git grep its name in test/), as a reach by imports lists none of them",
+   "source": "PR-32-CI",
+   "added": "2026-12-24",
+   "ref": "test/node/database/foreign-keys.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M517",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "A message held to once across flows counts another run of the same flow too: a visit moved within its day starts a flow anew, and its reminder has gone already.",
+   "source": "Logic FAIL on 51799d29a",
+   "added": "2026-12-24",
+   "ref": "test/worker/flows/made-sends.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M518",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "What stands for a visit's reminder is a message that tells of the visit, never any step a wait before it leads to; and a flow switched off is tested with a visit it holds moved past the end of its first run, twice, as its new time is entered only while a run is open.",
+   "source": "The master's check of 51799d29a",
+   "added": "2026-12-24",
+   "ref": "test/worker/flows/held-visit-moved.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M519",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "data"
+   ],
+   "check": "automated",
+   "text": "A visit's row that says cancelled may be one a late, charged move replaced: whatever tells a client, or asks whether a visit was called off, leaves out one with a visit_changes row of kind 'replaced', and a hold on a cancelled visit's messages follows only the ways a cancelled visit takes out of a check.",
+   "source": "Logic FAIL on a941a0de9",
+   "added": "2026-12-24",
+   "ref": "test/worker/flows/made-sends.test.ts",
+   "automate": "test"
   }
  ]
 }

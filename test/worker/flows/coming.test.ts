@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
 import { createLogger } from "../../../src/log.ts";
 import { flowInFull, listFlows } from "../../../src/domain/flows/flows.ts";
-import type { FlowDefinition } from "../../../src/policy/flows.ts";
+import { ENGINE, FlowDefinition } from "../../../src/policy/flows.ts";
 import { markDatabase, NOW } from "../basics.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { opsPublish } from "./edits.ts";
@@ -143,6 +143,25 @@ describe("who has started a flow", () => {
     expect(await counted("next")).toEqual([1, { before_due: 1 }]);
     await booked("service", NEXT_WEEK);
     expect(await counted("next")).toEqual([0, {}]);
+  });
+
+  it("is in it where the wait to come leads to a call, which may go however late", async () => {
+    const newest = "FROM flow_versions WHERE flow_id = 'next' AND live_at IS NOT NULL ORDER BY version DESC LIMIT 1";
+    const text = await env.DB.prepare(`SELECT definition ${newest}`).first<string>("definition");
+    const flow = FlowDefinition.parse(JSON.parse(text ?? ""));
+    const wait = flow.steps.find((step) => step.id === "before_due");
+    if (wait?.kind !== "wait") throw new Error("Next service has no wait before it is due");
+    const call = { id: "call", kind: "call", script: { en: "Hello", hi: "" }, asks: [], tries: 1, hours_apart: 1 };
+    const goesOn = { hours: { from: 10, to: 19 }, longest: { days: 1 }, if_none: wait.next, next: wait.next };
+    const steps = flow.steps.map((step) => (step === wait ? { ...wait, next: "call" } : step));
+    await run(
+      `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition) VALUES ('next', 90, ?1, ?2, ?3)`,
+      ...[MORNING, ENGINE, JSON.stringify({ ...flow, steps: [...steps, { ...call, ...goesOn }] })],
+    );
+    const start = "2026-08-29T04:30:00.000Z";
+    await done("service", start);
+    await run("UPDATE appointments SET synced_at = ?1", start);
+    expect(await counted("next")).toEqual([1, { before_due: 1 }]);
   });
 
   it("is not entered as a version is published, where the service is not to be reminded of yet", async () => {

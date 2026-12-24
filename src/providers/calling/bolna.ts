@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import type { CallingSettings } from "../../config/calling-settings.ts";
 import { SAID_RESULTS, type CallResult } from "../../policy/calls.ts";
-import type { Ask } from "../../policy/flows.ts";
+import type { Ask } from "../../policy/flow-asks.ts";
 import { vendorFetch, VendorUnreachable, type VendorCall, type VendorFetchDependencies } from "../vendor-fetch.ts";
 import type { CallingProvider, CallNow, Turn } from "./index.ts";
 
@@ -81,12 +81,22 @@ function turnsOf(transcript: string): Turn[] {
 const referenceOf = ({ context_details }: Pick<Execution, "context_details">): string | null =>
   context_details?.recipient_data?.reference ?? null;
 
+const hasSpoken = (turns: readonly Turn[]): boolean => turns.some(({ who }) => who === "person");
+
+interface Said {
+  readonly seconds: number;
+  readonly result: CallResult | null;
+  /** They spoke, and the agent named what came of it in a word that is none of ours. */
+  readonly isNotKnown: boolean;
+}
+
 /**
- * What a final status comes to. A wish not to be called again counts however the call ended. A rejected call may be
- * "completed" too, so that alone never counts as done.
+ * What a final status comes to. A wish not to be called again counts however the call ended, and what they said that
+ * nobody can tell is Care's to ask. A rejected call may be "completed" too, so that alone never counts as done.
  */
-function resultOf(call: Execution, seconds: number, said: CallResult | null): CallResult {
+function resultOf(call: Execution, { seconds, result: said, isNotKnown }: Said): CallResult {
   if (said === "asked_not_to_be_called") return said;
+  if (isNotKnown) return "failed";
   if (/voice ?-?_?mail/i.test(call.termination_reason ?? "")) return "voicemail";
   const ended = ENDED.get(call.status) ?? null;
   if (ended !== null) return ended;
@@ -98,8 +108,8 @@ function resultOf(call: Execution, seconds: number, said: CallResult | null): Ca
  * and no length given.
  */
 function secondsOf({ conversation_duration: given }: Execution, turns: readonly Turn[], isNamed: boolean): number {
-  const hasSpoken = turns.some(({ who }) => who === "person") || (typeof given !== "number" && isNamed);
-  return Math.max(hasSpoken ? 1 : 0, Math.round(given ?? 0));
+  const isTalk = hasSpoken(turns) || (typeof given !== "number" && isNamed);
+  return Math.max(isTalk ? 1 : 0, Math.round(given ?? 0));
 }
 
 function callNow(call: Execution): CallNow {
@@ -108,11 +118,12 @@ function callNow(call: Execution): CallNow {
   const { result = null, named = null, answers = null } = extracted.success ? extracted.data : {};
   const transcript = turnsOf(call.transcript ?? "");
   const seconds = secondsOf(call, transcript, named !== null);
+  const isNotKnown = named !== null && result === null && hasSpoken(transcript);
   const note = call.summary?.trim() ?? "";
   return {
     state: "ended",
     reference: referenceOf(call),
-    result: resultOf(call, seconds, result),
+    result: resultOf(call, { seconds, result, isNotKnown }),
     seconds,
     transcript,
     note: note === "" ? null : note,

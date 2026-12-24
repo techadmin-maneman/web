@@ -30,7 +30,10 @@ export function ruleRefusal(rule: OpsSetting, code: string, fields: readonly str
     const held = ruleOf(reached);
     const across = copy.crossConflicts[`${field}|${held}`] ?? copy.crossConflicts[`${ruleOf(field)}|${held}`];
     if (held !== rule.name && across !== undefined) return across;
-    return copy.figures_conflict(fieldLabel(rule, field), fieldLabel(rule, reached));
+    const isTime = "min" in rule && boundsOf(rule, field.split(".")[1] ?? rule.name).unit === MINUTE_OF_DAY;
+    // Care may answer by the minute they open (src/policy/care-hours.ts); no other two times may be one.
+    const ofTimes = field === "care_times.answered_by" ? copy.times_before : copy.times_conflict;
+    return (isTime ? ofTimes : copy.figures_conflict)(fieldLabel(rule, field), fieldLabel(rule, reached));
   }
   if (code !== "invalid_request") return errorText(copy.errors, { code });
   if (field === undefined) return copy.errors.invalid_request;

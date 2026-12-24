@@ -9351,6 +9351,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
             "device_revoked",
             "sign_in_stopped",
             "superseded",
+            "shares_start",
             "out_of_order",
             "not_today",
             "already_started",

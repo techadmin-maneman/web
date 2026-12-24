@@ -22,6 +22,9 @@ const OWN = "moved to a renamed city's new name first, or deleted first, in the 
 /** A zone renamed moves what names it; one something names is never deleted (src/domain/cities/zones.ts). */
 const ZONED = "moved to a renamed zone's new name first; a zone one names is never deleted";
 
+/** A flow takes people from its first publish on, and is deleted only before it. */
+const NEVER_IN_IT = "a flow anyone was in has been published, and the delete asks that it never was";
+
 const HANDLED: Readonly<Record<string, string>> = {
   // A technician deleted with nothing worked (src/domain/dispatch/technician-roster.ts): their asks for leave first.
   "leave_requests.technician_id -> technicians": "deleted first, in the same batch",
@@ -46,10 +49,18 @@ const HANDLED: Readonly<Record<string, string>> = {
   // move's evidence stays; a stranger's chat goes with its messages, and not while a city matter names it.
   "no_show_cases.message_id -> outbound_messages": "kept: not deleted while one names it",
   "dispatch_moves.message_id -> outbound_messages": "kept: not deleted while one names it",
+  // A flow deleted before its first publish (src/domain/flows/publishing.ts).
+  "flow_versions.flow_id -> flows": "deleted first, in the same batch",
+  "call_wordings.flow_id -> flows": "deleted first, in the same batch",
+  "flow_runs.flow_id -> flows": NEVER_IN_IT,
+  "calls.flow_id -> flows": NEVER_IN_IT,
   // An erasure's runs of a flow (src/domain/privacy/erasure-statements.ts).
   "flow_steps_done.run_id -> flow_runs": "deleted first, in the same batch",
   "calls.flow_run_id -> flow_runs": "blanked first, in the same batch",
   "outbound_messages.flow_run_id -> flow_runs": "blanked first, in the same batch",
+  // A flow's draft put aside (src/domain/flows/drafts.ts).
+  "flow_runs.flow_id -> flow_versions": "a run names a version that went live, and only a draft that never did goes",
+  "flow_runs.version -> flow_versions": "a run names a version that went live, and only a draft that never did goes",
   "chat_messages.conversation_id -> conversations": "deleted first, in the same batch",
   "city_matters.conversation_id -> conversations": "kept: not deleted while one names it",
   "client_reports.conversation_id -> conversations": "kept: not deleted while a report names it",

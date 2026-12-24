@@ -2,7 +2,7 @@
 // results, the answers a step asked it to find out, and which calls are tried again.
 
 import { indiaDate } from "../lib/india-time.ts";
-import type { Ask } from "./flows.ts";
+import type { Ask } from "./flow-asks.ts";
 
 export const CALL_RESULTS = [
   "done",
@@ -16,6 +16,18 @@ export const CALL_RESULTS = [
   "failed",
 ] as const;
 export type CallResult = (typeof CALL_RESULTS)[number];
+
+/** The hours of the day in India any call is placed between, at the widest. */
+export const CALL_HOURS = { from: 9, to: 21 } as const;
+
+/** The times ops set for the calls, in minutes past midnight in India, never outside CALL_HOURS. */
+export const CALL_TIMES_KEYS = ["opens", "closes"] as const;
+export type CallTimes = Readonly<Record<(typeof CALL_TIMES_KEYS)[number], number>>;
+export const CALL_TIMES: CallTimes = { opens: CALL_HOURS.from * 60, closes: CALL_HOURS.to * 60 };
+
+/** Times that each fit their bounds but not each other: the calls end after they begin. */
+export const callTimesConflicts = ({ opens, closes }: CallTimes): (readonly [string, string])[] =>
+  closes <= opens ? [["closes", "opens"]] : [];
 
 /** What the Timeline says a call came to: its result, or that nobody can say it was made. */
 export const TOLD_RESULTS = [...CALL_RESULTS, "not_confirmed"] as const;
@@ -33,12 +45,15 @@ export const SAID_RESULTS = [
 /** The results of a call that reached nobody. */
 const UNREACHED: ReadonlySet<CallResult> = new Set<CallResult>(["no_answer", "busy", "voicemail", "failed"]);
 
-/** Whether a call is tried again. One that failed after somebody spoke never is. */
-export const isTriedAgain = (
-  ended: { readonly result: CallResult; readonly seconds: number },
-  tries: { readonly made: number; readonly most: number },
-): boolean =>
-  UNREACHED.has(ended.result) && (ended.result !== "failed" || ended.seconds === 0) && tries.made < tries.most;
+type Came = { readonly result: CallResult; readonly seconds: number };
+
+/** Whether nobody took a call. One that failed after somebody spoke was taken. */
+export const isUnanswered = ({ result, seconds }: Came): boolean =>
+  UNREACHED.has(result) && (result !== "failed" || seconds === 0);
+
+/** Whether a call is tried again. */
+export const isTriedAgain = (ended: Came, tries: { readonly made: number; readonly most: number }): boolean =>
+  isUnanswered(ended) && tries.made < tries.most;
 
 const LONGEST_NOTE = 240;
 

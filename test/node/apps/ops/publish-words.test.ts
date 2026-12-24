@@ -14,7 +14,6 @@ import {
   removed,
   switched,
   waitAdded,
-  waitPast,
 } from "../../../../apps/ops/src/flows/flow-edit.ts";
 import { laterThan, stepsGone } from "../../../../apps/ops/src/flows/drawer-words.ts";
 import { changesSaid, changeWords, checksOf, readAs } from "../../../../apps/ops/src/flows/publish-words.ts";
@@ -22,7 +21,7 @@ import { pathsOfStep, treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts
 import { askWords, placeWords } from "../../../../apps/ops/src/flows/step-words.ts";
 import { flowChanges } from "../../../../src/policy/flow-diff.ts";
 import type { FlowDefinition, FlowStep } from "../../../../src/policy/flows.ts";
-import { flowRead } from "./flow-reads.ts";
+import { flowRead, pastSent } from "./flow-reads.ts";
 
 type Condition = Extract<FlowStep, { kind: "branch" }>["paths"][number]["when"][number];
 const AFTER = flowRead("after");
@@ -133,8 +132,27 @@ describe("a draft's changes beside each other", () => {
     const was = readAs(AFTER, skips("two_days"));
     const now = skips("week");
     expect(changesSaid(was, readAs(AFTER, now), flowChanges(was.definition, now))).toEqual([
-      expect.stringMatching(/, if it’s already past: goes to 2 days after the demo, now goes to 7 days after/),
+      expect.stringMatching(/, if it’s already past: skips to the next wait, now skips to “7 days after the demo, /),
     ]);
+  });
+
+  it("name the wait a skip leads to where another was put before it in the same draft", () => {
+    const wait = { counted: { side: "after", moment: "visit" }, past: "on", unit: "days", many: 1 } as const;
+    const put = (flow: typeof AFTER, after: string) => {
+      const now = waitAdded(flow, after, { id: "nearer", ...wait });
+      if (now === null) throw new Error("no such edit");
+      return changesSaid(AFTER, readAs(AFTER, now), flowChanges(AFTER.definition, now));
+    };
+    expect(put(pastSent(AFTER, "few_hours", "two_days"), "few_hours")).toContain(
+      "“3 hours after the demo”, if it’s already past: goes straight on, now skips to “2 days after the demo”",
+    );
+    // The same of a wait added with its skip.
+    const added = waitAdded(AFTER, "start", { id: "first", ...wait, past: "skip" });
+    if (added === null) throw new Error("no such edit");
+    const both = pastSent(readAs(AFTER, added), "first", "two_days");
+    expect(put(both, "first")).toContainEqual(
+      expect.stringMatching(/if it’s already past, skips to “2 days after the demo”$/),
+    );
   });
 
   it("name the path a step is moved to, each its own", () => {
@@ -161,7 +179,7 @@ describe("a draft's changes beside each other", () => {
   });
 
   it("name each way a step moved was come to by, in one pair of quotes each", () => {
-    const skips = readAs(AFTER, waitPast(AFTER.definition, "two_days", "skip"));
+    const skips = pastSent(AFTER, "two_days", "week_own");
     const now = moved(skips, "week_own", "nudge");
     if (now === null) throw new Error("no such edit");
     const [line = ""] = changesSaid(skips, readAs(skips, now), flowChanges(skips.definition, now)).filter((each) =>
@@ -190,6 +208,41 @@ describe("a draft's changes beside each other", () => {
     if (now === null) throw new Error("no such edit");
     const [line] = changesSaid(credits, readAs(credits, now), flowChanges(credits.definition, now));
     expect(line).toMatch(/^3 days before .+: after “.+”, now after “.+past.*”$/i);
+  });
+
+  it("say that a wait in force still skips past a step put between, and where to", () => {
+    const fit = pastSent(flowRead("fit"), "few_hours", "first_days");
+    const credits = flowRead("credits");
+    const asks = {
+      id: "branch_1",
+      paths: [{ when: [{ fact: "replacement" } as const], to: "end" }],
+      otherwise: ON,
+    };
+    const linesOf = (flow: typeof fit, now: FlowDefinition | null) => {
+      if (now === null) throw new Error("no such edit");
+      return changesSaid(flow, readAs(flow, now), flowChanges(flow.definition, now));
+    };
+    // Another wait of it comes 3 days after too.
+    for (const [place, follows] of [
+      ["few_hours", "Aftercare guide"],
+      ["aftercare", "3 hours after the fit"],
+    ] as const)
+      expect(linesOf(fit, branchAdded(fit, place, asks))).toEqual([
+        expect.stringMatching(/^Added after /),
+        `“3 hours after the fit”, if it’s already past: still skips to “3 days after the fit, after ${follows}”`,
+      ]);
+    // One that skips elsewhere now, to a wait that comes at the same time, says which.
+    const other = linesOf(fit, moved(fit, "few_hours", "path:may_ask:else"));
+    expect(other.filter((line) => line.includes("already past: ") && line.endsWith("changed"))).toEqual([]);
+    const demo = pastSent(AFTER, "few_hours", "two_days");
+    expect(linesOf(demo, branchAdded(demo, "few_hours", asks))).toContain(
+      "“3 hours after the demo”, if it’s already past: still skips to “2 days after the demo”",
+    );
+    expect(linesOf(credits, branchAdded(credits, "first_days", asks))).toContainEqual(
+      expect.stringMatching(/^“3 days before .+”, if it’s already past: still skips to “.+”$/),
+    );
+    // Past the wait it skips to, nothing it passes over is another's.
+    expect(linesOf(fit, branchAdded(fit, "first_days", asks))).toEqual([expect.stringMatching(/^Added after /)]);
   });
 
   it("say where a step added sends whoever it is past for, and tell apart those that go", () => {

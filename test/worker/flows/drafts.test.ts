@@ -183,7 +183,7 @@ describe("who changed a draft", () => {
       const definition = waits(definitionOf(flow), "two_days", 2 + hours);
       await saveDraft(env.DB, { ...by(name, hours), based_on: flow.mark, definition });
     }
-    await switchFlow(env.DB, { ...by("ravi", 3), on: false, stop_them: false }, createLogger());
+    await switchFlow(env.DB, { ...by("ravi", 3), on: false, stop_them: false, others: {} }, createLogger());
     const flow = await flowInFull(env.DB, "after", NOW, createLogger());
     expect(flow?.draft_state).toMatchObject({
       edited_by: "neha@example.com",
@@ -251,7 +251,8 @@ it("is not published with a message ops wrote whose words no one has approved, t
   const faults = [{ check: "words", step: "nudge", problem: expect.stringMatching(/^nudge /) as string }];
   expect(draft_state).toMatchObject({ faults });
   const by = { id: "after", actor: { kind: "staff", id: "ops@example.com" }, now: NOW, requestId: "test" } as const;
-  expect(await publishDraft(env.DB, { ...by, based_on: mark }, createLogger())).toEqual({ kind: "faults", faults });
+  const publish = { ...by, based_on: mark, others: {} };
+  expect(await publishDraft(env.DB, publish, createLogger())).toEqual({ kind: "faults", faults });
 });
 
 describe("a write another came before, between its reads and its own", () => {
@@ -287,7 +288,7 @@ describe("a write another came before, between its reads and its own", () => {
     const wrote = {
       kept: () => saveDraft(db, { ...mine, definition: waits(live, "two_days", 5) }),
       discarded: () => discardDraft(db, mine),
-      published: () => publishDraft(db, mine, createLogger()),
+      published: () => publishDraft(db, { ...mine, others: {} }, createLogger()),
     };
     expect(await wrote[what]()).toEqual({ kind: "moved" });
     expect(await rows()).toEqual(left);
@@ -299,7 +300,7 @@ describe("a write another came before, between its reads and its own", () => {
     const live = definitionOf(flow);
     await write("draft", flow.mark, waits(live, "two_days", 3));
     await env.DB.prepare(FIRST.released).bind(NOW.toISOString(), "asha@example.com", text(4, live)).run();
-    expect(await publishDraft(env.DB, { ...edit, based_on: (await read()).mark }, createLogger())).toEqual({
+    expect(await publishDraft(env.DB, { ...edit, based_on: (await read()).mark, others: {} }, createLogger())).toEqual({
       kind: "done",
     });
     const now = await read();

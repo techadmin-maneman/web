@@ -211,7 +211,7 @@ function walk(id: string, { event, facts = [], at = {}, lately = [], past = [] }
     const current: FlowStep = here;
     const now = at[current.id] ?? facts;
     const given = new Set(now as readonly FlowFact[]);
-    const fall = (flow.falls ?? []).find((each) => hasCome(each.happens, given));
+    const fall = (flow.falls ?? []).find((each) => hasCome(each.happens, { facts: given, done: new Map() }));
     if (fall !== undefined && "next" in fall && fall.next !== current.id) {
       here = flow.steps.find((each) => each.id === fall.next);
       continue;

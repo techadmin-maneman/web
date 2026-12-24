@@ -4,10 +4,11 @@
 
 import type { Logger } from "../../log.ts";
 import { holdsPlace } from "../../policy/flow-place.ts";
+import { bringBack, endReplaced, followVisits } from "./following-visits.ts";
 import { openRuns, type Which } from "./open-runs.ts";
-import { closingBefore, doOpen, type FlowToRun, type Pass } from "./pass.ts";
+import { closingBefore, doOpen, type FlowToRun, type Pass, type Source } from "./pass.ts";
+import { allSources } from "./made-flows.ts";
 import { closeRuns } from "./runs.ts";
-import { TIMED_SOURCES } from "./sources.ts";
 import { figuresOf, loadFlows, type TimedFigures } from "./timed.ts";
 
 /** How many changes a minute looks at; the next takes the rest. */
@@ -34,14 +35,15 @@ const passOf = ({ db, now, log }: Moving, figures: TimedFigures): Pass => ({
 });
 
 /** Takes a flow's runs on from where they stand, each way they are read; one walked from its start has no place to move. */
-async function look(pass: Pass, flow: FlowToRun, which: Which): Promise<void> {
-  const ways = new Map(TIMED_SOURCES.filter((source) => source.flow === flow.id).map((each) => [each.reads, each]));
+async function look(pass: Pass, flow: FlowToRun, sources: readonly Source[], which: Which): Promise<void> {
+  const ways = new Map(sources.filter((source) => source.flow === flow.id).map((each) => [each.reads, each]));
   for (const source of ways.values()) {
     const runs = (await openRuns(pass, source, which)).filter(({ version }) => {
       const steps = flow.versions.get(version);
       return steps !== undefined && holdsPlace(steps);
     });
     await doOpen(pass, flow, { runs, gone: source.gone, serves: () => false });
+    if (source.followsVisits) await followVisits(pass, flow, runs);
   }
 }
 
@@ -57,6 +59,8 @@ export async function moveTold(given: Moving, figures: () => Promise<TimedFigure
   const told = waiting?.results ?? [];
   if (told.length === 0) return 0;
   const people = [...new Set(told.map((each) => each.person_id))];
+  await bringBack(db, people, now, async () => passOf(given, await figures()));
+  await endReplaced(db, people, now);
   const { results: held } = await db
     .prepare(
       `SELECT DISTINCT flow_id FROM flow_runs
@@ -64,10 +68,11 @@ export async function moveTold(given: Moving, figures: () => Promise<TimedFigure
     )
     .bind(JSON.stringify(people))
     .all<{ flow_id: string }>();
-  const timed = held.map((each) => each.flow_id).filter((id) => TIMED_SOURCES.some(({ flow }) => flow === id));
+  const sources = held.length === 0 ? [] : await allSources(db);
+  const timed = held.map((each) => each.flow_id).filter((id) => sources.some(({ flow }) => flow === id));
   if (timed.length > 0) {
     const pass = passOf(given, await figures());
-    for (const { flow } of await loadFlows(db, timed)) if (flow !== null) await look(pass, flow, { people });
+    for (const { flow } of await loadFlows(db, timed)) if (flow !== null) await look(pass, flow, sources, { people });
   }
   await db
     .prepare("UPDATE flow_events SET looked_at = ?2 WHERE id IN (SELECT value FROM json_each(?1))")
@@ -80,10 +85,12 @@ export async function moveTold(given: Moving, figures: () => Promise<TimedFigure
 export async function moveAll(given: Moving, figures: TimedFigures): Promise<void> {
   const { db, now } = given;
   const pass = passOf(given, figures);
-  const flows = [...new Set(TIMED_SOURCES.map(({ flow }) => flow))];
+  await endReplaced(db, null, now);
+  const sources = await allSources(db);
+  const flows = [...new Set(sources.map(({ flow }) => flow))];
   for (const { id, flow } of await loadFlows(db, flows)) {
-    if (flow !== null) await look(pass, flow, "every");
-    const source = TIMED_SOURCES.find((each) => each.flow === id);
+    if (flow !== null) await look(pass, flow, sources, "every");
+    const source = sources.find((each) => each.flow === id);
     if (source === undefined) continue;
     const before = flow === null ? source.closesBefore(pass) : closingBefore(pass, flow, source);
     if (before !== null) await closeRuns(db, id, before.toISOString(), now);

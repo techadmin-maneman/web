@@ -14,6 +14,7 @@ import {
   ifPast,
   placeCalled,
   putWords,
+  skipWords,
   tellApart,
   watchedWords,
 } from "./drawer-words.ts";
@@ -72,6 +73,12 @@ function pastPlace(flow: FlowRead, id: string): string {
   const step = stepIn(flow, id);
   const to = step !== undefined && "next" in step ? (otherWay(step) ?? step.next) : "";
   return drawers.goesTo(goalWords(flow, to));
+}
+
+/** The step a wait or a call sends some elsewhere to; undefined where all go one way. */
+function pastTo(flow: FlowRead, id: string): string | undefined {
+  const step = stepIn(flow, id);
+  return step === undefined ? undefined : (otherWay(step) ?? undefined);
 }
 
 /** The same as its drawer says it: that they go straight on, leave, or skip to the next wait. */
@@ -190,10 +197,13 @@ export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): s
     }
     case "past": {
       const name = named(now, change.step);
+      const [before, after] = [was, now].map((flow) => pastTo(flow, change.step));
+      if (after !== undefined && before === after) return copy.stillSkips(name, skipWords(now, after));
       return nowWords(
         isTimed(now, change.step) ? copy.past(name) : copy.unanswered(name, lower(tree.ifItDoesnt)),
         [pastWords(was, change.step), pastWords(now, change.step)],
         [pastPlace(was, change.step), pastPlace(now, change.step)],
+        [drawers.goesTo(skipWords(was, before ?? "")), drawers.goesTo(skipWords(now, after ?? ""))],
       );
     }
     case "unless":

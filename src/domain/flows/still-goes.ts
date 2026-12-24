@@ -1,15 +1,15 @@
 // Whether a message ops wrote still goes, asked as it is sent, which may be long after its step was reached, as when
 // WhatsApp was down (docs/decisions/0443-messages-and-calls-ops-write.md). Nothing reads what its words say, so it is held
 // to all that held its step: its run is read again and judged by the engine's own code, as though the step were not done.
-// Its reminder hour alone is not asked again.
+// Its reminder hour alone is not asked again. In a flow ops made it is asked too whether a later run has said it since.
 
 import { createLogger } from "../../log.ts";
 import { holdsPlace, isTakenBack, settle } from "../../policy/flow-place.ts";
 import { walk } from "../../policy/flow-walk.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
+import { allSources } from "./made-flows.ts";
 import { openRuns, type OpenRun } from "./open-runs.ts";
 import { closingBefore, nowOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
-import { TIMED_SOURCES } from "./sources.ts";
 import { figuresOf, loadFlows } from "./timed.ts";
 
 /** A queued message, by the step of the run that wrote it. */
@@ -22,13 +22,27 @@ interface Written {
 
 /** The run as it is read now, the first way of its flow's that finds it; null where what it is about no longer stands. */
 async function readAgain(pass: Pass, { flow, runId, writtenAt }: Written) {
-  const ways = new Map(TIMED_SOURCES.filter((source) => source.flow === flow).map((each) => [each.reads, each]));
+  const sources = (await allSources(pass.db)).filter((source) => source.flow === flow);
+  const ways = new Map(sources.map((each) => [each.reads, each]));
   for (const source of ways.values()) {
     const [run] = await openRuns(pass, source, { sending: runId, writtenAt });
     if (run !== undefined) return { run, source };
   }
   return null;
 }
+
+/** Whether a later run of a flow ops made has said the same since, about the same thing. */
+const saidSince = async (db: D1Database, { runId, step, writtenAt }: Written): Promise<boolean> =>
+  (await db
+    .prepare(
+      `SELECT 1 FROM flow_runs r JOIN flows f ON f.id = r.flow_id AND f.made_at IS NOT NULL
+         JOIN flow_runs later ON later.flow_id = r.flow_id AND later.subject_id = r.subject_id
+           AND later.subject_kind = r.subject_kind AND later.id <> r.id
+         JOIN outbound_messages m ON m.flow_run_id = later.id AND m.flow_step = ?2
+       WHERE r.id = ?1 AND m.created_at > ?3 AND m.state IN ('queued', 'sent')`,
+    )
+    .bind(runId, step, writtenAt)
+    .first()) !== null;
 
 /** Whether the engine reads no such run any more, as one whose visit is past. */
 function isClosed(
@@ -58,7 +72,7 @@ function wouldDo(
   const facts = nowOf(then, { flow: version, gone: source.gone, now: pass.now });
   if (holdsPlace(version)) {
     // The step a path aside goes back to is not known here: a run that ended has lost it.
-    if (isTakenBack(version, step, facts.facts)) return false;
+    if (isTakenBack(version, step, facts)) return false;
     return settle(version, facts, { step, left: null }, pass).open?.step.id === step;
   }
   return walk(version, facts, pass, run.from).open.some((open) => open.step.id === step);
@@ -72,6 +86,6 @@ export async function stillGoes(db: D1Database, written: Written, now: Date): Pr
   const pass: Pass = { db, now, log: createLogger(), hours: 0, valueOf: figuresOf(figures), kinds: {} };
   const found = await readAgain(pass, written);
   if (found === null) return "what it is about has changed";
-  const goes = !isClosed(pass, flow, found) && wouldDo(pass, flow, found, written);
-  return goes ? null : "its step would not go now";
+  if (isClosed(pass, flow, found) || !wouldDo(pass, flow, found, written)) return "its step would not go now";
+  return (await saidSince(db, written)) ? "a later one says it" : null;
 }

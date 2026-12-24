@@ -9,6 +9,7 @@ import { serveTimed } from "../../../src/domain/flows/timed.ts";
 import { EVENING_BEFORE, TWO_HOURS_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import { createLogger } from "../../../src/log.ts";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
+import { PERSON_LIMITS } from "../../../src/policy/person-limits.ts";
 import { asD1, migratedDatabase } from "../d1-over-sqlite.ts";
 
 const FIGURES = {
@@ -16,6 +17,7 @@ const FIGURES = {
   creditReminderDays: { first: 30, last: 7 },
   nextVisitDays: NEXT_VISIT_DAYS,
   ownPatchNudgeDays: 3,
+  personLimits: PERSON_LIMITS,
 };
 const HOURS = { national: 18, cities: new Map([["Pune", 20]]) };
 const AT_NOON = "2026-09-22T06:30:00.000Z";

@@ -14,6 +14,7 @@ export const WORDS_ROUTES = {
   "POST /api/flows/{id}/discard": need("growth", "manage"),
   "POST /api/flows/{id}/switch": need("growth", "manage"),
   "POST /api/flows/{id}/publish": need("growth", "manage"),
+  "DELETE /api/flows/{id}": need("growth", "manage"),
   "GET /api/flow-messages": READING_FLOWS,
   "POST /api/flow-messages": need("growth", "manage"),
   "POST /api/flow-messages/copy": need("growth", "manage"),

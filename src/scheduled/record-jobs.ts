@@ -4,7 +4,7 @@
 // (docs/decisions/0397-merging-two-clients.md).
 
 import { deleteLeftPhotos } from "../domain/care/chat-photos.ts";
-import { moveLateRows } from "../domain/merging/late-rows.ts";
+import { letLateFilesGo, moveLateRows } from "../domain/merging/late-rows.ts";
 import { deleteLeftFiles } from "../domain/privacy/erasure-files.ts";
 import type { CronContext, CronJob } from "./cron.ts";
 
@@ -19,13 +19,16 @@ async function leftChatPhotosJob({ env, deps, log }: CronContext): Promise<void>
 }
 
 async function mergedRowsJob({ env, deps, log }: CronContext): Promise<void> {
-  const moved = await moveLateRows(env, deps.now(), log);
+  const moved = await moveLateRows(env.DB, deps.now(), log);
   if (moved > 0) log.info("merged_rows_moved", { rows: moved });
 }
+
+const mergedFilesJob = ({ env, deps, log }: CronContext) => letLateFilesGo(env, deps.now(), log);
 
 export const RECORD_JOBS: readonly CronJob[] = [
   { name: "erased_files", needs: "nothing", every: 60, at: 59, run: erasedFilesJob },
   { name: "left_chat_photos", needs: "nothing", every: 60, at: 53, run: leftChatPhotosJob },
   // The most statements of any job (CRON_STATEMENTS_PER_RUN), so in a minute with the fewest others.
-  { name: "merged_rows", needs: "nothing", every: 60, at: 15, run: mergedRowsJob },
+  { name: "merged_rows", needs: "nothing", every: 60, at: 32, run: mergedRowsJob },
+  { name: "merged_files", needs: "nothing", every: 60, at: 22, run: mergedFilesJob },
 ];

@@ -2,6 +2,7 @@
 
 import { indiaClock } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { flowPage, tree } from "./flows.ts";
 
 const counted = (many: number, one: string, several: string): string => `${String(many)} ${many === 1 ? one : several}`;
@@ -65,6 +66,8 @@ export const drawers = {
   goesStraightOn: "Goes straight on",
   leaves: "Leaves the flow",
   skips: "Skips to the next wait",
+  /** Past the next one, or where not all come to one next. */
+  skipsTo: (wait: string) => `Skips to “${wait}”`,
   waitingNow: "Waiting now",
 
   if: "If",
@@ -162,6 +165,8 @@ export const editing = {
     path: "Path",
     asideLeads: (path: string, to: string) => `Path “${path}”: now begins with “${to}”`,
     past: (wait: string) => `“${wait}”, if it’s already past`,
+    /** Where the steps it passes over are others now. */
+    stillSkips: (wait: string, to: string) => `“${wait}”, if it’s already past: still skips to “${to}”`,
     /** The same of a wait for something, or of a call, by the name of that path. */
     unanswered: (wait: string, path: string) => `“${wait}”, ${path}`,
     changed: (what: string) => `${what}: changed`,
@@ -264,6 +269,9 @@ export const editing = {
     not_changeable: "This flow can’t be changed.",
     not_ready: "A check isn’t met, so it wasn’t published.",
     invalid_request: "That part of the flow is locked.",
+    not_permitted: NOT_PERMITTED,
+    offline: OFFLINE,
+    unconfirmed: UNCONFIRMED,
     unknown: "That didn’t save. Try again.",
   },
 };
