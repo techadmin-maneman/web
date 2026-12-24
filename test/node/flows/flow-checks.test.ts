@@ -49,7 +49,7 @@ const BOOKED: FlowDefinition["starts"] = [{ event: "visit_booked", often: "every
 /** A release's flow, with no new words, and none that name a time. */
 const UNHELD = {
   ...{ made: false, was: null, standings: new Map<string, never>() },
-  times: new Map<string, readonly TimeSaid[]>(),
+  ...{ callsToApprove: new Set<string>(), times: new Map<string, readonly TimeSaid[]>() },
 } as const;
 const faults = (
   definition: FlowDefinition,
@@ -168,6 +168,34 @@ describe("a draft", () => {
       });
     expect(held(flow(good))).toEqual([{ check: "new_words", step: "hello", standing: "refused" }]);
     expect(held(flow(with_("hello", message("hello", "week", { off: true }))))).toEqual([]);
+  });
+
+  it("may not with a call's new words no one has approved, unless the call is off", () => {
+    const ring = (more: object = {}) => ({
+      id: "hello",
+      kind: "call" as const,
+      script: { en: "Hello {{1}}.", hi: "नमस्ते {{1}}।" },
+      asks: [],
+      tries: 1,
+      hours_apart: 1,
+      hours: { from: 10, to: 19 },
+      longest: { days: 1 },
+      if_none: "week",
+      next: "week",
+      ...more,
+    });
+    const held = (step: FlowStep, waiting: string) =>
+      publishFaults(flow(with_("hello", step)), {
+        locks: {},
+        valueOf: () => null,
+        approved: new Set(["nudge_v1"]),
+        launches: new Set(),
+        ...UNHELD,
+        callsToApprove: new Set([waiting]),
+      }).filter(({ check }) => check === "new_words");
+    expect(held(ring(), "hello")).toEqual([{ check: "new_words", step: "hello", standing: "draft" }]);
+    expect(held(ring(), "week")).toEqual([]);
+    expect(held(ring({ off: true }), "hello")).toEqual([]);
   });
 
   it("may not with anything else that stops it being walked, nor while its locks cannot be read", () => {

@@ -262,11 +262,11 @@ describe("a call's words", () => {
   const callOf = async (response: Response) => (await response.json<{ call: Call }>()).call;
 
   it("are given, approved once for both languages, and are then the flow's", async () => {
-    expect(await callOf(await ask("GET", PATH))).toMatchObject({ approved: null, draft: null, revision: null });
+    expect(await callOf(await ask("GET", PATH))).toMatchObject({ going: null, new: null, revision: null });
     const draft = await callOf(await ask("PATCH", PATH, { words, revision: null }));
-    expect(draft).toMatchObject({ approved: null, draft: { words } });
+    expect(draft).toMatchObject({ going: null, new: { words }, standing: "draft" });
     const approved = await callOf(await ask("POST", `${PATH}/approve`, { revision: draft.revision }));
-    expect(approved).toMatchObject({ approved: { words }, draft: null });
+    expect(approved).toMatchObject({ going: null, new: { words }, standing: "approved" });
     const again = await ask("POST", `${PATH}/approve`, { revision: draft.revision });
     expect(await errorOf(again)).toEqual([409, "superseded", undefined]);
   });
@@ -274,7 +274,7 @@ describe("a call's words", () => {
   it("are refused with what is wrong, over older ones, and with no Hindi to approve", async () => {
     const [wants] = words.asks;
     const twice = await ask("PATCH", PATH, { words: { ...words, asks: [wants, wants] }, revision: null });
-    expect(await errorOf(twice)).toEqual([400, "invalid_request", ["asks.1.asked_twice"]]);
+    expect(await errorOf(twice)).toEqual([400, "invalid_request", ["asks.1.name.asked_twice"]]);
     const many = Array.from({ length: 21 }, (_, index) => ({ ...wants, key: `k${String(index)}` }));
     const tooMany = await ask("PATCH", PATH, { words: { ...words, asks: many }, revision: null });
     expect(await errorOf(tooMany)).toEqual([400, "invalid_request", ["asks.too_many"]]);

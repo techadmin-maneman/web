@@ -75,6 +75,33 @@ describe("what may be changed", () => {
     expect(goes).toEqual([["from_reminder_hour"], ["from_reminder_hour"], ["any_time"]]);
   });
 
+  it("offers other edits of a draft that holds a call's new words, and no other words for it", () => {
+    const calling = (flow: FlowDefinition, en: string): FlowDefinition => ({
+      ...flow,
+      steps: [
+        ...flow.steps,
+        {
+          id: "ring",
+          kind: "call",
+          script: { en, hi: "नमस्ते, क्या अभी बात हो सकती है?" },
+          asks: [],
+          tries: 2,
+          hours_apart: 2,
+          hours: { from: 10, to: 19 },
+          longest: { days: 1 },
+          if_none: "nudge",
+          next: "nudge",
+        },
+      ],
+    });
+    const was = { ...AFTER, definition: calling(AFTER.definition, "Hello, is now a good time?") };
+    const drafted = calling(AFTER.definition, "Hello, a word?");
+    const versions = [versionOf({ ...AFTER, definition: drafted }, 2, { published_at: null }), versionOf(was, 1, {})];
+    const page = editingOf({ mark: "m", locked: false, step_locks: {}, version: 1, versions }, drafted, send);
+    expect(page?.allows(messageGoes(drafted, "follow_up", "any_time"))).toBe(true);
+    expect(page?.allows(calling(later, "Hello, two words?"))).toBe(false);
+  });
+
   it("takes what a release brought from the newest version nobody published by hand", () => {
     const ours = { ...AFTER, definition: later };
     const versions = [

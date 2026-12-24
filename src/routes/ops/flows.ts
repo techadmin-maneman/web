@@ -14,6 +14,7 @@ import { FIRST_PUBLISH, firstPublishes, type FirstPublish } from "../../domain/f
 import { changesIn, flowInFull, listFlows, settingValues, type Flow } from "../../domain/flows/flows.ts";
 import { mayCopy } from "../../domain/flows/making.ts";
 import { stepMessages } from "../../domain/flows/step-messages.ts";
+import { callsToApprove } from "../../domain/flows/call-wordings.ts";
 import { wordingStandings } from "../../domain/messages/wordings.ts";
 import { FLOW_EVENTS, FlowDefinition, StepLocks } from "../../policy/flows.ts";
 import { mostPressing, WORDING_STANDINGS, type WordingStanding } from "../../policy/wording-standings.ts";
@@ -113,6 +114,9 @@ export const FlowSchema = z
     messages: z.array(StepMessageSchema).openapi({
       description:
         "What each message of the version in force and of the draft says now, its variables filled with made-up samples.",
+    }),
+    calls_to_approve: z.array(z.string()).openapi({
+      description: "The calls whose new words no one has approved, by their step's ID.",
     }),
     campaign_links: z.array(z.object({ id: z.string(), name: z.string() }).strict()).openapi({
       description: "The campaign links any of its versions is only for, but one deleted since.",
@@ -270,16 +274,21 @@ const shownOf = ({ in_force, draft }: Flow): FlowDefinition | null => (in_force 
 interface Standings {
   readonly unapproved: ReadonlySet<string>;
   readonly newWords: ReadonlyMap<string, WordingStanding>;
+  /** The calls whose new words no one has approved, by flow. */
+  readonly calls: ReadonlyMap<string, ReadonlySet<string>>;
   readonly firsts: ReadonlyMap<string, FirstPublish>;
 }
 
-function summaryOf(flow: Flow, { unapproved, newWords, firsts }: Standings) {
+function summaryOf(flow: Flow, { unapproved, newWords, calls, firsts }: Standings) {
   const { id, name, on, locked, in_force, draft, problems, in_it, made } = flow;
   const definition = shownOf(flow);
   const messages = definition?.steps.flatMap((step) => (step.kind === "message" ? [step.template] : [])) ?? [];
   // One switched off waits on nobody: its card says nothing of its new words, and publishing asks nothing of them.
   const going = definition?.steps.flatMap((step) =>
     step.kind === "message" && step.off !== true ? [step.template] : [],
+  );
+  const drafted = definition?.steps.filter(
+    (step) => step.kind === "call" && step.off !== true && calls.get(id)?.has(step.id),
   );
   return {
     id,
@@ -292,7 +301,10 @@ function summaryOf(flow: Flow, { unapproved, newWords, firsts }: Standings) {
     only_for: definition?.only_for ?? [],
     messages,
     awaiting: messages.filter((template) => unapproved.has(template)).length,
-    new_words: mostPressing((going ?? []).flatMap((template) => newWords.get(template) ?? [])),
+    new_words: mostPressing([
+      ...(going ?? []).flatMap((template) => newWords.get(template) ?? []),
+      ...(drafted ?? []).map(() => "draft" as const),
+    ]),
     calls: definition?.steps.filter(({ kind }) => kind === "call").length ?? 0,
     version: in_force?.version ?? null,
     published_at: in_force?.published_at ?? null,
@@ -373,13 +385,14 @@ export function registerOpsFlows(app: App): void {
   app.openapi(listRoute, async (c) => {
     const flows = await listFlows(c.env.DB, c.var.deps.now(), c.var.log);
     const definitions = flows.flatMap((flow) => shownOf(flow) ?? []);
-    const [{ messages: said }, newWords, firsts] = await Promise.all([
+    const [{ messages: said }, newWords, calls, firsts] = await Promise.all([
       stepMessages(c.env.DB, definitions),
       wordingStandings(c.env.DB),
+      callsToApprove(c.env.DB),
       firstPublishes(c.env.DB, flows, () => settingValues(c.env.DB)),
     ]);
     const unapproved = new Set(said.flatMap(({ template, approved }) => (approved ? [] : [template])));
-    return c.json({ flows: flows.map((flow) => summaryOf(flow, { unapproved, newWords, firsts })) }, 200);
+    return c.json({ flows: flows.map((flow) => summaryOf(flow, { unapproved, newWords, calls, firsts })) }, 200);
   });
 
   app.openapi(flowRoute, async (c) => {

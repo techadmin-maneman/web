@@ -33,7 +33,7 @@ export interface StepSaid {
   readonly now: InBoth<string | null>;
   /** The new words, a language carried over included; null where there are none. */
   readonly next: InBoth<string | null> | null;
-  /** The languages the new words change, a button or an answer included. */
+  /** The languages the new words change, a button included. */
   readonly changed: InBoth<boolean>;
   /** What stands in place of a Hindi that is not written. */
   readonly noHindi: string;
@@ -43,10 +43,12 @@ export interface StepSaid {
   /** Keeps new words in a language: null once kept, else why not. Null where they may not be changed. */
   readonly keep: ((language: Language, text: string) => Promise<string | null>) | null;
   /**
-   * The rows beneath the words, as a button or what a call finds out; they only read in the approval, which asks for
+   * The rows beneath the words, as a button; they only read in the approval, which asks for
    * those the new words change apart from the rest. Null where there are none of those asked for.
    */
   readonly rows?: (language: Language, version: Version, mayChange: boolean, which?: Which) => ReactNode;
+  /** What both languages share and the new words change, after them in the approval; under the step's own name or not. */
+  readonly shared?: (isNamed: boolean) => ReactNode;
 }
 
 /** Of a step's rows, those that read otherwise in the new words than in the ones going out, or those that do not. */
@@ -58,6 +60,8 @@ export interface Past {
   readonly approved: { readonly by: string; readonly at: string } | null;
   /** The words as they are typed; null where they were not written in this language. */
   readonly text: string | null;
+  /** What both languages share, in English under either, where the versions differ in it. */
+  readonly shared?: readonly string[];
 }
 
 const TYPED = /\{([^{}]+)\}/g;
@@ -110,3 +114,8 @@ export const isFirst = ({ now }: StepSaid): boolean => now.en === null && now.hi
 
 /** Whether new words wait on a language nobody has written. */
 export const lacksOne = ({ next }: StepSaid): boolean => next !== null && (next.en === null || next.hi === null);
+
+/** A step whose words are ours to approve: a message by its template, a call by its flow and step. */
+export type ToApprove = { readonly name: string } & (
+  { readonly template: string } | { readonly call: { readonly id: string; readonly step: string } }
+);

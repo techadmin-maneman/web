@@ -1,0 +1,105 @@
+// A call's words as its drawer shows them (./said.ts), from the server's answer: those clients hear now, and the new
+// ones where there are any.
+
+import type { components } from "../api-schema.ts";
+import { callSaid } from "../content/call-said.ts";
+import { said as copy } from "../content/said.ts";
+import { staffName, whoWords } from "../lib/who.ts";
+import { SHARED } from "./finds.ts";
+import { typedFrom, type Language, type Past, type StepSaid } from "./said.ts";
+
+/** As the API answers it. */
+export type CallStanding = components["schemas"]["CallStanding"];
+export type CallWords = components["schemas"]["CallWords"];
+
+const DETAILS = [
+  { mark: "{{1}}", name: "first name", en: "Rohit", hi: "रोहित" },
+] as const satisfies readonly StepSaid["details"][number][];
+
+const textIn = (held: { readonly words: CallWords } | null, language: Language): string | null =>
+  held === null || held.words.script[language] === "" ? null : held.words.script[language];
+
+/** Whether the new words say anything in a language that those heard now do not. */
+function changedIn({ going, new: next }: CallStanding, language: Language): boolean {
+  if (next === null) return false;
+  return going === null || textIn(going, language) !== textIn(next, language);
+}
+
+function noteOf(call: CallStanding): StepSaid["note"] {
+  const { going, new: next, standing } = call;
+  if (standing === null || next === null) return null;
+  const { notes } = callSaid;
+  if (standing === "approved") return { tone: "info", words: going === null ? notes.firstApproved : notes.approved };
+  if (next.words.script.hi === "") return { tone: "warning", words: copy.approve.missing };
+  const [en, hi] = [changedIn(call, "en"), changedIn(call, "hi")];
+  const { languages } = copy;
+  if (en !== hi) {
+    const words = en ? copy.notes.one(languages.en, languages.hi) : copy.notes.one(languages.hi, languages.en);
+    return { tone: "warning", words };
+  }
+  return { tone: "info", words: going === null ? notes.first : notes.draft };
+}
+
+export function shownOf(call: CallStanding): Omit<StepSaid, "noHindi" | "keep" | "rows" | "shared"> {
+  const { going, new: next } = call;
+  return {
+    look: "heard",
+    details: DETAILS,
+    longest: call.longest.script,
+    now: { en: textIn(going, "en"), hi: textIn(going, "hi") },
+    next: next === null ? null : { en: textIn(next, "en"), hi: textIn(next, "hi") },
+    changed: { en: changedIn(call, "en"), hi: changedIn(call, "hi") },
+    note: noteOf(call),
+  };
+}
+
+/** The words a change of them begins from: the new ones, else those heard now. */
+export const wordsFrom = ({ going, new: next }: CallStanding): CallWords | null => (next ?? going)?.words ?? null;
+
+/** The words heard now and each before them, in one language, with whatever both share that the versions differ in. */
+export function pastOf({ history }: CallStanding, language: Language): Past[] {
+  type Kept = CallStanding["history"][number];
+  const differs = SHARED.filter(({ lines }) => new Set(history.map(({ words }) => lines(words).join("\n"))).size > 1);
+  const shared = ({ words }: Kept) => differs.map(({ title, lines }) => callSaid.past(title, lines(words)));
+  return history.map((past) => {
+    const text = textIn(past, language);
+    return {
+      approved: past.approved,
+      text: text === null ? null : typedFrom(text, DETAILS),
+      shared: shared(past),
+    };
+  });
+}
+
+export const hasBoth = ({ new: next }: CallStanding): boolean =>
+  textIn(next, "en") !== null && textIn(next, "hi") !== null;
+
+/** The approved words a test is made in: the new ones once approved, else those heard now. */
+export const testedOf = ({ going, new: next, standing }: CallStanding) => (standing === "approved" ? next : going);
+
+/** Said over the words once they are no longer as they were read: by whom, and in which language where one alone is. */
+export function movedWords(now: CallStanding | null, before: CallStanding): string {
+  const set = now?.new?.set ?? null;
+  if (now === null || set === null || set.at === before.new?.set?.at) return copy.approve.moved;
+  const [en, hi] = (["en", "hi"] as const).map(
+    (language) => textIn(now.new, language) !== textIn(before.new, language),
+  );
+  if (en === hi) return copy.approve.moved;
+  return copy.approve.changed(staffName(whoWords(set.by)), copy.languages[en ? "en" : "hi"], set.at);
+}
+
+/** Said over the words once somebody else left nothing of them to approve. */
+export function overWords(now: CallStanding, before: CallStanding): string {
+  if (now.standing === "draft") return movedWords(now, before);
+  const [last, asked] = [now.new ?? now.going, before.new];
+  if (last !== null && last.revision !== null && last.revision === before.revision) return copy.approve.approved;
+  if (now.standing === null && now.going?.revision === before.going?.revision) return copy.approve.discarded;
+  const isSame = (["en", "hi"] as const).every((each) => textIn(last, each) === textIn(asked, each));
+  return isSame ? copy.approve.approved : copy.discard.moved;
+}
+
+/** Said once letting words go was refused; null where they went by somebody else, as nothing is left to say. */
+export function lateWords(now: CallStanding | null, before: CallStanding): string | null {
+  if (now?.standing !== null) return copy.discard.moved;
+  return now.going?.revision === before.going?.revision ? null : callSaid.discard.late;
+}

@@ -23923,7 +23923,7 @@ Request body:
 
 ### GET /api/flows/{id}/calls/{step}/words
 
-The words of a flow's call: those approved, and those to approve
+The words of a flow's call: those clients hear, the new ones, and those before
 
 **200**: The call's words as they now stand
 
@@ -24062,7 +24062,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names what is wrong, and where. en or hi, with empty, holes (a detail that is not the first name), hair_system, price, visits, placeholder, length, link or language, as en.price. The place of the thing to find out, from 0, with one of those, line_break, asked_twice or too_many (of its answers), as asks.1.asked_twice. Or asks.too_many
+**400**: invalid_request: fields names what is wrong, and where. en or hi, with empty, holes (a detail that is not the first name), hair_system, price, visits, placeholder, length, link or language, as en.price. The place of the thing to find out, from 0, and its name or choices, with one of those or line_break, or asked_twice for a name, choice_twice or too_many_choices for choices, as asks.1.name.asked_twice. Or asks.too_many; or flow, which asks after an answer they no longer find out; or held: a lock or a limit of the flow keeps them out
 
 ```json
 {
@@ -24210,7 +24210,7 @@ Request body:
 
 ### POST /api/flows/{id}/calls/{step}/words/approve
 
-Approve a call's new words in both languages at once
+Approve a call's new words in both languages at once; the flow's draft then says them
 
 Request body:
 
@@ -24228,7 +24228,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names hi where no Hindi is written
+**400**: invalid_request: fields names hi where no Hindi is written, or flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out
 
 ```json
 {
@@ -24337,7 +24337,7 @@ Request body:
 }
 ```
 
-**409**: superseded: the words changed, or were approved, since they were read; not_changeable: the flow or the step is locked
+**409**: superseded: the words, or what clients hear, changed since they were read; not_changeable: they are locked
 
 ```json
 {
@@ -24356,6 +24356,699 @@ Request body:
               "enum": [
                 "not_changeable",
                 "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/flows/{id}/calls/{step}/words/give-up
+
+Give up a call's new words: ones not approved alone, else the approved ones the flow's draft holds
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallWordsGiveUp"
+}
+```
+
+**200**: The call's words as they now stand
+
+```json
+{
+  "$ref": "#/components/schemas/CallWordsAnswer"
+}
+```
+
+**400**: invalid_request: fields names flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such flow
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: the words, or what clients hear, changed since they were read; not_changeable: they are locked
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable",
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/flows/{id}/calls/{step}/words/go-back
+
+Have the flow's draft say the words approved before those in force, with no second approval
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallWordsGoBack"
+}
+```
+
+**200**: The call's words as they now stand
+
+```json
+{
+  "$ref": "#/components/schemas/CallWordsAnswer"
+}
+```
+
+**400**: invalid_request: fields names flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such flow
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: the words, or what clients hear, changed since they were read; not_changeable: they are locked
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable",
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/flows/{id}/calls/{step}/test
+
+Ring one of the team with a call's approved words. No client's record or count has it
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallWordsTest"
+}
+```
+
+**200**: What came of placing it
+
+```json
+{
+  "$ref": "#/components/schemas/TestCallPlaced"
+}
+```
+
+**400**: invalid_request: fields names to where they have no mobile
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such flow
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: other words stand since they were read, or none are approved; number_in_use: the mobile is a client's by now; not_ready: staging does not call the mobile; not_changeable: the call is locked
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "number_in_use",
+                "not_ready",
+                "not_changeable",
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: unavailable: calls are off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unavailable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/flows/{id}/calls/{step}/test/{call}
+
+What a test of a call has come to
+
+**200**: Still calling, or how it ended
+
+```json
+{
+  "$ref": "#/components/schemas/TestCallNow"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: it is no test of this call
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: unavailable: calls are off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unavailable"
               ]
             }
           },
@@ -74611,6 +75304,13 @@ Request body:
       },
       "description": "What each message of the version in force and of the draft says now, its variables filled with made-up samples."
     },
+    "calls_to_approve": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The calls whose new words no one has approved, by their step's ID."
+    },
     "campaign_links": {
       "type": "array",
       "items": {
@@ -74679,6 +75379,7 @@ Request body:
     "links",
     "reminder_hour",
     "messages",
+    "calls_to_approve",
     "campaign_links",
     "waiting",
     "on_older",
@@ -82791,7 +83492,7 @@ Request body:
   "type": "object",
   "properties": {
     "call": {
-      "$ref": "#/components/schemas/CallWordings"
+      "$ref": "#/components/schemas/CallStanding"
     }
   },
   "required": [
@@ -82801,7 +83502,7 @@ Request body:
 }
 ```
 
-### CallWordings
+### CallStanding
 
 ```json
 {
@@ -82811,27 +83512,271 @@ Request body:
       "type": "boolean",
       "description": "Whether no one may change them, as the flow or the step is locked."
     },
-    "approved": {
+    "going": {
       "anyOf": [
         {
-          "$ref": "#/components/schemas/CallWording"
+          "type": "object",
+          "properties": {
+            "words": {
+              "$ref": "#/components/schemas/CallWords"
+            },
+            "approved": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "by": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "by",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "revision": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "words",
+            "approved",
+            "revision"
+          ],
+          "additionalProperties": false
         },
         {
           "type": "null"
         }
       ],
-      "description": "The words a flow may be published with; null where no one has approved any."
+      "description": "What clients hear now; null until a version with the call is in force."
     },
-    "draft": {
+    "new": {
       "anyOf": [
         {
-          "$ref": "#/components/schemas/CallWording"
+          "type": "object",
+          "properties": {
+            "words": {
+              "$ref": "#/components/schemas/CallWords"
+            },
+            "set": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "by": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "by",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "approved": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "by": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "by",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "revision": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What a test of them names once they are approved."
+            }
+          },
+          "required": [
+            "words",
+            "set",
+            "approved",
+            "revision"
+          ],
+          "additionalProperties": false
         },
         {
           "type": "null"
         }
       ],
-      "description": "The words after them, to approve; null where there are none."
+      "description": "The words after those; null where there are none."
+    },
+    "standing": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "draft",
+            "approved"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Where the new words stand. draft: ours to approve. approved: heard once the flow is published."
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "$ref": "#/components/schemas/CallWords"
+          },
+          "approved": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "by": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "by",
+                  "at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "words",
+          "approved"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The words in force, then those approved before them, then any heard since. Going back brings the second."
+    },
+    "used_asks": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "yes_no",
+                  "day",
+                  "number",
+                  "words"
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "name",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "one_of"
+                ]
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 2
+              }
+            },
+            "required": [
+              "key",
+              "name",
+              "type",
+              "options"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "description": "Every answer the call has had, by its key, as it last was. A branch may read one, so a new answer takes the key of none but the one it is again: the same name and type."
     },
     "revision": {
       "anyOf": [
@@ -82843,7 +83788,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "The newest words as they stand, which a change or an approval names; null where there are none."
+      "description": "The newest words as they stand, which a change names; null where there are none."
     },
     "longest": {
       "type": "object",
@@ -82861,79 +83806,22 @@ Request body:
       ],
       "additionalProperties": false,
       "description": "The longest a script, and the name of something to find out, may be, in characters."
+    },
+    "calls_on": {
+      "type": "boolean",
+      "description": "Whether calls are placed at all, a test among them."
     }
   },
   "required": [
     "locked",
-    "approved",
-    "draft",
+    "going",
+    "new",
+    "standing",
+    "history",
+    "used_asks",
     "revision",
-    "longest"
-  ],
-  "additionalProperties": false
-}
-```
-
-### CallWording
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "version": {
-      "type": "integer"
-    },
-    "words": {
-      "$ref": "#/components/schemas/CallWords"
-    },
-    "set": {
-      "type": "object",
-      "properties": {
-        "by": {
-          "type": "string"
-        },
-        "at": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "by",
-        "at"
-      ],
-      "additionalProperties": false
-    },
-    "approved": {
-      "anyOf": [
-        {
-          "type": "object",
-          "properties": {
-            "by": {
-              "type": "string"
-            },
-            "at": {
-              "type": "string",
-              "format": "date-time"
-            }
-          },
-          "required": [
-            "by",
-            "at"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Who approved both languages, and when; null until someone does."
-    }
-  },
-  "required": [
-    "version",
-    "words",
-    "set",
-    "approved"
+    "longest",
+    "calls_on"
   ],
   "additionalProperties": false
 }
@@ -83222,6 +84110,255 @@ Request body:
     "revision"
   ],
   "additionalProperties": false
+}
+```
+
+### CallWordsGiveUp
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "revision": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallWordsGoBack
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "revision": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "going_revision": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The `going.revision` read with it."
+    }
+  },
+  "required": [
+    "revision",
+    "going_revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TestCallPlaced
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "state": {
+      "type": "string",
+      "enum": [
+        "calling",
+        "not_placed",
+        "not_known"
+      ],
+      "description": "not_known: no answer came, so they may be ringing, and it is not placed again."
+    },
+    "call": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What reading it back names."
+    }
+  },
+  "required": [
+    "state",
+    "call"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallWordsTest
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "to": {
+      "type": "string",
+      "maxLength": 254,
+      "format": "email",
+      "description": "The member of staff's Access e-mail."
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "hi"
+      ]
+    },
+    "revision": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The `revision` of the approved words, as they were read."
+    }
+  },
+  "required": [
+    "to",
+    "language",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TestCallNow
+
+```json
+{
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "calling"
+          ]
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "ended"
+          ]
+        },
+        "result": {
+          "type": "string",
+          "enum": [
+            "done",
+            "asked_for_person",
+            "asked_not_to_be_called",
+            "call_later",
+            "wrong_number",
+            "no_answer",
+            "busy",
+            "voicemail",
+            "failed",
+            "not_confirmed"
+          ]
+        },
+        "seconds": {
+          "type": "number"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "found": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "yes_no",
+                  "day",
+                  "number",
+                  "words",
+                  "one_of"
+                ]
+              },
+              "answer": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "type",
+              "answer"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "transcript": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "who": {
+                "type": "string",
+                "enum": [
+                  "assistant",
+                  "person"
+                ]
+              },
+              "said": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "who",
+              "said"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "state",
+        "result",
+        "seconds",
+        "note",
+        "found",
+        "transcript"
+      ],
+      "additionalProperties": false
+    }
+  ]
 }
 ```
 
@@ -83589,6 +84726,9 @@ Request body:
         "flow_message.copy",
         "call_words.set",
         "call_words.approve",
+        "call_words.discard",
+        "call_words.back",
+        "call_words.test",
         "message_words.set",
         "message_words.approve",
         "message_words.give_up",

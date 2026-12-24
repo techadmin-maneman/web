@@ -1,7 +1,7 @@
 // The words of a flow's call, as ops write and approve them: its script, what it finds out, its tries and its longest
 // wait, a version at a time. They are approved with us alone, both languages at once, and a flow is published only with
 // the approved ones (src/policy/flow-words.ts). Every write names the revision it was made on, so of two people at once
-// one is refused.
+// one is refused. They are approved with the flow's draft (./call-words-in-flow.ts).
 
 import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
@@ -63,20 +63,44 @@ export async function callWordings(db: D1Database, { flow, step }: CallAt): Prom
   };
 }
 
-/** The words approved for each call of a flow, by its step. */
-export async function approvedCallWords(db: D1Database, flow: string): Promise<ReadonlyMap<string, CallWords>> {
+/** Every version of a call's words, oldest first; only the last may be one not approved yet. */
+export async function allCallWordings(db: D1Database, { flow, step }: CallAt): Promise<readonly CallWording[]> {
   const { results } = await db
     .prepare(
-      `SELECT c.step, c.words FROM call_wordings c WHERE c.flow_id = ?1 AND c.approved_at IS NOT NULL
-         AND c.version = (SELECT MAX(n.version) FROM call_wordings n
-           WHERE n.flow_id = c.flow_id AND n.step = c.step AND n.approved_at IS NOT NULL)`,
+      `SELECT version, revision, words, set_by, set_at, approved_by, approved_at FROM call_wordings
+       WHERE flow_id = ?1 AND step = ?2 ORDER BY version`,
+    )
+    .bind(flow, step)
+    .all<Row>();
+  return results.map(wordingOf);
+}
+
+/** All the words ever approved for each call of a flow, by its step: a flow may say any of them. */
+export async function approvedCallWords(
+  db: D1Database,
+  flow: string,
+): Promise<ReadonlyMap<string, readonly CallWords[]>> {
+  const { results } = await db
+    .prepare(
+      `SELECT step, words FROM call_wordings WHERE flow_id = ?1 AND approved_at IS NOT NULL ORDER BY step, version`,
     )
     .bind(flow)
     .all<Pick<Rows["call_wordings"], "step" | "words">>();
-  return new Map(results.map(({ step, words }) => [step, storedJson(CallWords, words, "call_wordings.words")]));
+  const read = ({ words }: { readonly words: string }) => storedJson(CallWords, words, "call_wordings.words");
+  return new Map([...Map.groupBy(results, ({ step }) => step)].map(([step, rows]) => [step, rows.map(read)]));
 }
 
-interface CallWordsGiven extends CallAt {
+/** The calls whose newest words no one has approved, by flow and step. */
+export async function callsToApprove(db: D1Database): Promise<ReadonlyMap<string, ReadonlySet<string>>> {
+  // Only the newest version may be a draft.
+  const { results } = await db
+    .prepare("SELECT flow_id, step FROM call_wordings WHERE approved_at IS NULL ORDER BY flow_id, step")
+    .all<Pick<Rows["call_wordings"], "flow_id" | "step">>();
+  const byFlow = Map.groupBy(results, ({ flow_id: flow }) => flow);
+  return new Map([...byFlow].map(([flow, calls]) => [flow, new Set(calls.map(({ step }) => step))]));
+}
+
+export interface CallWordsGiven extends CallAt {
   readonly words: CallWords;
   /** The revision of the newest words they were written over; null where there were none. */
   readonly revision: string | null;
@@ -133,33 +157,4 @@ export async function setCallWords(db: D1Database, given: CallWordsGiven, writte
     }),
   ]);
   return { outcome: kept?.meta.changes === 1 ? "set" : "conflict" };
-}
-
-export type CallWordsApproved = { readonly outcome: "approved" | "conflict" | "nothing_new" | "language_missing" };
-
-/** Approves a call's new words, both languages at once, by the revision they were read at. */
-export async function approveCallWords(
-  db: D1Database,
-  { revision, ...at }: CallAt & { readonly revision: string },
-  written: Written,
-): Promise<CallWordsApproved> {
-  const { draft } = await callWordings(db, at);
-  if (draft === null) return { outcome: "nothing_new" };
-  if (draft.revision !== revision) return { outcome: "conflict" };
-  if (draft.words.script.hi.trim() === "") return { outcome: "language_missing" };
-  const next = crypto.randomUUID();
-  const detail = { step: at.step, version: draft.version };
-  const [approved] = await db.batch([
-    db
-      .prepare(
-        `UPDATE call_wordings SET approved_by = ?1, approved_at = ?2, revision = ?3
-         WHERE revision = ?4 AND approved_at IS NULL`,
-      )
-      .bind(written.actor.id, written.now.toISOString(), next, revision),
-    auditStatementWhen(db, opsEntry(written, "call_words.approve", subjectOf(at), detail), written.now, {
-      sql: "EXISTS (SELECT 1 FROM call_wordings WHERE revision = ?10)",
-      binds: [next],
-    }),
-  ]);
-  return { outcome: approved?.meta.changes === 1 ? "approved" : "conflict" };
 }

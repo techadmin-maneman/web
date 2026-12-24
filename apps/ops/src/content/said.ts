@@ -61,7 +61,8 @@ export const said = {
   /** Asked before a drawer is left with words typed in it. */
   unsaved: {
     asks: "Leave without saving?",
-    body: (languages: readonly string[]) => `The ${listed(languages)} you typed isn’t saved.`,
+    body: (typed: readonly string[]) => `The ${listed(typed)} you typed isn’t saved.`,
+    of: { en: "English", hi: "Hindi", answer: "answer", tries: "change to the tries" },
     yes: "Leave",
     no: "Keep editing",
   },

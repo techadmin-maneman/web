@@ -9,9 +9,10 @@ import type { PublishFault } from "../../policy/flow-checks.ts";
 import { unansweredIn, unansweredInMade } from "../../policy/flow-answers.ts";
 import { nightProblems } from "../../policy/flow-daytime.ts";
 import { flowChanges } from "../../policy/flow-diff.ts";
-import { editProblems, madeEditProblems, textOf } from "../../policy/flow-edits.ts";
-import { FlowDefinition, StepLocks } from "../../policy/flows.ts";
+import { editProblems, madeEditProblems, textOf, type CallsMaySay } from "../../policy/flow-edits.ts";
+import { FlowDefinition, StepLocks, type CallWords } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type AuditAction, type Written } from "../platform/audit.ts";
+import { approvedCallWords } from "./call-wordings.ts";
 import { enterStarted, newlyStarted } from "./coming.ts";
 import { faultsNow, markOf } from "./draft-state.ts";
 import { settingValues } from "./flows.ts";
@@ -82,44 +83,54 @@ async function standingOf(db: D1Database, { id, based_on }: Edit): Promise<Stand
 }
 
 /** True right after a change that landed: another's, which left the rows as this one would have, writes no entry here. */
-const ITS_OWN = { sql: "changes() = 1", binds: [] };
+export const ITS_OWN = { sql: "changes() = 1", binds: [] };
 
-/** Writes one change with its entry, and what goes `also` with it, all or none; false where another came first. */
-async function wrote(
-  db: D1Database,
-  edit: Edit,
-  {
-    change,
-    action,
-    detail,
-  }: {
-    readonly change: D1PreparedStatement;
-    readonly action: AuditAction;
-    readonly detail: Readonly<Record<string, string | number>>;
-  },
-  also: readonly D1PreparedStatement[] = [],
-): Promise<boolean> {
-  const entry = opsEntry(edit, action, { kind: "flow", id: edit.id }, detail);
-  const [done] = await db.batch([change, auditStatementWhen(db, entry, edit.now, ITS_OWN), ...also]);
-  return done?.meta.changes === 1;
+interface Change {
+  readonly change: D1PreparedStatement;
+  readonly action: AuditAction;
+  readonly detail: Readonly<Record<string, string | number>>;
 }
+/** One change and its entry, for a batch: the change comes first. */
+function withEntry(db: D1Database, edit: Edit, { change, action, detail }: Change): D1PreparedStatement[] {
+  const entry = opsEntry(edit, action, { kind: "flow", id: edit.id }, detail);
+  return [change, auditStatementWhen(db, entry, edit.now, ITS_OWN)];
+}
+
+/** Writes them, all or none; false where another came first. */
+const wrote = async (db: D1Database, statements: D1PreparedStatement[]): Promise<boolean> =>
+  (await db.batch(statements))[0]?.meta.changes === 1;
 
 const landedOr = (landed: boolean): { readonly kind: "done" } | Refused => ({ kind: landed ? "done" : "moved" });
 
-function discard(db: D1Database, edit: Edit, draft: NonNullable<Standing["draft"]>): Promise<boolean> {
-  return wrote(db, edit, {
+/** What else a write waits on, its places numbered from the one given. */
+export type Only = (from: number) => { readonly sql: string; readonly binds: readonly (string | number)[] };
+const ALWAYS: Only = () => ({ sql: "1", binds: [] });
+
+function discard(db: D1Database, edit: Edit, draft: NonNullable<Standing["draft"]>, only = ALWAYS) {
+  const { sql, binds } = only(4);
+  return withEntry(db, edit, {
     change: db
-      .prepare("DELETE FROM flow_versions WHERE flow_id = ?1 AND version = ?2 AND live_at IS NULL AND definition = ?3")
-      .bind(edit.id, draft.version, draft.text),
+      .prepare(
+        `DELETE FROM flow_versions
+         WHERE flow_id = ?1 AND version = ?2 AND live_at IS NULL AND definition = ?3 AND ${sql}`,
+      )
+      .bind(edit.id, draft.version, draft.text, ...binds),
     action: "flow.discard",
     detail: { version: draft.version },
   });
 }
 
 /** Why an edit of a flow may not stand beside the version in force; empty where it may. */
-function refusedBy(id: string, { live, locks, made }: Standing, now: FlowDefinition): string[] {
-  if (made || live === null) return [...madeEditProblems(now), ...unansweredInMade(now)];
-  return [...editProblems(live.definition, now, locks), ...unansweredIn(id, live.definition, now)];
+function refusedBy(
+  id: string,
+  { live, locks, made }: Standing,
+  now: FlowDefinition,
+  calls: CallsMaySay,
+): readonly string[] {
+  if (made || live === null) {
+    return [...madeEditProblems(now, live?.definition ?? null, calls), ...unansweredInMade(now)];
+  }
+  return [...editProblems(live.definition, now, locks, calls), ...unansweredIn(id, live.definition, now)];
 }
 
 /** How many changes a version holds; null with none in force to hold it against. */
@@ -130,44 +141,60 @@ const changesOf = ({ live }: Standing, now: FlowDefinition): number | null =>
 const saysTheSame = ({ live, made }: Standing, now: FlowDefinition): boolean =>
   live !== null && flowChanges(live.definition, now).length === 0 && (!made || textOf(live.definition) === textOf(now));
 
-/** Keeps an edit as the flow's draft. One that says what the version in force says leaves no draft. */
-export async function saveDraft(
+type NotKept = Refused | { readonly kind: "refused"; readonly problems: string[] };
+interface DraftEdit extends Edit {
+  readonly definition: FlowDefinition;
+  /** A call's words that the same batch approves. */
+  readonly approves?: { readonly step: string; readonly words: CallWords };
+}
+
+/** The writes that keep an edit as the flow's draft, none where it stands so already, each landing `only` where that holds. */
+export async function draftWrites(
   db: D1Database,
-  edit: Edit & { readonly definition: FlowDefinition },
-): Promise<{ readonly kind: "done" } | Refused | { readonly kind: "refused"; readonly problems: string[] }> {
+  edit: DraftEdit,
+  only: Only = ALWAYS,
+): Promise<{ readonly kind: "writes"; readonly writes: D1PreparedStatement[] } | NotKept> {
   const standing = await standingOf(db, edit);
   if ("kind" in standing) return standing;
   const { live, draft } = standing;
-  const problems = [...refusedBy(edit.id, standing, edit.definition), ...nightProblems(edit.definition)];
+  const calls = new Map<string, readonly CallWords[]>(await approvedCallWords(db, edit.id));
+  if (edit.approves !== undefined) {
+    const { step, words } = edit.approves;
+    calls.set(step, [...(calls.get(step) ?? []), words]);
+  }
+  const problems = [...refusedBy(edit.id, standing, edit.definition, calls), ...nightProblems(edit.definition)];
   if (problems.length > 0) return { kind: "refused", problems };
   if (saysTheSame(standing, edit.definition)) {
-    return draft === null ? { kind: "done" } : landedOr(await discard(db, edit, draft));
+    return { kind: "writes", writes: draft === null ? [] : discard(db, edit, draft, only) };
   }
   const text = JSON.stringify(edit.definition);
-  if (text === draft?.text) return { kind: "done" };
+  if (text === draft?.text) return { kind: "writes", writes: [] };
   const last = live?.version ?? 0;
-  const changes = changesOf(standing, edit.definition);
+  const { sql, binds } = only(draft === null ? 4 : 5);
   const change =
     draft === null
       ? db
           .prepare(
             `INSERT INTO flow_versions (flow_id, version, definition)
-             SELECT ?1, ?2 + 1, ?3 WHERE ?2 = (SELECT MAX(version) FROM flow_versions WHERE flow_id = ?1)`,
+             SELECT ?1, ?2 + 1, ?3 WHERE ?2 = (SELECT MAX(version) FROM flow_versions WHERE flow_id = ?1) AND ${sql}`,
           )
-          .bind(edit.id, last, text)
+          .bind(edit.id, last, text, ...binds)
       : db
           .prepare(
             `UPDATE flow_versions SET definition = ?3
-             WHERE flow_id = ?1 AND version = ?2 AND live_at IS NULL AND definition = ?4`,
+             WHERE flow_id = ?1 AND version = ?2 AND live_at IS NULL AND definition = ?4 AND ${sql}`,
           )
-          .bind(edit.id, draft.version, text, draft.text);
-  return landedOr(
-    await wrote(db, edit, {
-      change,
-      action: "flow.draft",
-      detail: { version: draft?.version ?? last + 1, ...(changes === null ? {} : { changes }) },
-    }),
-  );
+          .bind(edit.id, draft.version, text, draft.text, ...binds);
+  const changes = changesOf(standing, edit.definition);
+  const detail = { version: draft?.version ?? last + 1, ...(changes === null ? {} : { changes }) };
+  return { kind: "writes", writes: withEntry(db, edit, { change, action: "flow.draft", detail }) };
+}
+
+/** Keeps an edit as the flow's draft. One that says what the version in force says leaves no draft. */
+export async function saveDraft(db: D1Database, edit: DraftEdit): Promise<{ readonly kind: "done" } | NotKept> {
+  const made = await draftWrites(db, edit);
+  if (made.kind !== "writes") return made;
+  return made.writes.length === 0 ? { kind: "done" } : landedOr(await wrote(db, made.writes));
 }
 
 export async function discardDraft(db: D1Database, edit: Edit): Promise<{ readonly kind: "done" } | Refused> {
@@ -175,7 +202,7 @@ export async function discardDraft(db: D1Database, edit: Edit): Promise<{ readon
   if ("kind" in standing) return standing;
   // The draft is all there is of a flow never published: it is deleted instead (./publishing.ts).
   if (standing.live === null) return { kind: "locked" };
-  return standing.draft === null ? { kind: "moved" } : landedOr(await discard(db, edit, standing.draft));
+  return standing.draft === null ? { kind: "moved" } : landedOr(await wrote(db, discard(db, edit, standing.draft)));
 }
 
 /**
@@ -198,7 +225,10 @@ export async function publishDraft(
   const valueOf = await settingValues(db);
   const faults: PublishFault[] = [
     ...(await faultsNow(db, edit.id, definition, { locks, made, valueOf, was: live?.definition ?? null })),
-    ...refusedBy(edit.id, standing, definition).map((problem) => ({ check: "whole" as const, problem })),
+    ...refusedBy(edit.id, standing, definition, await approvedCallWords(db, edit.id)).map((problem) => ({
+      check: "whole" as const,
+      problem,
+    })),
   ];
   if (faults.length > 0) return { kind: "faults", faults };
   const [reads, was] = [{ db, now: edit.now, log, valueOf }, live === null ? null : { id: edit.id, ...live }];

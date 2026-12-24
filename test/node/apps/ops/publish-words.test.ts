@@ -404,6 +404,29 @@ describe("the checks before publishing", () => {
     expect(stepsToApprove(AFTER, [words("draft"), words("draft")])).toHaveLength(1);
     expect(stepsToApprove(AFTER, [words("not_received")])).toHaveLength(1);
     expect(stepsToApprove(AFTER, [words("with_whatsapp"), words("refused")])).toEqual([]);
+    const script = { en: "Hello {{1}}.", hi: "नमस्ते {{1}}।" };
+    const calls = AFTER.definition.steps.map((step): FlowStep =>
+      step.kind === "message"
+        ? {
+            id: step.id,
+            kind: "call",
+            script,
+            asks: [],
+            tries: 1,
+            hours_apart: 1,
+            hours: { from: 10, to: 19 },
+            longest: { days: 1 },
+            if_none: step.next,
+            next: step.next,
+          }
+        : step,
+    );
+    const ring = calls.find(({ kind }) => kind === "call")?.id ?? "";
+    const rings = readAs(AFTER, { ...AFTER.definition, steps: calls });
+    const drafted = { check: "new_words", step: ring, standing: "draft" } as const;
+    expect(stepsToApprove(rings, [drafted, drafted])).toEqual([
+      expect.objectContaining({ call: { id: AFTER.id, step: ring } }),
+    ]);
   });
 
   it("say which words a wait makes untrue", () => {

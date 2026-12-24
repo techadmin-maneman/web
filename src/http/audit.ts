@@ -59,6 +59,8 @@ export const ASKING_CALLS: ReadonlySet<string> = new Set([
 ]);
 
 const ID = z.uuid();
+/** A path's IDs that are not ours to keep: a call provider's own, by which a test of a call could be read again. */
+const NOT_KEPT: ReadonlySet<string> = new Set([":call"]);
 
 /** Who Access let in, as the audit log names them: a member of staff by e-mail, or a service token by its client ID. */
 function auditActorOf(identity: AccessIdentity): AuditActor {
@@ -109,7 +111,7 @@ function idsInPath(route: string, path: string): Map<string, string> {
   const ids = new Map<string, string>();
   route.split("/").forEach((part, index) => {
     const value = ID.safeParse(given[index]);
-    if (part.startsWith(":") && value.success) ids.set(part.slice(1), value.data);
+    if (part.startsWith(":") && !NOT_KEPT.has(part) && value.success) ids.set(part.slice(1), value.data);
   });
   return ids;
 }

@@ -8,6 +8,7 @@ import type { SettingLink } from "../../policy/flow-lengths.ts";
 import type { FlowDefinition, StepLocks } from "../../policy/flows.ts";
 import type { WordingStanding } from "../../policy/wording-standings.ts";
 import { wordingStandings } from "../messages/wordings.ts";
+import { callsToApprove } from "./call-wordings.ts";
 import { publishWordProblems } from "./publish-words.ts";
 import { stepMessages, type StepMessage, type StepMessages } from "./step-messages.ts";
 
@@ -25,11 +26,19 @@ interface Given {
   readonly said?: Said;
 }
 
-type Said = StepMessages & { readonly standings: ReadonlyMap<string, WordingStanding> };
+type Said = StepMessages & {
+  readonly standings: ReadonlyMap<string, WordingStanding>;
+  /** The calls whose new words no one has approved, by step. */
+  readonly callsToApprove: ReadonlySet<string>;
+};
 
-async function saidIn(db: D1Database, definition: FlowDefinition): Promise<Said> {
-  const [said, standings] = await Promise.all([stepMessages(db, [definition]), wordingStandings(db)]);
-  return { ...said, standings };
+async function saidIn(db: D1Database, flow: string, definition: FlowDefinition): Promise<Said> {
+  const [said, standings, calls] = await Promise.all([
+    stepMessages(db, [definition]),
+    wordingStandings(db),
+    callsToApprove(db),
+  ]);
+  return { ...said, standings, callsToApprove: calls.get(flow) ?? new Set() };
 }
 
 /** What stops a version of a flow going live, from its messages, the words ops wrote and where the settings stand. */
@@ -39,8 +48,8 @@ export async function faultsNow(
   definition: FlowDefinition,
   { said, ...given }: Given,
 ): Promise<PublishFault[]> {
-  const [{ messages, times, standings }, words] = await Promise.all([
-    said ?? saidIn(db, definition),
+  const [{ messages, times, standings, callsToApprove: calls }, words] = await Promise.all([
+    said ?? saidIn(db, flow, definition),
     publishWordProblems(db, flow, definition),
   ]);
   const named = (which: (message: StepMessage) => boolean): ReadonlySet<string> =>
@@ -49,6 +58,7 @@ export async function faultsNow(
     ...given,
     times,
     standings,
+    callsToApprove: calls,
     approved: named(({ approved }) => approved),
     launches: named(({ consent }) => consent === "whatsapp_launches"),
   });

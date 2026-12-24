@@ -64,8 +64,8 @@ export const isAboutVisit = ({ starts }: Pick<FlowDefinition, "starts">): boolea
 /** What publishing reads of the words in a flow. */
 export interface FlowWords {
   readonly messages: ReadonlyMap<string, OwnMessage>;
-  /** The words approved for each call, by its step; none where no one has approved any. */
-  readonly calls: ReadonlyMap<string, CallWords>;
+  /** All the words ever approved for each call, by its step: it may be published with any of them. */
+  readonly calls: ReadonlyMap<string, readonly CallWords[]>;
 }
 
 /** A value as text, its keys in one order, so that two that say the same are the same. */
@@ -106,9 +106,9 @@ function messageProblem(id: string, message: OwnMessage | undefined, { starts }:
   return null;
 }
 
-function callProblem(step: CallStep, approved: CallWords | undefined): string | null {
+function callProblem(step: CallStep, approved: readonly CallWords[]): string | null {
   if (step.script.en.trim() === "" || step.script.hi.trim() === "") return `${step.id} has a language with no words`;
-  return approved !== undefined && sameCallWords(step, approved) ? null : `${step.id} has words no one has approved`;
+  return approved.some((words) => sameCallWords(step, words)) ? null : `${step.id} has words no one has approved`;
 }
 
 /** What is wrong with a step's words, for whoever mends it. */
@@ -127,7 +127,7 @@ export const wordProblems = (
     if (step.kind === "message" && !isOwnMessage(step.template)) return [];
     const problem =
       step.kind === "call"
-        ? callProblem(step, words.calls.get(step.id))
+        ? callProblem(step, words.calls.get(step.id) ?? [])
         : messageProblem(step.id, words.messages.get(step.template), { starts });
     return problem === null ? [] : [{ step: step.id, problem }];
   });

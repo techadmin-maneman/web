@@ -5849,6 +5849,34 @@
    "added": "2026-12-24",
    "ref": "test/worker/flows/made-sends.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M529",
+   "class": "ui",
+   "triggers": [
+    "form",
+    "write"
+   ],
+   "check": "automated",
+   "text": "A refusal by the server names the very box it is of (a choice, not its answer's name), and the page marks that box, in a row being changed and in the form that adds one alike; the test sends each refusal the server can give and reads which box is marked.",
+   "source": "UI FAIL on ae1c32e82",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-call-finds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M530",
+   "class": "state",
+   "triggers": [
+    "write",
+    "data"
+   ],
+   "check": "automated",
+   "text": "Letting go of an edit nobody approved takes back that edit alone: words approved beneath it and still waiting to be published stay, and going one further is a second, separate act. The test stacks an unapproved edit over an approved one before it discards.",
+   "source": "Logic FAIL on ae1c32e82",
+   "added": "2026-12-24",
+   "ref": "test/worker/flows/call-words-in-flow.test.ts",
+   "automate": "test"
   }
  ]
 }

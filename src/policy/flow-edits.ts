@@ -1,6 +1,6 @@
 // What an edit of a flow may not do (docs/decisions/0437-locked-flows.md): what starts it and whom it is for stay as they
-// are, a message is neither added nor given another text, none is left to go in the night, and a locked step keeps
-// what its lock names. A time its words deny is told before it is published (./flow-timing.ts).
+// are, a message is neither added nor given another text, a call says only words approved for it, none is left to go in
+// the night, and a locked step keeps what its lock names. A time its words deny is told before it is published (./flow-timing.ts).
 
 import { isLinkedSetting, linkedIn, minutesAfter } from "./flow-lengths.ts";
 import { momentless } from "./flow-moments.ts";
@@ -20,8 +20,17 @@ export function textOf(value: unknown): string {
   );
 }
 
-const inPlace = (step: FlowStep): object =>
-  Object.fromEntries(Object.entries(step).filter(([key]) => !OPEN_IN_PLACE.has(key)));
+/** What a call says and finds out, which only approved words change (`isUnheard`), and how it is tried, approved with them. */
+const SAID_BY_CALL: ReadonlySet<string> = new Set(["script", "asks"]);
+const WORDS_OF_CALL: ReadonlySet<string> = new Set([...SAID_BY_CALL, "tries", "hours_apart", "longest"]);
+
+const without = (step: FlowStep, open: ReadonlySet<string>, ofCall: ReadonlySet<string>): object =>
+  Object.fromEntries(
+    Object.entries(step).filter(([key]) => !open.has(key) && !(step.kind === "call" && ofCall.has(key))),
+  );
+const inPlace = (step: FlowStep): object => without(step, OPEN_IN_PLACE, WORDS_OF_CALL);
+/** What decides when the step after it is come to: a call's tries do, and its script does not. */
+const onTheWay = (step: FlowStep): object => without(step, OPEN_IN_PLACE, SAID_BY_CALL);
 
 /**
  * All that decides whether and when a step is come to: each step before it, a branch by what it asks and which way leads
@@ -33,7 +42,7 @@ function wayTo(flow: FlowDefinition, id: string): string {
   const leads = (from: string): boolean => from === id || reachedFrom(byId, from).has(id);
   const way = steps.flatMap((step): [string, unknown][] => {
     if (step.id === id || !leads(step.id)) return [];
-    if (step.kind !== "branch") return [[step.id, inPlace(step)]];
+    if (step.kind !== "branch") return [[step.id, onTheWay(step)]];
     return [[step.id, [step.paths.map(({ when, next }) => [when, leads(next)]), leads(step.otherwise)]]];
   });
   const falls = fallsOf(flow).filter((fall) => "next" in fall && leads(fall.next));
@@ -44,6 +53,18 @@ function wayTo(flow: FlowDefinition, id: string): string {
 function saysOf(step: FlowStep): string | null {
   if (step.kind === "message") return step.template;
   return step.kind === "call" ? textOf([step.script, step.asks]) : null;
+}
+
+/** What each call may newly say and ask, by its step: the words approved for it. */
+export type CallsMaySay = ReadonlyMap<string, readonly Pick<Extract<FlowStep, { kind: "call" }>, "script" | "asks">[]>;
+const NONE_NEW: CallsMaySay = new Map();
+
+/** Whether a step says what the flow did not, and what no one has approved for it. */
+function isUnheard(step: FlowStep, was: string | null | undefined, calls: CallsMaySay): boolean {
+  const says = saysOf(step);
+  if (says === null || says === was) return false;
+  const approved = step.kind === "call" ? (calls.get(step.id) ?? []) : [];
+  return !approved.some(({ script, asks }) => textOf([script, asks]) === says);
 }
 
 function lockedProblems(was: FlowDefinition, now: FlowDefinition, locks: StepLocks): string[] {
@@ -173,14 +194,24 @@ function repeatsWhom({ only_for: only }: FlowDefinition): boolean {
   return new Set(kinds).size < kinds.length;
 }
 
-/** The same of a flow ops made: what starts it, whom it is for and its words are theirs to change. */
-export function madeEditProblems(now: FlowDefinition): string[] {
+/**
+ * The same of a flow ops made: what starts it, whom it is for and its messages are theirs to change. A call says what the
+ * version in force has it say, null before the first, or words approved for it.
+ */
+export function madeEditProblems(
+  now: FlowDefinition,
+  was: FlowDefinition | null = null,
+  calls: CallsMaySay = NONE_NEW,
+): string[] {
   if (isTooLarge(now)) return ["it is too large"];
   const links = linkedIn(now).filter(({ setting }) => !isLinkedSetting(setting));
+  const says = new Map((was?.steps ?? []).map((step) => [step.id, saysOf(step)]));
+  const spoken = now.steps.filter((step) => step.kind === "call" && isUnheard(step, says.get(step.id), calls));
   return [
     ...shapeProblems(now),
     ...namedLong(now),
     ...links.map(({ setting }) => `it links to ${setting}, which no flow may`),
+    ...spoken.map(({ id }) => `${id} has words no one approved`),
     ...(repeatsWhom(now) ? ["it is only for the same people twice, or for two links"] : []),
     ...inTheNight(now).map((id) => `${id} goes at once after a wait in days`),
     ...endless(null, now).map((id) => `${id} waits with no longest`),
@@ -188,7 +219,12 @@ export function madeEditProblems(now: FlowDefinition): string[] {
 }
 
 /** Why an edit of a version may not be kept; empty where it may. Locks that cannot be read, null, let nothing be. */
-export function editProblems(was: FlowDefinition, now: FlowDefinition, locks: StepLocks | null): string[] {
+export function editProblems(
+  was: FlowDefinition,
+  now: FlowDefinition,
+  locks: StepLocks | null,
+  calls: CallsMaySay = NONE_NEW,
+): string[] {
   if (locks === null) return ["its locks cannot be read"];
   if (isTooLarge(now)) return ["it is too large"];
   // A setting's figure is shown on the page and waited by, so an edit may link to none the flow did not.
@@ -196,7 +232,7 @@ export function editProblems(was: FlowDefinition, now: FlowDefinition, locks: St
   const links = linkedIn(now).filter((link) => !linked.has(textOf(link)));
   const asked = (["starts", "only_for", "leaves"] as const).filter((part) => textOf(was[part]) !== textOf(now[part]));
   const says = new Map(was.steps.map((step) => [step.id, saysOf(step)]));
-  const spoken = now.steps.filter((step) => saysOf(step) !== null && says.get(step.id) !== saysOf(step));
+  const spoken = now.steps.filter((step) => isUnheard(step, says.get(step.id), calls));
   return [
     ...shapeProblems(now),
     ...namedLong(now),

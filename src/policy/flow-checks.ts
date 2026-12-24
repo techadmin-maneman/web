@@ -41,6 +41,8 @@ interface CheckedAgainst {
   readonly launches: ReadonlySet<string>;
   /** Where the new words WhatsApp has not passed stand, by template. */
   readonly standings: ReadonlyMap<string, WordingStanding>;
+  /** The calls whose new words no one has approved, by step. */
+  readonly callsToApprove: ReadonlySet<string>;
   /** The times the words going out name, in either language, by template. */
   readonly times: ReadonlyMap<string, readonly TimeSaid[]>;
   /** The version in force; null where there is none, or it cannot be read. */
@@ -99,7 +101,7 @@ const isEmpty = ({ steps }: FlowDefinition): boolean =>
 
 /** Why a draft may not be published; empty where it may. A message switched off is asked for no consent, approval or new words. */
 export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): PublishFault[] {
-  const { locks, made, valueOf, approved, launches, standings, times, was } = against;
+  const { locks, made, valueOf, approved, launches, standings, callsToApprove, times, was } = against;
   const callHours = {
     opens: valueOf({ setting: "call_hours", key: "opens" }) ?? CALL_TIMES.opens,
     closes: valueOf({ setting: "call_hours", key: "closes" }) ?? CALL_TIMES.closes,
@@ -127,6 +129,9 @@ export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): Pu
       const standing = step.kind === "message" ? standings.get(step.template) : undefined;
       return standing === undefined ? [] : [{ check: "new_words" as const, step: step.id, standing }];
     }),
+    ...flow.steps
+      .filter((step) => step.kind === "call" && step.off !== true && callsToApprove.has(step.id))
+      .map(({ id }) => ({ check: "new_words" as const, step: id, standing: "draft" as const })),
     ...untrueIn(was, flow, times).map((untrue) => ({ check: "untrue" as const, ...untrue })),
     ...whole.map((problem) => ({ check: "whole" as const, problem })),
     ...neverRungIn(flow, callHours, valueOf).map((id) => ({

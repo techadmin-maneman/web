@@ -49,6 +49,7 @@ It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environmen
    Then `CALLING_PROVIDER` to `bolna`, in `wrangler.jsonc`, by a pull request. Production only with the owner's yes.
 
 6. **Calls to a staff phone** before anybody else's, on staging. Our tests answer in the words of Bolna's documentation, so only a real call proves each of these. Read what came back with `GET https://api.bolna.ai/executions/<id>`:
+   - **Send a test,** in the drawer of a call in a flow, rings a member of staff by the Mobile on their record. It is on no Timeline, and what came of it is gone once the drawer is closed, so the reference and the webhook below need a call a flow places.
    - **Our reference comes back:** the call is on their Timeline with its result.
    - **The header arrives as set:** Workers Logs has no `401` on `/api/hooks/calls`.
    - **A webhook sent twice** changes nothing.

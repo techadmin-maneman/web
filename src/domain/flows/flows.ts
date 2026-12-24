@@ -9,6 +9,7 @@ import { linksOf, swappedWaits, swappedWords, type SettingLink, type Swapped } f
 import { FlowDefinition, problemsOf, StepLocks } from "../../policy/flows.ts";
 import { flowChanges } from "../../policy/flow-diff.ts";
 import { settingStates } from "../platform/ops-settings.ts";
+import { callsToApprove } from "./call-wordings.ts";
 import { comingInto, type Coming, type ComingReads } from "./coming.ts";
 import { draftState, faultsNow, markOf, type DraftState } from "./draft-state.ts";
 import { stepOf, versionOf as runVersionOf } from "./runs.ts";
@@ -220,6 +221,8 @@ export interface FlowInFull extends Flow {
   readonly on_older: number;
   /** What the messages of the version in force and of the draft say now. */
   readonly messages: (StepMessage & { readonly new_words: WordingStanding | null })[];
+  /** The calls whose new words no one has approved, by step. */
+  readonly calls_to_approve: string[];
   /** What an edit made now is made from: the draft, or the version in force without one; null with neither. */
   readonly mark: string | null;
   /** Null without a draft. */
@@ -262,7 +265,12 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
     version === flow.in_force?.version ? "here" : "older",
   );
   const versions = [flow.in_force, flow.draft].flatMap((version) => version?.definition ?? []);
-  const [said, standings] = await Promise.all([stepMessages(db, versions), wordingStandings(db)]);
+  const [said, standings, waitingCalls] = await Promise.all([
+    stepMessages(db, versions),
+    wordingStandings(db),
+    callsToApprove(db),
+  ]);
+  const calls = waitingCalls.get(id) ?? new Set();
   const [was, draft] = [flow.in_force?.definition ?? null, flow.draft?.definition ?? null];
   const edited = results.find((row) => row.version === (flow.draft ?? flow.in_force)?.version)?.definition ?? null;
   const byStep = Map.groupBy([...here, ...coming], ({ step }) => step);
@@ -273,6 +281,7 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
     links: linksNow(flow.versions, valueOf),
     reminder_hour: valueOf({ setting: "reminder_hour" }),
     messages: said.messages.map((each) => ({ ...each, new_words: standings.get(each.template) ?? null })),
+    calls_to_approve: [...calls],
     campaign_links: await linksNamed(db, flow.versions),
     mark: edited === null ? null : await markOf(edited),
     draft_state: await draftState(db, id, {
@@ -283,7 +292,7 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
           ? []
           : await faultsNow(db, id, draft, {
               ...{ locks: flow.step_locks, made: flow.made, valueOf, was },
-              said: { ...said, standings },
+              said: { ...said, standings, callsToApprove: calls },
             }),
     }),
     waiting: Object.fromEntries(
