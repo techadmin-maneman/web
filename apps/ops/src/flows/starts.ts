@@ -2,7 +2,7 @@
 // how often each may take someone, and whom a flow may be for (docs/decisions/0436-flows-as-data.md).
 
 import { dayOfStart, mayBothTake, sharedStarts, type FlowEvent, type StartEvent } from "@rules/policy/flow-starts.ts";
-import { FLOW_AUDIENCE, type FlowDefinition, type OnlyFor } from "@rules/policy/flows.ts";
+import { conditionsOf, FLOW_AUDIENCE, type FlowDefinition, type OnlyFor } from "@rules/policy/flows.ts";
 import { startWords as copy } from "../content/flow-making.ts";
 import { AUDIENCE, EVENTS, FACTS, flowPage, ONCE_FOR } from "../content/flows.ts";
 import { eitherWords, upper } from "./step-words.ts";
@@ -176,6 +176,12 @@ export const startChanged = (flow: FlowDefinition, at: number, now: Start | null
   ...flow,
   starts: flow.starts.toSpliced(at, 1, ...(now === null ? [] : [now])),
 });
+
+/** Whether a step asks about a start taken out, which could then never be so. */
+export const asksOfLostStart = (was: FlowDefinition, now: FlowDefinition): boolean => {
+  const lost = was.starts.map(({ event }) => event).filter((event) => !now.starts.some((each) => each.event === event));
+  return now.steps.some((step) => conditionsOf(step).some((each) => "event" in each && lost.includes(each.event)));
+};
 
 /** The box's choices, everyone first. */
 export const onlyOptions = (

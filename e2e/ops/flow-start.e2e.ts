@@ -25,7 +25,7 @@ const { definition } = version;
 const LINK = { id: "link-1", name: "Green Valley Towers" };
 
 /** One ops made and never published, from the same start as After the demo. */
-const made = (changed: Partial<Kept["definition"]> = {}): Flow => ({
+const made = (changed: Partial<Kept["definition"] & Pick<typeof definition, "steps">> = {}): Flow => ({
   ...OPEN,
   id: "second_look",
   name: "Second look",
@@ -166,6 +166,30 @@ test("refuses a start about no visit while it is only for people with one", asyn
   await button(drawer, copy.add).click();
   await expect(drawer).toContainText(copy.wrong.visits);
   expect(sent).toEqual([]);
+});
+
+test("keeps a start that a step asks about, taken out or changed for another", async ({ page }) => {
+  const first = definition.steps[0]?.id ?? "";
+  const which = {
+    ...{ id: "which", kind: "branch" as const, otherwise: first },
+    paths: [{ when: [{ event: "visit_cancelled" as const }], next: first }],
+  };
+  const both: Starts = [...definition.starts, { event: "visit_cancelled", often: "every_time" }];
+  const { drawer, sent } = await open(page, made({ starts: both, steps: [which, ...definition.steps] }));
+  await button(drawer, copy.remove("A visit is cancelled")).click();
+  await expect(drawer).toContainText(copy.wrong.asked);
+  await expect(drawer).toContainText("A visit is cancelled");
+  expect(sent).toEqual([]);
+  // The other start is asked about by nothing.
+  await button(drawer, copy.remove("A demo is done")).click();
+  await expect(drawer).not.toContainText(copy.wrong.asked);
+  await expect.poll(() => startsOf(sent)).toEqual([[both[1]]]);
+  await change(drawer, copy.when).click();
+  await find(drawer).fill("number");
+  await starts(drawer).first().click();
+  await button(drawer, EDITING.save).click();
+  await expect(drawer).toContainText(copy.wrong.asked);
+  expect(sent).toHaveLength(1);
 });
 
 test("only reads for one who may not change it", async ({ page }) => {

@@ -34,6 +34,7 @@ import type { FlowPage, FlowView } from "./flow-view.ts";
 import { flowsApi, type FlowSummary } from "./flows-api.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import {
+  asksOfLostStart,
   asksOfNoVisit,
   NEW_OFTEN,
   oftenAfter,
@@ -60,7 +61,7 @@ type Start = FlowDefinition["starts"][number];
 /** Why a flow may not start so; null where it may. */
 function refusedStart(editing: Editing, was: FlowDefinition, now: FlowDefinition): string | null {
   if (asksOfNoVisit(now) && !asksOfNoVisit(was)) return copy.wrong.visits;
-  return editing.allows(now) ? null : copy.wrong.asked;
+  return editing.allows(now) && !asksOfLostStart(was, now) ? null : copy.wrong.asked;
 }
 
 /** The start in its box, and how often it may take someone, in the words of the start chosen last. */
@@ -256,7 +257,7 @@ function Starts({ page, flows }: StartsProps) {
       if (editing === null) return;
       setRefused(null);
       const now = startChanged(flow.definition, at, null);
-      setRefused(editing.allows(now) ? await editing.keep(now) : copy.wrong.asked);
+      setRefused(refusedStart(editing, flow.definition, now) ?? (await editing.keep(now)));
     });
   return (
     <>
