@@ -18,7 +18,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView } from "@maneman/ui/useTableView";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
-import { Suspense, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import type { Stock, StockToSend } from "../api.ts";
 import { dispatch } from "../content/dispatch.ts";
 import { stockToSend as copy } from "../content/stock-to-send.ts";
@@ -127,8 +127,21 @@ function Listed({ list, value }: { readonly list: Listing; readonly value: Stock
   );
 }
 
+/** Why one could not be sent back, brought into view, as the row pressed may be far down the list. */
+function NotSentBack({ failure }: { readonly failure: Failure }) {
+  const line = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    line.current?.scrollIntoView({ block: "center" });
+  }, [failure]);
+  return (
+    <div ref={line}>
+      <Refusal className={form.error} said={errorText(stockTransit.errors, failure)} />
+    </div>
+  );
+}
+
 /** The transfers received or sent back here: each row goes with its answer, not with the list's next read. */
-function useSettling({ onChanged }: PageProps, onGone: () => void) {
+function useSettling({ onChanged, onSaid }: PageProps, onGone: () => void) {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [settled, setSettled] = useState<ReadonlySet<string>>(new Set());
   const [, once] = useOneAtATime();
@@ -141,8 +154,12 @@ function useSettling({ onChanged }: PageProps, onGone: () => void) {
     once(async () => {
       setFailure(null);
       const answer = await stockApi.sendBack(id);
-      if (answer.ok) onSettled(id, answer.body);
-      else setFailure({ code: answer.code, fields: answer.fields });
+      if (!answer.ok) {
+        setFailure({ code: answer.code, fields: answer.fields });
+        return;
+      }
+      onSettled(id, answer.body);
+      onSaid(stockTransit.sentBack);
     });
   return { failure, settled, onSettled, sendBack };
 }
@@ -191,7 +208,7 @@ export function ToSend(props: PageProps) {
       headingRef={heading}
       {...(counts === "" ? {} : { count: <>{counts}</> })}
     >
-      {failure !== null && <Refusal className={form.error} said={errorText(stockTransit.errors, failure)} />}
+      {failure !== null && <NotSentBack failure={failure} />}
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={readAgain} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && <Listed list={list} value={{ ...loaded.value, moves }} />}

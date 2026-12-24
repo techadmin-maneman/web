@@ -4,6 +4,7 @@
 import { PanelFailed } from "@maneman/ui/States";
 import { dataChanged, useLoad } from "@maneman/ui/useLoad";
 import { useRef, useState } from "react";
+import { stockToSend as copy } from "../content/stock-to-send.ts";
 import { useAccess } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { withoutTools } from "./holdings.ts";
@@ -60,6 +61,7 @@ export function OnHandView(props: PageProps) {
           loaded.state === "failed" &&
           actsOf !== null && (
             <PanelFailed
+              message={copy.failed}
               onRetry={() => {
                 retry();
                 dataChanged();

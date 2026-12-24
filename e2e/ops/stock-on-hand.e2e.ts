@@ -160,6 +160,9 @@ test("says where what to send did not load, the stock still listed, and offers i
   });
   await openRow(page, "Solvent");
   await expect(heldRow(page, "Delhi stockroom")).toContainText(stock.low);
+  // The table stands: what failed is named, not the page.
+  await expect(onHand(page).getByText(copy.failed)).toBeVisible();
+  await expect(onHand(page).getByText(states.failed)).toHaveCount(0);
   down = false;
   await onHand(page).getByRole("button", { name: states.retry }).click();
   await expect(button(page, TO_DELHI)).toBeVisible();
