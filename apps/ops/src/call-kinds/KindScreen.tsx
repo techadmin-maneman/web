@@ -109,7 +109,12 @@ export function KindPage({ kind, onKind }: { kind: Kind; onKind: (kind: Kind) =>
   // With no draft there is one version to see, so a draft made next, by anyone, is what the page goes on to show.
   if (shown.draft === null && version === "now") setVersion("new");
   const isNew = version === "new";
-  const onEdit = kind.mine && kind.retired === null && isNew ? setEditing : null;
+  const edit = (what: Editing) => {
+    // What came of the press before is not true of what is saved next.
+    acts.setCame(null);
+    setEditing(what);
+  };
+  const onEdit = kind.mine && kind.retired === null && isNew ? edit : null;
   const shape = (isNew ? (shown.draft ?? shown.live) : shown.live)?.shape;
   const back = (before: number) => {
     acts.ask({ what: "back", version: before });

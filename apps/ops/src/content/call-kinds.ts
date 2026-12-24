@@ -158,10 +158,12 @@ export const callKinds = {
     answer: {
       asks: "Remove this answer?",
       body: "Calls stop finding it out once the draft is approved. Past calls keep theirs.",
+      again: "Remove the answer again to take it out.",
     },
     line: {
       asks: "Remove this line?",
       body: "Calls stop being scored by it once the draft is approved. Past calls keep their scores.",
+      again: "Remove the line again to take it out.",
     },
     no: "Keep it",
   },
@@ -236,7 +238,7 @@ export const callKinds = {
     team: (team: string) => `${team} has this kind now, so only they can change it.`,
     replace: "Save again to put yours in its place.",
     addYours: "Save again to add yours.",
-    removeAgain: "Remove it again to take it out.",
+    putBack: "Save again to put it back.",
     addAgain: "Add it again to put it with theirs.",
     lookAgain: "Look again before you go on.",
     theirs: (who: string, part: KindChange["part"]) => `${who}’s ${nouns[part]}`,
@@ -254,6 +256,7 @@ export const callKinds = {
     not_permitted: "Another team has these kinds. Ask its manager.",
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,
+    internal_error: UNCONFIRMED,
     unknown: FAILED,
   },
   /** Of a change to a kind: by its box and why, "name_twice", else by why alone, "price". */
@@ -279,6 +282,7 @@ export const callKinds = {
     not_permitted: NOT_PERMITTED,
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,
+    internal_error: UNCONFIRMED,
     unknown: FAILED,
   } as Readonly<Record<string, string | undefined>>,
 };

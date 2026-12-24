@@ -62,14 +62,20 @@ let sent: { path: string; body: Record<string, unknown> }[];
 let first: (() => void) | null;
 /** Loses the answer to the next write, which was made. */
 let isLost: boolean;
+/** Answers the next write, which was made, as one that failed. */
+let isFailed: boolean;
 /** Refuses the next write by this, whatever it is. */
 let refusal: { code: string; fields?: string[] } | null;
 
+const STATUS = new Map([
+  ["invalid_request", 400],
+  ["internal_error", 500],
+]);
 const refused = (code: string, fields?: string[]) =>
   Response.json(
     { error: { code, request_id: "r-1", ...(fields === undefined ? {} : { fields }) } },
     {
-      status: code === "invalid_request" ? 400 : 409,
+      status: STATUS.get(code) ?? 409,
     },
   );
 
@@ -114,7 +120,7 @@ beforeEach(() => {
   openDialogsAsJsdomCan();
   vi.useFakeTimers({ now: new Date(NOW), toFake: ["Date"] });
   kind = kindOf();
-  [sent, first, isLost, refusal] = [[], null, false, null];
+  [sent, first, isLost, isFailed, refusal] = [[], null, false, false, null];
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
   vi.stubGlobal(
@@ -126,6 +132,10 @@ beforeEach(() => {
       const body = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as Given;
       sent.push({ path, body });
       const answer = write(path, body);
+      if (isFailed) {
+        isFailed = false;
+        return Promise.resolve(refused("internal_error"));
+      }
       if (!isLost) return Promise.resolve(answer);
       isLost = false;
       return Promise.reject(new TypeError("the answer was lost"));
@@ -281,7 +291,7 @@ describe("a kind of call's change", () => {
     type("Day they want");
     first = theirs;
     await press(copy.save);
-    expect(alerts()).toHaveLength(1);
+    expect(alerts()).toEqual([expect.stringMatching(new RegExp(` ${copy.first.putBack}$`))]);
     await press(copy.save);
     expect(document.querySelector("dialog")).toBeNull();
     expect(kind.draft?.shape.finds.map(({ name }) => name)).toEqual([
@@ -298,6 +308,9 @@ describe("a kind of call's change", () => {
     type("Asked their area");
     first = rohitChanges({ scorecard });
     await press(copy.save);
+    expect(alerts()).toEqual([
+      `${copy.first.changed("Rohit", ["scorecard"], NOW, "2026-12-20")} ${copy.first.putBack}`,
+    ]);
     await press(copy.save);
     expect(document.querySelector("dialog")).toBeNull();
     expect(kind.draft?.shape.scorecard.map(({ question }) => question)).toEqual([
@@ -313,7 +326,7 @@ describe("a kind of call's change", () => {
     first = rohitChanges({ brief: "Rohit wrote this." });
     await press(copy.remove);
     expect(alerts()).toEqual([
-      `${copy.first.changed("Rohit", ["brief"], NOW, "2026-12-20")} ${copy.first.removeAgain}`,
+      `${copy.first.changed("Rohit", ["brief"], NOW, "2026-12-20")} ${copy.removing.answer.again}`,
     ]);
     await press(copy.remove);
     await press(copy.remove);
@@ -373,6 +386,7 @@ describe("a kind of call's change", () => {
     const theirs = { key: "theirs", name: "Best time", type: "time" } as const;
     first = rohitChanges({ finds: [...DRAFT.finds, theirs] });
     await press(copy.save);
+    expect(alerts()).toEqual([`${copy.first.changed("Rohit", ["finds"], NOW, "2026-12-20")} ${copy.first.addYours}`]);
     expect(top().textContent).toContain("Best time: A time");
     await press(copy.save);
     expect(kind.draft?.shape.finds.map(({ name }) => name)).toEqual([
@@ -389,6 +403,23 @@ describe("a kind of call's change", () => {
     expect(document.querySelector("dialog")).toBeNull();
     expect(kind.draft?.shape.finds.filter(({ name }) => name === "What they asked")).toHaveLength(1);
     expect(sent).toHaveLength(1);
+  });
+
+  it("kept behind an answer that failed is taken as kept, and one that was not says to check", async () => {
+    await open();
+    await press(copy.changeLabel(copy.texts.brief));
+    type("Mine.");
+    isFailed = true;
+    await press(copy.save);
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(page.textContent).toContain("Mine.");
+
+    await press(copy.changeLabel(copy.texts.brief));
+    type("Mine again.");
+    refusal = { code: "internal_error" };
+    await press(copy.save);
+    expect(top().textContent).toContain(copy.changeErrors.internal_error);
+    expect(sent).toHaveLength(2);
   });
 
   it("refused is said at the box it is of", async () => {
@@ -529,7 +560,7 @@ describe("two people at one kind of call", () => {
     first = rohitChangesAndApproves(at.theirs);
     await press(copy.approve.anyway);
     expect(document.querySelector("dialog")).toBeNull();
-    expect(alerts()[0]).toContain(copy.first.approvedChanged("Rohit", [at.part], NOW, today));
+    expect(alerts()).toEqual([`${copy.first.approvedChanged("Rohit", [at.part], NOW, today)} ${copy.first.lookAgain}`]);
   });
 
   it("are told where a version is used again over a change made in another tab", async () => {
@@ -547,7 +578,7 @@ describe("two people at one kind of call", () => {
       };
     };
     await press(copy.history.yes);
-    expect(alerts()[0]).toContain(copy.first.changed("Asha", ["brief"], NOW, today));
+    expect(alerts()).toEqual([`${copy.first.changed("Asha", ["brief"], NOW, today)} ${copy.first.lookAgain}`]);
   });
 });
 
@@ -603,7 +634,9 @@ describe("a kind of call's approval", () => {
     await press(copy.approve.button);
     first = rohitChangesAndApproves({ brief: "Rohit wrote this." });
     await press(copy.approve.anyway);
-    expect(alerts()[0]).toContain(copy.first.approvedChanged("Rohit", ["brief"], NOW, "2026-12-20"));
+    expect(alerts()).toEqual([
+      `${copy.first.approvedChanged("Rohit", ["brief"], NOW, "2026-12-20")} ${copy.first.lookAgain}`,
+    ]);
 
     kind = kindOf();
     await reopen();
@@ -612,6 +645,41 @@ describe("a kind of call's approval", () => {
     await press(copy.approve.anyway);
     expect(alerts()).toEqual([]);
     expect(document.body.textContent).toContain(copy.approve.done);
+
+    kind = kindOf();
+    await reopen();
+    await press(copy.approve.button);
+    isFailed = true;
+    await press(copy.approve.anyway);
+    expect(alerts()).toEqual([]);
+    expect(sent.filter(({ path }) => path.endsWith("/approve"))).toHaveLength(4);
+  });
+
+  it("somebody else gave first is told only until the page is changed", async () => {
+    await open();
+    await press(copy.approve.button);
+    first = rohitApproves;
+    await press(copy.approve.anyway);
+    expect(alerts()).toEqual([copy.first.approved("Rohit")]);
+    await press(copy.changeLabel(copy.texts.brief));
+    type("Mine.");
+    await press(copy.save);
+    expect(kind.draft?.shape.brief).toBe("Mine.");
+    expect(alerts()).toEqual([]);
+  });
+
+  it("held by a flow after somebody changed it says the flow alone", async () => {
+    await open();
+    await press(copy.approve.button);
+    first = rohitChanges({ finds: LIVE.finds.slice(0, 1) });
+    await press(copy.approve.anyway);
+    expect(alerts()).toEqual([copy.first.whileReading("Rohit", ["finds", "finds"], NOW, "2026-12-20")]);
+    first = () => {
+      kind = { ...kind, held_by: [{ id: "first_call", name: "First call" }] };
+      refusal = { code: "in_use" };
+    };
+    await press(copy.approve.anyway);
+    expect(alerts()).toEqual([`First call${copy.approve.held(1, "What holds them back")}`]);
   });
 
   it("is not offered while something is missing, which is named", async () => {

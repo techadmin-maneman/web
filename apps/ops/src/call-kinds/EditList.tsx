@@ -120,6 +120,7 @@ export function EditFind({ find, ...props }: EditProps & { readonly find: Find }
       {...props}
       title={find.name}
       parts={["finds"]}
+      itemKey={find.key}
       boxes={FIND_BOXES}
       change={
         missing === null
@@ -218,6 +219,7 @@ export function EditLine({ line, ...props }: EditProps & { readonly line: Line }
       {...props}
       title={line.question}
       parts={["scorecard"]}
+      itemKey={line.key}
       boxes={LINE_BOXES}
       change={
         missing === null

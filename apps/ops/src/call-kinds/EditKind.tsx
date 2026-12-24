@@ -61,15 +61,15 @@ function atItsBox(failure: Failure): Failure {
 interface Late {
   readonly first: CameFirst;
   readonly since: Shape;
-  /** Whether it was taking something out that was refused, which Save does not do. */
-  readonly isRemoval: boolean;
+  /** What takes it out, where that was refused, which Save does not do; else null. */
+  readonly removeAgain: string | null;
 }
 
 /** Saves a change over the kind as the drawer last read it, and closes the drawer once it is kept. */
 function useSave({ kind, onKind, onClose }: EditProps) {
   const [read, setRead] = useState(kind);
   const [late, setLate] = useState<Late | null>(null);
-  const save = async (change: Change, isRemoval = false): Promise<Failure | null> => {
+  const save = async (change: Change, removeAgain: string | null = null): Promise<Failure | null> => {
     setLate(null);
     const since = newestShape(read);
     const sent = await sendOver(read, {
@@ -84,19 +84,31 @@ function useSave({ kind, onKind, onClose }: EditProps) {
     }
     if (sent.now !== null) setRead(sent.now);
     if (sent.first === null) return atItsBox(sent.failure);
-    setLate({ first: sent.first, since, isRemoval });
+    setLate({ first: sent.first, since, removeAgain });
     return { code: "superseded" };
   };
   return { read, late, save };
 }
 
-/** What came first, with what pressing again does to it; `parts` are the drawer's own, null where it only adds. */
-function saysLate({ first, isRemoval }: Late, parts: readonly Part[] | null): string {
+/** What a drawer changes: its parts, or the one answer or line of them by its key. */
+interface Own {
+  readonly parts: readonly Part[];
+  readonly itemKey?: string | undefined;
+}
+
+/** What came first, with what pressing again does to it, the kind now being `now`; `own` is null where it only adds. */
+function saysLate({ first, removeAgain }: Late, now: Shape, own: Own | null): string {
   const words = saysFirst(first, todayInIndia(apiNow()));
   if (first.what === "retired" || first.what === "team") return words;
-  if (isRemoval) return `${words} ${copy.first.removeAgain}`;
-  if (parts === null) return `${words} ${copy.first.addAgain}`;
-  const isOver = changesIn(first).some(({ part }) => parts.includes(part));
+  if (removeAgain !== null) return `${words} ${removeAgain}`;
+  if (own === null) return `${words} ${copy.first.addAgain}`;
+  const { parts, itemKey } = own;
+  if (itemKey !== undefined && ![...now.finds, ...now.scorecard].some(({ key }) => key === itemKey)) {
+    return `${words} ${copy.first.putBack}`;
+  }
+  const isOver = changesIn(first).some(
+    (change) => parts.includes(change.part) && (itemKey === undefined || ("key" in change && change.key === itemKey)),
+  );
   return `${words} ${isOver ? copy.first.replace : copy.first.addYours}`;
 }
 
@@ -111,10 +123,12 @@ interface DrawerProps extends EditProps {
 interface Removing {
   readonly asks: string;
   readonly body: string;
+  /** Said where it was refused as somebody was first. */
+  readonly again: string;
   readonly change: Change;
 }
 
-function Remove({ asks, body, busy, onYes }: Omit<Removing, "change"> & { busy: boolean; onYes: () => void }) {
+function Remove({ asks, body, busy, onYes }: Pick<Removing, "asks" | "body"> & { busy: boolean; onYes: () => void }) {
   const [isAsked, setAsked] = useState(false);
   return (
     <>
@@ -152,22 +166,24 @@ export function EditDrawer(
   props: DrawerProps & {
     /** The parts it changes. */
     readonly parts: readonly Part[];
+    /** The answer or the line it changes, where it is one of a list. */
+    readonly itemKey?: string;
     /** What is typed; else the box that cannot be sent as it is, "low_below". */
     readonly change: Change | { readonly wrong: string };
     readonly removing?: Removing;
   },
 ) {
-  const { kind, title, parts, boxes, change, removing, onClose, children } = props;
+  const { kind, title, parts, itemKey, boxes, change, removing, onClose, children } = props;
   const formId = useId();
   const [busy, once] = useOneAtATime();
   const [failure, setFailure] = useState<Failure | null>(null);
   const { read, late, save } = useSave(props);
   const line = useInSight(late);
   const { close, within, question } = useUnsaved(onClose);
-  const send = (what: Change | { readonly wrong: string }, isRemoval = false) =>
+  const send = (what: Change | { readonly wrong: string }, removeAgain: string | null = null) =>
     once(async () => {
       setFailure(null);
-      setFailure("wrong" in what ? { code: "invalid_request", fields: [what.wrong] } : await save(what, isRemoval));
+      setFailure("wrong" in what ? { code: "invalid_request", fields: [what.wrong] } : await save(what, removeAgain));
     });
   const refusal = late === null ? formError(copy.changeErrors, failure, boxes) : null;
   const foot = (
@@ -176,7 +192,9 @@ export function EditDrawer(
         {copy.save}
       </Button>
       <CancelButton disabled={busy} onClick={close} />
-      {removing !== undefined && <Remove {...removing} busy={busy} onYes={() => void send(removing.change, true)} />}
+      {removing !== undefined && (
+        <Remove {...removing} busy={busy} onYes={() => void send(removing.change, removing.again)} />
+      )}
       {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   );
@@ -185,7 +203,7 @@ export function EditDrawer(
       {late !== null && (
         <Notice tone="bad">
           <span ref={line} role="alert">
-            {saysLate(late, parts)}
+            {saysLate(late, newestShape(read), { parts, itemKey })}
           </span>
         </Notice>
       )}
@@ -222,7 +240,10 @@ export function AddDrawer(
       <AddForm
         title={title}
         words={{ add: title }}
-        errors={{ ...copy.changeErrors, ...(late === null ? {} : { superseded: saysLate(late, null) }) }}
+        errors={{
+          ...copy.changeErrors,
+          ...(late === null ? {} : { superseded: saysLate(late, newestShape(read), null) }),
+        }}
         boxes={boxes}
         missing={missing}
         send={async () => {

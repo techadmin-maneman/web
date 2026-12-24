@@ -23,7 +23,7 @@ import { useInSight } from "./in-sight.ts";
 import styles from "./kind-changes.module.css";
 import { PartRead } from "./KindChanges.tsx";
 import { kindsApi, type Kind, type Shape } from "./kinds-api.ts";
-import { saysFirst, sendOver, wasMine, whoDid } from "./sending.ts";
+import { saysFirstOverPage, sendOver, wasMine, whoDid } from "./sending.ts";
 
 type Draft = NonNullable<Kind["draft"]>;
 type Changed = Extract<CameFirst, { what: "changed" }>;
@@ -120,12 +120,13 @@ function useApprove({ kind, onKind, onApproved, onGone }: Props) {
       }
       const { first, now, failure } = sent;
       if (first !== null && first.what !== "changed") {
-        onGone(saysFirst(first, todayInIndia(apiNow())));
+        onGone(saysFirstOverPage(first, todayInIndia(apiNow())));
         return;
       }
       if (first !== null) setLate({ first, since: newestShape(read) });
-      // What holds it, or is still missing, is said over its words.
-      else if (now === null || now.held_by.length === 0) setRefusal(errorText(copy.changeErrors, failure));
+      // What holds it is said over its words, in the place of what was changed before this press.
+      else if (now !== null && now.held_by.length > 0) setLate(null);
+      else setRefusal(errorText(copy.changeErrors, failure));
       if (now !== null) setRead(now);
     });
   const isRefused = read !== opened;

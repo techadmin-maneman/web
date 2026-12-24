@@ -18,11 +18,11 @@ import { PageActions } from "../frame/PageHead.tsx";
 import { focusHead } from "../lib/focus-head.ts";
 import { ApproveKind } from "./ApproveKind.tsx";
 import { APPROVE_LOOK } from "./approve-look.ts";
-import { changesIn, newestShape } from "./came-first.ts";
+import { newestShape } from "./came-first.ts";
 import { FlowLinks } from "./FlowLinks.tsx";
 import { useInSight } from "./in-sight.ts";
 import { kindsApi, type Kind } from "./kinds-api.ts";
-import { saysFirst, sendOver, wasMine } from "./sending.ts";
+import { mayBeIn, saysFirstOverPage, sendOver, wasMine } from "./sending.ts";
 import styles from "./kind-screen.module.css";
 
 /** What is asked before it is done: `back` with the version it goes back to. */
@@ -75,11 +75,7 @@ export function useKindActs(kind: Kind, onKind: (kind: Kind) => void) {
         setCame({ tone: "bad", words: errorText(copy.changeErrors, failure) });
         return;
       }
-      const words = saysFirst(first, todayInIndia(apiNow()));
-      setCame({
-        tone: "warning",
-        words: first.what === "changed" || changesIn(first).length > 0 ? `${words} ${copy.first.lookAgain}` : words,
-      });
+      setCame({ tone: "warning", words: saysFirstOverPage(first, todayInIndia(apiNow())) });
     });
   const { id, revision } = kind;
   return {
@@ -93,7 +89,7 @@ export function useKindActs(kind: Kind, onKind: (kind: Kind) => void) {
     goBack: (version: number) =>
       send({
         write: () => kindsApi.goBack(id, revision, version),
-        isIn: (now, code) => code === "unconfirmed" && now.revision !== revision && wasMine(now.draft?.set),
+        isIn: (now, code) => mayBeIn(code) && now.revision !== revision && wasMine(now.draft?.set),
         done: null,
       }),
     retire: () =>

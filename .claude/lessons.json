@@ -6383,6 +6383,20 @@
    "added": "2026-12-24",
    "ref": "test/dom/ops-call-kinds.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M569",
+   "class": "state",
+   "triggers": [
+    "write",
+    "form"
+   ],
+   "check": "automated",
+   "text": "a notice of what came of one press goes as the next thing is opened from the same page, by whichever control, and the whole line is asserted, never part of it",
+   "source": "PR 48 round 2 on 2bae12cd2 (ui, logic)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-call-kind-edits.test.ts",
+   "automate": "test"
   }
  ]
 }
