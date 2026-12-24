@@ -84,7 +84,7 @@ export function SwitchOn(
   props: SwitchProps & { readonly live: FlowView; readonly on: (others: Others) => Promise<boolean> },
 ) {
   const { live, busy, refusal, on, onClose } = props;
-  const sharing = useSharing({ flow: live, was: null, now: live.definition, goesOn: true });
+  const sharing = useSharing({ flow: live, was: null, now: live.definition, goesOn: true, busy });
   const send = async () => {
     const others = sharing.choose();
     if (others !== null && !(await on(others))) await sharing.reread();

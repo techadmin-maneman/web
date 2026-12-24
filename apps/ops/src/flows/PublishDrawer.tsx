@@ -110,6 +110,7 @@ export function PublishDrawer(props: Props) {
     was: live?.definition ?? null,
     now: draft.definition,
     goesOn: live === null || draft.on,
+    busy,
   });
   const toApprove = mayApprove ? stepsToApprove(draft, state.faults) : [];
   if (isApproving) {

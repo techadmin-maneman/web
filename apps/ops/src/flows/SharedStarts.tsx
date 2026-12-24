@@ -37,6 +37,8 @@ interface Going {
   readonly now: FlowDefinition;
   /** Whether it is on once this is done: one published while it is off shares nothing yet. */
   readonly goesOn: boolean;
+  /** While it is sent, what was chosen stands. */
+  readonly busy: boolean;
 }
 
 const takes = ({ starts, only_for }: FlowDefinition): string =>
@@ -51,7 +53,7 @@ export interface Sharing {
   readonly reread: () => Promise<void>;
 }
 
-export function useSharing({ flow, was, now, goesOn }: Going): Sharing {
+export function useSharing({ flow, was, now, goesOn, busy }: Going): Sharing {
   const mayShare = goesOn && (was === null || takes(was) !== takes(now));
   const [loaded, retry, , reread] = useLoad(mayShare ? flowsApi.flows : NOTHING_SHARED);
   const [chosen, setChosen] = useState<Others>({});
@@ -73,6 +75,7 @@ export function useSharing({ flow, was, now, goesOn }: Going): Sharing {
         shared={shared}
         others={others}
         isMissing={isMissing}
+        busy={busy}
         onChoice={(id, stays) => {
           setChosen((before) => ({ ...before, [id]: stays }));
         }}
@@ -89,10 +92,11 @@ interface RowsProps {
   readonly shared: readonly Shared[];
   readonly others: Others;
   readonly isMissing: boolean;
+  readonly busy: boolean;
   readonly onChoice: (id: string, stays: "on" | "off") => void;
 }
 
-function OtherFlow({ each, others, isMissing, onChoice }: Omit<RowsProps, "shared"> & { readonly each: Shared }) {
+function OtherFlow({ each, others, isMissing, busy, onChoice }: Omit<RowsProps, "shared"> & { readonly each: Shared }) {
   const { id, name, in_it } = each.flow;
   const inIt = in_it ?? 0;
   const stays = others[id];
@@ -109,6 +113,7 @@ function OtherFlow({ each, others, isMissing, onChoice }: Omit<RowsProps, "share
           className={styles.choice}
           label={name}
           options={CHOICES}
+          disabled={busy}
           value={stays ?? null}
           onChange={(to) => {
             onChoice(id, to);
