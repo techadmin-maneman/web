@@ -13,7 +13,7 @@ import { todayInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { library as copy } from "../content/library.ts";
-import { Told } from "../flows/Told.tsx";
+import { Told } from "../lib/Told.tsx";
 import { saysFirst, sendOver, whoDid, type CameFirst } from "./changing.ts";
 import { useChosenFile } from "./chosen-file.ts";
 import { FileField, type Others } from "./FileField.tsx";

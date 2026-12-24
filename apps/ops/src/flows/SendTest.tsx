@@ -11,7 +11,7 @@ import { useState, type ReactNode } from "react";
 import { said as copy } from "../content/said.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import { LANGUAGES, type Language } from "./said.ts";
-import { Told } from "./Told.tsx";
+import { Told } from "../lib/Told.tsx";
 import styles from "./said.module.css";
 
 interface Props {

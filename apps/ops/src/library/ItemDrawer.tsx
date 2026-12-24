@@ -18,7 +18,7 @@ import { todayInIndia } from "@maneman/web-kit/dates";
 import { NAME_AT_MOST } from "@rules/policy/library.ts";
 import { useCallback, useState } from "react";
 import { library as copy } from "../content/library.ts";
-import { Told } from "../flows/Told.tsx";
+import { Told } from "../lib/Told.tsx";
 import { LinkedNames } from "../lib/LinkedNames.tsx";
 import history from "../lib/word-history.module.css";
 import { kindPath, SETTINGS_PAGE_NAMES, settingsPath, type SettingsTab } from "../route.ts";

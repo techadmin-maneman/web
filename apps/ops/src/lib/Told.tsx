@@ -2,7 +2,7 @@
 
 import { Notice } from "@maneman/ui/Notice";
 import { useEffect, useRef } from "react";
-import styles from "./said.module.css";
+import styles from "./told.module.css";
 
 export function Told({ tone, words }: { tone: "bad" | "warning"; words: string }) {
   const note = useRef<HTMLDivElement>(null);
