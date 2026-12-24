@@ -22,15 +22,15 @@
   justify-content: center;
   width: calc(var(--sp-28) * 2);
   height: calc(var(--sp-28) * 2);
-  background: var(--navy-900);
-  color: var(--white-000);
+  background: var(--ui-strong);
+  color: var(--ui-on-strong);
   font-size: var(--fs-18);
   font-weight: var(--weight-semibold);
 }
 
 .name {
   margin: 0;
-  color: var(--navy-900);
+  color: var(--ui-title);
   font-size: var(--fs-22);
   font-weight: var(--weight-semibold);
   line-height: var(--lh-130);
@@ -39,7 +39,7 @@
 .mobile,
 .lede {
   margin: 0;
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .mobile {
@@ -59,7 +59,7 @@
 
 .legal {
   margin: 0;
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
   font-size: var(--fs-13);
 }
 
