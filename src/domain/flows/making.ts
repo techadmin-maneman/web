@@ -5,7 +5,7 @@
 import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
 import { callWordsOf } from "../../policy/flow-words.ts";
-import { FlowDefinition, type FlowStep } from "../../policy/flows.ts";
+import { FlowDefinition, type FlowStep, type StepLocks } from "../../policy/flows.ts";
 import { isOwnMessage } from "../../policy/own-messages.ts";
 import { copyingMessage, ownMessages } from "../messages/own-messages.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
@@ -79,6 +79,10 @@ export async function addFlow(
   const id = await written(db, made, () => [], by);
   return id === null ? { kind: "taken" } : { kind: "added", id };
 }
+
+/** Whether a flow may be copied, as read for the list; the copy itself asks the row again (`copiedOf`). */
+export const mayCopy = ({ locked, step_locks: locks }: { locked: boolean; step_locks: StepLocks | null }): boolean =>
+  !locked && locks !== null && Object.keys(locks).length === 0;
 
 type SourceRow = Pick<Rows["flows"], "locked" | "step_locks"> & Pick<Rows["flow_versions"], "definition">;
 

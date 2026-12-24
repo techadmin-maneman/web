@@ -44321,6 +44321,12 @@ export interface components {
             published_at: string | null;
             /** @description Null for the draft, and for a version a release brought. */
             published_by: string | null;
+            /** @description Whether ops made it, rather than a release. */
+            made: boolean;
+            /** @description Whether it may be copied: nothing of it is locked. */
+            copyable: boolean;
+            /** @description What one never published waits for before it can be; null for one that was, or cannot be read. */
+            first_publish: ("empty" | "steps" | "words" | "whatsapp" | "ready") | null;
             /** @description The draft's number; null without one. */
             draft: number | null;
             /** @description How many changes the draft holds; null without one, or where it cannot be read. */

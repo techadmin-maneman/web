@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import type { FlowDefinition } from "../../../src/policy/flows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { aboutTheirVisit, added, passAll, standAll } from "../messages/own-message-fixtures.ts";
 import { post } from "../ops/staff-fixtures.ts";
 
 interface Shown {
@@ -160,6 +161,57 @@ describe("a flow copied", () => {
       .bind(copy?.id ?? "")
       .all();
     expect(results).toEqual([{ step: "ring", version: 1, approved_at: null }]);
+  });
+});
+
+describe("the list of flows", () => {
+  interface Row {
+    readonly id: string;
+    readonly made: boolean;
+    readonly copyable: boolean;
+    readonly first_publish: string | null;
+  }
+  const rows = async () =>
+    new Map((await (await request(ops, "/api/flows")).json<{ flows: Row[] }>()).flows.map((row) => [row.id, row]));
+
+  it("says which may be copied: none with a locked step", async () => {
+    const listed = await rows();
+    expect(["after", "fit", "service", "day", "booking", "payments"].map((id) => listed.get(id)?.copyable)).toEqual([
+      ...[true, true, true],
+      ...[false, false, false],
+    ]);
+    expect([...listed.values()].filter(({ made, first_publish }) => made || first_publish !== null)).toEqual([]);
+  });
+
+  it("says what a flow never published waits for, from empty to ready", async () => {
+    const made = (await sent("/api/flows", { name: "Rebook after a cancel", ...CANCELLED })).flow;
+    if (made === undefined) throw new Error("no flow");
+    const waitsFor = async () => (await rows()).get(made.id)?.first_publish;
+    expect((await rows()).get(made.id)).toMatchObject({ made: true, copyable: true, first_publish: "empty" });
+
+    const message = await added(aboutTheirVisit());
+    const write = (steps: readonly object[]) =>
+      env.DB.prepare("UPDATE flow_versions SET definition = ?1 WHERE flow_id = ?2")
+        .bind(JSON.stringify({ ...CANCELLED, leaves: [], steps, falls: [] }), made.id)
+        .run();
+    const sends = { id: "ask", kind: "message", template: message, goes: "any_time", late: "any", next: "end" };
+    const end = { id: "end", kind: "end", outcome: "done" };
+    await write([sends, end, { id: "lost", kind: "end", outcome: "done" }]);
+    expect(await waitsFor()).toBe("steps");
+    await write([sends, end]);
+    expect(await waitsFor()).toBe("words");
+    await standAll(message, "with_whatsapp");
+    expect(await waitsFor()).toBe("whatsapp");
+    await standAll(message, "refused");
+    expect(await waitsFor()).toBe("words");
+    await passAll(message);
+    // WhatsApp knows a version by the name it is given as it is approved.
+    await env.DB.prepare(
+      "UPDATE message_wordings SET approved_at = ?2, approved_by = 'x', name = 'day_before_1' WHERE message = ?1",
+    )
+      .bind(message, NOW.toISOString())
+      .run();
+    expect(await waitsFor()).toBe("ready");
   });
 });
 

@@ -80846,6 +80846,32 @@ Request body:
       ],
       "description": "Null for the draft, and for a version a release brought."
     },
+    "made": {
+      "type": "boolean",
+      "description": "Whether ops made it, rather than a release."
+    },
+    "copyable": {
+      "type": "boolean",
+      "description": "Whether it may be copied: nothing of it is locked."
+    },
+    "first_publish": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "empty",
+            "steps",
+            "words",
+            "whatsapp",
+            "ready"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What one never published waits for before it can be; null for one that was, or cannot be read."
+    },
     "draft": {
       "anyOf": [
         {
@@ -80884,6 +80910,9 @@ Request body:
     "version",
     "published_at",
     "published_by",
+    "made",
+    "copyable",
+    "first_publish",
     "draft",
     "draft_changes"
   ],

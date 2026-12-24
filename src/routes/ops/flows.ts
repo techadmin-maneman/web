@@ -10,11 +10,12 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { discardDraft, publishDraft, saveDraft } from "../../domain/flows/drafts.ts";
 import { deleteFlow } from "../../domain/flows/publishing.ts";
 import { switchFlow } from "../../domain/flows/switching.ts";
-import { changesIn, flowInFull, listFlows, type Flow } from "../../domain/flows/flows.ts";
+import { FIRST_PUBLISH, firstPublishes, type FirstPublish } from "../../domain/flows/first-publish.ts";
+import { changesIn, flowInFull, listFlows, settingValues, type Flow } from "../../domain/flows/flows.ts";
+import { mayCopy } from "../../domain/flows/making.ts";
 import { stepMessages } from "../../domain/flows/step-messages.ts";
-import { MESSAGE_CONSENTS } from "../../policy/consents.ts";
 import { FLOW_EVENTS, FlowDefinition, StepLocks } from "../../policy/flows.ts";
-import { DraftStateSchema } from "./flows.schemas.ts";
+import { DraftStateSchema, StepMessageSchema } from "./flows.schemas.ts";
 
 const ProblemsSchema = z.array(z.string()).openapi({
   description:
@@ -52,6 +53,11 @@ const FlowSummarySchema = z
     awaiting: z.number().int().openapi({ description: "How many of its messages WhatsApp has not approved." }),
     version: z.union([z.number().int(), z.null()]).openapi({ description: "The version in force, if any." }),
     ...publishedFields,
+    made: z.boolean().openapi({ description: "Whether ops made it, rather than a release." }),
+    copyable: z.boolean().openapi({ description: "Whether it may be copied: nothing of it is locked." }),
+    first_publish: z.union([z.enum(FIRST_PUBLISH), z.null()]).openapi({
+      description: "What one never published waits for before it can be; null for one that was, or cannot be read.",
+    }),
     draft: z.union([z.number().int(), z.null()]).openapi({ description: "The draft's number; null without one." }),
     draft_changes: z.union([z.number().int(), z.null()]).openapi({
       description: "How many changes the draft holds; null without one, or where it cannot be read.",
@@ -74,40 +80,6 @@ const FlowVersionSchema = z
   })
   .strict()
   .openapi("FlowVersion");
-
-const StepWordsSchema = z
-  .object({
-    body: z.string(),
-    buttons: z.array(z.string()).openapi({
-      description: "What each of its buttons says, in order, but the one that stops messages.",
-    }),
-    stop: z.union([z.string(), z.null()]).openapi({
-      description: "What its button that stops messages says; null for one without it.",
-    }),
-  })
-  .strict()
-  .openapi("FlowMessageWords");
-
-const StepMessageSchema = z
-  .object({
-    template: z.string().openapi({ description: "The message, as a step's `template` names it." }),
-    name: z.union([z.string(), z.null()]).openapi({
-      description: "What ops call one they wrote; null for one of the code's.",
-    }),
-    approved: z.boolean().openapi({ description: "Whether WhatsApp has approved it; one it has not is not sent." }),
-    consent: z.union([z.enum(MESSAGE_CONSENTS), z.null()]).openapi({
-      description: "What the client must have said yes to for it to go; null where nothing is needed.",
-    }),
-    en: z.union([StepWordsSchema, z.null()]).openapi({
-      description: "Null for a sign-in code, whose words are WhatsApp's own.",
-    }),
-    hi: z.union([StepWordsSchema, z.null()]).openapi({ description: "Null where no Hindi is written." }),
-    hi_approved: z.boolean().openapi({
-      description: "Whether WhatsApp has approved the Hindi; until it has, everyone gets the English.",
-    }),
-  })
-  .strict()
-  .openapi("FlowMessage");
 
 export const FlowSchema = z
   .object({
@@ -287,8 +259,8 @@ const deleteRoute = opsRoute({
 
 const shownOf = ({ in_force, draft }: Flow): FlowDefinition | null => (in_force ?? draft)?.definition ?? null;
 
-function summaryOf(flow: Flow, unapproved: ReadonlySet<string>) {
-  const { id, name, on, locked, in_force, draft, problems, in_it } = flow;
+function summaryOf(flow: Flow, unapproved: ReadonlySet<string>, first: FirstPublish | null) {
+  const { id, name, on, locked, in_force, draft, problems, in_it, made } = flow;
   const definition = shownOf(flow);
   const messages = definition?.steps.flatMap((step) => (step.kind === "message" ? [step.template] : [])) ?? [];
   return {
@@ -306,6 +278,9 @@ function summaryOf(flow: Flow, unapproved: ReadonlySet<string>) {
     version: in_force?.version ?? null,
     published_at: in_force?.published_at ?? null,
     published_by: in_force?.published_by ?? null,
+    made,
+    copyable: mayCopy(flow),
+    first_publish: first,
     draft: draft?.version ?? null,
     draft_changes: changesIn(flow),
   };
@@ -378,12 +353,15 @@ export function registerOpsFlows(app: App): void {
 
   app.openapi(listRoute, async (c) => {
     const flows = await listFlows(c.env.DB, c.var.deps.now(), c.var.log);
-    const said = await stepMessages(
-      c.env.DB,
-      flows.flatMap((flow) => shownOf(flow) ?? []),
-    );
+    const [said, first] = await Promise.all([
+      stepMessages(
+        c.env.DB,
+        flows.flatMap((flow) => shownOf(flow) ?? []),
+      ),
+      firstPublishes(c.env.DB, flows, () => settingValues(c.env.DB)),
+    ]);
     const unapproved = new Set(said.flatMap(({ template, approved }) => (approved ? [] : [template])));
-    return c.json({ flows: flows.map((flow) => summaryOf(flow, unapproved)) }, 200);
+    return c.json({ flows: flows.map((flow) => summaryOf(flow, unapproved, first.get(flow.id) ?? null)) }, 200);
   });
 
   app.openapi(flowRoute, async (c) => {

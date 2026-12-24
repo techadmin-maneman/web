@@ -2,6 +2,7 @@
 // live.
 
 import { z } from "@hono/zod-openapi";
+import { MESSAGE_CONSENTS } from "../../policy/consents.ts";
 
 /** Marks nobody sees that turn the text after them round, so a name would read as another. */
 const TURNS_TEXT = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
@@ -52,6 +53,40 @@ const FaultSchema = z
     z.object({ check: z.literal("whole"), problem: z.string() }).strict(),
   ])
   .openapi("FlowFault");
+
+const StepWordsSchema = z
+  .object({
+    body: z.string(),
+    buttons: z.array(z.string()).openapi({
+      description: "What each of its buttons says, in order, but the one that stops messages.",
+    }),
+    stop: z.union([z.string(), z.null()]).openapi({
+      description: "What its button that stops messages says; null for one without it.",
+    }),
+  })
+  .strict()
+  .openapi("FlowMessageWords");
+
+export const StepMessageSchema = z
+  .object({
+    template: z.string().openapi({ description: "The message, as a step's `template` names it." }),
+    name: z.union([z.string(), z.null()]).openapi({
+      description: "What ops call one they wrote; null for one of the code's.",
+    }),
+    approved: z.boolean().openapi({ description: "Whether WhatsApp has approved it; one it has not is not sent." }),
+    consent: z.union([z.enum(MESSAGE_CONSENTS), z.null()]).openapi({
+      description: "What the client must have said yes to for it to go; null where nothing is needed.",
+    }),
+    en: z.union([StepWordsSchema, z.null()]).openapi({
+      description: "Null for a sign-in code, whose words are WhatsApp's own.",
+    }),
+    hi: z.union([StepWordsSchema, z.null()]).openapi({ description: "Null where no Hindi is written." }),
+    hi_approved: z.boolean().openapi({
+      description: "Whether WhatsApp has approved the Hindi; until it has, everyone gets the English.",
+    }),
+  })
+  .strict()
+  .openapi("FlowMessage");
 
 export const DraftStateSchema = z
   .object({
