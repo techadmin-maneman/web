@@ -42,20 +42,22 @@ const TONE: Item = {
     {
       version: 2,
       in_use: true,
+      role: "tone",
       set: { by: NEHA, at: "2027-12-19T06:00:00.000Z" },
       file: { name: "voice-and-tone.docx", kept: true },
     },
     {
       version: 1,
       in_use: false,
+      role: "tone",
       set: { by: NEHA, at: "2027-12-09T06:00:00.000Z" },
       file: { name: "voice-first-draft.docx", kept: true },
     },
   ],
 };
 
-const only = (at: string, by: string | null, file: string | null): Item["versions"] => [
-  { version: 1, in_use: true, set: { by, at }, file: file === null ? null : { name: file, kept: true } },
+const only = (at: string, by: string | null, file: string | null, role: Item["role"]): Item["versions"] => [
+  { version: 1, in_use: true, role, set: { by, at }, file: file === null ? null : { name: file, kept: true } },
 ];
 
 const PRICES: Item = {
@@ -68,7 +70,7 @@ const PRICES: Item = {
   due: true,
   due_at: "2027-12-13T06:00:00.000Z",
   text: "Thin skin, by size: ask.\nLace, by size: ask.\nService visit: ask.",
-  versions: only("2027-09-14T06:00:00.000Z", ARJUN, "patch-prices.pdf"),
+  versions: only("2027-09-14T06:00:00.000Z", ARJUN, "patch-prices.pdf", "prices"),
 };
 
 const OWN: Item = {
@@ -84,7 +86,7 @@ const OWN: Item = {
   text:
     "How it works\nA technician comes to the home, with patches to try.\n\n" +
     "Moving a visit\nA visit can be moved in the app, or by asking Care on WhatsApp.\n\nAreas served\nGurgaon and Delhi.",
-  versions: only("2027-12-24T00:40:00.000Z", null, null),
+  versions: only("2027-12-24T00:40:00.000Z", null, null, "knowledge"),
 };
 
 const QUESTIONS: Item = {
@@ -98,7 +100,7 @@ const QUESTIONS: Item = {
     { length: 40 },
     (_, at) => `Question ${String(at + 1)}\nMost people will not notice. Ask them to look in the mirror first.`,
   ).join("\n\n"),
-  versions: only("2027-12-17T06:00:00.000Z", NEHA, "demo-questions.txt"),
+  versions: only("2027-12-17T06:00:00.000Z", NEHA, "demo-questions.txt", "script"),
 };
 
 const CARE: Item = {
@@ -109,7 +111,7 @@ const CARE: Item = {
   used_by: [],
   checked: { by: ARJUN, at: "2027-12-12T06:00:00.000Z" },
   text: "Comb the hair before a wash, and again once it is dry.",
-  versions: only("2027-12-12T06:00:00.000Z", ARJUN, "care-at-home.pdf"),
+  versions: only("2027-12-12T06:00:00.000Z", ARJUN, "care-at-home.pdf", "knowledge"),
 };
 
 const OLD_OFFER: Item = {
@@ -120,7 +122,7 @@ const OLD_OFFER: Item = {
   used_by: [],
   due_at: null,
   retired: { by: ARJUN, at: "2027-12-02T06:00:00.000Z" },
-  versions: only("2027-11-20T06:00:00.000Z", ARJUN, "winter-offer.txt"),
+  versions: only("2027-11-20T06:00:00.000Z", ARJUN, "winter-offer.txt", "knowledge"),
 };
 
 export const LIBRARY = { TONE, PRICES, OWN, QUESTIONS, CARE, OLD_OFFER } as const;
@@ -152,7 +154,10 @@ export function keptLibrary({ items = ALL, mayAdd = true, seesPrices = true } = 
     due: false,
     due_at: DUE_AT,
     versions: [
-      { version: item.versions.length + 1, in_use: true, set: { by, at }, file: { name: file, kept: true } },
+      {
+        ...{ version: item.versions.length + 1, in_use: true, role: item.role },
+        ...{ set: { by, at }, file: { name: file, kept: true } },
+      },
       ...item.versions.map((version) => ({ ...version, in_use: false })),
     ],
   });
@@ -177,7 +182,7 @@ export function keptLibrary({ items = ALL, mayAdd = true, seesPrices = true } = 
       json({ items: now.map(listedOf), kinds: KINDS, may_add: mayAdd, sees_prices: seesPrices })(route),
     "GET /api/library/{item}": read,
     "POST /api/library-files": (route) => {
-      uploads.push(new URL(route.request().url()).searchParams.get("name") ?? "");
+      uploads.push(decodeURIComponent(route.request().headers()["x-file-name"] ?? ""));
       return json({ id: `33333333-3333-4333-8333-${String(uploads.length).padStart(12, "0")}` }, 201)(route);
     },
     "POST /api/library": (route) => {
@@ -188,10 +193,17 @@ export function keptLibrary({ items = ALL, mayAdd = true, seesPrices = true } = 
       const blank = { ...CARE, id: `library_new_${String(changes)}`, name: given.name, role: given.role, versions: [] };
       return json({ item: put(withFile(blank, NEHA, uploads.at(-1) ?? "", given.text ?? "")) }, 201)(route);
     },
-    "PATCH /api/library/{item}": change((item, given) => ({ ...item, ...given })),
-    "POST /api/library/{item}/replace": change((item, given) =>
-      withFile(item, NEHA, uploads.at(-1) ?? "", textOf(given)),
-    ),
+    "PATCH /api/library/{item}": change((item, given) => {
+      const next = { ...item, ...given };
+      const versions = next.versions.map((each) => (each.in_use ? { ...each, role: next.role } : each));
+      return { ...next, versions };
+    }),
+    "POST /api/library/{item}/replace": (route) => {
+      const text = textOf(route.request().postDataJSON() as Record<string, unknown>);
+      const same = now.find((each) => each.text === text);
+      if (same !== undefined) return fails(400, "invalid_request", ["text.twice", `item.${same.id}`])(route);
+      return change((item) => withFile(item, NEHA, uploads.at(-1) ?? "", text))(route);
+    },
     "POST /api/library/{item}/go-back": change((item, given) => {
       const file = item.versions.find(({ version }) => version === given.version)?.file?.name ?? "";
       return withFile(item, NEHA, file, "Speak slowly, and say the name once.");
@@ -228,9 +240,9 @@ export function keptLibrary({ items = ALL, mayAdd = true, seesPrices = true } = 
 }
 export type KeptLibrary = ReturnType<typeof keptLibrary>;
 
-export async function openLibrary(page: Page, library: KeptLibrary = keptLibrary(), more: Answers = {}) {
+export async function openLibrary(page: Page, library = keptLibrary(), more: Answers = {}, at = "/settings/library") {
   await page.clock.setFixedTime(READ_ON);
   await answer(page, { ...library.answers, ...more });
-  await page.goto("/settings/library");
+  await page.goto(at);
   return library;
 }

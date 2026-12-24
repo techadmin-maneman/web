@@ -25049,7 +25049,7 @@ Request body:
     },
     "text": {
       "type": "string",
-      "maxLength": 10485760,
+      "maxLength": 160000,
       "description": "Its text, as the console read it from the file."
     },
     "name": {
@@ -25140,6 +25140,42 @@ Request body:
               "type": "string",
               "enum": [
                 "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: busy: more files were uploaded, or refused as already there, than a day's work makes
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "busy"
               ]
             }
           },
@@ -25469,6 +25505,42 @@ Request body:
 }
 ```
 
+**503**: busy: more files were uploaded, or refused as already there, than a day's work makes
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "busy"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/library/{item}/versions/{version}/file
 
 The original a version was read from
@@ -25511,7 +25583,7 @@ The original a version was read from
 }
 ```
 
-**403**: not_permitted: it is a price file, and the caller may not see prices
+**403**: not_permitted: it is a price file, or was replaced as one, and the caller may not see prices
 
 ```json
 {
@@ -25668,7 +25740,7 @@ Upload a text, Word or PDF file of at most 10 MB, to add to the library; one nev
 }
 ```
 
-**503**: busy: more files were uploaded today than a day's work makes
+**503**: busy: more files were uploaded, or refused as already there, than a day's work makes
 
 ```json
 {
@@ -25724,7 +25796,7 @@ Request body:
     },
     "text": {
       "type": "string",
-      "maxLength": 10485760,
+      "maxLength": 160000,
       "description": "Its text, as the console read it from the file."
     }
   },
@@ -25874,6 +25946,42 @@ Request body:
                 "not_changeable",
                 "superseded",
                 "in_use"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: busy: more files were uploaded, or refused as already there, than a day's work makes
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "busy"
               ]
             }
           },
@@ -26073,6 +26181,42 @@ Request body:
 }
 ```
 
+**503**: busy: more files were uploaded, or refused as already there, than a day's work makes
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "busy"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/library/{item}/check
 
 Say an item's text is still right
@@ -26231,6 +26375,42 @@ Request body:
                 "not_changeable",
                 "superseded",
                 "in_use"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: busy: more files were uploaded, or refused as already there, than a day's work makes
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "busy"
               ]
             }
           },
@@ -26425,6 +26605,42 @@ Request body:
 }
 ```
 
+**503**: busy: more files were uploaded, or refused as already there, than a day's work makes
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "busy"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/library/{item}/restore
 
 Bring a retired item back as it was
@@ -26583,6 +26799,42 @@ Request body:
                 "not_changeable",
                 "superseded",
                 "in_use"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: busy: more files were uploaded, or refused as already there, than a day's work makes
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "busy"
               ]
             }
           },
@@ -87901,6 +88153,16 @@ Request body:
           "in_use": {
             "type": "boolean"
           },
+          "role": {
+            "type": "string",
+            "enum": [
+              "knowledge",
+              "prices",
+              "script",
+              "tone"
+            ],
+            "description": "`script` is suggestions, `tone` the brand's voice."
+          },
           "set": {
             "type": "object",
             "properties": {
@@ -87947,12 +88209,13 @@ Request body:
                 "type": "null"
               }
             ],
-            "description": "Null where hidden, or our own. `kept` is false a year after it was last in use."
+            "description": "Null where hidden, our own, or replaced as a price file and the caller may not see prices. `kept` is false a year after it was last in use."
           }
         },
         "required": [
           "version",
           "in_use",
+          "role",
           "set",
           "file"
         ],

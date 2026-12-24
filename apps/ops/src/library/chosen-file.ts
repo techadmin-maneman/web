@@ -1,22 +1,24 @@
 // The file chosen to add or to replace with: read here as it is chosen, uploaded once however often it is sent, and what
 // it was refused for, said on its box.
 
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { evenedText, FILE_BYTES_AT_MOST, NAME_AT_MOST, textRefusal } from "@rules/policy/library.ts";
 import { useRef, useState } from "react";
 import { libraryApi, type Answered, type Filed } from "./library-api.ts";
 import { readFile } from "./read-file.ts";
-import { Unreadable } from "./unreadable.ts";
+import { Unreadable, type LeftOut } from "./unreadable.ts";
 
 /** Why a file is refused: `too_long` with its text, `twice` with the item that has the same words. */
 export type FileRefusal =
-  | { readonly why: "empty" | "locked" | "damaged" | "other" | "too_big" | "failed" }
+  | { readonly why: "empty" | "too_big" | "failed" | Unreadable["why"] }
   | { readonly why: "too_long"; readonly text: string }
   | { readonly why: "twice"; readonly item: string | null };
 
 interface Read {
   readonly name: string;
   readonly text: string;
+  readonly leftOut: readonly LeftOut[];
   readonly bytes: Uint8Array<ArrayBuffer>;
   /** What its upload is known by. */
   readonly key: string;
@@ -34,10 +36,11 @@ async function readChosen(file: File): Promise<Chosen> {
   if (file.size > FILE_BYTES_AT_MOST) return refusedFor({ why: "too_big" });
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const text = evenedText(await readFile(bytes));
+    const { text: raw, leftOut } = await readFile(bytes);
+    const text = evenedText(raw);
     const why = textRefusal(text);
     if (why !== null) return refusedFor(why === "too_long" ? { why, text } : { why });
-    return { state: "read", name: file.name, text, bytes, key: crypto.randomUUID() };
+    return { state: "read", name: file.name, text, leftOut, bytes, key: crypto.randomUUID() };
   } catch (error) {
     // Its reader did not load, or the file moved since it was chosen: not the file's own fault.
     return refusedFor({ why: error instanceof Unreadable ? error.why : "failed" });
@@ -63,6 +66,8 @@ function fileRefusalIn({ code, fields = [] }: Failure): FileRefusal | null {
 export function useChosenFile() {
   const [chosen, setChosen] = useState<Chosen>(NONE);
   const latest = useRef<File | null>(null);
+  /** Whether it is on its way: its box takes no other until that is answered. */
+  const [sending, once] = useOneAtATime();
   const uploaded = useRef<{ readonly key: string; readonly id: string } | null>(null);
 
   const choose = (file: File | null) => {
@@ -75,8 +80,7 @@ export function useChosenFile() {
     });
   };
 
-  /** Uploads the file, if it is not up yet, then sends the write that takes it. */
-  const send = async (read: Read, write: (filed: Filed) => Promise<Answered>): Promise<Answered> => {
+  const uploadAndWrite = async (read: Read, write: (filed: Filed) => Promise<Answered>): Promise<Answered> => {
     if (uploaded.current?.key !== read.key) {
       const kept = await libraryApi.upload(read.name, read.bytes, read.key);
       if (!kept.ok) {
@@ -96,6 +100,16 @@ export function useChosenFile() {
     return answer;
   };
 
-  return { chosen, choose, send } as const;
+  /** Uploads the file, if it is not up yet, then sends the write that takes it. */
+  const send = async (read: Read, write: (filed: Filed) => Promise<Answered>): Promise<Answered> => {
+    const came: { answer: Answered | null } = { answer: null };
+    await once(async () => {
+      came.answer = await uploadAndWrite(read, write);
+    });
+    if (came.answer === null) throw new Error("a file was sent while another was on its way");
+    return came.answer;
+  };
+
+  return { chosen, sending, choose, send } as const;
 }
 export type ChosenFile = ReturnType<typeof useChosenFile>;

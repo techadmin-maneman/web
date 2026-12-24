@@ -5,6 +5,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { HANDED_ON } from "@maneman/ui/EditableRow";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
@@ -26,7 +27,7 @@ import { rolesFor } from "./AddFile.tsx";
 import { whoDid } from "./changing.ts";
 import type { Others } from "./FileField.tsx";
 import { FileText } from "./FileText.tsx";
-import { libraryApi, type Item, type Listed } from "./library-api.ts";
+import { libraryApi, type Item, type Listed, type Role } from "./library-api.ts";
 import { ReplaceFile } from "./ReplaceFile.tsx";
 import { useItemActs, type ItemActs } from "./useItemActs.ts";
 import styles from "./library.module.css";
@@ -73,7 +74,13 @@ function UsedBy({ item: { own, used_by: kinds, retired } }: { item: Item }) {
   );
 }
 
-function Rows({ item, acts, seesPrices }: { item: Item; acts: ItemActs; seesPrices: boolean }) {
+function Rows(props: {
+  readonly item: Item;
+  readonly acts: ItemActs;
+  readonly seesPrices: boolean;
+  readonly onAsk: (asked: Asked) => void;
+}) {
+  const { item, acts, seesPrices } = props;
   if (item.own) return <ReadRow label={copy.changedOn} value={<ChangedOn />} />;
   const mayChange = item.mine && item.retired === null;
   const current = item.versions.find((version) => version.in_use);
@@ -95,7 +102,10 @@ function Rows({ item, acts, seesPrices }: { item: Item; acts: ItemActs; seesPric
         choices={rolesFor(seesPrices).map((role) => [role, copy.roles[role]] as const)}
         save={(chosen) => {
           const role = rolesFor(seesPrices).find((each) => each === chosen);
-          return role === undefined ? Promise.resolve(null) : acts.giveRole(role);
+          if (role === undefined) return Promise.resolve(null);
+          if (item.role !== "prices" || role === "prices") return acts.giveRole(role);
+          props.onAsk({ what: "open", role });
+          return Promise.resolve(HANDED_ON);
         }}
       />
       {current !== undefined && file !== null && (
@@ -124,7 +134,7 @@ function Rows({ item, acts, seesPrices }: { item: Item; acts: ItemActs; seesPric
 }
 
 /** The files it has had, newest first; the one before may be used again. */
-function History({ item, onBack }: { item: Item; onBack: ((version: number) => void) | null }) {
+function History({ item, onAsk }: { item: Item; onAsk: ((asked: Asked) => void) | null }) {
   return (
     <section className={form.group}>
       <h3 className={form.ruleTitle}>{copy.history.title}</h3>
@@ -134,14 +144,14 @@ function History({ item, onBack }: { item: Item; onBack: ((version: number) => v
           return (
             <li key={version} className={history.version}>
               <span className={classes(history.when, styles.by)}>{by}</span>
-              <span className={history.said}>{file?.name}</span>
-              {at === 1 && onBack !== null && (
+              <span className={history.said}>{file?.name ?? copy.hidden}</span>
+              {at === 1 && file !== null && onAsk !== null && (
                 <RowButton
                   beside
                   icon={ACTION_ICONS.check}
                   aria-label={copy.history.useLabel(by)}
                   onClick={() => {
-                    onBack(version);
+                    onAsk({ what: "back", version });
                   }}
                 >
                   {copy.history.use}
@@ -156,16 +166,40 @@ function History({ item, onBack }: { item: Item; onBack: ((version: number) => v
 }
 
 /** What is asked before it is done. */
-type Asked = { readonly what: "retire" } | { readonly what: "back"; readonly version: number };
+type Asked =
+  | { readonly what: "retire" }
+  | { readonly what: "back"; readonly version: number }
+  /** Out of Prices, to this role. */
+  | { readonly what: "open"; readonly role: Role };
+
+interface Asking {
+  readonly title: string;
+  readonly body: string;
+  readonly yes: string;
+  readonly no: string;
+  readonly act: () => Promise<void>;
+}
+function questionOf(asked: Asked, item: Item, acts: ItemActs): Asking {
+  switch (asked.what) {
+    case "retire": {
+      const { asks, body, button: yes, no } = copy.retire;
+      return { title: asks(item.name), body, yes, no, act: acts.retire };
+    }
+    case "back": {
+      const { asks: title, body, opens, yes, no } = copy.history;
+      const wasPrices = item.versions.find(({ version }) => version === asked.version)?.role === "prices";
+      const said = wasPrices && item.role !== "prices" ? opens : body;
+      return { title, body: said, yes, no, act: () => acts.goBack(asked.version) };
+    }
+    case "open": {
+      const { asks: title, body, yes, no } = copy.openUp;
+      return { title, body, yes, no, act: () => acts.openUp(asked.role) };
+    }
+  }
+}
 
 function Question({ asked, item, acts, onAnswer }: { asked: Asked; item: Item; acts: ItemActs; onAnswer: () => void }) {
-  const [title, body, yes, no, act] =
-    asked.what === "retire"
-      ? ([copy.retire.asks(item.name), copy.retire.body, copy.retire.button, copy.retire.no, acts.retire] as const)
-      : ([
-          ...([copy.history.asks, copy.history.body, copy.history.yes, copy.history.no] as const),
-          () => acts.goBack(asked.version),
-        ] as const);
+  const { title, body, yes, no, act } = questionOf(asked, item, acts);
   return (
     <ConfirmSheet
       title={title}
@@ -279,19 +313,10 @@ function OpenedItem(props: Opened & { readonly item: Item; readonly onItem: (ite
         )}
         <UsedBy item={item} />
         <div className={classes(form.group, form.record, item.retired === null ? styles.rowsUnder : styles.rows)}>
-          <Rows item={item} acts={acts} seesPrices={props.seesPrices} />
+          <Rows item={item} acts={acts} seesPrices={props.seesPrices} onAsk={setAsked} />
         </div>
         {!item.own && !item.hidden && (
-          <History
-            item={item}
-            onBack={
-              item.mine && item.retired === null
-                ? (version) => {
-                    setAsked({ what: "back", version });
-                  }
-                : null
-            }
-          />
+          <History item={item} onAsk={item.mine && item.retired === null ? setAsked : null} />
         )}
       </FormDrawer>
       {asked !== null && (

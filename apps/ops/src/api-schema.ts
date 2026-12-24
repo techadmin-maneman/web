@@ -18605,6 +18605,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description busy: more files were uploaded, or refused as already there, than a day's work makes */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "busy";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
         delete?: never;
@@ -18807,6 +18825,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description busy: more files were uploaded, or refused as already there, than a day's work makes */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "busy";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
         trace?: never;
@@ -18858,7 +18894,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_permitted: it is a price file, and the caller may not see prices */
+                /** @description not_permitted: it is a price file, or was replaced as one, and the caller may not see prices */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -18916,10 +18952,11 @@ export interface paths {
         /** Upload a text, Word or PDF file of at most 10 MB, to add to the library; one never added goes within a day or so */
         post: {
             parameters: {
-                query: {
-                    name: string;
+                query?: never;
+                header: {
+                    /** @description The file's name on disk, each letter escaped as in an address. */
+                    "x-file-name": string;
                 };
-                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -18970,7 +19007,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description busy: more files were uploaded today than a day's work makes */
+                /** @description busy: more files were uploaded, or refused as already there, than a day's work makes */
                 503: {
                     headers: {
                         [name: string]: unknown;
@@ -19111,6 +19148,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description busy: more files were uploaded, or refused as already there, than a day's work makes */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "busy";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
         delete?: never;
@@ -19220,6 +19275,24 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "not_changeable" | "superseded" | "in_use";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description busy: more files were uploaded, or refused as already there, than a day's work makes */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "busy";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -19344,6 +19417,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description busy: more files were uploaded, or refused as already there, than a day's work makes */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "busy";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
         delete?: never;
@@ -19460,6 +19551,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description busy: more files were uploaded, or refused as already there, than a day's work makes */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "busy";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
         delete?: never;
@@ -19568,6 +19677,24 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "not_changeable" | "superseded" | "in_use";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description busy: more files were uploaded, or refused as already there, than a day's work makes */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "busy";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -47849,12 +47976,17 @@ export interface components {
             versions: {
                 version: number;
                 in_use: boolean;
+                /**
+                 * @description `script` is suggestions, `tone` the brand's voice.
+                 * @enum {string}
+                 */
+                role: "knowledge" | "prices" | "script" | "tone";
                 set: {
                     by: string | null;
                     /** Format: date-time */
                     at: string;
                 };
-                /** @description Null where hidden, or our own. `kept` is false a year after it was last in use. */
+                /** @description Null where hidden, our own, or replaced as a price file and the caller may not see prices. `kept` is false a year after it was last in use. */
                 file: {
                     name: string;
                     kept: boolean;

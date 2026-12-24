@@ -29492,6 +29492,16 @@
                 "in_use": {
                   "type": "boolean"
                 },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "knowledge",
+                    "prices",
+                    "script",
+                    "tone"
+                  ],
+                  "description": "`script` is suggestions, `tone` the brand's voice."
+                },
                 "set": {
                   "type": "object",
                   "properties": {
@@ -29538,12 +29548,13 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Null where hidden, or our own. `kept` is false a year after it was last in use."
+                  "description": "Null where hidden, our own, or replaced as a price file and the caller may not see prices. `kept` is false a year after it was last in use."
                 }
               },
               "required": [
                 "version",
                 "in_use",
+                "role",
                 "set",
                 "file"
               ],
@@ -78901,7 +78912,7 @@
                   },
                   "text": {
                     "type": "string",
-                    "maxLength": 10485760,
+                    "maxLength": 160000,
                     "description": "Its text, as the console read it from the file."
                   },
                   "name": {
@@ -78999,6 +79010,44 @@
                               "type": "string",
                               "enum": [
                                 "not_permitted"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "busy: more files were uploaded, or refused as already there, than a day's work makes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "busy"
                               ]
                             }
                           },
@@ -79374,6 +79423,44 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "busy: more files were uploaded, or refused as already there, than a day's work makes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "busy"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -79451,7 +79538,7 @@
             }
           },
           "403": {
-            "description": "not_permitted: it is a price file, and the caller may not see prices",
+            "description": "not_permitted: it is a price file, or was replaced as one, and the caller may not see prices",
             "content": {
               "application/json": {
                 "schema": {
@@ -79536,12 +79623,12 @@
           {
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 200
+              "description": "The file's name on disk, each letter escaped as in an address."
             },
             "required": true,
-            "name": "name",
-            "in": "query"
+            "description": "The file's name on disk, each letter escaped as in an address.",
+            "name": "x-file-name",
+            "in": "header"
           }
         ],
         "responses": {
@@ -79633,7 +79720,7 @@
             }
           },
           "503": {
-            "description": "busy: more files were uploaded today than a day's work makes",
+            "description": "busy: more files were uploaded, or refused as already there, than a day's work makes",
             "content": {
               "application/json": {
                 "schema": {
@@ -79704,7 +79791,7 @@
                   },
                   "text": {
                     "type": "string",
-                    "maxLength": 10485760,
+                    "maxLength": 160000,
                     "description": "Its text, as the console read it from the file."
                   }
                 },
@@ -79865,6 +79952,44 @@
                                 "not_changeable",
                                 "superseded",
                                 "in_use"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "busy: more files were uploaded, or refused as already there, than a day's work makes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "busy"
                               ]
                             }
                           },
@@ -80090,6 +80215,44 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "busy: more files were uploaded, or refused as already there, than a day's work makes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "busy"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -80274,6 +80437,44 @@
                                 "not_changeable",
                                 "superseded",
                                 "in_use"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "busy: more files were uploaded, or refused as already there, than a day's work makes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "busy"
                               ]
                             }
                           },
@@ -80494,6 +80695,44 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "busy: more files were uploaded, or refused as already there, than a day's work makes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "busy"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -80678,6 +80917,44 @@
                                 "not_changeable",
                                 "superseded",
                                 "in_use"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "busy: more files were uploaded, or refused as already there, than a day's work makes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "busy"
                               ]
                             }
                           },

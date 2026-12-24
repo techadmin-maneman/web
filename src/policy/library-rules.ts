@@ -3,6 +3,7 @@
 
 import type { VisitType } from "../config/visit-types.ts";
 import type { Charge, Charges } from "./moving-a-visit.ts";
+import { TEXT_AT_MOST } from "./library.ts";
 import type { ReferralReward } from "./referral-reward.ts";
 
 /** A part of the item: its title, then a line each. */
@@ -77,15 +78,22 @@ export const ruleParts = (rules: RulesNow): LibraryPart[] => [
   { title: "Inviting a friend", lines: referralLines(rules) },
 ];
 
-/** The cities served and the areas in each, as the site's booking page names them. */
-export function areasPart(cities: readonly string[], areas: Readonly<Record<string, readonly string[]>>): LibraryPart {
+/** What is served: the cities in their order, and each one's areas, A to Z, and its pincodes. */
+export interface Served {
+  readonly cities: readonly string[];
+  readonly areas: Readonly<Record<string, readonly string[]>>;
+  readonly pincodes: Readonly<Record<string, readonly string[]>>;
+}
+
+/** The most the areas may take of what a file may hold: past it only the pincodes are said, so a kind of call has room. */
+const AREAS_AT_MOST = TEXT_AT_MOST / 3;
+
+/** The cities served, the areas in each, as the site's booking page names them, and its pincodes. */
+export function areasPart({ cities, areas, pincodes }: Served): LibraryPart {
   const title = "Areas served";
   if (cities.length === 0) return { title, lines: ["No area is open yet."] };
-  return {
-    title,
-    lines: [
-      `We come to homes in ${joined(cities)}, by pincode.`,
-      ...cities.map((city) => `${city}: ${(areas[city] ?? []).join(", ")}.`),
-    ],
-  };
+  const first = `We come to homes in ${joined(cities)}, by pincode.`;
+  const codes = (city: string) => `Pincodes in ${city}: ${(pincodes[city] ?? []).join(", ")}.`;
+  const named = cities.flatMap((city) => [`${city}: ${(areas[city] ?? []).join(", ")}.`, codes(city)]);
+  return { title, lines: [first, ...(named.join("\n").length > AREAS_AT_MOST ? cities.map(codes) : named)] };
 }

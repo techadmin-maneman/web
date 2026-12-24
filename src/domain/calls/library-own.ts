@@ -3,12 +3,13 @@
 // changed. One that can't be made, or that holds a price, is not kept: the last good one stays in use, and Growth hear.
 
 import { ALERT_WORDS } from "../../config/alert-words.ts";
+import { isTransientD1Error } from "../../lib/d1-errors.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { OWN_ITEM, wordsOnly } from "../../policy/library.ts";
 import { holdsPrice } from "../../policy/price-figures.ts";
 import type { AlertOnce, ResolveAlert } from "../platform/alerts.ts";
 import type { OpsInputs } from "../platform/ops-settings.ts";
-import { siteNow, siteText } from "./library-site.ts";
+import { partText, siteNow, siteParts } from "./library-site.ts";
 
 const OWN_ITEM_ALERT = "library_not_made";
 
@@ -19,15 +20,19 @@ interface Making {
   readonly resolveAlert: ResolveAlert;
 }
 
-/** The part of the text a price is in, by its title. */
-const pricedPart = (text: string): string | null => text.split("\n\n").find(holdsPrice)?.split("\n")[0] ?? null;
-
-function made(site: Parameters<typeof siteText>): { readonly text: string } | { readonly wrong: string } {
+/** The text as it now reads, or what Growth are told of why there is none; a price is told by its part's title alone. */
+async function made(
+  db: D1Database,
+  { inputs, now }: Making,
+): Promise<{ readonly text: string } | { readonly wrong: string }> {
   try {
-    const text = siteText(...site);
-    const priced = pricedPart(text);
-    return priced === null ? { text } : { wrong: ALERT_WORDS.library_price({ part: priced }) };
-  } catch {
+    const parts = siteParts(...(await siteNow(db, inputs, now)));
+    const priced = parts.find((part) => holdsPrice(partText(part)));
+    if (priced !== undefined) return { wrong: ALERT_WORDS.library_price({ part: priced.title }) };
+    return { text: parts.map(partText).join("\n\n") };
+  } catch (error) {
+    // The database busy for a moment is the next run's to try again.
+    if (isTransientD1Error(error)) throw error;
     return { wrong: ALERT_WORDS.library_not_made() };
   }
 }
@@ -35,7 +40,7 @@ function made(site: Parameters<typeof siteText>): { readonly text: string } | { 
 /** Makes the item again: "kept" a new version, "same" where nothing changed, "refused" where the last one stays. */
 export async function keepOwnItem(db: D1Database, making: Making): Promise<"kept" | "same" | "refused"> {
   const { now } = making;
-  const site = made(await siteNow(db, making.inputs, now));
+  const site = await made(db, making);
   if ("wrong" in site) {
     await making.alertOnce({ key: OWN_ITEM_ALERT, message: site.wrong, link: "/settings/words" });
     return "refused";
@@ -72,8 +77,8 @@ export async function keepOwnItem(db: D1Database, making: Making): Promise<"kept
       .bind(OWN_ITEM, revision, at),
     db
       .prepare(
-        `INSERT INTO library_versions (id, item_id, version, text, text_hash, set_at)
-         SELECT ?3, id, (SELECT COALESCE(MAX(version), 0) + 1 FROM library_versions WHERE item_id = ?1), ?4, ?5, ?6
+        `INSERT INTO library_versions (id, item_id, version, role, text, text_hash, set_at)
+         SELECT ?3, id, (SELECT COALESCE(MAX(version), 0) + 1 FROM library_versions WHERE item_id = ?1), role, ?4, ?5, ?6
          FROM library_items WHERE id = ?1 AND revision = ?2`,
       )
       .bind(OWN_ITEM, revision, crypto.randomUUID(), site.text, hash, at),

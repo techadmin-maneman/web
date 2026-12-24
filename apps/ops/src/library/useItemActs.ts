@@ -58,6 +58,11 @@ export function useItemActs(props: {
       if (made !== null && done !== null) onDone(done(made));
     });
   const { id } = item;
+  const given = (role: Role): Change => ({
+    write: (revision) => libraryApi.set(id, { revision, role }),
+    isIn: (now) => now.role === role,
+    sets: "role",
+  });
   return {
     ...{ came, busy },
     rename: (typed: string): Promise<string | null> => {
@@ -66,10 +71,9 @@ export function useItemActs(props: {
       const write = (revision: string) => libraryApi.set(id, { revision, name });
       return set({ write, isIn: (now) => now.name === name, sets: "name" });
     },
-    giveRole: (role: Role): Promise<string | null> => {
-      const write = (revision: string) => libraryApi.set(id, { revision, role });
-      return set({ write, isIn: (now) => now.role === role, sets: "role" });
-    },
+    giveRole: (role: Role): Promise<string | null> => set(given(role)),
+    /** The same, once whoever moves it out of Prices has said yes: a refusal is said over the drawer. */
+    openUp: (role: Role) => press(given(role), null),
     check: () =>
       press({ write: (revision) => libraryApi.check(id, revision) }, (made) =>
         copy.stillRight.done(made.due_at, today()),

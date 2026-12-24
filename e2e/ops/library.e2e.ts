@@ -84,6 +84,7 @@ const REFUSED = [
   ["a scan", "scan.pdf", pdfOf(pages([])), copy.refused.empty],
   ["a locked PDF", "locked.pdf", pdfOf(pages(["Hidden."]), LOCKED), copy.refused.locked],
   ["a damaged PDF", "broken.pdf", "%PDF-1.7\n1 0 ob", copy.refused.damaged],
+  ["an old Word file", "old.doc", new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0, 0]), copy.refused.old],
   ["a picture", "photo.txt", new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 1]), copy.refused.other],
   ["22 pages of text", "long.txt", "word ".repeat(11_600), copy.refused.too_long(22, 15)],
 ] as const;
@@ -120,6 +121,96 @@ test("says which item has the same words, and opens it", async ({ page }) => {
   expect(await axeViolations(page)).toEqual([]);
   await button(drawer, TONE.name).click();
   await expect(page.getByRole("dialog", { name: TONE.name, exact: true })).toBeVisible();
+});
+
+test("names a page with no text before the file is added", async ({ page }) => {
+  await openLibrary(page);
+  const drawer = await adding(page);
+  await choose(drawer, "washing.pdf", pdfOf(pages(["Wash twice a week."], [], ["Pat the hair dry."])));
+  await expect(drawer.getByText(copy.leftOut.pages([2]))).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+  await button(drawer, copy.add).click();
+  await expect(page.getByText(copy.added)).toBeVisible();
+});
+
+test("asks for a file before it replaces one, and says where it is the one in use", async ({ page }) => {
+  await openLibrary(page);
+  await button(await openItem(page, TONE.name), copy.replace.button).click();
+  const drawer = page.getByRole("dialog", { name: copy.replace.title, exact: true });
+  await button(drawer, copy.replace.button).click();
+  await expect(drawer.getByRole("alert")).toHaveText(copy.choose);
+  await choose(drawer, "tone.txt", TONE.text ?? "");
+  await expect(drawer.getByRole("alert")).toHaveCount(0);
+  await button(drawer, copy.replace.button).click();
+  await expect(drawer.getByRole("alert")).toHaveText(copy.refused.in_use);
+  await expect(button(drawer, TONE.name)).toHaveCount(0);
+  await expect(button(drawer, copy.replace.button)).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+  await choose(drawer, "care.txt", CARE.text ?? "");
+  await button(drawer, copy.replace.button).click();
+  await expect(button(drawer, CARE.name)).toBeVisible();
+});
+
+test("takes no other file while one is on its way", async ({ page }) => {
+  let answer = (): void => undefined;
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  const library = keptLibrary();
+  const kept = library.answers["POST /api/library"];
+  await openLibrary(page, library, {
+    "POST /api/library": async (route) => {
+      await held;
+      return kept?.(route);
+    },
+  });
+  const drawer = await adding(page);
+  const box = drawer.getByLabel(copy.file, { exact: true });
+  await choose(drawer, "notes.txt", "Say the day and the time.");
+  await button(drawer, copy.add).click();
+  await expect(box).toBeDisabled();
+  answer();
+  await expect(page.getByText(copy.added)).toBeVisible();
+});
+
+test("asks before a file leaves Prices, and keeps the price lists it had", async ({ page }) => {
+  const [now] = PRICES.versions;
+  if (now === undefined) throw new Error("the made up price file has no version");
+  const before = { ...now, version: 1, in_use: false, file: { name: "older-prices.pdf", kept: true } };
+  await openLibrary(page, keptLibrary({ items: [OWN, { ...PRICES, versions: [{ ...now, version: 2 }, before] }] }));
+  const drawer = await openItem(page, PRICES.name);
+  const move = async (answer: string) => {
+    await drawer.getByRole("button", { name: `Change ${copy.role}` }).click();
+    await drawer.getByLabel(copy.role, { exact: true }).selectOption(copy.roles.knowledge);
+    await button(drawer, "Save").click();
+    await expect(page.getByText(copy.openUp.body)).toBeVisible();
+    await button(page.getByRole("dialog", { name: copy.openUp.asks }), answer).click();
+  };
+  await move(copy.openUp.no);
+  await expect(drawer.getByText(copy.roles.prices)).toHaveCount(2);
+  await move(copy.openUp.yes);
+  await expect(drawer.getByText(copy.roles.knowledge)).toHaveCount(2);
+  await button(drawer, copy.history.useLabel("Arjun Rao, 14 Sep")).click();
+  await expect(page.getByText(copy.history.opens)).toBeVisible();
+});
+
+test("keeps an older price list from whoever may not see prices, and offers no way back to it", async ({ page }) => {
+  const [now, before] = TONE.versions;
+  if (now === undefined || before === undefined) throw new Error("the made up file has no older one");
+  const item = { ...TONE, versions: [now, { ...before, role: "prices" as const, file: null }] };
+  await openLibrary(page, keptLibrary({ items: [OWN, item], seesPrices: false }));
+  const drawer = await openItem(page, TONE.name);
+  await expect(drawer.getByText(copy.hidden)).toBeVisible();
+  await expect(button(drawer, copy.history.useLabel("Neha Kapoor, 9 Dec"))).toHaveCount(0);
+});
+
+test("opens the item an address asks for, one retired included, and forgets it once closed", async ({ page }) => {
+  await openLibrary(page, keptLibrary(), {}, `/settings/library?item=${OLD_OFFER.id}`);
+  const drawer = page.getByRole("dialog", { name: OLD_OFFER.name, exact: true });
+  await expect(button(drawer, copy.restore.button)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(page).toHaveURL(/\/settings\/library$/);
 });
 
 test("keeps what was typed where a name is taken, and uploads the file once", async ({ page }) => {
@@ -345,6 +436,8 @@ test("is rows on a phone, each opening its item", async ({ page }) => {
   ]) {
     await expect(page.getByText(line, { exact: true })).toBeVisible();
   }
+  await page.getByRole("heading", { name: copy.retiredTitle, exact: true }).click();
+  await expect(page.getByText("Knowledge · 2 Dec, Arjun Rao", { exact: true })).toBeVisible();
   await expect((await openItem(page, PRICES.name)).getByText("Checked 14 Sep by Arjun Rao")).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 });

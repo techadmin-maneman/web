@@ -4,6 +4,8 @@
 CREATE TABLE library_items (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
+  -- The name as two are compared: those that read alike have one (src/policy/word-checks.ts).
+  name_key TEXT NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('knowledge', 'prices', 'script', 'tone')),
   -- New at each change, so a change made over an older one is refused.
   revision TEXT NOT NULL,
@@ -18,7 +20,7 @@ CREATE TABLE library_items (
   retired_at TEXT
 );
 
-CREATE UNIQUE INDEX library_items_by_name ON library_items (name COLLATE NOCASE);
+CREATE UNIQUE INDEX library_items_by_name ON library_items (name_key);
 
 -- The files as they came, in the private LIBRARY bucket under their ID.
 CREATE TABLE library_files (
@@ -43,6 +45,8 @@ CREATE TABLE library_versions (
   id TEXT PRIMARY KEY,
   item_id TEXT NOT NULL REFERENCES library_items (id),
   version INTEGER NOT NULL,
+  -- The item's role while this was in use. One replaced as a price file stays one, whatever its item is given after.
+  role TEXT NOT NULL CHECK (role IN ('knowledge', 'prices', 'script', 'tone')),
   text TEXT NOT NULL,
   -- Of its words, however they are spaced: the same file added twice is found by it.
   text_hash TEXT NOT NULL,
@@ -61,6 +65,6 @@ CREATE UNIQUE INDEX library_versions_by_text ON library_versions (text_hash) WHE
 CREATE INDEX library_versions_by_file ON library_versions (file_id) WHERE file_id IS NOT NULL;
 
 -- Our own item, its text made by the job that keeps it (src/domain/calls/library-own.ts).
-INSERT INTO library_items (id, name, role, revision, added_at, checked_at) VALUES
-  ('mane_man', 'Mane Man', 'knowledge', '0333ca11-0000-4000-8000-000000000001',
+INSERT INTO library_items (id, name, name_key, role, revision, added_at, checked_at) VALUES
+  ('mane_man', 'Mane Man', 'mane man', 'knowledge', '0333ca11-0000-4000-8000-000000000001',
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));

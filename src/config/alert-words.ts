@@ -282,7 +282,11 @@ export const ALERT_WORDS = {
     "Tell the developers: the call library's Mane Man item can't be made from the site. Calls still go by the last one.",
   /** An original its record says is kept. */
   library_file_missing: (a: { readonly item: string }) =>
-    `Add the file to library item ${a.item} again: its original is not where it was kept. Calls still use its text.`,
+    `Open “${a.item}” in the library and replace its file with the same one: its original is not where it was kept. ` +
+    "Calls still use its text.",
+  /** The same, of a file replaced since. */
+  library_old_file_missing: (a: { readonly item: string }) =>
+    `Tell the developers: an older file of “${a.item}” in the library is not where it was kept. Calls don't use it.`,
   r2_growth: (a: { readonly gigabytes: string; readonly since: string }) =>
     `Find what is writing photos and referral cards (runbook, "R2 storage growing"): they grew by ${a.gigabytes} GB ` +
     `since ${a.since}, more than a day's work makes.`,

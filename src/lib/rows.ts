@@ -1281,6 +1281,7 @@ export interface Rows {
   readonly library_items: {
     readonly id: string;
     readonly name: string;
+    readonly name_key: string;
     readonly role: string;
     readonly revision: string;
     readonly added_by: string | null;
@@ -1294,6 +1295,7 @@ export interface Rows {
     readonly id: string;
     readonly item_id: string;
     readonly version: number;
+    readonly role: string;
     readonly text: string;
     readonly text_hash: string;
     readonly file_id: string | null;

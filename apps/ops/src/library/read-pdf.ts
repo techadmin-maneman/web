@@ -10,7 +10,7 @@ import {
   VerbosityLevel,
 } from "pdfjs-dist/legacy/build/pdf.mjs";
 import worker from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
-import { Unreadable } from "./unreadable.ts";
+import { Unreadable, type ReadText } from "./unreadable.ts";
 
 GlobalWorkerOptions.workerSrc = worker;
 
@@ -29,8 +29,11 @@ async function wordsOf(pdf: Pdf, page: number): Promise<string> {
   return items.map((item) => ("str" in item ? `${item.str}${item.hasEOL ? "\n" : ""}` : "")).join("");
 }
 
-/** The text of a PDF, an empty line between two pages. A scan holds none, and gives an empty text. */
-export async function readPdf(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+/**
+ * The text of a PDF, an empty line between two pages. A page with none, a scan or one that is damaged, is named beside
+ * it; a file of nothing else gives an empty text.
+ */
+export async function readPdf(bytes: Uint8Array<ArrayBuffer>): Promise<ReadText> {
   // The reader takes the bytes it is given for good, and the file is still to be sent.
   const opening = getDocument({ data: bytes.slice(), verbosity: VerbosityLevel.ERRORS });
   try {
@@ -43,7 +46,11 @@ export async function readPdf(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
     } catch {
       throw new Unreadable("damaged");
     }
-    return pages.join("\n\n").trim();
+    const without = pages.flatMap((words, at) => (/[\p{L}\p{N}]/u.test(words) ? [] : [at + 1]));
+    return {
+      text: pages.join("\n\n").trim(),
+      leftOut: without.length === 0 ? [] : [{ what: "pages", pages: without }],
+    };
   } finally {
     await opening.destroy();
   }

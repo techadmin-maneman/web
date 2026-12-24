@@ -25,6 +25,7 @@ import { useState } from "react";
 import { library as copy } from "../content/library.ts";
 import { PageActions } from "../frame/PageHead.tsx";
 import { focusHead } from "../lib/focus-head.ts";
+import { forgetLibraryItem, libraryItemAsked } from "../lib/library-item.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { AddFile } from "./AddFile.tsx";
 import { whoDid } from "./changing.ts";
@@ -38,6 +39,12 @@ const Due = () => <Badge tone="attention">{copy.due}</Badge>;
 function lastOf({ checked, retired }: Listed): string {
   const { by, at } = retired ?? checked;
   return copy.dayBy(at, todayInIndia(apiNow()), by === null ? copy.itself : whoDid(by));
+}
+
+/** The same in a phone's line; nothing for our own, looked at by itself. */
+function lastInLine(item: Listed): string | null {
+  if (item.own) return null;
+  return item.retired === null ? copy.checkedOn(item.checked.at, todayInIndia(apiNow())) : lastOf(item);
 }
 
 const lastAt = ({ checked, retired }: Listed): string => (retired ?? checked).at;
@@ -74,7 +81,6 @@ function usersOf({ own, used_by: users }: Listed, kinds: LibraryList["kinds"]): 
 }
 
 function PhoneRows({ items, label, kinds, onOpen }: RowsProps) {
-  const today = todayInIndia(apiNow());
   return (
     <ViewRows
       rows={items}
@@ -83,11 +89,7 @@ function PhoneRows({ items, label, kinds, onOpen }: RowsProps) {
         key: item.id,
         title: item.name,
         wrap: true,
-        meta: dotted(
-          copy.roles[item.role],
-          kinds === null ? null : usersOf(item, kinds),
-          item.own || item.retired !== null ? null : copy.checkedOn(item.checked.at, today),
-        ),
+        meta: dotted(copy.roles[item.role], kinds === null ? null : usersOf(item, kinds), lastInLine(item)),
         end: item.due ? <Due /> : undefined,
         label: copy.open(item.name),
         onClick: () => {
@@ -184,6 +186,8 @@ const apart = (items: readonly Listed[]) => ({
   retired: inOrder(items.filter(({ retired }) => retired !== null)),
 });
 
+const hasLong = ({ items }: LibraryList): boolean => items.some(({ name }) => name.length > SHORT_NAME);
+
 const AddDrawer = (props: Parameters<typeof AddFile>[0]) => (
   <FormDrawer title={copy.add} onClose={props.onCancel}>
     <AddFile {...props} />
@@ -191,11 +195,12 @@ const AddDrawer = (props: Parameters<typeof AddFile>[0]) => (
 );
 
 function Library({ list }: { list: LibraryList }) {
-  /** An item's ID, or ADDING. */
-  const [open, setOpen] = useState<string | null>(null);
+  /** An item's ID, first the one the address asks for, or ADDING. */
+  const [open, setOpen] = useState(libraryItemAsked);
   const [toast, setToast] = useState({ times: 0, words: "" });
   const close = () => {
     setOpen(null);
+    forgetLibraryItem();
   };
   const done = (words: string) => {
     close();
@@ -205,9 +210,8 @@ function Library({ list }: { list: LibraryList }) {
   };
   const { listed, retired } = apart(list.items);
   const opened = list.items.find(({ id }) => id === open);
-  const hasLong = list.items.some(({ name }) => name.length > SHORT_NAME);
   return (
-    <div className={classes(form.screen, hasLong && styles.long)}>
+    <div className={classes(form.screen, hasLong(list) && styles.long)}>
       {list.may_add && (
         <PageActions>
           <Button

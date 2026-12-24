@@ -17,12 +17,24 @@ describe("a PDF chosen for the library", () => {
   it("is read line by line, an empty line between its pages, and its bytes are left to send", async () => {
     const bytes = pdfOf(pages(["Speak slowly.", "Say the name once."], ["Never promise a time."]));
     const before = bytes.slice();
-    expect(await readFile(bytes)).toBe("Speak slowly.\nSay the name once.\n\nNever promise a time.");
+    expect(await readFile(bytes)).toEqual({
+      text: "Speak slowly.\nSay the name once.\n\nNever promise a time.",
+      leftOut: [],
+    });
     expect(bytes).toEqual(before);
   });
 
   it("gives no text where it is a scan", async () => {
-    expect(await readFile(pdfOf(pages([])))).toBe("");
+    expect((await readFile(pdfOf(pages([])))).text).toBe("");
+  });
+
+  it("names the pages with no text among those that have some, a scan or one that is damaged", async () => {
+    const damaged = [...pages(["One."], [], ["Three."], ["Four."])];
+    damaged[10] = "<< /Length 5 /Filter /FlateDecode >>\nstream\nxxxxx\nendstream";
+    expect(await readFile(pdfOf(damaged))).toEqual({
+      text: "One.\n\n\n\nThree.",
+      leftOut: [{ what: "pages", pages: [2, 4] }],
+    });
   });
 
   it("is refused as locked where it opens with a password", async () => {

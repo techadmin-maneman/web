@@ -53,6 +53,7 @@ export const library = {
     empty: "This file has no text to read.",
     locked: "This file is locked with a password. Save it without one and choose it again.",
     damaged: "This file is damaged. Save it again and choose it.",
+    old: "Save it as .docx or PDF first.",
     other: "This isn’t a text, Word or PDF file.",
     too_big: "This file is over 10 MB. Choose a smaller one.",
     failed: "We couldn’t read this file. Choose it again.",
@@ -60,6 +61,16 @@ export const library = {
       `This file is too long: about ${String(pages)} pages of text, and ${String(most)} is the most.`,
     twice: "This file is here already",
     as: ", as ",
+    /** The same words as the file this one would take the place of. */
+    in_use: "This is the file in use.",
+  },
+  /** What of a file is not in the text shown, before it is added. */
+  leftOut: {
+    pages: (pages: readonly number[]) =>
+      pages.length === 1
+        ? `Page ${String(pages[0])} has no text to read.`
+        : `Pages ${new Intl.ListFormat("en-GB", { type: "conjunction" }).format(pages.map(String))} have no text to read.`,
+    around: "Headers, footers and footnotes are left out.",
   },
   reading: "Read its text first.",
   addErrors: {
@@ -80,6 +91,13 @@ export const library = {
   hidden: "Shown to those who may see Prices.",
   notMade: "Not made yet.",
   showAll: (pages: number) => (pages > 1 ? `Show all, ${String(pages)} pages` : "Show all"),
+  /** Asked before a file leaves Prices. */
+  openUp: {
+    asks: "Move it out of Prices?",
+    body: "Everyone who sees the library can read it.",
+    yes: "Move it",
+    no: "Not now",
+  },
   usedBy: { title: "Used by", none: "No kind yet" },
   changedOn: "Changed on",
   download: "Download",
@@ -93,6 +111,8 @@ export const library = {
     useLabel: (by: string) => `Use again: ${by}`,
     asks: "Go back to the file before?",
     body: "Calls use its text from now. The one there now stays in History.",
+    /** The same, of a price file put back in an item that is one no more. */
+    opens: "It was a price file. Calls use its text from now, and everyone who sees the library can read it.",
     yes: "Go back",
     no: "Not now",
   },

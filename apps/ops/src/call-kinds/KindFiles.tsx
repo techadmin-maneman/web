@@ -8,14 +8,14 @@ import { useState } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { library } from "../content/library.ts";
 import { LinkedNames } from "../lib/LinkedNames.tsx";
-import { settingsPath } from "../route.ts";
+import { libraryItemPath } from "../lib/library-item.ts";
 import { newestShape } from "./came-first.ts";
 import { EditDrawer, type EditProps } from "./EditKind.tsx";
 
 const wide = classes(form.field, form.wide);
 
 export function FileLinks({ files }: { files: readonly { readonly id: string; readonly name: string }[] }) {
-  return <LinkedNames items={files} to={() => settingsPath("library")} />;
+  return <LinkedNames items={files} to={libraryItemPath} />;
 }
 
 export function EditLibrary(props: EditProps) {

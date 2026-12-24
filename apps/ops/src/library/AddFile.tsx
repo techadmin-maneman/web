@@ -9,8 +9,8 @@ import type { Failure } from "@maneman/web-kit/refusal";
 import { LIBRARY_ROLES, NAME_AT_MOST } from "@rules/policy/library.ts";
 import { useState } from "react";
 import { library as copy } from "../content/library.ts";
-import { nameFrom, useChosenFile, type Chosen } from "./chosen-file.ts";
-import { FileField, refusalWords } from "./FileField.tsx";
+import { nameFrom, useChosenFile } from "./chosen-file.ts";
+import { fileError, FileField } from "./FileField.tsx";
 import { FileText } from "./FileText.tsx";
 import { libraryApi, type LibraryList, type Role } from "./library-api.ts";
 import styles from "./library.module.css";
@@ -18,12 +18,6 @@ import styles from "./library.module.css";
 /** The roles a person may give a file: Prices only where they may see one. */
 export const rolesFor = (seesPrices: boolean): readonly Role[] =>
   LIBRARY_ROLES.filter((role) => role !== "prices" || seesPrices);
-
-/** What the file's box waits for, before it can be added. */
-function fileError(chosen: Chosen): string {
-  if (chosen.state === "refused") return refusalWords(chosen.refusal);
-  return chosen.state === "reading" ? copy.reading : copy.choose;
-}
 
 /** Which box a refusal is of: the name's, the file's for words the library has already, else the form's as a whole. */
 function refusedBox({ code, fields = [] }: Failure): Failure {

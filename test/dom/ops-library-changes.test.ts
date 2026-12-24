@@ -28,7 +28,9 @@ const READ: Item = {
   mine: true,
   hidden: false,
   text: "Say one thing, then listen.",
-  versions: [{ version: 1, in_use: true, set: { by: ARJUN, at: AT }, file: { name: "tone.txt", kept: true } }],
+  versions: [
+    { version: 1, in_use: true, role: "tone", set: { by: ARJUN, at: AT }, file: { name: "tone.txt", kept: true } },
+  ],
 };
 
 /** The item as the API holds it now, and each write it was sent. */
@@ -117,7 +119,7 @@ describe("a change of an item that moved on since it was read", () => {
 
   it("is not sent over a file its reader has not seen", async () => {
     const set = { by: ARJUN, at: "2027-12-20T06:00:00.000Z" };
-    const theirs = { version: 2, in_use: true, set, file: { name: "ask.txt", kept: true } };
+    const theirs = { version: 2, in_use: true, role: "tone", set, file: { name: "ask.txt", kept: true } } as const;
     meanwhile({ versions: [theirs, ...READ.versions.map((version) => ({ ...version, in_use: false }))] });
     expect(await replace()).toMatchObject({ ok: false, first: { what: "replaced", ...set } });
     expect(writes).toHaveLength(1);

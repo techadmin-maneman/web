@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { libraryCatalogue, libraryFile } from "../../../scripts/lib/library-catalogue.ts";
 import { guides } from "../../../site/src/content/guides.ts";
-import { siteText } from "../../../src/domain/calls/library-site.ts";
-import type { RulesNow } from "../../../src/policy/library-rules.ts";
+import { partText, siteParts } from "../../../src/domain/calls/library-site.ts";
+import type { RulesNow, Served } from "../../../src/policy/library-rules.ts";
 import { LATE_CHANGE_CHARGES } from "../../../src/policy/moving-a-visit.ts";
 import { holdsPrice } from "../../../src/policy/price-figures.ts";
 import { REFERRAL_REWARD } from "../../../src/policy/referral-reward.ts";
@@ -17,7 +17,15 @@ const RULES: RulesNow = {
   referral: REFERRAL_REWARD,
   servicesOthers: true,
 };
-const SERVED = { cities: ["Gurgaon", "Delhi"], areas: { Gurgaon: ["DLF Phase 1", "Sector 45"], Delhi: ["Saket"] } };
+const SERVED: Served = {
+  cities: ["Gurgaon", "Delhi"],
+  areas: { Gurgaon: ["DLF Phase 1", "Sector 45"], Delhi: ["Saket"] },
+  pincodes: { Gurgaon: ["122002", "122003"], Delhi: ["110017"] },
+};
+const siteText = (...site: Parameters<typeof siteParts>) =>
+  siteParts(...site)
+    .map(partText)
+    .join("\n\n");
 const textWith = (changed: { published?: Record<string, string>; rules?: Partial<RulesNow> } = {}) =>
   siteText(changed.published ?? {}, { ...RULES, ...changed.rules }, SERVED);
 
@@ -126,12 +134,14 @@ describe("the item made from it", () => {
     expect(under("Inviting a friend", textWith({ rules: { referral } }))[0]).toBe(first);
   });
 
-  it("names the cities served and the areas in each", () => {
+  it("names the cities served, and the areas and the pincodes in each", () => {
     expect(under("Areas served", textWith())).toEqual([
       "We come to homes in Gurgaon and Delhi, by pincode.",
       "Gurgaon: DLF Phase 1, Sector 45.",
+      "Pincodes in Gurgaon: 122002, 122003.",
       "Delhi: Saket.",
+      "Pincodes in Delhi: 110017.",
     ]);
-    expect(siteText({}, RULES, { cities: [], areas: {} })).toMatch(/No area is open yet\.$/);
+    expect(siteText({}, RULES, { cities: [], areas: {}, pincodes: {} })).toMatch(/No area is open yet\.$/);
   });
 });

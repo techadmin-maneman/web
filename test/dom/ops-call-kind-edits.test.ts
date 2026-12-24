@@ -8,7 +8,6 @@ import { KindScreen } from "../../apps/ops/src/call-kinds/KindScreen.tsx";
 import type { Kind, Shape } from "../../apps/ops/src/call-kinds/kinds-api.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
-import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { CLOSE } from "../../packages/ui/words.ts";
 import { ANSWERS_OUR_LINE, newKind, type KindChange } from "../../src/policy/call-kinds.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -26,7 +25,7 @@ const WHOAMI = {
     enforced: false,
     listed: true,
     roles: [],
-    may_call: ["GET /api/flows", "GET /api/flows/{id}", "GET /api/library"],
+    may_call: ["GET /api/flows", "GET /api/flows/{id}"],
   },
   cities: [],
   every_city: true,
@@ -47,17 +46,6 @@ const DRAFT: Shape = {
   finds: [...LIVE.finds, { key: "day", name: "Day that suits", type: "day" }],
 };
 
-const fileOf = (name: string, role: "knowledge" | "prices" | "script" | "tone", changes: object = {}) => ({
-  ...{ id: `library_${name.toLowerCase()}`, name, role, own: false, retired: false },
-  ...changes,
-});
-const OWN = fileOf("Mane Man", "knowledge", { id: "mane_man", own: true });
-const [TONE, HINTS, OLD] = [
-  fileOf("Tone", "tone"),
-  fileOf("Hints", "script"),
-  fileOf("Old", "script", { retired: true }),
-];
-
 let nth = 0;
 const revision = () => `11111111-1111-4111-8111-${String((nth += 1)).padStart(12, "0")}`;
 const version = (number: number, shape: Shape, set: string, approved: string | null) => ({
@@ -67,7 +55,7 @@ function kindOf(changes: Partial<Kind> = {}): Kind {
   return {
     ...{ id: "demo_booking", name: "Demo booking", team: "growth", mine: true, retired: null, keeps: false },
     ...{ used_by: [], held_by: [], history: [], revision: revision() },
-    ...{ files: [HINTS, OWN, OLD, TONE], too_long: null },
+    ...{ files: [], too_long: null },
     ...{ live: version(1, LIVE, ASHA, ASHA), draft: version(2, DRAFT, ASHA, null) },
     ...changes,
   };
@@ -205,13 +193,6 @@ function type(value: string, at = 0): void {
     const kindOfBox = box instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
     Object.getOwnPropertyDescriptor(kindOfBox.prototype, "value")?.set?.call(box, value);
     box.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-}
-function tick(name: string): void {
-  const box = [...top().querySelectorAll("label")].find((each) => each.textContent === name)?.querySelector("input");
-  if (box === null || box === undefined) throw new Error(`no box called ${name}`);
-  act(() => {
-    box.click();
   });
 }
 /** Chooses the option at a place in the drawer's first list. */
@@ -417,42 +398,6 @@ describe("a kind of call's change", () => {
     expect(kind.draft?.shape.finds.map(({ name }) => name)).toEqual([
       ...["Wants a free demo", "What holds them back", "Day that suits", "Best time"],
     ]);
-  });
-
-  it("of its library files sends those ticked, our own item always there, and one retired offered to nobody", async () => {
-    await open();
-    expect(page.textContent).toContain(`${copy.library.title}Mane Man`);
-    await press(copy.library.title);
-    const boxes = [...top().querySelectorAll<HTMLInputElement>("input")].map(({ checked, disabled, labels }) => [
-      labels?.[0]?.textContent,
-      checked,
-      disabled,
-    ]);
-    expect(boxes).toEqual([
-      ["Mane Man", true, true],
-      ["Hints", false, false],
-      ["Tone", false, false],
-    ]);
-    tick("Tone");
-    tick("Hints");
-    await press(copy.save);
-    expect(sent.map(({ body }) => body.library)).toEqual([["library_hints", "library_tone"]]);
-    expect(page.textContent).toContain("Mane Man, Hints, Tone");
-  });
-
-  it("of a file retired meanwhile says so, and shows what is left once it is opened again", async () => {
-    await open();
-    await press(copy.library.title);
-    tick("Tone");
-    refusal = { code: "invalid_request", fields: ["library"] };
-    first = () => {
-      kind = { ...kind, files: [OWN, HINTS, { ...TONE, retired: true }] };
-    };
-    await press(copy.save);
-    expect(top().textContent).toContain(copy.changeErrors.library);
-    await press("Cancel");
-    await press(copy.library.title);
-    expect([...top().querySelectorAll("label")].map((each) => each.textContent)).toEqual(["Mane Man", "Hints"]);
   });
 
   it("whose answer was lost is taken as kept once the kind is read again, and an answer is not added twice", async () => {
@@ -763,56 +708,6 @@ describe("a kind of call's approval", () => {
     expect(top().textContent).toContain(`First call${copy.approve.held(1, "What holds them back")}`);
     expect(linksIn(top())).toEqual([["First call", "/settings/flows/first_call"]]);
     expect(buttonIn(top(), copy.approve.anyway)).toBeUndefined();
-  });
-});
-
-describe("a kind of call held back by its library files", () => {
-  beforeEach(onPhone);
-  const LIBRARY = "/settings/library";
-  const nothing = () => undefined;
-
-  it("is not approved while one is retired, each named with a link", async () => {
-    kind = kindOf({ draft: version(2, { ...DRAFT, library: [OLD.id, TONE.id] }, ASHA, null) });
-    await open();
-    await press(copy.approve.button);
-    expect(top().textContent).toContain(`Old${copy.approve.files(1)}`);
-    expect(linksIn(top())).toEqual([["Old", LIBRARY]]);
-    expect([...top().querySelectorAll("ins")].map((each) => each.textContent)).toEqual(
-      expect.arrayContaining(["Old", "Tone"]),
-    );
-    expect(buttonIn(top(), copy.approve.anyway)).toBeUndefined();
-  });
-
-  it("is not approved once they are too long together, by how much and the longest, told as it is pressed", async () => {
-    kind = kindOf({ draft: version(2, { ...DRAFT, library: [HINTS.id, TONE.id] }, ASHA, null) });
-    await open();
-    await press(copy.approve.button);
-    refusal = { code: "invalid_request", fields: ["library"] };
-    first = () => {
-      kind = { ...kind, too_long: { pages: 3, longest: { id: HINTS.id, name: HINTS.name } } };
-    };
-    await press(copy.approve.anyway);
-    expect(top().textContent).toContain(`${copy.approve.tooLong(3)}Hints.`);
-    expect(linksIn(top())).toEqual([["Hints", LIBRARY]]);
-    expect(buttonIn(top(), copy.approve.anyway)).toBeUndefined();
-  });
-
-  it("is not brought back while its calls would go by a retired one", async () => {
-    kind = kindOf({ retired: did(ROHIT), live: version(1, { ...LIVE, library: [OLD.id] }, ASHA, ASHA), draft: null });
-    const actions = page.appendChild(document.createElement("div"));
-    const head = {
-      ...{ setSub: nothing, setOver: nothing, setRecord: nothing, setHeading: nothing, setRecordHead: nothing },
-      ...{ actions, aside: null },
-    };
-    root = createRoot(page.appendChild(document.createElement("div")));
-    act(() => {
-      root.render(createElement(PageHead.Provider, { value: head }, createElement(KindScreen, { kindId: kind.id })));
-    });
-    await settle();
-    refusal = { code: "invalid_request", fields: ["library"] };
-    await press(copy.restore.button);
-    expect(alerts()).toEqual([`Old${copy.restore.files(1)}`]);
-    expect(linksIn(page)).toContainEqual(["Old", LIBRARY]);
   });
 });
 

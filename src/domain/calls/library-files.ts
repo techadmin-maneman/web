@@ -46,6 +46,10 @@ export async function originalFile(
   return null;
 }
 
+/** Whether a file's original is where it was kept. */
+export const isKept = async (bucket: R2Bucket, id: string): Promise<boolean> =>
+  (await bucket.head(objectOf(id))) !== null;
+
 /** Notes, of each file an item ever had, since when it is out of use, or that it is in use: run after each change of one. */
 export const filesInUse = (db: D1Database, itemId: string, now: Date): D1PreparedStatement =>
   db

@@ -3,10 +3,10 @@
 
 import SITE from "../../config/library.json" with { type: "json" };
 import { indiaDate } from "../../lib/india-time.ts";
-import { areasPart, ruleParts, type LibraryPart, type RulesNow } from "../../policy/library-rules.ts";
+import { areasPart, ruleParts, type LibraryPart, type RulesNow, type Served } from "../../policy/library-rules.ts";
 import { isOwnPatch } from "../../policy/own-patch.ts";
 import { offeredServices } from "../booking/services.ts";
-import { servedCities } from "../cities/served-cities.ts";
+import { servedCities, servedPincodes } from "../cities/served-cities.ts";
 import type { OpsInputs } from "../platform/ops-settings.ts";
 import { wordLine } from "../words/catalogue.ts";
 import { latestPublish } from "../words/publish.ts";
@@ -26,23 +26,22 @@ function read(part: LibraryPart, published: Readonly<Record<string, string>>): L
   };
 }
 
-export function siteText(
+/** The item's parts, in order. */
+export const siteParts = (
   published: Readonly<Record<string, string>>,
   rules: RulesNow,
-  served: { readonly cities: readonly string[]; readonly areas: Readonly<Record<string, readonly string[]>> },
-): string {
-  const parts = [...SITE.map((part) => read(part, published)), ...ruleParts(rules)];
-  return [...parts, areasPart(served.cities, served.areas)]
-    .map(({ title, lines }) => [title, ...lines].join("\n"))
-    .join("\n\n");
-}
+  served: Served,
+): readonly LibraryPart[] => [...SITE.map((part) => read(part, published)), ...ruleParts(rules), areasPart(served)];
+
+export const partText = ({ title, lines }: LibraryPart): string => [title, ...lines].join("\n");
 
 /** What the item is made from, as it stands now. */
-export async function siteNow(db: D1Database, inputs: OpsInputs, now: Date): Promise<Parameters<typeof siteText>> {
-  const [publish, services, served] = await Promise.all([
+export async function siteNow(db: D1Database, inputs: OpsInputs, now: Date): Promise<Parameters<typeof siteParts>> {
+  const [publish, services, served, pincodes] = await Promise.all([
     latestPublish(db),
     offeredServices(db, indiaDate(now), ["service"]),
     servedCities(db),
+    servedPincodes(db),
   ]);
   const rules = {
     noticeHours: inputs.changeNoticeHours,
@@ -50,5 +49,5 @@ export async function siteNow(db: D1Database, inputs: OpsInputs, now: Date): Pro
     referral: inputs.referralReward,
     servicesOthers: services.some(({ kind, tier }) => isOwnPatch(kind, tier)),
   };
-  return [publish?.words ?? {}, rules, served];
+  return [publish?.words ?? {}, rules, { ...served, pincodes }];
 }

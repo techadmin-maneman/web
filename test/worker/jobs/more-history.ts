@@ -6,12 +6,12 @@ export const moreHistory = (ago: string): string[] => [
   `INSERT INTO chat_photos (id, conversation_id, message_id, state, object_key, content_type, created_at)
    SELECT 'cph-' || i, 'cv-' || i, 'cm-' || i, 'kept', 'chats/cv-' || i || '/cph-' || i || '.jpg', 'image/jpeg',
      '${ago}' FROM n`,
-  `INSERT INTO library_items (id, name, role, revision, added_by, added_at, checked_by, checked_at)
-   SELECT 'library_' || i, 'File ' || i, 'knowledge', 'r-' || i, 'history', '${ago}', 'history', '${ago}' FROM n`,
+  `INSERT INTO library_items (id, name, name_key, role, revision, added_by, added_at, checked_by, checked_at)
+   SELECT 'library_' || i, 'File ' || i, 'file ' || i, 'knowledge', 'r-' || i, 'history', '${ago}', 'history', '${ago}' FROM n`,
   `INSERT INTO library_files (id, name, kind, bytes, uploaded_by, uploaded_at, taken_at)
    SELECT 'lf-' || i, i || '.txt', 'text', 5, 'history', '${ago}', '${ago}' FROM n`,
-  `INSERT INTO library_versions (id, item_id, version, text, text_hash, file_id, set_by, set_at)
-   SELECT 'lv-' || i, 'library_' || i, 1, 'Words ' || i, 'h-' || i, 'lf-' || i, 'history', '${ago}' FROM n`,
+  `INSERT INTO library_versions (id, item_id, version, role, text, text_hash, file_id, set_by, set_at)
+   SELECT 'lv-' || i, 'library_' || i, 1, 'knowledge', 'Words ' || i, 'h-' || i, 'lf-' || i, 'history', '${ago}' FROM n`,
   `INSERT INTO site_word_publishes (id, words, lines, published_by, published_at)
    SELECT 'swp-' || i, '{}', 0, 'history', '${ago}' FROM n`,
 ];

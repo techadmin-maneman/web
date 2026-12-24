@@ -20,7 +20,7 @@ import {
   retireLibraryItem,
 } from "../../../src/domain/calls/library-changes.ts";
 import { keepFile } from "../../../src/domain/calls/library-files.ts";
-import { libraryItem, libraryText } from "../../../src/domain/calls/library.ts";
+import { libraryItem, wholeLibraryItem } from "../../../src/domain/calls/library.ts";
 import { TEXT_AT_MOST, TEXT_TOGETHER_AT_MOST } from "../../../src/policy/library.ts";
 import { markDatabase, NOW } from "../basics.ts";
 import { beatenBy } from "../messages/own-message-fixtures.ts";
@@ -92,9 +92,9 @@ describe("a file a kind picks", () => {
     expect(approved.live?.shape.library).toEqual([tone]);
 
     const next = { ...(await over(tone)), text: "New words.", file: await fileOf("New words.") };
-    expect((await replaceLibraryFile(env.DB, next, NEHA)).outcome).toBe("done");
+    expect((await replaceLibraryFile({ db: env.DB, bucket: env.LIBRARY }, next, NEHA)).outcome).toBe("done");
     expect(await stands()).toEqual(approved);
-    expect(await libraryText(env.DB, tone)).toBe("New words.");
+    expect((await wholeLibraryItem(env.DB, tone))?.text).toBe("New words.");
   });
 
   it("is refused where it is not in the library, is retired, or is our own, which every kind has", async () => {

@@ -39,10 +39,13 @@ export function ReplaceFile(props: {
   const [busy, once] = useOneAtATime();
   const file = useChosenFile();
   const read = file.chosen.state === "read" ? file.chosen : null;
+  /** Pressed before there was a file to put in. */
+  const [missing, setMissing] = useState(false);
   const first = came !== null && "first" in came ? came.first : null;
 
   const replace = () =>
     once(async () => {
+      setMissing(read === null);
       if (read === null) return;
       setCame(null);
       const sent = await sendOver(over, {
@@ -71,7 +74,7 @@ export function ReplaceFile(props: {
       onClose={onClose}
       foot={
         <>
-          {read !== null && over.mine && over.retired === null && (
+          {over.mine && over.retired === null && (
             <Button variant="primary" size="small" busy={busy} onClick={() => void replace()}>
               {copy.replace.button}
             </Button>
@@ -83,7 +86,7 @@ export function ReplaceFile(props: {
     >
       {first !== null && <Told tone="bad" words={saysFirst(first, todayInIndia(apiNow()), copy.first.replaceAgain)} />}
       <div className={form.fields}>
-        <FileField file={file} others={props.others} />
+        <FileField file={file} others={{ ...props.others, over: over.id }} missing={missing} />
       </div>
       {file.chosen.state === "reading" && <PanelLoading />}
       {read !== null && (

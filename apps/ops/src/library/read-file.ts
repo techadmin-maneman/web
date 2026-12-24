@@ -1,18 +1,21 @@
 // The text of a file chosen for the call library, read in the browser (docs/decisions/0454-the-call-library.md). What it
 // is, its own bytes say, never its name; the server looks at them again (src/policy/library.ts).
 
-import { kindOfFile } from "@rules/policy/library.ts";
-import { Unreadable } from "./unreadable.ts";
+import { encodingOf, kindOfFile } from "@rules/policy/library.ts";
+import { Unreadable, type ReadText } from "./unreadable.ts";
 
-/** How a Word file a password locks begins: an older kind of container, with the locked file inside. */
-const LOCKED = [0xd0, 0xcf, 0x11, 0xe0];
+/** How the older kind of Office file begins: what Word saved before .docx, and what a locked .docx is kept in. */
+const OLDER = [0xd0, 0xcf, 0x11, 0xe0];
+/** The part of it a locked file is in, named in letters of two bytes. */
+const LOCKED_PART = "EncryptedPackage";
+const isLocked = (bytes: Uint8Array): boolean => new TextDecoder("utf-16le").decode(bytes).includes(LOCKED_PART);
 
 /** A file's text; throws `Unreadable`, with why. Each reader is loaded only for a file of its sort. */
-export async function readFile(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
-  if (LOCKED.every((byte, index) => bytes[index] === byte)) throw new Unreadable("locked");
+export async function readFile(bytes: Uint8Array<ArrayBuffer>): Promise<ReadText> {
+  if (OLDER.every((byte, index) => bytes[index] === byte)) throw new Unreadable(isLocked(bytes) ? "locked" : "old");
   switch (kindOfFile(bytes)) {
     case "text":
-      return new TextDecoder().decode(bytes);
+      return { text: new TextDecoder(encodingOf(bytes) ?? "utf-8").decode(bytes), leftOut: [] };
     case "word":
       return (await import("./read-word.ts")).readWord(bytes);
     case "pdf":

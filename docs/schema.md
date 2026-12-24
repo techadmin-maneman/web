@@ -2850,6 +2850,7 @@ Made by `0333_call_library.sql`.
 | --- | --- | --- | --- | --- | --- |
 | `id` | TEXT | no |  | primary key |  |
 | `name` | TEXT | no |  |  |  |
+| `name_key` | TEXT | no |  |  | The name as two are compared: those that read alike have one (src/policy/word-checks.ts). |
 | `role` | TEXT | no |  |  |  |
 | `revision` | TEXT | no |  |  | New at each change, so a change made over an older one is refused. |
 | `added_by` | TEXT | yes |  |  | NULL for our own, which nobody added and nobody changes. |
@@ -2861,7 +2862,7 @@ Made by `0333_call_library.sql`.
 
 Indexes:
 
-- `library_items_by_name`: unique on (`name`)
+- `library_items_by_name`: unique on (`name_key`)
 
 ## library_versions
 
@@ -2874,6 +2875,7 @@ Made by `0333_call_library.sql`.
 | `id` | TEXT | no |  | primary key |  |
 | `item_id` | TEXT | no |  | → `library_items.id` |  |
 | `version` | INTEGER | no |  |  |  |
+| `role` | TEXT | no |  |  | The item's role while this was in use. One replaced as a price file stays one, whatever its item is given after. |
 | `text` | TEXT | no |  |  |  |
 | `text_hash` | TEXT | no |  |  | Of its words, however they are spaced: the same file added twice is found by it. |
 | `file_id` | TEXT | yes |  | → `library_files.id` | NULL for our own item, which has no file. |

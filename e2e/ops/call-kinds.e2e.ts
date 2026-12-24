@@ -231,7 +231,10 @@ test("names the library files that keep a kind from its approval", async ({ page
   await button(page, copy.approve.button).click();
   const drawer = drawerOf(page, copy.approve.title);
   await expect(drawer.getByText(copy.approve.tooLong(3))).toBeVisible();
-  await expect(drawer.getByRole("link", { name: "Demo questions" })).toHaveAttribute("href", "/settings/library");
+  await expect(drawer.getByRole("link", { name: "Demo questions" })).toHaveAttribute(
+    "href",
+    "/settings/library?item=library_questions",
+  );
   await expect(button(drawer, copy.approve.anyway)).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);
 

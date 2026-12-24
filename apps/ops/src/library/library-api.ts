@@ -19,20 +19,23 @@ export interface Filed {
 /** A file of the most it may be, on a slow line. */
 const UPLOAD_PATIENCE_MS = 180_000;
 
+/** A name's first so many places, never half of a letter that takes two, which no address or header can hold. */
+const cutTo = (name: string, most: number): string => name.slice(0, most).replace(/[\ud800-\udbff]$/, "");
+
 export const libraryApi = {
   items: () => client.get("/api/library"),
   item: (item: string) => client.get("/api/library/{item}", { path: { item } }),
   /** `key` is the file's own, so one sent again, its answer lost, is kept once. */
   upload: (name: string, bytes: Uint8Array<ArrayBuffer>, key: string) =>
-    client.request<Schemas["LibraryFileKept"]>(
-      "POST",
-      urlOf("/api/library-files", undefined, { name: name.slice(0, FILE_NAME_AT_MOST) }),
-      {
-        body: new Blob([bytes]),
-        headers: { "Content-Type": "application/octet-stream", "Idempotency-Key": key },
-        patience: UPLOAD_PATIENCE_MS,
+    client.request<Schemas["LibraryFileKept"]>("POST", urlOf("/api/library-files", undefined, undefined), {
+      body: new Blob([bytes]),
+      headers: {
+        "Content-Type": "application/octet-stream",
+        "Idempotency-Key": key,
+        "X-File-Name": encodeURIComponent(cutTo(name, FILE_NAME_AT_MOST)),
       },
-    ),
+      patience: UPLOAD_PATIENCE_MS,
+    }),
   add: (given: Filed & { readonly name: string; readonly role: Role }) => client.post("/api/library", { body: given }),
   set: (item: string, given: { readonly revision: string; readonly name?: string; readonly role?: Role }) =>
     client.patch("/api/library/{item}", { path: { item }, body: given }),

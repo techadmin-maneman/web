@@ -27,7 +27,13 @@ interface Item {
   readonly text: string | null;
   readonly checked: { by: string | null; at: string };
   readonly retired: { by: string } | null;
-  readonly versions: { version: number; in_use: boolean; set: { by: string }; file: { name: string } | null }[];
+  readonly versions: {
+    version: number;
+    in_use: boolean;
+    role: string;
+    set: { by: string };
+    file: { name: string } | null;
+  }[];
 }
 
 const send = (app: App, method: string, path: string, body?: object) =>
@@ -37,9 +43,13 @@ const send = (app: App, method: string, path: string, body?: object) =>
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 const upload = (app: App, bytes: BodyInit, name = "notes.txt") =>
-  request(app, `/api/library-files?name=${encodeURIComponent(name)}`, {
+  request(app, "/api/library-files", {
     method: "POST",
-    headers: { Origin: "https://maneman.test", "Content-Type": "application/octet-stream" },
+    headers: {
+      Origin: "https://maneman.test",
+      "Content-Type": "application/octet-stream",
+      "X-File-Name": encodeURIComponent(name),
+    },
     body: bytes,
   });
 const uploaded = async (app: App, text: string, name?: string): Promise<string> => {
@@ -125,6 +135,18 @@ describe("a file added to the library", () => {
     expect((await upload(growth, "%PDF-1.7 made up", "notes.pdf")).status).toBe(201);
   });
 
+  it("keeps its name on disk in any language, and is refused one that can't be read", async () => {
+    const file = await uploaded(growth, TONE, "आवाज़ 100%.txt");
+    const item = await itemIn(await send(growth, "POST", "", { name: "Tone", role: "tone", text: TONE, file }), 201);
+    expect(item.versions[0]?.file?.name).toBe("आवाज़ 100%.txt");
+    const odd = await request(growth, "/api/library-files", {
+      method: "POST",
+      headers: { Origin: "https://maneman.test", "X-File-Name": "100%.txt" },
+      body: TONE,
+    });
+    expect((await errorOf(odd)).slice(0, 2)).toEqual([400, "invalid_request"]);
+  });
+
   it("is taken only by whoever uploaded it", async () => {
     const file = await uploaded(growth, TONE);
     const taken = await send(admin, "POST", "", { name: "Tone", role: "tone", text: TONE, file });
@@ -169,6 +191,52 @@ describe("a price file", () => {
       expect((await send(growth, method, `/${id}${act}`, { ...body, revision })).status, act).toBe(403);
     }
     expect(await read(admin, id)).toMatchObject({ revision, role: "prices", text: PRICES });
+  });
+
+  it("keeps the price lists it had to whoever may see prices once it is moved out of its role, all but the one in use", async () => {
+    const first = await itemIn(await add(admin, { name: "Rates", role: "prices", text: PRICES }), 201);
+    const text = "The technician says the price at the demo.";
+    const file = await uploaded(admin, text, "at-the-demo.txt");
+    const next = await itemIn(
+      await send(admin, "POST", `/${first.id}/replace`, { file, text, revision: first.revision }),
+    );
+    const moved = await itemIn(
+      await send(admin, "PATCH", `/${first.id}`, { role: "knowledge", revision: next.revision }),
+    );
+    expect(moved.versions.map(({ role, file: from }) => [role, from?.name])).toEqual([
+      ["knowledge", "at-the-demo.txt"],
+      ["prices", "Rates.txt"],
+    ]);
+
+    const seen = await read(growth, first.id);
+    expect(seen).toMatchObject({ hidden: false, mine: true, text });
+    expect(seen.versions.map(({ file: from }) => from?.name)).toEqual(["at-the-demo.txt", undefined]);
+    expect(await errorOf(await request(growth, `/api/library/${first.id}/versions/1/file`))).toEqual([
+      403,
+      "not_permitted",
+    ]);
+    const back = { version: 1, revision: moved.revision };
+    expect(await errorOf(await send(growth, "POST", `/${first.id}/go-back`, back))).toEqual([403, "not_permitted"]);
+    expect((await read(growth, first.id)).text).toBe(text);
+    expect((await itemIn(await send(admin, "POST", `/${first.id}/go-back`, back))).text).toBe(PRICES);
+  });
+
+  it("is not added a second time as one where it is there already as another, its answer lost", async () => {
+    const file = await uploaded(admin, PRICES);
+    const given = { name: "Rates", text: PRICES, file };
+    const { id } = await itemIn(await send(admin, "POST", "", { ...given, role: "knowledge" }), 201);
+    const again = await send(admin, "POST", "", { ...given, role: "prices" });
+    expect(await errorOf(again)).toEqual([400, "invalid_request", "text.twice", `item.${id}`]);
+  });
+
+  it("can't have its words found out by trying: each try costs one of the day's uploads", async () => {
+    await itemIn(await add(admin, { name: "Rates", role: "prices", text: PRICES }), 201);
+    const guess = { name: "Mine", role: "tone", text: PRICES, file: await uploaded(growth, "A guess.") };
+    expect((await errorOf(await send(growth, "POST", "", guess)))[2]).toBe("text.twice");
+    await env.DB.prepare("UPDATE counters SET count = ?1 WHERE scope = 'library_upload'")
+      .bind(LIBRARY_UPLOADS_DAILY)
+      .run();
+    expect(await errorOf(await send(growth, "POST", "", guess))).toEqual([503, "busy"]);
   });
 
   it("is not made of another file by whoever may not see prices", async () => {
@@ -280,6 +348,11 @@ describe("an item of the library", () => {
     expect((await read(growth, id)).text).toBe(TONE);
     const told = await env.DB.prepare("SELECT key, message FROM alerts").first<{ key: string; message: string }>();
     expect(told?.key).toMatch(/^library_file_missing:/);
-    expect(told?.message).not.toContain("Voice and tone");
+    expect(told?.message).toContain("Open “Voice and tone” in the library and replace its file with the same one");
+
+    const { revision } = await read(growth, id);
+    const file = await uploaded(growth, TONE);
+    await itemIn(await send(growth, "POST", `/${id}/replace`, { file, text: TONE, revision }));
+    expect(await (await request(growth, `/api/library/${id}/versions/2/file`)).text()).toBe(TONE);
   });
 });
