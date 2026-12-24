@@ -76,30 +76,40 @@ test("gives the keyboard back to what opened the approval, and the test", async 
   await expect(button(page, said.test.title)).toBeFocused();
 });
 
-test("says in sight why words were not gone back to, though asked for from the drawer's end", async ({ page }) => {
-  await page.setViewportSize(PHONE);
-  const { message } = wordsAsked(FOLLOW_UP);
-  const { en, hi } = message.going;
-  const history = [NEHA, null, null].map((approved) => ({ en, hi, approved }));
-  await open(page, OPEN, {
-    "GET /api/message-words/{message}": json({
-      message: { ...message, going: { ...message.going, revision: MARK }, history },
-    }),
-    "POST /api/message-words/{message}/go-back": fails(409, "superseded"),
+for (const [why, refusal, says] of [
+  ["somebody changed them first", fails(409, "superseded"), said.discard.moved],
+  ["a wait denies them", fails(400, "invalid_request", ["text.untrue"]), said.history.untrueElsewhere],
+] as const) {
+  test(`says in sight why words were not gone back to, asked for from the drawer's end, as ${why}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    const { message } = wordsAsked(FOLLOW_UP);
+    const { en, hi } = message.going;
+    const history = [NEHA, null, null].map((approved) => ({ en, hi, approved }));
+    await open(page, OPEN, {
+      "GET /api/message-words/{message}": json({
+        message: { ...message, going: { ...message.going, revision: MARK }, history },
+      }),
+      "POST /api/message-words/{message}/go-back": refusal,
+    });
+    await at(page, "follow_up").click();
+    const use = page.getByRole("button", { name: /^Use the words of/ });
+    await use.scrollIntoViewIfNeeded();
+    const told = page.getByText(says, { exact: true });
+    await use.click();
+    await button(page, said.history.yes).click();
+    await expect(told).toBeInViewport();
+    // The whole of its box, clear of the head pinned over the drawer's top.
+    const notice = await told.locator("../..").boundingBox();
+    const head = await button(page, CLOSE).locator("../..").boundingBox();
+    if (notice === null || head === null) throw new Error("the notice or the head is not drawn");
+    expect(notice.y).toBeGreaterThanOrEqual(head.y + head.height);
+    // Over the words, as in the foot it would cover the row that was pressed.
+    const words = await page.getByRole("dialog").getByText(said.words, { exact: true }).first().boundingBox();
+    expect(notice.y).toBeLessThan(words?.y ?? 0);
   });
-  await at(page, "follow_up").click();
-  const use = page.getByRole("button", { name: /^Use the words of/ });
-  await use.scrollIntoViewIfNeeded();
-  const told = page.getByText(said.discard.moved, { exact: true });
-  await use.click();
-  await button(page, said.history.yes).click();
-  await expect(told).toBeInViewport();
-  // The whole of its box, clear of the head pinned over the drawer's top.
-  const notice = await told.locator("../..").boundingBox();
-  const head = await button(page, CLOSE).locator("../..").boundingBox();
-  if (notice === null || head === null) throw new Error("the notice or the head is not drawn");
-  expect(notice.y).toBeGreaterThanOrEqual(head.y + head.height);
-});
+}
 
 test("says who a test went to in the foot, which stays as tall as it was", async ({ page }) => {
   await open(page, OPEN, {
@@ -116,6 +126,29 @@ test("says who a test went to in the foot, which stays as tall as it was", async
   await button(drawerOf(page, said.test.title), said.test.send).click();
   await expect(foot.getByText(said.test.sent("Neha Kapoor"))).toBeVisible();
   expect((await foot.boundingBox())?.height).toBe(height);
+});
+
+test("keeps what was typed, and Cancel where it was, as Save goes once WhatsApp has the words", async ({ page }) => {
+  const server = { message: rewritten() };
+  await open(page, OPEN, {
+    "GET /api/message-words/{message}": (route) => json(server)(route),
+    "PATCH /api/message-words/{message}": (route) => {
+      server.message = { ...server.message, standing: "with_whatsapp" };
+      return fails(409, "superseded")(route);
+    },
+  });
+  await at(page, "follow_up").click();
+  await page.getByRole("button", { name: `${EDITING.change} ${said.words}` }).click();
+  const words = page.getByRole("textbox", { name: said.words });
+  await words.fill("Hi {first name}, half a sentence");
+  const cancel = button(page, EDITING.cancel);
+  const place = await cancel.boundingBox();
+  await button(page, EDITING.save).click();
+  await expect(page.getByText(said.errors.template_awaiting, { exact: true })).toBeVisible();
+  await expect(button(page, EDITING.save)).toHaveCount(0);
+  await expect(words).toBeFocused();
+  await expect(words).toHaveValue("Hi {first name}, half a sentence");
+  expect((await cancel.boundingBox())?.x).toBe(place?.x);
 });
 
 test("counts what is left of the words at the box's start, where nothing is missing from it", async ({ page }) => {

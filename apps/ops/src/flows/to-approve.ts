@@ -63,14 +63,26 @@ export function refusedWords(words: ReadWords, answer: Failure, flow: FlowView):
   return answer.code !== "invalid_request" || why.includes(words.name) ? why : copy.approve.ofOne(words.name, why);
 }
 
-/** What is said over words no longer as they were read; seen to by somebody else, they have left, so it names them. */
-export function movedSince(now: ReadWords | undefined, seen: ReadWords): string {
+const revisionOf = (words: ReadWords): string | null =>
+  "message" in words ? words.message.revision : words.call.revision;
+
+/** What somebody else did to one of them since it was read: changed it, or left nothing of it to approve. */
+function changeTo(now: ReadWords, seen: ReadWords): string | null {
+  if (isOpen(now) && revisionOf(now) === revisionOf(seen)) return null;
   if ("message" in seen) {
-    const message = now !== undefined && "message" in now ? now.message : null;
-    if (message === null || isToApprove(message)) return movedMessage(message, seen.message);
-    return copy.approve.ofOne(seen.name, overMessage(message, seen.message));
+    if (!("message" in now)) return null;
+    return (isOpen(now) ? movedMessage : overMessage)(now.message, seen.message);
   }
-  const call = now !== undefined && "call" in now ? now.call : null;
-  if (call === null || call.standing === "draft") return movedCall(call, seen.call);
-  return copy.approve.ofOne(seen.name, overCall(call, seen.call));
+  return "call" in now ? (isOpen(now) ? movedCall : overCall)(now.call, seen.call) : null;
+}
+
+/** What others did meanwhile to those of `seen`, by name where `isOne` does not say there is one alone. */
+export function changesTo(now: readonly ReadWords[], seen: readonly ReadWords[], isOne: boolean): string | null {
+  const told = seen.flatMap((before) => {
+    const each = now.find(({ id }) => id === before.id);
+    const words = each === undefined ? null : changeTo(each, before);
+    if (words === null) return [];
+    return isOne ? words : copy.approve.ofOne(before.name, words);
+  });
+  return told.length === 0 ? null : told.join(" ");
 }

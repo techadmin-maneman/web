@@ -5765,6 +5765,34 @@
    "added": "2026-12-24",
    "ref": "test/node/database/foreign-keys.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M523",
+   "class": "logic",
+   "triggers": [
+    "messaging",
+    "india-day"
+   ],
+   "check": "automated",
+   "text": "a rule at approval loosened because the sender holds the message anyway: every kind of message it lets through is run through the sender at the wrong time first, as reminders were held to tomorrow alone and one saying today could go the evening before",
+   "source": "PR-33-round-3",
+   "added": "2026-12-24",
+   "ref": "test/worker/messages/words-at-their-time.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M524",
+   "class": "logic",
+   "triggers": [
+    "messaging",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a wide pattern narrowed to a list of words: run both over the words this trade uses (serviced, replaced, cleaned), and test the ones the list must still catch, not only the ones it must let go",
+   "source": "PR-33-round-3",
+   "added": "2026-12-24",
+   "ref": "test/node/flows/flow-timing.test.ts",
+   "automate": "test"
   }
  ]
 }

@@ -82,12 +82,14 @@ function useEditing<Draft>(
   start: () => Draft,
   save: (draft: Draft) => Promise<string | null | typeof HANDED_ON>,
   opened: boolean,
+  mayChange: boolean,
 ) {
-  const [draft, setDraft] = useState<Draft | null>(() => (opened ? start() : null));
+  const [draft, setDraft] = useState<Draft | null>(() => (opened && mayChange ? start() : null));
   const [refusal, setRefusal] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, once] = useOneAtATime();
   const changeButton = useRef<HTMLButtonElement>(null);
+  const reading = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const returning = useRef(false);
   const editing = draft !== null;
@@ -97,15 +99,16 @@ function useEditing<Draft>(
     setRefusal(null);
     setDraft(null);
   };
-  // Opened, the box takes the keyboard; closed, Change takes the keyboard back.
+  // Opened, the box takes the keyboard, and again as Save goes from beside it; closed, Change takes the keyboard back, or
+  // the row where its value may no longer be changed.
   useEffect(() => {
     if (!editing) {
-      if (returning.current) changeButton.current?.focus();
+      if (returning.current) (changeButton.current ?? reading.current)?.focus();
       returning.current = false;
       return;
     }
     form.current?.querySelector<HTMLElement>("input, select, textarea")?.focus();
-  }, [editing]);
+  }, [editing, mayChange]);
   // Escape puts the value back, but not while a save is on its way: what it answers is never lost.
   useEffect(() => {
     const editor = form.current;
@@ -137,7 +140,8 @@ function useEditing<Draft>(
   };
   const keep = () =>
     once(async () => {
-      if (draft === null) return;
+      // Enter in a box sends its form with no Save there to press.
+      if (draft === null || !mayChange) return;
       // What was refused is put right, or is refused again.
       setRefusal(null);
       const why = await save(draft);
@@ -156,7 +160,7 @@ function useEditing<Draft>(
   const dismiss = () => {
     if (!busy) close();
   };
-  return { draft, setDraft, refusal, saved, busy, changeButton, form, open, dismiss, keep };
+  return { draft, setDraft, refusal, saved, busy, changeButton, reading, form, open, dismiss, keep, mayChange };
 }
 
 /**
@@ -173,6 +177,8 @@ function ReadingRow(props: {
   readonly onOpen: (() => void) | null;
   readonly saved: boolean;
   readonly changeButton?: RefObject<HTMLButtonElement | null>;
+  /** The row itself, which takes the keyboard where it has no Change to give it back to. */
+  readonly place?: RefObject<HTMLDivElement | null>;
   readonly id?: string | undefined;
   readonly className?: string | undefined;
   readonly action?: ReactNode;
@@ -181,7 +187,13 @@ function ReadingRow(props: {
   const onPage = useContext(ChangeInDialog);
   const valueId = useId();
   return (
-    <div className={classes(styles.row, onPage && styles.setting, props.className)} id={props.id} data-roomed="">
+    <div
+      ref={props.place}
+      tabIndex={props.place !== undefined && props.onOpen === null ? -1 : undefined}
+      className={classes(styles.row, onPage && styles.setting, props.className)}
+      id={props.id}
+      data-roomed=""
+    >
       {props.note === undefined ? (
         <span className={styles.label}>{props.label}</span>
       ) : (
@@ -243,6 +255,21 @@ function useControl(refused: boolean): { readonly control: FieldControl; readonl
   };
 }
 
+/** Save; gone where the value may no longer be changed, its place kept, or a second press would land on Cancel. */
+const Save = <Draft,>({ row, words }: { row: Editing<Draft>; words: EditingWords }) => (
+  <Button
+    variant="primary"
+    size="small"
+    type="submit"
+    busy={row.busy}
+    disabled={!row.mayChange}
+    className={row.mayChange ? undefined : styles.gone}
+    icon={ACTION_ICONS.check}
+  >
+    {words.save}
+  </Button>
+);
+
 /** The row opened in place: its box beside its name, Save and Cancel, and why a change was refused beneath. */
 function InlineEditing<Draft>(props: OpenProps<Draft> & { readonly id?: string; readonly className?: string }) {
   const { row, words, unit } = props;
@@ -270,9 +297,7 @@ function InlineEditing<Draft>(props: OpenProps<Draft> & { readonly id?: string; 
           {unit !== undefined && <span className={styles.unit}>{unit}</span>}
         </span>
         <span className={styles.actions}>
-          <Button variant="primary" size="small" type="submit" busy={row.busy} icon={ACTION_ICONS.check}>
-            {words.save}
-          </Button>
+          <Save row={row} words={words} />
           <Button variant="quiet" size="small" narrow disabled={row.busy} icon={ACTION_ICONS.x} onClick={row.dismiss}>
             {words.cancel}
           </Button>
@@ -323,9 +348,7 @@ function ChangeDialog<Draft>({ label, value, words, unit, row, children }: OpenP
           <Button variant="quiet" size="small" disabled={row.busy} icon={ACTION_ICONS.x} onClick={row.dismiss}>
             {words.cancel}
           </Button>
-          <Button variant="primary" size="small" type="submit" busy={row.busy} icon={ACTION_ICONS.check}>
-            {words.save}
-          </Button>
+          <Save row={row} words={words} />
         </span>
       </form>
     </Dialog>
@@ -356,9 +379,10 @@ export function EditableRow<Draft>({
   // Name above value only in a drawer's pairs, or for a list's item: on a page every row stands one to a line, as a
   // setting does.
   const look = classes(!onPage && (asked ?? inPairs) && styles.stacked, item && styles.item, className);
-  const row = useEditing(start, save, opened && mayChange);
+  const row = useEditing(start, save, opened, mayChange);
 
-  // A box already open keeps what is typed in it, and why it was refused, though the value may no longer be changed.
+  // A box already open keeps what is typed in it, and why it was refused, though the value may no longer be changed: it
+  // then has Cancel alone.
   if (onPage || row.draft === null) {
     return (
       <ReadingRow
@@ -369,6 +393,7 @@ export function EditableRow<Draft>({
         onOpen={mayChange ? row.open : null}
         saved={row.saved}
         changeButton={row.changeButton}
+        place={row.reading}
         id={id}
         className={look}
         action={action}

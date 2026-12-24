@@ -245,8 +245,13 @@ function reminderStaleness(start: Date | null, dayItIsFor: string, now: Date): S
   if (start === null) return { untrue: {} };
   if (indiaDate(start) !== dayItIsFor) return { skip: REMINDER_DAY_MOVED };
   if (start <= now) return { skip: BEGUN };
-  const isTomorrow = dayItIsFor === addDays(indiaDate(now), 1);
-  return { untrue: isTomorrow ? {} : { tomorrow: "the visit is not tomorrow" } };
+  const today = indiaDate(now);
+  return {
+    untrue: {
+      ...(dayItIsFor === today ? {} : { today: "the visit is not today" }),
+      ...(dayItIsFor === addDays(today, 1) ? {} : { tomorrow: "the visit is not tomorrow" }),
+    },
+  };
 }
 
 function soonStaleness(start: Date | null, now: Date): Staleness {

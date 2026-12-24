@@ -173,6 +173,10 @@
     gap: var(--sp-8);
   }
 
+  .gone {
+    visibility: hidden;
+  }
+
   .refusal {
     margin: 0;
   }

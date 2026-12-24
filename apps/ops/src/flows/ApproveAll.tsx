@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { said as copy } from "../content/said.ts";
 import { Approval } from "./Approval.tsx";
 import type { FlowView } from "./flow-view.ts";
-import { approveWords, isOpen, movedSince, refusedWords, saidIn, wordsOfAll, type ReadWords } from "./to-approve.ts";
+import { approveWords, changesTo, isOpen, refusedWords, saidIn, wordsOfAll, type ReadWords } from "./to-approve.ts";
 import type { ToApprove } from "./said.ts";
 
 interface Props {
@@ -36,6 +36,8 @@ export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the last of them goes
   }, [isNothingLeft]);
 
+  /** Those not approved yet as `seen` was refused, it among them. */
+  const leftFrom = (seen: ReadWords) => open.slice(open.indexOf(seen));
   /** Reads them again, as someone changed one first: what is left to approve is then as it is now. */
   const readAgain = async (seen: ReadWords) => {
     const answer = await read();
@@ -46,8 +48,7 @@ export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
     answered(answer.body);
     if (!answer.body.some(isOpen)) return;
     await reread();
-    const now = answer.body.find(({ id }) => id === seen.id);
-    setMoved(movedSince(now, seen));
+    setMoved(changesTo(answer.body, leftFrom(seen), open.length === 1) ?? copy.approve.moved);
   };
   const approve = () =>
     void once(async () => {
@@ -59,7 +60,10 @@ export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
         if (answer.code === "superseded") return readAgain(words);
         // Those approved before it stay so: the next press takes what is left.
         const left = await read();
-        if (left.ok) answered(left.body);
+        if (left.ok) {
+          answered(left.body);
+          setMoved(changesTo(left.body, leftFrom(words), open.length === 1));
+        }
         setRefusal(refusedWords(words, answer, flow));
         return;
       }

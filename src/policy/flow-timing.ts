@@ -66,12 +66,14 @@ function farOf({ by }: Timed): Far | null {
 }
 
 const DAY_HOURS = 24;
+/** How long after a visit it can no longer be its day. */
+const LATER_DAY_MINUTES = (DAY_HOURS - SAME_DAY_HOURS) * 60;
 
 /** Whether a wait after a visit ends on its day; null where that turns on the visit's own hour. */
 function isOnVisitDay(far: Far): boolean | null {
   if ("days" in far) return far.days === 0;
   if (far.minutes <= SAME_DAY_HOURS * 60) return true;
-  return far.minutes >= (DAY_HOURS - SAME_DAY_HOURS) * 60 ? false : null;
+  return far.minutes >= LATER_DAY_MINUTES ? false : null;
 }
 
 /** How many days before a visit, or the end of a client's credits, words that name a day are true. */
@@ -96,7 +98,8 @@ function isTrueBefore(time: TimeNamed, late: Message["late"], isVisit: boolean, 
 
 function isTrueAfterVisit(time: TimeNamed, far: Far): boolean | null {
   if (time === "today") return isOnVisitDay(far);
-  return time === "since" && "minutes" in far ? false : null;
+  // By another day "yesterday" may be right, in hours as in days.
+  return time === "since" && "minutes" in far && far.minutes < LATER_DAY_MINUTES ? false : null;
 }
 
 /**

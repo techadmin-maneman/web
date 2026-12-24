@@ -132,9 +132,28 @@ describe("words about to be approved", () => {
     expect(denied(after({ days: 2 }), "Thank you for having us today.")).toMatchObject({ word: "today" });
     expect(denied(after({ hours: 3 }), "How is it a few weeks on?")).toMatchObject({ word: "weeks on" });
     expect(denied(after({ hours: 3 }), "एक महीना पहले")).toMatchObject({ word: "महीना पहले" });
+    expect(denied(after({ hours: 17 }), "How has it been since yesterday?")).toMatchObject({ word: "yesterday" });
+    expect(denied(after({ days: 2 }), "We have just serviced your patch.")).toMatchObject({ word: "just serviced" });
     expect(denied(hoursBefore(48), "See you tomorrow.")).toMatchObject({ word: "tomorrow" });
     expect(denied(hoursBefore(24), "See you today.")).toMatchObject({ word: "today" });
     expect(denied(after({ hours: 18 }), "Thank you for having us today.")).toMatchObject({ word: "today" });
+  });
+
+  it.each([
+    "in about two hours",
+    "in around 2 hrs",
+    "within the next two hours",
+    "in 90 mins",
+    "within 1 hr",
+    "in about 45 min",
+    "two hours to go",
+    "2 hours from now",
+    "दो घंटे के भीतर",
+    "डेढ़ घंटे में",
+    "ढाई घंटे में",
+  ])("are denied four hours before a visit where they count two or so, and let be two hours before: %s", (word) => {
+    expect(denied(hoursBefore(4), `${word}, see you.`)).toMatchObject({ word: word.normalize("NFC") });
+    expect(denied(hoursBefore(2), `${word}, see you.`)).toBeNull();
   });
 
   it("are let be where they are true, or nothing says", () => {
@@ -143,6 +162,8 @@ describe("words about to be approved", () => {
     expect(denied(hoursBefore(2), "See you soon, today, in two hours.")).toBeNull();
     expect(denied(after({ hours: 3 }), "We just finished today.")).toBeNull();
     expect(denied(after({ days: 21 }), "How is it a few weeks on?")).toBeNull();
+    expect(denied(after({ hours: 24 }), "How has it been since yesterday?")).toBeNull();
+    expect(denied(after({ hours: 72 }), "How is it a few days on?")).toBeNull();
     // The day turns on the visit's own hour, which no wait says.
     expect(denied(hoursBefore(24), "See you tomorrow.")).toBeNull();
     expect(denied(hoursBefore(8), "See you today.")).toBeNull();
@@ -177,7 +198,9 @@ describe("the times a text names", () => {
     const said = {
       soon: ["See you shortly.", "जल्दी मिलते हैं।", "कुछ ही देर में मिलते हैं।"],
       counted: ["See you in two hours.", "Within 30 minutes.", "in an hour", "दो घंटे में मिलते हैं।", "30 मिनट में"],
-      today: ["We have just finished."],
+      today: ["finished", "fitted", "refitted", "serviced", "replaced", "cleaned", "washed", "trimmed"].map(
+        (done) => `We have just ${done} it.`,
+      ),
       since: ["a week ago", "a week on", "last week", "पिछले हफ़्ते", "एक महीना पहले"],
       either: [
         "next week",
@@ -195,6 +218,9 @@ describe("the times a text names", () => {
       "You just need to rinse it.",
       "We just wanted to ask.",
       "We just added a time.",
+      "We have just changed our prices.",
+      "If you have just washed your hair patch, let it dry first.",
+      "Let a just washed patch dry.",
     ];
     for (const none of [...nothing, "जल्दी से जल्दी", "Open 9 to 6, one visit."]) expect(named(none)).toEqual([]);
   });
