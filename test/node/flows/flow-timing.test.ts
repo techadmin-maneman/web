@@ -219,6 +219,8 @@ describe("the times a text names", () => {
       "We just wanted to ask.",
       "We just added a time.",
       "We have just changed our prices.",
+      "If you have just washed your hair patch, let it dry first.",
+      "Let a just washed patch dry.",
     ];
     for (const none of [...nothing, "जल्दी से जल्दी", "Open 9 to 6, one visit."]) expect(named(none)).toEqual([]);
   });

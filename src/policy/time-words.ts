@@ -23,14 +23,18 @@ const MANY =
 const UNITS = "hours?|hrs?|minutes?|mins?";
 const MANY_IN_HINDI = "\\p{Nd}+|आधे|एक|डेढ़|ढाई|दो|तीन|चार|पाँच|पांच|छह|सात|आठ|नौ|दस|ग्यारह|बारह|कुछ(?: ही)?";
 /** What follows "just" where it tells of a visit over: "just finished", never "just reply", "just need" or "just wanted". */
-const DONE =
-  "now|been|came|come|completed|done|ended|finished|gone|got|had|left|made|met|seen|visited|" +
-  // What is done at a visit.
-  "attached|cleaned|fitted|installed|reattached|refitted|repaired|replaced|serviced|shaped|styled|trimmed|washed";
+const DONE = "now|been|came|come|completed|done|ended|finished|fitted|gone|got|had|left|made|met|seen|visited";
+/** What we do to a patch at a visit, and a client may at home: a visit over only where "we" did it, and not to a thing of ours. */
+const DONE_BY_US =
+  "applied|attached|changed|cleaned|fixed|installed|reattached|refitted|removed|repaired|replaced|serviced|shaped|" +
+  "styled|trimmed|washed";
+const BY_US = "(?<=(?<!\\p{L})we(?: have|['’]ve)? )";
 
 const PATTERNS: Readonly<Record<TimeNamed, RegExp>> = {
   tomorrow: whole("tomorrow|कल"),
-  today: whole(`today|tonight|this (?:morning|afternoon|evening)|just (?:${DONE})|आज`),
+  today: whole(
+    `today|tonight|this (?:morning|afternoon|evening)|just (?:${DONE})|${BY_US}just (?:${DONE_BY_US})(?! our )|आज`,
+  ),
   // "As soon as" and "जल्द से जल्द" promise no time.
   soon: whole("(?<!\\bas )soon|shortly|(?:थोड़ी|कुछ)(?: ही)? देर|जल्दी?(?! से)(?<!से जल्दी?)"),
   /** Hours or minutes, counted. */
