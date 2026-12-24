@@ -148,9 +148,12 @@ describe("a change of an item that moved on since it was read", () => {
     expect(writes).toHaveLength(1);
   });
 
-  it("is refused as it was where the item does not come when read again", async () => {
-    next = [() => refusal(500, "internal_error")];
-    expect(await replace()).toMatchObject({ ok: false, failure: { code: "internal_error" }, now: null, first: null });
+  it.each([
+    ["failed", () => refusal(500, "internal_error")],
+    ["had no code of ours", () => new Response("", { status: 502 })],
+  ])("may have been made where its answer %s, so it is not said to have failed", async (_, answer) => {
+    vi.stubGlobal("fetch", () => Promise.resolve(answer()));
+    expect(await replace()).toMatchObject({ ok: false, failure: { code: "unconfirmed" }, now: null, first: null });
   });
 });
 

@@ -1,5 +1,6 @@
 // The kinds of call, over the console's API (src/routes/ops/call-kinds.ts).
 
+import { urlOf } from "@maneman/web-kit/api";
 import type { components } from "../api-schema.ts";
 import { client } from "../api.ts";
 
@@ -27,4 +28,8 @@ export const kindsApi = {
     client.post("/api/call-kinds/{kind}/go-back", { path: { kind }, body: { revision, version } }),
   retire: (kind: string) => client.post("/api/call-kinds/{kind}/retire", { path: { kind } }),
   restore: (kind: string) => client.post("/api/call-kinds/{kind}/restore", { path: { kind } }),
+  /** Once a kind is seen as it stands, a change of it made again word for word is a new one. */
+  letGo: (kind: string) => {
+    client.letGo(urlOf("/api/call-kinds/{kind}", { kind }, undefined));
+  },
 };

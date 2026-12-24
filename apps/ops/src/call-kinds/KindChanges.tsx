@@ -48,21 +48,31 @@ export function PartRead({ title, part, ...compared }: PartProps) {
   );
 }
 
+interface TheirsProps {
+  readonly first: CameFirst | null;
+  readonly since: Shape;
+  readonly now: Kind;
+  readonly own?: readonly Part[];
+}
+
 /**
  * What stands since the kind was read, by whoever changed it, or as on calls now where a draft was let go: a text whole,
- * to be put with one's own, and of a list its lines.
+ * to be put with one's own, and of a list its lines, marked where somebody changed them. The parts of one's `own` drawer
+ * come first.
  */
-export function Theirs({ first, since, now }: { first: CameFirst | null; since: Shape; now: Kind }) {
+export function Theirs({ first, since, now, own = [] }: TheirsProps) {
   if (first === null) return null;
-  const titleOf = (part: Part) =>
-    "by" in first ? copy.first.theirs(whoDid(first.by), part) : copy.first.onCalls(part);
-  const parts = [...new Set(changesIn(first).map(({ part }) => part))];
+  const isTheirs = "by" in first;
+  const titleOf = (part: Part) => (isTheirs ? copy.first.theirs(whoDid(first.by), part) : copy.first.onCalls(part));
+  const changed = [...new Set(changesIn(first).map(({ part }) => part))];
+  const isOwn = (part: Part) => own.includes(part);
+  const parts = [...changed.filter(isOwn), ...changed.filter((part) => !isOwn(part))];
   return parts.map((part) => (
     <PartRead
       key={part}
       title={titleOf(part)}
       part={part}
-      before={isText(part) ? null : since}
+      before={isTheirs && !isText(part) ? since : null}
       now={newestShape(now)}
       files={now.files}
     />

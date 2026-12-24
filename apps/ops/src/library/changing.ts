@@ -4,6 +4,7 @@
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { library as copy } from "../content/library.ts";
+import { asUnconfirmed } from "../lib/may-be-in.ts";
 import { staffName, whoWords } from "../lib/who.ts";
 import { libraryApi, type Answered, type Item } from "./library-api.ts";
 
@@ -57,7 +58,7 @@ const READ_AGAIN: ReadonlySet<string> = new Set(["superseded", "not_changeable",
 export async function sendOver(read: Item, { write, isIn, sets }: Change): Promise<Sent> {
   const answer = await write(read.revision);
   if (answer.ok) return { ok: true, item: answer.body.item };
-  const refused = { ok: false, failure: answer, now: null, first: null } as const;
+  const refused = { ok: false, failure: asUnconfirmed(answer), now: null, first: null } as const;
   if (!READ_AGAIN.has(answer.code)) return refused;
   const again = await libraryApi.item(read.id);
   if (!again.ok) return refused;
@@ -66,7 +67,7 @@ export async function sendOver(read: Item, { write, isIn, sets }: Change): Promi
   const first = cameFirst(read, now, sets);
   if (first !== null || answer.code !== "superseded") return { ...refused, now, first };
   const second = await write(now.revision);
-  return second.ok ? { ok: true, item: second.body.item } : { ...refused, failure: second, now };
+  return second.ok ? { ok: true, item: second.body.item } : { ...refused, failure: asUnconfirmed(second), now };
 }
 
 /** What somebody did first, in a line; `then` is said after another's file, which is there to be read. */

@@ -109,7 +109,8 @@ function saysLate({ first, removeAgain }: Late, now: Shape, own: Own | null): st
   const isOver = changesIn(first).some(
     (change) => parts.includes(change.part) && (itemKey === undefined || ("key" in change && change.key === itemKey)),
   );
-  return `${words} ${isOver ? copy.first.replace : copy.first.addYours}`;
+  // A draft let go leaves nothing of theirs for one's own to be in place of.
+  return `${words} ${isOver && first.what !== "discarded" ? copy.first.replace : copy.first.addYours}`;
 }
 
 interface DrawerProps extends EditProps {
@@ -166,6 +167,8 @@ export function EditDrawer(
   props: DrawerProps & {
     /** The parts it changes. */
     readonly parts: readonly Part[];
+    /** The parts it has boxes for, where it changes only some of them. */
+    readonly holds?: readonly Part[];
     /** The answer or the line it changes, where it is one of a list. */
     readonly itemKey?: string;
     /** What is typed; else the box that cannot be sent as it is, "low_below". */
@@ -219,7 +222,7 @@ export function EditDrawer(
           {within(children)}
         </RefusedBoxes.Provider>
       </form>
-      {late !== null && <Theirs {...late} now={read} />}
+      {late !== null && <Theirs {...late} now={read} own={props.holds ?? parts} />}
       {question}
     </FormDrawer>
   );

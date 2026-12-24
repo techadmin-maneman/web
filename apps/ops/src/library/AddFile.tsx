@@ -10,6 +10,7 @@ import type { Failure } from "@maneman/web-kit/refusal";
 import { LIBRARY_ROLES, NAME_AT_MOST } from "@rules/policy/library.ts";
 import { useState } from "react";
 import { library as copy } from "../content/library.ts";
+import { heardOfAdd } from "../lib/may-be-in.ts";
 import { useTyped, useUnsaved } from "../lib/Unsaved.tsx";
 import { nameFrom, useChosenFile, type ChosenFile } from "./chosen-file.ts";
 import { fileError, FileField, type Others } from "./FileField.tsx";
@@ -121,7 +122,9 @@ export function AddFile(props: {
         send={async () => {
           // Nothing is sent until its text is read: `missing` holds the form.
           if (read === null) return { ok: false, code: "invalid_request", fields: ["file"] };
-          const answer = await file.send(read, (filed) => libraryApi.add({ ...filed, name, role: given.role }));
+          const answer = heardOfAdd(
+            await file.send(read, (filed) => libraryApi.add({ ...filed, name, role: given.role })),
+          );
           return answer.ok ? answer : { ...answer, ...refusedBox(answer) };
         }}
         onAdded={props.onAdded}

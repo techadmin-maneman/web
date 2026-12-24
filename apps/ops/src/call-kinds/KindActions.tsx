@@ -16,6 +16,7 @@ import { useState, type ReactNode } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { PageActions } from "../frame/PageHead.tsx";
 import { focusHead } from "../lib/focus-head.ts";
+import { mayBeIn } from "../lib/may-be-in.ts";
 import { ApproveKind } from "./ApproveKind.tsx";
 import { APPROVE_LOOK } from "./approve-look.ts";
 import { newestShape } from "./came-first.ts";
@@ -24,7 +25,7 @@ import { retiredOf } from "./kind-files.ts";
 import { FileLinks } from "./KindFiles.tsx";
 import { useInSight } from "./in-sight.ts";
 import { kindsApi, type Kind } from "./kinds-api.ts";
-import { mayBeIn, saysFirstOverPage, sendOver, wasMine } from "./sending.ts";
+import { saysFirstOverPage, sendOver, wasMine } from "./sending.ts";
 import styles from "./kind-screen.module.css";
 
 /** What is asked before it is done: `back` with the version it goes back to. */
