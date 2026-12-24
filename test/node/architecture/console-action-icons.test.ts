@@ -42,6 +42,8 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "roles/Roles.tsx": 1,
   "staff/Staff.tsx": 1,
   "stock/PlaceList.tsx": 1,
+  // What a card's foot offers, a button the card's width and drawn in words, as the approved cards are.
+  "stock/ToSendCards.tsx": 1,
   "supply-plan/Lines.tsx": 1,
   "technician-pay/PayRates.tsx": 1,
   "technician-pay/PayStatement.tsx": 1,

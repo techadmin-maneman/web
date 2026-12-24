@@ -34,6 +34,9 @@ export const stockToSend = {
       ].filter((words) => words !== false),
     ),
   amount,
+  /** A card's title: "Transfer 1 bottle". */
+  asked: (kind: "transfer" | "order", units: string): string =>
+    keptWhole(`${kind === "order" ? "Order" : "Transfer"} ${units}`),
   /** "2 bottles there, 1 left": what the place it leaves holds at its turn, and after it. */
   there: (there: number, sent: number, item: Sku): string => {
     const each = there % item.sku_size === 0 ? item.sku_size : 1;
@@ -42,7 +45,7 @@ export const stockToSend = {
   /** "Has 10 of 90 ml needed"; a city's by its name, "Gurgaon has 230 of 520 ml needed". */
   has: (need: { has: number; uses: number }, city: string | null, item: Sku): string =>
     keptWhole(
-      `${city === null ? "Has" : `${city} has`} ${quantity(need.has)} of ${amountOf(need.uses, item.unit)} needed`,
+      `${city === null ? "Has" : `${city} has`} ${quantity(need.has)} of ${amountOf(need.uses, item.unit)}\u00a0needed`,
     ),
   unlisted: "No supplier lists it",
   nobody: "Nobody chosen",
@@ -58,6 +61,9 @@ export const stockToSend = {
   late: (days: number): string => keptWhole(`${several(days, "day")} late`),
   places: (count: number): string => several(count, "place"),
   onWayOf: (way: number, all: number): string => `${quantity(way)} of ${quantity(all)}`,
+  /** "First fit on Wed 29 Sep, Delhi", before why no hair patch is known for it. */
+  fit: (kind: string, day: string, city: string | null): string =>
+    keptWhole(`${kind} on ${shortDate(day)}${city === null ? "" : `, ${city}`}`),
   openOrder: "Open order",
   suppliers: "Suppliers",
   unmatched: { no_profile: "No hair profile to match", no_code: "No hair patch made to their profile" },

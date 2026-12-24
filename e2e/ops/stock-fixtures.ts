@@ -9,11 +9,24 @@ import { stock } from "../../apps/ops/src/content/stock.ts";
 /** Nothing booked ahead uses stock. */
 export const NO_DEMAND = { days: 28, demand: [], at_risk: [], kits_short: [] };
 
-/** Stock as its fake answers it, on the fake's own day: a date in another year is written with its year. */
+/** Nothing short for the visits booked, and nothing on its way. */
+export const NOTHING_TO_SEND = {
+  days: 28,
+  moves: [],
+  unmatched: [],
+  enough: 0,
+} satisfies OpsReply<"/api/stock/to-send">;
+
+/** Stock's On hand as its fake answers it, on the fake's own day: a date in another year is written with its year. */
 export async function open(page: Page, extra: Answers = {}): Promise<void> {
   await page.clock.setFixedTime(`${STOCK.today}T06:30:00.000Z`);
-  await answer(page, { "GET /api/stock": json(STOCK), "GET /api/stock/demand": json(NO_DEMAND), ...extra });
-  await page.goto("/stock");
+  await answer(page, {
+    "GET /api/stock": json(STOCK),
+    "GET /api/stock/demand": json(NO_DEMAND),
+    "GET /api/stock/to-send": json(NOTHING_TO_SEND),
+    ...extra,
+  });
+  await page.goto("/stock/on-hand");
   await expect(page.getByRole("heading", { level: 1, name: stock.title })).toBeVisible();
 }
 

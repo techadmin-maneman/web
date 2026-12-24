@@ -3,6 +3,7 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /** Stock's views, as its page's tabs and the header name them. */
 export const STOCK_VIEW_NAMES = {
+  "to-send": "To send",
   "on-hand": "On hand",
   expiring: "Expiring",
   movements: "Movements",

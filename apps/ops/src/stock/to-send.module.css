@@ -1,0 +1,168 @@
+/* Stock's "To send" list (./ToSend.tsx): its columns, the same for an item's row and those beneath it (Table's `fixed`),
+   the item taking what is left; and its cards short of a desktop's width (./ToSendCards.tsx). */
+.from {
+  width: 17%;
+}
+
+.to {
+  width: 23%;
+}
+
+.amount,
+.day {
+  width: 6.5rem;
+}
+
+.way {
+  width: 8.5rem;
+}
+
+/* Two buttons, their gap and the room at the row's end, or a link in words. */
+.acts {
+  width: 6.5rem;
+}
+
+@media (pointer: coarse) {
+  .acts {
+    width: calc(2 * var(--tap) + var(--sp-8) + var(--sp-28));
+  }
+}
+
+/* How it is on its way is beneath the day it is needed from here (Table's `givesWay`). */
+@container table (width < 69rem) {
+  .from {
+    width: 11.75rem;
+  }
+
+  .to {
+    width: 12.5rem;
+  }
+
+  .day {
+    width: 7rem;
+  }
+}
+
+/* An item with one transfer or order: its name in line with those that open, past their sign and its gap. */
+.lone {
+  padding-left: calc(var(--sp-20) + var(--sp-16) + var(--sp-2) + var(--sp-8));
+}
+
+.sum {
+  font-weight: var(--weight-semibold);
+}
+
+.late {
+  color: var(--status-error);
+}
+
+/* The fits no hair patch is known for: over the bar that narrows the table, or beneath the cards. */
+.fitsAbove,
+.fitsBeneath {
+  margin: 0 0 calc(-1 * var(--sp-8));
+  padding: var(--sp-4) var(--row-inset, var(--sp-20)) 0;
+  font-size: var(--fs-14);
+  list-style: none;
+}
+
+.fitsBeneath {
+  margin: 0;
+  padding-block: 0 var(--sp-16);
+}
+
+.enough {
+  margin: 0;
+  padding: var(--sp-12) var(--row-inset, var(--sp-20));
+  color: var(--ui-text-muted);
+  font-size: var(--fs-14);
+}
+
+/* An item's row in line with its cards' edges, and as short as a finger needs. */
+.items {
+  --row-pad-x: var(--sp-16);
+  --row-pad-y: var(--sp-12);
+  --row-min-height: var(--tap);
+}
+
+.items > li:first-child {
+  border-top-color: var(--ui-line);
+}
+
+/* An item's cards are one with its row: no rule between them. */
+.cards > li,
+li.beneath {
+  border-top: 0;
+}
+
+.cards {
+  display: grid;
+  gap: var(--sp-8);
+  margin: 0;
+  padding: 0 var(--sp-16) var(--sp-16);
+  list-style: none;
+}
+
+.cards > .card {
+  display: grid;
+  gap: var(--sp-12);
+  padding: var(--sp-12);
+  border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--ui-radius-box);
+  background: var(--ui-ground);
+}
+
+.cardTop {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  margin: 0;
+  font-size: var(--fs-14);
+  font-weight: var(--weight-semibold);
+}
+
+.ends {
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  gap: var(--sp-8);
+  margin: 0;
+  font-size: var(--fs-14);
+}
+
+.ends dt {
+  color: var(--ui-text-muted);
+}
+
+.ends dd {
+  margin: 0;
+}
+
+.cardFoot {
+  display: grid;
+  gap: var(--sp-8);
+  font-size: var(--fs-14);
+}
+
+.full {
+  width: 100%;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-8);
+}
+
+@media (min-width: 760px) {
+  .cards > .card {
+    grid-template-columns: 1fr 15rem;
+    align-items: end;
+  }
+
+  .cardTop {
+    grid-column: 1 / -1;
+  }
+
+  .ends {
+    grid-template-columns: 3rem 1fr 2rem 1fr;
+  }
+}

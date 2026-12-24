@@ -215,8 +215,8 @@ export type TechnicianTab = (typeof TECHNICIAN_TABS)[number];
 export const SUPPLIER_TABS = ["items", "orders", "claims"] as const;
 export type SupplierTab = (typeof SUPPLIER_TABS)[number];
 
-/** Stock's views, each a tab of Inventory's own beside its other pages: On hand at /stock, each other at its name. */
-export const STOCK_VIEWS = ["on-hand", "expiring", "movements", "labels", "places"] as const;
+/** Stock's views, each a tab of Inventory's own beside its other pages: To send at /stock, each other at its name. */
+export const STOCK_VIEWS = ["to-send", "on-hand", "expiring", "movements", "labels", "places"] as const;
 export type StockView = (typeof STOCK_VIEWS)[number];
 
 /**
@@ -297,7 +297,8 @@ const technicianTabOf = (named: string | undefined): TechnicianTab =>
 const supplierTabOf = (named: string | undefined): SupplierTab =>
   SUPPLIER_TABS.find((tab) => tab === named) ?? SUPPLIER_TABS[0];
 
-const stockViewOf = (named: string | undefined): StockView => STOCK_VIEWS.find((view) => view === named) ?? "on-hand";
+const stockViewOf = (named: string | undefined): StockView =>
+  STOCK_VIEWS.find((view) => view === named) ?? STOCK_VIEWS[0];
 
 const WITH_TABS: readonly Page[] = ["clients", "technicians", "stock", "suppliers"];
 const isPlain = (page: Page): page is PlainPage => !WITH_TABS.includes(page);
@@ -347,8 +348,8 @@ export const clientPath = (clientId: string, tab: ClientTab): string => `/client
 /** The page of a person, lead or client, on the tab it opens on, for a link about them and nothing more. */
 export const personPath = (personId: string): string => clientPath(personId, OPENING_TAB);
 
-/** Stock, on On hand or the view named. */
-export const stockPath = (view: StockView): string => (view === "on-hand" ? "/stock" : `/stock/${view}`);
+/** Stock, on To send or the view named. */
+export const stockPath = (view: StockView): string => (view === STOCK_VIEWS[0] ? "/stock" : `/stock/${view}`);
 
 /** A technician's page, on its opening tab or the one named. */
 export const technicianPath = (technicianId: string, tab: TechnicianTab = TECHNICIAN_TABS[0]): string =>

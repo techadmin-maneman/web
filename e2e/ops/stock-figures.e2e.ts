@@ -8,7 +8,7 @@ import { axeViolations } from "../a11y.ts";
 import { answer, CONSUMABLES, IMRAN, json, STOCK, type Answers, type OpsReply } from "./fixtures.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { roundRupees } from "../../packages/web-kit/money.ts";
-import { heldRow, onHand } from "./stock-fixtures.ts";
+import { heldRow, NOTHING_TO_SEND, onHand } from "./stock-fixtures.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { shell } from "../../apps/ops/src/content.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
@@ -49,10 +49,11 @@ async function open(page: Page, extra: Answers = {}): Promise<void> {
   await answer(page, {
     "GET /api/stock": json(STOCK),
     "GET /api/stock/demand": json(AHEAD),
+    "GET /api/stock/to-send": json(NOTHING_TO_SEND),
     "GET /api/consumables": json(CONSUMABLES),
     ...extra,
   });
-  await page.goto("/stock");
+  await page.goto("/stock/on-hand");
   await expect(page.getByRole("heading", { level: 1, name: stock.title })).toBeVisible();
 }
 

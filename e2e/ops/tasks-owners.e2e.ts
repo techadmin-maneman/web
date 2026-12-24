@@ -373,7 +373,7 @@ test("keeps the alerts in a tab of their own, a kind's together, and sends a fai
         id: "97000000-0000-4000-8000-000000000002",
         kind: "low_stock",
         message: "Stock is low in the central store: 2 of base tape.",
-        link: "/stock",
+        link: "/stock/on-hand",
         about: null,
         count: 3,
         told_at: "2027-09-21T06:00:00.000Z",
@@ -413,7 +413,7 @@ test("keeps the alerts in a tab of their own, a kind's together, and sends a fai
   await expect(page.getByText(opsCopy.tasks.openWithAlerts(listed, overdue, 2), { exact: true })).toBeVisible();
   await expect(needsAHand.getByRole("listitem").first()).toContainText("WhatsApp message failed");
   await expect(needsAHand.getByRole("listitem").nth(1)).toContainText("3 times since Tue 21 Sep");
-  await expect(needsAHand.getByRole("link", { name: "Open · Stock low" })).toHaveAttribute("href", "/stock");
+  await expect(needsAHand.getByRole("link", { name: "Open · Stock low" })).toHaveAttribute("href", "/stock/on-hand");
   expect(await axeViolations(page)).toEqual([]);
 
   await needsAHand.getByRole("button", { name: "Send again · WhatsApp message failed" }).click();
@@ -433,7 +433,7 @@ const oneAlert = (nth: number): OpsReply<"/api/alerts"> => ({
       id: `97000000-0000-4000-8000-00000000000${String(nth)}`,
       kind: "low_stock",
       message: "Stock is low in the central store: 2 of base tape.",
-      link: "/stock",
+      link: "/stock/on-hand",
       about: null,
       count: 1,
       told_at: "2027-09-21T06:00:00.000Z",

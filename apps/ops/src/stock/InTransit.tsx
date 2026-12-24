@@ -142,7 +142,7 @@ function Receiving({ stock, transfer, onDone }: ReceivingProps) {
 const nameOf = (stock: Stock, transfer: Transfer): string =>
   stock.consumables.find((each) => each.code === transfer.consumable_code)?.name ?? transfer.consumable_code;
 
-function ReceivingDrawer({ stock, transfer, onDone }: ReceivingProps) {
+export function ReceivingDrawer({ stock, transfer, onDone }: ReceivingProps) {
   return (
     <FormDrawer
       title={copy.receiveLabel(nameOf(stock, transfer), placeName(stock, transfer.to))}

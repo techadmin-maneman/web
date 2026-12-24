@@ -7,11 +7,10 @@ import type { Page } from "@playwright/test";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, changedBy, CONSUMABLES, fails, IMRAN, json, keeping, STOCK, type OpsReply } from "./fixtures.ts";
+import { changedBy, CONSUMABLES, fails, IMRAN, json, keeping, STOCK, type OpsReply } from "./fixtures.ts";
 import {
   CLIPPER,
   heldRow,
-  NO_DEMAND,
   onHand,
   open,
   openRow,
@@ -38,7 +37,7 @@ import { activity } from "../../apps/ops/src/content/activity.ts";
 
 const WAREHOUSE = "National warehouse";
 
-test("is a section of its own beside the technicians, titled by what it is, on On hand", async ({ page }) => {
+test("is a section of its own beside the technicians, titled by what it is, its views its tabs", async ({ page }) => {
   await open(page);
   await expect(page).toHaveTitle("Stock · Mane Man Ops");
   await expect(viewTabs(page).getByRole("link", { name: stock.views.names["on-hand"] })).toHaveAttribute(
@@ -202,8 +201,7 @@ test("says how many of a place's hair systems are reserved for a client's custom
       },
     ],
   };
-  await answer(page, { "GET /api/stock/demand": json(NO_DEMAND), "GET /api/stock": json(reserved) });
-  await page.goto("/stock");
+  await open(page, { "GET /api/stock": json(reserved) });
   await openRow(page, piece.name);
   await expect(heldRow(page, WAREHOUSE)).toContainText(stock.reserved(2));
   // A kit keeps no hair patch, so none is said to be out of them.
@@ -672,8 +670,7 @@ test("lists the lots that expire soon", async ({ page }) => {
       holding.consumable_code === "solvent" && holding.place_id === IMRAN ? { ...holding, lots: [soon] } : holding,
     ),
   };
-  await answer(page, { "GET /api/stock/demand": json(NO_DEMAND), "GET /api/stock": json(expiring) });
-  await page.goto("/stock");
+  await open(page, { "GET /api/stock": json(expiring) });
   await showView(page, stock.views.names.expiring);
   const panel = page.getByRole("region", { name: stockViews.expiring.title });
   await expect(panel.getByRole("row").filter({ hasText: "SV-0930" })).toContainText("Imran Qureshi");
