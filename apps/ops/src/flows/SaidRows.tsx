@@ -3,7 +3,6 @@
 import { Badge } from "@maneman/ui/Badge";
 import { MessagePreview } from "@maneman/ui/MessagePreview";
 import { ReadRow } from "@maneman/ui/RecordRows";
-import { textLinkLook } from "@maneman/ui/TextLink";
 import form from "@maneman/ui/forms.module.css";
 import type { FlowStep } from "@rules/policy/flows.ts";
 import type { ReactNode } from "react";
@@ -58,10 +57,8 @@ function TimeRows({ page, step }: { page: FlowPage; step: Message }) {
 function HoursRow({ from, to }: { readonly from: string; readonly to: string }) {
   const mayOpen = useAccess().mayCall("GET /api/settings");
   const link = (
-    <span className={styles.line}>
-      <OpsLink className={textLinkLook({ compact: true, className: styles.link })} to={rulePath("promotion_hours")}>
-        {copy.changeHours}
-      </OpsLink>
+    <span className={styles.sub}>
+      <OpsLink to={rulePath("promotion_hours")}>{copy.changeHours}</OpsLink>
     </span>
   );
   return (
