@@ -12,6 +12,8 @@ export default defineConfig({
   testMatch: "*.kit.ts",
   globalSetup: "./e2e/kit/serve.ts",
   outputDir: "test-results/kit",
+  // The pictures of a planted change differ as they should, and are not kept beside those of one that should not.
+  preserveOutput: "failures-only",
   fullyParallel: true,
   forbidOnly: process.env.CI !== undefined,
   // A picture that differs once differs: a second try would only hide a sample that moves.

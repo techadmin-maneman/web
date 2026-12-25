@@ -7,6 +7,7 @@ import { holds } from "../holds.ts";
 import { spilt, unshown, widths } from "./judge.ts";
 import { KNOWN } from "./known.ts";
 import { KIT_LOOKS } from "./looks.ts";
+import { PLANTED, PLANTED_IN } from "./planted.ts";
 import { undrawn } from "./rules.ts";
 
 const GROUPS = ["buttons", "sheets", "boxes", "days", "messages", "lists", "facts", "page", "pictures"] as const;
@@ -184,6 +185,24 @@ for (const group of GROUPS) {
     expect.soft(unknown, "a state that looks as at rest, or a sample that is cut").toEqual([]);
     const mended = known.filter(({ line }) => !found.some((each) => each.startsWith(line)));
     expect.soft(mended, "mended: take it off the list").toEqual([]);
+  });
+}
+
+for (const { change, group, css, unshown: line } of PLANTED) {
+  test(`planted: ${change}`, async ({ page }, { project, config }) => {
+    test.skip(project.name !== PLANTED_IN, "planted in one look");
+    test.skip(config.updateSnapshots !== "none", "a run that writes the pictures would keep this one");
+    await open(page, project.name, { group });
+    const { still } = await force(page);
+    await page.addStyleTag({ content: css });
+    const compared = expect(page).toHaveScreenshot(`${group}.png`, { fullPage: true });
+    await expect(compared, "the comparison fails it").rejects.toThrow(/pixels \(ratio .+\) are different/);
+    if (line === undefined) return;
+    const found = await unshown(page, still);
+    expect(
+      found.filter((each) => each.startsWith(line)),
+      "the state is said to look as at rest",
+    ).not.toEqual([]);
   });
 }
 
