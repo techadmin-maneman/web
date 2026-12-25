@@ -10,6 +10,7 @@ import { leadsFound, LEADS_READ_AT, OPEN_LEADS } from "./fixtures/leads.ts";
 import { open } from "./settings-fixtures.ts";
 import { open as openTechnicians } from "./technicians-fixtures.ts";
 import { tasks, shell } from "../../apps/ops/src/content.ts";
+import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { foundUs } from "../../apps/ops/src/content/found-us.ts";
 import { serviceEvery } from "../../apps/ops/src/content/service-every.ts";
 import { technicians } from "../../apps/ops/src/content/technicians.ts";
@@ -125,3 +126,30 @@ test("draws a row's Change at the middle of its value, inside its card", async (
   expect(place.off).toBeLessThanOrEqual(1);
   expect(place.past).toBeLessThanOrEqual(0);
 });
+
+for (const width of [390, 320]) {
+  test(`keeps a row's Change clear of its rules and its name at ${String(width)} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    for (const [go, name] of [
+      [() => open(page, "/settings/services"), new RegExp(`^${EDITING.change} `)],
+      [() => openClient(page, `/clients/${CLIENT.id}`), new RegExp(`${serviceEvery.label}$`)],
+    ] as const) {
+      await go();
+      const changes = page.getByRole("main").getByRole("button", { name });
+      await expect(changes.first()).toBeVisible();
+      const tight = await changes.evaluateAll((all) =>
+        all.flatMap((button) => {
+          const row = button.closest("[data-roomed]");
+          if (row === null) return [];
+          const [its, own] = [row.getBoundingClientRect(), button.getBoundingClientRect()];
+          const words = document.createRange();
+          words.selectNodeContents(row.firstElementChild ?? row);
+          const named = Math.max(...[...words.getClientRects()].map(({ right }) => right));
+          const room = Math.min(own.top - its.top, its.bottom - own.bottom);
+          return room >= 8 && named <= own.left ? [] : [`${button.ariaLabel ?? ""}: ${room.toFixed(1)}`];
+        }),
+      );
+      expect(tight).toEqual([]);
+    }
+  });
+}
