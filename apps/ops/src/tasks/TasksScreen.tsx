@@ -242,6 +242,8 @@ function useSnoozeSaid() {
 function OnTheList(props: {
   readonly heading: QueueProps["heading"];
   readonly found: readonly Row[];
+  /** Nothing waits at all, narrowed or not: the queue is worked through. */
+  readonly cleared: boolean;
   /** What the list draws, but its rows and the boxes to choose them. */
   readonly listed: Omit<Listed, "rows" | "selection">;
   /** What stands between the filters and the list: what the board leaves out. */
@@ -263,7 +265,7 @@ function OnTheList(props: {
         <BulkActions rows={chosen} actingOn={listed.actingOn} onClear={selection.clear} onKeep={selection.only} />
       )}
       <Panel titleId="tasks" title={tasks.title} headingRef={props.heading}>
-        {found.length === 0 && <EmptyState look="panel" done line={tasks.empty} />}
+        {found.length === 0 && <EmptyState look="panel" done={props.cleared} line={tasks.empty} />}
         {found.length > 0 && (phone ? <TaskList {...shown} /> : <TaskTable {...shown} />)}
         <MoreRows found={found.length} all={all} onToggle={setAll} />
       </Panel>
@@ -330,6 +332,7 @@ function TaskQueue({ view, heading, alerts, onOpen, onSnoozed, filter, onFilter 
         <OnTheList
           heading={heading}
           found={narrowed(rows, filter, me, now)}
+          cleared={rows.length === 0}
           listed={{ now, actingOn, onOpen: openThis, onBooked: closeRow }}
           notes={notes}
         />
