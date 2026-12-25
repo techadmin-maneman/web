@@ -12,6 +12,8 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { DateInput, Field } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { Toast } from "@maneman/ui/Toast";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { channelNamed } from "@rules/policy/channels.ts";
 import { paiseFromRupees } from "@maneman/web-kit/money";
@@ -199,6 +201,7 @@ function Spend(props: { onImported: (rows: number, already: number) => void }) {
   if (list === null) return <PanelLoading />;
   const takeOff = (ids: ReadonlySet<string>) => {
     setList((now) => ({ ...now, entries: now.entries.filter((entry) => !ids.has(entry.id)) }));
+    say({ words: SAID.removed });
   };
   const remove = (entry: SpendEntry) =>
     once(async () => {
@@ -218,6 +221,7 @@ function Spend(props: { onImported: (rows: number, already: number) => void }) {
                 onAdded={(entry) => {
                   setList((now) => ({ ...now, entries: [entry, ...now.entries].sort(latestFirst) }));
                   close();
+                  say({ words: SAID.added });
                 }}
                 onCancel={close}
               />

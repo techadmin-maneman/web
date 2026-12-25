@@ -19,6 +19,7 @@ import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
+import { SAID } from "../../packages/ui/words.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { askedIn } from "../../packages/ui/words.ts";
 
@@ -703,5 +704,31 @@ describe("A spend import", () => {
 
     expect(sent.at(-1)?.path).toBe("/api/spend/import");
     expect(plain(document.body.textContent)).toContain(said);
+  });
+
+  it("says one entry was added, once it is sent with an amount", async () => {
+    const when = { month: "2026-09", spent_date: "2026-09-21", entered_at: "2026-09-21T06:30:00.000Z" };
+    const what = { city: null, channel: "google_ads", campaign: null, amount: 125_000, note: null, source: "manual" };
+    const from = { link_id: null, cost_line: null, entered_by: "growth@maneman.test" };
+    const entry = { id: "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e61", ...when, ...what, ...from };
+    answers.set("GET /api/spend", () =>
+      Response.json({
+        entries: [],
+        cities: ["Gurgaon"],
+        channels: ["google_ads", "meta_ads"],
+        first_day: "2025-09-01",
+        today: "2026-09-21",
+      }),
+    );
+    answers.set("POST /api/spend", () => Response.json(entry));
+    await show(createElement(SpendScreen));
+    await click(spendCopy.addOne);
+    const before = sent.length;
+    await click(spendCopy.add);
+    expect(sent).toHaveLength(before);
+    fill(spendCopy.amount, "1250");
+    await click(spendCopy.add);
+    expect(sent.at(-1)?.path).toBe("/api/spend");
+    expect(document.querySelector("[data-messages]")?.textContent).toContain(SAID.added);
   });
 });

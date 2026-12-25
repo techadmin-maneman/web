@@ -7,6 +7,8 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -276,6 +278,7 @@ export function PlacesPanel({ stock, onChanged }: { stock: Stock; onChanged: (st
                 onAdded={(next) => {
                   onChanged(next);
                   close();
+                  say({ words: SAID.added });
                 }}
                 onCancel={close}
               />

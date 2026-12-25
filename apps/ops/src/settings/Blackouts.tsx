@@ -12,6 +12,8 @@ import { CheckWarning } from "@maneman/ui/CheckPanel";
 import { DateRangeField } from "@maneman/ui/DateRange";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { addDays, longDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -273,6 +275,7 @@ function PeriodRow({ period, choosing, mayRemove, mayShow, onRemoved }: PeriodRo
                 refusal={(code) => errorText(copy.errors, { code })}
                 onDeleted={(body) => {
                   onRemoved(body.blackouts);
+                  say({ words: SAID.removed });
                 }}
               />
             )}
@@ -344,6 +347,7 @@ export function Blackouts() {
                 onAdded={(next) => {
                   changed(next);
                   close();
+                  say({ words: SAID.added });
                 }}
                 onCancel={close}
               />
