@@ -190,7 +190,8 @@ describe("one changed at the provider", () => {
     await approve(DEMO);
     await keep();
     const edited = () => Promise.resolve({ state: "done" as const, value: edits });
-    expect(await checkAgents(keeping(found, { ...line.keeper, edited }))).toEqual([{ kind: DEMO, found: "edited" }]);
+    const checked = await checkAgents(keeping(found, { ...line.keeper, edited }));
+    expect(checked).toEqual({ found: [{ kind: DEMO, found: "edited" }], left: null });
   };
 
   it("says what each of our words was there, once, and when ours were put back", async () => {

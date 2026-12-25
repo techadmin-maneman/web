@@ -1,35 +1,23 @@
 // Our agents at Bolna (https://www.bolna.ai/docs/api-reference/agent/v3/overview.md): made with v3, whose prompt is a
 // list of blocks, and changed by saving a version and then making it live, so no call hears half a change. What a call
-// is read for is kept beside the agent, as "dispositions" in three categories, and has no versions.
+// is read for is kept beside the agent (./bolna-questions.ts), and has no versions.
 
 import { z } from "zod";
-import { CALL_HOURS, SAID_RESULTS } from "../../policy/calls.ts";
+import { CALL_HOURS } from "../../policy/calls.ts";
 import type { AgentSpec, AgentWords } from "../../policy/call-agents.ts";
-import type { Find } from "../../policy/call-kinds.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
 import type { AgentKeeper, Answered, Edited, ResultChange } from "./agents.ts";
+import { CATEGORIES, questionsOf, READ_AFTER_EVERY_CALL, READS_WITH } from "./bolna-questions.ts";
 
 const API = "https://api.bolna.ai";
 /** A prompt of many pages takes longer to save than a call to place. */
 const TIMEOUT_MS = 20_000;
-
-/** The categories a call's results come back in. Each is one reading of the talk, and each name in one is a key of ours. */
-export const CATEGORIES = { result: "result", answers: "answers", score: "score" } as const;
-/** The one name in `result`, and what names a broken rule in `score`, by its place in the kind's list. */
-export const RESULT_KEY = "result";
-const ruleKey = (index: number): string => `never.${String(index + 1)}`;
-/** Which rule a name in `score` is of; null for a line of the scorecard, whose key has no dot. */
-export function ruleOf(name: string): number | null {
-  const [, place] = /^never\.(\d+)$/.exec(name) ?? [];
-  return place === undefined ? null : Number(place) - 1;
-}
 
 /** Our names for a model and a voice, each as Bolna has it. Its own default, GPT-4.1 mini, is being withdrawn. */
 const MODELS = { model_1: "gpt-5.4-mini", model_2: "gpt-5.6-luna" } as const satisfies Record<
   AgentSpec["model"],
   string
 >;
-const READS_WITH = "gpt-5.4-mini";
 /** A voice's ID and the name its catalogue gives it, which Bolna asks for together. */
 const VOICES = {
   asha: { voice_id: "priya", voice: "Priya" },
@@ -109,136 +97,95 @@ function bodyOf(name: string, spec: AgentSpec) {
 }
 type Body = ReturnType<typeof bodyOf>;
 
+/** A prompt as one text, each thing a call brings in braces. */
+const inOneText = (blocks: readonly ({ readonly text: string } | { readonly name: string })[]): string =>
+  blocks.map((block) => ("text" in block ? block.text : `{${block.name}}`)).join("");
+
 /** Saving a version is v2's alone, and asks for the prompt as plain text too, a variable in braces. */
 const versionOf = (body: Body) => ({
   ...body,
   agent_prompts: {
     task_1: {
-      system_prompt: body.composition_by_language.hi
-        .map((block) => (block.type === "text" ? block.text : `{${block.name}}`))
-        .join(""),
+      system_prompt: inOneText(body.composition_by_language.hi),
     },
   },
 });
-
-/** One question a call is read for, as Bolna is sent it. */
-interface Question {
-  readonly category: string;
-  readonly name: string;
-  readonly question: string;
-  readonly is_objective: boolean;
-  readonly is_subjective: boolean;
-  readonly subjective_type?: string;
-  readonly subjective_type_config?: { readonly pattern: string };
-  readonly objective_options?: readonly { readonly value: string; readonly condition: string }[];
-}
-
-const oneOf = (options: Readonly<Record<string, string>>) => ({
-  is_objective: true,
-  is_subjective: false,
-  objective_options: Object.entries(options).map(([value, condition]) => ({ value, condition })),
-});
-const written = (subjective_type: string, pattern?: string) => ({
-  is_objective: false,
-  is_subjective: true,
-  subjective_type,
-  ...(pattern === undefined ? {} : { subjective_type_config: { pattern } }),
-});
-
-function shapeOf(find: Find): Omit<Question, "category" | "name" | "question"> {
-  switch (find.type) {
-    case "yes_no":
-      return oneOf({ true: "They said yes, or that it is so", false: "They said no, or that it is not so" });
-    case "one_of":
-      return oneOf(Object.fromEntries(find.options.map((option) => [option, `What they said comes to: ${option}`])));
-    case "day":
-      return written("regex", "^\\d{4}-\\d{2}-\\d{2}$");
-    case "time":
-      return written("regex", "^([01]\\d|2[0-3]):[0-5]\\d$");
-    case "number":
-      return written("numeric");
-    case "words":
-      return written("text");
-  }
-}
-const ASKED_AS = {
-  day: " Answer as YYYY-MM-DD.",
-  time: " Answer as HH:MM, on a 24-hour clock.",
-  number: " Answer with the number alone.",
-};
-
-const RESULTS: Readonly<Record<(typeof SAID_RESULTS)[number], string>> = {
-  asked_not_to_be_called: "They asked not to be called or messaged again, in any words, whatever else was said",
-  wrong_number: "They said this is not the person we asked for",
-  asked_for_person: "They asked to speak to a person",
-  call_later: "They asked to be called at another time",
-  done: "The talk came to its end, and none of the others is so",
-};
-
-function questionsOf({ finds, scorecard, never }: AgentSpec): Question[] {
-  return [
-    { category: CATEGORIES.result, name: RESULT_KEY, question: "What did the call come to?", ...oneOf(RESULTS) },
-    ...finds.map((find) => ({
-      category: CATEGORIES.answers,
-      name: find.key,
-      question: `${find.name}, by what the person said.${find.type in ASKED_AS ? ASKED_AS[find.type as keyof typeof ASKED_AS] : ""} Leave it empty where they did not say.`,
-      ...shapeOf(find),
-    })),
-    ...scorecard.map(({ key, question, yes_when }) => ({
-      category: CATEGORIES.score,
-      name: key,
-      question,
-      ...oneOf({
-        yes: yes_when,
-        partly: `Only in part: ${yes_when}`,
-        no: "It did not",
-        not_known: "The call cannot show it",
-      }),
-    })),
-    ...never.map((rule, index) => ({
-      category: CATEGORIES.score,
-      name: ruleKey(index),
-      question: `Did the assistant break this rule: ${rule}?`,
-      ...oneOf({ true: "It did", false: "It did not" }),
-    })),
-  ];
-}
 
 const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null;
 
 /**
- * What `held` says otherwise than `sent`. What it has beside that is Bolna's own, such as a default, and a setting it
- * does not give back is not known to be changed. A language of the prompt that is gone was taken out.
+ * What `held` says otherwise than `sent`. What it has beside that is Bolna's own, such as a default (`addedTo` has what
+ * is not), and a setting it does not give back is not known to be changed: `notGiven` gathers those.
  */
-function differences(sent: unknown, held: unknown, part = ""): Edited[] {
-  if (held === undefined && !part.startsWith("composition_by_language")) return [];
+function differences(sent: unknown, held: unknown, part = "", notGiven: string[] = []): Edited[] {
+  if (held === undefined) {
+    notGiven.push(part);
+    return [];
+  }
   if (Array.isArray(sent) && Array.isArray(held) && sent.length !== held.length)
     return [{ part, now: JSON.stringify(held) }];
   if (isObject(sent) && isObject(held))
     return Object.entries(sent).flatMap(([key, value]) =>
-      differences(value, held[key], part === "" ? key : `${part}.${key}`),
+      differences(value, held[key], part === "" ? key : `${part}.${key}`, notGiven),
     );
   return sent === held ? [] : [{ part, now: typeof held === "string" ? held : JSON.stringify(held ?? null) }];
 }
 
-/** Where an agent holds words of ours; its prompt's second block is all but the line on which language to speak. */
+const LANGUAGES_AT = "tasks.0.tools_config.multilingual_config.languages";
+/** What an agent of ours never has: one that does was given it there. */
+const NEVER_OURS = ["ingest_source_config", "tasks.0.tools_config.api_tools", "tasks.0.tools_config.s2s"];
+const foundAt = (held: unknown, path: string): unknown =>
+  path.split(".").reduce<unknown>((at, key) => (isObject(at) ? at[key] : undefined), held);
+/** Whether a setting that is there says nothing, as one may be given back with each of its own empty. */
+const isEmpty = (value: unknown): boolean =>
+  isObject(value) ? Object.values(value).every(isEmpty) : value === undefined || value === null || value === "";
+
+/** What an agent has that we never send: a tool, another way to talk, or a third language. */
+function addedTo(held: Readonly<Record<string, unknown>>): Edited[] {
+  const languages = [LANGUAGES_AT, "composition_by_language"].flatMap((path) => {
+    const there = foundAt(held, path);
+    const names: readonly string[] = LANGUAGES;
+    return isObject(there)
+      ? Object.keys(there).flatMap((name) => (names.includes(name) ? [] : [`${path}.${name}`]))
+      : [];
+  });
+  return [...NEVER_OURS, ...languages]
+    .filter((path) => !isEmpty(foundAt(held, path)))
+    .map((part) => ({ part, now: JSON.stringify(foundAt(held, part)) }));
+}
+
+/** Where an agent holds an opening line of ours. */
 const HOLDS = new Map<string, NonNullable<Edited["ours"]>["part"]>([
   ["agent_welcome_message", "opening_hi"],
-  ["tasks.0.tools_config.multilingual_config.languages.hi.welcome_message", "opening_hi"],
-  ["tasks.0.tools_config.multilingual_config.languages.en.welcome_message", "opening_en"],
-  ["composition_by_language.hi.1.text", "words"],
-  ["composition_by_language.en.1.text", "words"],
+  [`${LANGUAGES_AT}.hi.welcome_message`, "opening_hi"],
+  [`${LANGUAGES_AT}.en.welcome_message`, "opening_en"],
 ]);
+const asWeWrite = (text: string): string => text.replaceAll("{first_name}", "{{1}}");
 function withOurs(edit: Edited): Edited {
   const part = HOLDS.get(edit.part);
-  return part === undefined ? edit : { ...edit, ours: { part, text: edit.now.replaceAll("{first_name}", "{{1}}") } };
+  return part === undefined ? edit : { ...edit, ours: { part, text: asWeWrite(edit.now) } };
+}
+
+const HeldPrompt = z.array(z.union([z.object({ text: z.string() }), z.object({ name: z.string() })]));
+
+/** The prompts that are not as we sent them, each whole. One that is gone was taken out. */
+function promptsChanged(sent: Body["composition_by_language"], held: unknown): Edited[] {
+  return LANGUAGES.flatMap((language): Edited[] => {
+    const part = `composition_by_language.${language}`;
+    const there = isObject(held) ? held[language] : undefined;
+    if (there !== undefined && differences(sent[language], there).length === 0) return [];
+    const read = HeldPrompt.safeParse(there);
+    if (!read.success) return [{ part, now: JSON.stringify(there ?? null) }];
+    const now = inOneText(read.data);
+    return [{ part, now, ours: { part: "words", text: asWeWrite(now) } }];
+  });
 }
 
 const Listed = z.array(z.object({ id: z.string().min(1), agent_name: z.string().nullish() }));
 const Held = z.object({
   categories: z.array(
-    z.object({
+    z.looseObject({
       id: z.string().min(1),
       name: z.string(),
       model: z.string().nullish(),
@@ -268,6 +215,7 @@ function askerOf(apiKey: string, deps: VendorFetchDependencies) {
       headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
     });
     if (response instanceof VendorUnreachable || response.status >= 500) return { state: "unreachable" };
+    if (response.status === 401) return { state: "key_refused" };
     if (response.status === 404) return { state: "gone" };
     if (response.status === 409 || response.status === 429) return { state: "busy" };
     if (!response.ok) return { state: "refused", code: String(response.status) };
@@ -296,14 +244,11 @@ function changesFrom(
   const wanted = new Map(questionsOf(spec).map((each) => [`${each.category}/${each.name}`, each]));
   const kept = new Set<string>();
   const changes: ResultChange[] = [];
-  for (const { id: categoryId, name: category, model, dispositions } of categories) {
+  for (const { id: categoryId, name: category, dispositions, ...read } of categories) {
     const path = `/extraction-categories/${at(categoryId)}`;
-    if (model !== READS_WITH)
-      changes.push({
-        name: category,
-        after: false,
-        run: () => tell("result_model", ["PATCH", path, { model: READS_WITH }]),
-      });
+    const how = { model: READS_WITH, ...READ_AFTER_EVERY_CALL };
+    if (differences(how, read).length > 0)
+      changes.push({ name: category, after: false, run: () => tell("result_rules", ["PATCH", path, how]) });
     for (const each of dispositions) {
       const name = `${category}/${each.name}`;
       const want = kept.has(name) ? undefined : wanted.get(name);
@@ -343,6 +288,7 @@ export function createBolnaAgents(
   return {
     name: "bolna",
     carries: (spec) => JSON.stringify([bodyOf(nameOf(spec), spec), questionsOf(spec), READS_WITH]),
+    asks: (version) => questionsOf(version).map(({ category, name }) => `${category}/${name}`),
     list: () =>
       ask(
         "agents",
@@ -371,7 +317,15 @@ export function createBolnaAgents(
       ask("agent_read", ["GET", `/v3/agent/${at(id)}`], (given) => {
         if (!isObject(given)) return null;
         const { agent_config, composition_by_language } = bodyOf(nameOf(spec), spec);
-        return differences({ ...agent_config, composition_by_language }, given).map(withOurs);
+        const notGiven: string[] = [];
+        const settings = differences(agent_config, given, "", notGiven).map(withOurs);
+        if (notGiven.length > 0)
+          deps.log.warn("call_agent_settings_not_given", { kind: spec.kind, settings: notGiven });
+        return [
+          ...settings,
+          ...promptsChanged(composition_by_language, given.composition_by_language),
+          ...addedTo(given),
+        ];
       }),
     resultChanges: async (id, spec) => {
       const held = await ask(

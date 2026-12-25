@@ -66,7 +66,7 @@ export const nested = (result: string, answers: Readonly<Record<string, unknown>
 const inItsWords = ({ result, seconds = 0, said = [], note, answers = {} }: Ending) => ({
   status: { no_answer: "no-answer", busy: "busy", failed: "error" }[result as string] ?? "completed",
   conversation_duration: seconds,
-  termination_reason: result === "voicemail" ? "voicemail_detected" : null,
+  termination_reason: result === "voicemail" ? "voicemail_reached" : null,
   transcript: said.map((turn) => `${turn.who === "person" ? "user" : "assistant"}: ${turn.said}`).join("\n"),
   summary: note ?? null,
   answered_by_voice_mail: result === "voicemail",

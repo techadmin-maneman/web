@@ -73,6 +73,22 @@ function kindOf(first: Row, rows: readonly Row[]): CallKind & { readonly version
 const FIELDS = `k.id, k.name, k.team, k.retired_by, k.retired_at,
   v.version, v.revision, v.shape, v.set_by, v.set_at, v.approved_by, v.approved_at`;
 
+/** What the versions given of kinds hold. One that is not there is left out. */
+export async function versionShapes(
+  db: D1Database,
+  versions: readonly { readonly kind: string; readonly version: number }[],
+): Promise<readonly { readonly kind: string; readonly version: number; readonly shape: CallKindShape }[]> {
+  if (versions.length === 0) return [];
+  const { results } = await db
+    .prepare(
+      `SELECT v.kind_id AS kind, v.version, v.shape FROM json_each(?1) g
+       JOIN call_kind_versions v ON v.kind_id = g.value ->> '$.kind' AND v.version = g.value ->> '$.version'`,
+    )
+    .bind(JSON.stringify(versions))
+    .all<{ readonly kind: string; readonly version: number; readonly shape: string }>();
+  return results.map((row) => ({ ...row, shape: storedJson(Stored, row.shape, "call_kind_versions.shape") }));
+}
+
 /** Every kind, in the list's order, with the version calls go by and its draft. */
 export async function listCallKinds(db: D1Database): Promise<readonly CallKind[]> {
   // Only the newest version may be a draft, so the two newest hold both.

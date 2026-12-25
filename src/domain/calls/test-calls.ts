@@ -79,7 +79,7 @@ export async function placeTestCall(
   });
   if (placed.state === "placed") return { state: "calling", id: placed.id };
   log.warn("test_call_failed", placed);
-  return { state: placed.state === "refused" ? "not_placed" : "not_known" };
+  return { state: placed.state === "unknown" ? "not_known" : "not_placed" };
 }
 
 /** An answer as the Timeline tells a client's; null where it was not found out. */
@@ -115,7 +115,7 @@ export async function readTestCall(
 ): Promise<EndedTest | { readonly state: "calling" } | null> {
   const isClients = await db.prepare("SELECT 1 FROM calls WHERE provider_call_id = ?1").bind(call).first();
   if (isClients !== null) return null;
-  const now = await provider.read(call);
+  const now = await provider.read(call, null);
   // One that cannot be read just now may be read the next time.
   if (now.state !== "ended") return { state: "calling" };
   const words = await wordsTried(db, at, now.reference);

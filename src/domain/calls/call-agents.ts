@@ -1,7 +1,10 @@
 // The agent each kind of call has at the calling provider, as our own rows have it
 // (docs/decisions/0457-an-agent-for-each-kind-of-call.md). What brings one in step is in ./keeping-agents.ts.
 
+import type { CallKindShape } from "../../policy/call-kinds.ts";
 import type { AgentInUse } from "../../providers/calling/index.ts";
+import { versionShapes } from "./call-kinds.ts";
+import { ASKED_FOR_MS } from "./calls.ts";
 
 /** The agents new calls go by at a provider. One of a retired kind is none, and one never brought live waits. */
 export async function agentsInUse(db: D1Database, provider: string): Promise<readonly AgentInUse[]> {
@@ -14,4 +17,33 @@ export async function agentsInUse(db: D1Database, provider: string): Promise<rea
     .bind(provider)
     .all<AgentInUse>();
   return results;
+}
+
+/**
+ * The provider no longer has the agent a call was to go by, or its version: the calls of its kind wait, until the daily
+ * check has it made again (./checking-agents.ts). One brought live since is another version, and stands.
+ */
+export const agentMissing = (db: D1Database, provider: string, agent: AgentInUse): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE call_agents SET live_version = NULL
+       WHERE kind_id = ?1 AND provider = ?2 AND agent_id = ?3 AND live_version = ?4`,
+    )
+    .bind(agent.kind, provider, agent.id, agent.version);
+
+/** What the calls still open at a provider went on, each kind's versions: those to be read for what they were asked. */
+export async function versionsInCalls(
+  db: D1Database,
+  provider: string,
+  now: Date,
+): Promise<ReadonlyMap<string, readonly CallKindShape[]>> {
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT kind_id AS kind, kind_version AS version FROM calls
+       WHERE state IN ('placing', 'placed') AND provider = ?1 AND placed_at > ?2 AND kind_version IS NOT NULL`,
+    )
+    .bind(provider, new Date(now.getTime() - ASKED_FOR_MS).toISOString())
+    .all<{ readonly kind: string; readonly version: number }>();
+  const byKind = Map.groupBy(await versionShapes(db, results), ({ kind }) => kind);
+  return new Map([...byKind].map(([kind, versions]) => [kind, versions.map(({ shape }) => shape)]));
 }

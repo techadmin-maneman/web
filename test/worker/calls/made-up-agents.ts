@@ -2,7 +2,7 @@
 // what was asked or after.
 
 import { env } from "cloudflare:workers";
-import type { AgentSpec } from "../../../src/policy/call-agents.ts";
+import type { AgentSpec, ReadFor } from "../../../src/policy/call-agents.ts";
 import type { AgentKeeper, Answered } from "../../../src/providers/calling/agents.ts";
 import { NOW } from "../basics.ts";
 
@@ -17,7 +17,7 @@ export const approve = (kind: string, changes: Readonly<Record<string, unknown>>
     .bind(kind, crypto.randomUUID(), JSON.stringify({ ...WRITTEN, ...changes }), at.toISOString())
     .run();
 
-type Fails = "unreachable" | "lost" | "refused" | "busy";
+type Fails = "unreachable" | "lost" | "refused" | "busy" | "key_refused";
 export interface HeldAgent {
   readonly kind: string;
   /** What calls go by now, and what each version saved holds. */
@@ -28,7 +28,8 @@ export interface HeldAgent {
 }
 
 const textOf = (spec: AgentSpec): string => JSON.stringify([spec.words, spec.opening, spec.model, spec.voice]);
-const resultsOf = ({ finds }: AgentSpec) => new Map(finds.map((find) => [find.key, JSON.stringify(find)]));
+/** By name, as each question has one of its own for each way it is asked. */
+const resultsOf = ({ finds }: ReadFor) => new Map(finds.map((find) => [JSON.stringify(find), find.key]));
 export const heldAs = (spec: AgentSpec) => ({ words: textOf(spec), results: resultsOf(spec) });
 
 export function madeUpAgents() {
@@ -41,7 +42,8 @@ export function madeUpAgents() {
     asked.push(step);
     const fails = line.fails(step);
     if (fails === "refused") return Promise.resolve({ state: "refused", code: "400" });
-    if (fails === "unreachable" || fails === "busy") return Promise.resolve({ state: fails });
+    if (fails === "unreachable" || fails === "busy" || fails === "key_refused")
+      return Promise.resolve({ state: fails });
     const value = act();
     if (fails === "lost") return Promise.resolve({ state: "unreachable" });
     return Promise.resolve(value === null ? { state: "gone" } : { state: "done", value });
@@ -54,6 +56,7 @@ export function madeUpAgents() {
   const keeper: AgentKeeper = {
     name: "sparrow",
     carries: (spec) => JSON.stringify([textOf(spec), [...resultsOf(spec)]]),
+    asks: (version) => [...resultsOf(version).keys()],
     list: () => answer("list", () => [...agents].map(([id, { kind }]) => ({ id, kind }))),
     make: (spec) =>
       answer("make", () => {

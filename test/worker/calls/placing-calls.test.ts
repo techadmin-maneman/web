@@ -277,9 +277,9 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     await minute(0);
     line.ends(await reference(), { result: "asked_not_to_be_called", seconds: 9 });
     const read = line.provider.read.bind(line.provider);
-    const merged = vi.spyOn(line.provider, "read").mockImplementationOnce(async (id) => {
+    const merged = vi.spyOn(line.provider, "read").mockImplementationOnce(async (id, asked) => {
       expect(await merge(kept, PERSON, after(2))).toBe("merged");
-      return read(id);
+      return read(id, asked);
     });
     await minute(3);
     expect(merged).toHaveBeenCalledOnce();

@@ -50,5 +50,9 @@ it("tells of a provider that can't be reached only after an hour, and closes it 
   expect(alertOnce).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ key: "call_agents_unreachable" }));
   line.fails = () => null;
   await run(75);
-  expect(resolveAlert).toHaveBeenCalledWith("call_agent_not_updated:demo_booking", "call_agents_unreachable");
+  expect(resolveAlert).toHaveBeenCalledWith(
+    "call_agent_not_updated:demo_booking",
+    "call_agents_unreachable",
+    "call_agents_key",
+  );
 });

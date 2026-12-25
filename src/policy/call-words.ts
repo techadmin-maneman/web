@@ -12,7 +12,7 @@ export const LONGEST_NAME = 100;
 const MOST = 20;
 
 /** Where a script says its person's first name. */
-const FIRST_NAME = "{{1}}";
+export const FIRST_NAME = "{{1}}";
 export const saysFirstName = (script: string): boolean => script.includes(FIRST_NAME);
 
 /** A script as its person hears it; null where it says a name and there is none, as it is never said with a gap. */

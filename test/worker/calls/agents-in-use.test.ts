@@ -2,16 +2,19 @@
 // version it went on. Everyone in it is made up.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { agentsInUse } from "../../../src/domain/calls/call-agents.ts";
 import { serveCalls } from "../../../src/domain/calls/placing-calls.ts";
 import type { Pass } from "../../../src/domain/flows/pass.ts";
 import { callStep } from "../../../src/domain/flows/step-kinds.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
+import { createBolnaCalling } from "../../../src/providers/calling/bolna.ts";
+import { namesOf } from "../../../src/providers/calling/bolna-questions.ts";
 import type { CallingProvider } from "../../../src/providers/calling/index.ts";
-import { after, limits, run, someoneToCall, SOURCE, theCall } from "./someone-to-call.ts";
-import { LINES } from "./two-providers.ts";
+import { approve } from "./made-up-agents.ts";
+import { after, limits, PERSON, run, someoneToCall, SOURCE, theCall, theStep } from "./someone-to-call.ts";
+import { LINES, nested } from "./two-providers.ts";
 
 const KIND = "service_due";
 const [[, ours]] = LINES;
@@ -39,6 +42,14 @@ const minute = (at: number, provider: CallingProvider) =>
     budget: createCallBudget(40),
   });
 
+/** The flows do not read a step that names its kind yet, so it is named once its call is made. */
+const namesItsKind = () =>
+  run(
+    `UPDATE flow_versions SET definition = (SELECT json_set(definition, '$.steps[' || s.key || '].call_kind', ?1)
+       FROM json_each(definition, '$.steps') s WHERE s.value ->> '$.kind' = 'call' LIMIT 1) WHERE version = 3`,
+    KIND,
+  );
+
 beforeEach(someoneToCall);
 
 it("has a call wait until its kind has an agent, then keeps the version it went on", async () => {
@@ -54,12 +65,7 @@ it("has a call wait until its kind has an agent, then keeps the version it went 
   expect(await theCall()).toMatchObject({ state: "due", tries: 0 });
   expect(line.asked).toEqual([]);
 
-  // The flows do not read a step that names its kind yet, so it is named once its call is made.
-  await run(
-    `UPDATE flow_versions SET definition = (SELECT json_set(definition, '$.steps[' || s.key || '].call_kind', ?1)
-       FROM json_each(definition, '$.steps') s WHERE s.value ->> '$.kind' = 'call' LIMIT 1) WHERE version = 3`,
-    KIND,
-  );
+  await namesItsKind();
   ready.push("demo_booking");
   await minute(2, provider);
   expect(line.asked).toEqual([]);
@@ -84,4 +90,111 @@ it("has as ready only an agent brought live, of a kind not retired, at the provi
     { kind: KIND, id: `${KIND}-agent`, version: "version-1", kindVersion: 4 },
   ]);
   expect(await agentsInUse(env.DB, "sparrow")).toEqual([]);
+});
+
+describe("a call of a kind whose agent is live", () => {
+  let isThere: boolean;
+  let answer: () => Response;
+  let placed: { readonly user_data: { readonly reference: string } }[];
+  let read: Readonly<Record<string, unknown>>;
+  const provider = () =>
+    createBolnaCalling(
+      { apiKey: "a-key", fromNumber: null },
+      {
+        log: createLogger(),
+        agents: () => agentsInUse(env.DB, "bolna"),
+        fetch: async (input, init) => {
+          const request = new Request(input, init);
+          if (new URL(request.url).pathname !== "/call") return Response.json(read);
+          // "A version that doesn't exist, belongs to another agent or was deleted returns 404":
+          // https://www.bolna.ai/docs/api-reference/calls/make.md
+          if (!isThere) return Response.json({ message: "Agent version not found." }, { status: 404 });
+          placed.push(await request.json());
+          return answer();
+        },
+      },
+    );
+  const inUse = () => env.DB.prepare("SELECT agent_id, live_version FROM call_agents").first();
+  const kept = () => env.DB.prepare("SELECT kind_id, kind_version, answers FROM calls").first();
+
+  beforeEach(async () => {
+    isThere = true;
+    placed = [];
+    read = { id: "exec-1", status: "ringing" };
+    answer = () => Response.json({ execution_id: "exec-1" });
+    // Its call is made while its kind has no agent, so that none is placed before the step names it.
+    await minute(0, provider());
+    await namesItsKind();
+    await approve(KIND, { finds: [{ key: "bald", name: "Whether they wear a patch", type: "yes_no" }] });
+    await agent(KIND, "version-1");
+    await run(
+      "UPDATE call_agents SET kind_version = (SELECT max(version) FROM call_kind_versions WHERE kind_id = ?1)",
+      KIND,
+    );
+  });
+
+  it("waits, its tries unspent, where the provider no longer has it, and goes once it is made again", async () => {
+    isThere = false;
+    for (const at of [1, 2, 61, 121, 301]) await minute(at, provider());
+    expect([await theCall(), await theStep()]).toMatchObject([{ state: "due", tries: 0 }, { state: "waiting" }]);
+    expect(await inUse()).toEqual({ agent_id: `${KIND}-agent`, live_version: null });
+    isThere = true;
+    await run("UPDATE call_agents SET agent_id = 'made-again', live_version = 'version-9'");
+    await minute(302, provider());
+    expect(await theCall()).toMatchObject({ state: "placed", tries: 1 });
+    expect(placed).toHaveLength(1);
+  });
+
+  it("keeps what the try before came to, where the next finds no agent", async () => {
+    await minute(1, provider());
+    read = { id: "exec-1", status: "no-answer" };
+    await minute(3, provider());
+    isThere = false;
+    await minute(130, provider());
+    expect(await theCall()).toMatchObject({ state: "due", tries: 1, result: "no_answer" });
+  });
+
+  it("leaves one brought live meanwhile as it is", async () => {
+    isThere = false;
+    const line = provider();
+    const place = line.place.bind(line);
+    line.place = async (call) => {
+      const answered = await place(call);
+      await run("UPDATE call_agents SET live_version = 'version-2'");
+      return answered;
+    };
+    await minute(1, line);
+    expect(await inUse()).toMatchObject({ live_version: "version-2" });
+    expect(await theCall()).toMatchObject({ state: "due", tries: 0 });
+  });
+
+  it("is read by what its version asked, though its placing was never answered and the kind has changed", async () => {
+    answer = () => new Response("", { status: 502 });
+    await minute(1, provider());
+    const before = await kept();
+    expect(before).toMatchObject({ kind_id: KIND });
+    const old = { finds: [{ key: "bald", name: "Whether they wear a patch", type: "yes_no" as const }] };
+    const next = { finds: [{ key: "bald", name: "Whether they want one", type: "yes_no" as const }] };
+    await approve(KIND, next);
+    await run("UPDATE call_agents SET live_version = 'version-2', kind_version = kind_version + 1");
+    await run("UPDATE calls SET state = 'placed', provider_call_id = 'exec-1', ask_at = ?1", after(2).toISOString());
+    const nameIn = ({ finds }: typeof old) => [...namesOf({ finds, scorecard: [], never: [] }).answers.keys()][0] ?? "";
+    const answers = { [nameIn(old)]: true, [nameIn(next)]: false };
+    read = { id: "exec-1", status: "completed", conversation_duration: 9, extracted_data: nested("done", answers) };
+    await minute(3, provider());
+    expect(await kept()).toEqual({ ...before, answers: JSON.stringify({ bald: true }) });
+  });
+
+  it.each(["opening_en", "opening_hi", "brief"])(
+    "is placed to nobody without a first name where its %s says one, as with a script",
+    async (part) => {
+      const says = { opening_en: "Hello", opening_hi: "नमस्ते", brief: "Ask how it is.", [part]: "नमस्ते {{1}}" };
+      await approve(KIND, says);
+      await run("UPDATE call_agents SET kind_version = kind_version + 1");
+      await run("UPDATE people SET name = '' WHERE id = ?1", PERSON);
+      await minute(1, provider());
+      expect(placed).toEqual([]);
+      expect(await theCall()).toMatchObject({ state: "ended", result: "failed" });
+    },
+  );
 });

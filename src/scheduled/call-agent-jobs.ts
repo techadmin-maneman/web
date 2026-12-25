@@ -5,9 +5,15 @@ import { ALERT_WORDS } from "../config/alert-words.ts";
 import { checkAgents } from "../domain/calls/checking-agents.ts";
 import { keepAgents, TOLD_AFTER_MS, type Keeping } from "../domain/calls/keeping-agents.ts";
 import type { CronContext, CronJob } from "./cron.ts";
+import { STILL_RUNNING } from "./schedule.ts";
 
 const keepingOf = ({ env, deps, log, budget }: CronContext): Keeping | null =>
   deps.callAgents === null ? null : { db: env.DB, keeper: deps.callAgents, budget, now: deps.now(), log };
+
+const tellOfKey = ({ deps }: CronContext) =>
+  deps.alertOnce({ key: "call_agents_key", message: ALERT_WORDS.call_agents_key() });
+const tellOfNoAnswer = ({ deps }: CronContext) =>
+  deps.alertOnce({ key: "call_agents_unreachable", message: ALERT_WORDS.call_agents_unreachable() });
 
 /** Told by the kind's ID: its name is what staff typed, and an alert goes outside. */
 async function callAgentsJob(context: CronContext): Promise<void> {
@@ -17,7 +23,8 @@ async function callAgentsJob(context: CronContext): Promise<void> {
   const { deps } = context;
   const { kind, state, since } = kept;
   const key = `call_agent_not_updated:${kind}`;
-  if (state === "in_step") await deps.resolveAlert(key, "call_agents_unreachable");
+  if (state === "in_step") await deps.resolveAlert(key, "call_agents_unreachable", "call_agents_key");
+  if (state === "key_refused") await tellOfKey(context);
   if (state === "refused" || state === "too_long")
     await deps.alertOnce({ key, message: ALERT_WORDS.call_agent_not_updated({ kind, why: state }) });
   if (state === "gone")
@@ -26,20 +33,32 @@ async function callAgentsJob(context: CronContext): Promise<void> {
       message: ALERT_WORDS.call_agent_found({ kind, found: "gone" }),
     });
   if (state === "unreachable" && since !== null && keeping.now.getTime() - Date.parse(since) >= TOLD_AFTER_MS)
-    await deps.alertOnce({ key: "call_agents_unreachable", message: ALERT_WORDS.call_agents_unreachable() });
+    await tellOfNoAnswer(context);
 }
 
-async function callAgentsCheckJob(context: CronContext): Promise<void> {
+/** One not finished stays due, and is told of once it has been for an hour. */
+async function callAgentsCheckJob(context: CronContext): Promise<unknown> {
   const keeping = keepingOf(context);
-  if (keeping === null) return;
-  for (const { kind, found } of await checkAgents(keeping))
-    await context.deps.alertOnce({
-      key: `call_agent_found:${kind}`,
-      message: ALERT_WORDS.call_agent_found({ kind, found }),
+  if (keeping === null) return undefined;
+  const { deps, log, slot } = context;
+  const { found, left } = await checkAgents(keeping, slot?.start);
+  for (const each of found)
+    await deps.alertOnce({
+      key: `call_agent_found:${each.kind}`,
+      message: ALERT_WORDS.call_agent_found(each),
     });
+  if (left === null) {
+    await deps.resolveAlert("call_agents_unreachable", "call_agents_key");
+    return undefined;
+  }
+  log.warn("call_agents_check_unfinished", { left });
+  if (left === "key_refused") await tellOfKey(context);
+  const isLate = slot !== undefined && keeping.now.getTime() - slot.start.getTime() >= TOLD_AFTER_MS;
+  if (left === "unreachable" && isLate) await tellOfNoAnswer(context);
+  return STILL_RUNNING;
 }
 
 export const CALL_AGENT_JOBS: readonly CronJob[] = [
-  { name: "call_agents", needs: "nothing", every: 5, at: 2, run: callAgentsJob },
+  { name: "call_agents", needs: "nothing", every: 5, at: 3, run: callAgentsJob },
   { name: "call_agents_check", needs: "nothing", every: 60, at: 52, slot: { hour: 5 }, run: callAgentsCheckJob },
 ];

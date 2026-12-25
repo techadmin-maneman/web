@@ -24,6 +24,10 @@ CREATE TABLE call_agents (
   try_at TEXT,
   -- What was refused and somebody had sent again, as next_hash names it: refused once more, it is told so.
   again_hash TEXT,
+  -- 1 while it still has questions of the words before, for the calls that went on them.
+  asks_old INTEGER NOT NULL DEFAULT 0,
+  -- When the daily check last looked at it whole, so that one cut short goes on with the others.
+  looked_at TEXT,
   -- The job that has it, and until when no other may take it.
   held_by TEXT,
   held_until TEXT,

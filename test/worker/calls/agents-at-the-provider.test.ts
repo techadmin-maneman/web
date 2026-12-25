@@ -6,6 +6,7 @@ import { createLogger } from "../../../src/log.ts";
 import { agentOf, briefChanged, type AgentSpec } from "../../../src/policy/call-agents.ts";
 import { MODELS, newKind, VOICES, type CallKindShape } from "../../../src/policy/call-kinds.ts";
 import { createBolnaAgents } from "../../../src/providers/calling/bolna-agents.ts";
+import { keyIn } from "../../../src/providers/calling/bolna-questions.ts";
 import { captureLogs } from "../basics.ts";
 
 type Json = Record<string, unknown>;
@@ -136,7 +137,7 @@ describe("what its calls are read for", () => {
     expect(await agents.resultChanges("agent-1", specOf())).toEqual({ state: "done", value: [] });
   });
 
-  it("changes one asked another way, drops one gone only after, and leaves the provider's own", async () => {
+  it("asks one put another way beside the old, drops the old only after, and leaves the provider's own", async () => {
     const categories = await madeOf(specOf());
     const own = {
       id: "c-g",
@@ -147,13 +148,13 @@ describe("what its calls are read for", () => {
     answers[PATH] = () => Response.json({ categories: [...categories, own] });
     const finds = [{ key: "well", name: "Is the patch well", type: "yes_no" as const }];
     const changes = await agents.resultChanges("agent-1", specOf({ finds }));
-    expect(changes).toMatchObject({
-      value: [
-        { name: "answers/well", after: false },
-        { name: "answers/day", after: true },
-        { name: "answers/why", after: true },
-      ],
-    });
+    const said = changes.state === "done" ? changes.value.map(({ name, after }) => [keyIn(name), after]) : [];
+    expect(said).toEqual([
+      ["answers/well", true],
+      ["answers/day", true],
+      ["answers/why", true],
+      ["answers/well", false],
+    ]);
   });
 });
 

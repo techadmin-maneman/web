@@ -297,6 +297,9 @@ export const ALERT_WORDS = {
   call_agents_unreachable: () =>
     "Look at the call provider's status page (runbook, \"The agents\"): it hasn't answered for an hour. Calls go by the " +
     "words before, and it is tried again every 15 minutes.",
+  call_agents_key: () =>
+    'Set a new key for the call provider (runbook, "The agents"): it no longer takes ours. No call can be placed ' +
+    "until then.",
   call_agent_found: (a: { readonly kind: string; readonly found: "edited" | "gone" | "twice" }) =>
     ({
       edited: `Ask who changed the kind of call “${a.kind}” at the call provider: it is being put back. Change it in Settings.`,

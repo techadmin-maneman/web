@@ -2,6 +2,7 @@
 // statuses and IDs stay in its own file beside this one: everything else knows a call by our reference and our results.
 
 import type { CallingSettings } from "../../config/calling-settings.ts";
+import type { ReadFor } from "../../policy/call-agents.ts";
 import type { LineAnswer } from "../../policy/call-scores.ts";
 import type { CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
@@ -23,10 +24,14 @@ export interface CallToPlace {
   readonly asks: readonly Ask[];
 }
 
-/** `unknown` where no answer came: the call may have been placed, so it is never placed again. */
+/**
+ * `unknown` where no answer came: the call may have been placed, so it is never placed again. `no_agent` where nobody
+ * was called as its kind has none: `missing` is the one the provider no longer has, null where we have none either.
+ */
 type PlacedCall =
   | { readonly state: "placed"; readonly id: string; readonly kindVersion: number | null }
   | { readonly state: "refused"; readonly code: string }
+  | { readonly state: "no_agent"; readonly missing: AgentInUse | null }
   | { readonly state: "unknown" };
 
 export interface Turn {
@@ -73,7 +78,8 @@ export interface CallingProvider {
   place(call: CallToPlace): Promise<PlacedCall>;
   /** Stops one the provider has not dialled yet; whether it did. */
   stop(id: string): Promise<boolean>;
-  read(id: string): Promise<CallNow>;
+  /** What became of it, its answers and score by what its version `asked`; null where that is not known. */
+  read(id: string, asked: ReadFor | null): Promise<CallNow>;
   /** What the provider posts to us; null for a body that names no call. */
   newsOf(body: unknown): CallNews | null;
 }

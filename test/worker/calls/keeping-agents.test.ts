@@ -191,8 +191,10 @@ describe("an agent kept in step", () => {
 });
 
 describe("the daily look", () => {
-  const check = (now = NOW) =>
-    checkAgents({ db: env.DB, keeper: line.keeper, budget: createCallBudget(40), now, log: createLogger() });
+  const check = async (now = NOW) => {
+    const budget = createCallBudget(40);
+    return (await checkAgents({ db: env.DB, keeper: line.keeper, budget, now, log: createLogger() })).found;
+  };
   const edits = () => env.DB.prepare("SELECT kind_id, edits, parts, put_back_at FROM call_agent_edits").first();
 
   it("finds nothing where nobody touched them", async () => {

@@ -8,7 +8,9 @@ import { firstNameOf } from "../../lib/names.ts";
 import { standingRecord } from "../../lib/second-numbers.ts";
 import { scriptFor } from "../../policy/call-words.ts";
 import { answersOf, isTriedAgain, keptNote, type CallResult } from "../../policy/calls.ts";
+import { saysName } from "../../policy/call-agents.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
+import type { CallKindShape } from "../../policy/call-kinds.ts";
 import type { FlowStep } from "../../policy/flows.ts";
 import type { CallingProvider } from "../../providers/calling/index.ts";
 import { goOn, letGo, type Pass, type Source } from "../flows/pass.ts";
@@ -16,7 +18,9 @@ import { loadFlows, type TimedDone } from "../flows/timed.ts";
 import { leadStopStatements } from "../leads/stopped.ts";
 import { readsHindi } from "../messages/message-language.ts";
 import { toldToStop } from "../messages/stop-messages.ts";
+import { agentMissing } from "./call-agents.ts";
 import { passAsks, settleAsks } from "./call-asks.ts";
+import { versionShapes } from "./call-kinds.ts";
 import {
   askAgain,
   callPlaced,
@@ -27,6 +31,7 @@ import {
   dropCalls,
   endTry,
   endUnanswered,
+  giveBack,
   giveResults,
   makeCalls,
   referenceOf,
@@ -54,6 +59,16 @@ export interface Calling {
 /** A step names its kind of call beside the rest of its shape, as src/domain/calls/kind-uses.ts reads it. */
 type CallStep = Extract<FlowStep, { kind: "call" }> & { readonly call_kind?: string };
 
+/** The version of its kind a call went on; null where it named none. */
+async function versionOfCall(
+  db: D1Database,
+  { kind_id: kind, kind_version: version }: Pick<PlacedCallRow, "kind_id" | "kind_version">,
+): Promise<CallKindShape | null> {
+  if (kind === null || version === null) return null;
+  const [found] = await versionShapes(db, [{ kind, version }]);
+  return found?.shape ?? null;
+}
+
 async function readBack(
   pass: Pass,
   { provider, requestId, budget }: Calling & { readonly provider: CallingProvider },
@@ -61,7 +76,7 @@ async function readBack(
 ): Promise<void> {
   const { db, now, log } = pass;
   if (!budget.spend(1)) return;
-  const found = await provider.read(call.provider_call_id);
+  const found = await provider.read(call.provider_call_id, await versionOfCall(db, call));
   const isOurs = found.state === "ended" && (found.reference === null || found.reference === referenceOf(call));
   if (!isOurs) {
     if (found.state === "ended") log.error("call_not_ours", { call: call.id });
@@ -108,7 +123,9 @@ async function place(served: Served, calling: Calling & { readonly provider: Cal
     endTry(db, { ...call, from: "placing" }, { ...REACHED_NOBODY, again }, now).run();
   const firstName = firstNameOf(call.name);
   const said = scriptFor(script[language], firstName);
-  if (said === null || said.trim() === "" || !mayCallNumber(settings, call.mobile_e164)) {
+  const version = await versionOfCall(db, call);
+  const isNameless = firstName.trim() === "" && version !== null && saysName(version);
+  if (said === null || said.trim() === "" || isNameless || !mayCallNumber(settings, call.mobile_e164)) {
     await end(null);
     return;
   }
@@ -124,6 +141,13 @@ async function place(served: Served, calling: Calling & { readonly provider: Cal
   if (placed.state === "placed" && !(await callPlaced(db, { ...call, kind }, placed, now)))
     await provider.stop(placed.id);
   if (placed.state === "unknown") log.error("call_not_known", { call: call.id });
+  if (placed.state === "no_agent") {
+    log.warn("call_agent_missing", { call: call.id, kind });
+    await db.batch([
+      giveBack(db, call),
+      ...(placed.missing === null ? [] : [agentMissing(db, provider.name, placed.missing)]),
+    ]);
+  }
   if (placed.state === "refused") {
     log.error("call_refused", { call: call.id, code: placed.code });
     await end(isTriedAgain(REACHED_NOBODY, { made: call.tries, most: call.tries_most }) ? hoursApart : null);

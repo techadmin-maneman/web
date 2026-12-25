@@ -79,7 +79,10 @@ SELECT kind_id, kind_version, synced_at, fault, fault_detail, fault_since, try_a
   UPDATE call_agents SET fault = NULL, fault_detail = NULL, fault_since = NULL WHERE kind_id = '<the kind>';
   ```
 
-- **`unreachable`:** Bolna did not answer, or was busy. It is tried every 15 minutes.
+- **`unreachable`:** Bolna did not answer, was busy, or no longer takes our key (the alert says which). It is tried every 15 minutes. For the key, make a new one in Bolna's dashboard and set `CALLING_API_KEY` as [provisioning.md](../provisioning.md) says.
+- **`live_version` empty, with an `agent_id`:** a call found the agent gone. The kind's calls wait, their tries unspent, until the daily check has it made again.
+- **`asks_old` 1:** it still has the questions of the words before, for calls that went on them. They are taken out once those calls are over, or after three days.
+- **A daily check that could not be finished** logs `call_agents_check_unfinished` with why, and runs again each hour until it is.
 - **What somebody changed there**, now put back:
 
   ```sql

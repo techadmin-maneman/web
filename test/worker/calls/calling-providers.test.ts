@@ -2,7 +2,9 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createLogger } from "../../../src/log.ts";
+import type { ReadFor } from "../../../src/policy/call-agents.ts";
 import { CALL_RESULTS, type CallResult } from "../../../src/policy/calls.ts";
+import { namesOf } from "../../../src/providers/calling/bolna-questions.ts";
 import { createBolnaCalling } from "../../../src/providers/calling/bolna.ts";
 import { ANY_KIND, LINES, nested } from "./two-providers.ts";
 
@@ -26,14 +28,18 @@ describe.each(LINES)("calls placed by %s", (_name, line) => {
     const { provider, asked, idOf } = line();
     expect(await provider.place(CALL)).toMatchObject({ state: "placed", id: idOf(CALL.reference) });
     expect(asked).toEqual([{ reference: "call-1.1", mobileE164: "+919810000001", script: "Hello", language: "en" }]);
-    expect(await provider.read(idOf(CALL.reference))).toEqual({ state: "under_way" });
+    expect(await provider.read(idOf(CALL.reference), null)).toEqual({ state: "under_way" });
   });
 
   it.each(CALL_RESULTS)("tells that a call came to %s", async (result) => {
     const { provider, idOf, ends } = line();
     await provider.place(CALL);
     ends(CALL.reference, { result, seconds: spoken.has(result) ? 48 : 0 });
-    expect(await provider.read(idOf(CALL.reference))).toMatchObject({ state: "ended", reference: "call-1.1", result });
+    expect(await provider.read(idOf(CALL.reference), null)).toMatchObject({
+      state: "ended",
+      reference: "call-1.1",
+      result,
+    });
   });
 
   it("gives what was said by turns, the note and the answers", async () => {
@@ -44,7 +50,7 @@ describe.each(LINES)("calls placed by %s", (_name, line) => {
       { who: "person", said: "Yes: go on" },
     ] as const;
     ends(CALL.reference, { result: "done", seconds: 30, said, note: "Wants a demo.", answers: { wears: true } });
-    expect(await provider.read(idOf(CALL.reference))).toMatchObject({
+    expect(await provider.read(idOf(CALL.reference), null)).toMatchObject({
       seconds: 30,
       transcript: said,
       note: "Wants a demo.",
@@ -76,15 +82,15 @@ describe("our own provider", () => {
     const { provider, idOf, ends } = ours();
     await provider.place(CALL);
     ends(CALL.reference, { result: "done", seconds: 0 });
-    expect(await provider.read(idOf(CALL.reference))).toMatchObject({ result: "no_answer" });
+    expect(await provider.read(idOf(CALL.reference), null)).toMatchObject({ result: "no_answer" });
     ends(CALL.reference, { result: "a thing it made up" as CallResult, seconds: 20 });
-    expect(await provider.read(idOf(CALL.reference))).toMatchObject({ result: "failed", seconds: 20 });
+    expect(await provider.read(idOf(CALL.reference), null)).toMatchObject({ result: "failed", seconds: 20 });
   });
 
-  const readAs = (execution: Readonly<Record<string, unknown>>) => {
+  const readAs = (execution: Readonly<Record<string, unknown>>, asked: ReadFor | null = null) => {
     const fetch = vi.fn(() => Promise.resolve(Response.json({ id: "exec-1", ...execution })));
     const deps = { fetch, log: createLogger(), agents: ANY_KIND };
-    return createBolnaCalling({ apiKey: "a-key", fromNumber: null }, deps).read("exec-1");
+    return createBolnaCalling({ apiKey: "a-key", fromNumber: null }, deps).read("exec-1", asked);
   };
 
   it.each(["completed", "no-answer", "busy", "failed", "canceled", "stopped", "error", "balance-low"])(
@@ -93,6 +99,11 @@ describe("our own provider", () => {
       expect(await readAs({ status, conversation_duration: 0 })).toMatchObject({ state: "ended" });
     },
   );
+
+  // "prepared: Intermediate": https://www.bolna.ai/docs/api-reference/errors.md
+  it("takes a call only just prepared as under way", async () => {
+    expect(await readAs({ status: "prepared" })).toEqual({ state: "under_way" });
+  });
 
   // Taken for the end of a call still going on, it would be placed again.
   it("does not take a status it does not know as the end of a call", async () => {
@@ -105,7 +116,7 @@ describe("our own provider", () => {
     ["with no length given", { status: "completed", transcript: "user: Do not call me again" }],
     ["on a call that then broke", { status: "error", conversation_duration: 40 }],
     ["on one that failed", { status: "failed", conversation_duration: 40 }],
-    ["on one it took for voicemail", { status: "completed", termination_reason: "voicemail_detected" }],
+    ["on one it took for voicemail", { status: "completed", termination_reason: "voicemail_reached" }],
   ])("keeps a wish not to be called, said %s", async (_when, execution) => {
     expect(await readAs({ ...execution, ...STOP })).toMatchObject({ result: "asked_not_to_be_called" });
   });
@@ -131,7 +142,7 @@ describe("our own provider", () => {
   it.each([
     ["no-answer", "no_answer", {}],
     ["busy", "busy", {}],
-    ["completed", "voicemail", { termination_reason: "voicemail_detected" }],
+    ["completed", "voicemail", { termination_reason: "voicemail_reached" }],
   ])("takes a call %s where they spoke and the result is none of ours as answered", async (status, plain, how) => {
     const spoke = { status, ...how, transcript: "assistant: Hello\nuser: Not now" };
     const unknown = { extracted_data: nested("rang_off") };
@@ -166,6 +177,8 @@ describe("our own provider", () => {
       day: one({ subjective: "2026-10-09", validation: { is_valid: true, expected_type: "regex" } }),
       time: one({ subjective: "in the evening", validation: { is_valid: false, expected_type: "regex" } }),
       skipped: one({ objective: "Price", status: "skipped", status_reason: "no_user_turn" }),
+      later: one({ objective: "Price", status: "timed_out" }),
+      before: { objective: null, subjective: "Said before there was a status" },
       empty: one({ subjective: "" }),
       none: one({ subjective: "null" }),
       odd: 7,
@@ -173,24 +186,73 @@ describe("our own provider", () => {
     const extracted_data = { ...nested("done"), answers };
     expect(await readAs({ status: "completed", conversation_duration: 20, extracted_data })).toMatchObject({
       result: "done",
-      answers: { moves: "true", day: "2026-10-09" },
     });
     const read = await readAs({ status: "completed", conversation_duration: 20, extracted_data });
-    expect(read).toHaveProperty("answers", { moves: "true", day: "2026-10-09" });
+    const before = "Said before there was a status";
+    expect(read).toHaveProperty("answers", { moves: "true", day: "2026-10-09", before });
   });
 
-  it("reads the scorecard by its own keys: each line, and the rules it broke by their place", async () => {
-    const one = (objective: string | null) => ({ objective, subjective: null, status: "completed" });
-    const score = {
-      facts_right: one("yes"),
-      asked_to_book: one("partly"),
-      sounded_natural: one("splendid"),
-      "never.1": one("false"),
-      "never.3": one("true"),
-      "never.2": one("true"),
+  describe("a call read by the questions of the version it went on", () => {
+    const line = (key: string, yes_when = "It did") => ({ key, question: `Was it ${key}?`, yes_when });
+    const asked: ReadFor = {
+      finds: [{ key: "well", name: "All well", type: "yes_no" }],
+      scorecard: [line("facts_right"), line("asked_to_book"), line("sounded_natural")],
+      never: ["Said a price", "Claimed a cure", "Sold"],
     };
-    expect(await readAs({ status: "completed", extracted_data: { ...nested("done"), score } })).toMatchObject({
-      scored: { lines: { facts_right: "yes", asked_to_book: "partly", sounded_natural: "not_known" }, broken: [1, 2] },
+    const [well = ""] = namesOf(asked).answers.keys();
+    const [facts = "", booked = "", natural = ""] = namesOf(asked).lines.keys();
+    const [price = "", cure = "", sold = ""] = namesOf(asked).rules.keys();
+    const one = (objective: string | null) => ({ objective, subjective: null, status: "completed" });
+
+    it("has each line by its key, and the rules it broke by their place", async () => {
+      const score = {
+        [facts]: one("yes"),
+        [booked]: one("partly"),
+        [natural]: one("splendid"),
+        [price]: one("false"),
+        [sold]: one("true"),
+        [cure]: one("true"),
+      };
+      const extracted_data = { ...nested("done"), score };
+      expect(await readAs({ status: "completed", extracted_data }, asked)).toMatchObject({
+        scored: {
+          lines: { facts_right: "yes", asked_to_book: "partly", sounded_natural: "not_known" },
+          broken: [1, 2],
+        },
+      });
+    });
+
+    it("leaves out what the version after it asks, be it under the same key or in the same place", async () => {
+      const after: ReadFor = {
+        finds: [{ key: "well", name: "Any trouble", type: "yes_no" }],
+        scorecard: [line("facts_right", "It said nothing wrong")],
+        never: ["Claimed to be a person"],
+      };
+      const { answers, lines, rules } = namesOf(after);
+      const extracted_data = {
+        ...nested("done"),
+        answers: {
+          [well]: one("true"),
+          ...Object.fromEntries([...answers.keys()].map((name) => [name, one("false")])),
+        },
+        score: {
+          [facts]: one("yes"),
+          ...Object.fromEntries([...lines.keys()].map((name) => [name, one("no")])),
+          [price]: one("false"),
+          ...Object.fromEntries([...rules.keys()].map((name) => [name, one("true")])),
+        },
+      };
+      const call = { status: "completed", conversation_duration: 20, extracted_data };
+      expect(await readAs(call, asked)).toMatchObject({
+        answers: { well: "true" },
+        scored: { lines: { facts_right: "yes" }, broken: [] },
+      });
+      expect(await readAs(call, after)).toMatchObject({
+        answers: { well: "false" },
+        scored: { lines: { facts_right: "no" }, broken: [0] },
+      });
+      // With no version known, an answer asked in two ways is nobody's.
+      expect(await readAs(call)).toMatchObject({ answers: {}, scored: { lines: {}, broken: [] } });
     });
   });
 
@@ -213,7 +275,7 @@ describe("our own provider", () => {
       Promise.resolve([{ kind: "service_due", id: "agent-1", version: "version-4", kindVersion: 3 }]);
     const provider = createBolnaCalling({ apiKey: "a-key", fromNumber: null }, { fetch, log: createLogger(), agents });
     expect(await provider.kindsReady()).toEqual(["service_due"]);
-    expect(await provider.place({ ...CALL, kind: "demo_booking" })).toEqual({ state: "refused", code: "no_agent" });
+    expect(await provider.place({ ...CALL, kind: "demo_booking" })).toEqual({ state: "no_agent", missing: null });
     expect(sent).toEqual([]);
     expect(await provider.place({ ...CALL, kind: "service_due", language: "hi" })).toEqual({
       state: "placed",

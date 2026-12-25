@@ -735,6 +735,8 @@ Made by `0334_call_agents.sql`.
 | `fault_since` | TEXT | yes |  |  |  |
 | `try_at` | TEXT | yes |  |  | Not tried again before this. |
 | `again_hash` | TEXT | yes |  |  | What was refused and somebody had sent again, as next_hash names it: refused once more, it is told so. |
+| `asks_old` | INTEGER | no | `0` |  | 1 while it still has questions of the words before, for the calls that went on them. |
+| `looked_at` | TEXT | yes |  |  | When the daily check last looked at it whole, so that one cut short goes on with the others. |
 | `held_by` | TEXT | yes |  |  | The job that has it, and until when no other may take it. |
 | `held_until` | TEXT | yes |  |  |  |
 

@@ -4,17 +4,20 @@
 import { z } from "zod";
 
 import type { CallingSettings } from "../../config/calling-settings.ts";
+import type { ReadFor } from "../../policy/call-agents.ts";
 import type { LineAnswer } from "../../policy/call-scores.ts";
 import { SAID_RESULTS, type CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import { vendorFetch, VendorUnreachable, type VendorCall, type VendorFetchDependencies } from "../vendor-fetch.ts";
-import { CATEGORIES, RESULT_KEY, ruleOf } from "./bolna-agents.ts";
+import { CATEGORIES, keyIn, namesOf, RESULT_KEY } from "./bolna-questions.ts";
 import type { AgentsInUse, CallingProvider, CallNow, Scored, Turn } from "./index.ts";
 
 const API = "https://api.bolna.ai";
 const TIMEOUT_MS = 10_000;
 
+/** "prepared: Execution record created and validated": https://www.bolna.ai/docs/api-reference/errors.md */
 const UNDER_WAY: ReadonlySet<string> = new Set([
+  "prepared",
   "scheduled",
   "queued",
   "rescheduled",
@@ -46,8 +49,9 @@ const Execution = z.object({
 type Execution = z.infer<typeof Execution>;
 
 /**
- * One result: `objective` is an option of ours, `subjective` what was written, each text or null. One skipped, or that
- * fails its own check, holds nothing. https://www.bolna.ai/docs/prompting/extraction-output.md
+ * One result: `objective` is an option of ours, `subjective` what was written, each text or null. One that fails its own
+ * check holds nothing, nor does one skipped: "Treat a status you don't recognize as not answered", and "read a result
+ * without status as completed". https://www.bolna.ai/docs/prompting/extraction-output.md
  */
 const Found = z
   .object({
@@ -58,7 +62,8 @@ const Found = z
   })
   .transform(({ objective, subjective, status, validation }) => {
     const given = (objective ?? subjective ?? "").trim();
-    return given === "" || given === "null" || status === "skipped" || validation?.is_valid === false ? null : given;
+    const isAnswered = (status ?? "completed") === "completed" && validation?.is_valid !== false;
+    return given === "" || given === "null" || !isAnswered ? null : given;
   });
 const Category = z.record(z.string(), Found.nullable().catch(null)).nullish().catch(null);
 /** Each category by our name, then each result by ours. A shape not known holds nothing, and the call stands. */
@@ -71,16 +76,34 @@ const isSaid = (named: string): named is (typeof SAID_RESULTS)[number] => SAID.h
 const LINE_ANSWERS: ReadonlySet<string> = new Set<LineAnswer>(["yes", "partly", "no", "not_known"]);
 const isLineAnswer = (given: string): given is LineAnswer => LINE_ANSWERS.has(given);
 
-/** The scorecard as it was answered: a line by its key, and a broken rule by its place in the kind's list. */
-function scoredOf(score: Readonly<Record<string, string | null>>): Scored {
+type Given = Readonly<Record<string, string | null>>;
+/** The scorecard as it was answered: a line by its key, and a broken rule by its place in the version's list. */
+function scoredOf(score: Given, asked: ReadFor): Scored {
+  const names = namesOf(asked);
   const lines: Record<string, LineAnswer> = {};
   const broken: number[] = [];
   for (const [name, given] of Object.entries(score)) {
-    const rule = ruleOf(name);
-    if (rule === null) lines[name] = given !== null && isLineAnswer(given) ? given : "not_known";
-    else if (given === "true") broken.push(rule);
+    const line = names.lines.get(name);
+    if (line !== undefined) lines[line] = given !== null && isLineAnswer(given) ? given : "not_known";
+    const rule = names.rules.get(name);
+    if (rule !== undefined && given === "true") broken.push(rule);
   }
   return { lines, broken: broken.toSorted((one, other) => one - other) };
+}
+
+/**
+ * The answers by their keys: those of the version the call went on, or, where that is not known, those asked in one way
+ * alone.
+ */
+function answersIn(given: Given, asked: ReadFor | null): Record<string, string> {
+  const keys = asked === null ? null : namesOf(asked).answers;
+  const byKey = Map.groupBy(Object.entries(given), ([name]) => (keys === null ? keyIn(name) : keys.get(name)));
+  return Object.fromEntries(
+    [...byKey].flatMap(([key, [first, ...others]]) => {
+      const answer = first?.[1] ?? null;
+      return key === undefined || answer === null || others.length > 0 ? [] : [[key, answer] as const];
+    }),
+  );
 }
 
 /** What Bolna writes as the summary of a call nobody spoke on. */
@@ -148,7 +171,7 @@ function secondsOf({ conversation_duration: given }: Execution, turns: readonly 
   return Math.max(isTalk ? 1 : 0, Math.round(given ?? 0));
 }
 
-function callNow(call: Execution): CallNow {
+function callNow(call: Execution, asked: ReadFor | null): CallNow {
   if (UNDER_WAY.has(call.status)) return { state: "under_way" };
   const found = Extracted.parse(call.extracted_data);
   const named = found.result?.[RESULT_KEY] ?? null;
@@ -164,8 +187,8 @@ function callNow(call: Execution): CallNow {
     seconds,
     transcript,
     note: note === "" || NO_SUMMARY.test(note) ? null : note,
-    answers: Object.fromEntries(Object.entries(found.answers ?? {}).filter(([, given]) => given !== null)),
-    scored: scoredOf(found.score ?? {}),
+    answers: answersIn(found.answers ?? {}, asked),
+    scored: asked === null ? { lines: {}, broken: [] } : scoredOf(found.score ?? {}, asked),
   };
 }
 
@@ -187,7 +210,7 @@ export function createBolnaCalling(
     kindsReady: async () => (await deps.agents()).map(({ kind }) => kind),
     place: async ({ reference, kind, firstName, mobileE164, language, script, asks }) => {
       const agent = (await deps.agents()).find((each) => each.kind === kind);
-      if (agent === undefined) return { state: "refused", code: "no_agent" };
+      if (agent === undefined) return { state: "no_agent", missing: null };
       const response = await ask("place", "/call", {
         agent_id: agent.id,
         // Named, so that one changed as this is placed does not take it over half way.
@@ -205,6 +228,9 @@ export function createBolnaCalling(
       });
       // Only a refusal says that nobody was called: a failure of theirs may have come after they dialled.
       if (response instanceof VendorUnreachable || response.status >= 500) return { state: "unknown" };
+      // "A version that doesn't exist, belongs to another agent or was deleted returns 404":
+      // https://www.bolna.ai/docs/api-reference/calls/make.md
+      if (response.status === 404) return { state: "no_agent", missing: agent };
       if (!response.ok) return { state: "refused", code: String(response.status) };
       const placed = Placed.safeParse(await read(response));
       return placed.success
@@ -215,7 +241,7 @@ export function createBolnaCalling(
       const response = await ask("stop", `/call/${encodeURIComponent(id)}/stop`, {});
       return !(response instanceof VendorUnreachable) && response.ok;
     },
-    read: async (id) => {
+    read: async (id, asked) => {
       const response = await ask("read", `/executions/${encodeURIComponent(id)}`);
       if (response instanceof VendorUnreachable || !response.ok) return { state: "unread" };
       const call = Execution.safeParse(await read(response));
@@ -225,7 +251,7 @@ export function createBolnaCalling(
         deps.log.error("call_status_not_known", { status: call.data.status.slice(0, 40) });
         return { state: "unread" };
       }
-      return callNow(call.data);
+      return callNow(call.data, asked);
     },
     newsOf: (body) => {
       const call = Execution.pick({ id: true, context_details: true }).safeParse(body);
