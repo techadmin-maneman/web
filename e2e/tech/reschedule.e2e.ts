@@ -68,25 +68,29 @@ for (const [status, code, words] of [
   });
 }
 
-test("stays open while it sends, whichever way it is left, and says what came of it", async ({ page }) => {
+test("can be left while it sends, and the card says what came of it", async ({ page }) => {
   await fakeTech(page);
   const answer = await refusedOnceLetGo(page, 409, "not_changeable");
   await page.goto(`/jobs/${JOB_ID}`);
-  await page.getByRole("button", { name: copy.open }).click();
+  const ask = page.getByRole("button", { name: copy.open });
   const sheet = page.getByRole("dialog", { name: copy.open });
+  await ask.click();
   await sheet.getByRole("button", { name: copy.reasons.kit_problem }).click();
   await sheet.getByRole("button", { name: copy.send }).click();
-  await expect(sheet.getByRole("button", { name: copy.close, exact: true })).toBeDisabled();
-  await page.keyboard.press("Escape");
-  await page.goBack();
-  await expect(sheet.getByRole("button", { name: copy.reasons.kit_problem })).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}$`));
-
-  answer();
-  await expect(sheet.getByRole("alert")).toHaveText(copy.closed);
   await sheet.getByRole("button", { name: copy.close, exact: true }).click();
   await expect(sheet).toHaveCount(0);
-  await expect(page.getByRole("button", { name: copy.open })).toBeFocused();
+
+  // Opened again, it shows the ask on its way.
+  await ask.click();
+  await expect(sheet.getByRole("button", { name: copy.reasons.kit_problem })).toHaveAttribute("aria-pressed", "true");
+  await expect(sheet.getByRole("button", { name: copy.reasons.kit_problem })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(ask).toBeFocused();
+
+  answer();
+  await expect(page.getByRole("alert").filter({ hasText: copy.closed })).toBeVisible();
+  await expect(ask).toBeVisible();
 });
 
 test("shows an ask already open on the card, and offers no other", async ({ page }) => {

@@ -10,6 +10,7 @@ const MAY_BE_LEFT: Readonly<Record<string, string>> = {
   "apps/app/src/booking/BookingSheet.tsx": "closed before it is paid for, it lets the held time go",
   "apps/app/src/refer/ShareSheet.tsx": "it makes a picture to share, and tells its page what changed as it closes",
   "apps/tech/src/frame/Safety.tsx": "a person in danger may always put it away; an SOS that fails opens it again",
+  "apps/tech/src/job/Reschedule.tsx": "the SOS is behind it, and the card says what came of the ask",
 };
 
 const SENDS = execFileSync("git", ["ls-files", "--", "apps/app/src/*.tsx", "apps/tech/src/*.tsx"], { encoding: "utf8" })
