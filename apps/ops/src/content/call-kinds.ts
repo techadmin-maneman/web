@@ -1,0 +1,290 @@
+// The words of Settings · Calls · Kinds of call: the list, adding one, and a kind's own page.
+
+import type { CallKindShape, Detail, DETAIL_GROUPS, KindChange } from "@rules/policy/call-kinds.ts";
+import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import type { components } from "../api-schema.ts";
+import { callSaid } from "./call-said.ts";
+import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+
+type Listed = components["schemas"]["CallKindList"]["kinds"][number];
+
+const changes = (many: number): string => `${String(many)} ${many === 1 ? "change" : "changes"}`;
+const listed = (names: readonly string[]): string =>
+  new Intl.ListFormat("en-GB", { type: "conjunction" }).format(names);
+const isToday = (at: string, today: string): boolean => indiaDate(at) === today;
+
+/** A part of a kind inside a sentence: "Arjun changed the brief first", "Arjun’s brief". */
+const nouns = {
+  opening_en: "English opening line",
+  opening_hi: "Hindi opening line",
+  brief: "brief",
+  finds: "answers to find out",
+  scorecard: "scorecard",
+  never: "never list",
+  low_below: "low score",
+  told: "details it is told",
+  books: "booking choice",
+  model: "model",
+  voice: "voice",
+  team: "reviewing team",
+} satisfies Record<KindChange["part"], string>;
+const theParts = (parts: readonly KindChange["part"][]): string =>
+  parts.length === 0 ? "this kind" : listed([...new Set(parts)].map((part) => `the ${nouns[part]}`));
+/** "at 4:32 pm", or "on 18 Dec, 4:32 pm" for another day. */
+const atTime = (at: string, today: string): string =>
+  isToday(at, today) ? `at ${indiaClock(at)}` : `on ${shortDate(indiaDate(at))}, ${indiaClock(at)}`;
+
+export const callKinds = {
+  title: "Kinds of call",
+  columns: { kind: "Kind", toDo: "To do" },
+  teams: { growth: "Growth", care: "Care" } satisfies Record<Listed["team"], string>,
+  status: { on: "On", notApproved: "Not approved", retired: "Retired" },
+  /** The first thing a kind waits for. */
+  toDo: {
+    brief: "Write the brief",
+    opening_en: "Write the English opening line",
+    opening_hi: "Write the Hindi opening line",
+    scorecard: "Add a line to the scorecard",
+    model: "Choose a model",
+    voice: "Choose a voice",
+  } satisfies Record<Listed["missing"][number], string>,
+  toApprove: "Draft to approve",
+  /** A kind's draft in its head: "Draft, 3 changes", and "3 changes" on a phone. */
+  draft: (many: number) => `Draft, ${changes(many)}`,
+  changes: (many: number) => changes(many),
+  reviews: (team: string) => `${team} reviews`,
+  usedBy: (flows: readonly string[]) => `Used by ${listed(flows)}`,
+  says: "What it says",
+  version: "Version",
+  versions: { new: "New", now: "On calls now" },
+  texts: { opening_en: "Opening line, English", opening_hi: "Opening line, Hindi", brief: "Brief" },
+  notWritten: "Not written",
+  finds: { title: "To find out", columns: ["Answer", "Type"], none: "None yet." },
+  types: {
+    yes_no: "Yes or no",
+    one_of: "One of a list",
+    day: "A day",
+    time: "A time",
+    number: "A number",
+    words: "Words",
+  },
+  scorecard: { title: "Scorecard", columns: ["Question", "Yes when"], never: "Never", low: "Low below" },
+  lowBelow: (score: number) => `${String(score)} of 100`,
+  told: {
+    title: "What it is told",
+    columns: ["About", "What"],
+    person: "The person",
+    none: "None",
+    about: "About the person",
+    groups: {
+      person: "The person",
+      home: "Where they live",
+      visit: "Their visit",
+      patch: "Their hair patch",
+      money: "Money",
+      notes: "Notes and chats",
+    } satisfies Record<keyof typeof DETAIL_GROUPS, string>,
+  },
+  details: {
+    first_name: "First name",
+    full_name: "Full name",
+    language: "Language",
+    lead_or_client: "Lead or client",
+    area: "Area",
+    area_served: "Whether we serve it",
+    address: "Full address",
+    visit_day: "Day",
+    visit_time: "Time",
+    technician_first_name: "Technician’s first name",
+    fit_date: "Date of their fit",
+    patch_range: "Hair patch range they wear",
+    service_due: "When service is due",
+    hair_profile: "Hair profile, without skin and allergies",
+    amount_due: "Amount due",
+    last_payment: "Last payment",
+    bought: "What they bought",
+    staff_notes: "Staff notes",
+    chats: "Last 50 chat messages",
+  } satisfies Record<Detail, string>,
+  setUp: { title: "Set up", columns: ["Setting", "Now"] },
+  setUpRows: { voice: "Voice", model: "Model", books: "May book", team: "Reviewed by" },
+  notChosen: "Not chosen",
+  noVoice: "No voice chosen",
+  voices: { asha: "Asha", meera: "Meera" } satisfies Record<NonNullable<CallKindShape["voice"]>, string>,
+  models: { model_1: "Model 1", model_2: "Model 2" } satisfies Record<NonNullable<CallKindShape["model"]>, string>,
+  books: { none: "No", demo: "Books a demo", move: "Moves a visit" } satisfies Record<CallKindShape["books"], string>,
+  history: {
+    title: "History",
+    first: "First version",
+    by: (name: string, day: string) => `${name}, ${day}`,
+    use: "Use again",
+    useLabel: (by: string) => `Use again: ${by}`,
+    asks: "Go back to the version before?",
+    body: (hasDraft: boolean) =>
+      `It becomes a draft, to read and approve.${hasDraft ? " The draft there now goes." : ""}`,
+    yes: "Go back",
+    no: "Not now",
+  },
+  /** What a version changed, by the part of it. */
+  parts: {
+    opening_en: "Opening line, English",
+    opening_hi: "Opening line, Hindi",
+    brief: "Brief",
+    finds: "To find out",
+    scorecard: "Scorecard",
+    never: "Never",
+    low_below: "Low below",
+    told: "What it is told",
+    books: "May book",
+    model: "Model",
+    voice: "Voice",
+    team: "Reviewed by",
+  } satisfies Record<KindChange["part"], string>,
+  tabs: { says: "Says", finds: "Finds out", knows: "Knows", test: "Test" },
+  latestTest: "Latest test call",
+  notRung: "Nobody has rung this yet.",
+  missing: "No kind of call at this link.",
+  /** An answer or a line the draft added. */
+  new: "New",
+  change: "Change",
+  changeLabel: (part: string) => `Change: ${part}`,
+  save: "Save",
+  remove: "Remove",
+  addAnswer: "Add answer",
+  answer: { name: "Answer", type: "Type", choices: "Choices" },
+  addLine: "Add line",
+  line: { question: "Question", yesWhen: "Yes when" },
+  removing: {
+    answer: {
+      asks: "Remove this answer?",
+      body: "Calls stop finding it out once the draft is approved. Past calls keep theirs.",
+      again: "Remove the answer again to take it out.",
+    },
+    line: {
+      asks: "Remove this line?",
+      body: "Calls stop being scored by it once the draft is approved. Past calls keep their scores.",
+      again: "Remove the line again to take it out.",
+    },
+    no: "Keep it",
+  },
+  more: "More",
+  discard: {
+    button: "Discard draft",
+    asks: (many: number) => `Discard ${changes(many)}?`,
+    body: "Calls go on with the approved version.",
+    no: (many: number) => (many === 1 ? "Keep it" : "Keep them"),
+    done: "Draft discarded.",
+  },
+  retire: {
+    button: "Retire",
+    asks: (name: string) => `Retire ${name}?`,
+    body: "No new step can use it. Its calls and scores stay, and it can be brought back.",
+    no: "Keep it",
+    done: "Retired.",
+    keeps: (name: string) => `${name} answers our number, so it can’t be retired.`,
+    /** After the names of the flows that use it. */
+    used: (many: number) => (many === 1 ? " uses this kind. Change it first." : " use this kind. Change them first."),
+  },
+  restore: { button: "Bring back", done: "Brought back." },
+  approve: {
+    button: "Approve",
+    title: "Approve changes",
+    anyway: "Approve anyway",
+    done: "Approved. Calls use it from now.",
+    /** Who changed the draft last, and when: "3 changes, the last by Neha, today, 4:05 pm". */
+    by: (many: number, who: string, at: string, today: string) =>
+      `${many === 1 ? "1 change by" : `${changes(many)}, the last by`} ${who}, ${
+        isToday(at, today) ? "today" : shortDate(indiaDate(at))
+      }, ${indiaClock(at)}`,
+    test: "Test call",
+    notTested: "Not tested since these changes",
+    neverTested: "Not tested yet",
+    needed: {
+      brief: "Brief",
+      opening_en: "English opening line",
+      opening_hi: "Hindi opening line",
+      scorecard: "A line in the scorecard",
+      model: "Model",
+      voice: "Voice",
+    } satisfies Record<Listed["missing"][number], string>,
+    /** Of the one thing it waits for: "Write the brief before this is approved." */
+    missingOne: (toDo: string) => `${toDo} before this is approved.`,
+    missing: (names: readonly string[]) => `Write these before it can be approved: ${names.join(", ")}.`,
+    /** After the names of the flows that branch on it; the answer's name is null where there are several. */
+    held: (flows: number, answer: string | null) =>
+      ` ${flows === 1 ? "has" : "have"} a branch on ${answer === null ? "answers these changes take out" : `“${answer}”`}. Change the ${
+        flows === 1 ? "flow" : "flows"
+      } first.`,
+    /** A part somebody changed as it was read. */
+    changedBy: (part: string, who: string, at: string, today: string) =>
+      `${part}, changed by ${who} ${atTime(at, today)}`,
+  },
+  /** What somebody did first, and what it means for what is asked now. */
+  first: {
+    someone: "Someone",
+    changed: (who: string, parts: readonly KindChange["part"][], at: string | null, today: string) =>
+      `${who} changed ${theParts(parts)} first${at === null ? "" : `, ${atTime(at, today)}`}.`,
+    whileReading: (who: string, parts: readonly KindChange["part"][], at: string | null, today: string) =>
+      `${who} changed ${theParts(parts)}${at === null ? "" : ` ${atTime(at, today)}`}, while you were reading.${
+        // Changed and put back as it was: there is nothing to mark.
+        parts.length === 0 ? "" : ` ${new Set(parts).size === 1 ? "It is" : "They are"} marked below.`
+      }`,
+    approved: (who: string) => `${who} approved these changes first.`,
+    /** They changed it since it was read, and approved that. */
+    approvedChanged: (who: string, parts: readonly KindChange["part"][], at: string, today: string) =>
+      `${who} changed and approved ${theParts(parts)} first, ${atTime(at, today)}.`,
+    discarded: "Someone discarded these changes first.",
+    retired: (who: string) => `${who} retired this kind first.`,
+    team: (team: string) => `${team} has this kind now, so only they can change it.`,
+    replace: "Save again to put yours in its place.",
+    addYours: "Save again to add yours.",
+    putBack: "Save again to put it back.",
+    addAgain: "Add it again to put it with theirs.",
+    lookAgain: "Look again before you go on.",
+    theirs: (who: string, part: KindChange["part"]) => `${who}’s ${nouns[part]}`,
+    /** Over what stands of a part once a draft was let go, as nobody is named. */
+    onCalls: (part: KindChange["part"]) => `On calls now: ${nouns[part]}`,
+  },
+  add: "Add kind",
+  name: "Name",
+  team: "Reviewed by",
+  copyFrom: "Copy from",
+  nothing: "Nothing",
+  errors: {
+    name: "Name the kind.",
+    twice: "There is a kind called that already.",
+    length: "Give it a shorter name.",
+    copy_from: "That kind is gone. Choose another.",
+    not_permitted: "Another team has these kinds. Ask its manager.",
+    offline: OFFLINE,
+    unconfirmed: UNCONFIRMED,
+    internal_error: UNCONFIRMED,
+    unknown: FAILED,
+  },
+  /** Of a change to a kind: by its box and why, "name_twice", else by why alone, "price". */
+  changeErrors: {
+    ...callSaid.errors,
+    name_twice: "This call already finds that out.",
+    choices_empty: callSaid.errors.choices,
+    choices_twice: callSaid.errors.choice_twice,
+    choices_too_many: callSaid.errors.too_many_choices,
+    question_empty: "Enter the question.",
+    question_twice: "This scorecard already asks that.",
+    question_length: "Give it a shorter question.",
+    yes_when_empty: "Say what makes it a yes.",
+    yes_when_length: "Say it in fewer words.",
+    never_empty: "Give one or more, with commas between.",
+    never_twice: "One of these is there twice.",
+    never_too_many: "That’s more than one call can keep to.",
+    scorecard_too_many: "That’s more lines than one scorecard can have.",
+    low_below: "A whole number from 1 to 100.",
+    superseded: FAILED,
+    in_use: FAILED,
+    not_changeable: "This kind can’t be changed.",
+    not_permitted: NOT_PERMITTED,
+    offline: OFFLINE,
+    unconfirmed: UNCONFIRMED,
+    internal_error: UNCONFIRMED,
+    unknown: FAILED,
+  } as Readonly<Record<string, string | undefined>>,
+};

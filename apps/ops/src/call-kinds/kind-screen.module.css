@@ -1,0 +1,113 @@
+/* A kind's page: its words in the room they need, its latest test call beside them. Drawn at a desk
+   alone: under one it is a tab at a time (./KindScreen.tsx). */
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--kind-test));
+  gap: var(--sp-20);
+  align-items: start;
+}
+
+.column {
+  display: grid;
+  gap: var(--sp-20);
+  min-width: 0;
+}
+
+/* The latest test call stays in view while the words beside it are read. */
+.stay {
+  position: sticky;
+  top: var(--sp-16);
+  min-width: 0;
+}
+
+/* A phone's buttons, at the foot of the window as the page scrolls. */
+.foot {
+  position: sticky;
+  bottom: calc(-1 * var(--sp-32));
+  z-index: var(--z-sticky);
+  padding-inline: 0;
+}
+
+.foot .more {
+  flex: none;
+}
+
+.inset {
+  padding: var(--sp-16) var(--row-inset);
+}
+
+.fold {
+  padding: 0 var(--row-inset);
+}
+
+.fold strong {
+  margin-inline-end: var(--sp-8);
+}
+
+.quiet {
+  color: var(--ui-text-muted);
+  font-size: var(--fs-13);
+}
+
+/* What each version changed starts at one line down the list, whoever approved it. */
+.past ol {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(min-content, 1fr) auto;
+}
+
+.past li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+/* A long name wraps before it takes the room of what was changed. */
+.past li > :first-child {
+  min-width: 0;
+}
+
+.words {
+  display: grid;
+  gap: var(--sp-20);
+  padding: var(--sp-16) var(--row-inset) var(--sp-20);
+}
+
+.word {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--sp-16);
+  align-items: start;
+}
+
+/* A pencil stands taller than the name beside it, so it takes no room above or below the row. */
+.word > :last-child:not(:first-child) {
+  margin-block: calc(-1 * var(--sp-8));
+}
+
+.words h3 {
+  margin: 0;
+  color: var(--ui-text-muted);
+  font-size: var(--fs-13);
+  font-weight: var(--weight-regular);
+}
+
+.words p {
+  max-width: var(--kind-words);
+  margin: var(--sp-4) 0 0;
+  font-size: var(--fs-15);
+  line-height: var(--lh-160);
+  white-space: pre-line;
+}
+
+.words ins {
+  background: var(--kind-new-ground);
+  box-shadow: 0 var(--hairline) 0 var(--kind-new-edge);
+  text-decoration: none;
+}
+
+@media (max-width: 1419px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--kind-test-narrow));
+  }
+}

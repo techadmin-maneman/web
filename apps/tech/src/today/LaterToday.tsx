@@ -23,7 +23,7 @@ import { Chevron } from "../frame/Chevron.tsx";
 /** The row's third line: that it runs into the next job, where the technician is with it, or the drive and when to leave. */
 function lastLine(job: JobSummary, state: RowState | null, ahead: Ahead): string | null {
   if (state === "in_progress" && job.next !== null && ahead.later !== undefined && runsOver(job, apiDate())) {
-    return copy.runsOver(clock(job.next.finish_by), clock(ahead.later.starts_at));
+    return copy.runsOver(clock(job.next.finish_by));
   }
   if (state === "in_progress") return copy.next.inProgress;
   if (state === "at_the_door") return copy.next.atTheDoor;

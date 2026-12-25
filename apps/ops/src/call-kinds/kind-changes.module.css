@@ -1,0 +1,37 @@
+/* A kind's changed words as they are read in a drawer (./KindChanges.tsx). */
+
+.marked {
+  margin: var(--sp-8) 0 0;
+  font-size: var(--fs-14);
+  line-height: var(--lh-160);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.marked ins {
+  background: var(--kind-new-ground);
+  box-shadow: 0 var(--hairline) 0 var(--kind-new-edge);
+  text-decoration: none;
+}
+
+.marked del {
+  margin-inline-end: var(--sp-4);
+  background: var(--status-error-wash);
+  color: var(--ui-error);
+  text-decoration: line-through;
+}
+
+.none,
+.by {
+  margin: var(--sp-8) 0 0;
+  color: var(--ui-text-muted);
+  font-size: var(--fs-13);
+}
+
+.by {
+  margin-top: var(--sp-12);
+}
+
+.tested {
+  margin: var(--sp-12) 0 0;
+}

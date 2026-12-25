@@ -121,7 +121,7 @@ export function NextJob(props: {
   const { after } = props;
   const over =
     state === "in_progress" && job.next !== null && after !== undefined && runsOver(job, now)
-      ? copy.runsOver(clock(job.next.finish_by), clock(after.starts_at))
+      ? copy.runsOver(clock(job.next.finish_by))
       : null;
   return (
     <section className={styles.next} aria-labelledby="today-next">

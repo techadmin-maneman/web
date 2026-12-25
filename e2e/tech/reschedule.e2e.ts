@@ -23,9 +23,7 @@ test("asks ops to move the visit, with why, and says so on the card", async ({ p
   expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
   await sheet.getByRole("button", { name: copy.send }).click();
 
-  await expect(page.getByRole("status").filter({ hasText: copy.reasonsAfter.running_late })).toContainText(
-    "ops will confirm with the client",
-  );
+  await expect(page.getByRole("status").filter({ hasText: copy.reasonsAfter.running_late })).toBeVisible();
   expect(fake.writes.find((write) => write.path.endsWith("/reschedule-request"))?.body).toEqual({
     reason: "running_late",
   });

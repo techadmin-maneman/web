@@ -188,13 +188,13 @@ function daySub(day: Day, jobs: number): string {
   return day.settled ? copy.jobs(jobs) : copy.jobsSoFar(jobs);
 }
 
-/** A day that would not load: with no signal, that it shows once there is some; with signal, Try again. */
+/** A day that would not load; with signal, Try again too. */
 function DayFailed({ day, onRetry }: { readonly day: DayAhead; readonly onRetry: () => void }) {
   const { offline } = useSession();
   if (offline) return <p className={typeLook("secondary", styles.daySub)}>{copy.dayFailed}</p>;
   return (
     <div className={typeLook("secondary", styles.daySub)} role="alert">
-      <p className={styles.dayFailed}>{copy.dayNotLoaded}</p>
+      <p className={styles.dayFailed}>{copy.dayFailed}</p>
       <TextButton onClick={onRetry}>{copy.retry}</TextButton>
       {day.requestId !== null && <ErrorRef requestId={day.requestId} words={reference} />}
     </div>

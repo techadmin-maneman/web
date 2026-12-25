@@ -31,7 +31,7 @@ import {
 import { LANGUAGES, type Detail, type Language } from "./said.ts";
 import { WordsBox } from "./SaidTop.tsx";
 import { goesWords } from "./step-words.ts";
-import { useTyped } from "./Unsaved.tsx";
+import { useTyped } from "../lib/Unsaved.tsx";
 import { useSendSaid } from "./useSendSaid.ts";
 import add from "./add-said.module.css";
 import styles from "./said.module.css";

@@ -49,7 +49,7 @@ In the console: Technicians → Add, with their name, mobile number and zone (AD
 8. Type the six digits, and tap **Sign in**.
 9. You should land on the day's jobs: **1 job today**, a line reading **First at 10:00 am · Sector 45**, and a round chip at the top right with the initials **TT**.
 
-If you get **That code didn’t match**, you have four more tries before the code is thrown away. When it is, the screen says **That code no longer works. Get a new one.** and goes back to your number: start again from step 5. Typed the number wrong? Tap **Change number** under the code boxes. If nothing arrives at all, go to "If the code does not arrive", below.
+If you get **That code didn’t match**, you have four more tries before the code is thrown away. When it is, the screen says **That code no longer works.** and goes back to your number: start again from step 5. Typed the number wrong? Tap **Change number** under the code boxes. If nothing arrives at all, go to "If the code does not arrive", below.
 
 ---
 
@@ -93,8 +93,8 @@ Work down this list. Most of it you can check yourself.
 1. **Wait a full minute.** WhatsApp through the provider is usually a few seconds, but it is not instant.
 2. **Check you typed your own number**, ten digits, no +91 and no spaces.
 3. **Check WhatsApp itself.** The message reads "**NNNNNN is your Mane Man code. It works for ten minutes. We will never ask you for it.**" It arrives from whatever number staging's WhatsApp instance sends on, which is not the published Mane Man number and will not be labelled — so look for an unknown number, not for a name you recognise.
-4. **Ask for one more code.** Tap **Send a new code**, under the code boxes; it comes on 30 seconds after the last code went out. You get **five codes a day** for one number; after that the app says "Too many codes for this number today", and the count resets at midnight India time.
-5. **If the screen says "Codes are not going out just now"**, staging has hit its daily ceiling of 300 codes across all numbers. That resets at midnight too.
+4. **Ask for one more code.** Tap **Send a new code**, under the code boxes; it comes on 30 seconds after the last code went out. You get **five codes a day** for one number; after that the app says "Too many codes today. Call ops.", and the count resets at midnight India time.
+5. **If the screen says "Couldn’t send a code. Try again soon."**, staging has hit its daily ceiling of 300 codes across all numbers. That resets at midnight too.
 6. **If nothing arrives after two tries, stop and tell the developers.** It is one of four things, and one line tells them which:
 
    ```sh

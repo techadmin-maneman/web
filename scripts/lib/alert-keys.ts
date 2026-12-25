@@ -8,8 +8,11 @@ import { join } from "node:path";
 /** What follows "key:" in a type, never a key. */
 const TYPE_NAMES = new Set(["string", "number", "boolean"]);
 
-/** A literal or template given as `key:`; the key of a setting's figure, as in `{ setting: "booking_days", key: ... }`, is none. */
-const ALERT_KEY = /(?<!\bsetting: "[a-z_]+", )\bkey:\s*["`]([a-z][a-z0-9_]*)/g;
+/**
+ * A literal or template given as `key:`; the key of a setting's figure, as in `{ setting: "booking_days", key: ... }`,
+ * and of a question calls are scored by, as in `{ key: ..., question: ... }`, are none.
+ */
+const ALERT_KEY = /(?<!\bsetting: "[a-z_]+", )\bkey:\s*["`]([a-z][a-z0-9_]*)(?!\w*", question:)/g;
 
 /** A key's fixed start: up to its first ":" or interpolation, as "payment_link" for `payment_link:${visit}`. */
 const prefixOf = (key: string): string => key.split(/[:$<]/)[0] ?? key;

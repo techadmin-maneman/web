@@ -137,7 +137,7 @@ function Stepper({
             count > consumable.in_kit ? typeLook("body", shared.countOver) : typeLook("body", shared.countUnit)
           }
         >
-          {copy.consumables.inKit(consumable.in_kit, consumable.unit, count > consumable.in_kit)}
+          {copy.consumables.inKit(consumable.in_kit, consumable.unit)}
         </span>
       </span>
       <span className={shared.stepper}>
