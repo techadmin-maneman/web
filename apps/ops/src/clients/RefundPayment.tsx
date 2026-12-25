@@ -9,6 +9,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Refusal } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
 import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
 import { dataChanged } from "@maneman/ui/useLoad";
 import { useMissing } from "@maneman/ui/useMissing";
@@ -72,11 +73,7 @@ export function RefundPayment(props: { entry: Refundable; titleId: string; inFul
     if (pressed.current && !open) focusIfLost(document.getElementById(titleId), { preventScroll: true });
   }, [open, entry, titleId]);
   if (asked !== null && !(listed && counted(entry, asked))) {
-    return (
-      <span role="status" className={typeLook("secondary", styles.closedLine)}>
-        {copy.refundAsked(rupees(asked.amount))}
-      </span>
-    );
+    return <span className={typeLook("secondary", styles.closedLine)}>{copy.refundAsked(rupees(asked.amount))}</span>;
   }
   if (!refundable(entry) || !mayRefund) return null;
   const left = entry.amount - entry.refunds.given_back;
@@ -106,6 +103,7 @@ export function RefundPayment(props: { entry: Refundable; titleId: string; inFul
             onAsked={(sent) => {
               setAsked(sent);
               close();
+              say({ words: copy.refundAsked(rupees(sent.amount)) });
             }}
             onCancel={close}
           />

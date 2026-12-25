@@ -6,6 +6,8 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { Button } from "@maneman/ui/Button";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Field, Select } from "@maneman/ui/Field";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
 import { ReadRow } from "@maneman/ui/RecordRows";
@@ -295,7 +297,10 @@ export function StaffRoles(props: {
                 held={held}
                 zoneOf={zoneOf}
                 mayTake={mayGive}
-                onTaken={props.onChanged}
+                onTaken={(next) => {
+                  props.onChanged(next);
+                  say({ words: SAID.removed });
+                }}
               />
             ))}
           </ul>
@@ -309,6 +314,7 @@ export function StaffRoles(props: {
             onGiven={(next) => {
               props.onChanged(next);
               setGiving(false);
+              say({ words: SAID.added });
             }}
             onCancel={() => {
               setGiving(false);

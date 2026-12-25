@@ -14,11 +14,13 @@ import { Field, TextArea } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useRef, useState } from "react";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import type { components } from "../api-schema.ts";
 import { clientAlerts } from "../content/client-notes.ts";
 import { useAccess } from "../lib/access.ts";
@@ -82,12 +84,17 @@ function AlertList(props: {
   onCancel: () => void;
 }) {
   const { clientId, alerts, onAlerts, mayWrite } = props;
-  const [takeOffRefused, setTakeOffRefused] = useState<string | null>(null);
+  const [refused, setRefused] = useState<{ readonly alert: string; readonly said: string } | null>(null);
   // An alert that stays on is read in red before every visit, so a take-off that failed says so.
   const takeOff = async (alert: string) => {
+    setRefused(null);
     const answer = await clientsApi.takeOffClientAlert(clientId, alert);
-    setTakeOffRefused(answer.ok ? null : errorText(copy.errors, answer));
-    if (answer.ok) onAlerts(answer.body.alerts);
+    if (!answer.ok) {
+      setRefused({ alert, said: errorText(copy.errors, answer) });
+      return;
+    }
+    onAlerts(answer.body.alerts);
+    say({ words: SAID.removed });
   };
   return (
     <>
@@ -109,11 +116,7 @@ function AlertList(props: {
           </li>
         ))}
       </ul>
-      {takeOffRefused !== null && (
-        <div className={styles.addNote}>
-          <Refusal said={takeOffRefused} />
-        </div>
-      )}
+      {refused !== null && <RefusedPress said={refused.said} again={() => void takeOff(refused.alert)} />}
       {props.adding && (
         <Drawer title={copy.formTitle} onClose={props.onCancel}>
           <AlertForm

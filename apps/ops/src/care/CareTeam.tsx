@@ -122,7 +122,10 @@ function AddLeave({ member, onDone }: { member: CareMember; onDone: (added: bool
 }
 
 function LeaveList(props: { leave: readonly Leave[]; mayManage: boolean; onChanged: () => void }) {
-  const { busy, failure, send } = useSend(props.onChanged);
+  const { busy, failure, send } = useSend(() => {
+    say({ words: SAID.removed });
+    props.onChanged();
+  });
   const pressed = usePressed(busy);
   if (props.leave.length === 0) return <>{copy.noLeave}</>;
   return (

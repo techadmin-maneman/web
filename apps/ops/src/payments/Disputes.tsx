@@ -24,6 +24,8 @@ import { typeLook } from "@maneman/ui/type";
 import shared from "./no-shows.module.css";
 import styles from "./disputes.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { useMissing } from "@maneman/ui/useMissing";
 import { usePressed } from "@maneman/ui/usePressed";
 import { paymentsApi } from "./payments-api.ts";
@@ -214,6 +216,7 @@ export function Disputes({ onRuled, onCount }: { onRuled: () => void; onCount: (
           onRuled={() => {
             ruled();
             setRuledHere((ids) => [...ids, each.id]);
+            say({ words: SAID.saved });
             onRuled();
           }}
         />

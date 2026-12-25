@@ -8,6 +8,8 @@ import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { Refused } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { Button } from "@maneman/ui/Button";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -128,8 +130,10 @@ export function CloseTask({
     once(async () => {
       setFailed(null);
       const answer = await tasksApi.closeTask(as, task.id, { reason: reason.trim(), ...besides(task, fault) });
-      if (answer.ok) onClosed();
-      else setFailed(answer);
+      if (answer.ok) {
+        say({ words: SAID.saved });
+        onClosed();
+      } else setFailed(answer);
     });
   return (
     <Drawer title={copy.confirm} sub={formSubOf(task, subject)} busy={busy} onClose={onClose}>

@@ -4,7 +4,8 @@
 import { firstShown, WAITING_FOR } from "../content/common.ts";
 import { VERBS } from "@maneman/brand/action-icons";
 import { Note } from "@maneman/ui/Note";
-import { Toast } from "@maneman/ui/Toast";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { NoValue } from "@maneman/ui/NoValue";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -33,7 +34,6 @@ import { foundBy } from "../lib/found-by.ts";
 import { calledOf } from "../lib/called.ts";
 import { useAccess } from "../lib/access.ts";
 import { useDaysAsked } from "../lib/days-asked.ts";
-import { useSaid } from "../lib/said.ts";
 import { Refusal, Refused } from "@maneman/ui/Refusal";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { plainDay } from "@maneman/web-kit/plain-date";
@@ -146,18 +146,16 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
   );
 }
 
-/** Free visits given from the chat, in a drawer beside it, and what came of the last. */
+/** Free visits given from the chat, in a drawer beside it. */
 export function RemedyForm({ personId }: { readonly personId: string }) {
-  const [said, say] = useSaid();
   return (
     <div className={styles.action}>
-      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       <DrawerButton icon={VERBS.remedy} label={copy.open}>
         {(close) => (
           <RemedyFields
             personId={personId}
             onGiven={(words) => {
-              say(words);
+              say({ words });
               close();
             }}
             onCancel={close}
@@ -320,6 +318,7 @@ export function RemediesPanel() {
       const why = copy.refused(whom(remedy), errorText(copy.errors, answer));
       setRefused((others) => [...others.filter((each) => each !== why), why]);
     }
+    if (answer.ok) say({ words: approve ? copy.given(remedy.visits) : SAID.saved });
     if (answer.ok || answer.code === "not_found") retry();
   };
   return (

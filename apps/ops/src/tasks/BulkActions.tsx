@@ -6,10 +6,10 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { PickList } from "@maneman/ui/PickList";
 import { Popover } from "@maneman/ui/Popover";
 import { useRefreshPage } from "@maneman/ui/refresh";
+import { say } from "@maneman/ui/say";
 import { SelectionBar } from "@maneman/ui/SelectionBar";
 import { useHeldReads } from "@maneman/ui/useLoad";
 import { useMissing } from "@maneman/ui/useMissing";
@@ -18,7 +18,7 @@ import { usePressed } from "@maneman/ui/usePressed";
 import { isChanged } from "@maneman/ui/words";
 import { errorText } from "@maneman/web-kit/refusal";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { tasks } from "../content.ts";
 import { staffName } from "../lib/who.ts";
 import { closableAs, closeWords } from "./task-closing.ts";
@@ -53,39 +53,16 @@ async function eachOf(chosen: readonly Chosen[], change: (one: Chosen) => Promis
 }
 
 /** A run's words: how many done, and for those not, why, as the row's own refusal says it; a changed task first. */
-interface Said {
-  readonly text: string;
-  readonly why: string | null;
-  /** The rows chosen it left, by key: the words go once the choice is another. */
-  readonly after: string;
-}
-
-function saidOf(answers: readonly Answered[], closing: boolean, after: string): Said {
+function saidOf(
+  answers: readonly Answered[],
+  closing: boolean,
+): { readonly text: string; readonly why: string | null } {
   const done = answers.filter((answer) => answer.ok).length;
   const refusals = answers.flatMap((answer) => (answer.ok ? [] : [answer]));
   const refused = refusals.find((answer) => answer.code === "not_found") ?? refusals[0];
-  if (refused === undefined) return { text: copy.done(done), why: null, after };
+  if (refused === undefined) return { text: copy.done(done), why: null };
   const why = errorText(closing ? tasks.close.errors : tasks.owner.errors, refused);
-  return { text: copy.partly(done, refusals.length, why), why, after };
-}
-
-const signatureOf = (chosen: readonly Chosen[]) => chosen.map(({ row }) => keyOf(row)).join(",");
-
-/**
- * The last run's words, kept while the rows chosen are those it left. Where a task had changed meanwhile, the page is
- * read again, as a row's own refusal reads it, and the frame says the run's words above it, the counts with them.
- */
-function useSaid(signature: string) {
-  const [said, setSaid] = useState<Said | null>(null);
-  const refresh = useRefreshPage();
-  useEffect(() => {
-    if (said !== null && said.after !== signature) setSaid(null);
-  }, [said, signature]);
-  const say = (next: Said) => {
-    if (next.why !== null && isChanged(next.why)) refresh(next.text);
-    else setSaid(next);
-  };
-  return [said, say] as const;
+  return { text: copy.partly(done, refusals.length, why), why };
 }
 
 /** One reason for every task chosen, where all are of one group that closes: asked for in the panel Close opens. */
@@ -186,23 +163,21 @@ export function BulkActions({
   const pressed = usePressed(busy);
   const holding = useHeldReads();
   const chosen = rows.map((row) => ({ row, acting: actingOn(row) }));
-  const [said, setSaid] = useSaid(signatureOf(chosen));
+  const refresh = useRefreshPage();
   const { me = null, staff = [] } = chosen[0]?.acting ?? {};
   const ownable = chosen.filter(({ acting }) => acting.mayOwn);
   const takeable = ownable.filter(({ acting }) => me !== null && staff.includes(me) && acting.owner !== me);
 
   const send = async (those: readonly Chosen[], change: (one: Chosen) => Promise<Answered>, closing: boolean) => {
     const answers = await eachOf(those, change);
-    if (answers.every((answer) => answer.ok)) {
-      setSaid(saidOf(answers, closing, ""));
-      onClear();
-      return;
-    }
-    // Only those refused stay chosen, to try again: one done is not sent twice, and one that left the view under
-    // Unassigned or Mine takes nothing of the words with it.
-    const refused = those.flatMap((one, at) => (answers[at]?.ok === true ? [] : [keyOf(one.row)]));
-    onKeep(refused);
-    setSaid(saidOf(answers, closing, refused.join(",")));
+    const { text, why } = saidOf(answers, closing);
+    if (why === null) onClear();
+    // Only those refused stay chosen, to try again: one done is not sent twice.
+    else onKeep(those.flatMap((one, at) => (answers[at]?.ok === true ? [] : [keyOf(one.row)])));
+    // Where a task had changed meanwhile the page is read again, as a row's own refusal reads it, and the frame says the
+    // run's words above it, the counts with them.
+    if (why !== null && isChanged(why)) refresh(text);
+    else say({ words: text, tone: why === null ? "done" : "failed" });
   };
   const run = (those: readonly Chosen[], change: (one: Chosen) => Promise<Answered>, closing = false) =>
     once(() => holding(() => send(those, change, closing)));
@@ -225,27 +200,23 @@ export function BulkActions({
       return { ok: true } as const;
     };
 
+  if (rows.length === 0) return null;
   return (
-    <>
-      {rows.length > 0 && (
-        <SelectionBar count={rows.length} onClear={onClear}>
-          {takeable.length > 0 && me !== null && (
-            <Button
-              icon={VERBS.take}
-              variant="secondary"
-              size="control"
-              {...pressed("take", () => void run(takeable, ownedBy(me)))}
-            >
-              {copy.take(takeable.length)}
-            </Button>
-          )}
-          {ownable.length > 0 && staff.length > 0 && (
-            <AssignAll staff={staff} me={me} busy={busy} onAssign={(email) => void run(ownable, ownedBy(email))} />
-          )}
-          <CloseAll chosen={chosen} busy={busy} onClose={(why) => void run(chosen, closedFor(why), true)} />
-        </SelectionBar>
+    <SelectionBar count={rows.length} onClear={onClear}>
+      {takeable.length > 0 && me !== null && (
+        <Button
+          icon={VERBS.take}
+          variant="secondary"
+          size="control"
+          {...pressed("take", () => void run(takeable, ownedBy(me)))}
+        >
+          {copy.take(takeable.length)}
+        </Button>
       )}
-      {said !== null && <InlineMessage tone={said.why === null ? "saved" : "error"}>{said.text}</InlineMessage>}
-    </>
+      {ownable.length > 0 && staff.length > 0 && (
+        <AssignAll staff={staff} me={me} busy={busy} onAssign={(email) => void run(ownable, ownedBy(email))} />
+      )}
+      <CloseAll chosen={chosen} busy={busy} onClose={(why) => void run(chosen, closedFor(why), true)} />
+    </SelectionBar>
   );
 }

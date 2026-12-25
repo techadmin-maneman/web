@@ -26,7 +26,7 @@ import { Tray } from "./Tray.tsx";
 import { useBoard } from "./useBoard.ts";
 import { useSearch, weekOf } from "./board-view.ts";
 import { anyOfKind, boardOfKind, rowsOfKind, type BoardKind } from "./kinds.ts";
-import { ChangePanel, changedNotice } from "./ChangePanel.tsx";
+import { ChangePanel } from "./ChangePanel.tsx";
 import { NoticeLine } from "./NoticeLine.tsx";
 import { useOver, type Over } from "./over.ts";
 import { OpenedDrawer } from "./OpenedDrawer.tsx";
@@ -386,14 +386,12 @@ export function DispatchScreen() {
 
   /** The panel closed: a visit cancelled or closed leaves the board as it was read, so it is read again. */
   const changed = async (done: boolean) => {
-    const was = changing;
     set.changing(null);
-    if (!done || was === null) {
+    if (!done) {
       restore();
       return;
     }
     opener.current = null;
-    set.notice(changedNotice(was));
     await refresh();
     area.current?.focus();
   };

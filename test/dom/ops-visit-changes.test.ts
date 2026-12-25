@@ -10,6 +10,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CancelVisit } from "../../apps/ops/src/clients/CancelVisit.tsx";
 import { CloseVisit } from "../../apps/ops/src/clients/CloseVisit.tsx";
+import { drawMessages } from "./draw-messages.ts";
 import { answered, twoFrames } from "./render-hook.ts";
 import { timesOffered } from "./pickers.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -34,6 +35,8 @@ interface Sent {
   readonly path: string;
   readonly body: Record<string, unknown>;
 }
+
+drawMessages();
 
 let page: HTMLElement;
 let root: Root;
@@ -189,7 +192,6 @@ describe("cancelling a client’s visit from the console", () => {
       body: { confirm: true, notice: "late", reason: "Client phoned: their father is unwell" },
     });
     expect(plain(text())).toContain("Cancelled. Rs. 2,000 goes back to their UPI.");
-    await press(CLOSE);
     expect(closedWith).toEqual([true]);
   });
 
@@ -209,7 +211,6 @@ describe("cancelling a client’s visit from the console", () => {
 
     await settle();
     expect(plain(text())).toContain("Cancelled.");
-    escape();
     expect(closedWith).toEqual([true]);
   });
 
@@ -318,7 +319,6 @@ describe("closing a visit by hand from the console", () => {
       },
     ]);
     expect(text()).toContain("Closed as done.");
-    await press(CLOSE);
     expect(closedWith).toEqual([true]);
   });
 
@@ -500,8 +500,6 @@ describe("closing a visit by hand from the console", () => {
     await settle();
     expect(sent).toHaveLength(1);
     expect(text()).toContain("Closed as done.");
-    expect(button("Close panel").disabled).toBe(false);
-    escape();
     expect(closedWith).toEqual([true]);
   });
 

@@ -6,7 +6,6 @@ import { WAITING_FOR } from "../content/common.ts";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Field, TextArea } from "@maneman/ui/Field";
@@ -17,6 +16,7 @@ import { useState } from "react";
 import { visitDialogStyles as styles } from "../clients/index.ts";
 import { dispatch } from "../content.ts";
 import { Refusal } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
 import { dispatchApi } from "./dispatch-api.ts";
 
 const copy = dispatch.letIn;
@@ -62,7 +62,7 @@ function LetInForm({ visitId, onLetIn }: { visitId: string; onLetIn: () => void 
   );
 }
 
-/** The panel ops let a technician check in from. Closing it says whether they did. */
+/** The panel ops let a technician check in from. It closes once they may, and the message says so. */
 export function LetIn({
   visitId,
   technician,
@@ -72,22 +72,21 @@ export function LetIn({
   technician: string;
   onClose: (letIn: boolean) => void;
 }) {
-  const [done, setDone] = useState(false);
-  const dismiss = () => {
-    onClose(done);
-  };
   return (
-    <Drawer titleId="let-in-title" title={copy.title(technician)} onClose={dismiss}>
-      {done ? (
-        <InlineMessage tone="saved">{copy.done(technician)}</InlineMessage>
-      ) : (
-        <LetInForm
-          visitId={visitId}
-          onLetIn={() => {
-            setDone(true);
-          }}
-        />
-      )}
+    <Drawer
+      titleId="let-in-title"
+      title={copy.title(technician)}
+      onClose={() => {
+        onClose(false);
+      }}
+    >
+      <LetInForm
+        visitId={visitId}
+        onLetIn={() => {
+          say({ words: copy.done(technician) });
+          onClose(true);
+        }}
+      />
     </Drawer>
   );
 }

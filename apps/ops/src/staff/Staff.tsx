@@ -5,7 +5,8 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { Toast } from "@maneman/ui/Toast";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { Apart } from "@maneman/ui/Apart";
 import { PageActions } from "../frame/PageHead.tsx";
 import { Field, TextInput } from "@maneman/ui/Field";
@@ -27,7 +28,6 @@ import { useAccess, whoami } from "../lib/access.ts";
 import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { whoWords } from "../lib/who.ts";
-import { useSaid } from "../lib/said.ts";
 import { Failed, PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { AddPerson } from "./StaffForm.tsx";
 import { StaffRecord } from "./StaffRecord.tsx";
@@ -223,15 +223,10 @@ function useRolesReread(book: RolesBook | null, onRoles: (book: RolesBook) => vo
 function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & RolesProps) {
   /** The e-mail of the person open, or null. */
   const [open, setOpen] = useState<string | null>(null);
-  const [said, say] = useSaid();
   const mayAdd = useAccess().mayCall("POST /api/staff");
   const { shown, failed, readRoles } = useRolesReread(book, onRoles);
   const person = staff.people.find((each) => each.email === open) ?? null;
   const listed = staff.people.map((each) => ({ ...each, roles: shown === null ? null : rolesLine(shown, each.email) }));
-  const opening = (email: string) => {
-    say(null);
-    setOpen(email);
-  };
 
   return (
     <>
@@ -245,7 +240,7 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
                 onAdded={(next) => {
                   onChanged(next);
                   readRoles();
-                  say(copy.saved);
+                  say({ words: copy.saved });
                   close();
                 }}
                 onCancel={close}
@@ -258,11 +253,10 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
         {rolesFailed !== null && <RolesFailed retry={rolesFailed} />}
         {rolesFailed === null && failed && <RolesFailed retry={readRoles} />}
         {staff.people.some((each) => each.active) ? (
-          <PeopleTable people={listed.filter((each) => each.active)} onOpen={opening} />
+          <PeopleTable people={listed.filter((each) => each.active)} onOpen={setOpen} />
         ) : (
           <EmptyState look="panel" line={copy.none} />
         )}
-        {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         {person !== null && (
           <PersonDrawer
             staff={staff}
@@ -276,7 +270,7 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
             }}
             onRemoved={() => {
               setOpen(null);
-              say(copy.removed);
+              say({ words: copy.removed });
             }}
           />
         )}
@@ -287,7 +281,7 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
           title={copy.switchedOff}
           count={staff.people.filter((each) => !each.active).length}
         >
-          <PeopleTable people={listed.filter((each) => !each.active)} onOpen={opening} />
+          <PeopleTable people={listed.filter((each) => !each.active)} onOpen={setOpen} />
         </Apart>
       )}
     </>
@@ -298,10 +292,10 @@ interface TokenRowProps {
   readonly token: StaffToken;
   /** Whether the viewer may take it off: only a person with Settings · Team MANAGE given nationally. */
   readonly removable: boolean;
-  readonly onChanged: (staff: StaffList) => void;
+  readonly onRemoved: (staff: StaffList) => void;
 }
 
-function TokenRow({ token, removable, onChanged }: TokenRowProps) {
+function TokenRow({ token, removable, onRemoved }: TokenRowProps) {
   const words = copy.tokens;
   return (
     <li className={form.rule}>
@@ -317,7 +311,7 @@ function TokenRow({ token, removable, onChanged }: TokenRowProps) {
           words={words.removing}
           send={() => staffApi.removeServiceToken(token.client_id)}
           refusal={(code) => errorText(words.errors, { code })}
-          onDeleted={onChanged}
+          onDeleted={onRemoved}
         />
       )}
     </li>
@@ -385,6 +379,7 @@ function ServiceTokens({ staff, onChanged }: PanelProps) {
                 onAdded={(next) => {
                   onChanged(next);
                   close();
+                  say({ words: SAID.added });
                 }}
                 onCancel={close}
               />
@@ -398,7 +393,15 @@ function ServiceTokens({ staff, onChanged }: PanelProps) {
       ) : (
         <ul className={form.rules} data-table="">
           {staff.service_tokens.map((token) => (
-            <TokenRow key={token.client_id} token={token} removable={staff.may_run_access} onChanged={onChanged} />
+            <TokenRow
+              key={token.client_id}
+              token={token}
+              removable={staff.may_run_access}
+              onRemoved={(next) => {
+                onChanged(next);
+                say({ words: SAID.removed });
+              }}
+            />
           ))}
         </ul>
       )}

@@ -1,6 +1,7 @@
 // What the dispatch board does beyond moving a job (./DispatchScreen.tsx): the visit a link asked for brought into
 // view, a client called about a move they had not heard of, and a move to another day taken back.
 
+import { say } from "@maneman/ui/say";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { api, type Board } from "../api.ts";
@@ -78,15 +79,20 @@ export function useClientCalls(refresh: () => Promise<Board | null>, setNotice: 
   /** The visit stays where it is. */
   const withdraw = useCallback(
     async (proposalId: string, name: string) => {
-      const answer = await dispatchApi.withdrawProposal(proposalId);
-      setNotice(
-        answer.ok
-          ? { tone: "done", text: dispatch.landing.withdrawn(name), call: null }
-          : { tone: "refusal", text: errorText(dispatch.landing.withdrawErrors, { code: answer.code }), call: null },
-      );
-      await refresh();
+      const send = async (): Promise<void> => {
+        const answer = await dispatchApi.withdrawProposal(proposalId);
+        if (answer.ok) say({ words: dispatch.landing.withdrawn(name) });
+        else {
+          const why = errorText(dispatch.landing.withdrawErrors, { code: answer.code });
+          // One the client has answered leaves nothing to try again.
+          const again = answer.code === "not_found" ? undefined : () => void send();
+          say({ words: `${name}: ${why}`, tone: "failed", again });
+        }
+        await refresh();
+      };
+      await send();
     },
-    [refresh, setNotice],
+    [refresh],
   );
 
   return { told, withdraw };

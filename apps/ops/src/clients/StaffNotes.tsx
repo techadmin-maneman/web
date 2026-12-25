@@ -15,12 +15,14 @@ import { Field, TextArea } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { isRefused, useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { todayInIndia } from "@maneman/web-kit/dates";
-import type { Failure } from "@maneman/web-kit/refusal";
+import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useRef, useState } from "react";
-import { Refused } from "@maneman/ui/Refusal";
+import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { staffNotes } from "../content/client-notes.ts";
 import { useAccess } from "../lib/access.ts";
 import { staffName } from "../lib/who.ts";
@@ -130,14 +132,21 @@ function withChanging(notes: readonly Note[], changing: Changing | null): readon
 
 /** Taking a note off, and why the last one asked for stays. */
 function useTakeOff(clientId: string, onNotes: (notes: readonly Note[]) => void) {
-  const [refused, setRefused] = useState<Failure | null>(null);
+  const [refused, setRefused] = useState<{ readonly note: string; readonly said: string } | null>(null);
   const takeOff = async (note: string) => {
     setRefused(null);
     const answer = await clientsApi.takeOffStaffNote(clientId, note);
-    if (answer.ok) onNotes(answer.body.notes);
-    else setRefused(answer);
+    if (!answer.ok) {
+      setRefused({ note, said: errorText(copy.errors, answer) });
+      return;
+    }
+    onNotes(answer.body.notes);
+    say({ words: SAID.removed });
   };
-  return { refused, takeOff };
+  return {
+    takeOff,
+    refusal: refused !== null && <RefusedPress said={refused.said} again={() => void takeOff(refused.note)} />,
+  };
 }
 
 /** The notes, the one being changed if any, and the box to add one. */
@@ -159,9 +168,10 @@ function NoteList(props: {
     if (!answer.ok) return { code: answer.code, fields: answer.fields };
     onNotes(answer.body.notes);
     setChanging(null);
+    say({ words: SAID.saved });
     return null;
   };
-  const { refused, takeOff } = useTakeOff(clientId, onNotes);
+  const { refusal, takeOff } = useTakeOff(clientId, onNotes);
   const close = () => {
     setChanging(null);
   };
@@ -200,11 +210,7 @@ function NoteList(props: {
           ),
         )}
       </ul>
-      {refused !== null && (
-        <div className={styles.addNote}>
-          <Refused errors={copy.errors} failed={refused} />
-        </div>
-      )}
+      {refusal}
       {props.adding && (
         <Drawer title={copy.formTitle} onClose={props.onCancel}>
           <AddNoteForm

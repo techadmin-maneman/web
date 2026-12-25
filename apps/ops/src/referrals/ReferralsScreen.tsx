@@ -31,6 +31,8 @@ import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./referrals.module.css";
 import { RefusedPress } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { WAITING_FOR } from "../content/common.ts";
 import { referralsApi } from "./referrals-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -214,7 +216,17 @@ function ReviewQueue() {
   const now = new Date(apiNow());
   return (
     <DecisionQueue titleId="held" title={copy.title} items={loaded.value.held} rowKind="held" empty={copy.empty}>
-      {(grant, decided) => <HeldGrant grant={grant} now={now} mayDecide={mayDecide} onDecided={decided} />}
+      {(grant, decided) => (
+        <HeldGrant
+          grant={grant}
+          now={now}
+          mayDecide={mayDecide}
+          onDecided={() => {
+            decided();
+            say({ words: SAID.saved });
+          }}
+        />
+      )}
     </DecisionQueue>
   );
 }

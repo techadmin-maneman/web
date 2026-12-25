@@ -10,7 +10,7 @@ import { typeLook } from "@maneman/ui/type";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { askedIn, DISMISS } from "@maneman/ui/words";
+import { askedIn, DISMISS, SAID } from "@maneman/ui/words";
 import { Field, DayInput, TextArea } from "@maneman/ui/Field";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -34,6 +34,7 @@ import { Distance } from "./Distance.tsx";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import styles from "./no-shows.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
 import { paymentsApi } from "./payments-api.ts";
 import { ChargeButton, keepsNothing } from "./ChargeButton.tsx";
 import { DoorPhoto } from "./DoorPhoto.tsx";
@@ -372,6 +373,7 @@ function NoShowQueue({ onDecided, onCount }: { onDecided: () => void; onCount: (
           onDecided={() => {
             ruled();
             setRuledHere((ids) => [...ids, each.id]);
+            say({ words: SAID.saved });
             onDecided();
           }}
         />

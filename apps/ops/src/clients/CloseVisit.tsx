@@ -6,7 +6,6 @@
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ChoiceGroup, Field, Radio, TextArea } from "@maneman/ui/Field";
@@ -22,6 +21,7 @@ import shared from "./visit-dialog.module.css";
 import { FormActions } from "@maneman/ui/FormActions";
 import form from "@maneman/ui/forms.module.css";
 import { Refused, Refusal } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
 import { Failed } from "@maneman/ui/States";
 import { clientsApi } from "./clients-api.ts";
 import { CloseVisitChoice, type ClientChoice } from "./CloseVisitChoice.tsx";
@@ -280,8 +280,8 @@ function Body(props: ClosingProps) {
 }
 
 /**
- * The panel ops close one visit by hand in. Closing the panel says whether the visit was closed, so it stays open while
- * the close is on its way: neither the cross nor Escape closes it.
+ * The panel ops close one visit by hand in. It closes once the visit is, and the message says how; until the answer
+ * comes neither the cross nor Escape closes it.
  */
 export function CloseVisit({
   visitId,
@@ -295,18 +295,25 @@ export function CloseVisit({
   date: string;
   onClose: (closed: boolean) => void;
 }) {
-  const [closed, setClosed] = useState<Outcome | null>(null);
   const [sending, setSending] = useState(false);
-  const dismiss = () => {
-    onClose(closed !== null);
-  };
   return (
-    <Drawer titleId="close-visit-title" title={copy.title(name)} busy={sending} onClose={dismiss}>
-      {closed === null ? (
-        <Body visitId={visitId} date={date} onClosed={setClosed} onSending={setSending} />
-      ) : (
-        <InlineMessage tone="saved">{copy.done[closed]}</InlineMessage>
-      )}
+    <Drawer
+      titleId="close-visit-title"
+      title={copy.title(name)}
+      busy={sending}
+      onClose={() => {
+        onClose(false);
+      }}
+    >
+      <Body
+        visitId={visitId}
+        date={date}
+        onClosed={(outcome) => {
+          say({ words: copy.done[outcome] });
+          onClose(true);
+        }}
+        onSending={setSending}
+      />
     </Drawer>
   );
 }

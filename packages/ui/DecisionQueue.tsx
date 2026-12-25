@@ -19,7 +19,6 @@ export function DecisionQueue<T extends { readonly id: string }>({
   empty,
   note,
   more = false,
-  done = null,
   children,
 }: {
   readonly titleId: string;
@@ -32,8 +31,6 @@ export function DecisionQueue<T extends { readonly id: string }>({
   readonly note?: ReactNode;
   /** Whether more wait than the list holds: said beneath the rows. */
   readonly more?: boolean;
-  /** What the last decision did, said above the rows once it is made. */
-  readonly done?: string | null;
   /** A row's content and its decision; `decided` takes the row out of the queue. */
   readonly children: (item: T, decided: () => void) => ReactNode;
 }) {
@@ -62,11 +59,6 @@ export function DecisionQueue<T extends { readonly id: string }>({
 
   return (
     <Panel titleId={titleId} title={title} count={waiting.length} headingRef={heading}>
-      {done !== null && (
-        <p className={typeLook("body", styles.done)} role="status">
-          {done}
-        </p>
-      )}
       {waiting.length === 0 ? <EmptyState look="panel" done line={empty} /> : rows}
       {more && (
         <InlineMessage tone="note" className={styles.first}>

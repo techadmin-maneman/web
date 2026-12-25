@@ -455,11 +455,6 @@ export const dispatch = {
     /** The button that closes the call's task, beside the line that asks for the call. */
     told: "Told by phone",
     toldDone: (name: string) => keptWhole(`${name} told by phone.`),
-    /** A visit ops cancelled, or closed by hand, from its drawer. */
-    cancelled: (job: string) => keptWhole(`${job}’s visit cancelled.`),
-    closedByHand: (job: string) => keptWhole(`${job}’s visit closed.`),
-    // The board draws no way past the geofence.
-    letIn: (technician: string, job: string) => keptWhole(`${technician} can check in to ${job}’s visit now.`),
     /**
      * A refusal names the technician and the time it asked for: the check runs
      * before anything is written (ADR 0034), and the API answers with the code alone.
