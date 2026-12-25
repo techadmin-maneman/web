@@ -8,6 +8,7 @@ import { SectionHead } from "@maneman/ui/SectionHead";
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
 import { amountOf, isMeasure } from "@maneman/web-kit/figures";
 import { useLoad } from "@maneman/ui/useLoad";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { useCallback } from "react";
 import { api } from "../api.ts";
 import type { components } from "../api-schema.ts";
@@ -17,7 +18,6 @@ import { Failed, Loading } from "../frame/States.tsx";
 import { sayKnown, sayNow, useLanguage } from "../lang/index.ts";
 import { countOf, midSentence, namesItsUnit } from "../lib/amounts.ts";
 import { kindName } from "../lib/kind.ts";
-import { dayMonth } from "../lib/when.ts";
 import { keptJob } from "../store/jobs.ts";
 import { visitsOf } from "./ClientRecord.tsx";
 import { PhotoTiles } from "./PhotoTiles.tsx";
@@ -52,7 +52,7 @@ function VisitEntry({ visit }: { visit: Visit }) {
         <h3 className={typeLook("body", classes(strong, styles.kind))}>
           {kindName({ type: visit.type, one_visit: false })}
         </h3>
-        <span className={typeLook("secondary", styles.date)}>{sayNow(dayMonth(visit.date))}</span>
+        <span className={typeLook("secondary", styles.date)}>{sayNow(plainDate(visit.date))}</span>
       </div>
       <p className={typeLook("secondary", styles.meta)}>
         {copy.byAndResult(visit.yours ? copy.you : visit.technician, resultOf(visit.result))}

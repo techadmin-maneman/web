@@ -1,6 +1,9 @@
 // Settings · Packages (docs/decisions/0211-packages.md): each package's hair systems, service visit and replacement.
 
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { everyDays, inclGst } from "../lib/written.ts";
+import { counted, patchSize } from "@maneman/web-kit/figures";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const packagesCopy = {
@@ -47,9 +50,9 @@ export const packagesCopy = {
   /** Which of the columns are figures, set right with their heads. */
   figureColumns: ["clients", "hairSystem", "service", "firstFit", "replacement", "cost", "margin"],
   /** A service visit's price and how often it comes: "Rs. 2,000 every 30 days". */
-  serviceEvery: (price: string, days: number) => keptWhole(`${price} every ${String(days)} days`),
+  serviceEvery: (price: string, days: number) => keptWhole(`${price} ${everyDays(days)}`),
   /** When a replacement falls due: "After 6 months". Its price is a first fit's (ADR 0348). */
-  replacementAfter: (months: number) => keptWhole(`After ${String(months)} months`),
+  replacementAfter: (months: number) => keptWhole(`After ${counted(months, "month", "months")}`),
   open: (name: string) => keptWhole(`Open ${name}`),
   status: {
     sold: "On sale",
@@ -58,9 +61,9 @@ export const packagesCopy = {
     retired: "Retired",
   },
   unpriced: "Not priced",
-  minutes: (minutes: number) => keptWhole(`${String(minutes)} min`),
-  days: (days: number) => keptWhole(`${String(days)} days`),
-  months: (months: number) => keptWhole(`${String(months)} months`),
+  minutes: (minutes: number) => keptWhole(lengthShort(minutes)),
+  days: (days: number) => keptWhole(counted(days, "day", "days")),
+  months: (months: number) => keptWhole(counted(months, "month", "months")),
   /** The record's sections and rows. */
   sections: {
     package: "Package",
@@ -106,11 +109,11 @@ export const packagesCopy = {
       readonly grey_percent: number;
       readonly density_percent: number;
     }) =>
-      `${String(spec.base_length_in)} × ${String(spec.base_width_in)} in · #${spec.colour} · ` +
+      `${patchSize(spec.base_length_in, spec.base_width_in)} · #${spec.colour} · ` +
       `${String(spec.grey_percent)}% grey · ${String(spec.density_percent)}% density`,
     /** Its row's name, length by width, "10 × 8 in · #1B", with its blend beneath. */
     size: (spec: { readonly base_width_in: number; readonly base_length_in: number; readonly colour: string }) =>
-      keptWhole(`${String(spec.base_length_in)} × ${String(spec.base_width_in)} in · #${spec.colour}`),
+      keptWhole(`${patchSize(spec.base_length_in, spec.base_width_in)} · #${spec.colour}`),
     blend: (spec: { readonly grey_percent: number; readonly density_percent: number }) =>
       keptWhole(`${String(spec.grey_percent)}% grey · ${String(spec.density_percent)}% density`),
     offered: "On sale",
@@ -148,8 +151,7 @@ export const packagesCopy = {
       valid_from: "This price is in force now, so it can’t be withdrawn.",
     },
     /** A price and the GST in it, which may break before the GST. */
-    gstOf: (rupees: string, gst: number) =>
-      gst === 0 ? keptWhole(rupees) : `${keptWhole(rupees)} ${keptWhole(`incl.\u00a0${String(gst)}% GST`)}`,
+    gstOf: inclGst,
   },
   errors: {
     unconfirmed: UNCONFIRMED,

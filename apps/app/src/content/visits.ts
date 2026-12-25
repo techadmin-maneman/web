@@ -1,3 +1,4 @@
+import { lengthWords } from "@maneman/web-kit/visit-length";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 // Visits (board C): the list and a visit's page.
 
@@ -96,7 +97,7 @@ export const visits = {
     // A visit the client missed, and the dispute of its charge (ADR 0096). The reason ops gave stays with them.
     noShow: {
       label: "Missed visit",
-      line: (minutes: number) => keptWhole(`We waited ${String(minutes)} minutes.`),
+      line: (minutes: number) => keptWhole(`We waited ${lengthWords(minutes)}.`),
       charge: "Missed-visit charge",
       yourDispute: "Your dispute",
       decision: {

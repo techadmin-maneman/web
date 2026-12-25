@@ -2,7 +2,7 @@
 //, and of their service-visit credits, which never appeared there. Every name and figure is made
 // up.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CreditLine, Entry } from "../../../apps/app/src/api.ts";
 import {
   chargeEvidence,
@@ -24,6 +24,14 @@ import {
 } from "../../../apps/app/src/payments/entry.ts";
 import { payments } from "../../../apps/app/src/content.ts";
 import { plain } from "./plain-text.ts";
+
+// A day says its year where it is not this one: the year these are in.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2030-09-19T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const payment = (overrides: Record<string, unknown>) =>
   ({
@@ -200,7 +208,7 @@ describe("a visit’s payment the client was not home for", () => {
   });
 
   it("says nobody was home and how long we waited, in place of the method", () => {
-    expect(plain(entryMeta(notHome("charged"), 2030))).toBe("10 Sep · missed visit, we waited 16 min");
+    expect(plain(entryMeta(notHome("charged"), 2030))).toBe("10 Sep · missed visit, we waited 16 minutes");
   });
 
   it("is a charge once ops charge it, and stays paid otherwise", () => {
@@ -216,9 +224,9 @@ describe("a visit’s payment the client was not home for", () => {
       visit_started_at: "2030-09-19T04:30:00.000Z",
     };
     expect(entryStatus(payment({ charge }))).toBe("Charged");
-    expect(plain(chargeEvidence(charge as never))).toBe("You cancelled at 9:14 am, for a visit at 10 am");
+    expect(plain(chargeEvidence(charge as never))).toBe("You cancelled at 9:14 am, for a visit at 10:00 am");
     expect(plain(chargeEvidence({ ...charge, at: "2030-09-16T10:05:00.000Z" } as never))).toBe(
-      "You cancelled on Mon 16 Sep at 3:35 pm, for a visit on Thu 19 Sep at 10 am",
+      "You cancelled on Mon 16 Sep, 3:35 pm, for a visit on Thu 19 Sep, 10:00 am",
     );
   });
 
@@ -243,7 +251,7 @@ describe("the credits among the payments", () => {
   it("say a free service visit is lost on a late cancel or a charged no-show, and back after a cancel in time", () => {
     expect(creditStatus(credit({ event: "lost" }))).toBe("Not returned");
     expect(plain(creditMeta(credit({ event: "lost", no_show: noShow("charged") }), 2030))).toBe(
-      "19 Sep · missed visit, we waited 16 min",
+      "19 Sep · missed visit, we waited 16 minutes",
     );
     expect(creditStatus(credit({ event: "returned", visits: 1 }))).toBe("Returned");
     expect(creditAmount(credit({ event: "returned", visits: 1 }))).toEqual({ amount: "Rs. 0", count: "1 visit" });

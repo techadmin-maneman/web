@@ -1,6 +1,8 @@
 // A client's page, and finding one (board B): their visits, pieces, consents, payments, photos and profile.
 
-import { quantity } from "@maneman/web-kit/figures";
+import { hoursFromTo, inclGst } from "../lib/written.ts";
+import { lengthShort } from "@maneman/web-kit/visit-length";
+import { driveWords, percentTyped, quantity } from "@maneman/web-kit/figures";
 import type { DENSITIES } from "@maneman/web-kit/hair-profile";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, RAZORPAY_DOWN, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -317,7 +319,7 @@ export const clients = {
       technician: "Technician",
       /** "Imran Qureshi · 12 min drive", the drive the visit adds to their day. */
       withDrive: (name: string, minutes: number) =>
-        keptWhole(minutes <= 0 ? name : `${name} · ${String(minutes)} min drive`),
+        keptWhole(minutes <= 0 ? name : `${name} · ${driveWords(minutes, null)}`),
       anyone: "Anyone available",
       /** The day along the hours: who is free at each start, and the visits already on their day. */
       dayLabel: (date: string) => keptWhole(`Free starts on ${date}`),
@@ -346,7 +348,7 @@ export const clients = {
         /** While online payment is off: nothing now, and ops record the UPI payment once it arrives. */
         atVisit: (amount: string) => keptWhole(`${amount}, by UPI at the visit.`),
         /** A first fit after a paid advance: its price, the advance, then the balance. */
-        withGst: (amount: string) => keptWhole(`${amount} incl. GST`),
+        withGst: (amount: string) => inclGst(amount, null),
         advancePaid: (amount: string) => keptWhole(`Advance paid ${amount}`),
         balance: (amount: string) => keptWhole(`Balance ${amount}, by link before the\u00a0fit`),
         balanceAtVisit: (amount: string) => keptWhole(`Balance ${amount}, by UPI at the visit.`),
@@ -371,12 +373,12 @@ export const clients = {
        */
       addOn: (name: string, price: string | null, minutes: number) =>
         keptWhole(
-          `Add ${/^[A-Z][a-z]/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name}: ${price ?? "free"} · ${String(minutes)} min more`,
+          `Add ${/^[A-Z][a-z]/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name}: ${price ?? "free"} · ${lengthShort(minutes)} more`,
         ),
-      /** The panel's main action, once a time is chosen: "Book Tue 3 Nov, 2 pm", the hour and its am or pm on one line. */
+      /** The panel's main action, once a time is chosen: "Book Tue 3 Nov, 2:00 pm", the hour and its am or pm on one line. */
       bookAt: (day: string, time: string) => keptWhole(`Book ${day}, ${time.replace(" ", "\u00a0")}`),
       chooseTime: "Choose a time",
-      /** "Service visit, Wed 23 Sep, 11 am, with Sandeep Rawat." */
+      /** "Service visit, Wed 23 Sep, 11:00 am, with Sandeep Rawat." */
       summary: (visit: string, day: string, time: string, technician: string) =>
         keptWhole(`${visit}, ${day}, ${time}, with ${technician}.`),
       /** A technician the evening's re-plan may still change, fixed the evening before. */
@@ -403,7 +405,7 @@ export const clients = {
         notCopied: "Not copied. Select the link above.",
         /** The same, where the link is written out nowhere else: it is given to copy by hand. */
         notCopiedHere: (url: string) => `Not copied. Copy it by hand: ${url}`,
-        /** "7 am that day": a hold ending on its visit's own day. */
+        /** "7:00 am that day": a hold ending on its visit's own day. */
         thatDay: (clock: string) => keptWhole(`${clock} that day`),
         lettingGo: "Letting go…",
         letGone: "Let go. Book again.",
@@ -551,8 +553,8 @@ export const clients = {
         unknown: FAILED,
       },
     },
-    /** "9 am to 12 pm", as the dispatch drawer writes a window. */
-    time: (from: string, to: string) => keptWhole(`${from} to ${to}`),
+    /** "9:00 am to 12:00 pm", as the dispatch drawer writes a window. */
+    time: hoursFromTo,
     types: {
       consultation: "Demo",
       first_fit: "First fit",
@@ -679,8 +681,8 @@ export const clients = {
       system: "Hair patch",
       recommended: (name: string) => keptWhole(`${name} (recommended)`),
       price: "Price",
-      withGst: (amount: string) => keptWhole(`${amount} incl. GST`),
-      advance: (percent: number) => keptWhole(`Advance, ${String(percent)}%`),
+      withGst: (amount: string) => inclGst(amount, null),
+      advance: (percent: number) => keptWhole(`Advance, ${percentTyped(percent)}`),
       balance: "Balance",
       byLink: (amount: string) => keptWhole(`${amount}, paid by link before the\u00a0fit`),
       openFor: "Link open for",
@@ -833,8 +835,6 @@ export const clients = {
     /** What it was, in a drawer from its head: each change, when, by whom, and from what to what. */
     history: {
       title: "Hair profile history",
-      /** "12 Dec 2026, 10:25 am" */
-      when: (date: string, time: string) => keptWhole(`${date}, ${time}`),
       /** Read aloud for the arrow between what a value was and what it became. */
       to: "to",
       cleared: "Cleared",
@@ -898,7 +898,7 @@ export const clients = {
      * is the log it promises the city head, each opening before this one.
      */
     before: "Opened before",
-    beforeRow: (by: string, date: string, time: string) => keptWhole(`${by} · ${date}, ${time}`),
+    beforeRow: (by: string, at: string) => keptWhole(`${by} · ${at}`),
     neverBefore: "Never opened before.",
     /** The earlier visits' photographs, fetched only when asked for. */
     earlier: (visits: number) => keptWhole(`Show ${String(visits)} earlier ${visits === 1 ? "visit" : "visits"}`),

@@ -3,12 +3,11 @@
 
 import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Success } from "@maneman/web-kit/api";
-import { plainDate } from "@maneman/web-kit/plain-date";
+import { dayTime, plainDate } from "@maneman/web-kit/plain-date";
 import { typeLook } from "@maneman/ui/type";
 import { Note } from "@maneman/ui/Note";
 import { ScanField } from "@maneman/ui/ScanField";
 import { WholeWords } from "@maneman/ui/WholeWords";
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { useState } from "react";
 import { type Stock } from "../api.ts";
 import type { paths } from "../api-schema.ts";
@@ -45,7 +44,7 @@ function wordsOf(unit: StockUnitFound, index: number, { state }: StockUnitFound[
   return never ? tools.statuses.not_received : TOOL_WORDS[state];
 }
 
-const when = (at: string) => `${shortDate(indiaDate(at))}, ${indiaClock(at)}`;
+const when = (at: string) => dayTime(at);
 
 function Found(props: {
   unit: StockUnitFound;

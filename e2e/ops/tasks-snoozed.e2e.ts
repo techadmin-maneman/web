@@ -16,7 +16,7 @@ const [group] = TASKS.groups;
 const [asleep, ...rest] = group?.tasks ?? [];
 if (group === undefined || asleep === undefined) throw new Error("the board has no task about a client");
 const WHO = asleep.person.name;
-/** 10 am tomorrow, as the board is read. */
+/** 10:00 am tomorrow, as the board is read. */
 const UNTIL = "2027-09-23T04:30:00.000Z";
 const AWAKE: Board = TASKS;
 const SNOOZED: Board = {
@@ -43,7 +43,7 @@ test("lists the snoozed tasks with when each comes back and who snoozed it, and 
   await openSnoozed(page);
   const line = panel(page).getByRole("row").filter({ hasText: WHO });
   await expect(line).toContainText(opsCopy.tasks.groups[group.group]);
-  await expect(line).toContainText(`${copy.tomorrow}, 10 am`);
+  await expect(line).toContainText(`${copy.tomorrow}, 10:00 am`);
   await expect(line).toContainText("Kavya");
   expect(await axeViolations(page)).toEqual([]);
 
@@ -61,7 +61,7 @@ test("opens a snoozed task in a drawer on a phone, with Unsnooze at its foot", a
   await openSnoozed(page);
   await panel(page).getByRole("button", { name: WHO }).click();
   const drawer = page.getByRole("dialog", { name: WHO });
-  await expect(drawer).toContainText(`${copy.tomorrow}, 10 am`);
+  await expect(drawer).toContainText(`${copy.tomorrow}, 10:00 am`);
   expect(await axeViolations(page)).toEqual([]);
   await drawer.getByRole("button", { name: copy.unsnooze }).click();
   await expect(drawer).toHaveCount(0);

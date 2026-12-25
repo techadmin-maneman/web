@@ -4,7 +4,7 @@
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { profile } from "../../../../apps/app/src/content.ts";
 import { settings } from "../../../../apps/ops/src/content/settings.ts";
 import * as ops from "../../../../apps/ops/src/content.ts";
@@ -27,6 +27,14 @@ import { boundsOf, isChoice, OPS_SETTINGS, type NumberSetting } from "../../../.
 import { VISIT_TYPES } from "../../../../src/config/visit-types.ts";
 import { DENSITIES } from "../../../../src/policy/hair-profile.ts";
 import { plain } from "../../front-ends/plain-text.ts";
+
+// A day says its year where it is not this one: the year these are in.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-11-20T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("the ops console’s content", () => {
   it("previews the launch alert word for word, with the first name left as a placeholder", () => {
@@ -147,7 +155,7 @@ describe("the console’s label maps", () => {
   });
 });
 
-/** Units read as a time or a day, "6 pm" and "Monday", never as a count. */
+/** Units read as a time or a day, "6:00 pm" and "Monday", never as a count. */
 const READ_AS_WORDS: ReadonlySet<string> = new Set([HOUR_OF_DAY, MINUTE_OF_DAY, DAY_OF_WEEK]);
 
 // A rule's figure reads as the house writes it: "500000 rupees", "720 hours" and "1 service visits" did not.
@@ -193,7 +201,7 @@ describe("the hair profile's densities", () => {
 
 describe("the Book button's words", () => {
   it("keep a day's parts, and a time's hour and its am or pm, on one line", () => {
-    expect(ops.clients.visits.book.bookAt("Thu 23 Sep", "12 pm")).toBe("Book Thu\u00a023\u00a0Sep, 12\u00a0pm");
+    expect(ops.clients.visits.book.bookAt("Thu 23 Sep", "12:00 pm")).toBe("Book Thu\u00a023\u00a0Sep, 12:00\u00a0pm");
   });
 });
 
@@ -231,8 +239,8 @@ describe("what a technician's kit is short of, in words", () => {
 
 describe("a range of days beside a title", () => {
   it("says one day once", () => {
-    expect(ledger.counted("15 Nov", "15 Nov")).toBe("15 Nov");
-    expect(ledger.counted("1 Nov", "15 Nov")).toBe("1 Nov to 15 Nov");
+    expect(plain(ledger.counted("2026-11-15", "2026-11-15"))).toBe("15 Nov");
+    expect(plain(ledger.counted("2026-11-01", "2026-11-15"))).toBe("1 to 15 Nov");
   });
 });
 

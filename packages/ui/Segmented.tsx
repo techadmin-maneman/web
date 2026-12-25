@@ -6,6 +6,7 @@
 // An option may carry how many it holds, boxed beside its words: ["issues", "Issues", 2]. Where a page calls its choices
 // toggles, as the public site's do, `pressed` says each as a button pressed while it is shown, in a labelled group.
 
+import { quantity } from "@maneman/web-kit/figures";
 import { classes } from "./classes.ts";
 import { typeLook } from "./type.ts";
 import styles from "./segmented.module.css";
@@ -50,7 +51,7 @@ export function Segmented<T extends string>({
           }}
         >
           {words}
-          {count !== undefined && count > 0 && <span className={styles.count}>{count}</span>}
+          {count !== undefined && count > 0 && <span className={styles.count}>{quantity(count)}</span>}
         </button>
       ))}
     </div>

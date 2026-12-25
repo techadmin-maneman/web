@@ -14,7 +14,7 @@ import { Note } from "@maneman/ui/Note";
 import { TableScroll } from "@maneman/ui/Table";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useWrite } from "../lib/write.ts";
-import { indiaClock } from "@maneman/web-kit/dates";
+import { clockOf } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useState } from "react";
 import { AddForm } from "@maneman/ui/AddForm";
@@ -151,7 +151,7 @@ function ShiftSwitch(props: { me: CareMember; onDone: () => void }) {
   const since = props.me.on_shift_since;
   return (
     <div className={styles.tools}>
-      <Note>{since === null ? copy.you.off : copy.you.on(indiaClock(since))}</Note>
+      <Note>{since === null ? copy.you.off : copy.you.on(clockOf(since))}</Note>
       <Button
         variant={since === null ? "primary" : "outline"}
         size="small"

@@ -1,8 +1,8 @@
 // A task's second line: the one fact its group turns on, in ops' words, from the facts the API gives each task by its
 // group. The table is keyed by every group the API names, so the console builds only once each has its line.
 
-import { indiaClock, indiaDate, shortDate, shortMonth } from "@maneman/web-kit/dates";
-import { plainDate, plainRange, plainDay } from "@maneman/web-kit/plain-date";
+import { clockOf, fullDate, indiaDate, shortMonth } from "@maneman/web-kit/dates";
+import { dayTime, plainDate, plainDay } from "@maneman/web-kit/plain-date";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { inSkus } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
@@ -44,7 +44,7 @@ const callStep = (facts: Extract<Facts, { group: "call_this_number" }>): string 
   timeline.call.step(facts.flow_name, facts.nth);
 
 /** A day and the time on it: "Wed 23 Sep, 9:00 am". */
-const dayAndTime = (instant: string) => `${shortDate(indiaDate(instant))}, ${indiaClock(instant)}`;
+const dayAndTime = (instant: string) => dayTime(instant);
 
 /** A consultation asked for: its day and window, then the one visit and its code, or the first fit asked with it. */
 const consultationAsked: Sub<"consultation_request"> = (facts) => {
@@ -72,14 +72,14 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   lead_to_contact: (_, task) => copy.lead_to_contact(dayAndTime(task.since)),
   lead_follow_up: (facts) =>
     facts.why === "try_again"
-      ? copy.lead_follow_up(shortDate(indiaDate(facts.at)), { wasLost: facts.was_lost })
+      ? copy.lead_follow_up(plainDay(indiaDate(facts.at)), { wasLost: facts.was_lost })
       : copy.lead_follow_up(dayAndTime(facts.at), null),
   city_matter: (facts) => (facts.note === null ? tasks.unknown : copy.city_matter(facts.note)),
   // The visits and why Care gave them, as the approver decides from the drawer.
   remedy_approval: (facts) => copy.remedy_approval(facts.visits, reasonOf(facts.reason)),
   untold_move: (facts) => untoldMoveOf(facts),
   move_unanswered: (facts) => {
-    const when = `${shortDate(facts.date)}, ${dispatch.windows[facts.window].toLowerCase()}`;
+    const when = `${plainDay(facts.date)}, ${dispatch.windows[facts.window].toLowerCase()}`;
     return facts.ran_out ? copy.move_unanswered.ranOut(when) : copy.move_unanswered.open(when);
   },
   consultation_request: consultationAsked,
@@ -116,19 +116,19 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   number_change: () => copy.number_change,
   erasure_request: nameAlone,
   no_show_decision: (facts) => (facts.technician === null ? copy.unknown : copy.no_show_decision(facts.technician)),
-  draft_invoice: (_, task) => copy.draft_invoice(shortDate(indiaDate(task.since))),
+  draft_invoice: (_, task) => copy.draft_invoice(plainDay(indiaDate(task.since))),
   unassigned_visit: (facts) => copy.unassigned_visit(dispatch.typeNames[facts.kind], dayAndTime(facts.starts_at)),
   // The visit and its start, and whose job.
   visit_not_begun: (facts) =>
-    copy.visit_not_begun(`${dispatch.typeNames[facts.kind]} ${indiaClock(facts.starts_at)}`, facts.technician),
+    copy.visit_not_begun(`${dispatch.typeNames[facts.kind]} ${clockOf(facts.starts_at)}`, facts.technician),
   late_for_next_visit: (facts) =>
     copy.late_for_next_visit(
-      `${dispatch.typeNames[facts.kind]} ${indiaClock(facts.starts_at)}`,
+      `${dispatch.typeNames[facts.kind]} ${clockOf(facts.starts_at)}`,
       facts.technician,
       facts.minutes,
     ),
   visit_left_open: (facts) =>
-    copy.visit_left_open(shortDate(indiaDate(facts.starts_at)), facts.status === "in_progress"),
+    copy.visit_left_open(plainDay(indiaDate(facts.starts_at)), facts.status === "in_progress"),
   leave_conflict: (facts) => copy.leave_conflict(dayAndTime(facts.starts_at), facts.technician),
   reschedule_request: (facts) =>
     copy.reschedule_request(dayAndTime(facts.starts_at), copy.rescheduleReasons[facts.reason], facts.technician),
@@ -140,7 +140,7 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   kit_to_issue: nameAlone,
   leave_request: (facts) =>
     copy.leave_request(
-      facts.from === facts.to ? plainDay(facts.from) : tasks.leave.days(...plainRange(facts.from, facts.to)),
+      facts.from === facts.to ? plainDay(facts.from) : tasks.leave.days(facts.from, facts.to),
       facts.note,
     ),
   address_to_confirm: (facts) => copy.address_to_confirm(dayAndTime(facts.starts_at)),
@@ -150,14 +150,14 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
       dayAndTime(start),
       (["size", "colour", "density"] as const).filter((each) => missing[each]),
     ),
-  heard_from_missing: (facts) => copy.heard_from_missing(shortDate(indiaDate(facts.consulted_at))),
+  heard_from_missing: (facts) => copy.heard_from_missing(plainDay(indiaDate(facts.consulted_at))),
   // The technician's reason in the job sheet's words, the day they closed the visit, and how they suggest it is finished,
   // or that the client asked us not to contact them.
   partial_visit: (facts, task) => {
     const notFitted = facts.not_fitted === null ? copy.noPiece : copy.notFitted(facts.not_fitted);
     const reason = facts.reason_code === NO_PIECE ? notFitted : (facts.reason ?? copy.noReason);
     const suggested = facts.ask === null ? null : copy.finishAsks[facts.ask];
-    return copy.partial_visit(reason, shortDate(indiaDate(task.since)), facts.no_contact ? copy.askedNot : suggested);
+    return copy.partial_visit(reason, plainDay(indiaDate(task.since)), facts.no_contact ? copy.askedNot : suggested);
   },
   // Anything the client flagged first, why they did not sign, and whose job.
   fit_unsigned: (facts) => copy.fit_unsigned(facts.reason, facts.technician, facts.flag),
@@ -171,12 +171,12 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   message_undelivered: (facts) => copy.message_undelivered(messageKindName(facts.kind), facts.code),
   // The stars, the visit and its day, and whose job.
   low_rating: (facts) =>
-    copy.low_rating(facts.stars, `${dispatch.typeNames[facts.kind]} ${shortDate(facts.visited_on)}`, facts.technician),
+    copy.low_rating(facts.stars, `${dispatch.typeNames[facts.kind]} ${plainDay(facts.visited_on)}`, facts.technician),
   // The report's reference, when the fit was done, where its sign-off stood, and the photographs sent.
   fit_guarantee_claim: (facts) =>
     copy.fit_guarantee_claim(
       facts.reference,
-      shortDate(facts.fitted_on),
+      fullDate(facts.fitted_on),
       copy.signOffs[facts.sign_off ?? "none"],
       facts.photos,
     ),
@@ -190,11 +190,11 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
         : facts.short.map((each) => copy.shortLine(each.name, each.used, each.expected)).join(", "),
     ),
   at_risk_client: (facts, _, now) =>
-    copy.at_risk_client(weeksBetween(facts.last_visit_at, now), shortDate(facts.due_on)),
+    copy.at_risk_client(weeksBetween(facts.last_visit_at, now), plainDay(facts.due_on)),
   patch_ending: (facts) => copy.patch_ending(facts.kind, shortMonth(facts.ends_month)),
-  patch_service_due: (facts) => copy.patch_service_due(shortDate(facts.last_service_on), shortDate(facts.due_on)),
+  patch_service_due: (facts) => copy.patch_service_due(plainDay(facts.last_service_on), plainDay(facts.due_on)),
   first_fit_to_book: (facts) =>
-    copy.first_fit_to_book(shortDate(indiaDate(facts.consulted_at)), fitWindow(facts.fit_window), facts.picked),
+    copy.first_fit_to_book(plainDay(indiaDate(facts.consulted_at)), fitWindow(facts.fit_window), facts.picked),
   payment_owed: (facts) => copy.payment_owed(facts.product, rupees(facts.amount), facts.state),
   upi_due: (facts) => copy.upi_due(dispatch.typeNames[facts.kind], dayAndTime(facts.starts_at), rupees(facts.amount)),
   // What the charge kept, or, where it kept no money, the credit it spent.

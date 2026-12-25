@@ -4,6 +4,7 @@
 // too; each answer is held to the API's contract (e2e/contract.ts).
 
 import type { Page } from "@playwright/test";
+import { plainDay } from "../../packages/web-kit/plain-date.ts";
 import { assertInContract } from "../contract.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
@@ -51,7 +52,7 @@ test("says what the charge kept, and offers its dispute", async ({ page }) => {
   await expect(page.getByText(appCopy.visits.detail.noShow.line(16))).toBeVisible();
   await expect(page.getByText(appCopy.visits.detail.noShow.kept(PRICE.lateFeeFirstFit))).toBeVisible();
   // The last moment to dispute, to the minute, since the window closes at the charge's time of day.
-  await expect(page.getByText(/^Dispute by \d{1,2}\s\w{3}, \d{1,2}(:\d{2})?\s[ap]m\.$/)).toBeVisible();
+  await expect(page.getByText(/^Dispute\sby\s\w{3}\s\d{1,2}\s\w{3}(\s\d{4})?,\s\d{1,2}:\d{2}\s[ap]m\.$/)).toBeVisible();
   await expect(page.getByRole("button", { name: appCopy.dispute.title })).toBeVisible();
 });
 
@@ -89,7 +90,7 @@ test("says the days to dispute have passed, when they pass while the sheet is op
 // A charge past its days once showed no Dispute button and no reason why.
 test("says when the days to dispute the charge ended, and offers no dispute", async ({ page }) => {
   await charged(page, null, "2026-09-17T09:30:00.000Z");
-  await expect(page.getByText(appCopy.visits.detail.noShow.disputeClosed("Thu 17 Sep"))).toBeVisible();
+  await expect(page.getByText(appCopy.visits.detail.noShow.disputeClosed(plainDay("2026-09-17")))).toBeVisible();
   await expect(page.getByRole("button", { name: appCopy.visits.detail.noShow.dispute })).toHaveCount(0);
 });
 

@@ -8,7 +8,7 @@ import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
-import { indiaClock, indiaDate, minutesBetween, shortDate } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate, minutesBetween } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { useEffect, useState } from "react";
 import { type DisputeRuling, type NoShowDispute } from "../api.ts";
@@ -27,6 +27,7 @@ import styles from "./disputes.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { paymentsApi } from "./payments-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
+import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 
 const copy = noShows.dispute;
 
@@ -46,30 +47,30 @@ function Title({ person }: { person: NoShowDispute["person"] }) {
 /** "The charge kept Rs. 1,000, for the visit of Sat 19 Sep", or the credit it spent. */
 function tookOf(each: NoShowDispute): string {
   const what = each.kept > 0 ? rupees(each.kept) : copy.credit;
-  const day = each.window_start === null ? noShows.queue.noDay : shortDate(indiaDate(each.window_start));
+  const day = each.window_start === null ? noShows.queue.noDay : plainDay(indiaDate(each.window_start));
   return copy.took(what, day);
 }
 
 function waitedOf(each: NoShowDispute): string {
   if (each.closed_at === null) return noShows.queue.notClosed;
-  return noShows.queue.waited(minutesBetween(each.checked_in_at, each.closed_at), indiaClock(each.closed_at));
+  return noShows.queue.waited(minutesBetween(each.checked_in_at, each.closed_at), clockOf(each.closed_at));
 }
 
 /** Whether the reminder reached the client, was sent and never delivered, or never went at all. */
 function messageOf(each: NoShowDispute): string {
   const lines = noShows.queue.message;
-  if (each.message_delivered_at !== null) return lines.delivered(indiaClock(each.message_delivered_at));
+  if (each.message_delivered_at !== null) return lines.delivered(clockOf(each.message_delivered_at));
   if (each.message_state === "delivered") return lines.sent;
   return lines[each.message_state];
 }
 
 /** The check-in's time, and the phone's own where the bounds moved it (src/policy/phone-clock.ts). */
 function checkInOf(each: NoShowDispute): string {
-  const at = indiaClock(each.checked_in_at);
+  const at = clockOf(each.checked_in_at);
   const said = each.phone_checked_in_at;
   if (said === null || said.slice(0, 16) === each.checked_in_at.slice(0, 16)) return at;
   const sameDay = indiaDate(said) === indiaDate(each.checked_in_at);
-  return copy.adjusted(at, sameDay ? indiaClock(said) : `${shortDate(indiaDate(said))}, ${indiaClock(said)}`);
+  return copy.adjusted(at, sameDay ? clockOf(said) : dayTime(said));
 }
 
 /** The board's four rows, in its order. */

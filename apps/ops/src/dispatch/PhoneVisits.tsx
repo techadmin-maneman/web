@@ -5,7 +5,7 @@
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
-import { indiaClock } from "@maneman/web-kit/dates";
+import { clockOf } from "@maneman/web-kit/dates";
 import { areaWhole, dotted } from "@maneman/web-kit/kept-whole";
 import { inTraining } from "@rules/policy/training.ts";
 import type { ReactNode } from "react";
@@ -27,7 +27,7 @@ export const kindOf = (block: Pick<Block, "type" | "one_visit">): string | undef
   return kind === null ? undefined : dispatch.kinds[kind];
 };
 
-/** When a visit is and whom it is for, "9 am · Rohit M.". */
+/** When a visit is and whom it is for, "9:00 am · Rohit M.". */
 export const titleOf = (time: string, client: string | null): ReactNode =>
   client === null ? (
     <>
@@ -90,7 +90,7 @@ function VisitRows(
         return (
           <ListRow
             key={block.appointment_id}
-            title={titleOf(indiaClock(block.starts_at), block.client)}
+            title={titleOf(clockOf(block.starts_at), block.client)}
             meta={dotted(whatOf(block), driveOf(block))}
             end={state?.words}
             endTone={state?.tone}
@@ -120,7 +120,7 @@ function VisitRows(
 /** When a proposed move would start: its time, or its part of the day where it asks for no time. */
 function proposedAt({ proposal }: Block): string {
   if (proposal === null) return "";
-  return proposal.starts_at === null ? windowWord(proposal.window) : indiaClock(proposal.starts_at);
+  return proposal.starts_at === null ? windowWord(proposal.window) : clockOf(proposal.starts_at);
 }
 
 /** In the order they start. */

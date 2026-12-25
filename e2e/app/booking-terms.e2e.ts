@@ -2,7 +2,7 @@ import { expect, test } from "../support.ts";
 import { noRealCheckout } from "./checkout-fakes.ts";
 import { fittedClient } from "./fitted.ts";
 import { logIn } from "./signed-in.ts";
-import { continueToPayment, OPEN_TIMES } from "./picking.ts";
+import { CHANGE_SHEET, continueToPayment, OPEN_TIMES } from "./picking.ts";
 import {
   toPayment,
   toWindows,
@@ -144,7 +144,7 @@ test("writes the late fee to move a visit as the review does, and C7's way to C8
   );
   await logIn(page, fittedClient().mobile);
   await page.getByRole("button", { name: appCopy.home.reschedule }).click();
-  const sheet = page.getByRole("dialog", { name: /^.+ on \w{3} \d{1,2} \w{3}$/ });
+  const sheet = page.getByRole("dialog", { name: CHANGE_SHEET });
   await expect(sheet.getByText(LATE_FEE_LINE)).toBeVisible();
   const instead = await sheet.getByRole("button", { name: appCopy.change.move.cancelInstead }).boundingBox();
   expect(instead?.height).toBeGreaterThanOrEqual(44);

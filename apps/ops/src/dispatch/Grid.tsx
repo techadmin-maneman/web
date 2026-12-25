@@ -14,7 +14,7 @@ import { classes } from "@maneman/ui/classes";
 import { DriveSwatch } from "@maneman/ui/DayTimeline";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useNearView } from "@maneman/ui/useNearView";
-import { indiaClock, shortDate } from "@maneman/web-kit/dates";
+import { clockOf } from "@maneman/web-kit/dates";
 import { areaWhole } from "@maneman/web-kit/kept-whole";
 import { memo, useMemo } from "react";
 import type { Block, Board, BoardRow } from "../api.ts";
@@ -24,9 +24,10 @@ import { typeLook } from "@maneman/ui/type";
 import styles from "./grid.module.css";
 import { begunWord, isMovable, nameOf, windowWord, type Job } from "./job.ts";
 import { NoValue } from "@maneman/ui/NoValue";
+import { plainDay } from "@maneman/web-kit/plain-date";
 
 /** "Fri 19", as a column is headed. */
-const dayHead = (date: string) => shortDate(date).split(" ").slice(0, 2).join(" ");
+const dayHead = (date: string) => plainDay(date).split(" ").slice(0, 2).join(" ");
 
 /** A block's kind in short: "service", or "consultation and first fit" for the two in one visit. */
 function shortKind(block: Block): string | null {
@@ -40,8 +41,8 @@ const whatOf = (block: Block) =>
     .filter((part): part is string => typeof part === "string")
     .join(" · ");
 
-/** "10:30 am", "4 pm": when a block starts, as every surface writes a time. */
-const startOf = (block: Block): string => indiaClock(block.starts_at);
+/** "10:30 am", "4:00 pm": when a block starts, as every surface writes a time. */
+const startOf = (block: Block): string => clockOf(block.starts_at);
 
 /** Each kind's ink, as the redesign draws it: a first fit, alone or with its consultation, on ink; the rest edged. */
 const INKS = {
@@ -85,7 +86,7 @@ function StateChip({ block }: { block: Block }) {
 /** The block as a screen reader names it: the visit, its day and start, and done or how far it has got. */
 function blockLabel(job: Job & { readonly kind: "block" }): string {
   const { block } = job;
-  const where = [nameOf(job), shortDate(job.date), indiaClock(block.starts_at)] as const;
+  const where = [nameOf(job), plainDay(job.date), clockOf(block.starts_at)] as const;
   if (block.status === "completed") return dispatch.board.doneBlock(...where);
   const begun = begunWord(block);
   return begun === null ? dispatch.board.block(...where) : dispatch.board.begunBlock(...where, begun);
@@ -125,12 +126,12 @@ const GhostButton = memo(function GhostButton({ ghost, onOpen }: { ghost: Ghost;
   if (block.proposal === null) return null;
   const { proposal } = block;
   const job = { kind: "block", block, technician: ghost.technician, date: ghost.date } as const;
-  const at = proposal.starts_at === null ? windowWord(proposal.window) : indiaClock(proposal.starts_at);
+  const at = proposal.starts_at === null ? windowWord(proposal.window) : clockOf(proposal.starts_at);
   return (
     <Tile
       className={classes(styles.block, styles.ghost, sizeOf(block))}
       data-ghost={block.appointment_id}
-      aria-label={dispatch.board.ghost(nameOf(job), shortDate(proposal.date), at)}
+      aria-label={dispatch.board.ghost(nameOf(job), plainDay(proposal.date), at)}
       onClick={(event) => {
         onOpen(job, event.currentTarget);
       }}
@@ -155,7 +156,7 @@ interface CellProps {
   readonly ghosts: readonly Ghost[];
   /** Ops recorded leave for this technician on this day, so it takes no job. */
   readonly away: boolean;
-  /** Leave over part of the day, "2–5 pm": the day still takes jobs outside it. */
+  /** Leave over part of the day, "2:00 pm to 5:00 pm": the day still takes jobs outside it. */
   readonly awayHours: string | null;
   readonly found: Found;
   readonly onOpen: (job: Job, from: HTMLElement) => void;
@@ -165,7 +166,7 @@ interface CellProps {
 function AwayMark({ technician, date, blocks }: { technician: BoardRow; date: string; blocks: readonly Block[] }) {
   const copy = dispatch.board;
   const stranded = waitingOn(blocks);
-  const day = shortDate(date);
+  const day = plainDay(date);
   const marked = stranded === 0 ? styles.awayMark : `${styles.awayMark ?? ""} ${styles.stranded ?? ""}`;
   return (
     <span className={classes(marked, capsLook())}>
@@ -193,7 +194,7 @@ function AwayHoursMark({ technician, date, hours }: { technician: BoardRow; date
   return (
     <span className={classes(styles.awayMark, capsLook())}>
       <span aria-hidden="true">{copy.awayFor(hours)}</span>
-      <VisuallyHidden>{copy.awayForLabel(technician.name, shortDate(date), hours)}</VisuallyHidden>
+      <VisuallyHidden>{copy.awayForLabel(technician.name, plainDay(date), hours)}</VisuallyHidden>
     </span>
   );
 }
@@ -241,7 +242,7 @@ const TechnicianRow = memo(function TechnicianRow({ technician, dates, days, ...
       <th className={styles.tech} scope="row">
         <span>{technician.name}</span>
         {technician.training_until !== null && inTraining(technician.training_until, dates[0] ?? "") ? (
-          <span className={styles.zone}>{dispatch.board.inTraining(shortDate(technician.training_until))}</span>
+          <span className={styles.zone}>{dispatch.board.inTraining(plainDay(technician.training_until))}</span>
         ) : (
           technician.zone !== null && <span className={styles.zone}>{technician.zone}</span>
         )}

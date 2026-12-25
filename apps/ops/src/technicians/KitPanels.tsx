@@ -18,11 +18,12 @@ import { WholeWords } from "@maneman/ui/WholeWords";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaClock, indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { inSkus } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { useRef, useState, type ReactElement, type RefObject } from "react";
 import type { TechnicianSummary } from "../api.ts";
 import { tasks } from "../content.ts";
@@ -99,7 +100,7 @@ export function SendAction(
 /** When they asked: "Today, 10:40 am". */
 function whenAsked(at: string): string {
   const day = indiaDate(at);
-  return copy.when(day === todayInIndia(apiNow()) ? copy.today : shortDate(day), indiaClock(at));
+  return copy.when(day === todayInIndia(apiNow()) ? copy.today : plainDay(day), clockOf(at));
 }
 
 const whyAsked = ({ reason, note }: Request): string | null =>
@@ -208,7 +209,7 @@ const amountOf = (item: NotReceivedItem): string =>
 
 const sentIn = (item: NotReceivedItem): string => item.template ?? (item.kind === "kit" ? copy.kit : copy.items);
 
-const sentOn = (item: NotReceivedItem): string => shortDate(indiaDate(item.sent_at));
+const sentOn = (item: NotReceivedItem): string => plainDay(indiaDate(item.sent_at));
 
 type Outcome = "back" | "lost";
 
@@ -337,7 +338,7 @@ export function NotReceived(props: Props & Emptied & { readonly items: readonly 
 
 /** A tool on its way has not been received yet. */
 const receivedOn = (tool: Tool): string | null =>
-  tool.status === "on_its_way" ? null : shortDate(indiaDate(tool.moved_at));
+  tool.status === "on_its_way" ? null : plainDay(indiaDate(tool.moved_at));
 
 const TOOL_COLUMNS: readonly Column<Tool>[] = [
   { label: copy.toolColumns.tool, sort: (tool) => tool.name },
@@ -405,7 +406,7 @@ export function TheirTools(props: {
                   <ToolStatus status={tool.status} />
                 </td>
                 <td>{receivedOn(tool) ?? <NoValue />}</td>
-                {costs && <td className={FIGURE}>{rupees(tool.cost ?? 0)}</td>}
+                {costs && <td className={FIGURE}>{(tool.cost ?? 0) === 0 ? <NoValue /> : rupees(tool.cost ?? 0)}</td>}
               </tr>
             ))}
           </tbody>

@@ -6,11 +6,12 @@ import { whoWords } from "../lib/who.ts";
 import { RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { useLoad } from "@maneman/ui/useLoad";
-import { indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { useCallback } from "react";
 import { type Word } from "../api.ts";
 import { words as copy } from "../content/words.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { placeOf } from "./WordForm.tsx";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
@@ -44,7 +45,7 @@ export function WordHistory(props: {
       {kept.length === 0 && <EmptyState look="panel" line={versions.none} />}
       <ol className={styles.versions}>
         {kept.map((version) => {
-          const day = shortDate(indiaDate(version.set_at));
+          const day = plainDay(indiaDate(version.set_at));
           const text = version.text ?? word.text;
           return (
             <li key={version.id} className={styles.version}>

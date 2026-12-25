@@ -15,7 +15,7 @@ import { Note } from "@maneman/ui/Note";
 import { typeLook } from "@maneman/ui/type";
 import { dataChanged, useLiveLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaClock, indiaDate, minutesBetween, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate, minutesBetween, todayInIndia } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { careApi, type ChatThread, type Conversation } from "./care-api.ts";
@@ -27,6 +27,7 @@ import { useAccess } from "../lib/access.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Refused } from "@maneman/ui/Refusal";
 import type { Failure } from "@maneman/web-kit/refusal";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { hasNumber } from "@rules/lib/has-number.ts";
 import { hasName } from "@rules/lib/person-name.ts";
 import { firstNameOf } from "@rules/lib/names.ts";
@@ -64,8 +65,8 @@ const themOf = (conversation: Conversation): string => {
 /** When our reply is due: "12:31 pm" today, else "21 Sep, 11:42 am", the date and the time each on one line. */
 function dueOf(at: string): string {
   const day = indiaDate(at);
-  const time = indiaClock(at);
-  return keptWhole(day === todayInIndia(apiNow()) ? time : `${shortDate(day)}, ${time}`);
+  const time = clockOf(at);
+  return keptWhole(day === todayInIndia(apiNow()) ? time : `${plainDay(day)}, ${time}`);
 }
 
 /** Beneath the name: how long the chat has waited on us, and when our reply is due, in red once it has passed. */

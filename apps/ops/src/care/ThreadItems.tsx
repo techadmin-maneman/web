@@ -4,8 +4,9 @@
 
 import { classes } from "@maneman/ui/classes";
 import { apiNow } from "@maneman/web-kit/clock";
-import { fullDate, indiaClock, indiaDate, shortDate, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { dotted, dottedWhole, keptWhole, messageWhole } from "@maneman/web-kit/kept-whole";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
 import { isSeveralPhotos } from "@rules/policy/chat-photos.ts";
 import { IN_INSTAGRAM } from "@rules/policy/instagram.ts";
@@ -21,7 +22,7 @@ const { thread } = copy;
 type Auto = Extract<ThreadItem, { kind: "auto" }>;
 type Said = Extract<ThreadItem, { kind: "in" | "out" | "note" }>;
 
-const timeOf = (item: ThreadItem): string => keptWhole(indiaClock(item.at));
+const timeOf = (item: ThreadItem): string => keptWhole(clockOf(item.at));
 
 /** How far a message of ours got, as WhatsApp reported it. */
 const reached = (item: Pick<Auto, "delivered_at" | "read_at">) => [
@@ -143,7 +144,7 @@ const keyOf = (item: ThreadItem): string => `${item.kind}-${item.at}-${wordsOf(i
 function dayWords(day: string): string {
   const now = apiNow();
   if (day === todayInIndia(now)) return thread.today;
-  return keptWhole(day.startsWith(String(yearInIndia(now))) ? shortDate(day) : fullDate(day));
+  return keptWhole(plainDay(day));
 }
 
 /** The items by the India day each was said on, in order. */

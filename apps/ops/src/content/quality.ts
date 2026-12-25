@@ -2,7 +2,7 @@
 // page reads it, loaded when it opens.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
-import { amountOf, quantity } from "@maneman/web-kit/figures";
+import { amountOf, percent, quantity } from "@maneman/web-kit/figures";
 import { codeWhole, dotted, formLine, keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const quality = {
@@ -76,8 +76,8 @@ export const quality = {
   /** Reason: of every piece fitted, how many failed for each (docs/decisions/0273-why-a-hair-system-failed.md). */
   ways: { code: "Stock code", lot: "Lot", supplier: "Supplier", technician: "Technician", reason: "Reason" },
   failureColumns: ["", "Fitted", "Failed", "Rate"] as const,
-  /** "12.5%" */
-  rate: (percent: number) => keptWhole(`${String(percent)}%`),
+  /** "13%", "4.5%" */
+  rate: percent,
   /** Beneath the groups: every hair patch fitted, however they are grouped. */
   allFitted: "All fitted",
   /** "4 of 18 failed" */

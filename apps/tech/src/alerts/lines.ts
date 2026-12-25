@@ -2,11 +2,11 @@
 // the API kept with it. A job the phone may not name is named by its time and kind; a job on another day says which.
 // The lock screen words its own, naming no client (../../sw/notice.ts).
 
-import { weekdayName } from "@maneman/web-kit/dates";
 // The schema rather than ../api.ts, so the lines can be read and tested in Node without the fetch client.
+import { plainDay } from "@maneman/web-kit/plain-date";
 import type { components } from "../api-schema.ts";
 import { alerts as copy, typesLower, types } from "../content.ts";
-import { clock, dayAfter, dayBefore, dayMonth, todayInIndia } from "../lib/when.ts";
+import { clock, dayAfter, dayBefore, todayInIndia } from "../lib/when.ts";
 import { theirs } from "../lang/index.ts";
 
 /** A client's name or a sector, as the API gives it, kept as written inside the line (../lang/words.ts). */
@@ -15,7 +15,7 @@ const asGiven = (text: string | null): string | null => (text === null ? null : 
 /** One alert in the inbox, as its row says it. */
 export interface AlertLine {
   readonly id: string;
-  /** "9:02 am", "Yesterday, 8 pm" */
+  /** "9:02 am", "Yesterday, 8:00 pm" */
   readonly when: string;
   readonly title: string;
   readonly body: string;
@@ -27,14 +27,14 @@ type Alert = components["schemas"]["TechnicianAlert"];
 
 const MINUTE_MS = 60_000;
 
-/** "4 pm" today, "tomorrow 4 pm", or "Thu 12 Nov, 4 pm". */
+/** "4:00 pm" today, "tomorrow 4:00 pm", or "Thu 12 Nov, 4:00 pm". */
 function atOn(instant: string | null, now: Date): string {
   if (instant === null) return "";
   const day = todayInIndia(new Date(instant));
   const today = todayInIndia(now);
   if (day === today) return clock(instant);
   if (day === dayAfter(today)) return copy.tomorrowAt(clock(instant));
-  return copy.earlier(`${weekdayName(day).slice(0, 3)} ${dayMonth(day)}`, clock(instant));
+  return copy.earlier(plainDay(day), clock(instant));
 }
 
 /** The job, as the line names it: its client where the phone may, or its time and kind. */
@@ -43,13 +43,13 @@ function whoOf(alert: Alert, instant: string | null, now: Date): string {
   return copy.job(atOn(instant, now), alert.type === null ? "job" : typesLower[alert.type]);
 }
 
-/** "9:02 am" today, "Yesterday, 8 pm", or "Mon 9 Nov, 8 pm". */
+/** "9:02 am" today, "Yesterday, 8:00 pm", or "Mon 9 Nov, 8:00 pm". */
 function whenOf(sentAt: string, now: Date): string {
   const day = todayInIndia(new Date(sentAt));
   const today = todayInIndia(now);
   if (day === today) return clock(sentAt);
   if (day === dayBefore(today)) return copy.yesterday(clock(sentAt));
-  return copy.earlier(`${weekdayName(day).slice(0, 3)} ${dayMonth(day)}`, clock(sentAt));
+  return copy.earlier(plainDay(day), clock(sentAt));
 }
 
 function wordsOf(alert: Alert, now: Date): { title: string; body: string } {

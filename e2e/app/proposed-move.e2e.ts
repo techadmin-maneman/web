@@ -3,11 +3,12 @@
 // another time beside it. The proposal itself, and accepting it, are test/worker/dispatch/dispatch-proposals.test.ts's.
 
 import type { Page } from "@playwright/test";
-import { shortDate } from "../../packages/web-kit/dates.ts";
+import { plainDay } from "../../packages/web-kit/plain-date.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { passedThrough } from "./booking-fixtures.ts";
 import { fittedClient } from "./fitted.ts";
+import { CHANGE_SHEET } from "./picking.ts";
 import { logIn } from "./signed-in.ts";
 import { wrappedButtons } from "../wrapped-buttons.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
@@ -50,14 +51,14 @@ test("Home asks the client to confirm a move ops proposed, beside another time o
   });
   await logIn(page, fittedClient().mobile);
 
-  const when = `${shortDate(PROPOSED)}, 9 am–12 noon`;
+  const when = `${plainDay(PROPOSED)}, 9:00 am–12:00 pm`;
   await expect(page.getByText(`Can we move this visit to ${when} with Sameer?`)).toBeVisible();
   await expect(page.getByRole("button", { name: appCopy.home.proposal.pick })).toBeVisible();
   await expect(page.getByRole("button", { name: appCopy.home.reschedule })).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
 
-  await page.getByRole("button", { name: `Accept ${shortDate(PROPOSED)}` }).click();
+  await page.getByRole("button", { name: `Accept ${plainDay(PROPOSED)}` }).click();
   await expect.poll(() => accepted).toEqual([`/api/visits/${fittedClient().next.id}/proposed-move/accept`]);
 });
 
@@ -68,9 +69,9 @@ test("a proposed time taken since says so, and leaves the client to pick another
   );
   await logIn(page, fittedClient().mobile);
 
-  await page.getByRole("button", { name: `Accept ${shortDate(PROPOSED)}` }).click();
+  await page.getByRole("button", { name: `Accept ${plainDay(PROPOSED)}` }).click();
   await expect(page.getByText(appCopy.home.proposal.gone)).toBeVisible();
   await expect(page.getByRole("button", { name: /^Accept / })).toHaveCount(0);
   await page.getByRole("button", { name: appCopy.home.proposal.pick }).click();
-  await expect(page.getByRole("dialog", { name: /^.+ on \w{3} \d{1,2} \w{3}$/ })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: CHANGE_SHEET })).toBeVisible();
 });

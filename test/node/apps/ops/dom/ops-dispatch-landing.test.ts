@@ -1,12 +1,20 @@
 // What the dispatch board says over itself after a move (apps/ops/src/dispatch/landing.ts), and what its search finds
 // (apps/ops/src/dispatch/board-view.ts).
 
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Block, Board, BoardRow } from "../../../../../apps/ops/src/api.ts";
 import { answersTo, foundBy, weekOf } from "../../../../../apps/ops/src/dispatch/board-view.ts";
 import type { BlockJob, Target } from "../../../../../apps/ops/src/dispatch/job.ts";
 import { doneNotice, moveRefusal, staleWords } from "../../../../../apps/ops/src/dispatch/landing.ts";
 import { dispatch } from "../../../../../apps/ops/src/content.ts";
+
+// A day says its year where it is not this one: the year these are in.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2025-09-19T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const ROHIT = {
   id: "p1",
@@ -91,7 +99,7 @@ describe("what a move says once it is sent", () => {
     expect(staleWords(JOB, "superseded", elsewhere)).toBe(
       dispatch.landing.superseded(
         "Rohit Malhotra",
-        dispatch.landing.supersededWhere("Salim Khan", "Fri 19 Sep", "4 pm"),
+        dispatch.landing.supersededWhere("Salim Khan", "Fri 19 Sep", "4:00 pm"),
       ),
     );
     expect(staleWords(JOB, "superseded", board([IMRAN]))).toBe(dispatch.landing.beingMoved("Rohit Malhotra"));
@@ -118,7 +126,7 @@ describe("the board’s search", () => {
 
   it("titles the week by its first and last days", () => {
     expect(weekOf([])).toBeUndefined();
-    expect(weekOf(["2025-09-19", "2025-09-25"])).toBe(dispatch.week("19", "25 Sep"));
-    expect(weekOf(["2025-09-28", "2025-10-04"])).toBe(dispatch.week("28 Sep", "4 Oct"));
+    expect(weekOf(["2025-09-19", "2025-09-25"])).toBe("19 to 25 Sep".replaceAll(" to ", " to "));
+    expect(weekOf(["2025-09-28", "2025-10-04"])).toBe("28 Sep to 4 Oct");
   });
 });

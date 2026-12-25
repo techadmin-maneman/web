@@ -11,8 +11,9 @@ import { describedBy, Missing } from "@maneman/ui/Missing";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
-import { shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { api, type Me, type OfferedService } from "../../api.ts";
 import { booking, hairSystems, pricesIncludeGst } from "../../content.ts";
 import { PackageFacts, type OfferedPackage as Package } from "../../home/index.ts";
@@ -130,7 +131,7 @@ function TierChoice(props: {
 /** When the hair system worn is due, or was, where the replacement is booked after its day. */
 function dueLine(worn: NonNullable<Me["hair_system"]>, today: string): string {
   const said = worn.due_on < today ? copy.wasDue : copy.due;
-  return said(worn.name, shortDate(worn.due_on));
+  return said(worn.name, plainDay(worn.due_on));
 }
 
 /** The choice itself, given the hair system worn and the packages' facts, null until they are read. */

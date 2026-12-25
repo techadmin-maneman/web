@@ -109,7 +109,7 @@ describe("the time of day a wait in days ends", () => {
     await press("Change Time");
     type("9:15 pm");
     await press("Save");
-    expect(page.textContent).toContain("Choose a time from 9 am to 9 pm.");
+    expect(page.textContent).toContain("Choose a time from 9:00 am to 9:00 pm.");
     expect(page.querySelector("input")?.value).toBe("9:15 pm");
     expect(send).not.toHaveBeenCalled();
   });

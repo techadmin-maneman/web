@@ -129,10 +129,7 @@ export function RaiseScreen() {
         <RaiseVisit chosen={visit} onChoose={setVisit} />
         {hours !== null && (
           <p className={typeLook("caption", styles.note)}>
-            {copy.note(
-              support.within(hours.first_reply),
-              support.hours(support.time(hours.opens_minute), support.time(hours.closes_minute)),
-            )}
+            {copy.note(support.within(hours.first_reply), support.hours(hours.opens_minute, hours.closes_minute))}
           </p>
         )}
         {problem !== null && (

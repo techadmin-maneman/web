@@ -4,12 +4,15 @@
 // ours.
 
 import type { Moved } from "@maneman/web-kit/api";
-import { shortDate } from "@maneman/web-kit/dates";
-import { amountOf } from "@maneman/web-kit/figures";
+import { clockAt } from "@maneman/web-kit/dates";
+import { amountOf, counted, distance, driveWords, patchSize, percent, percentTyped } from "@maneman/web-kit/figures";
 import { codeWhole } from "@maneman/web-kit/kept-whole";
+import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { PATCH_NAMES } from "@rules/config/patch-kinds.ts";
 import type { Angle, FitSpec, History } from "./api.ts";
-import { apiDate, clock, dayAfter, dayMonth, todayInIndia } from "./lib/when.ts";
+import { apiDate, clock, dayAfter, todayInIndia } from "./lib/when.ts";
+import { everyDays, inclGst } from "./lib/written.ts";
 import { localised, sayNow } from "./lang/words.ts";
 import { languageNow } from "./lang/language.ts";
 
@@ -67,14 +70,14 @@ export const today = localised({
   /** The next job's line above its time: where the technician is with it, or when to leave for it. */
   next: {
     next: "Next",
-    leaveIn: (minutes: number) => `Next · leave in ${String(minutes)} min`,
+    leaveIn: (minutes: number) => `Next · leave in ${lengthShort(minutes)}`,
     leaveBy: (time: string) => `Next · leave by ${time}`,
     leaveNow: "Next · leave now",
     atTheDoor: "At the door",
     inProgress: "In progress",
   },
-  driveTo: (minutes: number) => `${String(minutes)} min drive`,
-  driveAndLeave: (minutes: number, time: string) => `${String(minutes)} min drive · leave ${time}`,
+  driveTo: (minutes: number) => driveWords(minutes, null),
+  driveAndLeave: (minutes: number, time: string) => `${driveWords(minutes, null)} · leave ${time}`,
   message: (first: string) => `Message ${first}`,
   call: (first: string) => `Call ${first}`,
   later: "Later today",
@@ -138,12 +141,12 @@ export const me = localised({
     redo: "Hairline redo rate",
     /** "11% · 1 of 9 fits" */
     redone: (redone: number, fits: number) =>
-      `${String(Math.round((redone / fits) * 100))}% · ${String(redone)} of ${counted(fits, "fit", "fits")}`,
+      `${percent((redone / fits) * 100)} · ${String(redone)} of ${counted(fits, "fit", "fits")}`,
     onTime: "On time",
     /** "94% of visits" */
-    onTimeShare: (onTime: number, visits: number) => `${String(Math.round((onTime / visits) * 100))}% of visits`,
+    onTimeShare: (onTime: number, visits: number) => `${percent((onTime / visits) * 100)} of visits`,
     /** Clients' stars over the days ops set: "Client rating, 90 days". */
-    rating: (days: number) => `Client rating, ${String(days)} days`,
+    rating: (days: number) => `Client rating, ${counted(days, "day", "days")}`,
     /** "4.6 of 5" */
     rated: (average: number) => `${average.toFixed(1)} of 5`,
     none: "None yet",
@@ -220,7 +223,6 @@ export const safety = localised({
 } as const);
 
 /** "1 photo set", "3 actions": a count and the word for it. */
-const counted = (count: number, one: string, many: string) => `${String(count)} ${count === 1 ? one : many}`;
 const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
 /** "top", "top and left", "top, left and hair"; in Hindi, joined by "और". */
@@ -366,19 +368,17 @@ function movedTo(moved: Moved, now: Date): string {
   if (moved.at === null)
     return `Ops moved this job to ${moved.technician}${/[.!?]$/.test(moved.technician) ? "" : "."}`;
   const day = todayInIndia(new Date(moved.at));
-  const time = clock(moved.at);
-  if (day === todayInIndia(now)) return `Ops moved this job to ${moved.technician} at ${time}.`;
-  return `Ops moved this job to ${moved.technician} on ${dayMonth(day)} at ${time}.`;
+  if (day === todayInIndia(now)) return `Ops moved this job to ${moved.technician} at ${clock(moved.at)}.`;
+  return `Ops moved this job to ${moved.technician} on ${dayTime(moved.at)}.`;
 }
 
-/** "6 pm today", "9 am tomorrow", "9 am on Mon 5 Oct". */
+/** "today, 6:00 pm", "tomorrow, 9:00 am", "Mon 5 Oct, 9:00 am". */
 function timeAndDay(isoInstant: string, now: Date): string {
-  const time = clock(isoInstant);
   const date = todayInIndia(new Date(isoInstant));
   const today = todayInIndia(now);
-  if (date === today) return `${time} today`;
-  if (date === dayAfter(today)) return `${time} tomorrow`;
-  return `${time} on ${shortDate(date)}`;
+  if (date === today) return `today, ${clock(isoInstant)}`;
+  if (date === dayAfter(today)) return `tomorrow, ${clock(isoInstant)}`;
+  return dayTime(isoInstant);
 }
 
 interface Why {
@@ -450,7 +450,7 @@ export const titles = localised({
 
 /** When a locked card opens. One that opened while the screen was up says to open the job again. */
 function opensAt(unlocksAt: string, now: Date = apiDate()): string {
-  if (Date.parse(unlocksAt) > now.getTime()) return `Opens at ${timeAndDay(unlocksAt, now)}.`;
+  if (Date.parse(unlocksAt) > now.getTime()) return `Opens ${timeAndDay(unlocksAt, now)}.`;
   return "It’s open now. Open the job again.";
 }
 
@@ -458,12 +458,7 @@ function opensAt(unlocksAt: string, now: Date = apiDate()): string {
 const inLine = (name: string) => (/^[A-Z][a-z]/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name);
 
 /** A length as the board writes it, the visit's booked length and the time a job took alike: "45 min", "3 h", "1 h 30 min". */
-function lengthOf(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return minutes === 0 ? "Under 1 min" : `${String(minutes)} min`;
-  return rest === 0 ? `${String(hours)} h` : `${String(hours)} h ${String(rest)} min`;
-}
+const lengthOf = (minutes: number): string => (minutes === 0 ? "Under 1 min" : lengthShort(minutes));
 
 /** A client's record, which belongs to them and not the job (docs/decisions/0242-client-record.md). */
 export const clientRecord = localised({
@@ -500,7 +495,7 @@ export const job = localised({
   /** "9:30 am · service · 1 h 30 min", and "Tomorrow · …" for a job on another day. */
   when: (parts: readonly string[]) => parts.join(" · "),
   tomorrow: "Tomorrow",
-  /** The client's arrival window, named as the client app names it: "Arrive 9:30 to 10 am". */
+  /** The client's arrival window, named as the client app names it: "Arrive 9:30 am to 10:00 am". */
   arrive: (range: string) => `Arrive ${range}`,
   // The board writes "1 slot"; the visit's length says more.
   minutes: lengthOf,
@@ -508,11 +503,8 @@ export const job = localised({
   map: {
     label: "Map with a pin at the client’s address",
     noPin: "No map pin for this address",
-    /** "Map · 6.2 km, 18 min"; the minutes alone where the km are not known. */
-    line: (drive: number | null, km: number | null) => {
-      if (drive === null) return "Map";
-      return km === null ? `Map · ${String(drive)} min drive` : `Map · ${km.toFixed(1)} km, ${String(drive)} min`;
-    },
+    /** "Map · 6.2 km, 18 min drive"; the minutes alone where the km are not known. */
+    line: (drive: number | null, km: number | null) => (drive === null ? "Map" : `Map · ${driveWords(drive, km)}`),
   },
   navigate: "Navigate",
   /** The way in, from the access notes: copied whole, for a gate's keypad. */
@@ -529,9 +521,9 @@ export const job = localised({
     title: (who: string) => `Message ${who}`,
     close: "Close",
     minutes: "Minutes",
-    minute: (minutes: number) => `${String(minutes)} min`,
-    onTheWay: (minutes: number) => `On my way, ${String(minutes)} min`,
-    late: (minutes: number) => `Running ${String(minutes)} min late`,
+    minute: lengthShort,
+    onTheWay: (minutes: number) => `On my way, ${lengthShort(minutes)}`,
+    late: (minutes: number) => `Running ${lengthShort(minutes)} late`,
     sentAt: (time: string) => `Sent at ${time}`,
     /** "Sent: on my way, 20 min", under the actions. */
     sent: (what: string) => `Sent: ${what.charAt(0).toLowerCase()}${what.slice(1)}`,
@@ -604,7 +596,7 @@ export const notHome = localised({
   arrived: {
     // The radius is ops' to set, and a card kept by an earlier build has none.
     body: (radiusM: number | null) =>
-      radiusM === null ? "Check in at the door." : `Check in within ${String(radiusM)} m of the door.`,
+      radiusM === null ? "Check in at the door." : `Check in within ${distance(radiusM)} of the door.`,
     action: "Check in",
     opensAt: (time: string) => `Check-in opens at ${time}.`,
     noPosition: "No location. Check location permission.",
@@ -623,7 +615,7 @@ export const notHome = localised({
     /** Over the door just after a check-in that passed: "Checked in · 40 m away", or alone where none was measured. */
     arrived: (distance: string | null) => (distance === null ? "Checked in" : `Checked in · ${distance} away`),
     waitingFor: (who: string) => `Waiting for ${who}`,
-    of: (minutes: number) => `of ${String(minutes)} min`,
+    of: (minutes: number) => `of ${lengthShort(minutes)}`,
     booked: (time: string) => `Booked for ${time}`,
     over: "The wait is over.",
     // The API counts the wait from when the check-in reaches it as well as from the tap (ADR 0065), so a no-show
@@ -870,10 +862,10 @@ export const steps = localised({
     action: "Service their own hair patch",
     checking: "Checking…",
     takes: "Takes",
-    /** "1 hour, done by 10:40 am" */
-    doneBy: (minutes: number, time: string) => `${minutes === 60 ? "1 hour" : lengthOf(minutes)}, done by ${time}`,
+    /** "1 h, done by 10:40 am" */
+    doneBy: (minutes: number, time: string) => `${lengthOf(minutes)}, done by ${time}`,
     price: "Price",
-    inclGst: (price: string) => `${price} incl. GST`,
+    inclGst,
     /** Priced at nothing: a free service visit they hold covers it. */
     free: "Free, with their free visit",
     payment: "Payment",
@@ -1029,18 +1021,18 @@ export const steps = localised({
     nextService: "Next service",
     daysFromNow: "Days from now",
     /** "Mon 4 Jan": their package’s own days. */
-    packageUsual: (day: string) => shortDate(day),
+    packageUsual: (day: string) => plainDay(day),
     /** "Mon 4 Jan · was 30 days". */
-    wasDays: (day: string, days: number) => `${shortDate(day)} · was ${String(days)} days`,
+    wasDays: (day: string, days: number) => `${plainDay(day)} · was ${counted(days, "day", "days")}`,
     /** "Mon 4 Jan · package 30 days": their own days, not changed. */
-    packageIs: (day: string, days: number) => `${shortDate(day)} · package ${String(days)} days`,
+    packageIs: (day: string, days: number) => `${plainDay(day)} · package ${counted(days, "day", "days")}`,
     /** "7 to 45 days": as far as clients may book ahead, 90 at most. */
     daysBetween: (least: number, most: number) => `${String(least)} to ${String(most)} days`,
     dayFewer: "One day fewer",
     dayMore: "One day more",
     typeDays: "Type the days",
     /** For a screen reader, as the count changes. */
-    daysNow: (days: number) => `${String(days)} days from now`,
+    daysNow: (days: number) => `${counted(days, "day", "days")} from now`,
     result: "Result",
     summary: "Summary",
     client: "Client",
@@ -1194,12 +1186,12 @@ export const closeOut = localised({
       system: "Hair patch",
       advance: "Advance",
       /** "Rs. 9,000 incl. GST (20%)" */
-      amount: (amount: string, share: number) => `${amount} incl. GST (${String(share)}%)`,
+      amount: (amount: string, share: number) => `${inclGst(amount)} (${percentTyped(share)})`,
       balance: "Balance",
       /** "Rs. 36,000, by link before the fit" */
       balanceBy: (amount: string) => `${amount}, by link before the fit`,
       link: "Link",
-      openFor: (hours: number) => `Open ${String(hours)} hours`,
+      openFor: (hours: number) => `Open ${counted(hours, "hour", "hours")}`,
       refundable: "Full refund if they cancel before the fit.",
       send: "Send the link",
       close: "Close",
@@ -1239,7 +1231,7 @@ export const closeOut = localised({
     title: "Next",
     leaveBy: (time: string) => `Leave by ${time}`,
     /** "25 min drive", after the next job's kind and place. */
-    drive: (minutes: number) => `${String(minutes)} min drive`,
+    drive: (minutes: number) => driveWords(minutes, null),
     today: "Today",
     /** After the day's last job: nothing more today, then tomorrow's first, "Tomorrow · 9:30 am". */
     doneForToday: "Done for today",
@@ -1437,7 +1429,7 @@ export const profile = localised({
     colour: "Colour",
     fixing: "Tape or glue",
     skin: "Skin and allergies",
-    size: (length: number, width: number) => `${String(length)} × ${String(width)} in`,
+    size: patchSize,
     shade: (colour: string, grey: number | null) => (grey === null ? colour : `${colour} · ${String(grey)}% grey`),
   },
 } as const);
@@ -1473,9 +1465,7 @@ export const session = localised({
 export const schedule = localised({
   title: "Schedule",
   /** "12 to 18 Nov · 12 jobs" */
-  range: (from: string, to: string, jobs: number) => `${from} to ${to} · ${counted(jobs, "job", "jobs")}`,
-  /** "12 to 18 Nov": the week while its jobs are still being read. */
-  span: (from: string, to: string) => `${from} to ${to}`,
+  range: (days: string, jobs: number) => `${days} · ${counted(jobs, "job", "jobs")}`,
   /** What a screen reader hears for a day in the strip: "Thursday 12 Nov, 4 jobs"; null for a day that did not load. */
   dayLabel: (weekday: string, date: string, jobs: number | null, settled: boolean) => {
     if (jobs === null) return `${weekday} ${date}, didn’t load`;
@@ -1487,8 +1477,8 @@ export const schedule = localised({
     `${weekday} ${date}, ${jobs === 0 ? "no jobs" : counted(jobs, "job", "jobs")}`,
   dayFailed: "This day didn’t load.",
   noJobs: "–",
-  /** "Thu, 12 Nov" */
-  day: (weekday: string, date: string) => `${weekday}, ${date}`,
+  /** "Thu 12 Nov" */
+  day: (weekday: string, date: string) => `${weekday} ${date}`,
   /** "Today, Thu 12 Nov": only today is named, as the prototype writes it; every other day as `day`. */
   today: (weekday: string, date: string) => `Today, ${weekday} ${date}`,
   jobs: (count: number) => counted(count, "job", "jobs"),
@@ -1499,7 +1489,7 @@ export const schedule = localised({
   dayView: "The day, by the hour",
   now: "Now",
   /** "18 min · leave 9:12 am" */
-  drive: (minutes: number, leave: string) => `${String(minutes)} min · leave ${leave}`,
+  drive: (minutes: number, leave: string) => `${lengthShort(minutes)} · leave ${leave}`,
   failed: "Your week didn’t load.",
   retry: "Try again",
   earlier: "Earlier week",
@@ -1517,7 +1507,7 @@ export const schedule = localised({
     payment: "Payment",
     /** "11:30 am · 1 h 30 min" */
     when: (time: string, length: string) => `${time} · ${length}`,
-    /** "Name and address from 6 pm tomorrow.": when the card opens, by the hour ops set. */
+    /** "Name and address from tomorrow, 6:00 pm.": when the card opens, by the hour ops set. */
     locked: (unlocksAt: string) => `Name and address from ${timeAndDay(unlocksAt, apiDate())}.`,
     gone: "This job is no longer on your schedule.",
   },
@@ -1538,9 +1528,9 @@ export const alerts = localised({
   /** Me's row: "4 on" */
   on: (count: number) => `${String(count)} on`,
   /** "10 min before", by the minutes ops set. */
-  leaveSub: (minutes: number) => `${String(minutes)} min before`,
+  leaveSub: (minutes: number) => `${lengthShort(minutes)} before`,
   /** "At 8:00 pm", by the hour of India's day ops set. */
-  dayAheadSub: (hour: number) => `At ${String(hour % 12 === 0 ? 12 : hour % 12)}:00 ${hour < 12 ? "am" : "pm"}`,
+  dayAheadSub: (hour: number) => `At ${clockAt(`${String(hour)}:00`)}`,
   kinds: {
     time_to_leave: "Time to leave",
     day_ahead: "Day ahead",
@@ -1553,18 +1543,18 @@ export const alerts = localised({
   turnOn: "Turn on",
   turnOnFailed: "Couldn’t turn on alerts. Try again.",
   blocked: "Alerts are blocked in the phone’s settings.",
-  /** "the 2 pm service visit": a job whose client the phone may not name. */
+  /** "the 2:00 pm service visit": a job whose client the phone may not name. */
   job: (time: string, kind: string) => `the ${time} ${kind}`,
   /** "Leave in 8 min for Rohit M." */
-  leave: (minutes: number, who: string) => `Leave in ${String(minutes)} min for ${who}`,
+  leave: (minutes: number, who: string) => `Leave in ${lengthShort(minutes)} for ${who}`,
   /** "18 min drive to Sector 65" */
-  drive: (minutes: number, sector: string) => `${String(minutes)} min drive to ${sector}`,
+  drive: (minutes: number, sector: string) => `${driveWords(minutes, null)} to ${sector}`,
   /** "Sameer J. moved to 4:15 pm" */
   moved: (who: string, time: string) => `${capital(who)} moved to ${time}`,
   cancelled: (client: string | null, job: string) =>
     client === null ? `${capital(job)} was cancelled` : `${client}’s visit was cancelled`,
   reassigned: (who: string) => `${capital(who)} went to another technician`,
-  /** "First fit · Sector 43 · was 2 pm" */
+  /** "First fit · Sector 43 · was 2:00 pm" */
   was: (parts: readonly (string | null)[], time: string) =>
     [...parts.filter((part) => part !== null && part !== ""), `was ${time}`].join(" · "),
   /** "Running over · finish by 11:10 am" */
@@ -1577,10 +1567,10 @@ export const alerts = localised({
   /** "First: Rohit M., Sector 65" */
   first: (client: string | null, sector: string | null) =>
     `First: ${[client, sector].filter((part) => part !== null).join(", ")}`,
-  /** When it came: "9:02 am", "Yesterday, 8 pm", "Mon 9 Nov, 8 pm" */
+  /** When it came: "9:02 am", "Yesterday, 8:00 pm", "Mon 9 Nov, 8:00 pm" */
   yesterday: (time: string) => `Yesterday, ${time}`,
   earlier: (day: string, time: string) => `${day}, ${time}`,
-  /** "tomorrow 4 pm": a job's time on the next day. */
+  /** "tomorrow 4:00 pm": a job's time on the next day. */
   tomorrowAt: (time: string) => `tomorrow ${time}`,
   kitSent: "Your kit is on its way",
   itemsSent: "Items are on their way",
@@ -1640,7 +1630,7 @@ export const ownPatch = localised({
   accepts: "What they accept",
   line: "We’ll handle it with care. We can’t guarantee a hair patch we didn’t supply.",
   /** Under it, where a demo was changed into the service. */
-  price: (price: string) => `${price} incl. GST`,
+  price: inclGst,
   /** The same, and where its link would stand, with nothing to pay: a free service visit or a code covers it. */
   free: "Nothing to pay.",
   /** Over the first task once they have agreed to the price, and where its link stands. */
@@ -1719,9 +1709,9 @@ export const options = localised({
   none: "Nothing on sale yet.",
   firstFit: "First fit",
   /** "Service visit, every 30 days" */
-  service: (days: number) => `Service visit, every ${String(days)} days`,
+  service: (days: number) => `Service visit, ${everyDays(days)}`,
   /** "Replacement, every 6 months" */
-  replacement: (months: number) => `Replacement, every ${String(months)} months`,
+  replacement: (months: number) => `Replacement, every ${months === 1 ? "month" : counted(months, "month", "months")}`,
   noPrice: "Price not set",
   /** The consultation's Options step: the products with their prices, and the client's pick marked. */
   prices: "Products and prices",
@@ -1751,8 +1741,6 @@ export const leave = localised({
   askedTitle: "Your requests",
   none: "No requests yet.",
   states: { asked: "With ops", approved: "Approved", declined: "Declined" },
-  /** "20 to 22 Nov", or "28 Nov to 4 Dec" across a month. */
-  days: (from: string, to: string) => `${from} to ${to}`,
 });
 
 export const payslips = localised({

@@ -1,7 +1,8 @@
 // A payment or a refund, and a change to the free service visits, as the payments screens write them (Payments
 // to the documents).
 
-import { fullDate, indiaClock, indiaDate, listDate, shortDate } from "@maneman/web-kit/dates";
+import { dayTime } from "@maneman/web-kit/plain-date";
+import { clockOf, fullDate, indiaDate, listDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import type { BadgeTone } from "@maneman/ui/Badge";
 import type { CreditLine, Entry, EntryDetail } from "../api.ts";
@@ -69,11 +70,10 @@ export function entryMeta(entry: Entry, thisYear: number): string {
 export const entryAmount = (entry: Entry) =>
   entry.kind === "refund" ? payments.moneyBack(rupees(entry.amount)) : rupees(entry.amount);
 
-/** A charge's evidence: "You cancelled at 9:14 am, for a visit at 10 am", "on 16 Aug at 3:35 pm" on different days. */
+/** A charge's evidence: "You cancelled at 9:14 am, for a visit at 10:00 am", "on Sun 16 Aug, 3:35 pm" on different days. */
 export function chargeEvidence(charge: NonNullable<Extract<Entry, { kind: "payment" }>["charge"]>): string {
   const sameDay = indiaDate(charge.at) === indiaDate(charge.visit_started_at);
-  const when = (instant: string) =>
-    sameDay ? `at ${indiaClock(instant)}` : `on ${shortDate(indiaDate(instant))} at ${indiaClock(instant)}`;
+  const when = (instant: string) => (sameDay ? `at ${clockOf(instant)}` : `on ${dayTime(instant)}`);
   return payments.evidence(charge.change, when(charge.at), when(charge.visit_started_at));
 }
 
