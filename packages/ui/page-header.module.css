@@ -153,6 +153,11 @@
       flex-basis: calc(var(--fs-16) * 10);
     }
 
+    /* A way back is narrower than initials, so the action beside it keeps its line. */
+    .row:not(:has(> .actions > * > :is(a, button) ~ :is(a, button))) > .lead:has(> a):not(:has(.long)) {
+      flex-basis: calc(var(--fs-16) * 7.5);
+    }
+
     .row:not(:has(> .actions > * > :is(a, button) ~ :is(a, button))) > .actions {
       flex: 0 100 auto;
       min-width: min-content;
