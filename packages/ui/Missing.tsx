@@ -6,6 +6,7 @@
 //   <Missing id="pick-date" what={chosen === null ? copy.pickDate : null} />
 
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./missing.module.css";
 
 export function Missing({
@@ -19,7 +20,7 @@ export function Missing({
 }) {
   if (what === null) return null;
   return (
-    <p id={id} className={classes(styles.missing, className)}>
+    <p id={id} className={classes(typeLook("secondary", styles.missing), className)}>
       {what}
     </p>
   );

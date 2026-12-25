@@ -5,6 +5,8 @@
 // the range, the try-on and the home page's questions.
 import { buttonLook } from "@maneman/ui/Button";
 import { textLinkLook } from "@maneman/ui/TextLink";
+import { classes } from "@maneman/ui/classes";
+import { strong, typeLook } from "@maneman/ui/type";
 import { guides, guidesPage, type Guide } from "../../content/guides.ts";
 import { range } from "../../content/site.ts";
 import TextPage from "../../layouts/TextPage.astro";
@@ -74,7 +76,7 @@ const trail = [
   )}
   {guide.inShort !== undefined && (
     <aside class="in-short" aria-labelledby="in-short">
-      <h2 id="in-short" class="contents-head">
+      <h2 id="in-short" class={typeLook("secondary", classes(strong, "contents-head"))}>
         {guidesPage.inShort}
       </h2>
       <ul>
@@ -86,7 +88,7 @@ const trail = [
   )}
   {guide.sections.length >= CONTENTS_FROM && (
     <nav class="contents" aria-labelledby="guide-contents">
-      <h2 id="guide-contents" class="contents-head">
+      <h2 id="guide-contents" class={typeLook("secondary", classes(strong, "contents-head"))}>
         {guidesPage.contents}
       </h2>
       <ol>
@@ -122,7 +124,7 @@ const trail = [
               widths={[390, 780, 1200]}
             />
           </div>
-          <figcaption class="caption">{section.picture.caption}</figcaption>
+          <figcaption class={typeLook("secondary", "caption")}>{section.picture.caption}</figcaption>
         </figure>
       )}
       {section.compare !== undefined && (
@@ -147,7 +149,7 @@ const trail = [
   </a>
   {related.length > 0 && (
     <nav class="related" aria-labelledby="related-guides">
-      <h2 id="related-guides" class="list-head">
+      <h2 id="related-guides" class={typeLook("card", "list-head")}>
         {guidesPage.related}
       </h2>
       <LinkRows
@@ -182,8 +184,6 @@ const trail = [
   }
   .contents .contents-head {
     margin: 0;
-    font-size: var(--fs-14);
-    line-height: var(--lh-155);
     color: var(--site-text-muted);
   }
   /* Each link in the navy the boards draw a link in, its number too, and a finger's height to tap. */
@@ -204,8 +204,6 @@ const trail = [
   }
   .in-short .contents-head {
     margin: 0;
-    font-size: var(--fs-14);
-    line-height: var(--lh-155);
     color: var(--site-text-muted);
   }
   .in-short ul {
@@ -226,8 +224,6 @@ const trail = [
   }
   .caption {
     margin-top: var(--sp-8);
-    font-size: var(--fs-14);
-    line-height: var(--lh-155);
     color: var(--site-text-muted);
   }
   .compare {

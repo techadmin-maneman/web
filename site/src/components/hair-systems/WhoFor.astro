@@ -1,6 +1,7 @@
 ---
 // Who a hair system is for, on white: three reasons to choose it, beside the reasons to look at another, each a link to
 // that one's page.
+import { typeLook } from "@maneman/ui/type";
 import { hairSystemPage, hairSystems, type HairSystem } from "../../content/hair-systems.ts";
 import { hairSystemPath } from "../../lib/hair-systems.ts";
 import LinkRows from "../LinkRows.astro";
@@ -20,15 +21,15 @@ const others = system.lookAt.map(({ slug, reason }) => ({
 <section class="band ground-white" data-section="who-for">
   <div class="container halves">
     <div class="choose">
-      <h2 class="section-title">{hairSystemPage.chooseIf}</h2>
+      <h2 class={typeLook("section", "section-title")}>{hairSystemPage.chooseIf}</h2>
       <ul class="reasons">
         {system.chooseIf.map((reason) => (
-          <li>{reason}</li>
+          <li class={typeLook("body")}>{reason}</li>
         ))}
       </ul>
     </div>
     <div>
-      <h2 class="section-title">{hairSystemPage.lookAt}</h2>
+      <h2 class={typeLook("section", "section-title")}>{hairSystemPage.lookAt}</h2>
       <div class="others">
         <LinkRows rows={others} ruled />
       </div>
@@ -50,8 +51,6 @@ const others = system.lookAt.map(({ slug, reason }) => ({
   .reasons li {
     padding: var(--sp-12) 0;
     border-bottom: var(--hairline) solid var(--site-line);
-    font-size: var(--site-fs-body);
-    line-height: var(--lh-155);
   }
   .others {
     margin-top: var(--site-gap-list);

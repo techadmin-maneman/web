@@ -17,8 +17,6 @@
 
 .when {
   min-width: var(--ops-figure);
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 .said {

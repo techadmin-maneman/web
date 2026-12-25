@@ -2,6 +2,7 @@
 // (../clients/CallDrawer.tsx), of a call that is kept nowhere.
 
 import { Badge } from "@maneman/ui/Badge";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -51,7 +52,7 @@ export function CallResult({ test, who, at }: { test: TestResult; who: string; a
       </div>
       {found.some(({ answer }) => answer !== null) && (
         <section className={form.group}>
-          <h3 className={form.ruleTitle}>{copy.found}</h3>
+          <h3 className={typeLook("card", form.ruleTitle)}>{copy.found}</h3>
           <div className={form.record}>
             {found.map((each) => (
               <ReadRow key={each.name} label={each.name} value={answerWords(each)} />
@@ -61,7 +62,7 @@ export function CallResult({ test, who, at }: { test: TestResult; who: string; a
       )}
       {transcript.length > 0 && (
         <section className={form.group}>
-          <h3 className={form.ruleTitle}>{copy.transcript}</h3>
+          <h3 className={typeLook("card", form.ruleTitle)}>{copy.transcript}</h3>
           <dl className={styles.transcript}>
             {transcript.map((turn, nth) => (
               <div key={String(nth)}>

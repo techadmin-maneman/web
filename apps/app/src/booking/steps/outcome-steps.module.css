@@ -30,8 +30,6 @@
 .line {
   max-width: calc(var(--sp-64) * 5);
   margin: 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ui-text-muted);
 }
 
@@ -67,7 +65,6 @@
 
 .confirmedLabel {
   margin: 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 
@@ -96,7 +93,7 @@
   gap: var(--sp-16);
   padding: var(--sp-12) 0;
   border-bottom: var(--hairline) solid var(--ui-line);
-  font-size: var(--fs-15);
+  color: inherit;
 }
 
 .fact dt {

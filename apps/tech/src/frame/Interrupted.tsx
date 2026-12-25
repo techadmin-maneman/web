@@ -19,6 +19,7 @@ import { useOutbox } from "../lib/useOutbox.ts";
 import { todayInIndia } from "../lib/when.ts";
 import { go } from "../route.ts";
 import type { Queued } from "../store/outbox.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./interrupted.module.css";
 
 /** The jobs already said, for as long as the app is open: Back to Today closes the dialog for that job. */
@@ -104,7 +105,7 @@ export function Interrupted() {
     <Dialog labelledBy="interrupted-title" className={styles.dialog} canClose={false} onDismiss={close}>
       {/* The dialog opens above every screen's own look, so it carries the new look itself. */}
       <div className={styles.panel} data-look="light">
-        <h2 className={styles.title} id="interrupted-title">
+        <h2 className={typeLook("section", styles.title)} id="interrupted-title">
           {title}
         </h2>
         <div className={styles.actions}>

@@ -6,4 +6,13 @@
   .whole {
     white-space: nowrap;
   }
+
+  /* On a phone, with larger text, one wider than its line breaks at its hyphens rather than run off it. */
+  @media (max-width: 600px) {
+    .whole {
+      display: inline-block;
+      max-width: 100%;
+      white-space: normal;
+    }
+  }
 }

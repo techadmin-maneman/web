@@ -24,11 +24,6 @@
   overflow-wrap: anywhere;
 }
 
-.about {
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
-}
-
 .foot {
   display: flex;
   flex-wrap: wrap;

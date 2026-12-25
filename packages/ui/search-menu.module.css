@@ -21,9 +21,6 @@
     padding: 0 var(--sp-4);
     border: var(--hairline) solid var(--ui-line);
     border-radius: var(--radius-inner);
-    font-family: inherit;
-    font-size: var(--fs-13);
-    line-height: var(--lh-145);
     color: var(--ui-text-muted);
     pointer-events: none;
   }
@@ -54,7 +51,6 @@
   .heading {
     margin: 0;
     padding: var(--sp-8) var(--sp-12) var(--sp-4);
-    font-size: var(--fs-13);
     color: var(--ui-text-muted);
   }
 
@@ -69,8 +65,6 @@
     border: 0;
     background: none;
     color: inherit;
-    font: inherit;
-    font-size: var(--fs-14);
     text-align: left;
     cursor: pointer;
   }
@@ -89,8 +83,6 @@
 
   .detail {
     max-width: 100%;
-    font-size: var(--fs-13);
-    font-variant-numeric: tabular-nums;
     color: var(--ui-text-muted);
   }
 
@@ -105,7 +97,6 @@
   .none {
     margin: 0;
     padding: var(--sp-8) var(--sp-12);
-    font-size: var(--fs-14);
     color: var(--ui-text-muted);
   }
 

@@ -6,8 +6,6 @@
   align-items: center;
   gap: var(--sp-4);
   margin-top: var(--sp-2);
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 /* A discount code as it is typed on a visit (docs/decisions/0108-discount-codes.md). */

@@ -3,6 +3,7 @@
 // could not be asked (docs/decisions/0300-payment-links-on-whatsapp.md). mm-site's Worker sends the client here from
 // /pay/<token>, so the address never holds the token. Its actions are a chat with us, and a call (ADR 0344).
 import { buttonLook } from "@maneman/ui/Button";
+import { typeLook } from "@maneman/ui/type";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { call, whatsapp } from "../content/site.ts";
 import { isShown } from "../lib/build.ts";
@@ -21,7 +22,7 @@ const { title, heading, body, chat, greeting } = Astro.props;
 
 <Site title={title} noindex>
   <section class="text-page short">
-    <h1 class="page-title">{heading}</h1>
+    <h1 class={typeLook("page", "page-title")}>{heading}</h1>
     <p class="page-lede">{body}</p>
     <div class="ways">
       <a class={buttonLook({ variant: "primary", size: "action" })} href={whatsappChat(whatsapp.number, greeting)}>

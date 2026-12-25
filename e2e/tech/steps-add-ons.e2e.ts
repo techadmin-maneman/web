@@ -158,17 +158,20 @@ test('keeps each row\'s words clear of Resend and Remove at 360 and 390, at 130%
         // The row's whole line, its price and where it stands: each row's line holds the price.
         const line = page.getByText(facts.inclGst("Rs. 1,500"), { exact: false }).nth(at);
         // The words' own right edge, as drawn: a box would not show words running out of it.
-        const right = await line.evaluate((element) => {
+        const drawn = await line.evaluate((element) => {
           const range = document.createRange();
           range.selectNodeContents(element);
-          return Math.max(...[...range.getClientRects()].map((rect) => rect.right));
+          const { right, bottom } = range.getBoundingClientRect();
+          return { right, bottom };
         });
-        // Clear of the first button beside them: Resend where the link is out, else Remove.
+        // Clear of the first button beside them, Resend where the link is out, else Remove, or with both beneath them.
         const resend = page.getByRole("button", { name: copy.resendOne(addOn.name) });
         const boxes = [await remove.boundingBox(), (await resend.count()) > 0 ? await resend.boundingBox() : null];
-        const left = Math.min(...boxes.filter((box) => box !== null).map((box) => box.x));
-        expect(Number.isFinite(left), said).toBe(true);
-        expect(right, said).toBeLessThanOrEqual(left);
+        const buttons = boxes.filter((box) => box !== null);
+        expect(buttons.length, said).toBeGreaterThan(0);
+        const beneath = buttons.every((box) => box.y >= drawn.bottom);
+        const left = beneath ? Infinity : Math.min(...buttons.map((box) => box.x));
+        expect(drawn.right, said).toBeLessThanOrEqual(Math.min(left, width));
         // "incl. GST" on one line: "incl." never ends a line on its own.
         const gstLines = await line.evaluate((element) => {
           const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);

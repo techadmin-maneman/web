@@ -17,6 +17,8 @@ import { useState, type ReactNode } from "react";
 import { api, type ConsentPurpose, type Profile } from "../api.ts";
 import { profile } from "../content.ts";
 import { noticeUrl } from "../lib/notices.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import shared from "./profile.module.css";
 import styles from "./consent-list.module.css";
 
@@ -58,7 +60,7 @@ function CardsConfirm({ busy, onConfirm, onCancel }: { busy: boolean; onConfirm:
   const copy = profile.referralCards;
   return (
     <div className={shared.confirm}>
-      <PhotosLine says={copy.line} className={styles.line} />
+      <PhotosLine says={copy.line} className={typeLook("secondary", styles.line)} />
       <div className={shared.row}>
         <Button variant="primary" size="control" className={shared.primary} disabled={busy} onClick={onConfirm}>
           {copy.confirm}
@@ -104,10 +106,10 @@ export function ConsentList({ consents, onSwitched, after }: ConsentListProps) {
       <li key={consent.purpose} className={shared.consent}>
         <div className={shared.consentRow}>
           <div>
-            <p className={shared.consentName} id={`consent-${consent.purpose}`}>
+            <p className={typeLook("body")} id={`consent-${consent.purpose}`}>
               {copy.purposes[consent.purpose]}
             </p>
-            {note !== null && <p className={shared.consentWhen}>{note}</p>}
+            {note !== null && <p className={typeLook("secondary", shared.consentWhen)}>{note}</p>}
           </div>
           <Switch
             checked={consent.granted}
@@ -122,7 +124,7 @@ export function ConsentList({ consents, onSwitched, after }: ConsentListProps) {
         {WHEN_OFF[consent.purpose] !== undefined && (
           // Always in the page, so a screen reader hears the line come and go with the switch.
           <div role="status">
-            {!consent.granted && <p className={shared.consequence}>{WHEN_OFF[consent.purpose]}</p>}
+            {!consent.granted && <p className={typeLook("body", shared.consequence)}>{WHEN_OFF[consent.purpose]}</p>}
           </div>
         )}
         {failed === consent.purpose && (
@@ -149,19 +151,19 @@ export function ConsentList({ consents, onSwitched, after }: ConsentListProps) {
   return (
     <div className={styles.groups} aria-busy={busy}>
       <section aria-labelledby="photos">
-        <h2 className={styles.group} id="photos">
+        <h2 className={typeLook("secondary", classes(strong, styles.group))} id="photos">
           {copy.groups.photos}
         </h2>
-        <PhotosLine says={copy.visitPhotos} className={styles.intro} />
+        <PhotosLine says={copy.visitPhotos} className={typeLook("secondary", styles.intro)} />
         <ul className={shared.consents}>{group("photos").map(row)}</ul>
       </section>
       <section aria-labelledby="whatsapp">
-        <h2 className={styles.group} id="whatsapp">
+        <h2 className={typeLook("secondary", classes(strong, styles.group))} id="whatsapp">
           {copy.groups.whatsapp}
         </h2>
         <ul className={shared.consents}>{group("whatsapp").map(row)}</ul>
       </section>
-      <p className={styles.footnote}>{copy.switchingOff}</p>
+      <p className={typeLook("caption", styles.footnote)}>{copy.switchingOff}</p>
       {after}
     </div>
   );

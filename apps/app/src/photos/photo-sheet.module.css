@@ -11,7 +11,6 @@
 
 .photoOf {
   margin: 0;
-  font-size: var(--fs-16);
 }
 
 /* Photos' Download (packages/ui/Button.tsx), as wide as its words. */

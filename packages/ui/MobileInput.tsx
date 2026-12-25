@@ -3,6 +3,7 @@
 
 import type { InputHTMLAttributes, Ref } from "react";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./mobile-input.module.css";
 
 export function MobileInput({
@@ -19,10 +20,17 @@ export function MobileInput({
 }) {
   return (
     <div className={classes(styles.field, onInk ? styles.onInk : styles.onPaper, className)}>
-      <span className={styles.prefix} aria-hidden="true">
+      <span className={typeLook("body", styles.prefix)} aria-hidden="true">
         {prefix}
       </span>
-      <input {...rest} ref={ref} className={styles.input} type="tel" inputMode="numeric" autoComplete="tel-national" />
+      <input
+        {...rest}
+        ref={ref}
+        className={typeLook("body", styles.input)}
+        type="tel"
+        inputMode="numeric"
+        autoComplete="tel-national"
+      />
     </div>
   );
 }

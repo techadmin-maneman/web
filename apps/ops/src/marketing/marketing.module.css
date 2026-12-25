@@ -12,8 +12,6 @@
   flex-wrap: wrap;
   gap: var(--sp-8) var(--sp-20);
   margin: var(--sp-16) var(--note-inset) 0;
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 .key {
   display: inline-flex;
@@ -39,7 +37,6 @@
   display: block;
   margin: 0 auto;
   font-size: var(--fs-13);
-  font-variant-numeric: tabular-nums;
 }
 .chart text {
   fill: var(--ui-text);
@@ -168,8 +165,6 @@
 }
 .under {
   margin: 0;
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 .columns {
   display: inline-flex;
@@ -187,7 +182,6 @@
   gap: var(--sp-12);
   padding-bottom: var(--sp-12);
   border-bottom: var(--hairline) solid var(--ui-line);
-  font-size: var(--fs-14);
 }
 .choices {
   columns: 3;
@@ -209,8 +203,6 @@
 }
 .lastColumn {
   margin: 0 0 var(--sp-4);
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 /* a phone's rows: a name, and the view's figures three to a line */
@@ -247,11 +239,10 @@
 .three {
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: repeat(3, 1fr);
+  /* Three across a phone, and fewer where a reader's text leaves three no room. */
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--fs-16) * 5.5), 1fr));
   gap: var(--sp-8);
   margin: 0 0 0 var(--sp-24);
-  font-size: var(--fs-14);
-  font-weight: var(--weight-regular);
 }
 .three.flush {
   margin-left: 0;
@@ -262,7 +253,6 @@
 }
 .three dd {
   margin: 0;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Google's and Meta's say on why, and whether the sources agree */

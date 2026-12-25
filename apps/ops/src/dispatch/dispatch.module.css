@@ -18,8 +18,6 @@
 
 .untoldLine {
   margin: 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-160);
 }
 
 /* The visit panel's foot: cancelling at its left, the steps at its right, the primary last. */
@@ -55,7 +53,6 @@
 
 .storyTitle {
   margin: 0 0 var(--sp-8);
-  font-size: var(--fs-14);
   font-weight: var(--weight-medium);
 }
 
@@ -69,7 +66,6 @@
   display: flex;
   gap: var(--sp-12);
   padding: var(--sp-4) 0;
-  font-size: var(--fs-14);
 }
 
 .storyTime {
@@ -99,7 +95,6 @@
 
 .storyNone {
   margin: 0;
-  font-size: var(--fs-14);
 }
 
 /* The board's day along the hours (./DayBoard.tsx): a visit's client over its start and kind. */
@@ -178,17 +173,16 @@
   flex-wrap: wrap;
 }
 
-/* On a phone they share the row: the stepper takes what Day or Week leaves, its day or week at the middle. */
+/* On a phone they share the row, while a reader's text leaves both the room: the stepper takes what Day or Week leaves, its day or week at the middle. */
 @media (max-width: 600px) {
   .controls {
     --segmented-pad: var(--sp-8);
 
-    flex-wrap: nowrap;
     gap: var(--sp-8);
   }
 
   .stepper {
-    flex: 1;
+    flex: 1 1 calc(var(--fs-16) * 9.5);
     min-width: 0;
   }
 

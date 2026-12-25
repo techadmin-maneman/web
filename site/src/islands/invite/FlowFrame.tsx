@@ -11,6 +11,7 @@ import { StepProgress } from "@maneman/ui/Progress";
 import { TextButton, TextLink } from "@maneman/ui/TextLink";
 import { header, tryOn } from "../../content/site.ts";
 import { BOOK_STEPS } from "./flow.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./flow-frame.module.css";
 
 /** The phone's top bar, which the site's header gives way to, named for its flow: /book's by default. */
@@ -20,7 +21,7 @@ export function FlowTop(props: { onBack: (() => void) | null; title?: string }) 
       {props.onBack !== null && (
         <IconButton className={styles.topButton} d={ICONS.back} size="md" label={tryOn.back} onClick={props.onBack} />
       )}
-      <p class={styles.topTitle}>{props.title ?? header.bookShort}</p>
+      <p class={typeLook("card", styles.topTitle)}>{props.title ?? header.bookShort}</p>
       <TextLink quiet className={styles.topLink} href="/" aria-label={tryOn.backToSite}>
         <Icon d={ICONS.cross} size="md" />
       </TextLink>

@@ -10,7 +10,6 @@
 @import "@maneman/brand/tokens.css";
 @import "@maneman/brand/tokens-apps.css";
 @import "./tokens.css";
-@import "@maneman/brand/fonts.css";
 @import "@maneman/brand/fonts-plex.css";
 @import "@maneman/ui/base.css";
 @import "./look.css";
@@ -18,20 +17,14 @@
 /*
  * Keyboard focus is white on this app's ink: gold marks the one primary action
  * and nothing else (ADR 0025, item 59). Its buttons are drawn for a gloved hand:
- * the one primary action and a field 56 px, nothing under 48, their words larger
- * and in the regular weight.
+ * the one primary action and a field 56 px, nothing under 48.
  */
 body {
   --focus-colour: var(--on-ink);
   --action-height: var(--btn-lg);
-  --action-text: var(--fs-18);
-  --control-text: var(--fs-17);
-  --control-weight: var(--weight-regular);
   --small-height: var(--tech-min);
-  --small-text: var(--fs-17);
+  --small-text: var(--type-body-size);
   --field-height: var(--btn-lg);
-  --field-text: var(--fs-18);
-  --message-size: var(--fs-16);
 
   background: var(--tech-night);
   color: var(--on-ink);

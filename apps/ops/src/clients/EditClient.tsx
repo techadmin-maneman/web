@@ -12,6 +12,7 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Refused } from "@maneman/ui/Refusal";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { Toast } from "@maneman/ui/Toast";
@@ -121,9 +122,9 @@ function SecondNumbers(props: {
     const words = phoneWords(number);
     return (
       <li key={number} className={styles.second}>
-        <span className={styles.secondWords}>
+        <span className={typeLook("body", styles.secondWords)}>
           <span>{words}</span>
-          <span className={styles.secondLabel}>{copy.second.label}</span>
+          <span className={typeLook("secondary")}>{copy.second.label}</span>
         </span>
         {mayRemove && (
           <DeleteAction

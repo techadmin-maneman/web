@@ -21,8 +21,11 @@
   outline: none;
 }
 
+/* The page's own headline, at a section's size on every other page of the site. */
 .title {
   margin-top: var(--sp-4);
+  font-size: var(--site-fs-section);
+  line-height: var(--site-lh-section);
   text-wrap: balance;
 }
 
@@ -50,8 +53,9 @@
   grid-area: ways;
 }
 
-/* Above the buttons, so a phone's keep their place as it shows. */
+/* Above the buttons, so a phone's keep their place as it shows, and small enough for two lines on the shortest phone. */
 .blocked {
+  font-size: var(--fs-14);
   margin: 0 0 calc(var(--sp-8) + var(--sp-2));
 }
 
@@ -62,7 +66,7 @@
   gap: calc(var(--sp-8) + var(--sp-2));
 
   /* Close enough for the two to share a row at 412 px, as wide as most Android phones. */
-  --action-pad: var(--sp-28);
+  --action-pad: var(--try-ways-pad);
 }
 
 /* Of one width where they share a row, room allowing. */
@@ -73,8 +77,6 @@
 
 .trust {
   margin: var(--sp-8) 0 0;
-  font-size: var(--fs-13);
-  line-height: var(--lh-145);
   color: var(--site-text-muted);
 }
 

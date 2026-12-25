@@ -14,6 +14,7 @@ import type { Hold, MoveTerms, Price } from "../../api.ts";
 import { booking, change, states, withGst } from "../../content.ts";
 import { priceFigures } from "../../lib/money.ts";
 import { useSecondsLeft } from "@maneman/ui/useSecondsLeft";
+import { typeLook } from "@maneman/ui/type";
 import styles from "../booking.module.css";
 
 /** The id every step's heading carries, which names the sheet (BookingSheet.tsx). */
@@ -68,9 +69,9 @@ export function Frame(props: {
           />
         )}
         {props.title === undefined ? (
-          <span className={styles.topTitle} />
+          <span className={typeLook("section", styles.topTitle)} />
         ) : (
-          <h2 className={styles.topTitle} id={TITLE_ID}>
+          <h2 className={typeLook("section", styles.topTitle)} id={TITLE_ID}>
             {props.title}
           </h2>
         )}

@@ -8,6 +8,7 @@ import { today as copy } from "../content.ts";
 import { isSetWrite, photoSets } from "../lib/sets.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import { useSession } from "../session.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./light.module.css";
 
 /**
@@ -44,7 +45,10 @@ export function SyncLabel({ wraps = false }: { readonly wraps?: boolean }) {
   const words = useSyncWords();
   if (lost) return null;
   return (
-    <p className={classes(styles.sync, wraps && styles.wraps, stopped > 0 && styles.stopped)} role="status">
+    <p
+      className={classes(typeLook("secondary", styles.sync), wraps && styles.wraps, stopped > 0 && styles.stopped)}
+      role="status"
+    >
       <Icon d={offline ? GLYPHS.cloudOff : GLYPHS.cloud} size="sm" />
       <span>{words}</span>
     </p>

@@ -82,7 +82,7 @@ function Sight({ roles: held, zoneOf }: { roles: readonly HeldRole[]; zoneOf: Zo
   );
   return (
     <section className={styles.roles} aria-labelledby="staff-sight">
-      <h3 id="staff-sight" className={typeLook("title-4")}>
+      <h3 id="staff-sight" className={typeLook("card")}>
         {sight.title}
       </h3>
       {sights.length === 0 ? (
@@ -248,8 +248,8 @@ function HeldRow({ book, mine, held, zoneOf, mayTake, onTaken }: HeldRowProps) {
   const warning = (role: string) => (takes === "" ? copy.take.warning(role) : `${copy.take.warning(role)} ${takes}`);
   return (
     <li className={form.rule}>
-      <p className={form.period}>{name}</p>
-      <p className={form.set}>{placeWords(held)}</p>
+      <p className={typeLook("section", form.period)}>{name}</p>
+      <p className={typeLook("secondary", form.set)}>{placeWords(held)}</p>
       {mayTake && (
         <DeleteAction
           name={copy.held(name, placeWords(held))}
@@ -279,7 +279,7 @@ export function StaffRoles(props: {
   return (
     <>
       <section className={styles.roles} aria-labelledby="staff-roles">
-        <h3 id="staff-roles" className={typeLook("title-4")}>
+        <h3 id="staff-roles" className={typeLook("card")}>
           {copy.title}
         </h3>
         {props.partial && <Note>{copy.yourPlaces}</Note>}

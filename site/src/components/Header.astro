@@ -14,6 +14,8 @@ import { buttonLook } from "@maneman/ui/Button";
 import { panelDisclosureLook } from "@maneman/ui/Disclosure";
 import { iconButtonLook } from "@maneman/ui/IconButton";
 import { textLinkLook } from "@maneman/ui/TextLink";
+import { classes } from "@maneman/ui/classes";
+import { strong, typeLook } from "@maneman/ui/type";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { call, header, range, stickyBar, tryOn, whatsapp } from "../content/site.ts";
 import { clientAppOrigin } from "../lib/app-link.ts";
@@ -50,7 +52,10 @@ const current = (href: string) => {
   {!booking && (
     <nav class="sections" aria-label={header.navLabel}>
       <details class={panelDisclosureLook()} data-header-panel>
-        <summary class={textLinkLook({ quiet: true, className: "section" })} aria-current={current("/hair-patches")}>
+        <summary
+          class={textLinkLook({ quiet: true, className: typeLook("body", "section") })}
+          aria-current={current("/hair-patches")}
+        >
           {header.systems}
           <Icon name="selectArrow" size="xs" weight="heavy" class="turn" />
         </summary>
@@ -65,7 +70,7 @@ const current = (href: string) => {
       </details>
       {links.map((link) => (
         <a
-          class={textLinkLook({ quiet: true, className: "section" })}
+          class={textLinkLook({ quiet: true, className: typeLook("body", "section") })}
           href={link.href}
           aria-current={current(link.href)}
         >
@@ -75,7 +80,7 @@ const current = (href: string) => {
     </nav>
   )}
   {appOrigin !== null && (
-    <a class={textLinkLook({ quiet: true, className: "signin" })} href={appOrigin}>
+    <a class={textLinkLook({ quiet: true, className: typeLook("body", classes(strong, "signin")) })} href={appOrigin}>
       <Icon name="user" size="sm" class="person" />
       {header.signIn}
     </a>
@@ -106,7 +111,7 @@ const current = (href: string) => {
           <div class="menu-more">
             {header.menu.more.filter(isBuilt).map((link) => (
               <a
-                class={textLinkLook({ quiet: true, className: "section" })}
+                class={textLinkLook({ quiet: true, className: typeLook("body", "section") })}
                 href={link.href}
                 aria-current={current(link.href)}
               >
@@ -177,8 +182,6 @@ const current = (href: string) => {
     min-width: var(--tap);
     gap: var(--sp-8);
     padding: 0 var(--sp-4);
-    font-size: var(--fs-16);
-    font-weight: var(--weight-semibold);
     color: var(--site-navy);
   }
   .signin :global(.person) {
@@ -186,7 +189,6 @@ const current = (href: string) => {
     height: var(--sp-20);
   }
   .section {
-    font-size: var(--fs-16);
     font-weight: var(--weight-medium);
     color: var(--site-text);
     text-underline-offset: var(--sp-8);

@@ -34,6 +34,7 @@ import { StaffRecord } from "./StaffRecord.tsx";
 import { rolesLine, StaffRoles } from "./StaffRoles.tsx";
 import { rolesApi } from "../roles/index.ts";
 import { roles } from "../content/roles.ts";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { staffApi } from "./staff-api.ts";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -304,9 +305,11 @@ function TokenRow({ token, removable, onChanged }: TokenRowProps) {
   const words = copy.tokens;
   return (
     <li className={form.rule}>
-      <p className={form.period}>{token.label}</p>
-      <p className={form.set}>{token.client_id}</p>
-      <p className={form.set}>{words.addedBy(whoWords(token.added_by), longDate(token.added_at))}</p>
+      <p className={typeLook("section", form.period)}>{token.label}</p>
+      <p className={typeLook("secondary", form.set)}>{token.client_id}</p>
+      <p className={typeLook("secondary", form.set)}>
+        {words.addedBy(whoWords(token.added_by), longDate(token.added_at))}
+      </p>
       {removable && (
         <DeleteAction
           icon={ACTION_ICONS.userX}

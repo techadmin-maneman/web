@@ -7,6 +7,7 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useEffect, useRef } from "react";
 import { clientCity as copy } from "../content/client-city.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./city-row.module.css";
 import { clientsApi } from "./clients-api.ts";
 
@@ -99,7 +100,7 @@ function Find({
         className={inForm ? styles.inForm : undefined}
       />
       {chosen?.waits === true && (
-        <p className={styles.willDo} role="status">
+        <p className={typeLook("body", styles.willDo)} role="status">
           {waitsIn.includes(chosen.name) ? copy.alreadyWaits(chosen.name) : copy.joins(chosen.name, hears)}
         </p>
       )}

@@ -47,8 +47,6 @@
 
   .long {
     right: calc(var(--sp-32) + var(--hairline));
-    font-size: var(--field-text);
-    font-variant-numeric: tabular-nums;
     color: var(--ui-text-muted);
   }
 
@@ -58,7 +56,6 @@
 
   .unread {
     margin: var(--sp-8) 0 0;
-    font-size: var(--fs-14);
     color: var(--ui-error);
   }
 

@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import form from "./forms.module.css";
 
 export function RowHead({
@@ -20,7 +21,7 @@ export function RowHead({
   const named = (
     <>
       {children}
-      {meta !== undefined && <span className={form.rowHeadMeta}>{meta}</span>}
+      {meta !== undefined && <span className={typeLook("secondary", form.rowHeadMeta)}>{meta}</span>}
     </>
   );
   return (

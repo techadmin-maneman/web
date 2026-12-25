@@ -4,6 +4,7 @@
 
 import { classes } from "@maneman/ui/classes";
 import { useUnsent } from "../frame/SyncLabel.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./ask-waiting.module.css";
 
 export function AskWaiting(props: {
@@ -18,10 +19,12 @@ export function AskWaiting(props: {
   return (
     <div className={styles.panel}>
       <div className={classes(styles.words, unsent !== null && styles.room)}>
-        <p className={styles.title}>{title}</p>
-        <p className={styles.line}>{line}</p>
+        <p className={typeLook("card", styles.title)}>{title}</p>
+        <p className={typeLook("body", styles.line)}>{line}</p>
       </div>
-      {unsent !== null && <p className={classes(styles.title, stopped > 0 && styles.stopped)}>{unsent}</p>}
+      {unsent !== null && (
+        <p className={classes(typeLook("card", styles.title), stopped > 0 && styles.stopped)}>{unsent}</p>
+      )}
     </div>
   );
 }

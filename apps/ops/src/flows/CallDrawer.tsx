@@ -4,6 +4,7 @@
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Notice } from "@maneman/ui/Notice";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { errorText } from "@maneman/web-kit/refusal";
 import type { FlowStep } from "@rules/policy/flows.ts";
@@ -43,7 +44,7 @@ function SharedChanges({ call, isNamed }: { call: CallStanding; isNamed: boolean
     if (now === before) return null;
     return (
       <section key={title} className={form.group}>
-        <Heading className={form.ruleTitle}>{title}</Heading>
+        <Heading className={typeLook("card", form.ruleTitle)}>{title}</Heading>
         <div className={styles.version}>
           {before !== null && <span className={styles.tag}>{copy.versions.new}</span>}
           <Spoken said={LINES} text={now} language="en" />

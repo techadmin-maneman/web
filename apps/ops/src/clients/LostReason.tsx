@@ -13,6 +13,7 @@ import { useAccess } from "../lib/access.ts";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Refused } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./clients.module.css";
 import { clientsApi } from "./clients-api.ts";
 
@@ -27,8 +28,10 @@ export const isGoingAhead = (visit: ClientVisit): boolean => visit.lost_reason =
 /** Beneath a closed consultation's state: the client's yes, or why they are not going ahead. */
 export function LostReasonLine({ visit }: { visit: ClientVisit }) {
   if (visit.lost_reason !== null)
-    return <span className={styles.closedLine}>{copy.kept(visit.lost_reason.label)}</span>;
-  return isGoingAhead(visit) ? <span className={styles.closedLine}>{copy.goingAhead}</span> : null;
+    return <span className={typeLook("secondary", styles.closedLine)}>{copy.kept(visit.lost_reason.label)}</span>;
+  return isGoingAhead(visit) ? (
+    <span className={typeLook("secondary", styles.closedLine)}>{copy.goingAhead}</span>
+  ) : null;
 }
 
 /** The list to pick from, with the visit's own reason kept on it where ops have since taken that off. */

@@ -3,6 +3,7 @@
 
 import { Toast } from "@maneman/ui/Toast";
 import { WholeWords } from "@maneman/ui/WholeWords";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useCallback, useRef } from "react";
@@ -26,7 +27,7 @@ function Naming({ technicianId }: { readonly technicianId: string }) {
   if (loaded.state !== "loaded" || toolsOf(loaded.value).length === 0) return null;
   const names = toolsOf(loaded.value).map((tool) => kits.tab.labelled(tool.name, tool.label));
   return (
-    <p className={styles.warning}>
+    <p className={typeLook("secondary", styles.warning)}>
       <WholeWords text={technicians.switchOff.collect(names)} />
     </p>
   );

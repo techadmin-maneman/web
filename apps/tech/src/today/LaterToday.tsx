@@ -16,6 +16,7 @@ import type { Heard } from "../store/jobs.ts";
 import { dotsKept, dotted, formLine, keptWhole } from "@maneman/web-kit/kept-whole";
 import { howClosed } from "../lib/today.ts";
 import { apiDate, clock, dayAfter, runsOver, todayInIndia } from "../lib/when.ts";
+import { strong, typeLook } from "@maneman/ui/type";
 import styles from "./today.module.css";
 import { Chevron } from "../frame/Chevron.tsx";
 
@@ -60,9 +61,9 @@ function Row(props: {
           <span className={classes(styles.mark, closed && styles.markDone)} />
           <span className={closed ? styles.quiet : undefined}>
             <span className={styles.rowTime}>{clock(job.starts_at)}</span>
-            {how !== null && <span className={styles.rowLength}>{copy.closed[how]}</span>}
+            {how !== null && <span className={typeLook("secondary", styles.rowLength)}>{copy.closed[how]}</span>}
             {how === null && job.minutes !== null && (
-              <span className={styles.rowLength}>{keptWhole(jobCopy.minutes(job.minutes))}</span>
+              <span className={typeLook("secondary", styles.rowLength)}>{keptWhole(jobCopy.minutes(job.minutes))}</span>
             )}
           </span>
         </span>
@@ -96,13 +97,13 @@ export function LaterToday(props: {
         size="list"
         id="today-later"
         end={
-          <Link className={styles.dayView} to="/week">
+          <Link className={typeLook("secondary", classes(strong, styles.dayView))} to="/week">
             {copy.dayView}
           </Link>
         }
       />
       {jobs.length === 0 ? (
-        <p className={styles.none}>{props.allDone ? copy.nothingBooked : copy.noMore}</p>
+        <p className={typeLook("secondary", styles.none)}>{props.allDone ? copy.nothingBooked : copy.noMore}</p>
       ) : (
         <ListRows className={styles.rows}>
           {jobs.map((job, index) => (
@@ -138,7 +139,7 @@ export function Tomorrow(props: {
   const [first] = jobs;
   const empty = props.settled ? copy.nothingBooked : copy.comeThisEvening;
   return (
-    <Link className={styles.tomorrow} to={`/week/${dayAfter(todayInIndia())}`}>
+    <Link className={typeLook("secondary", styles.tomorrow)} to={`/week/${dayAfter(todayInIndia())}`}>
       <span>
         <strong>{copy.tomorrow}</strong>
         {" · "}

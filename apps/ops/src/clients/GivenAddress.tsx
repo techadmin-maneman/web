@@ -6,7 +6,6 @@
 import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { errorText } from "@maneman/web-kit/refusal";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { capsLook } from "@maneman/ui/Caps";
 import { hiddenLook } from "@maneman/ui/VisuallyHidden";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -23,6 +22,7 @@ import {
 import { type AddressGiven, type ClientRecord } from "../api.ts";
 import { NOT_PERMITTED, OFFLINE } from "../content.ts";
 import { givenAddress } from "../content/given-address.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./address.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { InDrawer } from "@maneman/ui/FormDrawer";
@@ -132,7 +132,7 @@ function BuildingSearch({
 function FormTitle({ id }: { id: string }) {
   const inDrawer = useContext(InDrawer);
   return (
-    <h3 className={inDrawer ? hiddenLook : capsLook(styles.title)} id={id}>
+    <h3 className={inDrawer ? hiddenLook : typeLook("body", styles.title)} id={id}>
       {copy.title}
     </h3>
   );

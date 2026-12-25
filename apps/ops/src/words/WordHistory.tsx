@@ -12,6 +12,7 @@ import { type Word } from "../api.ts";
 import { words as copy } from "../content/words.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { placeOf } from "./WordForm.tsx";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "../lib/word-history.module.css";
 import { wordsApi } from "./words-api.ts";
@@ -39,7 +40,7 @@ export function WordHistory(props: {
   const kept = loaded.value.versions;
   return (
     <section className={form.group} aria-label={versions.title(placeOf(word))}>
-      <h3 className={form.ruleTitle}>{versions.title(placeOf(word))}</h3>
+      <h3 className={typeLook("card", form.ruleTitle)}>{versions.title(placeOf(word))}</h3>
       {kept.length === 0 && <EmptyState look="panel" line={versions.none} />}
       <ol className={styles.versions}>
         {kept.map((version) => {
@@ -47,7 +48,7 @@ export function WordHistory(props: {
           const text = version.text ?? word.text;
           return (
             <li key={version.id} className={styles.version}>
-              <span className={styles.when}>{versions.by(whoWords(version.set_by), day)}</span>
+              <span className={typeLook("secondary", styles.when)}>{versions.by(whoWords(version.set_by), day)}</span>
               <span className={styles.said}>{version.text ?? versions.inCode}</span>
               {props.mayChange && text !== word.now && (
                 <UseButton
@@ -62,7 +63,7 @@ export function WordHistory(props: {
         })}
         {word.changed !== null && kept.every((version) => version.text !== null) && (
           <li className={styles.version}>
-            <span className={styles.when}>{versions.inCode}</span>
+            <span className={typeLook("secondary", styles.when)}>{versions.inCode}</span>
             <span className={styles.said}>{word.text}</span>
             {props.mayChange && (
               <UseButton

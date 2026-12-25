@@ -1,13 +1,11 @@
 /* What ./NeedsAHand.tsx alone draws; what it shares is in ./tasks.module.css. */
 
 .sla {
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 
 /* What happened, in the words a person reads first: the kind is the group's heading. */
 .message {
-  font-size: var(--fs-14);
   color: var(--ui-text);
   overflow-wrap: anywhere;
 }
@@ -50,6 +48,5 @@
 .groupTitle {
   margin: 0;
   padding: var(--sp-12) var(--sp-20);
-  font-size: var(--fs-14);
   font-weight: var(--weight-medium);
 }

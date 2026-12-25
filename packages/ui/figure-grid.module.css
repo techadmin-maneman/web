@@ -1,4 +1,4 @@
-/* Figures two to a row inside a panel (./FigureGrid.tsx): each in the serif, its name beneath, or as the app's look
+/* Figures two to a row inside a panel (./FigureGrid.tsx): each large, its name beneath, or as the app's look
    draws them (./base.css). */
 
 @layer base, ui;
@@ -21,26 +21,17 @@
   }
 
   .label {
-    font-size: var(--figure-label-size);
     color: var(--ui-text-muted);
   }
 
   .value {
     margin: 0;
-    font-family: var(--figure-font, var(--font-serif));
-    font-size: var(--figure-size);
-    font-weight: var(--figure-weight, normal);
-    font-variant-numeric: tabular-nums;
-    line-height: var(--lh-115);
     color: var(--ui-text);
   }
 
   /* Words where a figure would stand, at the text's size, so a row's figures keep their one line. */
   .words {
-    font-family: inherit;
-    font-size: var(--fs-14);
     font-weight: inherit;
-    line-height: var(--lh-145);
   }
 
   .plain {

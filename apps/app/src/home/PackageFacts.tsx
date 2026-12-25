@@ -8,6 +8,7 @@ import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { rupees } from "@maneman/web-kit/money";
 import type { Price, PriceParts } from "../api.ts";
 import { hairSystems } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./hair-systems.module.css";
 
 function serviceFact(service: Price | null, everyDays: number) {
@@ -18,7 +19,7 @@ function serviceFact(service: Price | null, everyDays: number) {
     details: (
       <>
         {rupees(service.amount)}
-        <span className={styles.per}>{copy.every(everyDays)}</span>
+        <span className={typeLook("caption", styles.per)}>{copy.every(everyDays)}</span>
       </>
     ),
   };
@@ -51,7 +52,7 @@ export function PackageFacts(props: {
         ]}
       />
       {parts !== null && (
-        <span className={styles.parts}>
+        <span className={typeLook("caption", styles.parts)}>
           {copy.parts(rupees(parts.hair_system.amount), rupees(parts.service_visit.amount))}
         </span>
       )}

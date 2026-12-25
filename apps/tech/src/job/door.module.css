@@ -7,8 +7,7 @@
 
 .waitingFor {
   margin: 0;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
+  color: var(--ui-text);
 }
 
 .timer {
@@ -21,13 +20,11 @@
 .elapsed {
   font-size: var(--fs-40);
   font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
   line-height: var(--lh-100);
   color: var(--ui-strong);
 }
 
 .of {
-  font-size: var(--fs-15);
   color: var(--ui-text-soft);
 }
 
@@ -37,8 +34,6 @@
 
 .line {
   margin: var(--sp-12) 0 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ui-text-soft);
 }
 
@@ -68,12 +63,10 @@
 }
 
 .neededTitle {
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
+  color: var(--ui-text);
 }
 
 .neededState {
-  font-size: var(--fs-14);
   color: var(--ui-text-soft);
 }
 
@@ -95,13 +88,10 @@
 
 .closeHelper {
   margin: 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-soft);
 }
 
 .early {
   margin: var(--sp-12) 0 0;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
   color: var(--ui-error);
 }

@@ -43,23 +43,13 @@ import { PickersKit } from "./PickersKit.tsx";
 import { CLOSE } from "../content.ts";
 
 const SIZES: readonly ButtonSize[] = ["action", "control", "small"];
-const STYLES: readonly TextStyle[] = [
-  "display",
-  "title-1",
-  "title-2",
-  "title-3",
-  "body-large",
-  "body",
-  "label",
-  "caption",
-  "figure",
-];
+const STYLES: readonly TextStyle[] = ["display", "page", "section", "card", "body", "secondary", "caption", "figure"];
 
 /** A part's states side by side, on paper and on the ink. */
 function Grounds(props: { title: string; paper: ReactNode; ink?: ReactNode }) {
   return (
     <section className={styles.section} aria-label={props.title}>
-      <h2 className={typeLook("title-3", styles.sectionTitle)}>{props.title}</h2>
+      <h2 className={typeLook("section", styles.sectionTitle)}>{props.title}</h2>
       <div className={styles.grounds}>
         <div className={styles.paper}>{props.paper}</div>
         {props.ink !== undefined && (
@@ -367,7 +357,7 @@ function Frames() {
 export function KitScreen() {
   return (
     <main className={styles.kit} id="kit">
-      <h1 className={typeLook("title-1")}>{words.title}</h1>
+      <h1 className={typeLook("page")}>{words.title}</h1>
       <Buttons />
       <Fields />
       <Messages />

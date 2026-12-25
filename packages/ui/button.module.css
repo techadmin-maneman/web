@@ -21,8 +21,7 @@
     border: var(--filled-edge) solid transparent;
     border-radius: var(--radius-control);
     background: transparent;
-    font: inherit;
-    font-weight: var(--action-weight);
+    font-weight: var(--weight-semibold);
     text-decoration: none;
     cursor: pointer;
     transition:
@@ -50,13 +49,13 @@
   .action {
     min-height: var(--action-height);
     padding: 0 var(--action-pad);
-    font-size: var(--action-text);
+    font-size: var(--type-body-size);
   }
 
   .control {
     min-height: var(--control-height);
     padding: 0 var(--control-pad);
-    font-size: var(--control-text);
+    font-size: var(--type-body-size);
   }
 
   .small {
@@ -214,7 +213,6 @@
   .danger,
   .dangerQuiet {
     border-width: var(--hairline);
-    font-weight: var(--control-weight);
   }
 
   .outline,
@@ -278,7 +276,6 @@
 
   .dangerOnInk {
     border: var(--rule-strong) solid var(--error-on-ink);
-    font-weight: var(--control-weight);
     color: var(--on-ink);
   }
 

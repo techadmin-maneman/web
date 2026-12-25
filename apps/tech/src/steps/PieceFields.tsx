@@ -1,7 +1,6 @@
 // The piece step's parts (./Piece.tsx) beside the scanner (./PieceScan.tsx): a one visit's choice, and the kit's hair
 // systems whose pieces carry no labels, to pick the one fitted.
 
-import { capsLook } from "@maneman/ui/Caps";
 import { ChoiceGroup, Radio } from "@maneman/ui/Field";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -10,6 +9,8 @@ import { oneVisit, steps as copy } from "../content.ts";
 import { sayKnown } from "../lang/index.ts";
 import { When } from "./FitWhen.tsx";
 import { DECLINED, type Choice, type KitHairSystem } from "./piece-form.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import shared from "./steps.module.css";
 import scan from "./piece-scan.module.css";
 
@@ -49,7 +50,7 @@ export function ChoiceList({
     <>
       {/* The client's choice as radio rows, as the prototype draws it. */}
       <div className={shared.field}>
-        <ChoiceGroup legend={oneVisit.choice} legendLook="caps" ruled>
+        <ChoiceGroup legend={oneVisit.choice} ruled>
           {options.map((option) => (
             <Radio
               key={option.id}
@@ -62,7 +63,7 @@ export function ChoiceList({
             />
           ))}
         </ChoiceGroup>
-        {products.length === 0 && <p className={shared.ruledNote}>{oneVisit.noProducts}</p>}
+        {products.length === 0 && <p className={typeLook("secondary", shared.ruledNote)}>{oneVisit.noProducts}</p>}
       </div>
       {choice !== null && choice !== DECLINED && (
         <When
@@ -94,7 +95,7 @@ function KitPick(props: {
 }) {
   return (
     <div className={shared.field}>
-      <ChoiceGroup legend={copy.piece.kit.title} legendLook="caps" ruled>
+      <ChoiceGroup legend={copy.piece.kit.title} ruled>
         {props.choices.map(({ hairSystem, matches }) => (
           <Radio
             key={hairSystem.code}
@@ -109,7 +110,7 @@ function KitPick(props: {
         ))}
       </ChoiceGroup>
       {props.warning !== null && (
-        <p className={scan.warn} role="alert">
+        <p className={typeLook("secondary", scan.warn)} role="alert">
           {props.warning}
         </p>
       )}
@@ -140,7 +141,7 @@ export function KitPieces({
   if (pick) return <KitPick choices={choices} stock={stock} warning={warning} onStock={onStock} />;
   return (
     <section className={shared.field} aria-labelledby="kit-pieces-title">
-      <h2 className={capsLook(shared.fieldTitle)} id="kit-pieces-title">
+      <h2 className={typeLook("secondary", classes(strong, shared.fieldTitle))} id="kit-pieces-title">
         {copy.piece.kit.title}
       </h2>
       <div className={shared.choiceList}>

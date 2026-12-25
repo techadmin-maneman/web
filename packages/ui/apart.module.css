@@ -58,7 +58,6 @@
   .line {
     grid-column: 1;
     margin: var(--sp-2) 0 0;
-    font-size: var(--fs-14);
     color: var(--ui-text-muted);
   }
 
@@ -70,8 +69,6 @@
 
   .count {
     grid-column: 2;
-    font-size: var(--fs-14);
-    font-variant-numeric: tabular-nums;
     color: var(--ui-text-muted);
   }
 

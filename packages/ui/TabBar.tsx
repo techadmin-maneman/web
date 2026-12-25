@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { Link } from "./router.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./tab-bar.module.css";
 import { quantity } from "@maneman/web-kit/figures";
 
@@ -50,7 +51,7 @@ export function TabBarItem({
 }) {
   return (
     <li className={styles.cell}>
-      <Link className={styles.tab} to={to} current={current} label={label}>
+      <Link className={typeLook("caption", styles.tab)} to={to} current={current} label={label}>
         <span className={styles.icon}>
           <Icon d={icon} size="md" />
           {count !== undefined && count > 0 && (

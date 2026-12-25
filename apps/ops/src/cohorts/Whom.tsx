@@ -5,6 +5,7 @@ import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useId } from "react";
 import { REACHED_STATUSES, type ReachedStatus } from "@rules/policy/lead-groups.ts";
 import { cohorts as copy } from "../content/cohorts.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./cohorts.module.css";
 import { Square } from "./standing.tsx";
 
@@ -32,7 +33,7 @@ export function Whom(props: {
   const legendId = useId();
   return (
     <div className={styles.whom}>
-      <span id={legendId} className={styles.legend}>
+      <span id={legendId} className={typeLook("body", styles.legend)}>
         {props.legend}
       </span>
       <div className={styles.choices} role="radiogroup" aria-labelledby={legendId}>

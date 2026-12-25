@@ -3,6 +3,7 @@
 // batch opened alone prints any one of its pieces' labels again.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { typeLook } from "@maneman/ui/type";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Fieldset, NumberInput } from "@maneman/ui/Field";
@@ -88,8 +89,8 @@ function PrintOneAgain({ batch, onMade }: { batch: LabelRow; onMade: (labels: re
       <Note id={title}>{copy.again}</Note>
       <ul className={scans.scans} aria-labelledby={title}>
         {pieceLabels(batch).map((label) => (
-          <li className={scans.scan} key={label.code}>
-            <span className={scans.scanCode}>{label.code}</span>
+          <li className={typeLook("body", scans.scan)} key={label.code}>
+            <span>{label.code}</span>
             <Button
               icon={ACTION_ICONS.printer}
               variant="outline"

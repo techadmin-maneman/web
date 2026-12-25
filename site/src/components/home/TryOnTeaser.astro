@@ -2,6 +2,8 @@
 // The try-on teaser, on navy (ADR 0263): its words, a before and after, and the way in. On a phone the button follows
 // the picture; on a laptop it sits beneath the words, beside the picture.
 import { buttonLook } from "@maneman/ui/Button";
+import { classes } from "@maneman/ui/classes";
+import { strong, typeLook } from "@maneman/ui/type";
 import BeforeAfter from "../../islands/BeforeAfter.tsx";
 import { placeholderTag, teaserPair, tryOnTeaser } from "../../content/site.ts";
 import { isShown, isTaggedPlaceholder } from "../../lib/build.ts";
@@ -14,8 +16,8 @@ const widths = [390, 780, 1280];
 <section class="teaser ground-navy" data-section="teaser">
   <div class="container inner">
     <div class="words">
-      <p class="eyebrow">{tryOnTeaser.eyebrow}</p>
-      <h2 class="section-title">{tryOnTeaser.title}</h2>
+      <p class={typeLook("secondary", classes(strong, "eyebrow"))}>{tryOnTeaser.eyebrow}</p>
+      <h2 class={typeLook("section", "section-title")}>{tryOnTeaser.title}</h2>
       <p class="lead">{tryOnTeaser.body}</p>
     </div>
     {isShown(teaserPair) && (

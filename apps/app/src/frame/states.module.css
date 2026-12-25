@@ -14,9 +14,6 @@
 
 .title {
   margin: 0;
-  font-size: var(--fs-24);
-  line-height: var(--lh-115);
-  font-weight: var(--weight-semibold);
 }
 
 .actions {
@@ -28,9 +25,4 @@
 .retry,
 .message {
   padding: 0 var(--sp-20);
-}
-
-/* The shared failure (@maneman/ui/States), at the app's reading size. */
-.pageFailed {
-  font-size: var(--fs-16);
 }

@@ -35,6 +35,8 @@ import {
   type NotingVisit,
 } from "./VisitCard.tsx";
 import { whatsappWith } from "../lib/whatsapp.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import home from "./home.module.css";
 import styles from "./live-card.module.css";
 
@@ -114,7 +116,7 @@ function Track({ at }: { at: number }) {
   return (
     <div className={styles.track} aria-hidden="true">
       <StepProgress steps={stepStates(live.track.length, at)} />
-      <div className={styles.trackNames}>
+      <div className={typeLook("caption", styles.trackNames)}>
         {live.track.map((name, index) => (
           <span key={name} className={index === at ? styles.trackNow : undefined}>
             {name}
@@ -130,7 +132,7 @@ function Word({ visit, technician }: { visit: VisitSummary; technician: string }
   const update = visit.latest_update;
   if (update === null) return null;
   return (
-    <p className={styles.word}>
+    <p className={typeLook("secondary", styles.word)}>
       <strong>{`${technician}, ${indiaClock(update.at)}: `}</strong>
       {`“${live.word[update.kind](update.minutes)}”`}
     </p>
@@ -162,12 +164,12 @@ function Kept({ visit, clientNote }: { visit: VisitSummary; clientNote: string |
   return (
     <>
       {visit.pay_at_visit !== null && (
-        <ul className={home.facts}>
+        <ul className={typeLook("secondary", home.facts)}>
           <Fact icon={CLIENT_ICONS.receipt}>{payAtVisitLine(visit.pay_at_visit)}</Fact>
         </ul>
       )}
       {oneVisit !== null && <OneVisitTerms price={oneVisit} />}
-      {clientNote !== null && <p className={home.place}>{note.shown(clientNote)}</p>}
+      {clientNote !== null && <p className={typeLook("secondary", home.place)}>{note.shown(clientNote)}</p>}
     </>
   );
 }
@@ -200,16 +202,22 @@ function Body({
       return (
         <>
           <Word visit={visit} technician={technician} />
-          <ul className={home.facts}>{visit.place !== "" && <Fact icon={GLYPHS.pin}>{visit.place}</Fact>}</ul>
+          <ul className={typeLook("secondary", home.facts)}>
+            {visit.place !== "" && <Fact icon={GLYPHS.pin}>{visit.place}</Fact>}
+          </ul>
         </>
       );
     case "arrived":
       return visit.waits_until === null ? null : (
-        <p className={styles.line}>{live.waits(indiaClock(visit.waits_until))}</p>
+        <p className={typeLook("secondary", styles.line)}>{live.waits(indiaClock(visit.waits_until))}</p>
       );
     case "in_progress": {
       const starting = fitStarting(visit, technician);
-      return starting === null ? <ChangedPayment servicing={technician} /> : <p className={styles.line}>{starting}</p>;
+      return starting === null ? (
+        <ChangedPayment servicing={technician} />
+      ) : (
+        <p className={typeLook("secondary", styles.line)}>{starting}</p>
+      );
     }
     case "own_patch":
       return ownPatch === null ? null : <OwnPatchPanel ask={ownPatch} />;
@@ -227,7 +235,7 @@ function Body({
         </AppLink>
       );
     case "not_home":
-      return <p className={styles.line}>{live.notHomeLine}</p>;
+      return <p className={typeLook("secondary", styles.line)}>{live.notHomeLine}</p>;
     case "closing":
       return <ChangedPayment servicing={null} />;
     case "today":
@@ -264,13 +272,13 @@ export function LiveCard({
   const track = TRACK_AT[state];
   return (
     <div className={home.card} data-ground="ink">
-      <h2 className={home.eyebrow} id={label.id}>
+      <h2 className={typeLook("caption", home.eyebrow)} id={label.id}>
         {MOVING.has(state) && <span className={styles.pulse} aria-hidden="true" />}
         {visit.date === today ? live.today : shortDate(visit.date)}
       </h2>
       <div aria-live="polite">
-        <p className={home.date}>{title}</p>
-        {line !== null && <p className={home.away}>{line}</p>}
+        <p className={typeLook("page", home.date)}>{title}</p>
+        {line !== null && <p className={typeLook("secondary", classes(strong, home.away))}>{line}</p>}
       </div>
       {track !== null && <Track at={track} />}
       <Body visit={visit} state={state} technician={technician} ownPatch={ownPatch} />

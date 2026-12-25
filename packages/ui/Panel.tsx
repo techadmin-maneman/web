@@ -1,6 +1,5 @@
-// The ops console's panel: a card raised off the page, headed by its title in
-// the serif, with how many it holds and its actions at the right, and what it
-// holds beneath, with room under it unless a table runs to its foot.
+// The ops console's panel: a card raised off the page, headed by its title,
+// with how many it holds and its actions at the right, and what it holds beneath, with room under it unless a table runs to its foot.
 
 import { useContext, type ReactElement, type ReactNode, type Ref, type RefObject } from "react";
 import { classes } from "./classes.ts";
@@ -67,7 +66,7 @@ export function Panel({
       <div className={repeats && !hasActions ? undefined : styles.head} data-panel-head="">
         <div className={styles.titleLine}>
           <h2
-            className={repeats ? hiddenLook : typeLook("title-4", styles.title)}
+            className={repeats ? hiddenLook : typeLook("card", styles.title)}
             id={titleId}
             ref={heading}
             tabIndex={heading === undefined ? undefined : -1}
@@ -75,7 +74,7 @@ export function Panel({
             {title}
           </h2>
           {count !== undefined && (typeof count !== "number" || count > 0) && !(repeats && !hasActions) && (
-            <span className={styles.count}>{count}</span>
+            <span className={typeLook("secondary", styles.count)}>{count}</span>
           )}
         </div>
         {actions}

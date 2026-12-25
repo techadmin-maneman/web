@@ -17,6 +17,7 @@ import { questionsOf } from "../lib/counts.ts";
 import { go, redirect } from "../route.ts";
 import { useSession } from "../session.ts";
 import { NO_PATCH_ANSWERS, PatchQuestions, patchAnswersSent } from "./PatchQuestions.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./questions.module.css";
 
 type Asked = NonNullable<Me["questions"]>;
@@ -90,7 +91,7 @@ function Questions({ asked, onSent }: { asked: Asked; onSent: () => void }) {
       footer={
         <>
           {failed && (
-            <p className={styles.problem} role="alert">
+            <p className={typeLook("secondary", styles.problem)} role="alert">
               {copy.failed}
             </p>
           )}

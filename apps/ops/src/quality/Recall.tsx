@@ -25,6 +25,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { Refusal } from "@maneman/ui/Refusal";
 import type { paths } from "../api-schema.ts";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { BookVisit } from "../clients/index.ts";
 import { quality as copy } from "../content/quality.ts";
@@ -226,13 +227,13 @@ function Whereabouts({ recall, onClosed }: { recall: Detail; onClosed: OnRecall 
   const everywhere = seesEveryPlace(access);
   return (
     <>
-      <h3 className={form.ruleTitle}>{copy.held}</h3>
+      <h3 className={typeLook("card", form.ruleTitle)}>{copy.held}</h3>
       {recall.held.length === 0 ? (
         <EmptyState look="panel" line={everywhere ? copy.noneHeld : copy.noneHeldHere} />
       ) : (
         <HeldRows recall={recall} />
       )}
-      <h3 className={form.ruleTitle}>{copy.worn}</h3>
+      <h3 className={typeLook("card", form.ruleTitle)}>{copy.worn}</h3>
       {recall.worn.length === 0 ? (
         <EmptyState look="panel" line={everywhere ? copy.noneWorn : copy.noneWornHere} />
       ) : (

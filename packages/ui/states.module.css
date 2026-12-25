@@ -57,5 +57,4 @@
 
 .panelFailed {
   padding: var(--sp-24) var(--state-inset);
-  font-size: var(--fs-15);
 }

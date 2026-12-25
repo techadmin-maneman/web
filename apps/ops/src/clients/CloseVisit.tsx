@@ -16,6 +16,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { type CloseAsks, type HandClose } from "../api.ts";
 import { clients, CLOSE } from "../content.ts";
 import { WAITING_FOR } from "../content/common.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./visit-dialog.module.css";
 import { FormActions } from "@maneman/ui/FormActions";
 import form from "@maneman/ui/forms.module.css";
@@ -272,7 +273,7 @@ function Body(props: ClosingProps) {
   const [asks, readAgain] = useAsks(props.visitId);
   if (asks.state === "loading") {
     return (
-      <p className={shared.note} role="status">
+      <p className={typeLook("body", shared.note)} role="status">
         {copy.loading}
       </p>
     );

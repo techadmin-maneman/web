@@ -13,12 +13,12 @@
 // A valid invite is remembered in this browser for 30 days, so /book carries it if the friend leaves and books there
 // later (site/src/lib/remembered-invite.ts). Outside production, ?state= opens each state directly (preview.ts).
 
-import { capsLook } from "@maneman/ui/Caps";
 import { CARD_HEIGHT, CARD_WIDTH } from "@rules/config/referral-cards.ts";
 import { inviteReward, referral } from "../../content/referral.ts";
 import { HOUSE_CARD_PAGE } from "../../lib/invite.ts";
 import { arrivalWords, type ArrivalWords } from "../../lib/invite-words.ts";
 import { IslandBoundary } from "../IslandBoundary.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./Invite.module.css";
 import { codeInPath } from "./page.ts";
 import { FlowTop } from "./FlowFrame.tsx";
@@ -86,7 +86,7 @@ function LandingPage(props: Props) {
   return (
     <Arrival top={<FlowTop onBack={null} />} aside={<InviteCard card={words.card} />}>
       {words.from !== null && (
-        <div class={capsLook(styles.from)} data-invite-from="">
+        <div class={typeLook("secondary", styles.from)} data-invite-from="">
           {words.from}
         </div>
       )}
@@ -99,7 +99,7 @@ function LandingPage(props: Props) {
         {unknown && (
           <p>
             <span class={styles.unknownTitle}>{referral.arrival.unknown.notice}</span>
-            <span class={styles.unknownBody}>{referral.arrival.unknown.body(reward)}</span>
+            <span class={typeLook("body", styles.unknownBody)}>{referral.arrival.unknown.body(reward)}</span>
           </p>
         )}
       </div>

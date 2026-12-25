@@ -5,6 +5,7 @@ import { AddressForm } from "../../profile/index.ts";
 import { ButtonLink } from "@maneman/ui/Button";
 import type { Address } from "../../api.ts";
 import { booking, BOOKING_URL, profile } from "../../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "../booking.module.css";
 import { Frame, type StepAt } from "./shared.tsx";
 
@@ -25,7 +26,7 @@ export function AddressStep(props: {
   return (
     <Frame title={profile.where} step={props.step} onClose={props.onClose}>
       {props.address === null && props.refused && (
-        <p className={styles.why} role="alert">
+        <p className={typeLook("body", styles.why)} role="alert">
           {copy.refused}
         </p>
       )}
@@ -43,7 +44,7 @@ export function NotServedStep(props: { address: Address; onSaved: () => void; on
   const copy = booking.notServed;
   return (
     <Frame title={profile.where} onClose={props.onClose}>
-      <p className={styles.why} role="alert">
+      <p className={typeLook("body", styles.why)} role="alert">
         {copy.line(address.pincode)}
       </p>
       <AddressForm address={address} saveLabel={booking.address.save} onSaved={onSaved} />

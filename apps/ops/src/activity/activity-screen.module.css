@@ -25,8 +25,8 @@
 
 /* A call's method and path, and the IDs the log kept, which can run long. */
 .call {
-  font-size: var(--fs-13);
   overflow-wrap: anywhere;
+  color: inherit;
 }
 
 /* Beneath the days, at their edge; inside a record's panel, in from it as the days' headings are. */
@@ -52,9 +52,4 @@
 /* The panel's own room beneath the last. */
 .thread > :last-child {
   padding-bottom: 0;
-}
-
-/* Under what was done, when, smaller, as the thread's own times are. */
-.when {
-  font-size: var(--fs-13);
 }

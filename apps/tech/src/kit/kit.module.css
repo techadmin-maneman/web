@@ -20,9 +20,6 @@
 
 .title {
   margin: 0;
-  font-size: var(--fs-17);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-130);
 }
 
 /* Each section's own rule sets it apart, the first just under the head as the design has it. */
@@ -32,36 +29,28 @@
 
 .updated {
   margin: var(--sp-2) 0 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ui-text-soft);
 }
 
 .note {
   margin: var(--sp-2) 0 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ui-text-soft);
 }
 
 .problem {
   margin: var(--sp-8) 0 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ui-error);
 }
 
 .status {
   margin: var(--sp-20) var(--screen-gutter) 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-145);
+  color: var(--ui-text);
 }
 
 /* That a write went through, at its section's gutter; it takes the keyboard without an edge, as a heading does. */
 .done {
   margin: var(--sp-12) 0 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-145);
+  color: var(--ui-text);
 }
 
 .done:focus,
@@ -77,7 +66,6 @@
   margin-top: var(--sp-8);
   border-collapse: collapse;
   font-size: var(--fs-15);
-  font-variant-numeric: tabular-nums;
 }
 
 .forecast thead th {
@@ -149,17 +137,13 @@
 
 .name {
   margin: 0;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-145);
+  color: var(--ui-text);
 }
 
 .amount,
 .low,
 .out {
   margin: 0;
-  font-size: var(--fs-14);
-  font-weight: var(--weight-semibold);
   white-space: nowrap;
   color: var(--ui-text-soft);
 }
@@ -184,8 +168,6 @@
 }
 
 .count {
-  font-size: var(--fs-14);
-  font-variant-numeric: tabular-nums;
   color: var(--ui-text-soft);
 }
 
@@ -261,11 +243,6 @@
   align-items: center;
   justify-content: space-between;
   margin-top: var(--sp-12);
-}
-
-/* A request for items: its boxes' words 15 px, as Leave's are. */
-.request {
-  --field-text: var(--fs-15);
 }
 
 .words {

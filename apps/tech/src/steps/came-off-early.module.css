@@ -7,7 +7,5 @@
   align-items: center;
   justify-content: space-between;
   margin: 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-145);
   color: var(--ui-text);
 }

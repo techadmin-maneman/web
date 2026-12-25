@@ -26,6 +26,8 @@ import { outcomeSent } from "./sent-before.ts";
 import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
 import { stoppedOf } from "./stopped.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import shared from "./steps.module.css";
 import styles from "./outcome.module.css";
 
@@ -83,11 +85,11 @@ function OneVisitClose({
   onChecking: (checking: boolean) => void;
 }) {
   if (clientChoice !== null && "declined" in clientChoice) {
-    return <p className={shared.note}>{oneVisit.endsAsConsultation}</p>;
+    return <p className={typeLook("body", shared.note)}>{oneVisit.endsAsConsultation}</p>;
   }
   if (bookedLater(clientChoice)) {
     return (
-      <p className={shared.note}>
+      <p className={typeLook("body", shared.note)}>
         {job.pay_before_fit
           ? oneVisit.endsBookLater
           : oneVisit.endsGoingAhead(theirs(chosenName(job, clientChoice) ?? oneVisit.chosenProduct))}
@@ -99,11 +101,11 @@ function OneVisitClose({
   const standingCode = job.discount_code;
   return (
     <>
-      <p className={shared.note}>{linkNote(job, clientChoice)}</p>
+      <p className={typeLook("body", shared.note)}>{linkNote(job, clientChoice)}</p>
       {standingCode === null ? (
         <DiscountCode jobId={job.id} onChecking={onChecking} />
       ) : (
-        <p className={shared.note}>{codeSaid(standingCode)}</p>
+        <p className={typeLook("body", shared.note)}>{codeSaid(standingCode)}</p>
       )}
     </>
   );
@@ -114,7 +116,7 @@ function ReasonList(props: { reasons: Job["partial_reasons"]; picked: string | n
   const headId = useId();
   return (
     <div className={shared.reasons}>
-      <p className={shared.reasonHead} id={headId}>
+      <p className={typeLook("secondary", classes(strong, shared.reasonHead))} id={headId}>
         {copy.outcome.reason}
       </p>
       <ul className={shared.chips} aria-labelledby={headId}>
@@ -228,7 +230,7 @@ function GoingAhead(props: { answer: boolean | null; pickedName: string | null; 
     <>
       <GoingAheadRows answer={props.answer} onAnswer={props.onAnswer} />
       {props.answer === true && props.pickedName !== null && (
-        <p className={shared.note}>{copy.outcome.picked(theirs(props.pickedName))}</p>
+        <p className={typeLook("body", shared.note)}>{copy.outcome.picked(theirs(props.pickedName))}</p>
       )}
     </>
   );

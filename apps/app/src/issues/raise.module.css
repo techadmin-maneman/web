@@ -12,16 +12,13 @@
 .title {
   margin: 0 0 var(--sp-12);
   padding: 0;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
+  color: var(--ui-text);
 }
 
 /* The form's first question, as a section's title: navy, at the design's 20 px. */
 .question {
   margin: 0 0 var(--sp-12);
   color: var(--ui-title);
-  font-size: var(--fs-20);
-  font-weight: var(--weight-semibold);
 }
 
 .hint {
@@ -75,13 +72,11 @@
 .note {
   margin: 0;
   color: var(--ui-text-muted);
-  font-size: var(--fs-13);
 }
 
 .problem {
   margin: var(--sp-8) 0 0;
   color: var(--status-error);
-  font-size: var(--fs-14);
 }
 
 /* Send, the width of the page. */

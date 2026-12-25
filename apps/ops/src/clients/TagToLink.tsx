@@ -22,6 +22,7 @@ import { campaignLinks } from "../content/campaign-links.ts";
 import { foundUs } from "../content/found-us.ts";
 import { dayOf } from "../cohorts/index.ts";
 import { clientsApi, type ClientAttribution, type TagLink } from "./clients-api.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./tag-to-link.module.css";
 
 const copy = foundUs.tagging;
@@ -65,7 +66,7 @@ function LinkChoices(props: {
                 <span className={styles.link}>
                   <span className={styles.words}>
                     <span>{link.name}</span>
-                    <span className={styles.about}>{aboutLink(link)}</span>
+                    <span className={typeLook("secondary")}>{aboutLink(link)}</span>
                   </span>
                   {link.retired_at !== null && <Badge tone="neutral">{campaignLinks.states.retired}</Badge>}
                 </span>

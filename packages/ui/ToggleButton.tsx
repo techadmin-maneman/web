@@ -4,6 +4,7 @@
 import { quantity } from "@maneman/web-kit/figures";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./toggle-button.module.css";
 
 export function ToggleButton({
@@ -34,17 +35,22 @@ export function ToggleButton({
       {...rest}
       {...said}
       type="button"
-      className={classes(styles.toggle, onInk ? styles.onInk : styles.onPaper, filled && styles.filled, className)}
+      className={classes(
+        typeLook("secondary", styles.toggle),
+        onInk ? styles.onInk : styles.onPaper,
+        filled && styles.filled,
+        className,
+      )}
     >
       {sub === undefined ? (
         children
       ) : (
         <span className={styles.lines}>
           <span>{children}</span>
-          <span className={styles.sub}>{sub}</span>
+          <span className={typeLook("secondary", styles.sub)}>{sub}</span>
         </span>
       )}
-      {count !== undefined && <span className={styles.count}>{quantity(count)}</span>}
+      {count !== undefined && <span className={typeLook("caption", styles.count)}>{quantity(count)}</span>}
     </button>
   );
 }

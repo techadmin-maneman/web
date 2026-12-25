@@ -12,6 +12,7 @@ import { formLine, keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Kit } from "../api.ts";
 import { kit as kitCopy } from "../content.ts";
 import { isEnough, shortOf } from "./short.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./kit.module.css";
 import { sayKnown, theirs } from "../lang/index.ts";
 
@@ -65,7 +66,7 @@ export function Forecast({ kit }: { readonly kit: Kit }) {
     <section className={styles.section} aria-labelledby="kit-forecast">
       <SectionHead id="kit-forecast" size="list" title={copy.title} end={copy.bookings(kit.visits)} />
       {forecast.length === 0 && pieces.length === 0 ? (
-        <p className={styles.note}>{copy.none}</p>
+        <p className={typeLook("secondary", styles.note)}>{copy.none}</p>
       ) : (
         <Table plain className={styles.forecast}>
           <thead>

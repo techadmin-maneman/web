@@ -13,6 +13,7 @@ import { CodeBox, type CodeCalls, loadCheckout, pay, type Paid } from "../bookin
 import { booking, live } from "../content.ts";
 import { usage } from "../lib/usage.ts";
 import { useSession } from "../session.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./live-card.module.css";
 
 type Approval = NonNullable<VisitSummary["fit_approval"]>;
@@ -87,7 +88,7 @@ function codeCalls(visitId: string, shown: Approval, show: (changed: Approval) =
 function Sent({ technician }: { technician: string }) {
   return (
     <div className={styles.panel} data-ground="card">
-      <p className={styles.panelLine} role="status">
+      <p className={typeLook("secondary", styles.panelLine)} role="status">
         {copy.sent(technician)}
       </p>
     </div>
@@ -100,7 +101,7 @@ type Answered = "paid" | "free" | "sent";
 function Answer({ answered, technician }: { answered: Answered; technician: string }) {
   if (answered === "sent") return <Sent technician={technician} />;
   return (
-    <p className={styles.line} role="status">
+    <p className={typeLook("secondary", styles.line)} role="status">
       {answered === "paid" ? copy.paid(technician) : copy.approved(technician)}
     </p>
   );
@@ -156,10 +157,14 @@ function useAnswers(visitId: string) {
 function Parts({ parts, addOns }: { parts: PriceParts; addOns: Approval["add_ons"] }) {
   return (
     <div>
-      <p className={styles.panelNote}>{booking.service.hairSystemPart(rupees(parts.hair_system.amount))}</p>
-      <p className={styles.panelNote}>{booking.service.serviceVisitPart(rupees(parts.service_visit.amount))}</p>
+      <p className={typeLook("caption", styles.panelNote)}>
+        {booking.service.hairSystemPart(rupees(parts.hair_system.amount))}
+      </p>
+      <p className={typeLook("caption", styles.panelNote)}>
+        {booking.service.serviceVisitPart(rupees(parts.service_visit.amount))}
+      </p>
       {addOns.map((addOn) => (
-        <p key={addOn.code} className={styles.panelNote}>
+        <p key={addOn.code} className={typeLook("caption", styles.panelNote)}>
           {booking.service.addOnPart(addOn.name, rupees(addOn.price.amount))}
         </p>
       ))}
@@ -198,10 +203,10 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
         <Parts parts={shown.parts} addOns={shown.add_ons} />
       )}
       {price !== null && shown.advance !== null && (
-        <p className={styles.panelNote}>{copy.advancePaid(rupees(shown.advance))}</p>
+        <p className={typeLook("caption", styles.panelNote)}>{copy.advancePaid(rupees(shown.advance))}</p>
       )}
       {price === null ? (
-        <p className={styles.panelLine}>{copy.unpriced}</p>
+        <p className={typeLook("secondary", styles.panelLine)}>{copy.unpriced}</p>
       ) : (
         <Button
           variant="primary"
@@ -213,7 +218,7 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
           {due === 0 ? copy.approve : copy.pay(rupees(due))}
         </Button>
       )}
-      {price !== null && price.amount > 0 && <p className={styles.panelNote}>{copy.refund}</p>}
+      {price !== null && price.amount > 0 && <p className={typeLook("caption", styles.panelNote)}>{copy.refund}</p>}
       <Button
         variant="quiet"
         size="control"
@@ -224,7 +229,7 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
         {copy.notThisOne}
       </Button>
       {failed && (
-        <p className={styles.problem} role="alert">
+        <p className={typeLook("secondary", styles.problem)} role="alert">
           {copy.failed}
         </p>
       )}

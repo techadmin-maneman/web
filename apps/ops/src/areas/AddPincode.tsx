@@ -12,6 +12,7 @@ import { Button } from "@maneman/ui/Button";
 import { type ReactNode, useState } from "react";
 import { type ServedPincode } from "../api.ts";
 import { areas } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./areas.module.css";
 import form from "@maneman/ui/forms.module.css";
 import { AREA_NAME, PINCODE } from "./rules.ts";
@@ -40,7 +41,7 @@ const boxRefusals = (pincode: string, area: string) => ({
 function NoCity({ cancel }: { cancel: ReactNode }) {
   return (
     <div>
-      <p className={shared.note}>{copy.noCity}</p>
+      <p className={typeLook("body", shared.note)}>{copy.noCity}</p>
       {cancel}
     </div>
   );

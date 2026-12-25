@@ -15,6 +15,8 @@ import { dropOtherAsk } from "../store/fit-asks.ts";
 import { queue, replay, type Queued } from "../store/outbox.ts";
 import { AskWaiting } from "./AskWaiting.tsx";
 import { fitStandingOf, holdsAsk, type FitStanding } from "./fit-approval-standing.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./fit-approval.module.css";
 
 /** How often the card is read again while the client is to pay. */
@@ -124,7 +126,7 @@ function CheckPayment({ job, asked, readAgain }: { job: Job; asked: boolean; rea
         {offline ? copy.needsSignal : words}
       </TextButton>
       {said !== null && (
-        <p className={styles.line} role="status">
+        <p className={typeLook("body", styles.line)} role="status">
           {said}
         </p>
       )}
@@ -150,7 +152,7 @@ function StandingWords(props: { jobId: string; standing: FitStanding; unsent: st
         <AskWaiting jobId={jobId} title={copy.waiting} line={copy.waitingLine} unsent={unsent} />
       )}
       {(standing === "paid" || standing === "free") && (
-        <p className={styles.done}>{standing === "paid" ? copy.paid : copy.free}</p>
+        <p className={typeLook("body", classes(strong, styles.done))}>{standing === "paid" ? copy.paid : copy.free}</p>
       )}
     </div>
   );

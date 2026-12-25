@@ -21,14 +21,9 @@
     border-bottom: var(--hairline) solid var(--ui-line);
   }
 
+  /* Its name; a line beneath it keeps its own weight. */
   .ruled label {
-    font-size: var(--choice-text);
     font-weight: var(--choice-weight);
-  }
-
-  /* Its words, which a choice's own size sets within its label (./field.module.css); a box to tick's keep theirs. */
-  .ruled label:has(> input[type="radio"]) {
-    --check-text: var(--choice-text);
   }
 
   /* At the row's middle, as its words are. */

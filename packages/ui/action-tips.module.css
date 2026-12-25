@@ -22,8 +22,6 @@
     border-radius: var(--radius-control);
     background: var(--ui-title);
     color: var(--ui-raised);
-    font-size: var(--fs-13);
-    line-height: var(--lh-145);
     pointer-events: none;
     overflow-wrap: anywhere;
   }

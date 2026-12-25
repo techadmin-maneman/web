@@ -40,6 +40,5 @@
   margin-bottom: var(--sp-4);
   padding: 0 var(--sp-4);
   background: var(--ui-ground);
-  font-size: var(--fs-13);
   color: var(--ui-text-soft);
 }

@@ -18,6 +18,7 @@ import type { Job, ServiceInsteadOffer } from "../api.ts";
 import { steps } from "../content.ts";
 import { clock } from "../lib/when.ts";
 import { changeNow, offerOf, type NotChanged } from "./service-change.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./cannot-service.module.css";
 
 const copy = steps.serviceInstead;
@@ -64,7 +65,7 @@ function InsteadSheet(props: {
     <Sheet labelledBy={titleId} rises={false} held={props.busy} onClose={props.onClose}>
       <SheetClose onClose={props.onClose}>{copy.dismiss}</SheetClose>
       <SheetPanel className={styles.panel}>
-        <h2 className={styles.title} id={titleId}>
+        <h2 className={typeLook("section", styles.title)} id={titleId}>
           {copy.action}
         </h2>
         {problem !== null && offer === null && !plain && (

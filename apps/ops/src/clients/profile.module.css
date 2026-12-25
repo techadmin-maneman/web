@@ -29,7 +29,6 @@
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: var(--sp-4) var(--sp-12);
   margin: var(--sp-4) 0 0;
-  font-size: var(--fs-14);
 }
 
 .changes > dt {

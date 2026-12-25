@@ -10,6 +10,7 @@ import { languageNames, me as copy } from "../content.ts";
 import { RowEnd } from "../frame/RowEnd.tsx";
 import { chooseLanguage } from "./kept.ts";
 import { useLanguage, type Language } from "./language.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./language.module.css";
 
 const LANGUAGES: readonly Language[] = ["en", "hi"];
@@ -21,7 +22,7 @@ function LanguageSheet({ onClose }: { readonly onClose: () => void }) {
     <Sheet labelledBy={titleId} rises={false} onClose={onClose}>
       <SheetClose onClose={onClose}>{copy.closeLanguage}</SheetClose>
       <SheetPanel className={styles.panel}>
-        <h2 className={styles.title} id={titleId}>
+        <h2 className={typeLook("section", styles.title)} id={titleId}>
           {copy.language}
         </h2>
         <ChoiceGroup legend={copy.language} legendLook="hidden" ruled>

@@ -1,6 +1,7 @@
 // A file added to the call library, in the right drawer: chosen, its text read here and shown, then named and given its
 // role (docs/decisions/0454-the-call-library.md). It asks before any of that is lost.
 
+import { typeLook } from "@maneman/ui/type";
 import { AddForm } from "@maneman/ui/AddForm";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -134,7 +135,7 @@ export function AddFile(props: {
         {chosen.state === "reading" && <PanelLoading />}
         {read !== null && (
           <section className={form.group}>
-            <h3 className={form.ruleTitle}>{copy.text}</h3>
+            <h3 className={typeLook("card", form.ruleTitle)}>{copy.text}</h3>
             <div className={styles.version}>
               <FileText key={read.key} text={read.text} />
             </div>

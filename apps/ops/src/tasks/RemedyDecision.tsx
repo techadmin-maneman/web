@@ -11,6 +11,7 @@ import { api, type Task, type TaskGroup } from "../api.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import { tasks } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./tasks.module.css";
 
 const copy = tasks.remedy;
@@ -28,7 +29,7 @@ export function RemedyDecision(props: { group: TaskGroup["group"]; task: Task; o
       else setRefused(errorText(copy.errors, answer));
     });
   return (
-    <div className={shared.cardActions}>
+    <div className={typeLook("body", shared.cardActions)}>
       <Button
         icon={ACTION_ICONS.circleCheck}
         variant="primary"

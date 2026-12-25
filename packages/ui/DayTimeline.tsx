@@ -10,6 +10,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { TableScroll } from "./Table.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./day-timeline.module.css";
 
 /**
@@ -162,7 +163,7 @@ export function TimelineLegend({
   readonly nobody: string;
 }) {
   return (
-    <ul className={styles.legend} aria-label={label}>
+    <ul className={typeLook("secondary", styles.legend)} aria-label={label}>
       {kinds.map(({ kind, name }) => (
         <li key={kind} className={styles.key}>
           <KindSwatch kind={kind} />
@@ -184,7 +185,7 @@ function RowHead({ row }: { readonly row: TimelineRow }) {
         {row.mark}
         <span className={styles.words}>
           <span className={styles.name}>{row.head}</span>
-          {row.meta !== undefined && <span className={styles.meta}>{row.meta}</span>}
+          {row.meta !== undefined && <span className={typeLook("secondary", styles.meta)}>{row.meta}</span>}
           {row.load !== undefined && (
             <progress
               className={styles.load}
@@ -241,7 +242,7 @@ export function DayTimeline({
   }, [at, chosen]);
   return (
     <TableScroll labelledBy={labelledBy}>
-      <table ref={table} className={styles.timeline} aria-label={label}>
+      <table ref={table} className={typeLook("secondary", styles.timeline)} aria-label={label}>
         <colgroup>
           <col className={styles.names} />
           <col className={styles.hours} span={steps.length} />

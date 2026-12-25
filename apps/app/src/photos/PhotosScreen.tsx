@@ -19,6 +19,8 @@ import { ANGLES, PhotoRow, shownPhase, type OpenPhoto } from "./PhotoRow.tsx";
 import { PhotoSheet } from "./PhotoSheet.tsx";
 import { LINKS_FRESH_MS, type Relink, useRelink } from "./relink.ts";
 import { TryOnGroup } from "./TryOnGroup.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import shared from "./photos.module.css";
 import styles from "./photos-screen.module.css";
 
@@ -44,18 +46,18 @@ function EveryVisit({ visits, onOpen, relink }: { visits: readonly Visit[]; onOp
   return (
     <section className={styles.every} aria-labelledby="every-visit">
       <div className={shared.group}>
-        <h2 className={styles.everyTitle} id="every-visit">
+        <h2 className={typeLook("secondary", classes(strong, styles.everyTitle))} id="every-visit">
           {photos.everyVisit}
         </h2>
-        <p className={shared.groupWhat}>{photos.count(count)}</p>
+        <p className={typeLook("secondary", shared.groupWhat)}>{photos.count(count)}</p>
       </div>
       {visits.map((visit) => (
         <section key={visit.visit_id} className={styles.visit} aria-labelledby={`visit-${visit.visit_id}`}>
           <div className={shared.group}>
-            <h3 className={shared.groupDate} id={`visit-${visit.visit_id}`}>
+            <h3 className={typeLook("card", shared.groupDate)} id={`visit-${visit.visit_id}`}>
               {fullDate(visit.date)}
             </h3>
-            <p className={shared.groupWhat}>{visitName(visit.type)}</p>
+            <p className={typeLook("secondary", shared.groupWhat)}>{visitName(visit.type)}</p>
           </div>
           <PhotoRow set={visit.photos} date={visit.date} onOpen={onOpen} relink={relink} />
         </section>

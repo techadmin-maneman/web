@@ -10,7 +10,7 @@
 
 .codeApplied {
   margin: 0;
-  font-size: var(--fs-15);
+  color: inherit;
 }
 
 .codeRow {

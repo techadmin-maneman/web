@@ -14,8 +14,6 @@
 /* A checklist item's words for the client, on their own line under the technician's. */
 .clientWords {
   display: block;
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 /* Its two boxes, the client's under the technician's. */
@@ -33,7 +31,6 @@
 
 .retiredTitle {
   margin: 0;
-  font-size: var(--fs-14);
   font-weight: var(--weight-medium);
 }
 
@@ -49,7 +46,6 @@
   justify-content: space-between;
   gap: var(--sp-12);
   min-height: var(--ops-row);
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 

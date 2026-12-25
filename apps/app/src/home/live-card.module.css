@@ -38,7 +38,6 @@
   gap: var(--sp-4);
   margin-top: var(--sp-4);
   color: var(--ui-text-muted);
-  font-size: var(--fs-13);
 }
 
 .trackNow {
@@ -60,7 +59,6 @@
 .line {
   margin: var(--sp-12) 0 0;
   color: var(--ui-text);
-  font-size: var(--fs-14);
 }
 
 .see {
@@ -90,19 +88,12 @@
 .panelTitle {
   margin: 0;
   color: var(--ui-title);
-  font-size: var(--fs-17);
-  font-weight: var(--weight-semibold);
 }
 
 .panelLine,
 .panelNote {
   margin: 0;
   color: var(--ui-text-muted);
-  font-size: var(--fs-14);
-}
-
-.panelNote {
-  font-size: var(--fs-13);
 }
 
 /* Today's after photos, above the checks. */
@@ -122,7 +113,6 @@
 .problem {
   margin: 0;
   color: var(--status-error);
-  font-size: var(--fs-14);
 }
 
 /* The technician's last word, in a box of the navy's lighter shade. */
@@ -132,8 +122,6 @@
   border-radius: var(--radius-control);
   background: var(--ui-tint);
   color: var(--ui-text);
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
 }
 
 .word strong {

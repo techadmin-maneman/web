@@ -9,8 +9,6 @@
   gap: var(--sp-4);
   align-items: center;
   margin: 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ui-text-soft);
 }
 
@@ -31,14 +29,11 @@
 }
 
 .message {
-  font-size: var(--fs-17);
-  line-height: var(--lh-145);
   color: var(--ui-text);
 }
 
 /* A failure's reference, on paper: soft, but read, as a reference on ink is in paper's own colour. */
 .reference {
-  font-size: var(--fs-15);
   color: var(--ui-text-soft);
 }
 
@@ -66,9 +61,6 @@
   padding: calc(var(--sp-8) + var(--sp-2)) var(--sp-16);
   background: var(--status-error);
   color: var(--ui-on-strong);
-  font-family: var(--font-plex);
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
 }
 
 /* No signal: the prototype's navy line at the very top, faded in. */
@@ -81,9 +73,6 @@
   padding: var(--sp-8) var(--sp-16);
   background: var(--ui-strong);
   color: var(--ui-on-strong);
-  font-family: var(--font-plex);
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
 }
 
 /* The cloud keeps its size beside words that wrap. */

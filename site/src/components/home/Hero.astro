@@ -10,8 +10,9 @@
 // left and Pause at the top right, Book gold and first (ADR 0264). A city's page names its city at the top left, and
 // may give its own footage, as Gurgaon's gives its clients'; in its two buttons' place, at the hero's foot, it books
 // (docs/decisions/0364-the-form-in-the-city-hero.md).
-import { capsLook } from "@maneman/ui/Caps";
+import { classes } from "@maneman/ui/classes";
 import { buttonLook } from "@maneman/ui/Button";
+import { strong, typeLook } from "@maneman/ui/type";
 import { booking, hero, heroFootage, type HeroFootage } from "../../content/site.ts";
 import { ENVIRONMENT, isShown, isTaggedPlaceholder } from "../../lib/build.ts";
 import { PHONE_SCREEN } from "../../lib/hero-film.ts";
@@ -64,8 +65,10 @@ const showFootage = isShown(footage);
   <div class="scrim"></div>
   <div class="scrim scrim--up"></div>
   <div class="scrim scrim--side"></div>
-  {isTaggedPlaceholder(footage) && showFootage && <div class={capsLook("label tag")}>{footage.tag}</div>}
-  <p class="area">{area}</p>
+  {isTaggedPlaceholder(footage) && showFootage && (
+    <div class={typeLook("caption", classes(strong, "label tag"))}>{footage.tag}</div>
+  )}
+  <p class={typeLook("secondary", "area")}>{area}</p>
   <button
     type="button"
     class={buttonLook({ variant: "outlineOnNavy", size: "small", className: "pause" })}
@@ -291,7 +294,6 @@ const showFootage = isShown(footage);
     top: calc(var(--hero-tag-top) + var(--tap));
     left: var(--hero-edge);
     padding: var(--sp-8) var(--sp-12);
-    font-size: var(--fs-14);
   }
   /* Where the page's column starts and ends, for what is set over the footage at its corners. */
   .hero {
@@ -307,7 +309,6 @@ const showFootage = isShown(footage);
     min-height: var(--tap);
     display: flex;
     align-items: center;
-    font-size: var(--fs-14);
     font-weight: var(--weight-medium);
     color: var(--site-on-navy);
   }
@@ -334,7 +335,6 @@ const showFootage = isShown(footage);
     --hold: var(--duration-phrase);
     display: grid;
     margin: 0;
-    font-family: var(--site-font);
     font-weight: var(--weight-semibold);
     font-size: var(--fs-hero-line);
     line-height: var(--lh-100);
@@ -358,7 +358,6 @@ const showFootage = isShown(footage);
   }
   h1 {
     margin: var(--hero-title-gap) 0 0;
-    font-family: var(--site-font);
     font-weight: var(--weight-medium);
     font-size: var(--site-fs-hero-title);
     line-height: var(--lh-115);

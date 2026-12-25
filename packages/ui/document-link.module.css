@@ -14,8 +14,6 @@
     border: var(--document-edge);
     border-bottom: var(--hairline) solid var(--document-rule);
     background: var(--document-ground);
-    font: inherit;
-    font-size: var(--fs-16);
     color: var(--ui-text);
     text-align: left;
     text-decoration: none;

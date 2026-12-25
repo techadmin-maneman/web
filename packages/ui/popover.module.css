@@ -20,8 +20,6 @@
     border-radius: var(--radius-control);
     background: transparent;
     color: var(--ui-text);
-    font: inherit;
-    font-size: var(--fs-13);
     cursor: pointer;
   }
 
@@ -62,8 +60,6 @@
     border-radius: var(--radius-control);
     background: var(--ui-box);
     color: var(--ui-text);
-    font: inherit;
-    font-size: var(--fs-14);
     text-align: left;
     cursor: pointer;
   }
@@ -81,7 +77,6 @@
     background: var(--ui-title);
     color: var(--ui-raised);
     font-size: var(--fs-13);
-    font-variant-numeric: tabular-nums;
     line-height: var(--lh-145);
     text-align: center;
   }
@@ -97,7 +92,6 @@
     border: 0;
     background: none;
     color: var(--nav-text-current);
-    font: inherit;
     text-align: left;
     cursor: pointer;
   }
@@ -160,7 +154,6 @@
     margin: 0;
     padding: var(--sp-8) var(--sp-12);
     border-bottom: var(--hairline) solid var(--ui-line);
-    font-size: var(--fs-13);
     color: var(--ui-text-muted);
     white-space: nowrap;
   }
@@ -179,7 +172,6 @@
   }
 
   .groupLabel {
-    font-size: var(--fs-13);
     color: var(--ui-text-muted);
   }
 
@@ -193,7 +185,6 @@
     width: 0;
     min-width: 100%;
     margin: 0;
-    font-size: var(--fs-13);
     color: var(--ui-text-muted);
   }
 
@@ -206,8 +197,6 @@
     border: 0;
     border-radius: var(--radius-inner);
     background: none;
-    font: inherit;
-    font-size: var(--fs-14);
     color: var(--ui-text);
     text-align: left;
     text-decoration: none;
@@ -225,7 +214,6 @@
   .heading {
     margin: 0;
     padding: var(--sp-8) var(--sp-12) var(--sp-4);
-    font-size: var(--fs-13);
     color: var(--ui-text-muted);
   }
 
@@ -250,7 +238,6 @@
 
   .detail {
     padding-left: var(--sp-12);
-    font-size: var(--fs-13);
     color: var(--ui-text-muted);
   }
 

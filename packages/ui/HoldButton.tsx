@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { cssToken } from "./cssToken.ts";
+import { typeLook } from "./type.ts";
 import styles from "./hold-button.module.css";
 
 /**
@@ -66,7 +67,7 @@ export function HoldButton({
   return (
     <button
       type="button"
-      className={classes(styles.hold, className)}
+      className={classes(typeLook("card", styles.hold), className)}
       data-holding={holding ? "" : undefined}
       aria-describedby={describedBy}
       onPointerDown={(event) => {
@@ -93,7 +94,7 @@ export function HoldButton({
       <span className={styles.fill} aria-hidden="true" />
       <span className={styles.words}>
         <span>{holding && holdingLabel !== undefined ? holdingLabel : children}</span>
-        {line !== undefined && <span className={styles.sub}>{line}</span>}
+        {line !== undefined && <span className={typeLook("secondary", styles.sub)}>{line}</span>}
       </span>
     </button>
   );

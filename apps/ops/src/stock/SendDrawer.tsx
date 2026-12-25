@@ -2,6 +2,7 @@
 // group a parcel, its items each with how many. One refused stays with why, and what it asks now; the rest go.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { typeLook } from "@maneman/ui/type";
 import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -135,7 +136,7 @@ function LineBox({ line, city, ...drawn }: Drawn & { readonly line: Line; readon
         {!line.over && !hasLabels(line, pieces) && <LineDetail stock={stock} line={line} city={city} />}
       </div>
       {!line.over && (
-        <div className={styles.skus}>
+        <div className={typeLook("body", styles.skus)}>
           <Field label={copy.howMany(named, pluralOf(item.sku))} labelHidden error={notWhole(line.skus)}>
             {(control) => (
               <NumberInput
@@ -217,10 +218,10 @@ function Parcel({ lines, alone, ...drawn }: Drawn & { readonly lines: readonly L
   const day = lines.flatMap((line) => line.move.needed_on ?? []).sort()[0] ?? null;
   return (
     <div role="group" aria-labelledby={id} className={styles.parcel}>
-      <h3 id={id} className={styles.parcelHead}>
+      <h3 id={id} className={typeLook("card", styles.parcelHead)}>
         <span>{move.kind === "order" || move.to === null ? leaves(move) : copy.ends(leaves(move), reaches(move))}</span>
         {day !== null && (
-          <span className={styles.parcelDay}>
+          <span className={typeLook("body", styles.parcelDay)}>
             <Day day={day} today={drawn.stock.today} />
           </span>
         )}

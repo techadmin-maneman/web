@@ -29,7 +29,6 @@
     grid-template-columns: subgrid;
     align-items: center;
     padding: var(--sp-4) 0;
-    font-size: var(--fs-14);
   }
 
   .label {
@@ -48,7 +47,6 @@
 
   .value {
     min-width: var(--sp-40);
-    font-variant-numeric: tabular-nums;
     text-align: right;
   }
 }

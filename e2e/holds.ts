@@ -1,7 +1,8 @@
 // A screen held at a size (./app/text-sizes.ts for the client app's, ./site-sizes.e2e.ts for the site's): nothing
 // spills out of its box, as a name running into the next, and nothing scrolls sideways, the page itself included, but a
 // row made to, which hides its bar. Larger text is drawn as the browser's zoom draws it, which grows the page's type and
-// its boxes alike: the stricter of the two ways a phone enlarges text.
+// its boxes alike: the stricter of the two ways a phone enlarges text. The other way, a browser's own text size, grows
+// the words and leaves the boxes (`growsWith`).
 
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./support.ts";
@@ -23,6 +24,39 @@ export const linesOfLastTwo = (text: Locator): Promise<number> =>
     words.setEnd(node, (node.textContent ?? "").length);
     return new Set([...words.getClientRects()].map((line) => Math.round(line.top))).size;
   });
+
+/** The phones' widths a pair of buttons is held at. */
+const PHONES = [390, 375, 360];
+/** The least room a label keeps, in px, so the few by which one machine draws its letters wider do not break it. */
+const LABEL_ROOM = 8;
+
+/** Each button's label stands on one line on every phone, with room to spare, and the buttons stand side by side at the
+ *  widths named, one above the other at the rest. The page is left at the narrowest. */
+export async function labelsKeepTheirLine(
+  page: Page,
+  buttons: readonly Locator[],
+  beside: readonly number[] = PHONES,
+): Promise<void> {
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of PHONES) {
+    await page.setViewportSize({ width, height: 800 });
+    const tops = await Promise.all(buttons.map(async (button) => (await button.boundingBox())?.y));
+    expect(new Set(tops).size, `rows of buttons at ${String(width)} px`).toBe(
+      beside.includes(width) ? 1 : buttons.length,
+    );
+    for (const button of buttons) {
+      const room = await button.evaluate((box: HTMLElement) => {
+        const drawn = box.getBoundingClientRect().width;
+        const kept = box.style.cssText;
+        box.style.cssText += "; width: max-content; min-width: 0; max-width: none; justify-self: start; flex: none";
+        const asked = box.getBoundingClientRect().width;
+        box.style.cssText = kept;
+        return drawn - asked;
+      });
+      expect(room, `${(await button.textContent()) ?? ""} at ${String(width)} px`).toBeGreaterThanOrEqual(LABEL_ROOM);
+    }
+  }
+}
 
 export const named = (size: Size) => `${String(size.width)} px, text at ${String(size.zoom * 100)}%`;
 
@@ -106,4 +140,101 @@ export async function holds(page: Page, size: Size, what: string, within = "body
   await zoom(size.zoom);
   expect(await spills(page, within), what).toEqual({ spilled: [], sideways: false });
   await zoom(1);
+}
+
+/** A width, and a browser's own text size: 1.3 for 130%. */
+export interface TextSize {
+  readonly width: number;
+  readonly text: number;
+}
+
+/** Both text sizes a first page is held at, on an ordinary phone and on the narrowest. */
+export const LARGER_TEXT: readonly TextSize[] = [390, 320].flatMap((width) =>
+  [1.3, 2].map((text) => ({ width, text })),
+);
+
+/** The boxes that hide words, or that words run out of the foot of, each by its place and what it says. */
+const short = (page: Page) =>
+  page.evaluate(() => {
+    const unseen = (node: Element | null): boolean =>
+      node !== null && (getComputedStyle(node).clipPath === "inset(50%)" || unseen(node.parentElement));
+    const place = (node: Element): string =>
+      node.parentElement === null
+        ? ""
+        : `${place(node.parentElement)}/${String([...node.parentElement.children].indexOf(node))}`;
+    return [...document.querySelectorAll<HTMLElement>("body *")].flatMap((box) => {
+      const words = box.textContent.trim();
+      if (words === "" || box.clientHeight === 0 || box.closest("svg, select, textarea") !== null || unseen(box))
+        return [];
+      const style = getComputedStyle(box);
+      const scrolls = (way: string) => way === "auto" || way === "scroll";
+      // A tight line's letters stand a little past it at any size.
+      const slack = Math.max(2, parseFloat(style.fontSize) * 0.3);
+      const down = !scrolls(style.overflowY) && box.scrollHeight > box.clientHeight + slack;
+      const hides = ["hidden", "clip"].includes(style.overflowX);
+      const across = hides && box.scrollWidth > box.clientWidth + 1;
+      return down || across ? [{ at: place(box), says: `${box.tagName.toLowerCase()} "${words.slice(0, 40)}"` }] : [];
+    });
+  });
+
+/** Each box with words of its own, by its place: its size in px, and whether that is a role's most, a share of the screen. */
+const sized = (page: Page) =>
+  page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement("i"));
+    const most = ["title", "tab", "weekday", "day", "drive"].map((role) => {
+      probe.style.fontSize = `var(--type-${role}-max)`;
+      return parseFloat(getComputedStyle(probe).fontSize);
+    });
+    probe.remove();
+    /** In the head every console page shares, which its container names. */
+    const inHead = (node: Element | null): boolean =>
+      node !== null && (getComputedStyle(node).containerName === "page-heading" || inHead(node.parentElement));
+    const place = (node: Element): string =>
+      node.parentElement === null
+        ? ""
+        : `${place(node.parentElement)}/${String([...node.parentElement.children].indexOf(node))}`;
+    return [...document.querySelectorAll<HTMLElement>("body *")].flatMap((box) => {
+      const words = [...box.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.nodeValue);
+      if (words.join("").trim() === "" || box.clientHeight === 0 || box.closest("svg, script, style") !== null)
+        return [];
+      const px = parseFloat(getComputedStyle(box).fontSize);
+      const says = `${box.tagName.toLowerCase()} "${words.join("").trim().slice(0, 40)}"`;
+      const full = most.some((each) => Math.abs(each - px) < 0.1);
+      return [{ at: place(box), says, px, full, title: box.closest("h1") !== null && inHead(box) }];
+    });
+  });
+
+/**
+ * The screen with a browser's text size set to `size.text`: every word is bigger, but one already at its role's most, and
+ * a console page's title on a short line, whose smaller step may leave it as it was, give or take 1 px
+ * (packages/ui/page-header.module.css); nothing spills, nothing scrolls sideways, and no box cuts or lets fall words it
+ * holds at the ordinary size. A line cut short on purpose is cut at both.
+ */
+export async function growsWith(page: Page, size: TextSize, what: string) {
+  // Two frames, so what the page draws again for its new size is what is measured.
+  const text = (by: number) =>
+    page.evaluate(async (value) => {
+      document.documentElement.style.fontSize = value === 1 ? "" : `${String(value * 100)}%`;
+      const frame = () => new Promise((drawn) => requestAnimationFrame(drawn));
+      await frame();
+      await frame();
+    }, by);
+  await page.setViewportSize({ width: size.width, height: 760 });
+  await text(1);
+  const before = new Set((await short(page)).map(({ at }) => at));
+  const was = new Map((await sized(page)).map(({ at, px }) => [at, px]));
+  await text(size.text);
+  const still = (await sized(page))
+    .filter(({ at, px, full, title }) => !full && px <= (was.get(at) ?? 0) - (title ? 1 : 0))
+    .map(({ says }) => says);
+  const cut = (await short(page)).filter(({ at }) => !before.has(at)).map(({ says }) => says);
+  expect({ ...(await spills(page, "body")), cut, still }, what).toEqual({
+    spilled: [],
+    sideways: false,
+    cut: [],
+    still: [],
+  });
+  await text(1);
 }

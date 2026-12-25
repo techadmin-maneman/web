@@ -45,16 +45,10 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-weight: var(--weight-semibold);
-}
-
-.name {
-  font-size: var(--fs-17);
 }
 
 .tabTitle {
   color: var(--ui-title);
-  font-size: var(--fs-28);
 }
 
 .actions {
@@ -76,7 +70,7 @@
   background: radial-gradient(circle closest-side, var(--ui-tint) 98%, transparent) center / var(--sp-36) var(--sp-36)
     no-repeat;
   color: var(--ui-title);
-  font-size: var(--fs-14);
+  font-size: min(var(--fs-14), calc(var(--sp-36) * 0.5)); /* inside its circle */
   font-weight: var(--weight-semibold);
   text-decoration: none;
 }
@@ -104,7 +98,6 @@
   padding: var(--sp-8) var(--screen-gutter);
   background: var(--ui-strong);
   color: var(--ui-on-strong);
-  font-size: var(--fs-14);
 }
 
 .offlineIcon {

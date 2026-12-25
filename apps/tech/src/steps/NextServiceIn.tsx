@@ -12,6 +12,7 @@ import type { Job, OutcomeRequest } from "../api.ts";
 import type { Queued } from "../store/outbox.ts";
 import { steps as copy } from "../content.ts";
 import { daysAfter, todayInIndia } from "../lib/when.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./steps.module.css";
 import consumables from "./consumables.module.css";
 import styles from "./outcome.module.css";
@@ -113,7 +114,11 @@ function NextServiceIn({
         <li className={shared.count}>
           <span className={shared.countLabel}>
             {copy.outcome.daysFromNow}
-            <span className={isDaysFor(every, days) ? shared.countUnit : shared.countOver}>
+            <span
+              className={
+                isDaysFor(every, days) ? typeLook("body", shared.countUnit) : typeLook("body", shared.countOver)
+              }
+            >
               {lineOf(every, days, visitDay)}
             </span>
           </span>

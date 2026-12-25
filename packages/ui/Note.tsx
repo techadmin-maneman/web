@@ -3,6 +3,7 @@
 // in from it, at the group's own edge.
 
 import type { ReactNode } from "react";
+import { typeLook } from "./type.ts";
 import styles from "./note.module.css";
 
 export function Note({
@@ -16,7 +17,7 @@ export function Note({
   readonly children: ReactNode;
 }) {
   return (
-    <p className={styles.note} id={id} role={role}>
+    <p className={typeLook("secondary", styles.note)} id={id} role={role}>
       {children}
     </p>
   );

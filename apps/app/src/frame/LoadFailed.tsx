@@ -7,6 +7,7 @@ import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { states, whatsapp } from "../content.ts";
 import { titled } from "../lib/arrival.ts";
 import { useScreenTitle } from "@maneman/ui/useScreenTitle";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./states.module.css";
 import styles from "./load-failed.module.css";
 
@@ -16,8 +17,8 @@ export function LoadFailed({ booked, onRetry }: { booked: boolean; onRetry: () =
   return (
     <main className={shared.failed}>
       <div role="alert">
-        <h1 className={shared.title}>{copy.title}</h1>
-        {booked && <p className={styles.booked}>{copy.booked}</p>}
+        <h1 className={typeLook("section", shared.title)}>{copy.title}</h1>
+        {booked && <p className={typeLook("secondary", styles.booked)}>{copy.booked}</p>}
       </div>
       <div className={shared.actions}>
         <Button variant="primary" size="small" className={shared.retry} onClick={onRetry}>

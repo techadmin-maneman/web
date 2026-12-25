@@ -1,5 +1,5 @@
 // What axe cannot see in the technician app: a screen that scrolls sideways on a phone 320 px wide (WCAG
-// 1.4.10). Its board is drawn at 390; the narrowest phones in use are 320.
+// 1.4.10), its board drawn at 390 and the narrowest phones in use 320; and a choice's name lighter than drawn.
 
 import { expect, test } from "../support.ts";
 import { JOB_ID } from "./fixtures.ts";
@@ -18,4 +18,15 @@ test("reflows Today, a job’s card, a step and the waiting list into 320 px wit
     const wide = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(wide, `${path} scrolls sideways`).toBeLessThanOrEqual(320);
   }
+});
+
+test("a choice of the job’s result is named in the medium weight", async ({ page }) => {
+  await fakeTech(page);
+  await page.goto(`/jobs/${JOB_ID}/outcome`);
+  const names = page.getByRole("radio").locator("xpath=following-sibling::span");
+  await expect(names.first()).toBeVisible();
+  const drawn = await names.evaluateAll((all) =>
+    all.map((name) => [getComputedStyle(name).fontSize, getComputedStyle(name).fontWeight].join(" ")),
+  );
+  expect(new Set(drawn)).toEqual(new Set(["16px 500"]));
 });

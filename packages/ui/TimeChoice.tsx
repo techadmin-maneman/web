@@ -5,6 +5,7 @@
 
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import { classes } from "./classes.ts";
+import { strong, typeLook } from "./type.ts";
 import styles from "./time-choice.module.css";
 
 export interface TimeOption {
@@ -28,8 +29,8 @@ function PeriodName(props: { readonly period: TimePeriod; readonly fullWord: str
   const open = props.period.times.some((time) => time.open);
   return (
     <>
-      <p className={styles.name}>{props.period.name}</p>
-      {!open && <p className={styles.full}>{props.fullWord}</p>}
+      <p className={typeLook("secondary", classes(strong, styles.name))}>{props.period.name}</p>
+      {!open && <p className={typeLook("secondary", styles.full)}>{props.fullWord}</p>}
     </>
   );
 }
@@ -62,7 +63,11 @@ export function TimeChoice(props: {
               {period.times.map((time) => (
                 <label
                   key={time.id}
-                  className={classes(styles.time, !time.open && styles.taken, time.id === props.chosen && styles.on)}
+                  className={classes(
+                    typeLook("secondary", styles.time),
+                    !time.open && styles.taken,
+                    time.id === props.chosen && styles.on,
+                  )}
                 >
                   <input
                     className={styles.radio}
@@ -80,7 +85,7 @@ export function TimeChoice(props: {
                   {time.note !== undefined && (
                     <>
                       <VisuallyHidden>, </VisuallyHidden>
-                      <span className={styles.note}>{time.note}</span>
+                      <span className={typeLook("caption", styles.note)}>{time.note}</span>
                     </>
                   )}
                 </label>

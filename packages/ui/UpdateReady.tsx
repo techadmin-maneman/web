@@ -6,6 +6,7 @@ import { applyUpdate, atRest, onUpdateReady, updateReady } from "@maneman/web-ki
 import { useEffect, useSyncExternalStore } from "react";
 import { Button } from "./Button.tsx";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./update-ready.module.css";
 
 export function UpdateReady({
@@ -29,7 +30,7 @@ export function UpdateReady({
   if (!ready) return null;
   return (
     <div className={classes(styles.ready, onInk && styles.onInk)} data-ground={onInk ? "ink" : "card"} role="status">
-      <p className={styles.line}>{copy.line}</p>
+      <p className={typeLook("secondary", styles.line)}>{copy.line}</p>
       <Button variant={onInk ? "outlineOnInk" : "outline"} size="small" onClick={applyUpdate}>
         {copy.action}
       </Button>

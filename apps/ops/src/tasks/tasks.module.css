@@ -30,7 +30,6 @@
 }
 
 .sub {
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
   /* A vendor's error code can be wider than a phone's column. */
   overflow-wrap: anywhere;
@@ -42,7 +41,6 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--sp-8);
-  font-size: var(--fs-14);
 }
 
 /* The answers on a row to whether a number is called (./AskDecision.tsx), or on a phone's list why it was too late for
@@ -112,8 +110,6 @@ td > .asked:empty {
 .shown {
   margin: 0;
   padding: var(--sp-8) var(--sp-20) var(--sp-12);
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 /* ---- What ops do with a task (TaskActions.tsx) ---------------------------- */

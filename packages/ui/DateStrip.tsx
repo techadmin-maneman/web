@@ -5,6 +5,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./date-strip.module.css";
 
 /**
@@ -75,15 +76,15 @@ export function DateStrip(props: {
               props.onChoose(day.date);
             }}
           />
-          <span className={styles.weekday} aria-hidden="true">
+          <span className={typeLook("caption", styles.weekday)} aria-hidden="true">
             {day.weekday}
           </span>
-          <span className={styles.number} aria-hidden="true">
+          <span className={typeLook("section", styles.number)} aria-hidden="true">
             {day.number}
           </span>
           {day.marked === true && <span className={styles.mark} aria-hidden="true" />}
           {day.note !== undefined && (
-            <span className={styles.note} aria-hidden="true">
+            <span className={typeLook("caption", styles.note)} aria-hidden="true">
               {day.note}
             </span>
           )}

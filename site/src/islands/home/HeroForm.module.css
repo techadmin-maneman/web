@@ -16,9 +16,6 @@
 .label {
   display: block;
   margin: 0 0 calc(var(--sp-4) + var(--sp-2));
-  font-size: var(--fs-14);
-  font-weight: var(--label-weight);
-  line-height: var(--lh-150);
   color: var(--site-on-navy);
 }
 
@@ -39,7 +36,6 @@
 
 /* The number the code went to, and its Change: one line of words, so the space before Change stays. */
 .number {
-  font-size: var(--fs-14);
   white-space: nowrap;
   color: var(--site-on-navy-muted);
 }
@@ -92,8 +88,6 @@
 /* The one line agreed under, in the hero's quieter white. */
 .line {
   margin: calc(var(--sp-8) + var(--sp-2)) 0 0;
-  font-size: var(--fs-13);
-  line-height: var(--lh-145);
   color: var(--site-on-navy-muted);
 }
 

@@ -10,8 +10,6 @@
 
 .title {
   margin: 0;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
 }
 
 .history {
@@ -29,12 +27,11 @@
   justify-content: space-between;
   gap: var(--sp-12);
   margin: 0;
-  font-size: var(--fs-15);
+  color: inherit;
 }
 
 .month {
   color: var(--ui-text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .age {
@@ -44,5 +41,4 @@
 .line {
   margin: 0;
   color: var(--ui-text-muted);
-  font-size: var(--fs-14);
 }

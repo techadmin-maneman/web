@@ -7061,6 +7061,58 @@
    "added": "2026-12-25",
    "ref": "test/dom/ops-custom-orders.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M619",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a sweep that swaps typed sizes for shared styles lists every size it moves by more than 1 px, one drawn only in a state no picture has included, and shows it or puts it back",
+   "source": "PR 63 review round 1: the amount owed on Payments, 22 to 16 px",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/type-scale.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M620",
+   "class": "test",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a set of shared sizes is held by its numbers, weights and colours, and by which pages take which, not only by its names",
+   "source": "PR 63 review round 1: a style's size could change with every test green",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/type-scale.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M621",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row that wraps at larger text is measured for what drops alone and for a word broken inside itself: neither is cut, covered or scrolled, so the larger-text check passes both",
+   "source": "PR 63 review round 1: a payment's arrow alone on a line, and January 2027 broken in its year",
+   "added": "2026-12-25",
+   "ref": "e2e/app/text-grows.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M622",
+   "class": "test",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "two things side by side keep 8 px to spare on a 360, 375 and 390 px phone, or stand one above the other by design: a pair that only just fits breaks where a machine draws its letters a px wider",
+   "source": "PR 63 CI: the hair profile's title and its day fitted at 360 px by 0.1 px, and dropped in CI's Linux",
+   "added": "2026-12-25",
+   "ref": "e2e/holds.ts",
+   "automate": "test"
   }
  ]
 }

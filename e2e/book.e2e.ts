@@ -7,6 +7,7 @@
 import type { Page } from "@playwright/test";
 import { axeViolations } from "./a11y.ts";
 import { fillAddress } from "./address-form.ts";
+import { labelsKeepTheirLine } from "./holds.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 import * as referralCopy from "../site/src/content/referral.ts";
 import { enterNumberCode, expect, NUMBER_CODE_ID, test, visit } from "./support.ts";
@@ -330,6 +331,10 @@ test("restates the day and window booked, says what the visit asks, and offers i
   const details = google.searchParams.get("details") ?? "";
   expect(details).toContain(referralCopy.referral.booked.ready.consultation.replaceAll("\u00a0", " "));
   expect(details + ics).not.toContain("\u00a0");
+  await labelsKeepTheirLine(page, [
+    page.getByRole("link", { name: referralCopy.referral.booked.calendar.google }),
+    file,
+  ]);
 });
 
 test("restates a start booked as the window the technician arrives in", async ({ page }) => {

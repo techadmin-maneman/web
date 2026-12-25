@@ -126,7 +126,7 @@ export function CohortCalls({ list, asked }: { readonly list: CohortCallList; re
   const titleId = useId();
   return (
     <>
-      <h3 className={typeLook("title-4", styles.callsTitle)} id={titleId} ref={heading} tabIndex={-1}>
+      <h3 className={typeLook("card", styles.callsTitle)} id={titleId} ref={heading} tabIndex={-1}>
         {copy.open}
       </h3>
       {loaded.state === "loading" && <PanelLoading />}

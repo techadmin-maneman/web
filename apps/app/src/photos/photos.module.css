@@ -16,13 +16,10 @@
 
 .groupDate {
   margin: 0;
-  font-size: var(--fs-16);
-  font-weight: var(--weight-semibold);
 }
 
 .groupWhat {
   margin: 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 
