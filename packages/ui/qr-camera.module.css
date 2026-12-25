@@ -1,0 +1,67 @@
+/*
+ * The camera's picture as it looks for a QR code (./QrCamera.tsx), its room kept from before it opens: the frame a label
+ * is held in, green with a tick once one is read, and what is said beneath.
+ */
+
+@layer base, ui;
+
+@layer ui {
+  .camera {
+    display: grid;
+    gap: var(--sp-8);
+    margin-top: var(--sp-8);
+  }
+
+  .view {
+    position: relative;
+  }
+
+  /* 4:3, or the height and ground a screen sets, as the technician's hair patch step does. */
+  .video {
+    display: block;
+    width: 100%;
+    height: var(--scan-height);
+    min-height: calc(var(--sp-64) * 2 + var(--sp-4));
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-card);
+    object-fit: cover;
+    background: var(--scan-ground);
+  }
+
+  /* Where the label is held, at the picture's middle. */
+  .frame {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: var(--scan-frame);
+    height: var(--scan-frame);
+    border: calc(var(--hairline) * 3) solid currentcolor;
+    border-radius: var(--radius-card);
+    color: var(--white);
+    transform: translate(-50%, -50%);
+  }
+
+  .read {
+    color: var(--camera-read);
+  }
+
+  .aim {
+    position: absolute;
+    right: 0;
+    bottom: var(--sp-12);
+    left: 0;
+    color: var(--white);
+    text-align: center;
+  }
+
+  .note {
+    margin: 0;
+    color: var(--ui-text-muted);
+  }
+
+  .retry {
+    justify-self: start;
+  }
+}

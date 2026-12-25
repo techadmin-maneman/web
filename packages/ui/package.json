@@ -76,6 +76,7 @@
     "./Popover": "./Popover.tsx",
     "./Pressable": "./Pressable.tsx",
     "./router": "./router.tsx",
+    "./QrCamera": "./QrCamera.tsx",
     "./ScanField": "./ScanField.tsx",
     "./scanned": "./scanned.ts",
     "./SectionHead": "./SectionHead.tsx",

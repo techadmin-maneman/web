@@ -9,7 +9,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { Icon } from "@maneman/ui/Icon";
 import { ProgressLine } from "@maneman/ui/Progress";
-import { QrCamera } from "@maneman/ui/ScanField";
+import { QrCamera } from "@maneman/ui/QrCamera";
 import { scanned as labelOf } from "@maneman/ui/scanned";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";

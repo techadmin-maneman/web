@@ -54,6 +54,7 @@
   --mist-300: #a9b2c1; /* words beneath words on the camera's dark */
   --camera-900: #0b0f16; /* the camera's chrome: its head and its shutter's bar */
   --camera-700: #3b3f46; /* the camera's view before a picture shows in it */
+  --camera-read: #86d0a4; /* a label read, over the camera's picture */
 
   /* ---- Colour: the client app's ground -----------------------------------
      The client redesign's table (docs/prompts/client-redesign.md, "Design tokens"), where the technician app's above

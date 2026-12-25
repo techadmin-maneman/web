@@ -7,7 +7,7 @@ import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { endsLook, Fact } from "@maneman/ui/DescriptionList";
 import { Field, TextInput } from "@maneman/ui/Field";
-import { QrCamera } from "@maneman/ui/ScanField";
+import { QrCamera } from "@maneman/ui/QrCamera";
 import { StepMark } from "@maneman/ui/StepMark";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { fullDate } from "@maneman/web-kit/dates";

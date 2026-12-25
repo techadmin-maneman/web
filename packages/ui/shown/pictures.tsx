@@ -11,7 +11,7 @@ import { DayTimeline, DriveSwatch, KindSwatch, TimelineLegend, type TimelineKind
 import { Icon } from "../Icon.tsx";
 import { Initials } from "../Initials.tsx";
 import { PhotoCapture } from "../PhotoCapture.tsx";
-import { QrCamera } from "../ScanField.tsx";
+import { QrCamera } from "../QrCamera.tsx";
 import { TextButton } from "../TextLink.tsx";
 import { Timeline } from "../Timeline.tsx";
 import { TimelineDays, TimelineKinds } from "../TimelineDays.tsx";

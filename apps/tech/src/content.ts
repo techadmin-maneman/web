@@ -983,7 +983,7 @@ export const steps = localised({
       left: (count: number) => `${String(count)} left after this`,
       rescan: "Rescan",
     },
-    camera: { opening: "Opening the camera…", refused: "No camera. Type the code instead." },
+    camera: { opening: "Opening the camera…", refused: "No camera. Type the code instead.", retry: "Try again" },
     expired: "This hair patch has expired. Use another.",
     otherThanFitted: "This is for another fit. Check with ops first.",
     expiredAction: "That hair patch has expired",

@@ -309,9 +309,8 @@
     --step-mark-size: var(--sp-24);
     /* A before and after opened large, under its slider (./ComparePair.tsx): 520 px. */
     --compare-large: calc(var(--measure-form) + var(--sp-64) + var(--sp-16));
-    /* A scanner's aim (./ScanField.tsx): the frame a label is held in, the prototype's 230 by 66. */
-    --scan-frame-width: calc(var(--sp-72) * 3 + var(--sp-12) + var(--sp-2));
-    --scan-frame-height: calc(var(--sp-64) + var(--sp-2));
+    /* The frame a label is held in, over a camera's picture (./QrCamera.tsx): 84 px. */
+    --scan-frame: calc(var(--sp-72) + var(--sp-12));
     /* The picture's height and its ground before it shows: 4:3 on the ink, unless a screen sets its own. */
     --scan-height: auto;
     --scan-ground: var(--ink);
