@@ -42,10 +42,10 @@ const without = (table: string): D1Database => {
 };
 
 /** A pincode of ours, its area named by ops or by nobody yet. */
-const ourPincode = (area: string, namedBy: string | null) =>
+const ourPincode = (area: string, namedBy = "") =>
   run(
-    `INSERT INTO serviceable_pincodes (pincode, area, city, served, area_named_by) VALUES ('122018', ?1, 'Gurgaon', 1, ?2)
-     ON CONFLICT (pincode) DO UPDATE SET area = ?1, city = 'Gurgaon', served = 1, area_named_by = ?2`,
+    `INSERT INTO serviceable_pincodes (pincode, area, city, served, area_named_by) VALUES ('122018', ?1, 'Gurgaon', 1, NULLIF(?2, ''))
+     ON CONFLICT (pincode) DO UPDATE SET area = ?1, city = 'Gurgaon', served = 1, area_named_by = NULLIF(?2, '')`,
     area,
     namedBy,
   );
@@ -137,7 +137,7 @@ describe("each detail", () => {
   });
 
   it("gives the city where we have not named the area", async () => {
-    await ourPincode("Post Office 18", null);
+    await ourPincode("Post Office 18");
     await anAddress(PERSON, { locality: "zq Nagar" });
     expect(await told(["area", "address"])).toBe("- Area: Gurgaon\n- City: Gurgaon");
   });
