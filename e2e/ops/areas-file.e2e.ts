@@ -116,7 +116,7 @@ test.describe("a file of pincodes", () => {
     await inDrawer(page, "110017", (drawer) => drawer.getByLabel(served.columns[2]).setChecked(false));
     await expect(panel.getByLabel(served.upload.label)).toBeDisabled();
     const apply = panel.getByRole("button", { name: served.upload.apply });
-    await expect(apply).toBeDisabled();
+    await expect(apply).toHaveAttribute("data-settling", "true");
     await expect(apply).not.toHaveAttribute("aria-busy", "true");
     pincode.release();
     await expect(page.getByRole("status").filter({ hasText: served.saved(1, 0) })).toBeVisible();

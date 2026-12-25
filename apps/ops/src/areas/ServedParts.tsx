@@ -229,7 +229,7 @@ function FilePreview({
       </Table>
       <FormActions>
         <CancelButton disabled={held} onClick={onCancel} />
-        <Button variant="primary" busy={busy} busyLabel={copy.saving} disabled={held && !busy} onClick={onApply}>
+        <Button variant="primary" busy={busy} busyLabel={copy.saving} settling={held && !busy} onClick={onApply}>
           {copy.upload.apply}
         </Button>
       </FormActions>
