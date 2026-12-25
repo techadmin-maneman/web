@@ -70,14 +70,6 @@
     }
   }
 
-  /* Its body where it is a stop of its own (./useScrollStop.ts): the ring inside it, as the panel cuts what is outside. */
-  .stepping:focus-visible {
-    --focus-ring: var(--no-ring);
-
-    outline-color: var(--focus-colour);
-    outline-offset: var(--focus-inset);
-  }
-
   /* Its body. A step in comes from the side it is on, and the step before from the other (useStep). */
   .stepping[data-step] {
     --less-motion: var(--fade);

@@ -1,6 +1,7 @@
 // The library page's sheets, drawers and menus (./LibraryPage.tsx). Each opens by its own name in the address, `?open=`.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { useEffect, useRef } from "react";
 import { Button } from "../Button.tsx";
 import { CancelButton } from "../CancelButton.tsx";
 import { ConfirmSheet } from "../ConfirmSheet.tsx";
@@ -155,6 +156,20 @@ const drawer = (props: Partial<Parameters<typeof Drawer>[0]> = {}) => (
 
 const longBody = Array.from({ length: 24 }, (_, at) => <p key={at}>{LONG_LINE}</p>);
 
+/** The same with the keyboard on the body that holds them, as Tab brings it there. */
+function LongBodyReached() {
+  const first = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    first.current?.parentElement?.focus();
+  }, []);
+  return (
+    <>
+      <span ref={first} hidden />
+      {longBody}
+    </>
+  );
+}
+
 /** A sheet with a title, a line and a foot, or as a sample changes it. */
 const sheet = (props: Partial<Omit<Parameters<typeof Sheet>[0], "labelledBy" | "ref">>) => (
   <Sheet
@@ -184,6 +199,9 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
     sheet({
       children: longBody,
     }),
+  ),
+  opening("Sheet", `Long body, ${STATES.focus.toLowerCase()}`, "sheet-body-focus", () =>
+    sheet({ children: <LongBodyReached /> }),
   ),
   opening("Sheet", "No foot", "sheet-no-foot", () => sheet({ foot: undefined })),
   opening("SheetPanel", "Its own head", "sheet-panel", () => (
@@ -248,6 +266,9 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
   opening("Drawer", "Held", "drawer-held", () => drawer({ busy: true })),
   opening("Drawer", "Long title", "drawer-title", () => drawer({ title: LONG_LINE })),
   opening("Drawer", "Long body", "drawer-body", () => drawer({ children: longBody })),
+  opening("Drawer", `Long body, ${STATES.focus.toLowerCase()}`, "drawer-body-focus", () =>
+    drawer({ children: <LongBodyReached /> }),
+  ),
   opening("Drawer", "Tall", "drawer-tall", () => drawer({ tall: true, foot: undefined })),
   opening("FormDrawer", STATES.open, "form-drawer", () => (
     <FormDrawer

@@ -60,6 +60,14 @@
     overscroll-behavior: contain;
   }
 
+  /* Where it is a stop of its own (./useScrollStop.ts): the ring inside it, as the panel cuts what is outside. */
+  .body[tabindex]:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
+    outline-offset: var(--focus-inset);
+  }
+
   .body:has(+ .foot) {
     padding-bottom: var(--sp-8);
   }
