@@ -4,6 +4,7 @@
 import { act, createElement, Fragment, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ActionBar } from "../../packages/ui/ActionBar.tsx";
 import { Messages } from "../../packages/ui/Messages.tsx";
 import { hush, say, saidNow, stand } from "../../packages/ui/say.ts";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
@@ -146,13 +147,27 @@ describe("what is said", () => {
     expect(host() === null).toBe(true);
   });
 
-  it("is kept until the part that draws it has loaded, as the console's does beside its first page", () => {
+  it("is kept until the part that draws it has loaded, as the console's does beside its first page", async () => {
+    vi.resetModules();
+    const fresh = await import("../../packages/ui/say.ts");
+    fresh.say({ words: "Saved" });
+    expect(fresh.saidNow()?.words).toBe("Saved");
+  });
+});
+
+describe("the app that drew it gone", () => {
+  it("keeps nothing said since for whoever signs in next", () => {
     act(() => {
       root.render(null);
     });
-    say({ words: "Saved" });
+    say({ words: "Removed: Rohan" });
+    expect(saidNow()).toBeNull();
     draw(null);
-    expect(shown()?.textContent).toBe("Saved");
+    expect(shown() === null).toBe(true);
+    tell(() => {
+      say({ words: "Saved" });
+    });
+    expect(words()).toBe("Saved");
   });
 });
 
@@ -338,6 +353,65 @@ describe("where it stands", () => {
     vi.restoreAllMocks();
   });
 
+  it("stands clear of the answers in a panel's foot, though its body has a form's buttons higher up", () => {
+    const { innerHeight } = window;
+    laid(innerHeight - 24);
+    const rowOf = (id: string) => createElement("div", { "data-panel-foot": "", id }, createElement("button"));
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const isMessage = this.closest("[data-messages]") !== null;
+      const top = this.localName === "dialog" ? 24 : this.id === "form" ? 200 : innerHeight - (isMessage ? 100 : 60);
+      return { top, bottom: top + 60, left: 0, right: 400, height: 60 } as DOMRect;
+    });
+    draw(sheetOf(createElement(Fragment, null, rowOf("form"), rowOf("answers"))));
+    tell(() => {
+      say({ words: "Copied" });
+    });
+    expect(lift()).toBe("60px");
+    vi.restoreAllMocks();
+  });
+
+  it("stands clear of a page's own foot, and of the line it gains", async () => {
+    const { innerHeight } = window;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.closest("[data-messages]") !== null)
+        return { top: innerHeight - 100, bottom: innerHeight - 40, left: 0, right: 400, height: 60 } as DOMRect;
+      const height = this.querySelector("p") === null ? 73 : 101;
+      return { top: innerHeight - height, bottom: innerHeight, left: 0, right: 400, height } as DOMRect;
+    });
+    const step = (helper?: string) => createElement(ActionBar, { helper, children: createElement("button") });
+    draw(step());
+    const down = stand({ words: "New version ready" });
+    draw(step());
+    expect(lift()).toBe("73px");
+    draw(step("2 left"));
+    await act(() => Promise.resolve());
+    expect(lift()).toBe("101px");
+    draw(null);
+    await act(() => Promise.resolve());
+    expect(lift()).toBe("");
+    tell(down);
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["gives way", "over", true],
+    ["stays", "clear of", false],
+  ])("%s as a box is taken up in a panel whose boxes it lies %s", (_, __, isOver) => {
+    draw(sheetOf(createElement("input", { id: "amount" })));
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const top = this.id === "amount" && !isOver ? 100 : 600;
+      return { top, bottom: top + 48, left: 0, right: 400, height: 48 } as DOMRect;
+    });
+    tell(() => {
+      say({ words: "Not removed", tone: "failed" });
+    });
+    act(() => {
+      document.querySelector<HTMLElement>("#amount")?.focus();
+    });
+    expect(saidNow() === null).toBe(isOver);
+    vi.restoreAllMocks();
+  });
+
   it("gives way as a panel's own button is pressed, but for one with Undo, and not to what that press says", () => {
     const press = () => {
       say({ words: "Not added", tone: "failed" });
@@ -512,6 +586,25 @@ it("tries again once, and the message goes as it does", () => {
 });
 
 describe("a message that stands", () => {
+  it("goes with Escape from its button, and leaves the panel it is in open", () => {
+    const heard = vi.fn();
+    document.addEventListener("keydown", heard);
+    tell(() => {
+      stand({ words: "New version ready", action: { label: "Update", onPress: () => undefined } });
+    });
+    act(() => {
+      button()?.focus();
+    });
+    const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    act(() => {
+      button()?.dispatchEvent(escape);
+    });
+    expect(saidNow()).toBeNull();
+    expect(escape.defaultPrevented).toBe(true);
+    expect(heard).not.toHaveBeenCalled();
+    document.removeEventListener("keydown", heard);
+  });
+
   it("waits while a sheet is open, and comes back as it closes", () => {
     let down: (() => void) | undefined;
     tell(() => {

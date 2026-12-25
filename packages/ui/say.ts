@@ -30,6 +30,8 @@ export interface Said extends Saying {
 let count = 0;
 let last: Said | null = null;
 let standing: Said | null = null;
+/** Whether the app that drew messages has gone, and none has come since. */
+let isGone = false;
 const listeners = new Set<() => void>();
 
 const tell = () => {
@@ -44,6 +46,7 @@ function made(saying: Saying, stays: boolean): Said {
 /** Says it, in place of whatever was said before, and gives back what `hush` takes down. */
 export function say(saying: Saying): Said {
   const said = made(saying, false);
+  if (isGone) return said;
   last = said;
   tell();
   return said;
@@ -79,13 +82,18 @@ export function offerNoMore({ nth }: Said): void {
   tell();
 }
 
-/** Takes down what was said, as the app that drew it goes: the next person signed in never reads it. */
+/**
+ * Takes down what was said, as the app that drew it goes, and drops what is said until messages are drawn again: the next
+ * person signed in never reads it.
+ */
 export function forgetSaid(): void {
   last = null;
+  isGone = true;
   tell();
 }
 
 export function onSaid(listener: () => void): () => void {
+  isGone = false;
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

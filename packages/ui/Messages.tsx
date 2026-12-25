@@ -3,7 +3,8 @@
 // dialog on top, since a modal dialog leaves the page beneath it inert, and moves when one opens or closes.
 //
 // It goes by itself, but not while a pointer or the keyboard is on it or the page is out of sight, and it can be swiped
-// away. It never takes the keyboard: its button is reached with Tab after the page's own controls.
+// away, or sent away with Escape from its button. It never takes the keyboard: its button is reached with Tab after the
+// page's own controls.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { GLYPHS, ICONS } from "@maneman/brand/icons";
@@ -42,6 +43,12 @@ const HEARD_MS = 1000;
 const FOOT = "[data-panel-foot]";
 const ACTS = `${FOOT} :is(a, button), dialog [type="submit"]`;
 
+/** A page's own foot, its action and the line that says what it waits for: stood clear of with no panel open. */
+const PAGE_FOOT = "[data-page-foot]";
+
+/** What a panel is typed or chosen in. */
+const BOXES = "input, select, textarea";
+
 /** The message's own gap from a sheet beneath it, and from the window's top. */
 const ROOM_PX = 24;
 
@@ -73,24 +80,41 @@ function lower(host: HTMLElement): void {
 }
 
 /**
- * Clear of what is beneath the message in the dialog it is in: the whole of a sheet with room for it above, whose buttons
- * are anywhere in it, as the SOS and a question's answers are; else the panel's own buttons. Each is taken where it comes
- * to rest, not where it is on its way in.
+ * What the message must not lie over: with no panel open, the page's own foot; else the whole of a sheet with room for it
+ * above, whose buttons are anywhere in it, as the SOS and a question's answers are, or a panel's own buttons.
  */
-function clearOfPanel(host: HTMLElement): void {
+function beneath(on: HTMLElement, height: number): readonly Element[] {
+  if (on.localName !== "dialog") return [...on.querySelectorAll(PAGE_FOOT)];
+  if (on.offsetTop > height + ROOM_PX) return [on];
+  return [...on.querySelectorAll(ACTS)].map((act) => act.closest(FOOT) ?? act);
+}
+
+/** Lifts the message clear of what is beneath it, each taken where it comes to rest and not where it is on its way in. */
+function standClear(host: HTMLElement): void {
   host.style.removeProperty("--local-foot");
-  const dialog = host.parentElement;
+  const on = host.parentElement;
   const box = host.firstElementChild?.getBoundingClientRect();
-  if (dialog?.localName !== "dialog" || box === undefined) return;
-  const now = dialog.getBoundingClientRect();
-  const aside = dialog.offsetLeft - now.left;
-  const down = dialog.offsetTop - now.top;
-  const act = dialog.querySelector(ACTS);
-  const under = dialog.offsetTop > box.height + ROOM_PX ? now : (act?.closest(FOOT) ?? act)?.getBoundingClientRect();
-  if (under === undefined || under.height === 0) return;
-  const beside = box.right <= under.left + aside || box.left >= under.right + aside;
-  if (!beside && box.top < under.bottom + down)
-    host.style.setProperty("--local-foot", `${String(window.innerHeight - under.top - down)}px`);
+  if (on === null || box === undefined) return;
+  const now = on.getBoundingClientRect();
+  const slides = on.localName === "dialog";
+  const aside = slides ? on.offsetLeft - now.left : 0;
+  const down = slides ? on.offsetTop - now.top : 0;
+  const lifts = beneath(on, box.height).flatMap((each) => {
+    const { top, bottom, left, right, height } = each.getBoundingClientRect();
+    const beside = box.right <= left + aside || box.left >= right + aside;
+    return height === 0 || beside || box.top >= bottom + down ? [] : [window.innerHeight - top - down];
+  });
+  if (lifts.length > 0) host.style.setProperty("--local-foot", `${String(Math.max(...lifts))}px`);
+}
+
+/** Whether the message lies over a box of the panel. */
+function liesOverBox(message: Element | null, panel: Element): boolean {
+  const over = message?.getBoundingClientRect();
+  if (over === undefined) return false;
+  return [...panel.querySelectorAll(BOXES)].some((each) => {
+    const { top, bottom, left, right } = each.getBoundingClientRect();
+    return over.top < bottom && over.bottom > top && over.left < right && over.right > left;
+  });
 }
 
 /**
@@ -226,6 +250,47 @@ function Act({
   );
 }
 
+/**
+ * A panel's own button pressed, or a box taken up in one it lies over: what was said before gives way, or it would hide
+ * the box that press marks, why it was refused, or what is being typed. One with Undo stays, its only way back.
+ */
+function useGivesWay(box: RefObject<HTMLElement | null>, said: Said): void {
+  const gives = !said.stays && said.undo === undefined;
+  useEffect(() => {
+    if (!gives) return undefined;
+    const toPress = ({ target }: Event) => {
+      if (target instanceof Element && target.closest(ACTS) !== null) hush(said);
+    };
+    const toBox = ({ target }: Event) => {
+      const panel = target instanceof Element && target.matches(BOXES) ? target.closest("dialog") : null;
+      if (panel !== null && liesOverBox(box.current, panel)) hush(said);
+    };
+    window.addEventListener("click", toPress, { capture: true });
+    window.addEventListener("focusin", toBox);
+    return () => {
+      window.removeEventListener("click", toPress, { capture: true });
+      window.removeEventListener("focusin", toBox);
+    };
+  }, [box, said, gives]);
+}
+
+/** Escape while the keyboard is on it sends it away, and is the message's alone: the panel it stands in stays open. */
+function useEscape(box: RefObject<HTMLElement | null>, said: Said, busy: boolean): void {
+  useEffect(() => {
+    const shown = box.current;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!busy) hush(said);
+    };
+    shown?.addEventListener("keydown", escape);
+    return () => {
+      shown?.removeEventListener("keydown", escape);
+    };
+  }, [box, said, busy]);
+}
+
 function iconOf(said: Said): string {
   if (said.tone === "failed") return GLYPHS.wrong;
   return said.stays ? ACTION_ICONS.refreshCw : ICONS.tick;
@@ -262,19 +327,8 @@ function Message(props: {
     };
   }, [said, stays, waits]);
 
-  // A panel's own button pressed: what was said before gives way, or it would lie over the box that press marks, or why
-  // it was refused. One with Undo stays, its only way back.
-  const gives = !said.stays && said.undo === undefined;
-  useEffect(() => {
-    if (!gives) return undefined;
-    const give = ({ target }: Event) => {
-      if (target instanceof Element && target.closest(ACTS) !== null) hush(said);
-    };
-    window.addEventListener("click", give, { capture: true });
-    return () => {
-      window.removeEventListener("click", give, { capture: true });
-    };
-  }, [said, gives]);
+  useGivesWay(box, said);
+  useEscape(box, said, busy);
 
   // Read out once: again where it lands only if it moved before it can have been heard.
   const [first] = useState(() => ({ moved, at: Date.now() }));
@@ -345,13 +399,19 @@ export function Messages({ words = OWN_WORDS }: { readonly words?: MessagesWords
     const on = host.parentElement;
     if (now === null || on === null) return undefined;
     const place = () => {
-      clearOfPanel(host);
+      standClear(host);
     };
     place();
-    // A sheet grows as what it holds is read, or a refusal is said in it.
+    // A sheet grows as what it holds is read, or a refusal is said in it; a page's foot comes, goes and says what it waits
+    // for.
     const sized = typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
     sized?.observe(on);
-    return () => sized?.disconnect();
+    const changed = new MutationObserver(place);
+    changed.observe(on, { childList: true, characterData: true, subtree: true });
+    return () => {
+      sized?.disconnect();
+      changed.disconnect();
+    };
   }, [host, now, shown, moved]);
   if (host === null || shown === null) return null;
   return createPortal(<Message key={shown.key} said={shown} leaving={leaving} moved={moved} words={words} />, host);

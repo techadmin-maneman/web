@@ -4,6 +4,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
+import { aboveFoot, versionWaiting } from "../version-waiting.ts";
 import { axeViolations } from "../a11y.ts";
 import { JOB_ID, todayInIndia } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
@@ -249,24 +250,16 @@ for (const height of [844, 664, 568]) {
     });
 
     test("a new version waits until Safety is closed", async ({ page }) => {
-      await page.addInitScript(() => {
-        const registration = Object.assign(new EventTarget(), {
-          waiting: { postMessage: () => undefined },
-          update: () => Promise.resolve(),
-        });
-        const worker = Object.assign(new EventTarget(), {
-          controller: {},
-          ready: new Promise(() => undefined),
-          register: () => Promise.resolve(registration),
-        });
-        Object.defineProperty(navigator, "serviceWorker", { value: worker });
-      });
+      await versionWaiting(page);
       const fake = await fakeTech(page);
       await atTheDoor(page);
       startedThrough(fake, "before_photos");
       await page.goto(`/jobs/${JOB_ID}/checklist`);
       const ready = page.getByRole("button", { name: techCopy.update.action });
       await expect(ready).toBeVisible();
+      // Clear of the step's action too, and of the line above it that says what is left to do.
+      await expect(page.locator("[data-page-foot] p")).toBeVisible();
+      await expect.poll(() => aboveFoot(page)).toBeGreaterThan(0);
       await page.getByRole("button", { name: safety.open }).click();
       expect(await reached(page)).toBe(true);
       await expect(ready).toHaveCount(0);

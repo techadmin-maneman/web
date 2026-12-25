@@ -140,7 +140,11 @@ export function Shell({ header, tab, footer, kept = false, children }: Props) {
         )}
       </div>
       <main className={classes(styles.page, ARRIVE)}>{children}</main>
-      {footer !== undefined && <div className={styles.footer}>{footer}</div>}
+      {footer !== undefined && (
+        <div className={styles.footer} data-page-foot="">
+          {footer}
+        </div>
+      )}
       {tab !== null && <Tabs tab={tab} />}
     </div>
   );
