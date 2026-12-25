@@ -79,11 +79,15 @@ export function useBeside(
     const again = () => {
       if (at.current !== null) place(shown, at.current, align, room);
     };
+    // Scrolled itself it has not moved: placed again it would grow for a moment, and lose how far it was scrolled.
+    const scrolled = (event: Event) => {
+      if (!(event.target instanceof Node && shown.contains(event.target))) again();
+    };
     // A browser too old for the top layer draws it fixed over the page instead.
     if (typeof shown.showPopover === "function" && !shown.matches(":popover-open")) shown.showPopover();
     again();
     const view = window.visualViewport;
-    window.addEventListener("scroll", again, { capture: true, passive: true });
+    window.addEventListener("scroll", scrolled, { capture: true, passive: true });
     window.addEventListener("resize", again);
     view?.addEventListener("resize", again);
     // One that grows, as a grid of hours shown whole does, is placed again for its new height.
@@ -91,7 +95,7 @@ export function useBeside(
     grown?.observe(shown);
     return () => {
       grown?.disconnect();
-      window.removeEventListener("scroll", again, { capture: true });
+      window.removeEventListener("scroll", scrolled, { capture: true });
       window.removeEventListener("resize", again);
       view?.removeEventListener("resize", again);
     };

@@ -8000,6 +8000,21 @@
    "added": "2026-12-25",
    "ref": "test/dom/ui-beside.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M687",
+   "class": "scroll",
+   "triggers": [
+    "ui",
+    "shared",
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "a panel placed again as things scroll: scrolled itself, to its very end, in a window shorter than it is; its own scroll never places it again",
+   "source": "PR 69 run 11, own find",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-beside.test.ts",
+   "automate": "test"
   }
  ]
 }

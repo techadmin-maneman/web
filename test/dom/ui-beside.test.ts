@@ -64,6 +64,21 @@ it("stands inside the window's foot where the page has grown and its box is bene
   expect(page.querySelector<HTMLElement>("button + div")?.style.getPropertyValue("--beside-y")).toBe("392px");
 });
 
+it("is placed again as the page scrolls, and left as it is while it is scrolled itself", () => {
+  startOf(228, "div");
+  const panel = page.querySelector<HTMLElement>("button + div");
+  const moved = () => {
+    panel?.style.setProperty("--beside-y", "0px");
+    return () => panel?.style.getPropertyValue("--beside-y") !== "0px";
+  };
+  const byItself = moved();
+  panel?.dispatchEvent(new Event("scroll"));
+  expect(byItself()).toBe(false);
+  const byThePage = moved();
+  document.dispatchEvent(new Event("scroll"));
+  expect(byThePage()).toBe(true);
+});
+
 it.each([
   ["beneath", 900],
   ["above", -500],
