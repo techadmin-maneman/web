@@ -96,6 +96,11 @@ describe("the library page's samples", () => {
     expect(inline.filter((id, at) => inline.indexOf(id) !== at)).toEqual([]);
   });
 
+  it("light one page of a menu", () => {
+    const menus = all.filter(({ name }) => name.startsWith("SideNav: "));
+    expect(menus.map(({ html }) => html.match(/aria-current="page"/g)?.length)).toEqual([1, 1]);
+  });
+
   it("show the list tools' search and pages, which a short list has none of", () => {
     expect(all.find(({ name }) => name === "ListTools: At rest (card)")?.html).toMatch(
       /type="search"|role="searchbox"|<input/,

@@ -210,6 +210,7 @@ export const DAYS = {
   ],
   everyFew: "Every few days",
   setDay: "On a set day each month",
+  howMany: "How many days",
   stars: "Your visit",
   star: (stars: number) => keptWhole(`${String(stars)} of 5 stars`),
   missedStage: "Choose a stage.",

@@ -10,6 +10,7 @@ import { Initials } from "../Initials.tsx";
 import { Columns, Split, Stack } from "../Layout.tsx";
 import { Lockup, Mark, Wordmark } from "../Mark.tsx";
 import { PageHeader } from "../PageHeader.tsx";
+import type { ReactNode } from "react";
 import { Panel } from "../Panel.tsx";
 import { PopoverItem } from "../Popover.tsx";
 import { SectionHead } from "../SectionHead.tsx";
@@ -21,6 +22,7 @@ import { TabButton, Tabs } from "../Tabs.tsx";
 import { TextButton } from "../TextLink.tsx";
 import { typeLook, type TextStyle } from "../type.ts";
 import { FACTS, FRAME, LISTS } from "./page-words.ts";
+import { PAYMENTS, paymentsTable, WithView } from "./tables.tsx";
 import styles from "./library-page.module.css";
 import { marks } from "./marks.tsx";
 import {
@@ -72,17 +74,30 @@ const crumbs = (
   <Breadcrumbs label={FRAME.where} crumbs={[{ label: FRAME.clients, to: here }, { label: PEOPLE.rohan }]} />
 );
 
-const navItems = FRAME.items.map((item, at) => (
-  <NavItem
-    key={item.name}
-    to={here}
-    icon={ICONS_OF[at] ?? ACTION_ICONS.user}
-    name={item.name}
-    current={at === 1}
-    count={item.count}
-    urgent={"urgent" in item}
-  />
-));
+/** The menu's entries, the one named current; its own pages stand in it. */
+const navItems = (current: string, pages?: ReactNode) =>
+  FRAME.items.map((item, at) => (
+    <NavItem
+      key={item.name}
+      to={here}
+      icon={ICONS_OF[at] ?? ACTION_ICONS.user}
+      name={item.name}
+      current={item.name === current}
+      count={item.count}
+      urgent={"urgent" in item}
+    >
+      {item.name === current && pages}
+    </NavItem>
+  ));
+
+const messages = navItems(
+  FRAME.items[2].name,
+  <NavSubItems label={FRAME.items[2].name}>
+    {FRAME.people.map((name, at) => (
+      <NavSubItem key={name} to={here} name={name} current={at === 1} />
+    ))}
+  </NavSubItems>,
+);
 
 const nav = (folded: boolean) => (
   <Stage tall>
@@ -101,21 +116,19 @@ const nav = (folded: boolean) => (
       foot={
         <>
           <NavButton icon={ACTION_ICONS.panelLeft} name={FRAME.fold} onClick={nothing} />
-          <NavAccount label={FRAME.account} initials="KB" name={PEOPLE.karan} detail={FRAME.signedIn}>
+          <NavAccount
+            label={`${FRAME.account}, ${PEOPLE.karan}`}
+            initials="KB"
+            name={PEOPLE.karan}
+            detail={FRAME.signedIn}
+          >
             {(close) => <PopoverItem onClick={close}>{FRAME.signOut}</PopoverItem>}
           </NavAccount>
         </>
       }
     >
-      <NavGroup label={FRAME.groups[0]}>{navItems.slice(0, 2)}</NavGroup>
-      <NavGroup label={FRAME.groups[1]}>
-        {navItems.slice(2)}
-        <NavSubItems label={FRAME.groups[1]}>
-          {FRAME.people.map((name, at) => (
-            <NavSubItem key={name} to={here} name={name} current={at === 1} />
-          ))}
-        </NavSubItems>
-      </NavGroup>
+      <NavGroup label={FRAME.groups[0]}>{messages.slice(0, 2)}</NavGroup>
+      <NavGroup label={FRAME.groups[1]}>{messages.slice(2)}</NavGroup>
     </SideNav>
   </Stage>
 );
@@ -146,8 +159,8 @@ const changes = (
 );
 
 const apart = (id: string) => (
-  <Apart id={id} title={FRAME.older} count={12} line={FRAME.olderLine}>
-    <p>{FRAME.hairLine}</p>
+  <Apart id={id} title={LISTS.payments} count={PAYMENTS.length}>
+    <WithView>{paymentsTable}</WithView>
   </Apart>
 );
 
@@ -173,25 +186,25 @@ const twoTiles = (
 
 export const page: readonly Sample[] = [
   ...shown("PageHeader", [
-    [
-      "Every part of it",
-      () => <PageHeader title={PEOPLE.rohan} meta={FRAME.meta} crumbs={crumbs} actions={book} tabs={tabs} />,
-    ],
+    ["Every part of it", () => <PageHeader title={PEOPLE.rohan} under={FRAME.meta} actions={book} tabs={tabs} />],
     ["A title alone", () => <PageHeader title={LISTS.payments} />],
     ["With a mark", () => <PageHeader title={PEOPLE.rohan} mark={<Initials name={PEOPLE.rohan} />} />],
-    [STATES.long, () => <PageHeader title={LONG_NAME} smallTitle="long" />],
+    [STATES.long, () => <PageHeader title={LONG_NAME} smallTitle="smaller" />],
   ]),
   ...shown("Breadcrumbs", [[STATES.rest, () => crumbs], over(() => crumbs), reached(() => crumbs)]),
   ...shown("SectionHead", [
-    [STATES.rest, () => <SectionHead title={LISTS.visits} />],
-    ["With an action", () => <SectionHead title={LISTS.visits} end={<TextButton>{ACTS.all}</TextButton>} />],
-    ["Over a list", () => <SectionHead level={3} size="list" ruled={false} title={LISTS.visits} />],
+    [STATES.rest, () => <SectionHead size="list" title={LISTS.visits} />],
+    [
+      "With an action",
+      () => <SectionHead size="list" title={LISTS.visits} end={<TextButton>{ACTS.all}</TextButton>} />,
+    ],
+    ["Over a list", () => <SectionHead size="list" ruled={false} title={LISTS.visits} />],
   ]),
   ...shown("Panel", [
     [
       STATES.rest,
       () => (
-        <Panel titleId="library-panel" title={FRAME.hair} count={3} actions={<TextButton>{ACTS.change}</TextButton>}>
+        <Panel titleId="library-panel" title={FRAME.hair} actions={<TextButton>{ACTS.change}</TextButton>}>
           <p className={styles.roomed}>{FRAME.hairLine}</p>
         </Panel>
       ),
@@ -212,8 +225,19 @@ export const page: readonly Sample[] = [
   ]),
   ...shown("Tabs", [[STATES.chosen, () => tabs]]),
   ...shown("TabButton", [
-    ...focused(() => <TabButton current={false}>{FRAME.tabNames[1]}</TabButton>),
-    [STATES.chosen, () => <TabButton current>{FRAME.tabNames[1]}</TabButton>],
+    ...focused(() => (
+      <Tabs label={FRAME.tabs}>
+        <TabButton current={false}>{FRAME.tabNames[1]}</TabButton>
+      </Tabs>
+    )),
+    [
+      STATES.chosen,
+      () => (
+        <Tabs label={FRAME.tabs}>
+          <TabButton current>{FRAME.tabNames[1]}</TabButton>
+        </Tabs>
+      ),
+    ],
   ]),
   ...shown("TabBar", [
     [
@@ -276,7 +300,7 @@ export const page: readonly Sample[] = [
   ]),
   ...shown(
     "NavGroup",
-    [[STATES.rest, () => <NavGroup label={FRAME.groups[0]}>{navItems.slice(0, 2)}</NavGroup>]],
+    [[STATES.rest, () => <NavGroup label={FRAME.groups[0]}>{navItems(FRAME.items[1].name).slice(0, 2)}</NavGroup>]],
     ON_INK,
   ),
   ...shown(
@@ -285,7 +309,9 @@ export const page: readonly Sample[] = [
       ...touched(() => <NavItem to={here} icon={ACTION_ICONS.house} name={FRAME.items[0].name} current={false} />),
       [
         STATES.chosen,
-        () => <NavItem current to={here} icon={ACTION_ICONS.house} name={FRAME.items[0].name} count={4} />,
+        () => (
+          <NavItem current to={here} icon={ICONS_OF[1]} name={FRAME.items[1].name} count={4} />
+        ),
       ],
     ],
     ON_INK,
@@ -296,8 +322,10 @@ export const page: readonly Sample[] = [
       [
         STATES.rest,
         () => (
-          <NavSubItems label={FRAME.groups[1]}>
-            <NavSubItem to={here} name={FRAME.people[0]} current={false} />
+          <NavSubItems label={FRAME.items[2].name}>
+            {FRAME.people.map((name, at) => (
+              <NavSubItem key={name} to={here} name={name} current={at === 1} />
+            ))}
           </NavSubItems>
         ),
       ],
@@ -320,7 +348,7 @@ export const page: readonly Sample[] = [
   ...shown(
     "NavAccount",
     focused(() => (
-      <NavAccount label={FRAME.account} initials="KB" name={PEOPLE.karan} detail={FRAME.signedIn}>
+      <NavAccount label={`${FRAME.account}, ${PEOPLE.karan}`} initials="KB" name={PEOPLE.karan} detail={FRAME.signedIn}>
         {(close) => <PopoverItem onClick={close}>{FRAME.signOut}</PopoverItem>}
       </NavAccount>
     )),

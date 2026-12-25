@@ -15,7 +15,7 @@ import { StarRating } from "../StarRating.tsx";
 import { TimeChoice } from "../TimeChoice.tsx";
 import { TimePicker } from "../TimePicker.tsx";
 import { ToggleButton } from "../ToggleButton.tsx";
-import { typeLook } from "../type.ts";
+import form from "../forms.module.css";
 import { FacesDrawn } from "./faces.tsx";
 import styles from "./library-page.module.css";
 import {
@@ -170,6 +170,15 @@ const questions = (start: HairAnswers, missed: string | null) => (
   </Kept>
 );
 
+/** A number asked for under the way it belongs to. */
+const numbered = (label: string, value: number) => (
+  <div className={form.fields}>
+    <Field className={form.field} label={label}>
+      {(control) => <NumberInput {...control} width="figure" defaultValue={value} />}
+    </Field>
+  </div>
+);
+
 export const days: readonly Sample[] = [
   ...shown("DateRange", [
     ...touched(() => period(CHOSEN)),
@@ -271,8 +280,7 @@ export const days: readonly Sample[] = [
       STATES.chosen,
       () => (
         <RadioWithFields chosen name="library-every" label={DAYS.everyFew} onChoose={nothing}>
-          <NumberInput aria-label={FIELDS.days} width="figure" defaultValue={30} />
-          <span className={typeLook("body")}>{FIELDS.days}</span>
+          {numbered(DAYS.howMany, 30)}
         </RadioWithFields>
       ),
     ],
@@ -280,7 +288,7 @@ export const days: readonly Sample[] = [
       STATES.rest,
       () => (
         <RadioWithFields chosen={false} name="library-set" label={DAYS.setDay} onChoose={nothing}>
-          <NumberInput disabled aria-label={FIELDS.day} width="figure" defaultValue={5} />
+          {numbered(FIELDS.day, 5)}
         </RadioWithFields>
       ),
     ],
@@ -290,16 +298,12 @@ export const days: readonly Sample[] = [
     [STATES.empty, unrated],
     over(unrated, 3),
     reached(unrated),
-    [
-      "Rated, still open to change",
-      () => <StarRating label={DAYS.stars} starLabel={DAYS.star} value={4} onRate={nothing} />,
-    ],
     [STATES.viewOnly, () => <StarRating label={DAYS.stars} starLabel={DAYS.star} value={4} />],
     [STATES.off, () => <StarRating disabled label={DAYS.stars} starLabel={DAYS.star} value={null} onRate={nothing} />],
   ]),
   ...shown("HairQuestions", [
     [STATES.empty, () => questions(NO_ANSWERS, null)],
     [STATES.chosen, () => questions({ stage: "V", remedies: ["minoxidil"], skin: "" }, null)],
-    [STATES.wrong, () => questions(NO_ANSWERS, DAYS.missedStage)],
+    [STATES.wrong, () => questions({ ...NO_ANSWERS, remedies: ["minoxidil"] }, DAYS.missedStage)],
   ]),
 ];

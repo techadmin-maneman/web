@@ -117,7 +117,7 @@ export const FRAME = {
     { name: "Messages", count: 2 },
     { name: "Clients", count: 0 },
   ],
-  people: ["Leads", "Clients"],
+  people: ["Chats", "Care team"],
   fold: "Fold the menu",
   account: "Account",
   signedIn: "karan@example.com",

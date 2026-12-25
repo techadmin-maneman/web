@@ -97,8 +97,6 @@ export const KNOWN: readonly Known[] = [
     ALL,
     "no star is drawn until it is closed to change, and none is paler",
     "StarRating: Empty = Not usable",
-    "StarRating: Empty = Rated, still open to change",
-    "StarRating: Rated, still open to change = Not usable",
     "StarRating: Not usable = ",
   ),
   ...known(ALL, "nothing says that it opens", "ProblemCard: At rest = Opens: At rest"),
