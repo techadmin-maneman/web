@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
+import { wrappedButtons } from "../wrapped-buttons.ts";
 import { DISCOUNT_CODES, empty, fails, json, keeping } from "./fixtures.ts";
 import { open, posted } from "./settings-fixtures.ts";
 import { expectTableFits, expectTotals } from "./table-fits.ts";
@@ -218,6 +219,26 @@ test.describe("the discount codes", () => {
 
     await expect(page.getByRole("status").filter({ hasText: settingsCopy.discountCodes.deleted })).toBeVisible();
     await expect(row(page, "TYPO10")).toHaveCount(0);
+  });
+
+  test("says a code is being deleted in one line, at a desk and on a phone, the button no taller", async ({ page }) => {
+    const id = DISCOUNT_CODES.codes.find((code) => code.code === "TYPO10")?.id ?? "";
+    await open(page, "/settings/discount-codes", {
+      [`POST /api/discount-codes/${id}/delete` as const]: () => new Promise<never>(() => undefined),
+    });
+    await view(page, copy.views.all).click();
+    const record = await recordOf(page, "TYPO10");
+    await record.getByRole("button", { name: deleting.label("TYPO10") }).click();
+    const yes = record.getByRole("button", { name: deleting.confirm, exact: true });
+    const before = await yes.boundingBox();
+    await yes.click();
+    const busy = record.getByRole("button", { name: deleting.sending });
+    await expect(busy).toBeVisible();
+    expect(await busy.boundingBox()).toEqual(before);
+    const wrapped = async () => (await wrappedButtons(page)).filter((each) => each.includes(deleting.sending));
+    expect(await wrapped()).toEqual([]);
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await wrapped()).toEqual([]);
   });
 
   test("changes the terms of a code no booking has used, in its record, its text kept", async ({ page }) => {

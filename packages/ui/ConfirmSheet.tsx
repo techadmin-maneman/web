@@ -226,7 +226,8 @@ export function ConfirmSheet({
           <Button
             variant={tone === "danger" ? "destructive" : "primary"}
             size={size}
-            inPair
+            // In a sheet the two halve the row; at a drawer's foot it is as wide as the longer of its words.
+            inPair={size === "action"}
             busy={held}
             busyLabel={sending}
             disabled={!ready}
