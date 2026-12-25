@@ -28,7 +28,8 @@ function place(panel: HTMLElement, at: HTMLElement, align: "start" | "end", room
   const view = window.visualViewport;
   const top = view?.offsetTop ?? 0;
   const foot = top + (view?.height ?? window.innerHeight);
-  panel.style.setProperty("--beside-room", `${String(Math.round(foot - top - 2 * EDGE))}px`);
+  const tall = foot - top - 2 * EDGE;
+  panel.style.setProperty("--beside-room", `${String(Math.round(tall))}px`);
   // Measured from the window's left edge, with the whole width to grow into, not where it last stood.
   panel.style.setProperty("--beside-x", "0px");
   const box = at.getBoundingClientRect();
@@ -37,7 +38,8 @@ function place(panel: HTMLElement, at: HTMLElement, align: "start" | "end", room
   if (room === "side") {
     const under = foot - EDGE - box.bottom - GAP;
     const over = box.top - GAP - top - EDGE;
-    const most = own.height <= under ? under : Math.max(under, over);
+    // What opened it may have scrolled past an edge, and leave more on a side than the window has.
+    const most = Math.min(tall, own.height <= under ? under : Math.max(under, over));
     panel.style.setProperty("--beside-room", `${String(Math.floor(most))}px`);
     own = sizeOf(panel);
   }

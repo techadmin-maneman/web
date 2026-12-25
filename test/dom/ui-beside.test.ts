@@ -32,10 +32,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function Beside() {
+function Beside({ room }: { readonly room?: "side" }) {
   const at = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  useBeside(true, at, panel);
+  useBeside(true, at, panel, { room });
   return createElement("div", null, createElement("button", { ref: at }), createElement("div", { ref: panel }));
 }
 
@@ -62,4 +62,22 @@ it("stands inside the window's foot where the page has grown and its box is bene
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 900, 228, 40));
   startOf(228, "div");
   expect(page.querySelector<HTMLElement>("button + div")?.style.getPropertyValue("--beside-y")).toBe("392px");
+});
+
+it.each([
+  ["beneath", 900],
+  ["above", -500],
+])("is no taller than the window where its box is %s it", (_, boxTop) => {
+  vi.spyOn(window, "innerHeight", "get").mockReturnValue(600);
+  // A list longer than any room it is given, as tall as it may be.
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+    return Math.min(2000, Number.parseFloat(this.style.getPropertyValue("--beside-room")));
+  });
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(100, boxTop, 228, 40));
+  act(() => {
+    root.render(createElement(Beside, { room: "side" }));
+  });
+  const panel = page.querySelector<HTMLElement>("button + div");
+  expect(panel?.style.getPropertyValue("--beside-room")).toBe("584px");
+  expect(panel?.style.getPropertyValue("--beside-y")).toBe("8px");
 });
