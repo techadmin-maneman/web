@@ -160,7 +160,10 @@ function offWhileSending(file: string, source: string): Found[] {
   const names = namesIn(nodes);
   return nodes.flatMap((node) => {
     if (!isDrawn(node) || !BUTTONS.has(node.tagName.getText())) return [];
-    const [disabled, busy] = [given(node, "disabled"), given(node, "busy") ?? given(node, "saving")];
+    const [disabled, busy] = [
+      given(node, "disabled") ?? given(node, "aria-disabled"),
+      given(node, "busy") ?? given(node, "saving"),
+    ];
     const press = given(node, "onClick");
     if (disabled === undefined) return [];
     if (!holdsWhileSending(disabled, busy === undefined ? undefined : textOf(busy), names)) return [];
@@ -249,6 +252,7 @@ describe("a button whose press is being sent", () => {
 
   it.each([
     ["with nothing said of it", `<IconButton disabled={busy} onClick={send} />`],
+    ["for a screen reader alone, which greys it too", `<Button aria-disabled={props.sending} type="submit" />`],
     ["with both", `<Button disabled={sending} busy={sending} onClick={send} />`],
     ["beside a reason of its own", `<Button disabled={reason === "" || props.saving} onClick={send} />`],
     ["by a name of the file's own", `const [ruling, once] = useOneAtATime(); <Button disabled={ruling} />`],

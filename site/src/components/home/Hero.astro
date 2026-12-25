@@ -106,6 +106,7 @@ const showFootage = isShown(footage);
             if (!go || !sending) return;
             go.setAttribute("aria-label", sending.getAttribute("aria-label"));
             go.setAttribute("aria-disabled", "true");
+            go.dataset.settling = "true";
             go.replaceChildren(...sending.cloneNode(true).childNodes);
           });
         </script>
