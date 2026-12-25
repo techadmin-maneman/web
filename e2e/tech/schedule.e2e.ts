@@ -29,8 +29,8 @@ test("opens today and the six days after it, today down the hours with the drive
   const room = await drive.evaluate((link) => {
     const words = document.createRange();
     const said = [...link.childNodes].findLast((node) => node.nodeType === Node.TEXT_NODE);
-    const arrow = link.querySelector("span svg");
-    if (said === undefined || arrow === null) return null;
+    const arrow = [...link.querySelectorAll("svg")].at(-1);
+    if (said === undefined || arrow === undefined) return null;
     words.selectNodeContents(said);
     return arrow.getBoundingClientRect().left - words.getBoundingClientRect().right;
   });
