@@ -10,17 +10,17 @@ import { Initials } from "../Initials.tsx";
 import { Columns, Split, Stack } from "../Layout.tsx";
 import { Lockup, Mark, Wordmark } from "../Mark.tsx";
 import { PageHeader } from "../PageHeader.tsx";
-import type { ReactNode } from "react";
 import { Panel } from "../Panel.tsx";
 import { PopoverItem } from "../Popover.tsx";
 import { SectionHead } from "../SectionHead.tsx";
 import { ChangeBar, SettingsLayout, SubNav } from "../SettingsLayout.tsx";
-import { FOLDS, NavAccount, NavButton, NavGroup, NavItem, NavSubItem, NavSubItems, SideNav } from "../SideNav.tsx";
+import { NavAccount, NavButton, NavGroup, NavItem, NavSubItem, NavSubItems } from "../SideNav.tsx";
 import { StatTile } from "../StatTile.tsx";
 import { TabBar, TabBarItem } from "../TabBar.tsx";
 import { TabButton, Tabs } from "../Tabs.tsx";
 import { TextButton } from "../TextLink.tsx";
 import { typeLook, type TextStyle } from "../type.ts";
+import { ICONS_OF, nav, navItems } from "./menu.tsx";
 import { FACTS, FRAME, LISTS } from "./page-words.ts";
 import { PAYMENTS, paymentsTable, WithView } from "./tables.tsx";
 import styles from "./library-page.module.css";
@@ -42,7 +42,6 @@ import { ACTS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
 const here = "#library";
 const TEXT: readonly TextStyle[] = ["display", "page", "section", "card", "body", "secondary", "caption", "figure"];
-const ICONS_OF = [ACTION_ICONS.house, ACTION_ICONS.listChecks, ACTION_ICONS.squareKanban, ACTION_ICONS.user] as const;
 
 const tabs = (
   <Kept<string> start={FRAME.tabNames[0]}>
@@ -72,70 +71,6 @@ const book = (
 
 const crumbs = (
   <Breadcrumbs label={FRAME.where} crumbs={[{ label: FRAME.clients, to: here }, { label: PEOPLE.rohan }]} />
-);
-
-/** The menu's entries, the one named current; its own pages stand in it. */
-const navItems = (current: string, pages?: ReactNode) =>
-  FRAME.items.map((item, at) => (
-    <NavItem
-      key={item.name}
-      to={here}
-      icon={ICONS_OF[at] ?? ACTION_ICONS.user}
-      name={item.name}
-      current={item.name === current}
-      count={item.count}
-      urgent={"urgent" in item}
-    >
-      {item.name === current && pages}
-    </NavItem>
-  ));
-
-const messages = navItems(
-  FRAME.items[2].name,
-  <NavSubItems label={FRAME.items[2].name}>
-    {FRAME.people.map((name, at) => (
-      <NavSubItem key={name} to={here} name={name} current={at === 1} />
-    ))}
-  </NavSubItems>,
-);
-
-const nav = (folded: boolean) => (
-  <Stage tall>
-    <SideNav
-      open
-      folded={folded}
-      label={folded ? STATES.folded : FRAME.nav}
-      head={
-        <>
-          <Mark className={styles.navMark} />
-          <span className={FOLDS}>
-            <Wordmark className={styles.navBrand} />
-          </span>
-        </>
-      }
-      foot={
-        <>
-          <NavButton
-            icon={ACTION_ICONS.panelLeft}
-            name={folded ? FRAME.unfold : FRAME.fold}
-            expanded={!folded}
-            onClick={nothing}
-          />
-          <NavAccount
-            label={`${FRAME.account}, ${PEOPLE.karan}`}
-            initials="KB"
-            name={PEOPLE.karan}
-            detail={FRAME.signedIn}
-          >
-            {(close) => <PopoverItem onClick={close}>{FRAME.signOut}</PopoverItem>}
-          </NavAccount>
-        </>
-      }
-    >
-      <NavGroup label={FRAME.groups[0]}>{messages.slice(0, 2)}</NavGroup>
-      <NavGroup label={FRAME.groups[1]}>{messages.slice(2)}</NavGroup>
-    </SideNav>
-  </Stage>
 );
 
 const settingsMenu = (
