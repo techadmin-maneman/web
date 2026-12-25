@@ -237,9 +237,9 @@ test("opens a block’s drawer with the client, the badge, and both ways to reac
 // A building pin far from the door blocked the job, and ops had no way to let the technician in.
 test("lets the technician check in to a visit today past the geofence, with a reason", async ({ page }) => {
   const startsAt = ROHIT_JOB?.starts_at ?? "";
-  await page.clock.setFixedTime(new Date(Date.parse(startsAt) - 30 * 60_000));
+  const before = new Date(Date.parse(startsAt) - 30 * 60_000);
   const sent = sentTo(page, `/api/visits/${ROHIT_JOB?.appointment_id ?? ""}/let-in`);
-  await open(page, { [`POST /api/visits/${ROHIT_JOB?.appointment_id ?? ""}/let-in`]: json({ let_in: true }) });
+  await open(page, { [`POST /api/visits/${ROHIT_JOB?.appointment_id ?? ""}/let-in`]: json({ let_in: true }) }, before);
   await press(page, ROHIT_BLOCK);
   await page
     .getByRole("dialog", { name: "Rohit Malhotra" })
