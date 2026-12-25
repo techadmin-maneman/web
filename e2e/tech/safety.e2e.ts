@@ -57,6 +57,8 @@ test("an SOS held for three seconds goes with the visit and where the phone is, 
 
   await expect(page.getByText(/^SOS sent \d{1,2}:\d{2}\s[ap]m$/)).toBeVisible();
   await expect(page.getByText(safety.sentBody)).toBeVisible();
+  // The SOS held has gone, and the keyboard with it, to the sheet it was in.
+  await expect(page.getByRole("heading", { name: safety.title })).toBeFocused();
   const sent = fake.writes.find((write) => write.path === "/api/tech/sos");
   expect(sent?.body).toMatchObject({ job_id: JOB_ID, position: { lat: 28.39, lng: 77.07 } });
   // The closer reading follows to the SOS itself, and raises nothing again.
