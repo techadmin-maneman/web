@@ -399,6 +399,24 @@ describe("what is ticked, chosen or turned", () => {
     expect(turned()).toBe("false");
   });
 
+  it("a switch stays as it is where its words are chosen to be copied, or pressed again at once", () => {
+    act(() => {
+      root.render(createElement(Turned));
+    });
+    const words = page.querySelector("#reminders");
+    if (words === null) throw new Error("no words");
+    act(() => {
+      words.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 2 }));
+    });
+    expect(turned()).toBe("false");
+    window.getSelection()?.selectAllChildren(words);
+    pressWords("Reminders");
+    expect(turned()).toBe("false");
+    window.getSelection()?.removeAllRanges();
+    pressWords("Reminders");
+    expect(turned()).toBe("true");
+  });
+
   it("a link among a switch's words goes where it says, and turns nothing", () => {
     act(() => {
       root.render(createElement(Turned, { link: true }));
