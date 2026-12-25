@@ -399,7 +399,6 @@
   margin-top: 0;
 }
 
-
 /* The month or months the dates fall in, above them: the tiles name only the weekday and the day. */
 .months {
   margin: 0 0 var(--sp-8);
