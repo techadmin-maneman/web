@@ -139,7 +139,7 @@ function ChangeButtons({ visit, onOpen }: { visit: ClientVisit; onOpen: OnOpen }
   return changes.map((change) => (
     <RowButton
       key={change}
-      icon={change === "cancel" ? VERBS.cancelVisit : VERBS.approve}
+      icon={change === "cancel" ? VERBS.cancelVisit : VERBS.done}
       aria-label={change === "cancel" ? copy.cancel.openLabel(when) : copy.handClose.openLabel(when)}
       onClick={(event) => {
         onOpen(visit, change, event.currentTarget);

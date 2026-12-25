@@ -21,7 +21,7 @@ function DriveLine({ minutes, leaveBy, way }: Pick<DriveBefore, "minutes" | "lea
   if (way === null) return <span className={styles.drive}>{line}</span>;
   // A new tab, so a technician who has taken the route back still has the app open behind it.
   return (
-    <TextLink className={styles.drive} href={way} newTab>
+    <TextLink inline className={styles.drive} href={way} newTab>
       {line}
     </TextLink>
   );

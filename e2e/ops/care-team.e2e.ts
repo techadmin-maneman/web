@@ -3,7 +3,7 @@
 
 import type { Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { answer, empty, fails, json, type OpsReply } from "./fixtures.ts";
+import { answer, fails, json, type OpsReply } from "./fixtures.ts";
 import { expectTableFits, expectTotals } from "./table-fits.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
 import { WAITING_FOR } from "../../apps/ops/src/content/common.ts";
@@ -104,7 +104,7 @@ test("asks for a member's days of leave beneath their box when sent without them
 
 test("keeps the keyboard in a member's drawer once their leave is taken back", async ({ page }) => {
   const { team } = care;
-  const leave = { id: "0192f0c4-0000-7000-8000-00000000aa01", from: "2027-10-04", to: "2027-10-05", kind: "casual" };
+  const leave = { id: "0192f0c4-0000-7000-8000-00000000aa01", from: "2027-10-04", to: "2027-10-05" };
   let takenBack = false;
   const read = (route: Route) => {
     const away = { ...member, leave: takenBack ? [] : [leave] };
@@ -114,7 +114,7 @@ test("keeps the keyboard in a member's drawer once their leave is taken back", a
     "GET /api/care-team": read,
     "POST /api/care-team/leave/{id}/delete": (route) => {
       takenBack = true;
-      return empty()(route);
+      return json({ ok: true })(route);
     },
   });
   await page.goto("/settings/care-team");
@@ -126,5 +126,6 @@ test("keeps the keyboard in a member's drawer once their leave is taken back", a
   const drawer = page.getByRole("dialog");
   await drawer.getByRole("button", { name: /4.*5 Oct/ }).click();
   await expect(drawer.getByText(team.noLeave)).toBeVisible();
-  await expect(drawer.locator(":is(h1, h2, h3):focus")).toHaveCount(1);
+  // Its button has gone with the leave: the drawer has it, never the page beneath.
+  await expect(drawer).toBeFocused();
 });

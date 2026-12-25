@@ -231,6 +231,24 @@ describe("a code at login", () => {
     });
   }
 
+  /** Six digits in the code's box, by hand or pasted. */
+  const type = () => {
+    const box = page.querySelector("input");
+    if (box === null) throw new Error("no box for the code");
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, "123456");
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+
+  it("pasted while another is sent leaves Continue waiting", async () => {
+    await show("client", createElement(Asking), nothing);
+    await sendsOnce(button(copy.resend));
+    type();
+    waitsBeside(button(copy.submit));
+    expect(sent).toEqual(["resend"]);
+  });
+
   it("sent again turns only its own button busy, never Continue", async () => {
     await show("client", createElement(Asking), nothing);
     await sendsOnce(button(copy.resend));
@@ -240,12 +258,7 @@ describe("a code at login", () => {
 
   it("typed turns only Continue busy", async () => {
     await show("client", createElement(Asking), nothing);
-    const box = page.querySelector("input");
-    if (box === null) throw new Error("no box for the code");
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, "123456");
-      box.dispatchEvent(new Event("input", { bubbles: true }));
-    });
+    type();
     expect(sent).toEqual(["verify"]);
     expect(button(copy.submit).getAttribute("aria-busy")).toBe("true");
     waitsBeside(button(copy.resend));

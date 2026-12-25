@@ -7249,6 +7249,64 @@
   },
   {
    "id": "M633",
+   "class": "focus",
+   "triggers": [
+    "ui",
+    "focus",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a helper that moves the keyboard for every screen lets go once anything else has been given it on purpose, the page's own content included: 'on nothing' for one helper is a place another has chosen; its test starts it beside each way screens hand the keyboard on",
+   "source": "PR 67 review round 1: Try again lost the page's content to a heading",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-keyboard-kept.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M634",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async",
+    "form"
+   ],
+   "check": "automated",
+   "text": "a guard on how buttons are given their state reads every way it can be given: spread, drawn twice by one function, handed on in one object to two parts, and beside a part that sends its own; each form is planted",
+   "source": "PR 67 review round 1: seven buttons spun for a press of another",
+   "added": "2026-12-25",
+   "ref": "test/node/architecture/busy-buttons.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M635",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "bare words given a box keep their place and width where their parent stacks its lines: inline-flex is stretched there, so the width is asked for by name and measured on the screen, never read from the class",
+   "source": "PR 67 review round 1: Add item and Client declined to sign across the whole phone",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/steps.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M636",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a part's own spacing that takes back a gap counts on the layout that makes the gap: a screen whose class changes the part's display is asked for with the part's own look (inline), and the room is measured there",
+   "source": "PR 67 review round 1: the new-tab arrow against the last letter on Schedule",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/schedule.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M637",
    "class": "ui",
    "triggers": [
     "style",
@@ -7262,7 +7320,7 @@
    "automate": "test"
   },
   {
-   "id": "M634",
+   "id": "M638",
    "class": "ui",
    "triggers": [
     "shared"
@@ -7275,7 +7333,7 @@
    "automate": "test"
   },
   {
-   "id": "M635",
+   "id": "M639",
    "class": "async",
    "triggers": [
     "async",
@@ -7289,7 +7347,7 @@
    "automate": "test"
   },
   {
-   "id": "M636",
+   "id": "M640",
    "class": "async",
    "triggers": [
     "async",

@@ -30,7 +30,6 @@ export function Moves(props: {
           d={d}
           size="small"
           label={label}
-          title={label}
           {...pressed(d, () => onPress?.(), onPress === null)}
         />
       ))}
