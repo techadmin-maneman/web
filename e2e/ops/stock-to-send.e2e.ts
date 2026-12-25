@@ -248,6 +248,25 @@ test("says why a transfer could not be sent back", async ({ page }) => {
   await expect(page.getByText(stockTransit.errors.transfer_settled).first()).toBeVisible();
 });
 
+test("sends a second transfer back while the first is still on its way", async ({ page }) => {
+  const asked: string[] = [];
+  const held = (id: string) => () => {
+    asked.push(id);
+    return new Promise<never>(() => undefined);
+  };
+  await openToSend(page, {
+    [`POST /api/stock/transfers/${LATE_TRANSFER}/send-back`]: held(LATE_TRANSFER),
+    [`POST /api/stock/transfers/${TODAYS_TRANSFER}/send-back`]: held(TODAYS_TRANSFER),
+  });
+  const item = panel(page).getByRole("button", { name: /^Shampoo sachet/ });
+  if ((await item.getAttribute("aria-expanded")) === "false") await item.click();
+  for (const name of ["Tape strips", "Shampoo sachet"])
+    await panel(page)
+      .getByRole("button", { name: stockTransit.sendBackLabel(name, WAREHOUSE) })
+      .click();
+  await expect.poll(() => asked).toEqual([LATE_TRANSFER, TODAYS_TRANSFER]);
+});
+
 for (const width of [390, 1440]) {
   test(`says in view why one could not be sent back from a lower row, at ${String(width)} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });

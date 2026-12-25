@@ -13,6 +13,7 @@ import { ClaimSteps } from "../../apps/ops/src/purchasing/ClaimSteps.tsx";
 import { SpendScreen } from "../../apps/ops/src/spend/SpendScreen.tsx";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
 import { SAID, tables } from "../../packages/ui/words.ts";
+import { fullDate } from "../../packages/web-kit/dates.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
@@ -55,7 +56,7 @@ let root: Root;
 let notes: string[];
 let sent: string[];
 /** What each call but the caller's own name is answered. */
-let answer: (call: string) => Response;
+let answer: (call: string) => Response | Promise<Response>;
 
 const said = () => document.querySelector("[data-messages]")?.textContent ?? "";
 const button = (name: string) =>
@@ -113,6 +114,26 @@ it("reads the page again where a failure is taken back and the tab is not read, 
   expect(sent).toHaveLength(1);
   expect(notes).toEqual([SAID.saved]);
   expect(said()).toBe("");
+});
+
+it("takes off a second entry while the first is on its way, and each once however often it is pressed", async () => {
+  let giveAnswers: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    giveAnswers = resolve;
+  });
+  answer = (call) => (call.startsWith("GET") ? Response.json(LIST) : held.then(() => Response.json({ ok: true })));
+  await draw(createElement(SpendScreen));
+  const labels = [POSTERS, FLYERS].map(({ spent_date }) =>
+    spend.removeLabel(fullDate(spent_date), "Gurgaon", "Rs. 25,000"),
+  );
+  for (const label of [...labels, ...labels]) await press(label);
+  expect(sent).toEqual([POSTERS, FLYERS].map(({ id }) => `POST /api/spend/${id}/remove`));
+  await act(async () => {
+    giveAnswers();
+    await answered();
+  });
+  for (const label of labels) expect(button(label)).toBeUndefined();
+  expect(said()).toContain(SAID.removed);
 });
 
 it("says why a failure was not taken back, and reads nothing again", async () => {

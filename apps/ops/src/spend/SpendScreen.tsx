@@ -18,7 +18,7 @@ import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { channelNamed } from "@rules/policy/channels.ts";
 import { paiseFromRupees } from "@maneman/web-kit/money";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { spend as copy } from "../content/spend.ts";
 import { useAccess } from "../lib/access.ts";
 import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
@@ -195,7 +195,8 @@ function Spend(props: { onImported: (rows: number, already: number) => void }) {
   const [loaded, retry, setList] = useLoad(spendApi.list);
   const list = valueOfLoad(loaded);
   const [kept, setKept] = useState<{ readonly entry: SpendEntry; readonly failure: Failure } | null>(null);
-  const [, once] = useOneAtATime();
+  // Those on their way, each pressed once: another's Remove goes beside it.
+  const going = useRef(new Set<string>());
   const access = useAccess();
   if (loaded.state !== "loaded" || list === null) {
     return (
@@ -215,14 +216,16 @@ function Spend(props: { onImported: (rows: number, already: number) => void }) {
   const takeOff = (ids: ReadonlySet<string>) => {
     setList((now) => ({ ...now, entries: now.entries.filter((entry) => !ids.has(entry.id)) }));
   };
-  const remove = (entry: SpendEntry) =>
-    once(async () => {
-      setKept(null);
-      const answer = await spendApi.remove(entry.id);
-      if (answer.ok) say({ words: SAID.removed });
-      if (answer.ok) takeOff(new Set([entry.id]));
-      else setKept({ entry, failure: { code: answer.code, fields: answer.fields } });
-    });
+  const remove = async (entry: SpendEntry) => {
+    if (going.current.has(entry.id)) return;
+    going.current.add(entry.id);
+    setKept(null);
+    const answer = await spendApi.remove(entry.id);
+    going.current.delete(entry.id);
+    if (answer.ok) say({ words: SAID.removed });
+    if (answer.ok) takeOff(new Set([entry.id]));
+    else setKept({ entry, failure: { code: answer.code, fields: answer.fields } });
+  };
   return (
     <>
       {access.mayCall("POST /api/spend") && (

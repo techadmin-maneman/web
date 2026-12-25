@@ -14,7 +14,6 @@ import { SelectionBar } from "@maneman/ui/SelectionBar";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Narrowing, TableEnd } from "@maneman/ui/TableTools";
 import { dataChanged, useLoad } from "@maneman/ui/useLoad";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView } from "@maneman/ui/useTableView";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
@@ -138,26 +137,28 @@ function Listed({ list, value }: { readonly list: Listing; readonly value: Stock
 function useSettling({ stock, onChanged, onSaid }: PageProps, onGone: () => void) {
   const [notSent, setNotSent] = useState<{ readonly move: Move; readonly failure: Failure } | null>(null);
   const [settled, setSettled] = useState<ReadonlySet<string>>(new Set());
-  const [, once] = useOneAtATime();
+  // Those on their way, each pressed once: another's goes beside it.
+  const going = useRef(new Set<string>());
   const onSettled = (id: string, next: Stock) => {
     setSettled((was) => new Set([...was, id]));
     onChanged(next);
     onGone();
   };
-  const sendBack = (move: Move) =>
-    once(async () => {
-      if (move.sent === null) return;
-      const id = move.sent.transfer_id;
-      setNotSent(null);
-      const answer = await stockApi.sendBack(id);
-      if (!answer.ok) {
-        setNotSent({ move, failure: { code: answer.code, fields: answer.fields } });
-        return;
-      }
-      // Sent back but not read again: the page reads for itself after any write.
-      onSettled(id, answer.body ?? stock);
-      onSaid(stockTransit.sentBack);
-    });
+  const sendBack = async (move: Move) => {
+    const id = move.sent?.transfer_id;
+    if (id === undefined || going.current.has(id)) return;
+    going.current.add(id);
+    setNotSent(null);
+    const answer = await stockApi.sendBack(id);
+    going.current.delete(id);
+    if (!answer.ok) {
+      setNotSent({ move, failure: { code: answer.code, fields: answer.fields } });
+      return;
+    }
+    // Sent back but not read again: the page reads for itself after any write.
+    onSettled(id, answer.body ?? stock);
+    onSaid(stockTransit.sentBack);
+  };
   const refusal = notSent !== null && (
     <RefusedPress
       row={itemName(stock, notSent.move.consumable_code)}
