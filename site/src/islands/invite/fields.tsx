@@ -317,7 +317,7 @@ export function Send(props: {
         size="action"
         className={styles.submit}
         type="submit"
-        aria-disabled={props.sending}
+        settling={props.sending}
         icon={props.sending ? ICONS.sending : undefined}
       >
         {props.sending ? props.sendingLabel : props.label}

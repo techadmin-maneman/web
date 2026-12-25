@@ -1,6 +1,6 @@
 // The library page's buttons and links (./LibraryPage.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { BRAND_MARKS, CLIENT_ICONS, GLYPHS, ICONS, ICON_SIZES } from "@maneman/brand/icons";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ActionTips } from "../ActionTips.tsx";
@@ -133,7 +133,7 @@ export const buttons: readonly Sample[] = [
       STATES.icon,
       () =>
         asIcon(
-          <Button variant="secondary" size="control" icon={ACTION_ICONS.plus}>
+          <Button variant="secondary" size="control" icon={VERBS.book}>
             {ACTS.book}
           </Button>,
         ),
@@ -157,7 +157,7 @@ export const buttons: readonly Sample[] = [
   ]),
   ...shown("RowButton", [
     ...touched(() => <RowButton>{ACTS.assign}</RowButton>),
-    [STATES.icon, () => asIcon(<RowButton icon={ACTION_ICONS.pencil}>{ACTS.assign}</RowButton>)],
+    [STATES.icon, () => asIcon(<RowButton icon={VERBS.assign}>{ACTS.assign}</RowButton>)],
     [STATES.busy, () => <RowButton busy>{ACTS.assign}</RowButton>],
     [STATES.off, () => <RowButton disabled>{ACTS.assign}</RowButton>],
   ]),
@@ -182,12 +182,12 @@ export const buttons: readonly Sample[] = [
     "IconButton",
     [
       ...touched(() => <IconButton d={ICONS.cross} label={ACTS.close} />),
-      ["Edged", () => <IconButton edged d={GLYPHS.bell} label={ACTS.more} />],
-      [STATES.off, () => <IconButton disabled d={ICONS.cross} label={ACTS.close} />],
-      [STATES.busy, () => <IconButton busy d={ICONS.cross} label={ACTS.close} />],
+      ["Edged", () => <IconButton edged d={ICONS.plus} label={ACTS.add} />],
+      [STATES.off, () => <IconButton disabled d={GLYPHS.chevron} label={ACTS.next} />],
+      [STATES.busy, () => <IconButton busy size="small" d={VERBS.send} label={ACTS.send} />],
       ["Small", () => <IconButton size="small" d={ICONS.cross} label={ACTS.close} />],
-      [STATES.count, () => <IconButton to={here} d={GLYPHS.bell} label={`${ACTS.all}, 4`} count={4} />],
-      ["A count past 99", () => <IconButton to={here} d={GLYPHS.bell} label={`${ACTS.all}, 120`} count={120} />],
+      [STATES.count, () => <IconButton to={here} d={GLYPHS.bell} label={ACTS.alerts} count={4} />],
+      ["A count past 99", () => <IconButton to={here} d={GLYPHS.bell} label={ACTS.manyAlerts} count={120} />],
     ],
     EVERY_GROUND,
   ),
@@ -228,7 +228,7 @@ export const buttons: readonly Sample[] = [
   ]),
   ...shown(
     "DocumentButton",
-    touched(() => <DocumentButton icon={CLIENT_ICONS.receipt}>{ACTS.download}</DocumentButton>),
+    touched(() => <DocumentButton icon={CLIENT_ICONS.receipt}>{ACTS.receipt}</DocumentButton>),
   ),
   ...shown("Pressable", [
     ...focused(() => <Pressable>{ACTS.more}</Pressable>),

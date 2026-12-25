@@ -18,7 +18,7 @@
   }
 
   .menu {
-    --local-fold: 14px; /* the fold's chevron, the icon set's xs (./Icon.tsx) */
+    --local-fold: var(--sp-16); /* the fold's chevron, the icon set's xs (./Icon.tsx) */
 
     position: sticky;
     top: 0;

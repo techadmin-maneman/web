@@ -1,4 +1,4 @@
-// "Can't be serviced" (docs/decisions/0406-service-your-own-patch.md): a client's own patch too worn to work on. A link
+// "Can't be serviced" (docs/decisions/0406-service-your-own-patch.md): a client's own patch too worn to work on. A button
 // beneath the first task, and beneath the wait for the client to accept, then a light sheet that asks for a photograph of
 // the patch; the visit closes from it, and what the client paid for it goes back. The photograph goes up as the visit's
 // after photograph of the hair patch. A close the API refused opens the sheet again, saying what stopped it.
@@ -99,7 +99,7 @@ function CannotServiceSheet(props: {
 }
 
 /**
- * The link, the sheet it opens, and the camera in the sheet's place while the photograph is taken. It stands through the
+ * The button, the sheet it opens, and the camera in the sheet's place while the photograph is taken. It stands through the
  * whole step, so what is open stays open as the client accepts, and one put away is not opened again.
  */
 export function CannotService({
@@ -109,7 +109,7 @@ export function CannotService({
   onClose,
 }: {
   readonly job: Job;
-  /** Whether the link is drawn: before the first task is passed. */
+  /** Whether the button is drawn: before the first task is passed. */
   readonly offered: boolean;
   /** The close as it was sent and refused. */
   readonly refused: Queued | null;

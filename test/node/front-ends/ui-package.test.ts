@@ -81,7 +81,7 @@ describe.each(APPS)("%s", (app) => {
     expect(recipes).toEqual([]);
   });
 
-  // An icon from the set is drawn by the shared Icon, at the set's stroke or the one it is given.
+  // An icon from the set is drawn by the shared Icon, at its size's stroke.
   it("draws no icon from the set by hand", () => {
     const own = code.filter((path) => read(path).includes("<path d={ICONS."));
     expect(own).toEqual([]);

@@ -93,12 +93,14 @@ export const ACTS = {
   all: "All visits",
   signOut: "Sign out",
   terms: "Terms and Conditions",
-  hold: "Hold to send",
-  holdSub: "Hold for 3 seconds",
+  hold: "Hold for SOS",
+  holdSub: "Alerts ops and shares your location",
   holding: "Keep holding",
-  photo: "Take the photo",
+  photo: "Take photo",
   skip: "Skip to content",
-  download: "Download",
+  receipt: "Receipt",
+  alerts: "Notifications, 4 unread",
+  manyAlerts: "Notifications, 120 unread",
   search: "Search",
 } as const;
 

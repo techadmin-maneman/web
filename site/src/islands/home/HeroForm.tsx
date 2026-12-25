@@ -62,7 +62,7 @@ export function Go(props: { label: string; sending: boolean; sendingLabel: strin
       type="submit"
       className={props.tall === true ? `${styles.go ?? ""} ${styles.goTall ?? ""}` : styles.go}
       aria-label={words}
-      aria-disabled={props.sending}
+      settling={props.sending}
     >
       <span class={styles.arrow}>{props.sending ? <Icon d={ICONS.sending} size="xs" /> : ARROW}</span>
       <span class={styles.words}>
@@ -284,7 +284,7 @@ function AnswerStep(props: { first: FirstStep; pincode: ReturnType<typeof usePin
         size="action"
         className={styles.answerGo}
         type="submit"
-        aria-disabled={press.sending}
+        settling={press.sending}
         icon={press.sending ? ICONS.sending : undefined}
       >
         {press.sending ? booking.saving : booking.start}

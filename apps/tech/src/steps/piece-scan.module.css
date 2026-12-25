@@ -1,5 +1,5 @@
 /* The hair system step scan-first (./PieceScan.tsx), at the prototype's sizes: its head, the rows of what is expected,
-   the scanner's band with its links beneath, and the piece once read. */
+   the scanner's band with its buttons beneath, and the piece once read. */
 
 .scan {
   display: flex;
@@ -22,7 +22,7 @@
   border-bottom: 0;
 }
 
-/* The scanner's band, 160 px high, its links beneath. */
+/* The scanner's band, 160 px high, its buttons beneath. */
 .scanner {
   --scan-height: calc(var(--sp-72) * 2 + var(--sp-16));
   --scan-ground: var(--camera-700);
@@ -33,7 +33,7 @@
   margin-top: var(--sp-4);
 }
 
-/* With larger text the links wrap whole, never one broken across two lines. */
+/* With larger text the buttons wrap whole, never one broken across two lines. */
 .links {
   display: flex;
   flex-wrap: wrap;
@@ -41,7 +41,6 @@
   column-gap: var(--sp-16);
 }
 
-/* The links beneath the scanner, and Rescan: the prototype's 15 px at the semibold weight, a gloved tap high. */
 .typedLabel {
   color: var(--ui-text);
 }

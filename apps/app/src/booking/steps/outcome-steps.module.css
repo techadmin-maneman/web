@@ -119,7 +119,7 @@
   margin-top: 0;
 }
 
-/* Add a note, beneath Done: the width of the screen, a tap's height. */
+/* Add a note, beneath Done: as wide as its words, in the middle. */
 .note {
   display: flex;
   width: fit-content;

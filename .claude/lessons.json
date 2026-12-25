@@ -7232,6 +7232,20 @@
    "added": "2026-12-25",
    "ref": "test/node/front-ends/library-page.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M632",
+   "class": "ci",
+   "triggers": [
+    "ui",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a page given files or an entry of its own fetches its letters anew: a part that measures its words as it opens (a tip over its button) measures the stand-in letters and stands a pixel off, on the first load or on every one; the page waits for its letters before it draws, and the pictures are compared before the review, never beside it",
+   "source": "PR 66 round 7: the console's Cancel tip 1 px off in both looks",
+   "added": "2026-12-25",
+   "ref": "test/dom/library-samples.test.ts",
+   "automate": "test"
   }
  ]
 }

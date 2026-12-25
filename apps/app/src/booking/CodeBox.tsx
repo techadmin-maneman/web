@@ -1,5 +1,5 @@
 // A discount code at the pay step (docs/decisions/0108-discount-codes.md), and on the hair system a client approves
-// before their fit (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): a quiet link opens a box, and a code that
+// before their fit (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): a quiet button opens a box, and a code that
 // applies prices it again, the code taken off before GST, so Checkout's order is made for what is left. A code that
 // does not apply is told only that. The box is shut while busy paying; once Checkout is closed unpaid, the code may
 // change again, and the next Pay makes a new order for the new price.

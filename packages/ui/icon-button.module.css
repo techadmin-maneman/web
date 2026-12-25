@@ -4,9 +4,10 @@
 @layer base, ui;
 
 @layer ui {
-  /* Its ground and its colour weigh nothing, so a screen's own, as over a photograph, win whichever file comes first. */
+  /* Its ground and its colour weigh nothing, so a screen's own, as over a photograph, win whichever file comes first. A
+     screen outside the shared parts names its ground, so the press still shows over it. */
   :where(.iconButton) {
-    background: none;
+    background: var(--icon-button-ground);
     color: inherit;
   }
 

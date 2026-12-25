@@ -64,6 +64,7 @@
     /* A button that is only its icon (./IconButton.tsx): a finger's square, which the console draws in at a desk. */
     --icon-button-md: var(--touch);
     --icon-button-small: var(--touch);
+    --icon-button-ground: none; /* a screen's own beneath it, as over a photograph */
     /* How many wait, on such a button's corner. */
     --count-height: var(--icon-sm);
     /* An outline's edge on the ink, 3:1 or more on every ink ground (WCAG 1.4.11), where the boards draw a fainter line. */

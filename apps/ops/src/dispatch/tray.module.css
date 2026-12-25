@@ -2,6 +2,8 @@
 
 /* Beneath the board, across its width; past its share of the screen it scrolls, and the board keeps the rest. */
 .tray {
+  --ui-quiet: var(--ui-tint); /* its buttons a step darker than its white, as on a card */
+
   --local-tray-max: 40dvh; /* the most of the screen the tray takes */
 
   flex-shrink: 0;

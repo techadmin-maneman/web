@@ -4,6 +4,7 @@
 - Date: 2026-12-25
 - Topic: The ops console
 - Supersedes [0316](0316-every-console-action-an-icon.md)
+- Amends [0076](0076-one-ui-layer-and-one-api-client.md), which names more looks and other heights for the shared button
 
 ## Context
 

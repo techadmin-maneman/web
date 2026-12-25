@@ -124,7 +124,7 @@ export default function StopMessages() {
         variant="primary"
         size="action"
         className={styles.stop}
-        aria-disabled={screen.busy}
+        settling={screen.busy}
         onClick={() => {
           void stop();
         }}

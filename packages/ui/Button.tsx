@@ -149,8 +149,8 @@ export type ButtonProps = Look &
     /** One of two that share a row's width evenly: busy, it wraps its words rather than push the other to a line below. */
     readonly inPair?: boolean;
     /**
-     * About to be ready: its screen still arriving, or what a button beside it sent on its way (./usePressed.ts). A tap
-     * is ignored, and a screen reader hears it unavailable, but it is not drawn dim.
+     * About to be ready: its screen still arriving, what a button beside it sent on its way (./usePressed.ts), or its
+     * own, on the site, whose words and mark say so themselves. A tap is ignored, and a screen reader hears it unavailable, but it is not drawn dim.
      */
     readonly settling?: boolean;
     readonly ref?: Ref<HTMLButtonElement>;

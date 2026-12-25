@@ -27,7 +27,6 @@
   font-size: var(--fs-15);
 }
 
-/* Each name in the pair, a way to that client's page; the board draws them as plain text. */
 .when,
 .late {
   flex-shrink: 0;

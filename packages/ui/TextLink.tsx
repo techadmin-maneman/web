@@ -5,7 +5,8 @@
 //   <TextLink to="/visits">{copy.allVisits}</TextLink>
 //   <TextLink href={legal.terms} newTab>{copy.terms}</TextLink>
 //
-// `TextButton` is a record's name in a list, which opens its drawer, and nothing else.
+// `TextButton` is a record's name in a list, or a piece of content, that opens it, and nothing else; the site's wait to be
+// drawn again.
 
 import { ARROW_OUT } from "@maneman/brand/icons";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, MouseEvent, Ref } from "react";

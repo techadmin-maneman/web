@@ -203,8 +203,7 @@
   text-align: right;
 }
 
-/* Its words as high as their line, where a thumb's tap would have centred them, and pressed in a thumb's height about
-   them, so the row stands as far below them as above its first line. */
+/* Change, beneath the address. */
 .factAction {
   margin-top: var(--sp-8);
 }
@@ -309,7 +308,7 @@
   color: var(--ui-text-muted);
 }
 
-/* The sheets' buttons (packages/ui/Button.tsx), the width of the sheet: the action 56 px, any other 48. */
+/* The sheets' buttons (packages/ui/Button.tsx), the width of the sheet. */
 .primary,
 .secondary {
   width: 100%;
