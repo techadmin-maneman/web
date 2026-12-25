@@ -250,7 +250,8 @@ export const callKinds = {
         ? " is retired. Bring it back, or take it out of this kind."
         : " are retired. Bring them back, or take them out of this kind.",
     /** Before the name of the longest. */
-    tooLong: (pages: number) => `${TOO_LONG_TOGETHER}, by about ${counted(pages, "page", "pages")}. The longest is `,
+    tooLong: (pages: number) =>
+      keptWhole(`${TOO_LONG_TOGETHER}, by about ${counted(pages, "page", "pages")}. The longest is `),
     /** A part somebody changed as it was read. */
     changedBy: (part: string, who: string, at: string, today: string) =>
       `${part}, changed by ${who} ${atTime(at, today)}`,
@@ -292,7 +293,7 @@ export const callKinds = {
     before: "Calls use the words before",
     waits: "Calls wait for it",
     late: (since: string, today: string) =>
-      `The call provider hasn’t answered since ${timeOrDay(since, today)}. We try again every 15 minutes.`,
+      keptWhole(`The call provider hasn’t answered since ${timeOrDay(since, today)}. We try again every 15 minutes.`),
     /** Over a draft, which it was not: "The call provider refused the approved words at 4:12 pm." */
     refused: (at: string, today: string, hasDraft: boolean) =>
       `The call provider refused ${hasDraft ? "the approved" : "these"} words ${atTime(at, today)}.`,

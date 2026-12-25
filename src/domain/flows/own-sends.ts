@@ -44,6 +44,8 @@ interface Queued {
   readonly flow_run_id: string | null;
   readonly flow_step: string | null;
   readonly created_at: string;
+  /** When a call first held it; null for one no call held. */
+  readonly held_since: string | null;
 }
 
 interface StepRow {
@@ -158,7 +160,8 @@ export async function ownSendOf(db: D1Database, queued: Queued, now: Date): Prom
   // A copy of the code's is held to what it says as the first is, where it is composed.
   if (from === null) {
     const message = { flow: found.flow_id, runId, step: queued.flow_step ?? "", writtenAt: queued.created_at };
-    const refused = await stillGoes(db, message, now);
+    // The time a call held it is not its lateness (./late-messages.ts).
+    const refused = await stillGoes(db, message, queued.held_since === null ? now : new Date(queued.created_at));
     if (refused !== null) return { skip: refused };
   }
   if (isOff) return { skip: CALLED_OFF };

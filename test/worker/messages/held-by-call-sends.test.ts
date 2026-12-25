@@ -6,6 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { MESSAGE_KINDS, waitsForCalls, type MessageKind } from "../../../src/config/message-kinds.ts";
 import { STOP_LINKS } from "../../../src/config/message-templates.ts";
+import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase } from "../basics.ts";
 import { aCallTo, MAY_HOLD_A_WISH, run } from "../calls/someone-to-call.ts";
@@ -137,10 +138,13 @@ it("a cohort's is not sent to one who left the cohort while it waited", async ()
   expect(await message()).toMatchObject({ state: "skipped", last_error: "they left the cohort" });
 });
 
-it("is looked at again as the hours open where an hour on is past them", async () => {
+it("is looked at just before the hours close where an hour on is past them, and then as they open", async () => {
   await queued("cohort_message", HALF_PAST_EIGHT);
   await aCallTo("p", { state: "placing" }, later(HALF_PAST_EIGHT, -30));
   await send(HALF_PAST_EIGHT);
+  const last = later(HALF_PAST_EIGHT, 29);
+  expect(await due()).toBe(last.toISOString());
+  await send(last);
   expect(await due()).toBe(NEXT_OPENING);
 });
 
@@ -150,6 +154,58 @@ it("is not kept waiting where they no longer agree: it is not sent", async () =>
   await aConsent("p", { purpose: "whatsapp_launches", granted: 0, created_at: NOON.toISOString() });
   await send(NOON);
   expect(await message()).toMatchObject({ state: "skipped" });
+});
+
+/** The database, with something of somebody else's written just before the read or write numbered `nth`. */
+function writtenBefore(nth: number, write: () => Promise<unknown>) {
+  const real = new WeakMap<object, D1PreparedStatement>();
+  let count = 0;
+  const begin = async () => {
+    if (count++ === nth) await write();
+  };
+  const watched = (statement: D1PreparedStatement): D1PreparedStatement => {
+    const proxy = {
+      bind: (...values: unknown[]) => watched(statement.bind(...values)),
+      first: async (...column: [string]) => (await begin(), statement.first(...column)),
+      all: async () => (await begin(), statement.all()),
+      run: async () => (await begin(), statement.run()),
+    } as unknown as D1PreparedStatement;
+    real.set(proxy, statement);
+    return proxy;
+  };
+  const db = {
+    prepare: (sql: string) => watched(env.DB.prepare(sql)),
+    batch: async (statements: D1PreparedStatement[]) => (
+      await begin(),
+      env.DB.batch(statements.map((each) => real.get(each) ?? each))
+    ),
+  } as unknown as D1Database;
+  return { db, reads: () => count };
+}
+
+describe.each(["cohort_message", "launch_alert", "fit_nudge"] as const)("%s, as its call is read", (kind) => {
+  /** The call read, with a wish that we stop: its end and the consents withdrawn, in one write. */
+  const wish = () =>
+    env.DB.batch([
+      env.DB.prepare(
+        "UPDATE calls SET state = 'ended', ended_at = placed_at, result = 'asked_not_to_be_called', seconds = 9",
+      ),
+      ...toldToStop(env.DB, { personId: "p", source: "on_call", requestId: "made-up", now: NOON }),
+    ]);
+
+  const MOST_READS = 16;
+  it.each(Array.from({ length: MOST_READS }, (_, nth) => nth))(
+    "is not sent where the wish comes just before the sender's read %d",
+    async (nth) => {
+      await queued(kind, later(NOON, -1));
+      await aCallTo("p", { state: "placed" }, later(NOON, -30));
+      const { db, reads } = writtenBefore(nth, wish);
+      const deps = fakeDependencies({ now: () => NOON });
+      await sendMessage({ db, config: LOCAL_CONFIG, deps, log, messageId: "m1" });
+      expect((await message())?.state).not.toBe("sent");
+      expect(reads()).toBeLessThan(MOST_READS);
+    },
+  );
 });
 
 describe("what does not wait", () => {

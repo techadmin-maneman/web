@@ -2,7 +2,6 @@
 // one written already is sent (src/queues/messaging.ts): a retry at night waits for the next opening too.
 
 import { waitsForCalls } from "../../config/message-kinds.ts";
-import { HOUR_MS } from "../../lib/durations.ts";
 import { addDays, indiaDate } from "../../lib/india-time.ts";
 import type { Logger } from "../../log.ts";
 import { hourHasCome } from "../../policy/city-settings.ts";
@@ -18,7 +17,6 @@ import {
   PROMOTION_TIMES,
   type PromotionTimes,
 } from "../../policy/promotion-times.ts";
-import { heldByCallSql } from "../messages/calls-that-hold.ts";
 import { queueUntil } from "../messages/send-claim.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import type { OpenRun } from "./open-runs.ts";
@@ -165,27 +163,5 @@ export async function waitsForHours(
   const opens = nextPromotionTime(promotionTimes, now);
   await queueUntil(db, messageId, opens);
   log.info("promotion_waits_for_hours", { until: opens.toISOString() });
-  return true;
-}
-
-/**
- * Leaves a message queued while a call may hold a wish that we stop, and says whether it did. It is looked at
- * again an hour on, or as the hours open, so that it never goes at night.
- */
-export async function waitsForCall(
-  { db, log }: { readonly db: D1Database; readonly log: Logger },
-  { messageId, personId }: { readonly messageId: string; readonly personId: string },
-  now: Date,
-): Promise<boolean> {
-  const held = await db
-    .prepare(`SELECT ${heldByCallSql("?1")} AS held`)
-    .bind(personId)
-    .first<number>("held");
-  if (held !== 1) return false;
-  const { promotionTimes } = await readOpsInputs(db, now, log);
-  const next = new Date(now.getTime() + HOUR_MS);
-  const until = isPromotionTime(promotionTimes, next) ? next : nextPromotionTime(promotionTimes, next);
-  await queueUntil(db, messageId, until);
-  log.info("message_waits_for_call", { until: until.toISOString() });
   return true;
 }
