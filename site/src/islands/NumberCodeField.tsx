@@ -73,7 +73,7 @@ export function NumberCodeField(props: {
         )}
       </div>
       <TextButton
-        tone={onInk ? "ink" : "plain"}
+        tone={onInk ? "onNavy" : "plain"}
         className={styles.again}
         onClick={(event) => {
           props.onAgain(event);

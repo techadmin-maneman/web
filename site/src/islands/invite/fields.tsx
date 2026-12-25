@@ -328,7 +328,7 @@ export function Send(props: {
 
 /** What a refusal says, and for the day's limit, the ways to reach us instead; on navy, its links in the ink's tone. */
 export function FailureWords(props: { line: string; onInk?: boolean }) {
-  const tone = props.onInk === true ? "ink" : "plain";
+  const tone = props.onInk === true ? "onNavy" : "plain";
   return (
     <>
       {props.line}
