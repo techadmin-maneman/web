@@ -17,6 +17,7 @@ export interface CallToPlace {
   readonly reference: string;
   /** The kind of call it is, whose agent places it; null for a step that names none. */
   readonly kind: string | null;
+  /** Null where we have none, or its kind is not told it. */
   readonly firstName: string | null;
   readonly mobileE164: string;
   readonly language: "en" | "hi";
@@ -63,6 +64,8 @@ export interface EndedCall {
   readonly note: string | null;
   /** As the provider gave them, not checked yet against what was asked (../../policy/calls.ts). */
   readonly answers: Readonly<Record<string, unknown>>;
+  /** The first name they gave as their own, as it was heard and not checked yet; null or missing where none was. */
+  readonly saidName?: string | null;
   readonly scored: Scored;
 }
 

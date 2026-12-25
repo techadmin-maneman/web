@@ -6,19 +6,21 @@ import { mayCallNumber, type CallingSettings } from "../../config/calling-settin
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { standingRecord } from "../../lib/second-numbers.ts";
-import { scriptFor } from "../../policy/call-words.ts";
+import { withTheirName } from "../../policy/call-told.ts";
+import { scriptFor, withoutName } from "../../policy/call-words.ts";
 import { answersOf, isTriedAgain, keptNote, type CallResult } from "../../policy/calls.ts";
-import { saysName } from "../../policy/call-agents.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import type { CallKindShape } from "../../policy/call-kinds.ts";
 import type { FlowStep } from "../../policy/flows.ts";
+import { firstNameSaid, NAME_SAID } from "../../policy/said-names.ts";
 import type { CallingProvider } from "../../providers/calling/index.ts";
+import { nameSaidOnCall } from "../clients/client-names.ts";
 import { goOn, letGo, type Pass, type Source } from "../flows/pass.ts";
 import { loadFlows, type TimedDone } from "../flows/timed.ts";
 import { leadStopStatements } from "../leads/stopped.ts";
 import { readsHindi } from "../messages/message-language.ts";
 import { toldToStop } from "../messages/stop-messages.ts";
-import { agentMissing, filesSayName } from "./call-agents.ts";
+import { agentMissing } from "./call-agents.ts";
 import { passAsks, settleAsks } from "./call-asks.ts";
 import { versionShapes } from "./call-kinds.ts";
 import {
@@ -62,11 +64,6 @@ export interface Calling {
 
 type CallStep = Extract<FlowStep, { kind: "call" }>;
 
-/** Whether what its agent carries says a first name, which somebody with none is never rung on. */
-const carriesName = async (db: D1Database, call: Claimed, provider: string, version: CallKindShape): Promise<boolean> =>
-  saysName(version) ||
-  (call.kind_id !== null && (await filesSayName(db, { provider, kind: call.kind_id, library: version.library })));
-
 /** The version of its kind a call went on; null where it named none. */
 async function versionOfCall(
   db: D1Database,
@@ -95,7 +92,9 @@ async function readBack(
     return;
   }
   const isAgain = call.is_wanted === 1 && isTriedAgain(found, { made: call.tries, most: call.tries_most });
-  const answers = answersOf(version?.finds ?? (JSON.parse(call.asks) as Ask[]), found.answers);
+  const theirs = answersOf(version?.finds ?? (JSON.parse(call.asks) as Ask[]), found.answers);
+  const name = firstNameSaid(found.saidName ?? null);
+  const answers = name === null ? theirs : { ...theirs, [NAME_SAID]: name };
   const ends = endTry(
     db,
     { ...call, from: "placed" },
@@ -113,7 +112,8 @@ async function readBack(
       : [];
   // Rung about a visit moved meanwhile: that was looked at while it rang, so it is told of again, for the next try.
   const tells = isAgain && call.goes_on === 0 ? [toldOf(db, personId, now)] : [];
-  await db.batch([ends, ...stops, ...tells]);
+  const given = nameSaidOnCall(db, { personId, name, callId: call.id, now });
+  await db.batch([ends, ...given, ...stops, ...tells]);
 }
 
 const REACHED_NOBODY = { result: "failed" as CallResult, seconds: 0, transcript: [], note: null, answers: {} };
@@ -135,18 +135,20 @@ async function place(
   const language = script[theirs].trim() === "" ? other : theirs;
   const end = (again: number | null) =>
     endTry(db, { ...call, from: "placing" }, { ...REACHED_NOBODY, again }, now).run();
-  const firstName = firstNameOf(call.name);
-  const said = scriptFor(script[language], firstName);
   const version = await versionOfCall(db, call);
-  const isNameless =
-    firstName.trim() === "" && version !== null && (await carriesName(db, call, provider.name, version));
-  if (said === null || said.trim() === "" || isNameless || !mayCallNumber(settings, call.mobile_e164)) {
+  const held = firstNameOf(call.name).trim();
+  const firstName = held === "" || version?.told.includes("first_name") === false ? null : held;
+  const said = scriptFor(script[language], firstName ?? "");
+  // One approved before an opening had to read without a name may say one we cannot give it.
+  const opens = version === null || firstName !== null || withoutName(version[`opening_${language}`]) !== null;
+  if (said.trim() === "" || !opens || !mayCallNumber(settings, call.mobile_e164)) {
     await end(null);
     return null;
   }
   const { person_id: personId, name } = call;
-  const about =
-    version === null ? "" : await whatItIsTold({ db, now, log, personId, name, callId: call.id }, version.told);
+  const to = { db, now, log, personId, name, callId: call.id };
+  const told = version === null ? "" : await whatItIsTold(to, version.told);
+  const about = withTheirName(told, { isHeld: held !== "", isGiven: firstName !== null });
   // Erased or merged as that was read: what was read is nobody's any more, and the next minute looks again.
   if (!(await isStillTheirs(db, call))) {
     await giveBack(db, call).run();

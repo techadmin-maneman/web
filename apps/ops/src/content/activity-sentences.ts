@@ -510,6 +510,7 @@ export const DONE: Readonly<Record<ActivityAction, string>> = {
   "client.link_untag": "took the campaign link tag off {name}",
   "client.sharing_stop": "stopped sharing {name} with Google and Meta",
   "client.named": "recorded the name of {name}",
+  "client.name_said": "recorded the name {name} said on a call",
   "client.rename": "changed the name of {name}",
   "client.merge": "merged two records of {name}, after speaking to them",
   "client.number_remove": "removed a second number of {name}",

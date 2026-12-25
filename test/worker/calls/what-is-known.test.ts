@@ -155,7 +155,7 @@ describe("a call as it is claimed", () => {
     await anAddress(PERSON);
     await line.minute(0);
     await line.minute(1);
-    expect(line.asked.map(({ about }) => about)).toEqual(["- Last paid: never"]);
+    expect(line.asked.map(({ about }) => about.split("\n")[0])).toEqual(["- Last paid: never"]);
   });
 
   it("is told by the new version on its next try", async () => {
@@ -166,7 +166,10 @@ describe("a call as it is claimed", () => {
     await kindSays({ told: ["bought"] });
     await line.minute(5);
     await line.minute(130);
-    expect(line.asked.map(({ about }) => about)).toEqual(["- Last paid: never", "- What they bought: nothing"]);
+    expect(line.asked.map(({ about }) => about.split("\n")[0])).toEqual([
+      "- Last paid: never",
+      "- What they bought: nothing",
+    ]);
   });
 
   it("rings nobody where they are erased while it is briefed", async () => {

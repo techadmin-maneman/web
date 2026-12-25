@@ -1,7 +1,15 @@
 // What ops may write of a kind of call (./call-kinds.ts), checked as a call's words are (./call-words.ts): no price, link
 // or phone number, no detail but the first name, and each opening line in its own language.
 
-import { LONGEST_NAME, nameRefusal, scriptRefusal, textRefusal, type NameRefusal, type Refusal } from "./call-words.ts";
+import {
+  LONGEST_NAME,
+  nameRefusal,
+  scriptRefusal,
+  withoutName,
+  textRefusal,
+  type NameRefusal,
+  type Refusal,
+} from "./call-words.ts";
 import type { CallKindShape, Find, Line } from "./call-kinds.ts";
 import { nameKey } from "./word-checks.ts";
 
@@ -10,9 +18,15 @@ export const LONGEST = { name: 60, opening: 400, brief: 6000, find: LONGEST_NAME
 /** The most a kind may find out, be scored by or never do, and the most choices of a list. */
 export const MOST = 20;
 
+/** An opening line somebody whose name we do not have could not be greeted by. */
+interface UnreadOpening {
+  readonly at: "opening_en" | "opening_hi";
+  readonly why: "needs_name";
+}
 type ListRefusal = NameRefusal | "twice" | "too_many";
 export type KindRefusal =
   | { readonly at: "opening_en" | "opening_hi" | "brief"; readonly why: Refusal | "language" }
+  | UnreadOpening
   | { readonly at: "never"; readonly why: ListRefusal }
   /** `each` is the place in its list of what is refused, from 0; null where the list is too long. */
   | { readonly at: "finds"; readonly each: number; readonly box: "name" | "choices"; readonly why: ListRefusal }
@@ -66,6 +80,12 @@ function scorecardRefusal(lines: readonly Line[]): KindRefusal | null {
   return null;
 }
 
+/** The first opening line that cannot be read without a name; null where each can. */
+export function unreadOpening(given: Partial<Pick<CallKindShape, "opening_en" | "opening_hi">>): UnreadOpening | null {
+  const at = (["opening_en", "opening_hi"] as const).find((each) => withoutName(given[each] ?? "") === null);
+  return at === undefined ? null : { at, why: "needs_name" };
+}
+
 /** The parts of a kind that hold words ops write. */
 type Written = Partial<Pick<CallKindShape, "opening_en" | "opening_hi" | "brief" | "finds" | "scorecard" | "never">>;
 
@@ -81,6 +101,8 @@ export function kindRefusal(given: Written): KindRefusal | null {
     { at: "brief", why: brief === undefined ? null : textRefusal(brief, LONGEST.brief) },
   ] as const;
   for (const { at, why } of texts) if (why !== null) return { at, why };
+  const unread = unreadOpening(given);
+  if (unread !== null) return unread;
   if (never !== undefined) {
     const why = never.length === 0 ? "empty" : listRefusal(never);
     if (why !== null) return { at: "never", why };

@@ -1,6 +1,7 @@
 // Bolna, who places the calls (https://www.bolna.ai/docs/). Each kind of call has an agent there (./bolna-agents.ts),
 // whose words and results are ours: a call brings its script and questions, and its results come back under our names.
 
+import { NO_NAME } from "../../policy/call-words.ts";
 import { z } from "zod";
 
 import type { CallingSettings } from "../../config/calling-settings.ts";
@@ -10,7 +11,7 @@ import { SAID_RESULTS, type CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import { vendorFetch, VendorUnreachable, type VendorCall, type VendorFetchDependencies } from "../vendor-fetch.ts";
 import { isStopHeard } from "./bolna-held.ts";
-import { CATEGORIES, keyIn, namesOf, RESULT_KEY } from "./bolna-questions.ts";
+import { CATEGORIES, keyIn, NAME_KEY, namesOf, RESULT_KEY } from "./bolna-questions.ts";
 import type { AgentsInUse, CallingProvider, CallNow, Scored, Turn } from "./index.ts";
 
 const API = "https://api.bolna.ai";
@@ -189,6 +190,7 @@ function callNow(call: Execution, asked: ReadFor | null): CallNow {
     transcript,
     note: note === "" || NO_SUMMARY.test(note) ? null : note,
     answers: answersIn(found.answers ?? {}, asked),
+    saidName: found.answers?.[NAME_KEY] ?? null,
     scored: asked === null ? { lines: {}, broken: [] } : scoredOf(found.score ?? {}, asked),
   };
 }
@@ -235,7 +237,9 @@ export function createBolnaCalling(
         ...(settings.fromNumber === null ? {} : { from_phone_number: settings.fromNumber }),
         user_data: {
           reference,
-          first_name: firstName ?? "",
+          first_name: firstName ?? NO_NAME,
+          space_name: firstName === null ? "" : ` ${firstName}`,
+          comma_name: firstName === null ? "" : `, ${firstName}`,
           script,
           questions: asks.map(askedAs).join("\n"),
           about,

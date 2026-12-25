@@ -2,8 +2,6 @@
 // (docs/decisions/0457-an-agent-for-each-kind-of-call.md). What brings one in step is in ./keeping-agents.ts.
 
 import type { CallKindShape } from "../../policy/call-kinds.ts";
-import { FIRST_NAME } from "../../policy/call-words.ts";
-import { OWN_ITEM } from "../../policy/library.ts";
 import type { AgentInUse } from "../../providers/calling/index.ts";
 import { versionShapes } from "./call-kinds.ts";
 import { ASKED_FOR_MS } from "./calls.ts";
@@ -49,31 +47,6 @@ export const stopHeard = (db: D1Database, provider: string, kind: string): D1Pre
       `UPDATE call_agents SET not_heard_since = NULL WHERE kind_id = ?1 AND provider = ?2 AND not_heard_since IS NOT NULL`,
     )
     .bind(kind, provider);
-
-/**
- * Whether a file a kind's agent carries says the first name, as its own words may (`saysName`): ours, or one it picks.
- * One replaced or retired since the agent was last brought in step is carried still.
- */
-export async function filesSayName(
-  db: D1Database,
-  {
-    provider,
-    kind,
-    library,
-  }: { readonly provider: string; readonly kind: string; readonly library: readonly string[] },
-): Promise<boolean> {
-  const found = await db
-    .prepare(
-      `SELECT 1 FROM library_items i JOIN library_versions v ON v.item_id = i.id
-       LEFT JOIN call_agents a ON a.kind_id = ?1 AND a.provider = ?2
-       WHERE i.id IN (SELECT value FROM json_each(?3))
-         AND (v.replaced_at IS NULL OR v.replaced_at > a.synced_at) AND (i.retired_at IS NULL OR i.retired_at > a.synced_at)
-         AND (instr(v.text, ?4) > 0 OR instr(i.name, ?4) > 0) LIMIT 1`,
-    )
-    .bind(kind, provider, JSON.stringify([OWN_ITEM, ...library]), FIRST_NAME)
-    .first();
-  return found !== null;
-}
 
 /** What the calls still open at a provider went on, each kind's versions: those to be read for what they were asked. */
 export async function versionsInCalls(

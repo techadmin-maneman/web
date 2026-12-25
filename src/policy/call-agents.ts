@@ -3,7 +3,7 @@
 // it in that provider's shapes.
 
 import type { CallKindShape } from "./call-kinds.ts";
-import { FIRST_NAME, saysFirstName } from "./call-words.ts";
+import { FIRST_NAME } from "./call-words.ts";
 import { TEXT_TOGETHER_AT_MOST, type LibraryRole } from "./library.ts";
 import { holdsPrice, SUM_UNITS } from "./price-figures.ts";
 
@@ -54,13 +54,6 @@ const withName = (text: string): AgentWords[] =>
       ...(index === 0 ? [] : [{ slot: "first_name" } as const]),
       ...(part === "" ? [] : [{ text: part }]),
     ]);
-
-/**
- * Whether a kind's own words say the first name: no call is placed on them to somebody with none, as on a script. Its
- * files may say one too (src/domain/calls/call-agents.ts, `filesSayName`).
- */
-export const saysName = ({ opening_en, opening_hi, brief }: CallKindShape): boolean =>
-  [opening_en, opening_hi, brief].some(saysFirstName);
 
 const PRICES_TITLE =
   "Prices, for you alone. Never say a price or a range: the technician gives the price at the demo, once they have looked";

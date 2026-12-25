@@ -10,6 +10,8 @@ import { SAID_RESULTS } from "../../policy/calls.ts";
 export const CATEGORIES = { result: "result", answers: "answers", score: "score" } as const;
 /** The one name in `result`. */
 export const RESULT_KEY = "result";
+/** The one name in `answers` that no kind asks for: every call is read for the first name they gave. */
+export const NAME_KEY = "their_name";
 /** When a category is read: after every call, whatever its length and whatever another came to. */
 export const READ_AFTER_EVERY_CALL = {
   min_duration_s: null,
@@ -120,6 +122,13 @@ export function questionsOf({ finds, scorecard, never }: ReadFor): Question[] {
   return [
     // Its text is the same for every version, so it needs no mark: a wish not to be called is found under one name.
     { category: CATEGORIES.result, name: RESULT_KEY, question: "What did the call come to?", ...oneOf(RESULTS) },
+    {
+      category: CATEGORIES.answers,
+      name: NAME_KEY,
+      question:
+        "What first name did the person give as their own? The name alone, in the letters of the language spoken. Leave it empty where they gave none, or gave a company's or somebody else's.",
+      ...written("text"),
+    },
     ...finds.map(findQuestion),
     ...scorecard.map(lineQuestion),
     ...never.map(ruleQuestion),

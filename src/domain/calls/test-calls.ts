@@ -63,7 +63,7 @@ export async function placeTestCall(
   const firstName = staffFirstName(test.to);
   const said = scriptFor(script[test.language], firstName);
   // Words are approved in both languages at once, so one with none was never approved.
-  if (said === null || said.trim() === "") return refused("conflict");
+  if (said.trim() === "") return refused("conflict");
   // Entered before it rings: a call placed whose entry then failed would be answered as one that never was.
   const { flow, step, to, language } = test;
   const entry = opsEntry(written, "call_words.test", { kind: "call_words", id: flow }, { step, to, language });

@@ -244,12 +244,10 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
       expect(line.asked).toMatchObject([{ script: "Hello, is this Karan?" }]);
     });
 
-    it("is not placed where we have none, and has failed", async () => {
+    it("says none where we have none", async () => {
       await run("UPDATE people SET name = '' WHERE id = ?1", PERSON);
       await minute(0);
-      await minute(1);
-      expect(line.asked).toEqual([]);
-      expect(await theCall()).toMatchObject({ state: "ended", result: "failed" });
+      expect(line.asked).toMatchObject([{ script: "Hello, is this (name not known)?" }]);
     });
 
     it("is not placed where its step is off, and the flow goes on without it", async () => {

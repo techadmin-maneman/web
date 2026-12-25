@@ -19,6 +19,7 @@ import {
   linesWithKeys,
   type Given,
   type KindRefusal,
+  unreadOpening,
 } from "../../policy/call-kind-words.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
 import type { AuditAction } from "../platform/audit-actions.ts";
@@ -220,6 +221,9 @@ export async function approveCallKind(db: D1Database, move: Move, written: Writt
   if (draft === null) return { outcome: "nothing" };
   const parts = missingFrom(draft.shape);
   if (parts.length > 0) return { outcome: "missing", parts };
+  // Its draft may be from before an opening had to read without a name.
+  const unread = unreadOpening(draft.shape);
+  if (unread !== null) return { outcome: "wrong", why: unread };
   const lost = JSON.stringify(live === null ? [] : answersLost(live.shape, draft.shape));
   const flows = await flowsBranchingOn(db, move.id, lost);
   if (flows.length > 0) return { outcome: "in_use", flows };

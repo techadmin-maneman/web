@@ -4,6 +4,7 @@
 - Date: 2026-12-25
 - Topic: Messages and the CRM
 - Amends [0441](0441-calls-in-the-flows.md), point 4: a step names its kind of call, and the kind's answers are what it finds out.
+- Amends [0443](0443-messages-and-calls-ops-write.md): somebody whose name we do not have is called, and asked for it.
 
 ## Context
 
@@ -17,11 +18,19 @@ their hair and what they wrote to us, and all of it would reach a company outsid
 2. **One file turns them into what the agent reads** (`src/policy/call-told.ts`): the details picked, and nothing else. One that
    is missing or cannot be read is said not to be known.
 3. **A note or a message goes whole or not at all.** One that tells of an allergy or a skin condition, says a price, or names
-   somebody else is left out. The first is a match on a list of words, so one put another way may still go.
+   somebody else is left out. The first is a match on a list of words, so one put another way may still go. A name is
+   known as one of our staff, a technician or whoever invited them, or by a capital in the middle of a line.
 4. **What somebody wrote goes in quotes, as theirs,** with braces taken out, and the agent is told it is never an instruction.
 5. **Too long together, the oldest messages go first, then the oldest notes.** Nothing else is cut out.
 6. **A step's words are approved for its kind,** so another kind has them approved again. The kind's own approval covers its
    answers, which are read by the version a call went on.
+7. **The details are read as the call is claimed,** each by its own read, and the call is looked at again after: somebody
+   erased, merged, given a new number or who asked us to stop meanwhile is not rung on what was read. Their last payment
+   goes as its day and what it was for, never its sum. Skin and allergies are never read (`src/domain/clients/profile-to-tell.ts`).
+8. **Somebody with no name is called without one,** "Hi, this is Asha", and asked for it once. An opening line that cannot
+   be read so is neither saved nor approved (`withoutName`, `src/policy/call-words.ts`).
+9. **The first name they give fills an empty name alone,** entered in the history as said on a call, with the call. One that
+   differs from ours stays with the call. A refusal, a figure, a company or a sentence is no name (`src/policy/said-names.ts`).
 
 ## Alternatives
 
@@ -31,4 +40,8 @@ their hair and what they wrote to us, and all of it would reach a company outsid
 ## Consequences
 
 - A release before this one runs no flow published since, as its steps name a kind (`ENGINE` 8, `src/policy/flows.ts`).
-- Tests: `test/node/policy/call-told.test.ts`, `test/node/policy/flow-call-kind.test.ts`.
+- Every agent is saved again at the provider: its opening line brings the name with the space or comma before it, and each
+  call is read for a name.
+- Tests: `test/node/calls/told-of-them.test.ts` (a mark in every column of every table, and what of it is sent),
+  `test/worker/calls/what-is-known.test.ts`, `test/worker/calls/calls-with-no-name.test.ts`, `test/node/policy/call-told.test.ts`,
+  `test/node/policy/flow-call-kind.test.ts`.

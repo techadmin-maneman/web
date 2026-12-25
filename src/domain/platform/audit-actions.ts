@@ -121,6 +121,8 @@ export const AUDIT_ACTIONS = [
   "client.link_tag",
   "client.link_untag",
   "client.named",
+  // A first name they gave the assistant, by the call (docs/decisions/0461-what-a-call-is-told.md).
+  "client.name_said",
   // A client's name corrected, two records of one client made one, and a second number of theirs taken off
   // (docs/decisions/0397-merging-two-clients.md).
   "client.rename",

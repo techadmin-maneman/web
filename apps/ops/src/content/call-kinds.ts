@@ -336,6 +336,7 @@ export const callKinds = {
   /** Of a change to a kind: by its box and why, "name_twice", else by why alone, "price". */
   changeErrors: {
     ...callSaid.errors,
+    needs_name: "Put {first name} after a greeting, with a comma: “Hi {first name}, this is Asha”.",
     name_twice: "This call already finds that out.",
     choices_empty: callSaid.errors.choices,
     choices_twice: callSaid.errors.choice_twice,

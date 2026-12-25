@@ -3,6 +3,7 @@
 // not at all. Nothing here reads a table: src/domain/calls/ gives it what it found.
 
 import { DETAILS, type Detail } from "./call-kinds.ts";
+import { NO_NAME } from "./call-words.ts";
 import { namesAnother, wordsIn, wordsNaming } from "./names-in-text.ts";
 import { holdsPrice } from "./price-figures.ts";
 
@@ -98,6 +99,14 @@ const mayGo = (all: readonly Written[], others: ReadonlySet<string>, known: Read
     .map(lineOf);
 
 const NOT_KNOWN = "not known";
+
+const ASK_NAME =
+  "We do not have their name. Ask for it once, early and in passing, in the language you are speaking, and use it from then on. If they would rather not say, go on without it and do not ask again.";
+const LEAVE_OUT = `Where your words have ${NO_NAME}, leave the name out.`;
+
+/** What an agent is told of somebody beside `told`, by the name we have and whether it is given that. */
+export const withTheirName = (told: string, { isHeld, isGiven }: { isHeld: boolean; isGiven: boolean }): string =>
+  [told, ...(isHeld ? [] : [ASK_NAME]), ...(isGiven ? [] : [LEAVE_OUT])].filter((part) => part !== "").join("\n");
 
 /** What each call is told of its person, by the details its kind `told` picks. Oldest first in each list given. */
 export function toldOfThem(
