@@ -55,13 +55,16 @@ const sameItems = (one: readonly PickItem[], other: readonly PickItem[]): boolea
 const nameOf = (select: HTMLSelectElement): string =>
   select.getAttribute("aria-label") ?? select.labels[0]?.textContent ?? "";
 
+/** Not in use, by itself or with the boxes around it, as a form's are while it sends. */
+const isOut = (select: HTMLSelectElement): boolean => select.matches(":disabled");
+
 /**
  * The option of this value chosen as a person chooses it, so its form hears what the browser's own list would say:
  * nothing where it is chosen already, is gone since the list was drawn, or the box is not in use.
  */
 function choose(select: HTMLSelectElement, value: string): void {
   const option = [...select.options].find((each) => each.value === value && !each.disabled);
-  if (option === undefined || option.selected || select.disabled) return;
+  if (option === undefined || option.selected || isOut(select)) return;
   option.selected = true;
   select.dispatchEvent(new Event("input", { bubbles: true }));
   select.dispatchEvent(new Event("change", { bubbles: true }));
@@ -86,12 +89,12 @@ function useLongList(own: Attributes) {
       givenUp = true;
     };
   }, [waiting]);
-  // The choices may be read again while the list is open, and its box go out of use.
+  // The choices may be read again while the list is open, and its box go out of use: looked at each time it is drawn.
   useEffect(() => {
     if (items === null || box.current === null) return;
-    const now = box.current.disabled ? null : itemsOf(box.current);
+    const now = isOut(box.current) ? null : itemsOf(box.current);
     if (now === null || !sameItems(now, items)) setItems(now);
-  }, [items, own.children, own.disabled]);
+  }, [items, own]);
   // As the press began: one that closes the list does not open it again, and a finger has the phone's own.
   const press = useRef({ open: false, finger: false });
   const open = (select: HTMLSelectElement): boolean => {

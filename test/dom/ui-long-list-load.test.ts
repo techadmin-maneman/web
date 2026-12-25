@@ -243,4 +243,27 @@ describe("the choices read again while the list is open", () => {
     expect(list()).toBeNull();
     expect(chosen).toEqual([]);
   });
+
+  it("closes where the boxes around it go out of use together, as a form's do while it sends", () => {
+    const form = (sending: boolean) => {
+      act(() => {
+        root.render(
+          createElement(
+            "fieldset",
+            { disabled: sending },
+            createElement(
+              Select,
+              { "aria-label": "Technician", defaultValue: "c0" },
+              createElement(ChoiceOptions, { choices: CITIES }),
+            ),
+          ),
+        );
+      });
+    };
+    form(false);
+    press();
+    expect(list()).not.toBeNull();
+    form(true);
+    expect(list()).toBeNull();
+  });
 });
