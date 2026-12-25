@@ -15,6 +15,12 @@
     padding-right: var(--sp-32);
   }
 
+  /* The magnifier's own size, so it stands as clear of the words. */
+  .finding.finding {
+    width: var(--sp-16);
+    height: var(--sp-16);
+  }
+
   .key {
     position: absolute;
     top: 50%;
@@ -107,10 +113,6 @@
     background: var(--ui-tint);
   }
 
-  .option:active {
-    background: var(--ui-pressed);
-  }
-
   /* A name too long for its line takes a second: cut short, two who share its start would read alike. What stands
      beside it goes beneath where it would leave the name less than this. */
   .label {
@@ -144,5 +146,10 @@
     .option:hover {
       background: var(--ui-tint);
     }
+  }
+
+  /* After the pointer's, which a press has too. */
+  .option:active {
+    background: var(--ui-pressed);
   }
 }

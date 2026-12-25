@@ -230,7 +230,11 @@ function Over(props: { readonly at: RefObject<HTMLElement | null>; readonly chil
 /** The box's icon, or a spinner in its place while the results are asked for. */
 const mark = (state: SearchState) => (
   <span className={boxStyles.icon}>
-    {state === "finding" ? <Spinner size="sm" atOnce /> : <Icon d={GLYPHS.search} size="xs" />}
+    {state === "finding" ? (
+      <Spinner size="sm" atOnce className={styles.finding} />
+    ) : (
+      <Icon d={GLYPHS.search} size="xs" />
+    )}
   </span>
 );
 
