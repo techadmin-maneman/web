@@ -147,7 +147,7 @@ test("puts Leave where the board draws Skill, with no design note beneath the ta
   await expect(page.getByRole("columnheader", { name: "Skill" })).toBeHidden();
   await expect(page.getByRole("columnheader", { name: opsCopy.technicians.tabs.leave })).toBeVisible();
   await expect(page.getByText("Nothing records what a technician is trained for")).toBeHidden();
-  await expect(page.getByText(opsCopy.technicians.work.period("24 Jun", "22 Sep"))).toBeVisible();
+  await expect(page.getByText(opsCopy.technicians.work.period("2027-06-24", "2027-09-22"))).toBeVisible();
 });
 
 // "AWAY" never said until when.
@@ -214,7 +214,7 @@ test("names each phone, says when it was last used, and whether it is signed in,
   await open(page);
   const imran = await pageOf(page, "Imran Qureshi", "Phones");
   const android = imran.getByRole("listitem").filter({ hasText: "Chrome on Android · 7f3b" });
-  await expect(android).toContainText("Last used 22 Sep 2027, 10:30 am");
+  await expect(android).toContainText("Last used Wed 22 Sep, 10:30 am");
   await expect(android).toContainText(opsCopy.technicians.phones.signedIn);
   const iphone = imran.getByRole("listitem").filter({ hasText: "Safari on iPhone" });
   await expect(iphone).toContainText("Revoked 5 Aug 2027");
@@ -319,7 +319,7 @@ test("shows a revoked phone signed in again once it is", async ({ page }) => {
   await main.getByRole("button", { name: opsCopy.technicians.phones.confirm }).click();
 
   const android = main.getByRole("listitem").filter({ hasText: "Chrome on Android · 7f3b" });
-  await expect(android).toContainText("Last used 22 Sep 2027, 12:30 pm");
+  await expect(android).toContainText("Last used Wed 22 Sep, 12:30 pm");
   await expect(android).toContainText(opsCopy.technicians.phones.signedIn);
   await expect(main.getByRole("button", { name: PHONE })).toBeVisible();
 });

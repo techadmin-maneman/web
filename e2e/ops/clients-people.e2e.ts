@@ -173,7 +173,10 @@ test.describe("a client who writes from two numbers", () => {
     await chatsOf(page, [CHAT, gone], { [READ_RECORD]: json(RECORD) });
     const numbers = page.getByRole("radiogroup", { name: care.clientChat.numbers });
     // The last written in, and yet after the one that can be answered, which is shown first.
-    await expect(numbers.getByRole("radio")).toHaveText([phoneWords(CHAT.mobile), dotted(NO_NUMBER, "Wed 22 Sep 2027")]);
+    await expect(numbers.getByRole("radio")).toHaveText([
+      phoneWords(CHAT.mobile),
+      dotted(NO_NUMBER, "Wed 22 Sep 2027"),
+    ]);
     await expect(page.getByRole("textbox", { name: care.compose.label })).toBeVisible();
     await expect(page.getByRole("button", { name: care.compose.closeChat })).toBeVisible();
     await numbers.getByRole("radio").last().click();
