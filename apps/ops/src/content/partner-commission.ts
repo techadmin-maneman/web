@@ -76,7 +76,7 @@ export const partnerCommission = {
     month: "Only a month that has ended.",
     paid_on: "From the 1st of the month to today.",
     amount: "Enter whole rupees.",
-    reference: "Letters and digits only.",
+    reference: "The payout’s reference, in letters and digits.",
     taken: changed("Already recorded for this month."),
     not_found: changed("Not found."),
     not_permitted: NOT_PERMITTED,

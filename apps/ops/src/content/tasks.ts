@@ -699,7 +699,7 @@ export const tasks = {
     record: "Record",
     recording: "Recording…",
     errors: {
-      invalid_request: "Letters and digits only.",
+      invalid_request: "Enter the UTR as the bank shows it: letters and digits.",
       not_due: "This visit isn’t paid by UPI at the visit.",
       already_paid: "Already recorded.",
       reference_used: "That UTR is on another payment.",
