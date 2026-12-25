@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0456. 0090 and 0091 and 0356 and 0447 and 0451 and 0452 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0458. 0090 and 0091 and 0356 and 0447 and 0451 and 0452 and 0456 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -331,6 +331,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0449](0449-ops-make-flows.md) Ops make flows of their own
 - [0453](0453-kinds-of-call.md) Ops set up the kinds of call, and approve each change
 - [0454](0454-the-call-library.md) A private library that calls answer from
+- [0457](0457-an-agent-for-each-kind-of-call.md) Each kind of call has an agent of its own, kept in step by our code
 
 ### Referrals
 
@@ -938,3 +939,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0453](0453-kinds-of-call.md) | Ops set up the kinds of call, and approve each change | 2026-12-24 | accepted |  |
 | [0454](0454-the-call-library.md) | A private library that calls answer from | 2026-12-25 | accepted |  |
 | [0455](0455-the-photo-notice-says-what-they-are-for.md) | The photo notice says what visit photos are for | 2026-12-25 | accepted, on the owner's approval of the words on 24 December 2026 |  |
+| [0457](0457-an-agent-for-each-kind-of-call.md) | Each kind of call has an agent of its own, kept in step by our code | 2026-12-25 | accepted |  |
