@@ -243,20 +243,11 @@
   }
 }
 
-/* The people do in as narrow a drawer. */
+/* The people do in as narrow a drawer. The source, the third from the end, is the last once the two after it stand
+   beneath it, and keeps the room the last has (packages/ui/table.module.css). */
 @container table (width < 45rem) {
-  .people :is(th, td):not(:first-child) {
-    padding-left: var(--sp-4);
-  }
-
-  .people :is(th, td):not(:last-child) {
-    padding-right: var(--sp-4);
-  }
-
-  /* The source, the third from the end, is the last once the two after it stand beneath it: as far from the list's edge
-     as the name is from the other. */
-  .people :is(th, td):nth-last-child(3):not(:last-child) {
-    padding-right: var(--sp-20);
+  .people :is(th, td):not(:first-child, :last-child, :nth-last-child(3)) {
+    padding-inline: var(--sp-4);
   }
 
   .people thead th,
