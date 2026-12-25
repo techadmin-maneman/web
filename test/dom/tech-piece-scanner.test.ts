@@ -83,6 +83,8 @@ let page: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  // The test page lays nothing out, so there is nothing to scroll.
+  Reflect.set(Element.prototype, "scrollIntoView", () => undefined);
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   camera.opened = 0;
   camera.open = null;
