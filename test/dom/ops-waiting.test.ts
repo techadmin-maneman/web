@@ -1,11 +1,13 @@
 // A console page whose list is being read (apps/ops/src/lib/PanelWaits.tsx): its title and what narrows it stand from
 // the first draw, the filters not yet usable, and as the rows come only they fade in (packages/ui/States.tsx).
 
-import { act, createElement } from "react";
+import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GrievancesScreen } from "../../apps/ops/src/grievances/GrievancesScreen.tsx";
 import { Roles } from "../../apps/ops/src/roles/Roles.tsx";
+import { PageHead, SUB_WAITS } from "../../apps/ops/src/frame/PageHead.tsx";
+import { LedgerScreen } from "../../apps/ops/src/ledger/LedgerScreen.tsx";
 import { KindsScreen } from "../../apps/ops/src/call-kinds/KindsScreen.tsx";
 import { CountsScreen } from "../../apps/ops/src/counts/CountsScreen.tsx";
 import { DiscountCodes } from "../../apps/ops/src/discount-codes/DiscountCodes.tsx";
@@ -19,6 +21,7 @@ import { TargetsScreen } from "../../apps/ops/src/targets/TargetsScreen.tsx";
 import { TechniciansScreen } from "../../apps/ops/src/technicians/TechniciansScreen.tsx";
 import { DeletionsScreen } from "../../apps/ops/src/deletion-requests/DeletionsScreen.tsx";
 import { deletions } from "../../apps/ops/src/content.ts";
+import { noShows } from "../../apps/ops/src/content/no-shows.ts";
 import { technicianPay } from "../../apps/ops/src/content/technician-pay.ts";
 import { TechnicianPay } from "../../apps/ops/src/technician-pay/TechnicianPay.tsx";
 import { Panel } from "../../packages/ui/Panel.tsx";
@@ -106,6 +109,47 @@ describe("a page whose list is being read", () => {
     await answered();
     expect(title()).toBe(deletions.title);
     expect(page.querySelector("[data-panel] [role=alert]")?.textContent).toBe(states.failed);
+  });
+});
+
+describe("the page's head while its list is read", () => {
+  const drawInHead = (screen: () => ReactNode) => {
+    const actions = document.createElement("div");
+    const setSub = vi.fn();
+    const nothing = () => undefined;
+    const value = {
+      setSub,
+      setOver: nothing,
+      setRecord: nothing,
+      setHeading: nothing,
+      setRecordHead: nothing,
+      actions,
+      aside: null,
+    };
+    act(() => {
+      root.render(createElement(PageHead, { value }, createElement(screen)));
+    });
+    return { actions, setSub };
+  };
+
+  it("holds its button's place, not yet usable, and lets it go if the list does not come", async () => {
+    let refuse: () => void = () => undefined;
+    const held = new Promise<void>((done) => (refuse = done));
+    const refused = { error: { code: "not_found", request_id: "request-1" } };
+    vi.stubGlobal("fetch", () => held.then(() => Response.json(refused, { status: 404 })));
+    const { actions } = drawInHead(LedgerScreen);
+    const button = actions.querySelector("button");
+    expect(button?.getAttribute("aria-disabled")).toBe("true");
+    refuse();
+    await answered();
+    expect(actions.querySelector("button") === null).toBe(true);
+  });
+
+  it("holds the line of figures' place, and the figures' own", () => {
+    vi.stubGlobal("fetch", () => new Promise(() => undefined));
+    const { setSub } = drawInHead(LedgerScreen);
+    expect(setSub).toHaveBeenLastCalledWith(SUB_WAITS);
+    expect(page.textContent).toContain(noShows.money.figures.processing);
   });
 });
 

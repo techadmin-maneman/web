@@ -25,7 +25,7 @@ import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { whoWords } from "../lib/who.ts";
 import { dispatchPath } from "../route.ts";
-import { PanelWaits } from "../lib/PanelWaits.tsx";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { AddForm } from "@maneman/ui/AddForm";
@@ -332,6 +332,7 @@ export function Blackouts() {
   if (closed === null) {
     return (
       <Panel titleId="blackouts" title={copy.title}>
+        <WaitingAction loaded={loaded} label={copy.formTitle} may={mayAdd} />
         {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={retry} />}
       </Panel>
     );

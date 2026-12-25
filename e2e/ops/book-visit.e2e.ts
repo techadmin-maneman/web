@@ -652,14 +652,15 @@ test("names the booking held on its link that refuses another of its kind, and l
   // The ask went with the refusal: the focus is on the panel's heading, not lost.
   await expect(panel(page).getByRole("heading", { name: `Book a visit for ${CLIENT.name}` })).toBeFocused();
 
-  // Said once: another try refused, then another time chosen, says nothing of the let-go again.
+  // Said once: its message gone, another try refused, then another time chosen, says nothing of the let-go again.
+  await expect(page.getByText(inTheWay.letGone)).toHaveCount(0, { timeout: 10_000 });
   await panel(page)
     .getByRole("button", { name: /^Book Thu/ })
     .click();
   await expect(panel(page).getByRole("alert")).toHaveText(opsCopy.clients.visits.book.errors.already_booked);
   await panel(page).getByRole("radio", { name: "12:30 pm", exact: true }).check();
   await expect(panel(page).getByRole("alert")).toHaveCount(0);
-  // Read once, at once: the toast goes by itself in six seconds, so a retrying read could pass without the fix.
+  // Read once, at once: a message goes by itself in six seconds, so a retrying read could pass over one.
   expect(await page.getByText(inTheWay.letGone).count()).toBe(0);
   expect(letGo).toBe(true);
 });

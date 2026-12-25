@@ -24,7 +24,7 @@ import { type Leave, type Technician, type TechnicianSummary, type TechnicianWor
 import { OpsLink } from "../frame/Shell.tsx";
 import { Initials } from "@maneman/ui/Initials";
 import { RowHead } from "@maneman/ui/RowHead";
-import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
+import { PageActions, useHeaderSub, SUB_WAITS } from "../frame/PageHead.tsx";
 import { technicians } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { useCity } from "../lib/city.ts";
@@ -334,8 +334,8 @@ function Period({ from, to }: { from: string; to: string }) {
 }
 
 /** Beside the title: how many there are, in the header's city or everyone's ("6 in Gurgaon"). */
-function Count({ count, city }: { count: number; city: string | null }) {
-  useHeaderSub(technicians.count(count, city));
+function Count({ count, city }: { count: number | null; city: string | null }) {
+  useHeaderSub(count === null ? SUB_WAITS : technicians.count(count, city));
   return null;
 }
 
@@ -373,6 +373,7 @@ function Roster() {
     const failed = loaded.state === "failed" || work.state === "failed";
     return (
       <Panel titleId="roster" title={technicians.title}>
+        {!failed && <Count count={null} city={city} />}
         <WaitingFilters columns={columnsOf(new Map(), UNREAD)} label={technicians.narrow} searches>
           <PeriodChoice counted={null} />
         </WaitingFilters>

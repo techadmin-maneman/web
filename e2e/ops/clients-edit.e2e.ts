@@ -6,7 +6,7 @@ import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { clientEdit } from "../../apps/ops/src/content/client-edit.ts";
 import { FAILED } from "../../apps/ops/src/content/common.ts";
-import { CLOSE, DISMISS, LIST_TOOLS, states } from "../../packages/ui/words.ts";
+import { askedIn, CLOSE, DISMISS, LIST_TOOLS, states } from "../../packages/ui/words.ts";
 import { addressLine } from "../../packages/web-kit/address.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
@@ -421,18 +421,28 @@ test.describe("a client's other record", () => {
   });
 
   test("waits for staff to say they spoke to the client, and asks again for another record", async ({ page }) => {
-    await both(page);
+    let sent = 0;
+    await both(page, {
+      [MERGE]: (route) => {
+        sent += 1;
+        return json(MERGED)(route);
+      },
+    });
     const send = drawer(page).getByRole("button", { name: merging.send, exact: true });
-    await expect(send).toBeDisabled();
+    await send.click();
+    await expect(spoke(page)).toBeFocused();
+    await expect(spoke(page)).toHaveAttribute("aria-invalid", "true");
     await spoke(page).check();
-    await expect(send).toBeEnabled();
+    await expect(spoke(page)).not.toHaveAttribute("aria-invalid", "true");
     await keep(page, OTHER).check();
     await expect(spoke(page)).toBeChecked();
 
     await drawer(page).getByRole("button", { name: DISMISS.back, exact: true }).click();
     await pickOther(page);
     await expect(spoke(page)).not.toBeChecked();
-    await expect(send).toBeDisabled();
+    await send.click();
+    await expect(spoke(page)).toBeFocused();
+    expect(sent).toBe(0);
   });
 
   // The tick's press area is taller than its line, and lay over the buttons' top edge.
@@ -483,13 +493,16 @@ test.describe("a client's second number", () => {
   const remove = (page: Page, number: string) =>
     drawer(page).getByRole("button", { name: second.removing.label(phoneWords(number)), exact: true });
   const confirm = (page: Page) => drawer(page).getByRole("button", { name: second.removing.confirm, exact: true });
+  /** The question on taking one off: its title, and what follows it. */
+  const asks = (number: string) => askedIn(second.removing.warning(phoneWords(number)));
+  const answers = (page: Page, number: string) => drawer(page).getByRole("group", { name: asks(number)[0] });
 
   test("is taken off once ops say so twice, and named nowhere after, the drawer left open with the keyboard", async ({
     page,
   }) => {
     await withTwo(page);
     await remove(page, SECOND).click();
-    await expect(drawer(page)).toContainText(second.removing.warning(phoneWords(SECOND)));
+    for (const said of asks(SECOND)) await expect(drawer(page).locator("[data-question]")).toContainText(said ?? "");
     // "lead." stood alone beneath the question on a laptop.
     expect(await drawer(page).textContent()).toContain("a\u00a0new\u00a0lead.");
     expect(await axeViolations(page)).toEqual([]);
@@ -519,10 +532,17 @@ test.describe("a client's second number", () => {
     });
     await remove(page, THIRD).click();
     await remove(page, SECOND).click();
-    await confirm(page).first().click();
-    await expect(drawer(page).getByText(second.removing.sending)).toBeVisible();
-    const save = drawer(page).getByRole("button", { name: naming.save, exact: true });
-    const others = [save, drawer(page).getByRole("button", { name: new RegExp(`^${merging.open}`) }), confirm(page)];
+    // The last asked is the one answered, its two answers in the place of the drawer's own.
+    await expect(answers(page, THIRD)).toHaveCount(0);
+    await expect(drawer(page).getByRole("button", { name: naming.save, exact: true })).toHaveCount(0);
+    const yes = answers(page, SECOND).getByRole("button", { name: second.removing.confirm, exact: true });
+    await yes.click();
+    await expect(answers(page, SECOND).locator("[aria-busy=true]")).toHaveCount(1);
+    const others = [
+      answers(page, SECOND).getByRole("button", { name: DISMISS.cancel, exact: true }),
+      drawer(page).getByRole("button", { name: new RegExp(`^${merging.open}`) }),
+      remove(page, THIRD),
+    ];
     for (const other of others) await expect(other).toBeDisabled();
     await drawer(page).getByRole("textbox", { name: naming.label }).press("Enter");
     answer(true);
@@ -532,18 +552,16 @@ test.describe("a client's second number", () => {
 
   test("waits to be taken off while the name is saved, which closes the drawer", async ({ page }) => {
     await withTwo(page, { [RENAME]: () => new Promise<void>(() => undefined) });
-    await remove(page, THIRD).click();
     await drawer(page).getByRole("textbox", { name: naming.label }).fill("Rohit Mehrotra");
     await drawer(page).getByRole("button", { name: naming.save, exact: true }).click();
-    await expect(remove(page, SECOND)).toBeDisabled();
-    await expect(confirm(page)).toBeDisabled();
+    for (const number of [SECOND, THIRD]) await expect(remove(page, number)).toBeDisabled();
   });
 
   test("stays theirs where ops think again, and where the API fails, which says why", async ({ page }) => {
     await withTwo(page, { [REMOVE]: fails(503, "unavailable") });
     await remove(page, SECOND).click();
     // The question is read as it opens, on its Cancel, and the keyboard goes back to Remove.
-    const asked = drawer(page).getByRole("group", { name: second.removing.warning(phoneWords(SECOND)) });
+    const asked = answers(page, SECOND);
     const cancel = asked.getByRole("button", { name: DISMISS.cancel, exact: true });
     await expect(cancel).toBeFocused();
     await cancel.click();

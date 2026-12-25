@@ -5,7 +5,7 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
-import { useHeaderSub } from "../frame/PageHead.tsx";
+import { useHeaderSub, SUB_WAITS } from "../frame/PageHead.tsx";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -16,7 +16,8 @@ import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { classes } from "@maneman/ui/classes";
 import { useLoad } from "@maneman/ui/useLoad";
-import { fullMonth } from "@maneman/web-kit/dates";
+import { fullMonth, todayInIndia } from "@maneman/web-kit/dates";
+import { apiNow } from "@maneman/web-kit/clock";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
 import { areaWhole, keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
@@ -49,8 +50,11 @@ function monthBefore(month: string): string {
   return number === 1 ? `${String(year - 1)}-12` : `${String(year)}-${String(number - 1).padStart(2, "0")}`;
 }
 
+/** The month shown, this one, and the first partner's. */
+type Months = Pick<PartnerStatements, "month" | "this_month" | "first_month">;
+
 /** Every month from the first partner's to this one, newest first. */
-function monthsOf(statements: PartnerStatements): string[] {
+function monthsOf(statements: Months): string[] {
   const months: string[] = [];
   for (let month = statements.this_month; month >= statements.first_month; month = monthBefore(month))
     months.push(month);
@@ -290,7 +294,7 @@ function StatementsTable(row: RowProps) {
 const monthWords = (statements: PartnerStatements): string =>
   statements.month === statements.this_month ? copy.soFar(fullMonth(statements.month)) : fullMonth(statements.month);
 
-function MonthChoice({ statements, onMonth }: { statements: PartnerStatements; onMonth: (month: string) => void }) {
+function MonthChoice({ statements, onMonth }: { statements: Months; onMonth: (month: string) => void }) {
   return (
     <Field label={copy.month} labelHidden>
       {(control) => (
@@ -323,10 +327,24 @@ export function PartnerCommission() {
   const mayPay = useAccess().mayCall("POST /api/partner-statements/{id}/payouts");
   // Beside the page's title, the month shown, as the redesign says it: "November 2026, so far" while it runs.
   const shown = loaded.state === "loaded" ? loaded.value : null;
-  useHeaderSub(shown === null ? undefined : monthWords(shown));
+  useHeaderSub(shown === null ? SUB_WAITS : monthWords(shown));
   if (loaded.state !== "loaded") {
+    // The month before this one is the one the page opens on.
+    const now = todayInIndia(apiNow()).slice(0, 7);
+    const opensOn = month ?? monthBefore(now);
     return (
-      <Panel titleId="partner-commission" title={copy.monthTitle}>
+      <Panel
+        titleId="partner-commission"
+        title={copy.monthTitle}
+        actions={
+          <div inert>
+            <MonthChoice
+              statements={{ month: opensOn, this_month: now, first_month: opensOn }}
+              onMonth={() => undefined}
+            />
+          </div>
+        }
+      >
         <WaitingFilters columns={COLUMNS} label={copy.find} searches />
         <PanelWaits loaded={loaded} onRetry={retry} />
       </Panel>

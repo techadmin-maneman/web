@@ -20,7 +20,7 @@ import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { rulePath } from "../route.ts";
 import { isOwnPatch } from "@rules/policy/own-patch.ts";
-import { PanelWaits } from "../lib/PanelWaits.tsx";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { pricesApi } from "./prices-api.ts";
 
 const copy = settings.services;
@@ -138,6 +138,7 @@ export function Services() {
   if (loaded.state !== "loaded") {
     return (
       <Panel titleId="services" title={copy.consultation}>
+        <WaitingAction loaded={loaded} label={copy.addOns.add} may={access.mayCall("POST /api/add-ons")} />
         <PanelWaits loaded={loaded} onRetry={retry} />
       </Panel>
     );

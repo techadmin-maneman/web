@@ -12,7 +12,6 @@ import { PageActions } from "../frame/PageHead.tsx";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Panel } from "@maneman/ui/Panel";
-import { Note } from "@maneman/ui/Note";
 import { Table } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
@@ -29,7 +28,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { whoWords } from "../lib/who.ts";
 import { Failed, PanelLoading } from "@maneman/ui/States";
-import { PanelWaits, WaitingFilters } from "../lib/PanelWaits.tsx";
+import { PanelWaits, WaitingFilters, WaitingAction } from "../lib/PanelWaits.tsx";
 import { AddPerson } from "./StaffForm.tsx";
 import { StaffRecord } from "./StaffRecord.tsx";
 import { rolesLine, StaffRoles } from "./StaffRoles.tsx";
@@ -37,6 +36,7 @@ import { rolesApi } from "../roles/index.ts";
 import { roles } from "../content/roles.ts";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
+import { Enforcement, EnforcementWaits } from "./Enforcement.tsx";
 import { staffApi } from "./staff-api.ts";
 import { Drawer } from "@maneman/ui/Drawer";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -55,33 +55,6 @@ interface RolesProps {
   /** Where the read failed, how to read it again; null otherwise. */
   readonly rolesFailed: (() => void) | null;
   readonly onRoles: (book: RolesBook) => void;
-}
-
-function Enforcement({ staff, onChanged }: PanelProps) {
-  const words = copy.enforcement;
-  const on = staff.enforced.on;
-  const { set_by: setBy, set_at: setAt } = staff.enforced;
-  return (
-    <Panel titleId="staff-enforcement" title={words.title}>
-      <Note>{on ? words.on : words.off}</Note>
-      {setBy !== null && setAt !== null && <Note>{words.setBy(whoWords(setBy), longDate(setAt))}</Note>}
-      {staff.may_run_access && (
-        <div className={form.recordFoot}>
-          <DeleteAction
-            icon={on ? VERBS.switchOff : VERBS.switchOn}
-            key={String(on)}
-            name={copy.title}
-            tone={on ? "danger" : "primary"}
-            words={on ? words.stopping : words.starting}
-            typed={on ? words.typed : undefined}
-            send={() => staffApi.setEnforcement(!on)}
-            refusal={(code) => errorText(words.errors, { code })}
-            onDeleted={onChanged}
-          />
-        </div>
-      )}
-    </Panel>
-  );
 }
 
 /** A person on the list, with their roles in one line: null until the roles are in hand. */
@@ -416,12 +389,18 @@ export function Staff() {
   const book = rolesLoaded.state === "loaded" ? rolesLoaded.value : null;
   const rolesFailed = book === null && rolesLoaded.state === "failed" ? retryRoles : null;
 
+  const mayAdd = useAccess().mayCall("POST /api/staff");
+
   if (loaded.state !== "loaded") {
     return (
-      <Panel titleId="staff-people" title={copy.title}>
-        <WaitingFilters columns={COLUMNS} label={copy.find} searches />
-        <PanelWaits loaded={loaded} onRetry={retry} people />
-      </Panel>
+      <>
+        <WaitingAction loaded={loaded} label={copy.add} may={mayAdd} />
+        {loaded.state === "loading" && <EnforcementWaits />}
+        <Panel titleId="staff-people" title={copy.title}>
+          <WaitingFilters columns={COLUMNS} label={copy.find} searches />
+          <PanelWaits loaded={loaded} onRetry={retry} people />
+        </Panel>
+      </>
     );
   }
   const staff = loaded.value;

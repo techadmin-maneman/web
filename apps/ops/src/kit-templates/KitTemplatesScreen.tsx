@@ -6,7 +6,7 @@ import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Panel } from "@maneman/ui/Panel";
-import { PanelWaits } from "../lib/PanelWaits.tsx";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { Toast } from "@maneman/ui/Toast";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
@@ -140,14 +140,15 @@ export function KitTemplatesScreen() {
   // Said only where there is a template to issue.
   const issuable = waiting > 0 && kits?.templates.length !== 0;
   useHeaderSub(issuable ? words.toIssue(waiting) : undefined);
+  const mayAdd = access.mayCall("POST /api/kit-templates");
   if (kits === null) {
     return (
       <Panel titleId="kit-templates" title={words.title} headingRef={heading}>
+        <WaitingAction loaded={loaded} label={words.add} may={mayAdd} />
         {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={retry} />}
       </Panel>
     );
   }
-  const mayAdd = access.mayCall("POST /api/kit-templates");
   const saved = (next: Kits | ((now: Kits) => Kits), what: string) => {
     setKits(next);
     say(what);

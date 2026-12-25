@@ -6,6 +6,7 @@ import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { campaignLinks } from "../../apps/ops/src/content/campaign-links.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
+import { DISMISS } from "../../packages/ui/words.ts";
 import { foundUs } from "../../apps/ops/src/content/found-us.ts";
 import { openClient } from "./clients-fixtures.ts";
 import { allBut } from "./fixtures/whoami.ts";
@@ -203,15 +204,17 @@ test("brings a refusal into view above the drawer's foot, however long the list 
   await save(page).click();
   await expectClearOfFoot(page);
 
-  // The question on taking the tag off makes the foot taller: it takes the refusal's place, and a save closes it.
+  // The question on taking the tag off takes the refusal's place, and its answers the foot's; kept, a save is refused again.
   const remove = drawer(page).getByRole("button", { name: copy.removing.label(CLIENT.name) });
   const question = drawer(page).getByRole("group", { name: asks(RECORDED) });
   await remove.click();
   await expect(question).toBeVisible();
   await expect(drawer(page).getByRole("alert")).toHaveCount(0);
+  await expect(save(page)).toHaveCount(0);
+  await question.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
+  await expect(question).toHaveCount(0);
   await save(page).click();
   await expectClearOfFoot(page);
-  await expect(question).toHaveCount(0);
 
   await remove.click();
   await drawer(page).getByRole("radio").nth(1).check();

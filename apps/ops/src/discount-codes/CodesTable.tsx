@@ -213,7 +213,9 @@ function useCodeActions(onChanged: () => Promise<void>): readonly ChosenAction<D
 }
 
 /** What narrows the codes, before they come. */
-export const CodesFilters = () => <WaitingFilters columns={COLUMNS} label={copy.narrow} />;
+export const CodesFilters = ({ finding }: { finding: ReactNode }) => (
+  <WaitingFilters columns={COLUMNS} label={copy.narrow} finding={finding} />
+);
 
 /**
  * The codes in a view: sorted by any column, narrowed by what they apply to; a view with none says so. Drawn where no

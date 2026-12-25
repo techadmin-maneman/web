@@ -241,7 +241,11 @@ test.describe("the client’s hair profile", () => {
     await expect(section(page).getByRole("alert")).toContainText(opsCopy.clients.profile.moved);
     await expect(shown(page, words.rows.colour)).toContainText(words.colours["4"]);
     // The row it was changed from went with the version it read, so the keyboard lands on what happened.
-    await expect(section(page).getByRole("alert").locator("..")).toBeFocused();
+    await expect(
+      section(page)
+        .locator('[tabindex="-1"]')
+        .filter({ has: page.getByRole("alert") }),
+    ).toBeFocused();
   });
 
   // Each save reads the profile again, and a colleague's version may come in while the next row's box is open.

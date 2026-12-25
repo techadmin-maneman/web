@@ -2,7 +2,7 @@
 // page or by what it says. A row opens the line's record beside the table, where its wording changes where it reads,
 // with its history beneath it (docs/decisions/0212-editing-in-place.md). The other messages change in their flows.
 
-import { PageActions } from "../frame/PageHead.tsx";
+import { PageActions, SUB_WAITS } from "../frame/PageHead.tsx";
 import { Toast } from "@maneman/ui/Toast";
 import { whoWords } from "../lib/who.ts";
 import { Button } from "@maneman/ui/Button";
@@ -18,7 +18,7 @@ import { useTableView, type Column, type TableView } from "@maneman/ui/useTableV
 import { words as copy } from "../content/words.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
-import { PanelWaits } from "../lib/PanelWaits.tsx";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { placeOf, WordRecord } from "./WordForm.tsx";
 import { LastPublished, PublishCheck } from "./WordsPublish.tsx";
 import { typeLook } from "@maneman/ui/type";
@@ -28,6 +28,7 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { Badge } from "@maneman/ui/Badge";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { wordsApi } from "./words-api.ts";
+import { Note } from "@maneman/ui/Note";
 
 function WordRow({ word, onOpen }: { word: Word; onOpen: (key: string) => void }) {
   const place = placeOf(word);
@@ -111,9 +112,12 @@ function Words() {
   const access = useAccess();
   const rows = latest?.words ?? [];
   const view = useTableView(rows, TABLE_COLUMNS, { search: searchedFor });
+  const mayPublish = access.mayCall("POST /api/words/publish");
   if (loaded.state !== "loaded") {
     return (
       <Panel titleId="words" title={copy.title}>
+        <WaitingAction loaded={loaded} label={copy.publish.open} may={mayPublish} />
+        {loaded.state === "loading" && <Note>{SUB_WAITS}</Note>}
         <Narrowing view={view} label={copy.narrow} waiting className={styles.narrow} />
         <PanelWaits loaded={loaded} onRetry={retry} />
       </Panel>
@@ -123,7 +127,6 @@ function Words() {
   const keep = (word: Word) => {
     setLatest((now) => ({ ...now, words: now.words.map((each) => (each.key === word.key ? word : each)) }));
   };
-  const mayPublish = access.mayCall("POST /api/words/publish");
   const unpublished = rows.filter((word) => word.on_site === false).length;
   return (
     <>

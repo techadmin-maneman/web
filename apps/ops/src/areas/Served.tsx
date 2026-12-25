@@ -20,7 +20,7 @@ import { useAccess } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { useHeadingAfter } from "../lib/heading-after.ts";
 import { saveFile } from "../lib/save-file.ts";
-import { PanelWaits } from "../lib/PanelWaits.tsx";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { AddPincode } from "./AddPincode.tsx";
@@ -400,6 +400,7 @@ function Beneath(props: {
 export function Served() {
   const [loaded, retry, setArea] = useLoad(areasApi.serviceArea);
   const area = valueOfLoad(loaded);
+  const mayAdd = useAccess().mayCall("POST /api/pincodes");
   const offCities = {
     off: useMemo(() => new Set(area?.off_cities), [area]),
     switchedOn: (cities: readonly string[]) => {
@@ -415,6 +416,7 @@ export function Served() {
   if (area === null || loaded.state !== "loaded") {
     return (
       <Panel titleId="area" title={copy.title}>
+        <WaitingAction loaded={loaded} label={areas.add.title} may={mayAdd} />
         {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={retry} />}
       </Panel>
     );

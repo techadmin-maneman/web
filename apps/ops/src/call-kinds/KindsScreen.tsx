@@ -21,7 +21,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { focusHead } from "../lib/focus-head.ts";
 import { asUnconfirmed, mayBeIn } from "../lib/may-be-in.ts";
 import { useIsPhone } from "../lib/media.ts";
-import { PanelWaits } from "../lib/PanelWaits.tsx";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { kindPath } from "../route.ts";
 import { AddKind } from "./AddKind.tsx";
 import { agentBadge, agentToDo } from "./agent-state.ts";
@@ -183,6 +183,7 @@ export function KindsScreen() {
   if (loaded.state !== "loaded") {
     return (
       <Panel titleId="kinds" title={copy.title}>
+        <WaitingAction loaded={loaded} label={copy.add} />
         <PanelWaits loaded={loaded} onRetry={retry} />
       </Panel>
     );

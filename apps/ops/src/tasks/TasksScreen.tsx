@@ -20,7 +20,7 @@ import { dayTime } from "@maneman/web-kit/plain-date";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { api, type Tasks } from "../api.ts";
 import { needsAHand, tasks } from "../content.ts";
-import { useHeaderSub } from "../frame/PageHead.tsx";
+import { useHeaderSub, SUB_WAITS } from "../frame/PageHead.tsx";
 import { CLOSING_A_REFUND_FOR_LESS, taskNeed, useAccess, whoami } from "../lib/access.ts";
 import { dueRule } from "../lib/due.ts";
 import { Left } from "../lib/Left.tsx";
@@ -149,9 +149,6 @@ function MoreRows({ found, all, onToggle }: { found: number; all: boolean; onTog
   );
 }
 
-/** The title's line of figures with none to say yet, which holds its place. */
-const NOT_READ = "\u00a0";
-
 /**
  * How many are open and how many of those overdue, beside the page's title; and how many are open and how many snoozed,
  * told to the page for its tabs. Nothing is said of a board not read.
@@ -168,7 +165,7 @@ function useCounts(of: {
   const counts = board === null ? null : viewCounts(board.groups, { filter: NO_FILTER, me, now });
   const open = counts?.all ?? null;
   const snoozed = board?.snoozed.length ?? null;
-  useHeaderSub(counts === null ? NOT_READ : tasks.openWithAlerts(counts.all, counts.overdue, of.alerts));
+  useHeaderSub(counts === null ? SUB_WAITS : tasks.openWithAlerts(counts.all, counts.overdue, of.alerts));
   useEffect(() => {
     if (open !== null) onOpen(open);
   }, [open, onOpen]);

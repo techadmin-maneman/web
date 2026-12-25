@@ -39,7 +39,7 @@ export function TaskFilters(props: {
             asRadio
             filled
             pressed={filter.view === view}
-            count={props.counts?.[view]}
+            count={props.counts?.[view] ?? null}
             onClick={() => {
               onFilter({ ...filter, view });
             }}

@@ -31,7 +31,7 @@ import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { sumOf } from "@maneman/web-kit/figures";
 import { roundRupees, rupees } from "@maneman/web-kit/money";
 import { type ReactNode, useCallback, useState } from "react";
-import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
+import { PageActions, useHeaderSub, SUB_WAITS } from "../frame/PageHead.tsx";
 import { useCity } from "../lib/city.ts";
 import { MoneyFigures } from "./MoneyFigures.tsx";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -49,6 +49,7 @@ import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { ledgerApi, type Ledger } from "./ledger-api.ts";
 import { PaymentDrawer } from "./PaymentDrawer.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
+import { WaitingAction } from "../lib/PanelWaits.tsx";
 
 type Payment = Ledger["payments"][number];
 type Link = Ledger["unpaid_links"][number];
@@ -362,11 +363,6 @@ function Links({ links, whole }: { links: readonly Link[]; whole: boolean }) {
   );
 }
 
-function Counted({ ledger }: { ledger: Ledger }) {
-  useHeaderSub(copy.counted(ledger.from, ledger.to));
-  return null;
-}
-
 /** A payment's cells in the file: its state says how much is on its way, as the badge does beneath it. */
 const filedCells = (row: Payment): string[] =>
   cellsOf(row).map((words, at) => (at === STATUS && onItsWay(row) > 0 ? `${words} ${rupees(onItsWay(row))}` : words));
@@ -404,9 +400,11 @@ export function LedgerScreen() {
   const { from, to } = range;
   const read = useCallback(() => ledgerApi.ledger(from, to <= from ? from : to, city), [from, to, city]);
   const [loaded, retry] = useLoad(read, `ledger ${from} ${to} ${city ?? ""}`);
+  useHeaderSub(loaded.state === "loaded" ? copy.counted(loaded.value.from, loaded.value.to) : SUB_WAITS);
   return (
     <div className={form.screen}>
       <MoneyFigures />
+      <WaitingAction loaded={loaded} label={copy.export} icon={VERBS.download} />
       {loaded.state === "loaded" && (
         <PageActions>
           <Button
@@ -420,7 +418,6 @@ export function LedgerScreen() {
           </Button>
         </PageActions>
       )}
-      {loaded.state === "loaded" && <Counted ledger={loaded.value} />}
       <Payments loaded={loaded} retry={retry} days={<Days today={today} range={range} onRange={setRange} />} />
       {loaded.state === "loaded" && <Links links={loaded.value.unpaid_links} whole={!loaded.value.more_links} />}
     </div>

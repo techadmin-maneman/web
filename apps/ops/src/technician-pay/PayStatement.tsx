@@ -22,7 +22,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ComponentProps } from "react";
 import type { components } from "../api-schema.ts";
 import { type TechnicianPay as Pay } from "../api.ts";
 import { technicianPay } from "../content/technician-pay.ts";
@@ -38,6 +38,9 @@ import { statementCsv } from "./pay-statement-csv.ts";
 import styles from "./pay-statement.module.css";
 import { SendToPayroll } from "./SendToPayroll.tsx";
 import { technicianPayApi } from "./technician-pay-api.ts";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
+import { todayInIndia } from "@maneman/web-kit/dates";
+import { apiNow } from "@maneman/web-kit/clock";
 
 const copy = technicianPay.statement;
 
@@ -296,10 +299,38 @@ function MonthPick(props: { months: readonly string[]; month: string; onMonth: (
 
 const LOADING = { state: "loading" } as const;
 
+/** The month opened on: a month's pay is drawn up once it has ended, so the last one. */
+const firstShown = (today: string): string => monthsTo(today)[1] ?? today.slice(0, 7);
+
+/** The month's pay before the grades it is read with come: its title, its month and its buttons, where they will be. */
+export function StatementWaits({ loaded, onRetry }: Pick<ComponentProps<typeof PanelWaits>, "loaded" | "onRetry">) {
+  const today = todayInIndia(apiNow());
+  const month = firstShown(today);
+  const maySend = useAccess().mayCall("POST /api/technician-pay/send-to-payroll");
+  useHeaderSub(copy.monthHead(month, false));
+  return (
+    <>
+      <WaitingAction loaded={loaded} label={copy.payroll.send} may={maySend} />
+      <WaitingAction loaded={loaded} label={copy.download} icon={VERBS.download} />
+      <Panel
+        titleId="pay-statement"
+        className={styles.statement}
+        title={copy.title}
+        actions={
+          <div inert>
+            <MonthPick months={monthsTo(today)} month={month} onMonth={() => undefined} />
+          </div>
+        }
+      >
+        <PanelWaits loaded={loaded} onRetry={onRetry} />
+      </Panel>
+    </>
+  );
+}
+
 export function PayStatement({ pay }: { pay: Pay }) {
   const months = monthsTo(pay.today);
-  // A month's pay is drawn up once it has ended, so the last one is shown first.
-  const [month, setMonth] = useState(months[1] ?? pay.today.slice(0, 7));
+  const [month, setMonth] = useState(firstShown(pay.today));
   const load = useCallback(() => technicianPayApi.payStatement(month), [month]);
   const [read, retry, answered, reread] = useLoad(load);
   // The month before is still the one read while the next is out: it is never shown, saved or sent as this one.

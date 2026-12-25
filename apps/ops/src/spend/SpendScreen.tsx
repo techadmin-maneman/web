@@ -21,7 +21,7 @@ import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { spend as copy } from "../content/spend.ts";
 import { useAccess } from "../lib/access.ts";
-import { PanelWaits } from "../lib/PanelWaits.tsx";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { spendApi, type SpendChannel, type SpendEntry, type SpendList } from "./spend-api.ts";
 import { SpendImport } from "./SpendImport.tsx";
@@ -200,6 +200,13 @@ function Spend(props: { onImported: (rows: number, already: number) => void }) {
   if (loaded.state !== "loaded" || list === null) {
     return (
       <>
+        <WaitingAction loaded={loaded} label={copy.addOne} may={access.mayCall("POST /api/spend")} />
+        <WaitingAction
+          loaded={loaded}
+          label={copy.importOne}
+          icon={VERBS.upload}
+          may={access.mayCall("POST /api/spend") && access.mayCall("POST /api/spend/import")}
+        />
         <SpendFilters />
         {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={retry} />}
       </>

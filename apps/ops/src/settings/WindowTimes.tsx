@@ -27,7 +27,7 @@ import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { whoWords } from "../lib/who.ts";
 import { useSaid } from "../lib/said.ts";
-import { PanelWaits } from "../lib/PanelWaits.tsx";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { settingsApi } from "./settings-api.ts";
 import styles from "./window-times.module.css";
@@ -196,9 +196,11 @@ export function WindowTimes() {
   const access = useAccess();
   const [loaded, retry] = useLoad(settingsApi.slotTimes);
   const [said, say] = useSaid();
+  const mayChange = access.mayCall("POST /api/slot-times");
   if (loaded.state !== "loaded") {
     return (
       <Panel titleId="window-times" title={copy.inForceSince(null)}>
+        <WaitingAction loaded={loaded} label={copy.formTitle} may={mayChange} />
         <PanelWaits loaded={loaded} onRetry={retry} />
       </Panel>
     );
@@ -207,7 +209,7 @@ export function WindowTimes() {
   return (
     <>
       <PageActions>
-        {access.mayCall("POST /api/slot-times") && (
+        {mayChange && (
           <DrawerButton variant="primary" label={copy.formTitle}>
             {(close) => (
               <ChangeForm

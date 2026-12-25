@@ -39,6 +39,7 @@ import { OfferForm, SocietyForm } from "./CampaignLinkForms.tsx";
 import { LinkRecord } from "./LinkRecord.tsx";
 import { LinkPeople, OtherPeople, ReferredPeople } from "./PeopleDrawer.tsx";
 import styles from "./campaign-links.module.css";
+import { WaitingAction } from "../lib/PanelWaits.tsx";
 
 const dayOf = (at: string) => listDate(indiaDate(at), yearInIndia(apiNow()));
 
@@ -367,15 +368,16 @@ export function CampaignLinksScreen() {
   const [said, say] = useSaid();
   const access = useAccess();
   const seesPeople = access.mayCall("GET /api/campaign-links/{id}/people") && access.reaches(NAMING_A_LINKS_PEOPLE);
+  const mayMake = access.mayCall("POST /api/campaign-links");
   const links = loaded.state === "loaded" ? loaded.value.links : [];
   const live = links.filter((link) => link.retired_at === null).length;
   useHeaderSub(live === 0 ? undefined : copy.live(live));
   const opened = links.find((link) => link.id === open);
   return (
     <div className={form.screen}>
-      {loaded.state === "loaded" && access.mayCall("POST /api/campaign-links") && (
-        <Making list={loaded.value} onMade={refresh} />
-      )}
+      <WaitingAction loaded={loaded} label={copy.newSociety} may={mayMake} />
+      <WaitingAction loaded={loaded} label={copy.newOffer} icon={VERBS.add} may={mayMake} />
+      {loaded.state === "loaded" && mayMake && <Making list={loaded.value} onMade={refresh} />}
       <Panel titleId="campaign-links" title={copy.title}>
         {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         {loaded.state === "loading" && <PanelLoading />}

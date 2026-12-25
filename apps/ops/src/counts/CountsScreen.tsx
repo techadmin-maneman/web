@@ -14,7 +14,7 @@ import { counts as copy } from "../content/counts.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
-import { PanelWaits } from "../lib/PanelWaits.tsx";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { CountClasses, type CountTask, type CountTasks } from "./CountClasses.tsx";
 import { CountList, type Chip } from "./CountList.tsx";
 import { countsApi } from "./counts-api.ts";
@@ -140,12 +140,14 @@ function Loaded(props: {
 export function CountsScreen() {
   const [loaded, retry, setCountTasks, reread] = useLoad(loadTasks);
   const due = loaded.state === "loaded" ? loaded.value.tasks.filter((task) => task.state !== "done").length : 0;
+  const mayStart = useAccess().mayCall("POST /api/count-tasks");
   useHeaderSub(due === 0 ? undefined : copy.due(due));
   if (loaded.state !== "loaded") {
     const view = viewHere();
     const [titleId, title] = view === CLASSES ? ["count-classes", copy.classesTitle] : ["count-tasks", copy.title];
     return (
       <div className={form.screen}>
+        <WaitingAction loaded={loaded} label={copy.startTitle} may={mayStart} />
         <ViewChoice view={view} waiting />
         <Panel titleId={titleId} title={title}>
           <PanelWaits loaded={loaded} onRetry={retry} />

@@ -21,7 +21,7 @@ import { RowHead } from "@maneman/ui/RowHead";
 import { priceText } from "../prices/index.ts";
 import { packagesCopy as copy } from "../content/packages.ts";
 import { useAccess } from "../lib/access.ts";
-import { PanelWaits } from "../lib/PanelWaits.tsx";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import form from "@maneman/ui/forms.module.css";
 import { AddHairSystem } from "./AddHairSystem.tsx";
 import { AddPackage, type AddedPackage, type PackageBounds } from "./AddPackage.tsx";
@@ -128,7 +128,6 @@ function PackageFigures({ each, costs }: { readonly each: Package; readonly cost
 
 /** Beneath the list, in a notice, but for the retired: the packages not yet sold, for want of a priced hair system. */
 function Unsellable(props: { readonly packages: Packages; readonly view: View }) {
-  useHeaderSub(copy.inclusive);
   const names = inView(props.packages, "current")
     .filter((each) => !each.offered)
     .map((each) => each.name);
@@ -311,10 +310,12 @@ export function PackagesScreen() {
   const mayAdd = access.mayCall("POST /api/packages");
   const current = loaded.state === "loaded" ? loaded.value : null;
   const costs = useCosts();
+  useHeaderSub(copy.inclusive);
 
   if (loaded.state !== "loaded") {
     return (
       <Panel titleId="packages-title" title={copy.title}>
+        <WaitingAction loaded={loaded} label={copy.add} may={mayAdd} />
         <PanelWaits loaded={loaded} onRetry={retry} />
       </Panel>
     );

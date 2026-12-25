@@ -17,13 +17,13 @@ import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { care } from "../content/care.ts";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { careApi } from "./care-api.ts";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { PageActions } from "../frame/PageHead.tsx";
 import form from "@maneman/ui/forms.module.css";
 import { DrawerChanged } from "@maneman/ui/hold-open";
 import styles from "./care.module.css";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 
 const copy = care.quick;
 
@@ -241,8 +241,14 @@ export function QuickRepliesPanel() {
   const load = useCallback(() => careApi.quickReplies(), []);
   const { loaded, reread, retry } = useLiveLoad(load, EVERY_MS);
   const mayKeep = useAccess().mayCall("POST /api/quick-replies");
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <>
+        <WaitingAction loaded={loaded} label={copy.addOne} may={mayKeep} />
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </>
+    );
+  }
   return (
     <>
       <Replies replies={loaded.value.replies} mayKeep={mayKeep} onChanged={reread} />

@@ -15,7 +15,7 @@ import { type DiscountCode, type DiscountCodes as DiscountCodeList } from "../ap
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
-import { PanelWaits } from "../lib/PanelWaits.tsx";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { Drawer } from "@maneman/ui/Drawer";
 import { CodeRecord } from "./CodeRecord.tsx";
 import { CodesFilters, CodesTable, coversOf, dayOf, discountOf, endsOf, stateOf, usesOf } from "./CodesTable.tsx";
@@ -62,16 +62,16 @@ function viewCounts(codes: DiscountCodeList): ViewCounts {
 }
 
 /** The views, a chip each with how many it holds, every one in sight. */
-function ViewChoice(props: { view: View; counts: ViewCounts; onView: (view: View) => void }) {
+function ViewChoice(props: { view: View; counts: ViewCounts | null; onView: (view: View) => void }) {
   return (
-    <div className={styles.views} role="radiogroup" aria-label={copy.views.label}>
+    <div className={styles.views} role="radiogroup" aria-label={copy.views.label} inert={props.counts === null}>
       {VIEWS.map((each) => (
         <ToggleButton
           key={each}
           asRadio
           filled
           pressed={props.view === each}
-          count={props.counts[each]}
+          count={props.counts?.[each] ?? null}
           onClick={() => {
             props.onView(each);
           }}
@@ -112,7 +112,6 @@ function OpenCode(props: {
 
 /** Making codes, from the list's head, for a person who may. */
 function MakeCodes({ codes, onMade }: { codes: DiscountCodeList; onMade: () => void }) {
-  if (!useAccess().mayCall("POST /api/discount-codes")) return null;
   return (
     <DrawerButton variant="primary" label={copy.make}>
       {(close) => <DiscountCodeForm today={codes.today} most={codes.batch_most} onMade={onMade} onClose={close} />}
@@ -149,6 +148,7 @@ export function DiscountCodes() {
   const [open, setOpen] = useState<string | null>(null);
   const [said, say] = useSaid();
   const [view, setView] = useState<View>("live");
+  const mayMake = useAccess().mayCall("POST /api/discount-codes");
 
   const opening = (id: string) => {
     say(null);
@@ -158,10 +158,12 @@ export function DiscountCodes() {
   if (loaded.state !== "loaded") {
     return (
       <>
+        <WaitingAction loaded={loaded} label={copy.make} may={mayMake} />
         {loaded.state === "loading" && <Figures totals={null} />}
         <CodesOrUses waiting>
           <Panel titleId="discount-codes" title={copy.title}>
-            <CodesFilters />
+            <ViewChoice view={view} counts={null} onView={setView} />
+            <CodesFilters finding={<FindForm finding={finding} onFind={setFinding} />} />
             <PanelWaits loaded={loaded} onRetry={retry} />
           </Panel>
         </CodesOrUses>
@@ -175,9 +177,7 @@ export function DiscountCodes() {
 
   return (
     <>
-      <PageActions>
-        <MakeCodes codes={codes} onMade={() => void reread()} />
-      </PageActions>
+      <PageActions>{mayMake && <MakeCodes codes={codes} onMade={() => void reread()} />}</PageActions>
       <Figures totals={codes.totals} />
       <CodesOrUses>
         <Panel titleId="discount-codes" title={copy.title}>

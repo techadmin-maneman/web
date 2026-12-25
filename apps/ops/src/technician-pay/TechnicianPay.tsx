@@ -17,10 +17,10 @@ import { useState } from "react";
 import { type TechnicianPay as Pay } from "../api.ts";
 import { technicianPay } from "../content/technician-pay.ts";
 import { useAccess } from "../lib/access.ts";
-import { PanelWaits } from "../lib/PanelWaits.tsx";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { GradeFromRow, GradeHistory } from "./GradeFrom.tsx";
 import { PayRates } from "./PayRates.tsx";
-import { PayStatement } from "./PayStatement.tsx";
+import { PayStatement, StatementWaits } from "./PayStatement.tsx";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./technician-pay.module.css";
@@ -158,14 +158,13 @@ function PayTechnicians({ pay, onChanged }: { pay: Pay; onChanged: (pay: Pay) =>
  */
 export function TechnicianPay({ part }: { readonly part: "grades" | "statements" }) {
   const [loaded, retry, setChanged] = useLoad(technicianPayApi.technicianPay);
-  const access = useAccess();
+  const mayAdd = useAccess().mayCall("POST /api/technician-pay/grades");
 
   if (loaded.state !== "loaded") {
-    // The part's first panel.
-    const [titleId, words] =
-      part === "grades" ? ["pay-rates", technicianPay.rates] : ["pay-statement", technicianPay.statement];
+    if (part === "statements") return <StatementWaits loaded={loaded} onRetry={retry} />;
     return (
-      <Panel titleId={titleId} title={words.title}>
+      <Panel titleId="pay-rates" title={technicianPay.rates.title}>
+        <WaitingAction loaded={loaded} label={technicianPay.rates.addGrade} may={mayAdd} />
         <PanelWaits loaded={loaded} onRetry={retry} />
       </Panel>
     );
@@ -174,7 +173,7 @@ export function TechnicianPay({ part }: { readonly part: "grades" | "statements"
   if (part === "statements") return <PayStatement pay={pay} />;
   return (
     <>
-      <PayRates pay={pay} mayAdd={access.mayCall("POST /api/technician-pay/grades")} onChanged={setChanged} />
+      <PayRates pay={pay} mayAdd={mayAdd} onChanged={setChanged} />
       <PayTechnicians pay={pay} onChanged={setChanged} />
     </>
   );
