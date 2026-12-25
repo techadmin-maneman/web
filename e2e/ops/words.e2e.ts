@@ -70,9 +70,10 @@ test("lists every line with the wording in force, who changed it, and whether th
     `Hair, fitted at home.Changed by growth@maneman.test, Mon 5 Oct${copy.notOnSite}`,
   );
   await expect(row(page, "Top of the page, title").getByRole("cell").nth(2)).toHaveText(copy.review.notReviewed);
-  // How many lines wait is on the head's button; the notice above the table says when they were last published.
-  await expect(page.getByRole("button", { name: copy.publish.openCount(1), exact: true })).toBeVisible();
-  await expect(page.getByText(copy.publish.never, { exact: true })).toBeVisible();
+  // As the redesign says it: how many lines wait for a publish, above the table and on the head's button; never
+  // published, the line that waits says it all.
+  await expect(page.getByText(copy.publish.waiting(1), { exact: true })).toBeVisible();
+  await expect(page.getByText(copy.publish.never, { exact: true })).toHaveCount(0);
   await expect(row(page, "Care after hours")).toBeVisible();
 });
 
@@ -88,6 +89,7 @@ test("changes the after-hours reply where its wording reads, keeping its details
     },
   });
   const record = await recordOf(page, "Care after hours");
+  await expect(record.getByText(copy.form.atOnce, { exact: true })).toBeVisible();
   await record.getByRole("button", { name: `${EDITING.change} ${copy.form.wording}` }).click();
   const reworded = "Thank you for writing.\nWe're back at {{1}} and will reply by {{2}}.";
   await record.getByRole("textbox", { name: copy.form.wording }).fill(reworded);

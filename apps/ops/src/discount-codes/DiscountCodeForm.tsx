@@ -130,7 +130,12 @@ function WhatItTakesOff({ draft, edit }: { draft: Draft; edit: Edit }) {
           />
         )}
       </Field>
-      <Field label={copy.cap} className={form.field} box="cap">
+      <Field
+        label={copy.cap}
+        className={form.field}
+        box="cap"
+        hint={draft.kind === "percent" ? undefined : copy.capOnlyPercent}
+      >
         {(control) => (
           <NumberInput
             {...control}
@@ -189,7 +194,12 @@ function Limits({ draft, today, edit }: { draft: Draft; today: string; edit: Edi
             />
           )}
         </Field>
-        <Field label={copy.maxUses} className={form.field} box="max_uses">
+        <Field
+          label={copy.maxUses}
+          className={form.field}
+          box="max_uses"
+          hint={isBatch(draft) ? copy.maxUsesBatch : undefined}
+        >
           {(control) => (
             <NumberInput
               {...control}
