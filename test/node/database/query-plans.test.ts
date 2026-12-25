@@ -654,10 +654,13 @@ describe("a pass of the timed flows", () => {
       const read = () => built.filter((sql) => sql.includes("FROM flow_runs r JOIN people p"));
       expect(read()).not.toEqual([]);
       const passes = read().length;
-      // A run read again as a message of its is sent (src/domain/flows/still-goes.ts).
+      // A run read again as a message of its is sent, one a call held included (src/domain/flows/still-goes.ts).
+      const again = { ...pass, db: recording(db, built), valueOf: figuresOf(figures), kinds: {} };
       const sent = { sending: "none", writtenAt: "2026-09-21T14:00:00.000Z" };
-      await openRuns({ ...pass, db: recording(db, built), valueOf: figuresOf(figures), kinds: {} }, source, sent);
-      expect(read()).toHaveLength(passes + 1);
+      await openRuns(again, source, { ...sent, wasHeld: false });
+      await openRuns(again, source, { ...sent, wasHeld: true });
+      expect(read()).toHaveLength(passes + 2);
+      expect(read().at(-1)).toContain("AS last_left");
       expect(built.flatMap((sql) => fullReads(db, sql))).toEqual([]);
     },
   );
