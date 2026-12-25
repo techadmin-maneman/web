@@ -27,6 +27,7 @@ export function CityPicker({ className }: { readonly className?: string }) {
       icon={ACTION_ICONS.mapPin}
       className={className}
       label={shell.city.label(shown)}
+      title={shell.city.name}
       button={shown}
     >
       {(close) =>

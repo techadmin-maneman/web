@@ -4,7 +4,7 @@
 // the search with its results beneath. What a screen reader is told is held here.
 
 import { readFileSync } from "node:fs";
-import { act, createElement } from "react";
+import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -243,6 +243,98 @@ describe("a picker", () => {
     });
     expect(picked).toBe("Mumbai");
     expect(choice("Mumbai")).toBeUndefined();
+  });
+});
+
+describe("the keyboard in a menu", () => {
+  let page: HTMLElement;
+  let root: Root;
+  const names = ["Delhi", "Gurgaon", "Mumbai", "Mysuru"];
+
+  const menu = (more?: ReactNode, chosen?: string) => {
+    act(() => {
+      root.render(
+        createElement(Popover, {
+          label: "City",
+          button: "City",
+          children: (close: () => void) => [
+            ...names.map((name) =>
+              createElement(PopoverChoice, { key: name, chosen: name === chosen, onClick: close, children: name }),
+            ),
+            createElement("div", { key: "more" }, more),
+          ],
+        }),
+      );
+    });
+  };
+  const on = () => document.activeElement?.textContent ?? "";
+  const key = (name: string) => {
+    act(() => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }),
+      );
+    });
+  };
+  const open = () => {
+    page.querySelector("button")?.focus();
+    key("ArrowDown");
+  };
+
+  beforeEach(() => {
+    Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+    // jsdom hides what has the attribute and cannot show it: a part shown is one without it.
+    Reflect.set(HTMLElement.prototype, "showPopover", function (this: HTMLElement) {
+      this.removeAttribute("popover");
+    });
+    page = document.createElement("div");
+    document.body.append(page);
+    root = createRoot(page);
+  });
+  afterEach(() => {
+    act(() => {
+      root.unmount();
+    });
+    page.remove();
+    Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
+  });
+
+  it("opens on the first item, or the one chosen", () => {
+    menu();
+    open();
+    expect(on()).toBe("Delhi");
+    key("Escape");
+    expect(on()).toBe("City");
+    menu(undefined, "Mumbai");
+    open();
+    expect(on()).toBe("Mumbai");
+  });
+
+  it("moves along the items by the arrows, Home and End, and to the next that starts with a letter", () => {
+    menu();
+    open();
+    const went = ["ArrowDown", "End", "ArrowDown", "ArrowUp", "Home", "m", "m", "m"].map((name) => {
+      key(name);
+      return on();
+    });
+    expect(went).toEqual(["Gurgaon", "Mysuru", "Delhi", "Mysuru", "Delhi", "Mumbai", "Mysuru", "Mumbai"]);
+  });
+
+  it("closes on Tab, which goes on from the button", () => {
+    menu();
+    open();
+    key("Tab");
+    expect(on()).toBe("City");
+    expect(page.querySelectorAll("button:not([data-leaving] *)")).toHaveLength(1);
+  });
+
+  it("keeps Tab going round one that holds controls of its own, and leaves the arrows to them", () => {
+    menu(createElement("button", { type: "button" }, "Dark"));
+    open();
+    key("ArrowDown");
+    expect(on()).toBe("Delhi");
+    [...page.querySelectorAll("button")].at(-1)?.focus();
+    key("Tab");
+    expect(on()).toBe("Delhi");
   });
 });
 

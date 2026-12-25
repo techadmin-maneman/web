@@ -9,7 +9,13 @@ import { useLayoutEffect, type RefObject } from "react";
 const EDGE = 8;
 const GAP = 4;
 
-function place(panel: HTMLElement, at: HTMLElement, align: "start" | "end"): void {
+/** How tall a panel may be: as the window is, over what opened it where it must, or as the room on the side it opens. */
+type BesideRoom = "window" | "side";
+
+/** As it is laid out, not as it is seen while it still grows. */
+const sizeOf = (panel: HTMLElement) => ({ width: panel.offsetWidth, height: panel.offsetHeight });
+
+function place(panel: HTMLElement, at: HTMLElement, align: "start" | "end", room: BesideRoom): void {
   const view = window.visualViewport;
   const top = view?.offsetTop ?? 0;
   const foot = top + (view?.height ?? window.innerHeight);
@@ -18,7 +24,14 @@ function place(panel: HTMLElement, at: HTMLElement, align: "start" | "end"): voi
   // Measured from the window's left edge, with the whole width to grow into, not where it last stood.
   panel.style.setProperty("--beside-x", "0px");
   const box = at.getBoundingClientRect();
-  const own = panel.getBoundingClientRect();
+  let own = sizeOf(panel);
+  if (room === "side") {
+    const under = foot - EDGE - box.bottom - GAP;
+    const over = box.top - GAP - top - EDGE;
+    const most = own.height <= under ? under : Math.max(under, over);
+    panel.style.setProperty("--beside-room", `${String(Math.floor(most))}px`);
+    own = sizeOf(panel);
+  }
   const beneath = box.bottom + GAP;
   const above = box.top - GAP - own.height;
   const fits = beneath + own.height + EDGE <= foot;
@@ -28,6 +41,8 @@ function place(panel: HTMLElement, at: HTMLElement, align: "start" | "end"): voi
     "--beside-x",
     `${String(Math.round(Math.max(EDGE, Math.min(x, width - EDGE - own.width))))}px`,
   );
+  // The corner it grows from, by the button.
+  panel.style.transformOrigin = `${y < box.top ? "bottom" : "top"} ${align === "start" ? "left" : "right"}`;
   panel.style.setProperty("--beside-y", `${String(Math.round(Math.max(top + EDGE, y)))}px`);
 }
 
@@ -35,13 +50,13 @@ export function useBeside(
   open: boolean,
   at: RefObject<HTMLElement | null>,
   panel: RefObject<HTMLElement | null>,
-  align: "start" | "end" = "start",
+  { align = "start", room = "window" }: { readonly align?: "start" | "end"; readonly room?: BesideRoom } = {},
 ): void {
   useLayoutEffect(() => {
     const shown = panel.current;
     if (!open || shown === null) return undefined;
     const again = () => {
-      if (at.current !== null) place(shown, at.current, align);
+      if (at.current !== null) place(shown, at.current, align, room);
     };
     // A browser too old for the top layer draws it fixed over the page instead.
     if (typeof shown.showPopover === "function" && !shown.matches(":popover-open")) shown.showPopover();
@@ -59,5 +74,5 @@ export function useBeside(
       window.removeEventListener("resize", again);
       view?.removeEventListener("resize", again);
     };
-  }, [open, at, panel, align]);
+  }, [open, at, panel, align, room]);
 }
