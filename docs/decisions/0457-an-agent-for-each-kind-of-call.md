@@ -29,6 +29,8 @@ called would have stopped nothing.
    checked against its type. What is missing, skipped or does not fit is not known, and the call and its other answers stand.
 8. **Keeping agents and placing calls are two settings.** `CALL_AGENTS_PROVIDER` has the agents kept while `CALLING_PROVIDER` is `none` and nobody
    is called. A provider that places calls must be the one that keeps the agents.
+9. **The console says how an agent stands only where it matters**: a badge while calls do not go by what was approved, and a notice with its
+   one act where somebody has something to do. What was changed at the provider can be used as a draft, which is approved like any other.
 
 ## Consequences
 

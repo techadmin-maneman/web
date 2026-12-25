@@ -5,6 +5,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { ViewRows } from "@maneman/ui/ListRow";
+import { Notice } from "@maneman/ui/Notice";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { ACTIONS, MUTED_ROW, Table, TableScroll } from "@maneman/ui/Table";
@@ -20,14 +21,13 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { focusHead } from "../lib/focus-head.ts";
 import { asUnconfirmed } from "../lib/may-be-in.ts";
 import { useIsPhone } from "../lib/media.ts";
-import { Told } from "../lib/Told.tsx";
 import { kindPath } from "../route.ts";
 import { AddKind } from "./AddKind.tsx";
 import { agentBadge, agentToDo } from "./agent-state.ts";
 import { kindsApi, type KindList, type KindListed } from "./kinds-api.ts";
 import styles from "./kinds-screen.module.css";
 
-/** An agent on its way is brought in step by a job a minute (src/scheduled/call-agent-jobs.ts). */
+/** An agent on its way is brought in step by a job every few minutes (src/scheduled/call-agent-jobs.ts). */
 const READ_EVERY_MS = 60_000;
 
 /** Why calls do not go by what a kind says; nothing where they do. */
@@ -165,7 +165,11 @@ export function KindsScreen() {
   return (
     <>
       {teams.length > 0 && <Add list={loaded.value} onAdded={retry} />}
-      {refusal !== null && <Told tone="bad" words={refusal} />}
+      {refusal !== null && (
+        <Notice tone="bad">
+          <span role="alert">{refusal}</span>
+        </Notice>
+      )}
       <Panel titleId="kinds" title={copy.title}>
         {phone ? (
           <ViewRows
