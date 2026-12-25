@@ -34,6 +34,7 @@ import {
   ended,
   LIMITS,
   limits,
+  logged,
   someoneToCall,
   SOURCE,
 } from "./someone-to-call.ts";
@@ -206,14 +207,13 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM call_stops").first("n")).toBe(0);
   });
 
-  it("goes on a whole day later without a result that never comes, and one after it changes no step", async () => {
+  it("goes on a whole day later without a result, which changes no step once it comes: the next message waits for it alone", async () => {
     await minute(0);
     expect(await minute(1439)).toEqual([]);
-    expect(await minute(1440)).toHaveLength(1);
+    expect(await minute(1440)).toEqual([]);
     expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
     line.ends(await reference(), { result: "done", seconds: 9, answers: { bald: true } });
-    await minute(1500);
-    expect(await minute(1561)).toEqual([]);
+    expect([...(await minute(1500)), ...(await minute(1561))]).toHaveLength(1);
     expect(await theCall()).toMatchObject({ state: "ended", result: "done" });
     expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
   });
@@ -527,6 +527,9 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
         await at(0, 1);
         await at(70, 1);
         expect(line.asked).toHaveLength(1);
+        await logged("l1", "spoke", 71);
+        await at(130, 1);
+        expect(line.asked).toHaveLength(1);
         await at(130, 2);
         expect(line.asked).toHaveLength(2);
       });
@@ -559,12 +562,6 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     });
 
     it("waits, where they answered one and nobody can tell what they said, until Care have reached them", async () => {
-      const logged = (id: string, outcome: string, at: number) =>
-        run(
-          `INSERT INTO lead_contacts (id, person_id, way, outcome, logged_by, at)
-           VALUES (?1, ?2, 'call', ?3, 'ops@maneman.in', ?4)`,
-          ...[id, PERSON, outcome, after(at).toISOString()],
-        );
       await minute(0);
       line.ends(line.asked[0]?.reference ?? "", { result: "failed", seconds: 20 });
       await minute(3);
@@ -625,9 +622,12 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
       });
     });
 
-    it("waits an hour at most for one nobody can tell of", async () => {
+    it("waits for one nobody can tell of until Care have reached them, and an hour at least", async () => {
       line.answers = "lost";
       await minute(0);
+      await minute(240);
+      expect(line.asked).toHaveLength(1);
+      await logged("l1", "spoke", 30);
       await minute(59);
       expect(line.asked).toHaveLength(1);
       await minute(60);

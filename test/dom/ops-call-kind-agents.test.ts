@@ -252,6 +252,27 @@ describe("an agent that is not in step for another reason", () => {
     expect(says("hasn’t answered")).toBe(false);
   });
 
+  it.each([
+    { fault: null, said: copy.approve.done, not: null },
+    { fault: UNREACHABLE, said: copy.approve.doneAlone, not: copy.approve.done },
+  ])("is approved saying when calls use it only while the provider answers: $said", async ({ fault, said, not }) => {
+    // The page's buttons stand in a phone's foot, where no frame is needed to draw them.
+    const phone = { matches: true, addEventListener: () => undefined, removeEventListener: () => undefined };
+    vi.stubGlobal("matchMedia", () => phone);
+    const agent: Agent = { ...WELL, state: fault === null ? "up_to_date" : "updating", fault };
+    kind = kindWith(agent, { draft: draftOf({ brief: THEIRS }) });
+    await open();
+    write = () => {
+      kind = kindWith({ ...agent, state: "updating" });
+      return Response.json({ kind });
+    };
+    await press(copy.approve.button);
+    await press(copy.approve.anyway);
+    expect(sent).toHaveLength(1);
+    expect(document.body.textContent).toContain(said);
+    if (not !== null) expect(document.body.textContent).not.toContain(not);
+  });
+
   it("too long says so of its library files, and leads to the longest", async () => {
     const fault = { why: "too_long", too_long: LONG, again: false, since: EARLIER } as const;
     kind = kindWith({ ...REFUSED, fault }, { draft: draftOf({ brief: "Shorter." }) });

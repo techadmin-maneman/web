@@ -157,6 +157,7 @@ function madeUp(): Line {
           : { state: "placed", id: line.idOf(reference), kindVersion: null },
       );
     },
+    find: () => Promise.resolve([]),
     stop: () => Promise.resolve(false),
     read: (id) => Promise.resolve(held.get(id)?.now ?? { state: "unread" }),
     newsOf: (body) => {

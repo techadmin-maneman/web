@@ -13,7 +13,8 @@ import type { CallNews, EndedCall } from "../../providers/calling/index.ts";
 import { standsSql, wroteAtSql, type Bind } from "../flows/open-runs.ts";
 import type { Pass, Source } from "../flows/pass.ts";
 import { stepOf, versionOf } from "../flows/runs.ts";
-import { holdsNextSql, talkedSql } from "./call-tasks.ts";
+import { holdsNextSql } from "../messages/calls-that-hold.ts";
+import { talkedSql } from "./call-tasks.ts";
 import { mayCallThemSql, mayRingSql } from "./who-may-be-called.ts";
 
 /** How many a minute asks the provider about, and how many it places. */
@@ -25,7 +26,7 @@ const ASKED_OFTEN_MS = 60 * 60_000;
 export const ASKED_FOR_MS = 3 * DAY_MS;
 /** The day in India a call was placed on. */
 const PLACED_ON = "date(placed_at, '+330 minutes')";
-/** How long a call that is not known to be over keeps the same person's next one waiting. */
+/** How long a call that is not known to be over keeps the same person's next one waiting, whoever has reached them. */
 const HOLDS_NEXT_MS = 60 * 60_000;
 
 /** The minute's pass, and the sources of every flow, by which a call's run is known to stand. */
@@ -107,7 +108,7 @@ export const missedTheirFillSql = (c: string, since: string, { limits }: Served,
 
 /**
  * That it may be placed at this time of India's day: nothing told of its person is yet to be looked at, no
- * other call of theirs is under way, none was answered with nobody able to tell what they said, the day has room for
+ * other call of theirs is under way, none was made or answered with nobody able to tell what they said, the day has room for
  * another talk with them and another try nobody takes, one with no word of it yet among those, and both its step's hours and those ops set have come and are not
  * over.
  */
@@ -251,12 +252,32 @@ export async function callsToRead(served: Served, provider: string): Promise<Pla
   return results;
 }
 
+interface LostCallRow extends Try {
+  readonly agent_id: string;
+  readonly mobile_e164: string;
+  readonly placed_at: string;
+}
+
+/** The calls this provider was asked to place and never answered of, whose time to be looked for has come. */
+export async function callsToFind({ pass: { db, now } }: Served, provider: string): Promise<LostCallRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT c.id, c.tries, c.placed_at, p.mobile_e164, a.agent_id
+       FROM calls c JOIN people p ON p.id = c.person_id
+         JOIN call_agents a ON a.kind_id = c.kind_id AND a.provider = c.provider AND a.agent_id IS NOT NULL
+       WHERE c.state = 'placing' AND c.provider = ?1 AND c.ask_at <= ?2 ORDER BY c.ask_at LIMIT ?3`,
+    )
+    .bind(provider, now.toISOString(), PER_MINUTE)
+    .all<LostCallRow>();
+  return results;
+}
+
 export const askAgain = (db: D1Database, call: Try & { readonly placed_at: string }, now: Date) => {
   const age = now.getTime() - new Date(call.placed_at).getTime();
   const next = new Date(now.getTime() + (age < ASKED_OFTEN_MS ? ASK_AGAIN_MS : ASKED_OFTEN_MS)).toISOString();
   const at = age < ASKED_FOR_MS ? next : null;
   return db
-    .prepare("UPDATE calls SET ask_at = ?3 WHERE id = ?1 AND tries = ?2 AND state = 'placed'")
+    .prepare("UPDATE calls SET ask_at = ?3 WHERE id = ?1 AND tries = ?2 AND state IN ('placing', 'placed')")
     .bind(call.id, call.tries, at)
     .run();
 };
@@ -366,16 +387,17 @@ export interface Claimed extends Try {
  * Claims a call before its provider is asked, every rule asked again as it is; null where it may not go or another job has
  * it. One claimed is never claimed again unless the provider said it was not placed. What the try before came to stays
  * until this one has come to something. Its kind and version are kept from now: its answer may never come, and what it
- * is read for is that version's.
+ * is read for is that version's. One whose answer never comes is looked for from `ask_at` on.
  */
 export async function claimCall(served: Served, call: Try, provider: string): Promise<Claimed | null> {
   const { db, now } = served.pass;
-  const { values, bind } = binding(call.id, call.tries, now.toISOString(), provider);
+  const askAt = new Date(now.getTime() + ASK_AGAIN_MS).toISOString();
+  const { values, bind } = binding(call.id, call.tries, now.toISOString(), provider, askAt);
   const [claim, read] = await db.batch<Claimed>([
     db
       .prepare(
         `UPDATE calls SET state = 'placing', tries = tries + 1, placed_at = ?3, provider = ?4, provider_call_id = NULL,
-           number_left_at = NULL, (kind_id, kind_version) = (SELECT a.kind_id, a.kind_version FROM call_agents a
+           ask_at = ?5, number_left_at = NULL, (kind_id, kind_version) = (SELECT a.kind_id, a.kind_version FROM call_agents a
              WHERE a.provider = ?4 AND a.kind_id = ${stepSql("calls")} ->> '$.call_kind')
          WHERE id = ?1 AND tries = ?2 AND state = 'due' AND ${mayGoNowSql("calls", served, bind)}
            AND ${mayStillGoSql("calls", served, bind)}`,
@@ -410,7 +432,7 @@ export const isStillTheirs = async (db: D1Database, call: Claimed): Promise<bool
 export const giveBack = (db: D1Database, call: Try): D1PreparedStatement =>
   db
     .prepare(
-      `UPDATE calls SET state = 'due', tries = tries - 1, placed_at = IIF(result IS NULL, NULL, ended_at)
+      `UPDATE calls SET state = 'due', tries = tries - 1, ask_at = NULL, placed_at = IIF(result IS NULL, NULL, ended_at)
        WHERE id = ?1 AND tries = ?2 AND state = 'placing'`,
     )
     .bind(call.id, call.tries);

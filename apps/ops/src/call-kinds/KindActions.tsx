@@ -225,7 +225,7 @@ export function KindAsked({ kind, acts, onKind }: { kind: Kind; acts: KindActs; 
           onClose={no}
           onApproved={() => {
             no();
-            say(copy.approve.done);
+            say(kind.agent?.fault?.why === "unreachable" ? copy.approve.doneAlone : copy.approve.done);
           }}
           onGone={(words) => {
             no();

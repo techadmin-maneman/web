@@ -1,11 +1,13 @@
 // What the assistant's calls leave Care to do (src/domain/calls/call-tasks.ts).
 
 import { env } from "cloudflare:workers";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { ASKED_FOR_PERSON, CALLS_NOT_KNOWN } from "../../../src/domain/calls/call-tasks.ts";
+import { heldByCallSql } from "../../../src/domain/messages/calls-that-hold.ts";
 import { callLines } from "../../../src/domain/timeline/call-lines.ts";
 import { markDatabase } from "../basics.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
+import { aCallTo, MAY_HOLD_A_WISH, type Rung } from "./someone-to-call.ts";
 
 const PERSON = "55555555-5555-4555-8555-5555555555c7";
 /** By the database's own clock, which the board reads. */
@@ -83,4 +85,66 @@ it.each([
   expect(await tasksOf(CALLS_NOT_KNOWN)).toHaveLength(tasks);
   const lines = await callLines(env.DB, PERSON);
   expect(lines.map((line) => line.kind === "call" && line.result)).toEqual(told);
+});
+
+describe("nobody is held whom Care are not asked to call", () => {
+  const isHeld = async () =>
+    (await env.DB.prepare(`SELECT ${heldByCallSql("?1")} AS held`)
+      .bind(PERSON)
+      .first("held")) === 1;
+  const settled: readonly (readonly [string, readonly string[], boolean])[] = [
+    ["nothing since", [], true],
+    ["a call to them nobody took", ["no_answer"], true],
+    ["a call that reached them", ["spoke"], false],
+    [
+      "a word to staff",
+      ["INSERT INTO person_attribution (person_id, lost_no_contact, updated_at) VALUES (?1, 1, ?2)"],
+      false,
+    ],
+    ["a STOP", ["INSERT INTO call_stops (id, person_id, source, at) VALUES ('s', ?1, 'whatsapp_stop', ?2)"], false],
+    [
+      "a STOP of a lead's",
+      ["INSERT INTO person_attribution (person_id, calls_stopped_at, updated_at) VALUES (?1, ?2, ?2)"],
+      false,
+    ],
+    [
+      "Care's tick that they asked not to be called about their patch",
+      [
+        `INSERT INTO current_patches (id, person_id, kind, recorded_at, calls_stopped_at) VALUES ('c', ?1, 'mono', ?2, ?2)`,
+      ],
+      false,
+    ],
+    [
+      "the task closed",
+      [
+        `INSERT INTO task_closures (id, task_group, subject_id, reason, closed_by, closed_at)
+         SELECT 't', 'call_not_known', 'c-1', 'spoke', 'ops@maneman.in', ?2 WHERE ?1 IS NOT NULL`,
+      ],
+      false,
+    ],
+  ];
+  const cells = MAY_HOLD_A_WISH.flatMap(([what, call]) =>
+    settled.map(([since, does, stands]): readonly [string, string, Rung, readonly string[], boolean] => [
+      ...([what, since, call, does, stands] as const),
+    ]),
+  );
+  it.each(cells)("%s, and %s", async (_what, _since, call, does, stands) => {
+    await env.DB.prepare("UPDATE people SET contactable = 0 WHERE id = ?1").bind(PERSON).run();
+    await aCallTo(PERSON, call, new Date(ago(48)));
+    for (const each of does) {
+      if (each === "no_answer" || each === "spoke") await log("l", each);
+      else await env.DB.prepare(each).bind(PERSON, ago(1)).run();
+    }
+    expect([await isHeld(), (await tasksOf(CALLS_NOT_KNOWN)).length]).toEqual(stands ? [true, 1] : [false, 0]);
+  });
+
+  it.each(["placing", "placed"] as const)(
+    "one %s this minute holds before its task opens, which then does",
+    async (state) => {
+      await aCallTo(PERSON, { state }, new Date(ago(0)));
+      expect([await isHeld(), (await tasksOf(CALLS_NOT_KNOWN)).length]).toEqual([true, 0]);
+      await env.DB.prepare("UPDATE calls SET placed_at = ?1").bind(ago(25)).run();
+      expect([await isHeld(), (await tasksOf(CALLS_NOT_KNOWN)).length]).toEqual([true, 1]);
+    },
+  );
 });

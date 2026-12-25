@@ -3,7 +3,8 @@
 - Status: accepted
 - Date: 2026-12-25
 - Topic: Messages and the CRM
-- Amends [0441](0441-calls-in-the-flows.md), point 4: an agent carries our words, and no longer waits for each call to bring them.
+- Amends [0441](0441-calls-in-the-flows.md): point 4, as an agent carries our words, and no longer waits for each call to bring them;
+  and points 5 and 9, as a call whose placing was never answered is looked for, and holds the next one.
 
 ## Context
 
@@ -29,7 +30,14 @@ called would have stopped nothing.
    in one outside call, whether that question is there and read after every call. Answers come back by name, so where the provider holds
    several by that name, each must be ours. Where one is not, the kind's calls wait until it is, which the daily check sees to, and the page says
    so; where the provider does not say, or leaves a part of it out, they wait for the next minute. The kinds are asked before the minute's
-   calls are picked, so one that waits takes no other's place.
+   calls are picked, so one that waits takes no other's place. A test call to a member of staff is asked about first too.
+   **A call that rang, and whose placing was never answered, may hold such a wish too.** No webhook tells of it, so it is looked for in the
+   provider's list of that agent's calls, by our reference, or by the number and the minutes it was claimed in where none is given back.
+   Found, it is read as any other. Where several may be it, or the list has more than it shows, it is not guessed at. Until it is read, or Care
+   have reached them, no other call and no promotional message goes to that person, however long it takes: they may have told us to stop. The
+   same holds for one placed that is not read yet. A cohort's message and a launch's wait too, as each is sent. What tells of a visit, a payment
+   or a request of theirs goes as ever. The call is never placed again. **It holds for as long as Care are asked to call them**, by the one rule
+   for both, so nobody is held whom nobody is asked about: one who asked us to stop is stopped by that alone.
    **A call names its agent and the version live as it is placed**, and keeps its kind and the kind's version. One whose kind has no agent
    ready waits, for as long as its step does. One the provider answers has no such agent is given back, its try unspent, and its kind's calls
    wait for the daily check. One refused as our key is no longer taken is given back too, and tried each minute, with one alert. None is

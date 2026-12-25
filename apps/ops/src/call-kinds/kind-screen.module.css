@@ -58,6 +58,11 @@
   flex: none;
 }
 
+/* A file's link is taller than its line, to be pressed, and takes no more room in it. */
+.says a {
+  margin-block: calc((1lh - var(--sp-24)) / 2);
+}
+
 .inset {
   padding: var(--sp-16) var(--row-inset);
 }

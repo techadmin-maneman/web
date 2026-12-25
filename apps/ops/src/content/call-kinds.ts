@@ -215,6 +215,8 @@ export const callKinds = {
     title: "Approve changes",
     anyway: "Approve anyway",
     done: "Approved. Calls use it in a few minutes.",
+    /** While the call provider does not answer, nobody can say when. */
+    doneAlone: "Approved.",
     /** Who changed the draft last, and when: "3 changes, the last by Neha, today, 4:05 pm". */
     by: (many: number, who: string, at: string, today: string) =>
       `${many === 1 ? "1 change by" : `${changes(many)}, the last by`} ${who}, ${

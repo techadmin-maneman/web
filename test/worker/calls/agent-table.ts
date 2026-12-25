@@ -36,6 +36,34 @@ const FIRST = {
 };
 const SECOND = { ...FIRST, brief: "Second words.", finds: [find("busy", "Whether now is a bad time")] };
 
+type PlacedAnswer = "placed" | "lost" | "error";
+interface Rung {
+  readonly agentId: string;
+  readonly words: string;
+  readonly to: string;
+  readonly at: Date;
+  /** Given back with the call; null where the provider gives none, as it does not say whether it does. */
+  readonly reference: string | null;
+}
+
+/**
+ * An agent's calls between two times, both of which it must be given: "created_at >= from", "created_at <= to", and
+ * `telephony_data.to_number` in E.164 (https://www.bolna.ai/docs/api-reference/agent/v2/get_all_agent_executions.md).
+ */
+function listOf(rung: ReadonlyMap<string, Rung>, agentId: string, asked: URLSearchParams) {
+  const [from, to] = [asked.get("from") ?? "", asked.get("to") ?? ""];
+  const size = Number(asked.get("page_size") ?? 20);
+  const all = [...rung].filter(
+    ([, call]) => call.agentId === agentId && call.at.toISOString() >= from && call.at.toISOString() <= to,
+  );
+  const data = all.slice(0, size).map(([id, call]) => ({
+    ...{ id, agent_id: agentId, status: "completed", created_at: call.at.toISOString() },
+    telephony_data: { to_number: call.to, call_type: "outbound" },
+    context_details: call.reference === null ? null : { recipient_data: { reference: call.reference } },
+  }));
+  return { page_number: 1, page_size: size, total: all.length, has_more: all.length > size, data };
+}
+
 export type World = Awaited<ReturnType<typeof aKind>>;
 
 /** The kind in a flow, and a provider that rings: each call ends with "Never call me again", heard only where it is asked of. */
@@ -61,8 +89,10 @@ export async function aKind() {
     return first;
   };
 
-  /** What each call placed was told, by the provider's ID of it. */
-  const rung = new Map<string, { readonly agentId: string; readonly words: string }>();
+  /** What each call that rang was told, by the provider's ID of it. */
+  const rung = new Map<string, Rung>();
+  /** What placing a call is answered with once it has rung: `lost` is no answer, `error` a failure of theirs. */
+  const placing = { answers: "placed" as PlacedAnswer, clock: after(0), isReferenceGiven: false };
   /** Done before each answer of the provider's. */
   const hooks = { slow: (_path: string) => Promise.resolve() };
   /** Answers come back by category and name, so of two of one name either may be kept: heard only where each hears it. */
@@ -82,23 +112,37 @@ export async function aKind() {
   };
   const http: typeof fetch = async (input, init) => {
     const request = new Request(input, init);
-    const { pathname } = new URL(request.url);
+    const { pathname, searchParams } = new URL(request.url);
     await hooks.slow(pathname);
-    const isOfCall = pathname === "/call" || pathname.startsWith("/executions/");
+    const listed = /^\/v2\/agent\/([^/]+)\/executions$/.exec(pathname)?.[1];
+    const isOfCall = pathname === "/call" || pathname.startsWith("/executions/") || listed !== undefined;
     if (!isOfCall) return world.http(request);
     if (world.fails(request.method, pathname) !== null) throw new TypeError("no route");
+    if (listed !== undefined) return Response.json(listOf(rung, listed, searchParams));
     if (pathname !== "/call") {
       const id = pathname.replace("/executions/", "");
       const extracted = heard(rung.get(id)?.agentId ?? "") ? nested("asked_not_to_be_called") : {};
       const said = { transcript: "user: Never call me again", conversation_duration: 9, extracted_data: extracted };
       return Response.json({ id, status: "completed", ...said });
     }
-    const body = await request.json<{ agent_id: string; agent_version_id: string }>();
+    const body = await request.json<{
+      agent_id: string;
+      agent_version_id: string;
+      recipient_phone_number: string;
+      user_data: { reference: string };
+    }>();
     const version = world.agents.get(body.agent_id)?.versions.get(body.agent_version_id);
     if (version === undefined) return Response.json({ message: "Agent version not found." }, { status: 404 });
     const id = `exec-${String(rung.size + 1)}`;
-    rung.set(id, { agentId: body.agent_id, words: wordsIn(version) });
-    return Response.json({ execution_id: id });
+    rung.set(id, {
+      agentId: body.agent_id,
+      words: wordsIn(version),
+      to: body.recipient_phone_number,
+      at: placing.clock,
+      reference: placing.isReferenceGiven ? body.user_data.reference : null,
+    });
+    if (placing.answers === "lost") throw new DOMException("late", "TimeoutError");
+    return placing.answers === "error" ? new Response("", { status: 502 }) : Response.json({ execution_id: id });
   };
   const provider = createBolnaCalling(
     { apiKey: "a-key", fromNumber: null },
@@ -108,6 +152,7 @@ export async function aKind() {
     ...{ db: env.DB, keeper: world.keeper, budget: createCallBudget(40), now: after(0), log: createLogger() },
   });
   const minute = (at: number) => {
+    placing.clock = after(at);
     const pass = {
       ...{ db: env.DB, now: after(at), log: createLogger(), hours: 18, valueOf: () => null },
       kinds: { call: callStep },
@@ -144,21 +189,25 @@ export async function aKind() {
     ]);
     return { person, call };
   };
-  /** Somebody new is due a call: what it said, null where none was placed, and whether their wish then stops us. */
-  const rings = async (): Promise<{ readonly words: string | null; readonly isStopped: boolean }> => {
-    const { person, call } = await callDue();
+  /** Somebody new is due a call: what it said, null where nobody was rung, and whether their wish then stops us. */
+  const rings = async (
+    answers: PlacedAnswer = "placed",
+  ): Promise<{ readonly words: string | null; readonly isStopped: boolean }> => {
+    const { person } = await callDue();
+    const before = rung.size;
+    placing.answers = answers;
     await minute(0);
-    const placed = await env.DB.prepare("SELECT provider_call_id FROM calls WHERE id = ?1 AND state = 'placed'")
-      .bind(call)
-      .first<string>("provider_call_id");
-    if (placed !== null) await minute(3);
+    placing.answers = "placed";
+    const words = [...rung.values()].slice(before).map((each) => each.words);
+    if (words.length > 1) throw new Error("they were rung twice");
+    if (words.length > 0) await minute(3);
     const stopped = await env.DB.prepare("SELECT 1 FROM call_stops WHERE person_id = ?1").bind(person).first();
     // One that waits is nobody's any more, so that the next to be due is alone.
     await run(
       "UPDATE calls SET state = 'ended', result = 'failed', ended_at = ?1 WHERE state <> 'ended'",
       after(0).toISOString(),
     );
-    return { words: placed === null ? null : (rung.get(placed)?.words ?? null), isStopped: stopped !== null };
+    return { words: words[0] ?? null, isStopped: stopped !== null };
   };
 
   /** The names of all the version its calls go by has them read for; none before one is live. */
@@ -190,7 +239,7 @@ export async function aKind() {
   };
 
   return {
-    ...{ ...world, world, agent, ofKind, hooks, callDue, minute, rings, asksNow, carries, saidNow },
+    ...{ ...world, world, agent, ofKind, hooks, rung, placing, callDue, minute, rings, asksNow, carries, saidNow },
     keep: () => keepAgents(keeping()),
     look: () => checkAgents(keeping()),
   };

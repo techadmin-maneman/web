@@ -93,9 +93,11 @@ const evened = (text: string): string =>
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase();
-/** Every figure of three or more, its commas left out: "24,500" is 24500. */
+/** Every figure of three or more, its commas and spaces left out: "24,500" and "24 500" are 24500. */
 const figuresIn = (text: string): string[] =>
-  (evened(text).match(/\d[\d,]*/g) ?? []).map((figure) => figure.replaceAll(",", "")).filter((all) => all.length > 2);
+  (evened(text).match(/\d[\d,]*(?: \d{3}(?!\d))*/g) ?? [])
+    .map((figure) => figure.replace(/[, ]/g, ""))
+    .filter((all) => all.length > 2);
 const SHORT_SUM = new RegExp(`\\d+[\\s-]?(?:k|${SUM_UNITS})(?![\\p{L}\\p{M}])`, "gu");
 /** Every sum said short: "18k", "2 lakh" and "18 हज़ार" have no figure of three. */
 const shortSumsIn = (text: string): string[] => evened(text).match(SHORT_SUM) ?? [];
@@ -104,24 +106,21 @@ const TELLING_LINE = 12;
 
 /**
  * Whether what somebody wrote at the provider may hold a price, ours or theirs. An agent has the price files beside its
- * brief, and only whoever may see prices reads those, so such words are never shown.
+ * brief, and only whoever may see prices reads those, so such words are never shown. A bare figure of three or more that is
+ * not in our own words is taken for one, whichever files its kind uses.
  */
 export function maySayPrice(said: string, sent: readonly AgentWords[], ours: string): boolean {
-  if (holdsPrice(said) || shortSumsIn(said).some((sum) => !shortSumsIn(ours).includes(sum))) return true;
+  const isNew = (of: (text: string) => string[]) => of(said).some((figure) => !of(ours).includes(figure));
+  if (holdsPrice(said) || isNew(shortSumsIn) || isNew(figuresIn)) return true;
   const all = inOneText(sent);
   const from = all.indexOf(`# ${PRICES_TITLE}`);
   if (from < 0) return false;
   const prices = all.slice(from, all.lastIndexOf(PURPOSE_TITLE));
-  const own = new Set(figuresIn(ours));
-  const figures = new Set(figuresIn(prices).filter((figure) => !own.has(figure)));
   const read = evened(said);
-  return (
-    figuresIn(said).some((figure) => figures.has(figure)) ||
-    prices.split("\n").some((line) => {
-      const one = evened(line);
-      return one.length >= TELLING_LINE && read.includes(one) && !evened(ours).includes(one);
-    })
-  );
+  return prices.split("\n").some((line) => {
+    const one = evened(line);
+    return one.length >= TELLING_LINE && read.includes(one) && !evened(ours).includes(one);
+  });
 }
 
 /**

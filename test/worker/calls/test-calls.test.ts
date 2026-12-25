@@ -11,7 +11,13 @@ import { callWordings, setCallWords } from "../../../src/domain/flows/call-wordi
 import { approveCallWords } from "../../../src/domain/flows/call-words-in-flow.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { CallWords } from "../../../src/policy/flows.ts";
-import type { CallingProvider, CallNow, CallToPlace } from "../../../src/providers/calling/index.ts";
+import type {
+  AgentInUse,
+  CallingProvider,
+  CallNow,
+  CallToPlace,
+  StopHeard,
+} from "../../../src/providers/calling/index.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { aPerson } from "../fixtures/index.ts";
 
@@ -33,17 +39,24 @@ const ASHA = { actor: { kind: "staff", id: "asha.nair@maneman.test" }, requestId
 
 let rung: CallToPlace[];
 let reads: number;
+/** The kinds asked of whether a wish not to be called would be heard, and the answer. */
+let askedOf: string[];
+let heard: StopHeard;
 let now: CallNow;
 let placed: Awaited<ReturnType<CallingProvider["place"]>>;
 
 const provider: CallingProvider = {
   name: "bolna",
   kindsReady: () => Promise.resolve(null),
-  hearsStop: () => Promise.resolve({ state: "yes" }),
+  hearsStop: (kind) => {
+    askedOf.push(kind);
+    return Promise.resolve(heard);
+  },
   place: (call) => {
     rung.push(call);
     return Promise.resolve(placed);
   },
+  find: () => Promise.resolve([]),
   stop: () => Promise.resolve(false),
   read: () => {
     reads += 1;
@@ -52,6 +65,7 @@ const provider: CallingProvider = {
   newsOf: () => null,
 };
 
+const AGENT: AgentInUse = { kind: "demo_booking", id: "agent-1", version: "1", kindVersion: 1 };
 const newest = async () => {
   const { draft, approved } = await callWordings(env.DB, AT);
   return (draft ?? approved)?.revision ?? null;
@@ -92,6 +106,8 @@ beforeEach(async () => {
   captureLogs();
   rung = [];
   reads = 0;
+  askedOf = [];
+  heard = { state: "yes" };
   now = { state: "under_way" };
   placed = { state: "placed", id: "call-1", kindVersion: null };
   await env.DB.prepare(
@@ -148,6 +164,20 @@ describe("a test of a call", () => {
     expect(row).toBe(JSON.stringify({ step: AT.step, to: NEHA, language: "en" }));
     expect(rung).toHaveLength(1);
   });
+
+  it.each<StopHeard>([{ state: "no", agent: AGENT }, { state: "not_known" }, { state: "key_refused" }])(
+    "rings nobody where a wish not to be called may not be heard: $state",
+    async (answer) => {
+      await write({ ...WORDS, call_kind: "demo_booking" });
+      await approve();
+      heard = answer;
+      expect(await ring()).toEqual({ state: "not_placed" });
+      expect([askedOf, rung]).toEqual([["demo_booking"], []]);
+      heard = { state: "yes" };
+      expect(await ring()).toMatchObject({ state: "calling" });
+      expect(rung).toMatchObject([{ kind: "demo_booking" }]);
+    },
+  );
 
   it("places nothing while calls are off", async () => {
     expect(await ring({}, { provider: null })).toEqual({ state: "refused", why: "calls_off" });

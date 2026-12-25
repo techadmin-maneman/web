@@ -26,6 +26,7 @@ import { versionShapes } from "./call-kinds.ts";
 import {
   askAgain,
   callPlaced,
+  callsToFind,
   callsToLookAt,
   callsToPlace,
   callsToRead,
@@ -38,6 +39,7 @@ import {
   giveResults,
   kindsDue,
   makeCalls,
+  newsOfCall,
   referenceOf,
   toldOf,
   type CallLimits,
@@ -72,6 +74,29 @@ async function versionOfCall(
   if (kind === null || version === null) return null;
   const [found] = await versionShapes(db, [{ kind, version }]);
   return found?.shape ?? null;
+}
+
+/**
+ * Finds one whose placing was never answered among the calls the provider has, to be read with the others: they may have
+ * said on it not to be called again. One of several it may be is not guessed at: Care are asked to call.
+ */
+async function findLost(
+  { db, now }: Pass,
+  { provider, budget }: Calling & { readonly provider: CallingProvider },
+  call: Awaited<ReturnType<typeof callsToFind>>[number],
+): Promise<void> {
+  if (!budget.spend(1)) return;
+  const reference = referenceOf(call);
+  const found = await provider.find({
+    reference,
+    agent: call.agent_id,
+    mobileE164: call.mobile_e164,
+    placedAt: new Date(call.placed_at),
+  });
+  const [id, ...others] = found ?? [];
+  const isFound =
+    id !== undefined && others.length === 0 && (await newsOfCall(db, provider.name, { id, reference }, now));
+  if (!isFound) await askAgain(db, call, now);
 }
 
 async function readBack(
@@ -227,10 +252,14 @@ export async function serveCalls(
   // What a call asked about came to in the minute before stands, though its step's time is over by now.
   await giveResults(db, "asked");
   await letGo(pass);
-  if (provider !== null)
+  if (provider !== null) {
+    await each(pass, await callsToFind(served, provider.name), (call) =>
+      findLost(pass, { ...calling, provider }, call),
+    );
     await each(pass, await callsToRead(served, provider.name), (call) =>
       readBack(pass, { ...calling, provider }, call),
     );
+  }
   await endPastTries(served);
   await giveResults(db, "all");
   const messages: string[] = [];

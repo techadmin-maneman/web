@@ -86,6 +86,15 @@ export interface CallNews {
   readonly reference: string | null;
 }
 
+/** A call whose placing was never answered, by what the provider may know it by. */
+export interface LostCall {
+  readonly reference: string;
+  /** The provider's ID of the agent it went by. */
+  readonly agent: string;
+  readonly mobileE164: string;
+  readonly placedAt: Date;
+}
+
 export interface CallingProvider {
   /** As CALLING_PROVIDER names it: which of them holds a call placed before a change of provider. */
   readonly name: string;
@@ -94,6 +103,11 @@ export interface CallingProvider {
   /** Asked of the provider before any call of a kind is placed: a wish nobody would hear is worse than a call that waits. */
   hearsStop(kind: string): Promise<StopHeard>;
   place(call: CallToPlace): Promise<PlacedCall>;
+  /**
+   * Looks among the calls the provider has for one whose placing was never answered: its ID of each it may be, by our
+   * reference, or by the number and the time where it gives none back. Null where it did not say.
+   */
+  find(call: LostCall): Promise<readonly string[] | null>;
   /** Stops one the provider has not dialled yet; whether it did. */
   stop(id: string): Promise<boolean>;
   /** What became of it, its answers and score by what its version `asked`; null where that is not known. */

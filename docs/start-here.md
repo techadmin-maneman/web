@@ -286,7 +286,7 @@ Everyone who reached us and was never fitted, whom Growth follow up (docs/decisi
 
 ### Messages
 
-- **Database work** (`src/domain/messages/`): `queued-messages`, `visit-messages`, `visit-message-text`, `technician-updates` (a word from the job card), `move-proposal-text`, `message-language` (English or Hindi), `template-rows` (the WhatsApp template a message goes as), `template-samples` (what fills one where it is only shown, to staff or WhatsApp's reviewers), `stop-messages`, `call-stops` (who asked not to be called), `send-claim` (one send of a message at a time), `inbound` (what any provider reports, in one shape),
+- **Database work** (`src/domain/messages/`): `queued-messages`, `visit-messages`, `visit-message-text`, `technician-updates` (a word from the job card), `move-proposal-text`, `message-language` (English or Hindi), `template-rows` (the WhatsApp template a message goes as), `template-samples` (what fills one where it is only shown, to staff or WhatsApp's reviewers), `stop-messages`, `call-stops` (who asked not to be called), `calls-that-hold` (a call nobody has read, which holds the next one and a flow’s messages), `send-claim` (one send of a message at a time), `inbound` (what any provider reports, in one shape),
   `paced-line`, `refusal-rates` (a kind of WhatsApp refused too often)
 - **Rules** (`src/policy/`): `message-pacing`, `message-refusals`, `hindi-messages`
 - **Data** (`src/config/`): `message-templates`, `hindi-templates`, `message-kinds`

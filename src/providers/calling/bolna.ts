@@ -12,10 +12,15 @@ import type { Ask } from "../../policy/flow-asks.ts";
 import { vendorFetch, VendorUnreachable, type VendorCall, type VendorFetchDependencies } from "../vendor-fetch.ts";
 import { isStopHeard } from "./bolna-held.ts";
 import { CATEGORIES, keyIn, NAME_KEY, namesOf, RESULT_KEY } from "./bolna-questions.ts";
-import type { AgentsInUse, CallingProvider, CallNow, Scored, Turn } from "./index.ts";
+import type { AgentsInUse, CallingProvider, CallNow, LostCall, Scored, Turn } from "./index.ts";
 
 const API = "https://api.bolna.ai";
 const TIMEOUT_MS = 10_000;
+/** How long before and after we claimed it a call may be made there: its clock may be behind ours, and it is asked last. */
+const MADE_BEFORE_MS = 60_000;
+const MADE_AFTER_MS = 3 * 60_000;
+/** "Maximum allowed is `50`": https://www.bolna.ai/docs/api-reference/agent/v2/get_all_agent_executions.md */
+const PAGE = "50";
 
 /** "prepared: Execution record created and validated": https://www.bolna.ai/docs/api-reference/errors.md */
 const UNDER_WAY: ReadonlySet<string> = new Set([
@@ -49,6 +54,14 @@ const Execution = z.object({
   context_details: z.object({ recipient_data: z.object({ reference: z.string().nullish() }).nullish() }).nullish(),
 });
 type Execution = z.infer<typeof Execution>;
+const Executions = z.object({
+  data: z.array(
+    Execution.pick({ id: true, context_details: true }).extend({
+      telephony_data: z.object({ to_number: z.string().nullish() }).nullish(),
+    }),
+  ),
+  has_more: z.boolean(),
+});
 
 /**
  * One result: `objective` is an option of ours, `subjective` what was written, each text or null. One that fails its own
@@ -142,6 +155,30 @@ function turnsOf(transcript: string): Turn[] {
 const referenceOf = ({ context_details }: Pick<Execution, "context_details">): string | null =>
   context_details?.recipient_data?.reference ?? null;
 
+/** Where an agent's calls made about the time of a lost one are listed. */
+function callsNear({ agent, placedAt }: LostCall): string {
+  const near = new URLSearchParams({
+    from: new Date(placedAt.getTime() - MADE_BEFORE_MS).toISOString(),
+    to: new Date(placedAt.getTime() + MADE_AFTER_MS).toISOString(),
+    page_size: PAGE,
+  });
+  return `/v2/agent/${encodeURIComponent(agent)}/executions?${near.toString()}`;
+}
+
+/** The IDs of those listed that may be the lost one; null where the list does not say. */
+function whichMayBe(body: unknown, { reference, mobileE164 }: LostCall): readonly string[] | null {
+  const listed = Executions.safeParse(body);
+  if (!listed.success) return null;
+  const { data, has_more: hasMore } = listed.data;
+  const ours = data.find((call) => referenceOf(call) === reference);
+  if (ours !== undefined) return [ours.id];
+  // Which is ours cannot be told by the number where some are not shown.
+  if (hasMore) return null;
+  return data
+    .filter((call) => referenceOf(call) === null && call.telephony_data?.to_number === mobileE164)
+    .map(({ id }) => id);
+}
+
 const hasSpoken = (turns: readonly Turn[]): boolean => turns.some(({ who }) => who === "person");
 
 interface Said {
@@ -196,6 +233,13 @@ function callNow(call: Execution, asked: ReadFor | null): CallNow {
   };
 }
 
+/** A first name as our words hold it, alone and after a space or a comma, which go with it where there is none. */
+const namedAs = (firstName: string | null) => ({
+  first_name: firstName ?? NO_NAME,
+  space_name: firstName === null ? "" : ` ${firstName}`,
+  comma_name: firstName === null ? "" : `, ${firstName}`,
+});
+
 export function createBolnaCalling(
   settings: Pick<CallingSettings, "apiKey" | "fromNumber">,
   deps: VendorFetchDependencies & { readonly agents: AgentsInUse },
@@ -238,9 +282,7 @@ export function createBolnaCalling(
         ...(settings.fromNumber === null ? {} : { from_phone_number: settings.fromNumber }),
         user_data: {
           reference,
-          first_name: firstName ?? NO_NAME,
-          space_name: firstName === null ? "" : ` ${firstName}`,
-          comma_name: firstName === null ? "" : `, ${firstName}`,
+          ...namedAs(firstName),
           script,
           questions: asks.map(askedAs).join("\n"),
           about,
@@ -258,6 +300,10 @@ export function createBolnaCalling(
       return placed.success
         ? { state: "placed", id: placed.data.execution_id, kindVersion: agent.kindVersion }
         : { state: "unknown" };
+    },
+    find: async (lost) => {
+      const response = await ask("find", callsNear(lost));
+      return response instanceof VendorUnreachable || !response.ok ? null : whichMayBe(await read(response), lost);
     },
     stop: async (id) => {
       const response = await ask("stop", `/call/${encodeURIComponent(id)}/stop`, {});

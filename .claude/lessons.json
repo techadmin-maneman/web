@@ -7297,6 +7297,33 @@
    "added": "2026-12-25",
    "ref": "test/dom/ops-call-kind-words.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M636",
+   "class": "concurrency",
+   "triggers": [
+    "vendor",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "an answer lost after the vendor did it: the row is not only marked not known, it is looked for at the vendor, and what may have been said or done there holds the next one until it is read. The fake does the thing first and loses the answer after, never the other way alone",
+   "source": "PR 50, fourth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/lost-placings.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M637",
+   "class": "consent",
+   "triggers": [
+    "person"
+   ],
+   "check": "automated",
+   "text": "a new reason to hold or stop a message covers exactly what the recorded wish it stands for would stop, by the same test as the consent, at every place that sends one (a flow, a cohort, a launch, one written before): never a visit's own message; and whatever holds somebody is asked of a person by the same rule, so that nobody is held with no open task",
+   "source": "PR 50, audit of a3de53a86",
+   "added": "2026-12-25",
+   "ref": "test/worker/messages/held-by-call-sends.test.ts",
+   "automate": "test"
   }
  ]
 }
