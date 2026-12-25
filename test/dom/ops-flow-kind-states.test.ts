@@ -21,6 +21,7 @@ import { withKindsAnswers } from "../../src/policy/flow-kinds.ts";
 import { walk } from "../../src/policy/flow-walk.ts";
 import { FlowDefinition } from "../../src/policy/flows.ts";
 import { CALL_KINDS } from "../node/apps/ops/flow-reads.ts";
+import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 type Kind = (typeof CALL_KINDS)[number];
@@ -32,7 +33,10 @@ beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
   // Whoever reads the page is still being asked for, and may open everything until then.
-  vi.stubGlobal("fetch", () => new Promise(() => undefined));
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", () => new Promise(() => undefined)),
+  );
 });
 afterEach(() => {
   vi.unstubAllGlobals();
