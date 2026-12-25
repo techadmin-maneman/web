@@ -23,7 +23,18 @@ test("opens today and the six days after it, today down the hours with the drive
   await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(
     /^Today, [A-Z][a-z]{2}\s\d{1,2}\s[A-Z][a-z]{2}$/,
   );
-  await expect(page.getByText(/^18\smin · leave \d{1,2}:\d{2}\s[ap]m\b/)).toBeVisible();
+  const drive = page.getByText(/^18\smin · leave \d{1,2}:\d{2}\s[ap]m\b/);
+  await expect(drive).toBeVisible();
+  // The arrow out stands clear of the words it follows.
+  const room = await drive.evaluate((link) => {
+    const words = document.createRange();
+    const said = [...link.childNodes].findLast((node) => node.nodeType === Node.TEXT_NODE);
+    const arrow = link.querySelector("span svg");
+    if (said === undefined || arrow === null) return null;
+    words.selectNodeContents(said);
+    return arrow.getBoundingClientRect().left - words.getBoundingClientRect().right;
+  });
+  expect(room).toBeGreaterThanOrEqual(0);
   await expect(page.locator(`a[href="/jobs/${JOB_ID}"]`)).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 });
