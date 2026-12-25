@@ -7,7 +7,7 @@
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
 import { axeViolations } from "./a11y.ts";
-import { drawnHeadPhoto, expect, fakeTurnstile, test, TINY_JPEG, visit } from "./support.ts";
+import { drawnHeadPhoto, expect, fakeTurnstile, test, TINY_JPEG, visit, lineWithNewTab } from "./support.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 import { ICON_SIZES } from "../packages/brand/icons.ts";
 import { referral } from "../site/src/content/referral.ts";
@@ -400,7 +400,7 @@ test.describe("the photo's agreement", () => {
       .setInputFiles(await drawnHeadPhoto());
     const camera = cameraIn(page);
     const { photo } = siteCopy.notices;
-    await expect(camera.getByText(photo.line?.says ?? "")).toBeVisible();
+    await expect(camera.getByText(lineWithNewTab(photo.line ?? { says: "", link: "" }))).toBeVisible();
     const notice = camera.getByRole("link", { name: photo.line?.link ?? "" });
     await expect(notice).toHaveAttribute("href", "/notices#try-on");
     await expect(notice).toHaveAttribute("target", "_blank");
@@ -410,7 +410,7 @@ test.describe("the photo's agreement", () => {
   test("the gate's is one line beneath its button, linking to the same notice", async ({ page }) => {
     await open(page, "gate");
     const { gate } = siteCopy.notices;
-    await expect(page.getByText(gate.line?.says ?? "")).toBeVisible();
+    await expect(page.getByText(lineWithNewTab(gate.line ?? { says: "", link: "" }))).toBeVisible();
     await expect(page.getByRole("link", { name: gate.line?.link ?? "" })).toHaveAttribute("href", "/notices#try-on");
   });
 });
