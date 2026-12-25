@@ -7761,6 +7761,20 @@
    "added": "2026-12-25",
    "ref": "e2e/tech/scan-buttons.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M670",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "what is said of an entry, tried by every way it comes in (read, typed, reopened, checked again) and every answer, the part that says it drawn afresh between the two included: the flag that brings it into view is kept above that part",
+   "source": "PR-67-round-5",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "test"
   }
  ]
 }
