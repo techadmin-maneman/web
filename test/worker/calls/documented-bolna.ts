@@ -33,7 +33,7 @@ interface Category {
   rules: Json;
   questions: Question[];
 }
-interface HeldAgent {
+export interface HeldAgent {
   readonly id: string;
   name: string;
   /** Where its calls are sent as they end. */

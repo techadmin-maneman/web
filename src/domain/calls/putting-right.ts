@@ -42,7 +42,11 @@ interface Carried {
 }
 
 /** What a kind's calls go by now. Its files may have changed since, so its hash says whether they were found as they were. */
-async function carriedBy({ db, keeper }: Keeping, row: AgentRow, { made }: Wanted): Promise<Carried | null> {
+async function carriedBy(
+  { db, keeper }: Keeping,
+  row: AgentRow,
+  { made }: Pick<Wanted, "made">,
+): Promise<Carried | null> {
   const { kind_id: kind, kind_version: version, synced_at: at, live_hash: live } = row;
   if (version === null || at === null) return null;
   const [found] = await versionShapes(db, [{ kind, version }]);
@@ -115,7 +119,7 @@ async function readBack(
 }
 
 /** Holds an agent against what its calls go by, and puts back what is not as it was: the questions first. */
-export async function putRight(keeping: Keeping, row: AgentRow, wanted: Wanted): Promise<PutRight> {
+export async function putRight(keeping: Keeping, row: AgentRow, wanted: Pick<Wanted, "made">): Promise<PutRight> {
   const { agent_id: agent, kind_id: kind } = row;
   const before = agent === null ? null : await carriedBy(keeping, row, wanted);
   if (agent === null || before === null) return { state: "as_it_was" };

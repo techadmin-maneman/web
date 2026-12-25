@@ -13,7 +13,7 @@ import { CALL_AGENT_JOBS } from "../../../src/scheduled/call-agent-jobs.ts";
 import type { CronContext } from "../../../src/scheduled/cron.ts";
 import { NOW } from "../basics.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
-import { documentedBolna, strangers, type Fail } from "./documented-bolna.ts";
+import { documentedBolna, strangers, type Fail, type HeldAgent } from "./documented-bolna.ts";
 import { approve } from "./made-up-agents.ts";
 
 const TEAMS = { demo_booking: "growth", service_due: "care", visit_reminder: "care" } as const;
@@ -41,8 +41,7 @@ const run = (sql: string, ...values: (string | number)[]) =>
     .run();
 
 /** A library file's text in use: made, or replaced. */
-async function file(id: string, version: number, text: string): Promise<void> {
-  const at = NOW.toISOString();
+async function file(id: string, version: number, text: string, at = NOW.toISOString()): Promise<void> {
   await run(
     `INSERT OR IGNORE INTO library_items (id, name, name_key, role, revision, added_by, added_at, checked_at)
      VALUES (?1, ?1, ?1, ?1, 'r', 'neha', ?2, ?2)`,
@@ -81,8 +80,13 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
   const wrong: string[] = [];
   const alerts = new Set<string>();
   let clock = 0;
-  /** The kinds somebody touched at the provider, which are not as ours says until they are looked at. */
+  /** The kinds somebody touched since the last look that was finished: until one is, their words may be anybody's. */
   let touched = new Set<string>();
+  const everTouched = new Set<string>();
+  /** The agent each call went on. */
+  const rangOn = new Map<string, HeldAgent>();
+  /** Whether the last daily look was finished. */
+  let isLooked = false;
   const others = strangers(world, NOT_OURS);
   const theirs = () =>
     JSON.stringify(
@@ -103,7 +107,9 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
       },
     };
     const context = { env, deps, log: createLogger(), budget: createCallBudget(calls) };
-    return CALL_AGENT_JOBS.find((each) => each.name === name)?.run(context as unknown as CronContext);
+    const ran = await CALL_AGENT_JOBS.find((each) => each.name === name)?.run(context as unknown as CronContext);
+    if (name === "call_agents_check") isLooked = ran === undefined;
+    return ran;
   };
   const tryAgain = (kind: Kind) =>
     tryAgentAgain(env.DB, { id: kind, team: TEAMS[kind], provider: "bolna" }, {
@@ -130,16 +136,20 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
   /** Whether the calls that ring have every question of the version they went on. */
   const lookAtCalls = async (when: string) => {
     const { results } = await env.DB.prepare(
-      `SELECT c.kind_id AS kind, v.shape FROM calls c JOIN call_kind_versions v ON v.kind_id = c.kind_id AND v.version = c.kind_version
+      `SELECT c.id, c.kind_id AS kind, v.shape FROM calls c JOIN call_kind_versions v ON v.kind_id = c.kind_id AND v.version = c.kind_version
        WHERE c.state = 'placed'`,
-    ).all<{ kind: string; shape: string }>();
-    for (const { kind, shape } of results) {
-      if (touched.has(kind)) continue;
-      const [agent] = ofKind(kind);
+    ).all<{ id: string; kind: string; shape: string }>();
+    for (const { id, kind, shape } of results) {
+      // One deleted, or taken for somebody's own, as a call of it rang is not there to be read by.
+      const agent = rangOn.get(id);
+      if (agent === undefined || !ofKind(kind).includes(agent)) continue;
       const there = new Set(
-        agent?.categories.flatMap(({ name, questions }) => questions.map((q) => `${name}/${q.name}`)),
+        agent.categories.flatMap(({ name, questions }) => questions.map((q) => `${name}/${q.name}`)),
       );
-      const missing = world.keeper.asks(JSON.parse(shape) as AgentSpec).filter((name) => !there.has(name));
+      // Of one taken out by hand while calls ring, those on the words before get none back, but the one of every version.
+      const asks = world.keeper.asks(JSON.parse(shape) as AgentSpec);
+      const missing = asks.filter((name) => !there.has(name) && (name === "result/result" || !everTouched.has(kind)));
+      if (touched.has(kind)) continue;
       if (missing.length > 0)
         wrong.push(`${when}: a call of ${kind} rings without its questions: ${missing.join(", ")}`);
     }
@@ -153,7 +163,7 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
       const body = agent?.versions.get(version);
       if (agent?.name !== `maneman/staging/${kind}` && touched.has(kind)) continue;
       if (agent?.name !== `maneman/staging/${kind}`) wrong.push(`${when}: ${kind} is on no agent of its own`);
-      else if (body === undefined || !approved.has(bodyOf(body)))
+      else if (!touched.has(kind) && (body === undefined || !approved.has(bodyOf(body))))
         wrong.push(`${when}: ${kind} rings on no approved words`);
     }
     for (const [kind, { state }] of await agentStandings(env.DB, world.keeper)) {
@@ -210,6 +220,7 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
       return;
     }
     touched.add(kind);
+    everTouched.add(kind);
     if (how < 0.45) {
       // One that bears our name no more is not ours, and is never changed again.
       agent.name = `Renamed ${String(step)}`;
@@ -217,15 +228,19 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
       theirsBefore = theirs();
     } else if (how < 0.55) world.agents.delete(agent.id);
     else if (how < 0.7) {
-      const body = structuredClone(world.liveOf(agent));
+      // In the version calls go by, or in another made current.
+      const body = how < 0.62 ? world.liveOf(agent) : structuredClone(world.liveOf(agent));
       body.agent_config.agent_welcome_message = "By hand";
-      agent.current = `by-hand-${String(step)}`;
+      if (how >= 0.62) agent.current = `by-hand-${String(step)}`;
       agent.versions.set(agent.current, body);
     } else if (how < 0.85) agent.categories.splice(0, 1);
     else for (const category of agent.categories) category.rules = { ...category.rules, min_duration_s: 60 };
   };
-  const ring = (step: number, kind: Kind) =>
-    run(
+  const ring = async (step: number, kind: Kind) => {
+    const { agent_id: id } = (await agentRows(env.DB, "bolna")).get(kind) ?? {};
+    const agent = world.agents.get(id ?? "");
+    if (agent !== undefined) rangOn.set(`call-${String(step)}`, agent);
+    await run(
       `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at, placed_at,
          provider, provider_call_id, kind_id, kind_version, created_at)
        SELECT ?1, ?2, 'credits', 'first', 1, 'placed', 1, 1, ?3, ?3, 'bolna', ?1, kind_id, kind_version, ?3 FROM call_agents
@@ -235,6 +250,7 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
       later(clock).toISOString(),
       kind,
     );
+  };
 
   for (const kind of KINDS) if (chance() < 0.8) await approve(kind, change());
   await wantedNow();
@@ -247,7 +263,7 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
     const kind = pick(KINDS);
     const what = chance();
     if (what < 0.25) await approve(kind, change(), at);
-    else if (what < 0.32) await file("tone", (files += 1), `Turns ${String(step % 3)}.`);
+    else if (what < 0.32) await file("tone", (files += 1), `Turns ${String(step % 3)}.`, at.toISOString());
     else if (what < 0.36) await turn("library_items", "prices", at.toISOString());
     else if (what < 0.42) await turn("call_kinds", kind, at.toISOString());
     else if (what < 0.54) touch(kind, step);
@@ -260,6 +276,8 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
     else if (how < 0.28) await Promise.all([job("call_agents"), job("call_agents_check")]);
     else if (how < 0.42) await job("call_agents_check");
     else await job("call_agents", chance() < 0.3 ? 4 : 40);
+    // Whatever state each is in, and before anybody presses anything: once a look is finished all are as they should be.
+    if (how >= 0.28 && how < 0.42 && isLooked) touched = new Set();
     await look(`step ${String(step)}`);
   }
 
@@ -298,19 +316,20 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
   world.fails = () => null;
   await run("UPDATE calls SET state = 'ended', result = 'done' WHERE state = 'placed'");
   for (let day = 0; day < 3; day += 1) {
-    for (const kind of KINDS) await tryAgain(kind);
     for (let turns = 0; turns < 6; turns += 1) {
       clock += 20;
       await job("call_agents");
     }
     clock += 20 * 60;
     await job("call_agents_check");
+    if (isLooked) touched = new Set();
+    await look(`day ${String(day)}`);
+    for (const kind of KINDS) await tryAgain(kind);
     for (let turns = 0; turns < 4; turns += 1) {
       clock += 20;
       await job("call_agents");
     }
   }
-  touched = new Set();
   await look("at rest");
   const wanted = await wantedNow();
   const rows = await agentRows(env.DB, "bolna");

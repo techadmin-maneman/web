@@ -8,12 +8,14 @@ import { run } from "./someone-to-call.ts";
 
 heldInEach(TABLES.waiting);
 
-it("is not touched, and rings nobody, once its kind is retired", async () => {
+it("rings nobody once its kind is retired, and is put right all the same for when that comes back", async () => {
   const made = await aKind();
   await bringTo("in step", made);
   await run("UPDATE call_kinds SET retired_at = ?1, retired_by = 'neha'", "2026-10-05T05:00:00.000Z");
   made.agent().categories = [];
   expect(await made.look()).toEqual({ found: [], left: null });
+  expect(made.agent().categories.map(({ name }) => name)).toContain("result");
+  made.agent().categories = [];
   expect(await made.rings()).toEqual({ words: null, isStopped: false });
   await run("UPDATE call_kinds SET retired_at = NULL, retired_by = NULL");
   // Brought back before the next look: its calls wait for it.

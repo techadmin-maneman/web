@@ -51,13 +51,20 @@ async function forget({ db, keeper, now }: Keeping, row: AgentRow): Promise<bool
 
 type Looked = AgentFound | { readonly left: Left } | null;
 
-/** The look at one that is there, whatever its next change is in. */
-async function lookAt(keeping: Keeping, row: AgentRow, wanted: Wanted): Promise<readonly Looked[]> {
+/**
+ * The look at one that is there, whatever its next change is in. One of a kind retired is put right too, as a call may
+ * still ring on it and the kind may come back, and nobody is told.
+ */
+async function lookAt(keeping: Keeping, row: AgentRow, wanted: Wanted | undefined): Promise<readonly Looked[]> {
   const { kind_id: kind } = row;
-  const put = await putRight(keeping, row, wanted);
+  const put = await putRight(keeping, row, wanted ?? { made: { state: "unfinished" } });
+  if (wanted === undefined && put.state !== "stopped") return [];
   if (put.state === "as_it_was") return [];
   if (put.state !== "stopped") return [{ kind, found: put.state }];
-  return [...(put.isEdited ? [{ kind, found: "edited" } as const] : []), notLooked(kind, put.why)];
+  return [
+    ...(put.isEdited && wanted !== undefined ? [{ kind, found: "edited" } as const] : []),
+    notLooked(kind, put.why),
+  ];
 }
 
 /** One outside call that deletes a kind's agent; null once it is gone, else why it is not. */
@@ -84,7 +91,7 @@ async function checkOne(
     if (left !== null) return [left];
     return (await forget(keeping, row)) ? [] : [{ left: "later" }];
   }
-  const looked = want === undefined ? [] : await lookAt(keeping, row, want);
+  const looked = await lookAt(keeping, row, want);
   if (looked.some((one) => one !== null && "left" in one)) return looked;
   // After it was read, so that an address given back is told of first. Whatever state its last change is in.
   const quiet = keeping.budget.spend(1) ? await keeping.keeper.tellNobody(id) : null;
