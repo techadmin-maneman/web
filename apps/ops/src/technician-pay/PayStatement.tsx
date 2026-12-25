@@ -21,7 +21,7 @@ import { SortHeads, TableTotal } from "@maneman/ui/TableTools";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
-import { rupees, rupeesTyped } from "@maneman/web-kit/money";
+import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useState } from "react";
 import type { components } from "../api-schema.ts";
 import { type TechnicianPay as Pay } from "../api.ts";
@@ -29,12 +29,12 @@ import { technicianPay } from "../content/technician-pay.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
-import { csvText } from "../lib/csv.ts";
 import { saveFile } from "../lib/save-file.ts";
 import { useSaid } from "../lib/said.ts";
 import { whoWords } from "../lib/who.ts";
 import { settingsPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { statementCsv } from "./pay-statement-csv.ts";
 import styles from "./pay-statement.module.css";
 import { SendToPayroll } from "./SendToPayroll.tsx";
 import { technicianPayApi } from "./technician-pay-api.ts";
@@ -56,21 +56,6 @@ function monthsTo(today: string): string[] {
     const index = year * 12 + (month - 1) - back;
     return `${String(Math.floor(index / 12))}-${String((index % 12) + 1).padStart(2, "0")}`;
   });
-}
-
-/** The month's lines as payroll reads them: one row a line, amounts in rupees. */
-function statementCsv(lines: readonly Line[]): string {
-  return csvText([
-    [...copy.columns],
-    ...lines.map((line) => [
-      line.technician,
-      line.city ?? copy.noCity,
-      technicianPay.kinds[line.kind],
-      String(line.visits),
-      line.rate === null ? "" : rupeesTyped(line.rate),
-      line.amount === null ? "" : rupeesTyped(line.amount),
-    ]),
-  ]);
 }
 
 /** A technician's month: their visits by kind, their total, and whether a visit went unpriced. */
