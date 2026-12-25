@@ -174,6 +174,8 @@ export function CohortDrawer<Template extends CohortTemplate>(props: Props<Templ
   return (
     <Drawer
       wide
+      // The choices of a message stay where they are on a phone as what each would reach changes beneath them.
+      tall
       title={props.title}
       titleId={titleId}
       sub={sub}
