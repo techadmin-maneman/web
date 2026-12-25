@@ -89,8 +89,8 @@ messages to keep to the day.
 
 ## Consequences
 
-- A call that waits until its hours are over at 9 pm, as one does whose number Growth never decide on, leaves no time for a
-  promotional message behind it that goes that day only: the fit nudge is then not sent.
+- A call that waits until its hours are over at 9 pm, as one does whose number Growth never decide on, leaves that day no
+  time for a promotional message behind it: one that goes that day only goes at the next opening instead.
 - A message held as it is sent, not by the engine, is not counted among those waiting on the flow's page.
 - When someone came to a way out is not kept, so "That day only" holds back nothing there.
 - The messages written for a flow stay in the list of messages once it is deleted.

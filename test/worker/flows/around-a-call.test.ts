@@ -126,6 +126,78 @@ beforeEach(async () => {
   await aConsent(PERSON, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1", created_at: at });
 });
 
+describe("a promotional message that goes that day only", () => {
+  it("goes at the next opening where the call before it rang nobody until the day's hours were over", async () => {
+    // Their number is not proved, and nobody says whether to call it.
+    await flowOf(EVE, CALL, say(await passed(added(promotional())), { late: "same_day" }));
+    await booked(on(21, "10:00"), on(24, "17:00"));
+    await minutes(on(21, "10:01"), on(23, "19:00"), on(23, "20:59"), on(23, "21:00"), on(23, "21:01"));
+    expect(await sent()).toEqual([]);
+    await minutes(on(24, "08:59"), on(24, "09:00"), on(24, "09:01"));
+    expect(await sent()).toEqual(["theirs 24 09:00"]);
+  });
+
+  it("goes that evening where the call was over within the hours, and not the next day", async () => {
+    await proved();
+    await flowOf(EVE, CALL, say(await passed(added(promotional())), { late: "same_day" }));
+    await booked(on(21, "10:00"), on(24, "17:00"));
+    await minutes(on(21, "10:01"), on(23, "19:00"), on(23, "19:01"));
+    answersNobody();
+    await minutes(on(23, "19:03"), on(23, "19:04"), on(23, "19:05"));
+    expect(await sent()).toEqual([expect.stringMatching(/^theirs 23 19:0[345]$/)]);
+  });
+
+  it("is not sent where nothing was looked at until that next day was over too", async () => {
+    await flowOf(EVE, CALL, say(await passed(added(promotional())), { late: "same_day" }));
+    await booked(on(21, "10:00"), on(28, "17:00"));
+    await minutes(on(21, "10:01"), on(27, "19:00"), on(27, "21:01"), on(29, "09:00"));
+    expect(await sent()).toEqual([]);
+  });
+
+  it("goes at the next opening after a wait whose time comes once the hours are over", async () => {
+    const until = { before: "visit", by: { days: 1 }, at: "21:30" } as const;
+    const theirs = say(await passed(added(promotional())), { late: "same_day" });
+    await flowOf({ id: "eve", kind: "wait", until, next: "theirs" }, theirs);
+    await booked(on(21, "10:00"), on(24, "17:00"));
+    await minutes(on(21, "10:01"), on(23, "21:30"), on(23, "21:31"), on(24, "09:00"));
+    expect(await sent()).toEqual(["theirs 24 09:00"]);
+  });
+});
+
+describe("our own reminder, behind a promotional message with a call between", () => {
+  /** The evening's message, the call and then the reminder, in the flow a release brought. */
+  async function before(call: object = {}): Promise<void> {
+    const live =
+      "flow_id = 'day' AND version = (SELECT MAX(version) FROM flow_versions WHERE flow_id = 'day' AND live_at IS NOT NULL)";
+    const row = await env.DB.prepare(`SELECT definition FROM flow_versions WHERE ${live}`).first<string>("definition");
+    const flow = JSON.parse(row ?? "") as FlowDefinition;
+    const theirs = say(await passed(added(promotional())), { goes: "from_reminder_hour", next: "ring" });
+    const steps = flow.steps.flatMap((each): object[] => {
+      if (each.id !== "evening_before" || each.kind !== "wait") return [each];
+      return [{ ...each, next: "theirs" }, theirs, { ...CALL, next: each.next, if_none: each.next, ...call }];
+    });
+    await run(
+      `UPDATE flow_versions SET definition = ?1, engine = ?2 WHERE ${live}`,
+      JSON.stringify({ ...flow, steps }),
+      ENGINE,
+    );
+  }
+  const evening = async (...all: Date[]) => {
+    for (const now of all) {
+      await timedPass([EVENING_BEFORE], now, { held: { awaiting: new Set(), reviewLink: null } });
+      await servesCalls(now, await allSources(env.DB));
+    }
+  };
+
+  it("goes that night, booked at ten past nine, as the call can ring nobody any more", async () => {
+    await proved();
+    await before();
+    await booked(on(21, "21:10"), on(22, "17:00"));
+    await evening(on(21, "21:16"), on(21, "21:31"));
+    expect(await sent()).toEqual([expect.stringMatching(/^(?!theirs).* 21 21:/)]);
+  });
+});
+
 describe("a visit moved after its call ended with nobody reached", () => {
   const eveOf = (day: number) => [on(day, "19:00"), on(day, "19:01")];
 

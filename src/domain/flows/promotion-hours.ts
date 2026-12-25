@@ -1,7 +1,7 @@
 // The hours of the flows' promotional messages (src/policy/promotion-times.ts), as a pass writes them (./pass.ts), and as
 // one written already is sent (src/queues/messaging.ts): a retry at night waits for the next opening too.
 
-import { indiaDate } from "../../lib/india-time.ts";
+import { addDays, indiaDate } from "../../lib/india-time.ts";
 import type { Logger } from "../../log.ts";
 import { hourHasCome } from "../../policy/city-settings.ts";
 import type { Action } from "../../policy/flow-walk.ts";
@@ -31,6 +31,18 @@ export function isHourTooLate(pass: Pick<Pass, "hours" | "now" | "promotionTimes
   return all.some((hour) => !hourHasCome(hour, last));
 }
 
+/**
+ * India's day a promotional message due at `came` may first go on: the next once that day's hours are over, or where the
+ * reminder hour it goes from comes only after them. Any other message's is the day it falls due.
+ */
+export function firstDayOf(step: Action, came: Date, { reach }: Pick<OpenRun, "reach">, pass: Pass): string {
+  const day = indiaDate(came);
+  if (!isPromotional(step)) return day;
+  if (step.goes === "from_reminder_hour" && reach.hourTooLate) return addDays(day, 1);
+  const times = promotionTimesOf(pass);
+  return isPromotionTime(times, came) ? day : indiaDate(nextPromotionTime(times, came));
+}
+
 /** Whether one of a flow's versions has a message that is not promotional somewhere after this step. */
 const isBeforeAnother = ({ versions }: FlowToRun, step: Action): boolean =>
   [...versions.values()].some(({ steps }) => {
@@ -51,8 +63,12 @@ interface Due {
   readonly step: Action;
   readonly came: Date | null;
 }
-/** What is due of a run with some of its messages let go, by their results. */
-type Without = (letGo: ReadonlyMap<string, string>) => readonly Due[];
+interface Behind {
+  /** What is due of a run with some of its steps let go, by their results. */
+  readonly without: (letGo: ReadonlyMap<string, string>) => readonly Due[];
+  /** Whether a call begun now could ring nobody. */
+  readonly ringsNobody: (call: Action) => boolean;
+}
 
 /**
  * Whether a step goes now. A promotional message is held outside the times ops set for those, and one whose evening comes
@@ -63,7 +79,7 @@ export async function answerOf(
   { step, came }: Due,
   { reach }: Pick<OpenRun, "reach">,
   pass: Pass,
-  without: Without,
+  behind: Behind,
 ): Promise<Awaited<ReturnType<StepKind["ask"]>> | "let_go"> {
   const kind = pass.kinds[step.kind];
   if (kind === undefined) return "held";
@@ -75,14 +91,21 @@ export async function answerOf(
     if (answer !== "held") return answer;
   }
   const isPastItsTime = (await kind.ask(step, since)) !== "held";
-  return isPastItsTime && (await isInTheWay(step, reach, pass, without)) ? "let_go" : "held";
+  return isPastItsTime && (await isInTheWay(step, reach, pass, behind)) ? "let_go" : "held";
 }
 
-/** Whether a message that is not promotional would go now, were this one let go, and those like it on the way there. */
-async function isInTheWay(step: Action, reach: OpenRun["reach"], pass: Pass, without: Without): Promise<boolean> {
+/**
+ * Whether a message that is not promotional would go now, were this one let go, and those like it on the way there, or a
+ * call that can ring nobody any more.
+ */
+async function isInTheWay(step: Action, reach: OpenRun["reach"], pass: Pass, behind: Behind): Promise<boolean> {
   const letGo = new Map([[step.id, "not_sent"]]);
   for (;;) {
-    const next = without(letGo).find((due) => !letGo.has(due.step.id))?.step;
+    const next = behind.without(letGo).find((due) => !letGo.has(due.step.id))?.step;
+    if (next?.kind === "call" && ((await pass.kinds.call?.ask(next, reach)) === "not" || behind.ringsNobody(next))) {
+      letGo.set(next.id, "failed");
+      continue;
+    }
     if (next?.kind !== "message") return false;
     const answer = isPromotional(next) ? "not" : await pass.kinds.message?.ask(next, reach);
     if (answer !== "not") return answer === "goes";

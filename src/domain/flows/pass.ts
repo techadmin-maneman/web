@@ -18,7 +18,7 @@ import {
   type Walkable,
 } from "../../policy/flow-walk.ts";
 import { countsFromStep, holdsPlace, mayReturn, settle, type Place } from "../../policy/flow-place.ts";
-import { aheadOf } from "../../policy/flow-place-by.ts";
+import { aheadOf, callTimesNow, cannotRing } from "../../policy/flow-place-by.ts";
 import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
 import { PERSON_LIMITS } from "../../policy/person-limits.ts";
 import type { PromotionTimes } from "../../policy/promotion-times.ts";
@@ -28,7 +28,7 @@ import { RemindedToday } from "./once-an-evening.ts";
 import { openRuns, type Bind, type Later, type OpenRun, type RunReads } from "./open-runs.ts";
 import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts } from "./runs.ts";
 import { servedBy, sourcesOf } from "./served.ts";
-import { answerOf, isLookedAtAnyHour } from "./promotion-hours.ts";
+import { answerOf, firstDayOf, isLookedAtAnyHour } from "./promotion-hours.ts";
 import { inPlaceOf, isPromotional, messageKindOf, onceBy, type StepKind } from "./step-kinds.ts";
 
 /** How many messages of a kind a pass writes, whichever waits they follow, well inside a cron run's 50 outside calls; one held back takes no place. */
@@ -209,9 +209,10 @@ interface SoFar {
 }
 
 /** What is open for a run and where it comes to stand, as its version is run; one not looked at yet begins at `from`. */
-function lookAt(version: Version, open: OpenRun, at: Pass, { place, gone, came, wrote }: SoFar): Looked {
+function lookAt(version: Version, open: OpenRun, pass: Pass, { place, gone, came, wrote }: SoFar): Looked {
   const { from } = place;
-  const run = nowOf(open, { flow: version, gone, now: at.now }, came, wrote);
+  const run = nowOf(open, { flow: version, gone, now: pass.now }, came, wrote);
+  const at = { ...pass, firstDay: (step: Action, due: Date) => firstDayOf(step, due, open, pass) };
   if (!holdsPlace(version)) return { ...walk(version, run, at, from), left: null, passed: [], cameTo: [] };
   const { step, left, ...rest } = settle(version, run, { ...place, step: place.step ?? from ?? null }, at);
   return { ...rest, open: rest.open === null ? [] : [rest.open], standsAt: step, left };
@@ -264,7 +265,16 @@ export async function doOpen(
       settles(step, kind as FlowStep["kind"], longest === undefined ? "not_sent" : "failed");
     for (const { step, ...due } of first.open) {
       if (!given.serves(due.after) || !taking.hasRoom(step)) continue;
-      const answer = await answerOf({ step, came: due.came }, run, pass, without);
+      const ringsNobody = (call: Action) => {
+        const by = holdsPlace(steps) ? aheadOf(steps, call, run.now, pass.valueOf)?.by : undefined;
+        return cannotRing(call, {
+          now,
+          by,
+          times: callTimesNow(pass.valueOf),
+          longest: overAt(call.longest ?? { days: 1 }, now, pass.valueOf),
+        });
+      };
+      const answer = await answerOf({ step, came: due.came }, run, pass, { without, ringsNobody });
       if (answer === "held") continue;
       const said = answer === "goes" ? await reminded.by(run, step, steps.steps) : null;
       const over = answer === "goes" ? promotions.over(run, step) : null;
@@ -325,7 +335,9 @@ export function spanOf(flow: FlowToRun, wait: string, { now, valueOf }: Pass): S
     return actionsAfter(steps, waited).flatMap((step) => {
       const next = steps.find((each) => each.id === step.next);
       const following = next !== undefined && isWait(next) ? next : undefined;
-      return openSpan({ wait: waited, late: step.late ?? "any", next: following }, now, valueOf) ?? [];
+      // One of a promotional message's day only may go the next, held to that as its run is looked at (`firstDayOf`).
+      const late = step.late === "same_day" && isPromotional(step) ? ({ days: 2 } as const) : (step.late ?? "any");
+      return openSpan({ wait: waited, late, next: following }, now, valueOf) ?? [];
     });
   });
   return widest(spans);
