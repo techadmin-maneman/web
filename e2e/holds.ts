@@ -32,13 +32,14 @@ export const named = (size: Size) => `${String(size.width)} px, text at ${String
  * a box when it runs past its parent's edge; a count set over an icon's corner on purpose is no spill, being placed
  * so. A box scrolls sideways when it is a scroller whose bar shows, as the page's main or a sheet's body; a row made to
  * scroll sideways hides its bar, as the photographs' angles and the booking's days. Words kept for a screen reader
- * alone (packages/ui/VisuallyHidden.tsx) are out of sight.
+ * alone (packages/ui/VisuallyHidden.tsx) are out of sight. `within` names the parts looked into, the whole page unless
+ * a test is of one screen in a frame others hold.
  */
-function spills(page: Page) {
-  return page.evaluate(() => {
+function spills(page: Page, within: string) {
+  return page.evaluate((parts) => {
     const unseen = (node: Element | null): boolean =>
       node !== null && (getComputedStyle(node).clipPath === "inset(50%)" || unseen(node.parentElement));
-    const shown = [...document.querySelectorAll<HTMLElement>("body *")].filter(
+    const shown = [...document.querySelectorAll<HTMLElement>(`:is(${parts}) *`)].filter(
       (box) => box.closest("svg") === null && !unseen(box),
     );
     const spilled = shown.flatMap((box) => {
@@ -88,7 +89,7 @@ function spills(page: Page) {
       spilled: [...spilled, ...overrun, ...scrolling],
       sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     };
-  });
+  }, within);
 }
 
 /**
@@ -96,13 +97,13 @@ function spills(page: Page) {
  * where Playwright does not aim. Only what is measured is zoomed, through the page's own style, which a policy that
  * refuses an added stylesheet, as the site's does, still lets a script set.
  */
-export async function holds(page: Page, size: Size, what: string) {
+export async function holds(page: Page, size: Size, what: string, within = "body") {
   await page.setViewportSize({ width: size.width, height: 760 });
   const zoom = (by: number) =>
     page.evaluate((value) => {
       document.documentElement.style.zoom = value === 1 ? "" : String(value);
     }, by);
   await zoom(size.zoom);
-  expect(await spills(page), what).toEqual({ spilled: [], sideways: false });
+  expect(await spills(page, within), what).toEqual({ spilled: [], sideways: false });
   await zoom(1);
 }

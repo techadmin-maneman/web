@@ -1,0 +1,255 @@
+// What may be done with a whole kind of call, at the right of its page's head, and at the foot of a phone's: its draft
+// approved or discarded, a version before brought back as a draft, and the kind retired or brought back.
+
+import { ActionBar } from "@maneman/ui/ActionBar";
+import { Button } from "@maneman/ui/Button";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { Notice } from "@maneman/ui/Notice";
+import { Popover, PopoverItem } from "@maneman/ui/Popover";
+import { Toast } from "@maneman/ui/Toast";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { apiNow } from "@maneman/web-kit/clock";
+import { todayInIndia } from "@maneman/web-kit/dates";
+import { errorText } from "@maneman/web-kit/refusal";
+import { changesBetween } from "@rules/policy/call-kinds.ts";
+import { useState, type ReactNode } from "react";
+import { callKinds as copy } from "../content/call-kinds.ts";
+import { PageActions } from "../frame/PageHead.tsx";
+import { focusHead } from "../lib/focus-head.ts";
+import { ApproveKind } from "./ApproveKind.tsx";
+import { APPROVE_LOOK } from "./approve-look.ts";
+import { newestShape } from "./came-first.ts";
+import { FlowLinks } from "./FlowLinks.tsx";
+import { useInSight } from "./in-sight.ts";
+import { kindsApi, type Kind } from "./kinds-api.ts";
+import { mayBeIn, saysFirstOverPage, sendOver, wasMine } from "./sending.ts";
+import styles from "./kind-screen.module.css";
+
+/** What is asked before it is done: `back` with the version it goes back to. */
+type Asked = { readonly what: "approve" | "discard" | "retire" } | { readonly what: "back"; readonly version: number };
+
+interface Came {
+  readonly tone: "bad" | "warning";
+  readonly words: ReactNode;
+}
+
+interface Write {
+  readonly write: () => ReturnType<typeof kindsApi.kind>;
+  readonly isIn: (now: Kind, code: string) => boolean | Promise<boolean>;
+  readonly done: string | null;
+}
+
+export function useKindActs(kind: Kind, onKind: (kind: Kind) => void) {
+  const [asked, setAsked] = useState<Asked | null>(null);
+  const [came, setCame] = useState<Came | null>(null);
+  const [toast, setToast] = useState({ times: 0, words: "" });
+  const [busy, once] = useOneAtATime();
+  const ask = (next: Asked | null) => {
+    setCame(null);
+    setAsked(next);
+    if (next === null) focusHead();
+  };
+  const say = (words: string) => {
+    setToast(({ times }) => ({ times: times + 1, words }));
+  };
+  const send = ({ write, isIn, done }: Write) =>
+    once(async () => {
+      ask(null);
+      const sent = await sendOver(kind, { write, isIn, onKind });
+      if (sent.ok) {
+        if (done !== null) say(done);
+        return;
+      }
+      const { first, now, failure } = sent;
+      if (failure.code === "in_use" && now !== null && now.used_by.length > 0) {
+        const words = (
+          <>
+            <FlowLinks flows={now.used_by} />
+            {copy.retire.used(now.used_by.length)}
+          </>
+        );
+        setCame({ tone: "bad", words });
+        return;
+      }
+      if (first === null) {
+        setCame({ tone: "bad", words: errorText(copy.changeErrors, failure) });
+        return;
+      }
+      setCame({ tone: "warning", words: saysFirstOverPage(first, todayInIndia(apiNow())) });
+    });
+  const { id, revision } = kind;
+  return {
+    ...{ asked, ask, came, setCame, toast, say, busy },
+    discard: () =>
+      send({
+        write: () => kindsApi.discard(id, revision),
+        isIn: (now) => now.draft === null && now.live?.version === kind.live?.version,
+        done: copy.discard.done,
+      }),
+    goBack: (version: number) =>
+      send({
+        write: () => kindsApi.goBack(id, revision, version),
+        isIn: (now, code) => mayBeIn(code) && now.revision !== revision && wasMine(now.draft?.set),
+        done: null,
+      }),
+    retire: () =>
+      send({ write: () => kindsApi.retire(id), isIn: (now) => now.retired !== null, done: copy.retire.done }),
+    restore: () =>
+      send({ write: () => kindsApi.restore(id), isIn: (now) => now.retired === null, done: copy.restore.done }),
+  };
+}
+export type KindActs = ReturnType<typeof useKindActs>;
+
+function More({ kind, acts: { ask, setCame, busy }, phone }: { kind: Kind; acts: KindActs; phone: boolean }) {
+  return (
+    <Popover
+      label={copy.more}
+      button={copy.more}
+      busy={busy}
+      align={phone ? "start" : "end"}
+      side={phone ? "above" : "below"}
+      className={phone ? styles.more : undefined}
+    >
+      {(close) => (
+        <>
+          {kind.draft !== null && kind.live !== null && (
+            <PopoverItem
+              onClick={() => {
+                close();
+                ask({ what: "discard" });
+              }}
+            >
+              {copy.discard.button}
+            </PopoverItem>
+          )}
+          <PopoverItem
+            onClick={() => {
+              close();
+              if (kind.keeps) setCame({ tone: "bad", words: copy.retire.keeps(kind.name) });
+              else ask({ what: "retire" });
+            }}
+          >
+            {copy.retire.button}
+          </PopoverItem>
+        </>
+      )}
+    </Popover>
+  );
+}
+
+/** The kind's buttons, for whoever may change it: in the page's head, or at the foot of a phone's. */
+export function KindButtons({ kind, acts, phone }: { kind: Kind; acts: KindActs; phone: boolean }) {
+  if (!kind.mine) return null;
+  if (kind.retired !== null) {
+    return (
+      <PageActions>
+        <Button variant="outline" size="small" busy={acts.busy} onClick={() => void acts.restore()}>
+          {copy.restore.button}
+        </Button>
+      </PageActions>
+    );
+  }
+  const buttons = (
+    <>
+      <More kind={kind} acts={acts} phone={phone} />
+      {kind.draft !== null && (
+        <Button
+          variant={APPROVE_LOOK}
+          size="small"
+          disabled={acts.busy}
+          onClick={() => {
+            acts.ask({ what: "approve" });
+          }}
+        >
+          {copy.approve.button}
+        </Button>
+      )}
+    </>
+  );
+  return phone ? <ActionBar className={styles.foot}>{buttons}</ActionBar> : <PageActions>{buttons}</PageActions>;
+}
+
+/** What came of the last press, over the page's words. */
+export function KindCame({ came, toast }: KindActs) {
+  const line = useInSight(came);
+  return (
+    <>
+      {came !== null && (
+        <Notice tone={came.tone}>
+          <span ref={line} role="alert">
+            {came.words}
+          </span>
+        </Notice>
+      )}
+      {toast.times > 0 && <Toast key={toast.times}>{toast.words}</Toast>}
+    </>
+  );
+}
+
+/** What is asked before it is done, in a sheet, and the approval in its drawer. */
+export function KindAsked({ kind, acts, onKind }: { kind: Kind; acts: KindActs; onKind: (kind: Kind) => void }) {
+  const { asked, ask, say, setCame, discard, goBack, retire } = acts;
+  const no = () => {
+    ask(null);
+  };
+  if (asked === null) return null;
+  switch (asked.what) {
+    case "approve":
+      return (
+        <ApproveKind
+          kind={kind}
+          onKind={onKind}
+          onClose={no}
+          onApproved={() => {
+            no();
+            say(copy.approve.done);
+          }}
+          onGone={(words) => {
+            no();
+            setCame({ tone: "warning", words });
+          }}
+        />
+      );
+    case "discard": {
+      const many = kind.live === null ? 0 : changesBetween(kind.live.shape, newestShape(kind)).length;
+      const { asks, body, button, no: keep } = copy.discard;
+      return (
+        <ConfirmSheet
+          title={asks(many)}
+          body={body}
+          yes={button}
+          no={keep(many)}
+          onYes={() => void discard()}
+          onNo={no}
+        />
+      );
+    }
+    case "retire": {
+      const { asks, body, button, no: keep } = copy.retire;
+      return (
+        <ConfirmSheet
+          title={asks(kind.name)}
+          body={body}
+          yes={button}
+          no={keep}
+          onYes={() => void retire()}
+          onNo={no}
+        />
+      );
+    }
+    case "back": {
+      const { asks, body, yes, no: notNow } = copy.history;
+      const { version } = asked;
+      return (
+        <ConfirmSheet
+          title={asks}
+          body={body(kind.draft !== null)}
+          yes={yes}
+          no={notNow}
+          onYes={() => void goBack(version)}
+          onNo={no}
+        />
+      );
+    }
+  }
+}

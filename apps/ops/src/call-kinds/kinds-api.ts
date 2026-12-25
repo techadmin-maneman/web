@@ -1,0 +1,28 @@
+// The kinds of call, over the console's API (src/routes/ops/call-kinds.ts).
+
+import type { components } from "../api-schema.ts";
+import { client } from "../api.ts";
+
+type Schemas = components["schemas"];
+export type KindList = Schemas["CallKindList"];
+export type Kind = Schemas["CallKindAnswer"]["kind"];
+export type KindListed = KindList["kinds"][number];
+export type Shape = Schemas["CallKindShape"];
+/** The parts of a kind a change gives, each whole. */
+export type KindGiven = Omit<Schemas["CallKindSet"], "revision">;
+
+export const kindsApi = {
+  kinds: () => client.get("/api/call-kinds"),
+  kind: (kind: string) => client.get("/api/call-kinds/{kind}", { path: { kind } }),
+  add: (given: Schemas["CallKindAdd"]) => client.post("/api/call-kinds", { body: given }),
+  change: (kind: string, given: Schemas["CallKindSet"]) =>
+    client.patch("/api/call-kinds/{kind}", { path: { kind }, body: given }),
+  approve: (kind: string, revision: string) =>
+    client.post("/api/call-kinds/{kind}/approve", { path: { kind }, body: { revision } }),
+  discard: (kind: string, revision: string) =>
+    client.post("/api/call-kinds/{kind}/discard", { path: { kind }, body: { revision } }),
+  goBack: (kind: string, revision: string, version: number) =>
+    client.post("/api/call-kinds/{kind}/go-back", { path: { kind }, body: { revision, version } }),
+  retire: (kind: string) => client.post("/api/call-kinds/{kind}/retire", { path: { kind } }),
+  restore: (kind: string) => client.post("/api/call-kinds/{kind}/restore", { path: { kind } }),
+};

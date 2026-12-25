@@ -6385,6 +6385,74 @@
   },
   {
    "id": "M569",
+   "class": "state",
+   "triggers": [
+    "write",
+    "form"
+   ],
+   "check": "automated",
+   "text": "after a save is refused because somebody was first, the drawer shows what stands there now, changed, approved or its draft discarded since, and pressing again does exactly what its words say, also where what was edited has been taken out",
+   "source": "PR 48 round 1 on 3cecdd38c (logic)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-call-kind-edits.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M570",
+   "class": "state",
+   "triggers": [
+    "ui",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a part marked as changed never reads as empty: a change with no line of its own, such as an order or a blank line, shows the part whole, not None yet or Not written",
+   "source": "PR 48 round 1 on 3cecdd38c (audit)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-call-kinds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M571",
+   "class": "state",
+   "triggers": [
+    "write",
+    "form"
+   ],
+   "check": "automated",
+   "text": "a notice of what came of one press goes as the next thing is opened from the same page, by whichever control, and the whole line is asserted, never part of it",
+   "source": "PR 48 round 2 on 2bae12cd2 (ui, logic)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-call-kind-edits.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M572",
+   "class": "state",
+   "triggers": [
+    "form"
+   ],
+   "check": "automated",
+   "text": "a drawer that adds something asks before what is typed or chosen in it is lost, by its cross and by Cancel, and asks nothing where nothing is",
+   "source": "PR 48, the master's audit of 11fcdfa43",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-call-kinds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M573",
+   "class": "tests",
+   "triggers": [
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a DOM test that counts a page's reads after tests that write: a write is read again 250 ms later (packages/ui/useLoad.ts), and its timer outlives its test; the test that counts waits it out before it draws, never the test before it. Prove it with ten copies of the file run at once, not with one gap",
+   "source": "PR 48, logic FAIL, round 6",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-messages.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M574",
    "class": "words-true",
    "triggers": [
     "copy"
@@ -6397,7 +6465,7 @@
    "automate": "test"
   },
   {
-   "id": "M570",
+   "id": "M575",
    "class": "line-breaks",
    "triggers": [
     "copy"
@@ -6410,7 +6478,7 @@
    "automate": "test"
   },
   {
-   "id": "M571",
+   "id": "M576",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6423,7 +6491,7 @@
    "automate": "test"
   },
   {
-   "id": "M572",
+   "id": "M577",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6436,7 +6504,7 @@
    "automate": "test"
   },
   {
-   "id": "M573",
+   "id": "M578",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6449,7 +6517,7 @@
    "automate": "test"
   },
   {
-   "id": "M574",
+   "id": "M579",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6462,7 +6530,7 @@
    "automate": "test"
   },
   {
-   "id": "M575",
+   "id": "M580",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6475,7 +6543,7 @@
    "automate": "test"
   },
   {
-   "id": "M576",
+   "id": "M581",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6488,7 +6556,7 @@
    "automate": "test"
   },
   {
-   "id": "M577",
+   "id": "M582",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6501,7 +6569,7 @@
    "automate": "test"
   },
   {
-   "id": "M578",
+   "id": "M583",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6514,7 +6582,7 @@
    "automate": "test"
   },
   {
-   "id": "M579",
+   "id": "M584",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6527,7 +6595,7 @@
    "automate": "test"
   },
   {
-   "id": "M580",
+   "id": "M585",
    "class": "layout",
    "triggers": [
     "ui",
@@ -6541,7 +6609,7 @@
    "automate": "test"
   },
   {
-   "id": "M581",
+   "id": "M586",
    "class": "layout",
    "triggers": [
     "ui",
@@ -6555,7 +6623,7 @@
    "automate": "test"
   },
   {
-   "id": "M582",
+   "id": "M587",
    "class": "layout",
    "triggers": [
     "ui",

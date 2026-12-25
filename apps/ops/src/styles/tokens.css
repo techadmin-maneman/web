@@ -207,6 +207,11 @@
   --loading-ground: var(--ui-pressed);
   --segmented-track: var(--ui-pressed);
   --segmented-text: var(--ui-text);
+
+  /* A kind of call's page: its latest test call beside its words, narrower on a small laptop, and a line of them. */
+  --kind-test: 28.5rem;
+  --kind-test-narrow: 24rem;
+  --kind-words: 68ch;
 }
 
 /* On a card's white the track is the quiet fill. */
