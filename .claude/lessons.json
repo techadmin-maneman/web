@@ -7299,10 +7299,24 @@
     "style"
    ],
    "check": "automated",
-   "text": "a part's own spacing that takes back a gap counts on the layout that makes the gap: a screen whose class changes the part's display is asked for with the part's own look (inline), and the room is measured there",
+   "text": "a part's own spacing that takes back a gap counts on the layout that makes the gap: make the room with the gap itself, never a pull back over it, so a screen whose class changes the display cannot put one part on another",
    "source": "PR 67 review round 1: the new-tab arrow against the last letter on Schedule",
    "added": "2026-12-25",
-   "ref": "e2e/tech/schedule.e2e.ts",
+   "ref": "test/node/front-ends/new-tab-arrow.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M637",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a page's title keeps the common size wherever its longest word fits beside the page's act, on two lines if it must: words that replace an icon shorten the line, so the titles of the pages they touch are measured at 390 and 380 px, with and without a scroll bar's width",
+   "source": "PR 67 review round 1: Purchasing and Kinds of call a size smaller than their neighbours",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/layout.e2e.ts",
    "automate": "visual"
   },
   {

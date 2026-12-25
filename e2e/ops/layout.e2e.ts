@@ -10,9 +10,14 @@ import { leadsFound, LEADS_READ_AT, OPEN_LEADS } from "./fixtures/leads.ts";
 import { open } from "./settings-fixtures.ts";
 import { open as openTechnicians } from "./technicians-fixtures.ts";
 import { tasks, shell } from "../../apps/ops/src/content.ts";
+import { callKinds } from "../../apps/ops/src/content/call-kinds.ts";
+import { cities } from "../../apps/ops/src/content/cities.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { foundUs } from "../../apps/ops/src/content/found-us.ts";
+import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
+import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
 import { serviceEvery } from "../../apps/ops/src/content/service-every.ts";
+import { settings } from "../../apps/ops/src/content/settings.ts";
 import { technicians } from "../../apps/ops/src/content/technicians.ts";
 import { staffName } from "../../apps/ops/src/lib/who.ts";
 
@@ -110,6 +115,35 @@ test("keeps a page's main act on one line at 390 px, and never breaks a title's 
   expect(await linesOf(title)).toBe(1);
   expect(await linesOf(page.getByRole("button", { name: technicians.add.open, exact: true }))).toBeLessThanOrEqual(2);
 });
+
+// One size from tab to tab: a title is smaller only where its longest word is wider than the line its page's act leaves
+// it, as "Technicians" and "Packages" are; one of short words takes a second line instead, as "Kinds of call".
+for (const [path, act, size] of [
+  ["/purchasing", purchasing.draft.title, "24px"],
+  ["/suppliers", settings.suppliers.form.addTitle, "24px"],
+  ["/items", settings.consumables.add, "24px"],
+  ["/technicians", technicians.add.open, "18px"],
+  ["/settings/kinds-of-call", callKinds.add, "24px"],
+  ["/settings/cities", cities.list.add, "24px"],
+  ["/settings/packages", packagesCopy.add, "18px"],
+] as const) {
+  test(`titles ${path} at ${size} on a phone, each word whole beside its page's act`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    // A page's act comes with what it read, and takes its room from the title once its own letters have loaded.
+    await expect(page.getByRole("button", { name: act, exact: true }).first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.fonts.ready);
+    const title = page.getByRole("heading", { level: 1 });
+    // And where a window's own scroll bar takes some of the line.
+    for (const width of [390, 380]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(title, `at ${String(width)} px`).toHaveCSS("font-size", size);
+      const words = (await title.innerText()).trim().split(/\s+/).length;
+      expect(await linesOf(title), "a word of the title is broken").toBeLessThanOrEqual(words);
+    }
+  });
+}
 
 test("draws a row's Change at the middle of its value, inside its card", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}`);
