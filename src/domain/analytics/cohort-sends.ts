@@ -39,13 +39,14 @@ async function stillInvited(db: D1Database, personId: string): Promise<boolean> 
 /**
  * What a cohort's message says. It leaves minutes after the send, in the paced line, or days after where a call nobody
  * had read held it, so what it rests on is read again here: a consent withdrawn meanwhile stops it, as does being marked
- * lost or leaving the cohort, or a booking made by one of those who had made none, and an erased client's send is gone.
+ * lost, or a booking made by one of those who had made none, and an erased client's send is gone. One a call held is not
+ * sent to those who left the cohort meanwhile.
  */
 export async function composeCohortMessage(
   db: D1Database,
   sendId: string,
   personId: string,
-  { environment }: { readonly environment: EnvironmentName },
+  { environment, wasHeld }: { readonly environment: EnvironmentName; readonly wasHeld: boolean },
 ): Promise<Composed> {
   if (!(await consentGiven(db, personId, "whatsapp_launches")))
     return { skip: "no consent to WhatsApp about launches" };
@@ -65,7 +66,7 @@ export async function composeCohortMessage(
   if (!isCohortTemplate(row.template)) return { skip: "not a cohort template" };
   if (row.lost === 1 || (row.lead_group !== null && !(await stillInvited(db, personId))))
     return { skip: "no longer to be invited" };
-  if (row.gone === 1) return { skip: "they left the cohort" };
+  if (wasHeld && row.gone === 1) return { skip: "they left the cohort" };
   // WhatsApp refuses a template with an empty word in it.
   const name = hasName(row.name) ? firstNameOf(row.name) : "there";
   return row.template === "cohort_consultation_v1"

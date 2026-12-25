@@ -269,7 +269,10 @@ async function contentOf(
     case "technician_update":
       return composeTechnicianUpdate(db, row.subject_id, row.person_id, now);
     case "cohort_message":
-      return composeCohortMessage(db, row.subject_id, row.person_id, { environment: config.environment });
+      return composeCohortMessage(db, row.subject_id, row.person_id, {
+        environment: config.environment,
+        wasHeld: row.late_from !== null,
+      });
     case "flow_message":
       if (own === null) return { skip: "no flow sends it" };
       return composeOwnMessage(db, own, { personId: row.person_id, origin, now });

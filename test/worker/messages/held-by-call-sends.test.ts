@@ -162,15 +162,28 @@ describe.each(["cohort_message", "launch_alert"] as const)("%s, which invites th
   });
 });
 
-it("a cohort's is not sent to one who left the cohort while it waited", async () => {
+it.each<readonly [string, boolean, object]>([
+  [
+    "is not sent to one who left the cohort while a call held it",
+    true,
+    { state: "skipped", last_error: "they left the cohort" },
+  ],
+  ["goes as ever to one who left the cohort, where no call held it", false, { state: "sent" }],
+])("a cohort's %s", async (_what, isHeld, comesTo) => {
   await queued("cohort_message", later(NOON, -1));
+  if (isHeld) {
+    await aCallTo("p", { state: "placed" }, later(NOON, -5));
+    await send(NOON);
+    expect(await message()).toMatchObject({ state: "queued" });
+    await run("UPDATE calls SET state = 'ended', result = 'done', seconds = 40");
+  }
   await run("UPDATE cohort_sends SET created_at = ?1", later(NOON, -1).toISOString());
   await run(
     "INSERT INTO usage_cohort_members (cohort_id, person_id, joined_at, left_at) VALUES (41, 'p', ?1, ?2)",
     ...[later(NOON, -99).toISOString(), later(NOON, 5).toISOString()],
   );
   await send(later(NOON, 60));
-  expect(await message()).toMatchObject({ state: "skipped", last_error: "they left the cohort" });
+  expect(await message()).toMatchObject(comesTo);
 });
 
 describe("the sweeper", () => {

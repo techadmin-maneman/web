@@ -6,7 +6,7 @@
 
 import { createLogger } from "../../log.ts";
 import { walkedBy } from "../../policy/flow-after-messages.ts";
-import { holdsPlace, isTakenBack, settle } from "../../policy/flow-place.ts";
+import { holdsPlace, isTakenBack, settle, waitsBefore } from "../../policy/flow-place.ts";
 import { walk } from "../../policy/flow-walk.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { sourcesOf } from "./made-flows.ts";
@@ -24,13 +24,19 @@ interface Written {
   readonly isLetGoInTime?: boolean;
 }
 
-/** The flow with that step as late as it likes, but for what comes of a time: its visit begun, or its next message due. */
+/**
+ * The flow with that step's day, or its so many hours, waived. What comes of a time holds as ever: its visit begun, or its
+ * next message due. One timed ahead of a moment, such as a visit, goes no later than that.
+ */
 function neverLate(flow: FlowToRun, step: string): FlowToRun {
-  const isOfTime = (late: unknown) => late === "until_moment" || late === "until_next_wait";
   const versions = [...flow.versions].map(([number, version]) => {
-    const steps = version.steps.map((each) =>
-      each.id === step && each.kind === "message" && !isOfTime(each.late) ? { ...each, late: "any" as const } : each,
-    );
+    const waits = waitsBefore(version, step);
+    const isAhead = waits.length > 0 && waits.every(({ until }) => "before" in until);
+    const steps = version.steps.map((each) => {
+      if (each.id !== step || each.kind !== "message") return each;
+      if (each.late !== "same_day" && typeof each.late !== "object") return each;
+      return { ...each, late: isAhead ? ("until_moment" as const) : ("any" as const) };
+    });
     return [number, { ...version, steps }] as const;
   });
   return { ...flow, versions: new Map(versions) };

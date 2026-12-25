@@ -7418,6 +7418,19 @@
    "added": "2026-12-25",
    "ref": "test/worker/messages/held-by-chance.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M645",
+   "class": "state",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a rule waived for one held back is asked by every time its step's schema can name, each let go before and after it has passed, in a flow whose runs nothing else closes: where another check ends the run too, the test passes with the mend out",
+   "source": "PR 50, seventh review: failed by logic; the audit of ad424f834",
+   "added": "2026-12-25",
+   "ref": "test/worker/flows/let-go-by-rule.test.ts",
+   "automate": "test"
   }
  ]
 }
