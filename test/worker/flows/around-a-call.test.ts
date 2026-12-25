@@ -223,6 +223,24 @@ describe("a visit moved after its call ended with nobody reached", () => {
     expect(line.asked).toHaveLength(2);
   });
 
+  it.each([
+    ["was never answered as it was placed", "placing"],
+    ["is not known to have come to anything", "placed"],
+  ] as const)("is not called about again where its try %s", async (_when, state) => {
+    await proved();
+    await flowOf(EVE, { ...CALL, longest: { hours: 2 } }, say(await passed(added(aboutTheirVisit()))));
+    await booked(on(21, "10:00"), on(22, "17:00"));
+    await minutes(on(21, "10:01"), ...eveOf(21));
+    expect(line.asked).toHaveLength(1);
+    await run("UPDATE calls SET state = ?1, ask_at = '2099-01-01T00:00:00.000Z'", state);
+    await minutes(on(21, "20:59"), on(21, "21:00"), on(21, "21:01"));
+    const over = await step();
+    expect(over).toMatchObject({ state: "done" });
+    await moved(on(29, "17:00"));
+    await minutes(on(21, "21:10"), on(22, "19:00"), ...eveOf(28));
+    expect([line.asked.length, await step()]).toEqual([1, over]);
+  });
+
   it("is not called about again where every try was had", async () => {
     await proved();
     await flowOf(EVE, { ...CALL, tries: 1 }, say(await passed(added(aboutTheirVisit()))));
@@ -261,7 +279,7 @@ describe("hours set that leave a call no time", () => {
     await minutes(on(21, "10:00"), on(21, "10:01"), on(22, "20:59"));
     expect(await step()).toEqual({ state: "waiting", result: null });
     await minutes(on(22, "21:00"));
-    expect(await step()).toEqual({ state: "done", result: "nothing_came" });
+    expect(await step()).toEqual({ state: "done", result: "not_called" });
   });
 
   it("leave somebody asked about asked about still", async () => {

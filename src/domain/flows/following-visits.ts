@@ -120,10 +120,11 @@ interface Uncalled {
   readonly ended: string | null;
 }
 
-/** That call `c` is not to ring again: somebody took it, or it had all its tries. */
+/** That call `c` is not to ring again: somebody took it or may have, as nobody knows yet, or it had all its tries. */
 const isRungOutSql = (c: string): string =>
-  `(${c}.tries > 0 AND NOT (${c}.tries < ${c}.tries_most AND ${statusIn(`${c}.result`, UNREACHED_RESULTS)}
-     AND (${c}.result <> 'failed' OR COALESCE(${c}.seconds, 0) = 0)))`;
+  `(${c}.tries > 0 AND (${c}.result IS NULL OR ${c}.state IN ('placing', 'placed')
+     OR NOT (${c}.tries < ${c}.tries_most AND ${statusIn(`${c}.result`, UNREACHED_RESULTS)}
+       AND (${c}.result <> 'failed' OR COALESCE(${c}.seconds, 0) = 0))))`;
 
 /** The time of the visit `a`, as a step's `ahead_of` keeps it. */
 const VISIT_TIME = "strftime('%Y-%m-%dT%H:%M:%fZ', a.window_start)";
