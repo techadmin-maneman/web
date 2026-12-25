@@ -49,6 +49,11 @@
     vertical-align: middle;
   }
 
+  /* The icon's own empty side taken back, so what follows in a sentence, a full stop, stands against the arrow. */
+  .inline .mark svg {
+    margin-inline-end: calc(var(--sp-4) * -1);
+  }
+
   /* Under a finger, words alone answer across a finger's reach, however short. Not in a sentence, nor in a table, whose
      rows stand closer than that. */
   @media (pointer: coarse) {
