@@ -39,7 +39,9 @@
     // Referral cards a client made; a revoke deletes them (docs/decisions/0048-referrals.md).
     { "binding": "REFERRAL_CARDS", "bucket_name": "mm-local-referral-cards" },
     // The weekly encrypted backup of the database; the job deletes backups past thirteen weeks itself.
-    { "binding": "BACKUPS", "bucket_name": "mm-local-backups" }
+    { "binding": "BACKUPS", "bucket_name": "mm-local-backups" },
+    // The call library's files as ops uploaded them: private, and deleted by a job (docs/decisions/0454-the-call-library.md).
+    { "binding": "LIBRARY", "bucket_name": "mm-local-call-library" }
   ],
   // Draws a client's referral card from their photographs (src/providers/cards.ts): free, refused past the plan.
   "images": { "binding": "IMAGES" },
@@ -220,7 +222,9 @@
         // Referral cards a client made; a revoke deletes them (docs/decisions/0048-referrals.md).
         { "binding": "REFERRAL_CARDS", "bucket_name": "mm-staging-referral-cards" },
         // The weekly encrypted backup of the database; the job deletes backups past thirteen weeks itself.
-        { "binding": "BACKUPS", "bucket_name": "mm-staging-backups" }
+        { "binding": "BACKUPS", "bucket_name": "mm-staging-backups" },
+        // The call library's files as ops uploaded them: private, and deleted by a job (docs/decisions/0454-the-call-library.md).
+        { "binding": "LIBRARY", "bucket_name": "mm-staging-call-library" }
       ],
       // Draws a client's referral card from their photographs (src/providers/cards.ts): free, refused past the plan.
       "images": { "binding": "IMAGES" },
@@ -412,7 +416,9 @@
         // Referral cards a client made; a revoke deletes them (docs/decisions/0048-referrals.md).
         { "binding": "REFERRAL_CARDS", "bucket_name": "mm-prod-referral-cards" },
         // The weekly encrypted backup of the database; the job deletes backups past thirteen weeks itself.
-        { "binding": "BACKUPS", "bucket_name": "mm-prod-backups" }
+        { "binding": "BACKUPS", "bucket_name": "mm-prod-backups" },
+        // The call library's files as ops uploaded them: private, and deleted by a job (docs/decisions/0454-the-call-library.md).
+        { "binding": "LIBRARY", "bucket_name": "mm-prod-call-library" }
       ],
       // Draws a client's referral card from their photographs (src/providers/cards.ts): free, refused past the plan.
       "images": { "binding": "IMAGES" },

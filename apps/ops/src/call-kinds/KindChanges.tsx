@@ -4,9 +4,9 @@
 import form from "@maneman/ui/forms.module.css";
 import { Fragment } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
-import { changesIn, type CameFirst } from "./came-first.ts";
-import { isText, linesToRead, type Part } from "./changed-lines.ts";
-import type { Shape } from "./kinds-api.ts";
+import { changesIn, newestShape, type CameFirst } from "./came-first.ts";
+import { isText, linesToRead, type Compared, type Part } from "./changed-lines.ts";
+import type { Kind, Shape } from "./kinds-api.ts";
 import type { Mark } from "./marks.ts";
 import { whoDid } from "./sending.ts";
 import styles from "./kind-changes.module.css";
@@ -18,12 +18,10 @@ function Marks({ marks }: { marks: readonly Mark[] }) {
   });
 }
 
-interface PartProps {
+/** A part held beside what it was; the whole of it where there is no version `before`. */
+interface PartProps extends Compared {
   readonly title: string;
   readonly part: Part;
-  /** What it is held beside; null to show the whole of it. */
-  readonly before: Shape | null;
-  readonly now: Shape;
 }
 
 /** What is read of a part with nothing in it. */
@@ -32,8 +30,8 @@ function noneOf(part: Part): string {
   return part === "told" ? copy.told.none : copy.finds.none;
 }
 
-export function PartRead({ title, part, before, now }: PartProps) {
-  const lines = linesToRead(part, before, now);
+export function PartRead({ title, part, ...compared }: PartProps) {
+  const lines = linesToRead(part, compared);
   return (
     <section className={form.group}>
       <h3 className={form.ruleTitle}>{title}</h3>
@@ -50,16 +48,33 @@ export function PartRead({ title, part, before, now }: PartProps) {
   );
 }
 
+interface TheirsProps {
+  readonly first: CameFirst | null;
+  readonly since: Shape;
+  readonly now: Kind;
+  readonly own?: readonly Part[];
+}
+
 /**
  * What stands since the kind was read, by whoever changed it, or as on calls now where a draft was let go: a text whole,
- * to be put with one's own, and of a list its lines.
+ * to be put with one's own, and of a list its lines, marked where somebody changed them. The parts of one's `own` drawer
+ * come first.
  */
-export function Theirs({ first, since, now }: { first: CameFirst | null; since: Shape; now: Shape }) {
+export function Theirs({ first, since, now, own = [] }: TheirsProps) {
   if (first === null) return null;
-  const titleOf = (part: Part) =>
-    "by" in first ? copy.first.theirs(whoDid(first.by), part) : copy.first.onCalls(part);
-  const parts = [...new Set(changesIn(first).map(({ part }) => part))];
+  const isTheirs = "by" in first;
+  const titleOf = (part: Part) => (isTheirs ? copy.first.theirs(whoDid(first.by), part) : copy.first.onCalls(part));
+  const changed = [...new Set(changesIn(first).map(({ part }) => part))];
+  const isOwn = (part: Part) => own.includes(part);
+  const parts = [...changed.filter(isOwn), ...changed.filter((part) => !isOwn(part))];
   return parts.map((part) => (
-    <PartRead key={part} title={titleOf(part)} part={part} before={isText(part) ? null : since} now={now} />
+    <PartRead
+      key={part}
+      title={titleOf(part)}
+      part={part}
+      before={isTheirs && !isText(part) ? since : null}
+      now={newestShape(now)}
+      files={now.files}
+    />
   ));
 }

@@ -23,7 +23,7 @@ import { CallRows } from "./SaidRows.tsx";
 import { ApprovedRow, SaidTop, Spoken } from "./SaidTop.tsx";
 import type { Language, StepSaid, Version } from "./said.ts";
 import { TestCall } from "./TestCall.tsx";
-import { Told } from "./Told.tsx";
+import { Told } from "../lib/Told.tsx";
 import { TypedIn, useTypedIn, useUnsaved } from "../lib/Unsaved.tsx";
 import { useCallWords } from "./useCallWords.ts";
 import styles from "./said.module.css";

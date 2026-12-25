@@ -15,7 +15,7 @@ import { said } from "../../apps/ops/src/content/said.ts";
 import { MEDIA } from "../../packages/brand/breakpoints.ts";
 import { CLOSE } from "../../packages/ui/words.ts";
 import { changesBetween, newKind, type CallKindShape } from "../../src/policy/call-kinds.ts";
-import { contractChecked } from "./contract-fetch.ts";
+import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 
@@ -39,17 +39,25 @@ let page: HTMLDivElement;
 let root: Root;
 let sent: unknown[];
 let isLost: boolean;
+/** Answers a write as something other than the API would, with no code. */
+let isCodeless: boolean;
+/** How many times the list was read. */
+let reads: number;
 beforeEach(() => {
   openDialogsAsJsdomCan();
-  [sent, isLost] = [[], false];
+  [sent, isLost, isCodeless, reads] = [[], false, false, 0];
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", (url: string, init?: RequestInit) => {
       if (url.endsWith("/api/whoami")) return Promise.reject(new TypeError("not asked here"));
-      if (init?.method !== "POST") return Promise.resolve(Response.json(LIST));
+      if (init?.method !== "POST") {
+        reads += 1;
+        return Promise.resolve(Response.json(LIST));
+      }
       sent.push(JSON.parse(typeof init.body === "string" ? init.body : "{}"));
+      if (isCodeless) return Promise.resolve(notTheApi());
       if (isLost) return Promise.reject(new TypeError("the answer was lost"));
       const error = { code: "invalid_request", request_id: "r-1", fields: ["name.twice"] };
       return Promise.resolve(Response.json({ error }, { status: 400 }));
@@ -129,6 +137,32 @@ describe("the kinds of call", () => {
     expect(document.body.textContent).toContain(UNCONFIRMED);
   });
 
+  it.each(["never came", "had no code of ours"])(
+    "may be there though the answer to adding one %s: it says to check, and the list is read again after",
+    async (how) => {
+      const show = (isAdding: boolean) => {
+        const list = createElement(KindsScreen, { key: "list" });
+        const given = { list: LIST, onAdded: () => undefined, onClose: () => undefined };
+        act(() => {
+          root.render(isAdding ? [list, createElement(AddKind, { key: "add", ...given })] : [list]);
+        });
+      };
+      show(true);
+      await answered();
+      typeName("Winter offer");
+      [isLost, isCodeless] = [how === "never came", how !== "never came"];
+      pressNamed(copy.add);
+      await answered();
+      expect(document.body.textContent).toContain(UNCONFIRMED);
+      expect(reads).toBe(1);
+      show(false);
+      await vi.waitFor(async () => {
+        await answered();
+        expect(reads).toBe(2);
+      });
+    },
+  );
+
   it.each(["Cancel", CLOSE])(
     "are not left half added by %s unasked, and nothing is asked with nothing typed",
     (leave) => {
@@ -163,7 +197,14 @@ describe("the kinds of call", () => {
     });
     const kind: Kind = {
       ...{ id: "demo_booking", name: "Demo booking", team: "growth", mine: true, retired: null, keeps: false },
-      ...{ used_by: [], held_by: [], history: HISTORY, revision: "11111111-1111-4111-8111-111111111111" },
+      ...{
+        used_by: [],
+        held_by: [],
+        files: [],
+        too_long: null,
+        history: HISTORY,
+        revision: "11111111-1111-4111-8111-111111111111",
+      },
       live: held(1, "Ask one thing.", true),
       draft: held(2, "Ask one thing. Then stop.", false),
     };
@@ -230,7 +271,7 @@ describe("a part its approval says is changed", () => {
     const now = { ...before, ...change };
     expect(changesBetween(before, now)).toHaveLength(1);
     expect(
-      linesToRead(part, before, now)
+      linesToRead(part, { before, now, files: [] })
         .flat()
         .map((mark) => mark.words)
         .join(" "),

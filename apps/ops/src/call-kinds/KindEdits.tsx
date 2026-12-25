@@ -5,10 +5,11 @@ import { newestShape } from "./came-first.ts";
 import type { EditProps } from "./EditKind.tsx";
 import { AddFind, AddLine, EditFind, EditLine } from "./EditList.tsx";
 import { EditLow, EditNever, EditSetUp, EditText, EditTold } from "./EditParts.tsx";
+import { EditLibrary } from "./KindFiles.tsx";
 
 /** What is being changed: a part, or an answer or a line by its key, null for a new one. */
 export type Editing =
-  | { readonly what: "opening_en" | "opening_hi" | "brief" | "never" | "low_below" | "told" | "set_up" }
+  | { readonly what: "opening_en" | "opening_hi" | "brief" | "never" | "low_below" | "told" | "library" | "set_up" }
   | { readonly what: "find" | "line"; readonly key: string | null };
 
 export function KindEdits({ editing, kind: now, ...rest }: EditProps & { readonly editing: Editing }) {
@@ -26,6 +27,8 @@ export function KindEdits({ editing, kind: now, ...rest }: EditProps & { readonl
       return <EditLow {...props} />;
     case "told":
       return <EditTold {...props} />;
+    case "library":
+      return <EditLibrary {...props} />;
     case "set_up":
       return <EditSetUp {...props} />;
     case "find": {

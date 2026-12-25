@@ -10,7 +10,8 @@
     margin-top: var(--sp-8);
   }
 
-  .quiet {
+  /* With its tag, so it outranks the button's own size, whichever file the build sets first. */
+  button.quiet {
     padding: 0 var(--sp-16);
   }
 

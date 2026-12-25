@@ -91,7 +91,7 @@ describe("the ops console’s routes", () => {
       ...Array<string>(3).fill("prices"),
       ...Array<string>(7).fill("growth"),
       ...Array<string>(5).fill("care"),
-      "calls",
+      ...Array<string>(2).fill("calls"),
       ...Array<string>(3).fill("inventory"),
       ...Array<string>(3).fill("team"),
       ...Array<string>(3).fill("system"),

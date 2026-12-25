@@ -16,6 +16,7 @@ docs/api-tech.md linguist-generated=true
 docs/schema.md linguist-generated=true
 docs/settings.md linguist-generated=true
 src/config/words.json linguist-generated=true
+src/config/library.json linguist-generated=true
 src/lib/rows.ts linguist-generated=true
 docs/decisions/README.md linguist-generated=true
 docs/fidelity/** linguist-generated=true

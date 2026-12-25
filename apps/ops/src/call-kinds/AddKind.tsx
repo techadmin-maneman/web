@@ -8,6 +8,7 @@ import form from "@maneman/ui/forms.module.css";
 import { LONGEST } from "@rules/policy/call-kind-words.ts";
 import { useState } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
+import { heardOfAdd } from "../lib/may-be-in.ts";
 import { useTyped, useUnsaved } from "../lib/Unsaved.tsx";
 import { kindsApi, type KindList } from "./kinds-api.ts";
 
@@ -92,7 +93,9 @@ export function AddKind(props: {
         words={{ add: copy.add }}
         errors={copy.errors}
         boxes={["name", "copy_from"]}
-        send={() => kindsApi.add({ name: name.trim(), team, copy_from: from === "" ? null : from })}
+        send={async () =>
+          heardOfAdd(await kindsApi.add({ name: name.trim(), team, copy_from: from === "" ? null : from }))
+        }
         onAdded={onAdded}
         onCancel={close}
       >

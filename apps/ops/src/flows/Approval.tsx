@@ -14,7 +14,7 @@ import { flowPage } from "../content/flows.ts";
 import { said as copy } from "../content/said.ts";
 import { isFirst, lacksOne, LANGUAGES, type Language, type StepSaid, type Version, type Which } from "./said.ts";
 import { Spoken } from "./SaidTop.tsx";
-import { Told } from "./Told.tsx";
+import { Told } from "../lib/Told.tsx";
 import styles from "./said.module.css";
 
 interface ToApprove {

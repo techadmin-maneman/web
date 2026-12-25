@@ -11,6 +11,7 @@ import { INVITE_MISSES_PER_ADDRESS_HOURLY } from "./invites.ts";
 import { PROBLEM_ADDS_PER_DAY, PROBLEMS_PER_DAY } from "./problems.ts";
 import {
   CHAT_PHOTO_UPLOADS_DAILY,
+  LIBRARY_UPLOADS_DAILY,
   PHOTO_UPLOADS_PER_TECHNICIAN_DAILY,
   STOCK_PHOTO_UPLOADS_DAILY,
 } from "./storage-share.ts";
@@ -93,6 +94,7 @@ export const RATE_LIMITS = {
   "photo_upload:technician": { per: "day", limit: PHOTO_UPLOADS_PER_TECHNICIAN_DAILY },
   "photo_upload:stock": { per: "day", limit: STOCK_PHOTO_UPLOADS_DAILY },
   "photo_upload:chat": { per: "day", limit: CHAT_PHOTO_UPLOADS_DAILY },
+  library_upload: { per: "day", limit: LIBRARY_UPLOADS_DAILY },
   address_suggest: { per: "day", limit: SUGGESTIONS_PER_DAY },
   ops_address_suggest: { per: "day", limit: SUGGESTIONS_PER_DAY },
   // A visitor to the site's booking form, by their address's salted hash.

@@ -217,6 +217,8 @@ const SMALL_TABLES = new Set([
 
 /** Statements that do read a whole table, each with why that is all right. */
 const ALLOWED = [
+  // The newest publish alone, the first row of its index by time.
+  { file: "src/domain/words/publish.ts", sql: "FROM site_word_publishes" },
   // What one pass of a flow came to, handed over as JSON lists (docs/decisions/0439-the-flow-engine.md): at most 500
   // runs entered, and the few steps of a pass; each row they name is found by its key.
   { file: "src/domain/flows/runs.ts", sql: "FROM json_each(?2) entered JOIN flow_runs r" },
@@ -330,7 +332,10 @@ const UNPLANNED = [
 ];
 
 /** Where test/worker/jobs/cron-reads.test.ts keeps the history a cron run is measured against. */
-const CRON_HISTORY = { file: "test/worker/jobs/cron-reads.test.ts", name: "HISTORY" };
+const CRON_HISTORY = [
+  { file: "test/worker/jobs/cron-reads.test.ts", name: "HISTORY" },
+  { file: "test/worker/jobs/more-history.ts", name: "moreHistory" },
+];
 
 interface Statement {
   readonly where: string;
@@ -514,8 +519,9 @@ const unplanned = (statement: Statement) =>
   UNPLANNED.some((entry) => statement.where.startsWith(`${entry.file}:`) && statement.source.includes(entry.source));
 
 /** The tables the cron-reads history puts a row in. */
-function seededByCronHistory(): Set<string> {
-  const { file, name } = CRON_HISTORY;
+const seededByCronHistory = (): Set<string> => new Set(CRON_HISTORY.flatMap((each) => [...seededIn(each)]));
+
+function seededIn({ file, name }: (typeof CRON_HISTORY)[number]): Set<string> {
   const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.ES2022, true);
   const declaration = source.statements
     .filter(ts.isVariableStatement)

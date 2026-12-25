@@ -3,6 +3,7 @@
 
 import type { Failure } from "@maneman/web-kit/refusal";
 import { whoami } from "../lib/access.ts";
+import { asUnconfirmed, mayBeIn } from "../lib/may-be-in.ts";
 import { staffName, whoWords } from "../lib/who.ts";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { cameFirst, changesIn, type CameFirst } from "./came-first.ts";
@@ -21,11 +22,11 @@ export type Sent =
       readonly first: CameFirst | null;
     };
 
-/** Answers a change may have been made behind: none came, or it failed after the write. */
-const MAY_BE_IN: ReadonlySet<string> = new Set(["unconfirmed", "internal_error", "unknown"]);
-export const mayBeIn = (code: string): boolean => MAY_BE_IN.has(code);
-/** The answers that say the kind may not be as it was read. */
-const READ_AGAIN = new Set(["superseded", "not_changeable", "not_permitted", "in_use", ...MAY_BE_IN]);
+/** The refusals that say the kind may not be as it was read. */
+const READ_AGAIN: ReadonlySet<string> = new Set(["superseded", "not_changeable", "not_permitted", "in_use"]);
+
+/** Whether what the library has now may be why: a file the kind uses was retired, or is longer than it was. */
+const isOfFiles = ({ code, fields }: Failure): boolean => code === "invalid_request" && fields?.[0] === "library";
 
 /**
  * Sends a change made over `read`. `isIn` tells whether the kind read again holds it already, as where the answer to it
@@ -45,15 +46,20 @@ export async function sendOver(
 ): Promise<Sent> {
   const answer = await write();
   if (answer.ok) {
+    kindsApi.letGo(read.id);
     onKind(answer.body.kind);
     return { ok: true };
   }
-  if (!READ_AGAIN.has(answer.code)) return { ok: false, failure: answer, now: null, first: null };
+  const refused = { ok: false, failure: asUnconfirmed(answer), now: null, first: null } as const;
+  if (!READ_AGAIN.has(answer.code) && !mayBeIn(answer.code) && !isOfFiles(answer)) return refused;
   const again = await kindsApi.kind(read.id);
-  if (!again.ok) return { ok: false, failure: answer, now: null, first: null };
+  if (!again.ok) return refused;
   const { kind: now } = again.body;
   onKind(now);
-  if (await isIn(now, answer.code)) return { ok: true };
+  if (await isIn(now, answer.code)) {
+    kindsApi.letGo(read.id);
+    return { ok: true };
+  }
   return { ok: false, failure: answer, now, first: cameFirst(read, now) };
 }
 

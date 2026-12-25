@@ -231,6 +231,7 @@ In the console, Settings · Rules: kept in D1 (`ops_settings`), in force from th
 | `referral_monthly_cap` | Hold referral rewards above | fits a month | `5` |
 | `tryon_look_days` | One try-on look per number every | days | `30` |
 | `cohort_message_days` | Same cohort message again after | days | `30` |
+| `library_check_days` | Library files checked every | days | `90` |
 | `lead_follow_up` | Following up leads | minutes | `{"first_contact":15,"tries":6}` |
 | `ad_limits` | Ads held back | per cent | `{"budget_lost":20,"rank_lost":50,"seen_often":4,"weak_opening":25,"few_arrive":60}` |
 | `whatsapp_menu` | WhatsApp menu | a choice | `{"new_people":"off"}` |

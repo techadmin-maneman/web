@@ -9,7 +9,7 @@
   }
 
   /* Room at the box's end for the key that takes the keyboard to it. */
-  .hinted {
+  .hinted.hinted {
     padding-right: var(--sp-32);
   }
 

@@ -6,6 +6,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { holdsPrice } from "../../../src/policy/price-figures.ts";
 
 const PLANNER = "docs/planner";
 const SECTIONS = ["Means", "Now", "Change", "Not in scope", "Done when", "Questions asked", "Open"];
@@ -18,13 +19,14 @@ const PHONE = new RegExp(
   String.raw`(?<!\d)(?:\+?91${SPLIT}|0)?[6-9](?:\d{4}${SPLIT}\d{5}` +
     String.raw`|\d{2}(${SPLIT})\d{3}\1\d{4}|\d{3}(${SPLIT})\d{3}\2\d{3}|\d(${SPLIT})\d{4}\3\d{4})(?!\d)`,
 );
-/** A figure after ₹, Rs or INR, or before /-, Rs, INR, rupees, lakhs or crores. Not "k": a 4K photo is no price. */
-const PRICE = /₹\s?\d|\b(?:rs|inr)\.?\s?\d|\d\s?(?:\/-|(?:rupees?|rs|inr|lakhs?|lacs?|crores?)\b)/i;
+
+/** A sum in lakhs or crores with no rupees beside it: in a ticket it is a price. */
+const SUM = /\d\s?(?:lakhs?|lacs?|crores?)\b/i;
 
 /** A phone number or a price, which the public repository must not carry. */
 const privateProblems = (text: string): string[] => [
   ...(PHONE.test(text) ? ["a phone number"] : []),
-  ...(PRICE.test(text) ? ["a price"] : []),
+  ...(holdsPrice(text) || SUM.test(text) ? ["a price"] : []),
 ];
 
 const markdownIn = (folder: string): string[] =>

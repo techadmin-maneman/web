@@ -2,6 +2,7 @@
 // (./console-routes.ts; docs/decisions/0126-the-words-page.md, docs/decisions/0436-flows-as-data.md,
 // docs/decisions/0442-new-wording-goes-to-whatsapp.md).
 
+import { CHANGING_THE_LIBRARY } from "./library.ts";
 import { need, type RouteNeed } from "./route-need.ts";
 
 /** Growth's to read, and a Care manager's, who may change nothing of them; never a Care agent's (ADR 0444). */
@@ -20,6 +21,17 @@ export const WORDS_ROUTES = {
   "POST /api/call-kinds/{kind}/go-back": CHANGING_KINDS,
   "POST /api/call-kinds/{kind}/retire": CHANGING_KINDS,
   "POST /api/call-kinds/{kind}/restore": CHANGING_KINDS,
+  "GET /api/library": READING_FLOWS,
+  "GET /api/library/{item}": READING_FLOWS,
+  "GET /api/library/{item}/versions/{version}/file": READING_FLOWS,
+  "POST /api/library-files": CHANGING_THE_LIBRARY,
+  "POST /api/library": CHANGING_THE_LIBRARY,
+  "PATCH /api/library/{item}": CHANGING_THE_LIBRARY,
+  "POST /api/library/{item}/replace": CHANGING_THE_LIBRARY,
+  "POST /api/library/{item}/go-back": CHANGING_THE_LIBRARY,
+  "POST /api/library/{item}/check": CHANGING_THE_LIBRARY,
+  "POST /api/library/{item}/retire": CHANGING_THE_LIBRARY,
+  "POST /api/library/{item}/restore": CHANGING_THE_LIBRARY,
   "GET /api/flows": READING_FLOWS,
   "GET /api/flows/{id}": READING_FLOWS,
   "POST /api/flows": need("growth", "manage"),

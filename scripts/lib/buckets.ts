@@ -28,6 +28,9 @@ export const RETENTION: Readonly<Record<string, Retention>> = {
   REFERRAL_CARDS: "never expires",
   // The weekly backup deletes its own backups past thirteen weeks (src/domain/platform/backups.ts).
   BACKUPS: "never expires",
+  // A job deletes a library file nobody added within a day, and one a year out of use; the one in use stays for good
+  // (docs/decisions/0454-the-call-library.md).
+  LIBRARY: "never expires",
 };
 
 const THIRTY_DAYS = 30 * 24 * 60 * 60;

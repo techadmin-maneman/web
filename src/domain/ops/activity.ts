@@ -226,6 +226,7 @@ const ACTIVITY_SQL = `
       WHEN 'message_words' THEN (SELECT name FROM flow_messages WHERE id = a.subject_id)
       WHEN 'call_words' THEN (SELECT name FROM flows WHERE id = a.subject_id)
       WHEN 'call_kind' THEN (SELECT name FROM call_kinds WHERE id = a.subject_id)
+      WHEN 'library_item' THEN (SELECT name FROM library_items WHERE id = a.subject_id)
       WHEN 'recall' THEN (SELECT 'RC-' || printf('%04d', number) FROM recalls WHERE id = a.subject_id)
       WHEN 'supplier_claim' THEN (SELECT 'CL-' || printf('%04d', number) FROM supplier_claims WHERE id = a.subject_id)
       WHEN 'custom_order' THEN (SELECT 'CU-' || printf('%04d', number) FROM custom_orders WHERE id = a.subject_id)

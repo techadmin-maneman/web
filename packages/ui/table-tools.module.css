@@ -160,7 +160,7 @@
 
   /* Over a phone's cards, in from the edge as they are: none of its own in a drawer. */
   @media (max-width: 600px) {
-    .bar,
+    .bar.bar,
     .end {
       margin-inline: var(--row-inset);
     }

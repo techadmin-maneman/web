@@ -216,6 +216,14 @@ function heardOf(unanswered: Map<string, string>, write: { sent: string; key: st
   else unanswered.set(write.sent, write.key);
 }
 
+/** Lets go the keys kept of writes to a URL and to those under it. */
+function letGoOf(unanswered: Map<string, string>, url: string): void {
+  for (const sent of unanswered.keys()) {
+    const at = sent.split(" ")[1] ?? "";
+    if (at === url || at.startsWith(`${url}/`)) unanswered.delete(sent);
+  }
+}
+
 const isSessionEnded = (response: Response) => response.status === 401;
 
 // ---- Asking ------------------------------------------------------------------
@@ -319,6 +327,11 @@ export interface Client<Paths, Code extends string> {
    * forgets what it keeps and shows its sign-in, wherever the person was, so no page has to handle it.
    */
   onSessionEnded(listener: (code: string) => void): () => void;
+  /**
+   * Lets go the keys of writes to a URL, and to those under it, whose answers never came: what became of them has been
+   * read since, so one asked for again word for word is a new write, not the first's answer.
+   */
+  letGo(url: string): void;
 }
 
 /** Listeners, told each value in turn; `join` adds one until the answer it gives is called. */
@@ -506,5 +519,8 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     delete: call("delete"),
     request,
     onSessionEnded: ended.join,
+    letGo: (url) => {
+      letGoOf(unanswered, url);
+    },
   } as Client<Paths, Code>;
 }

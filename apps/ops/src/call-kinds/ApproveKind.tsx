@@ -17,11 +17,13 @@ import { useState, type RefObject } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { APPROVE_LOOK } from "./approve-look.ts";
 import { isApprovedAsRead, newestShape, type CameFirst } from "./came-first.ts";
-import type { Part } from "./changed-lines.ts";
+import type { Compared, Part } from "./changed-lines.ts";
 import { FlowLinks } from "./FlowLinks.tsx";
 import { useInSight } from "./in-sight.ts";
 import styles from "./kind-changes.module.css";
 import { PartRead } from "./KindChanges.tsx";
+import { retiredOf } from "./kind-files.ts";
+import { FileLinks } from "./KindFiles.tsx";
 import { kindsApi, type Kind, type Shape } from "./kinds-api.ts";
 import { saysFirstOverPage, sendOver, wasMine, whoDid } from "./sending.ts";
 
@@ -31,10 +33,14 @@ type Changed = Extract<CameFirst, { what: "changed" }>;
 /** Each part of a kind, in the order its page has them. */
 const PARTS: readonly Part[] = [
   ...(["opening_en", "opening_hi", "brief", "finds", "scorecard"] as const),
-  ...(["never", "low_below", "told", "voice", "model", "books", "team"] as const),
+  ...(["never", "low_below", "told", "library", "voice", "model", "books", "team"] as const),
 ];
 const partsOf = (changes: readonly KindChange[]): Part[] =>
   PARTS.filter((part) => changes.some((change) => change.part === part));
+
+/** Whether something but a missing part keeps it back: a flow, or the library files it uses. */
+const isHeld = ({ held_by, draft, files, too_long }: Kind): boolean =>
+  held_by.length > 0 || retiredOf(draft?.shape, files).length > 0 || too_long !== null;
 
 interface BlockedProps {
   readonly kind: Kind;
@@ -42,6 +48,31 @@ interface BlockedProps {
   readonly line: RefObject<HTMLSpanElement | null>;
   /** Whether it answers a press, and is told as it comes. */
   readonly isRefusal: boolean;
+}
+
+/** The library files that keep it back: retired, or too long together. */
+function FilesBlock({ kind: { files, too_long: long }, draft, line, isRefusal }: BlockedProps) {
+  const role = isRefusal ? "alert" : undefined;
+  const retired = retiredOf(draft.shape, files);
+  if (retired.length > 0) {
+    return (
+      <Notice tone="bad">
+        <span ref={line} role={role}>
+          <FileLinks files={retired} />
+          {copy.approve.files(retired.length)}
+        </span>
+      </Notice>
+    );
+  }
+  if (long === null) return null;
+  return (
+    <Notice tone="bad">
+      <span ref={line} role={role}>
+        {copy.approve.tooLong(long.pages)}
+        <FileLinks files={[long.longest]} />.
+      </span>
+    </Notice>
+  );
 }
 
 /** Why it cannot be approved as it stands; null where it can. */
@@ -62,7 +93,7 @@ function Blocked(props: BlockedProps) {
       </Notice>
     );
   }
-  if (kind.held_by.length === 0 || kind.live === null) return null;
+  if (kind.held_by.length === 0 || kind.live === null) return <FilesBlock {...props} />;
   const lost = answersLost(kind.live.shape, draft.shape);
   const name = kind.live.shape.finds.find(({ key }) => key === lost[0]?.key)?.name ?? null;
   return (
@@ -76,7 +107,7 @@ function Blocked(props: BlockedProps) {
 }
 
 /** What somebody changed while it was read, each part held beside what was read. */
-function WhileReading({ first, since, now }: { first: Changed; since: Shape; now: Shape }) {
+function WhileReading({ first, since, ...rest }: { first: Changed; since: Shape } & Pick<Compared, "now" | "files">) {
   const today = todayInIndia(apiNow());
   const who = whoDid(first.by);
   return partsOf(first.changes).map((part) => (
@@ -85,7 +116,7 @@ function WhileReading({ first, since, now }: { first: Changed; since: Shape; now
       title={first.by === null ? copy.parts[part] : copy.approve.changedBy(copy.parts[part], who, first.by.at, today)}
       part={part}
       before={since}
-      now={now}
+      {...rest}
     />
   ));
 }
@@ -124,8 +155,8 @@ function useApprove({ kind, onKind, onApproved, onGone }: Props) {
         return;
       }
       if (first !== null) setLate({ first, since: newestShape(read) });
-      // What holds it is said over its words, in the place of what was changed before this press.
-      else if (now !== null && now.held_by.length > 0) setLate(null);
+      // What holds it, or is still missing, is said over its words, in the place of what was changed before this press.
+      else if (now !== null && isHeld(now)) setLate(null);
       else setRefusal(errorText(copy.changeErrors, failure));
       if (now !== null) setRead(now);
     });
@@ -139,7 +170,7 @@ export function ApproveKind(props: Props) {
   if (draft === null) return null;
   const before = live?.shape ?? null;
   const changes = before === null ? [] : changesBetween(before, draft.shape);
-  const isBlocked = missingFrom(draft.shape).length > 0 || read.held_by.length > 0;
+  const isBlocked = missingFrom(draft.shape).length > 0 || isHeld(read);
   const today = todayInIndia(apiNow());
   const foot = (
     <>
@@ -176,9 +207,14 @@ export function ApproveKind(props: Props) {
           <Badge tone="attention">{before === null ? copy.approve.neverTested : copy.approve.notTested}</Badge>
         </p>
       </section>
-      {late !== null && <WhileReading {...late} now={draft.shape} />}
+      {late !== null && <WhileReading {...late} now={draft.shape} files={read.files} />}
       {(before === null ? PARTS : partsOf(changes)).map((part) => (
-        <PartRead key={part} title={copy.parts[part]} part={part} before={before} now={draft.shape} />
+        <PartRead
+          key={part}
+          title={copy.parts[part]}
+          part={part}
+          {...{ before, now: draft.shape, files: read.files }}
+        />
       ))}
     </FormDrawer>
   );

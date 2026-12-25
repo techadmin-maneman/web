@@ -233,6 +233,27 @@ describe("a keyed write", () => {
     expect(keyOf(sent[2])).not.toBe(keyOf(sent[0]));
   });
 
+  it("whose answer never came goes as a new one once let go, by its own address or one it is under, and no other", async () => {
+    const sent: Sent[] = [];
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      sent.push({ url, init });
+      return Promise.reject(new TypeError("lost"));
+    });
+    const api = createClient<Paths, Code>({ keyWrites: true });
+    const press = (mobile: string) => api.post("/api/auth/otp", { body: { mobile } });
+    await press("9810000001");
+    for (const [url, isNew] of [
+      ["/api/auth/ot", false],
+      ["/api/auth/otp", true],
+      ["/api/auth", true],
+    ] as const) {
+      const before = keyOf(sent.at(-1));
+      api.letGo(url);
+      await press("9810000001");
+      expect(keyOf(sent.at(-1)) !== before, url).toBe(isNew);
+    }
+  });
+
   it("asked for again while it is out is sent once and shares its answer, and is sent again after", async () => {
     const sent = answering(() => json(202, { challenge_id: "c" }));
     const api = createClient<Paths, Code>({ keyWrites: true });
