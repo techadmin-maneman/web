@@ -190,7 +190,7 @@ export const PICTURES = {
   board: "Technicians’ day",
   legend: "Key",
   nobody: "No technician",
-  jobs: keptWhole("3 jobs"),
+  jobs: keptWhole("3 visits"),
   hours: HOURS,
   boardHours: [keptWhole("8:00 am"), ...HOURS],
   kindNames: {
