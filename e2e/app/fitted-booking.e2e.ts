@@ -226,7 +226,10 @@ test("Home and Payments show a payment owed once fitted, with the link to pay by
   await expect(
     home.getByText(appCopy.home.owed.line("Mane Man Natural hair patch", "Rs. 45,000"), { exact: true }),
   ).toBeVisible();
-  await expect(home.getByRole("link", { name: /^Pay now ?, opens in a new tab$/ })).toHaveAttribute("href", owed.url);
+  await expect(home.getByRole("link", { name: /^Pay now[ \u2060]*, opens in a new tab$/ })).toHaveAttribute(
+    "href",
+    owed.url,
+  );
 
   const payments = await page.evaluate(async () => (await fetch("/api/payments")).json() as Promise<object>);
   await page.route("**/api/payments", (route) => route.fulfill({ json: { ...payments, owed: [owed] } }));
