@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-12-25
 - Topic: Messages and the CRM
+- Amends [0441](0441-calls-in-the-flows.md), point 4: an agent carries our words, and no longer waits for each call to bring them.
 
 ## Context
 
