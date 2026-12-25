@@ -59,7 +59,7 @@ export const WAITING_FOR = {
   days: "Choose the days",
   ticks: "Tick both boxes.",
   pincode: "Type a six-digit pincode and its area, and choose its city.",
-  areaAndCity: "Choose a city",
+  areaAndCity: "Type its area and choose its city.",
 } as const;
 
 /** A length of time as the console writes it: "1 h 30 min", "45 min", "3 h", "1,250 h". */
