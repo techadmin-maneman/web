@@ -1,5 +1,5 @@
 // Needs you, on each of Today's homes (ADR 0227): the person's board by kind, as the redesign draws it. Each kind says
-// why it waits, how many wait and when the first is due; it opens Tasks on that kind, where each task's step is.
+// how many wait and when the first is due; it opens Tasks on that kind, where each task's step is.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
@@ -63,7 +63,6 @@ function KindRow({ kind, now }: { readonly kind: Kind; readonly now: Date }) {
   return (
     <ListRow
       title={taskWords.groups[kind.group]}
-      meta={taskWords.why[kind.group]}
       end={
         <span className={styles.kindEnd}>
           <span className={styles.kindCount}>{quantity(kind.count)}</span>

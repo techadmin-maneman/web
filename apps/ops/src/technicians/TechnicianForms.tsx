@@ -5,7 +5,6 @@
 
 import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Drawer } from "@maneman/ui/Drawer";
@@ -348,7 +347,6 @@ export function Details({
 
   return (
     <Panel titleId="technician-details" title={copy.title}>
-      {!active && <Note>{technicians.switchOn.note}</Note>}
       <DetailRows technician={technician} cities={cities} onChange={onChange} />
       <div className={styles.recordActions}>
         {maySwitchOff && <SwitchOff technician={technician} onSwitchedOff={onSwitchedOff} />}

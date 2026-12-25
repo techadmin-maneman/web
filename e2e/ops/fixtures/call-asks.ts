@@ -3,6 +3,7 @@
 
 import { fails, json, type Answer, type OpsReply } from "../answer.ts";
 import { keptBoard, PLAIN } from "../tasks-fixtures.ts";
+import { signedInLocally } from "./whoami.ts";
 
 export const ASK = "GET /api/call-asks/{id}";
 export const DECIDE = "POST /api/call-asks/{id}/decision";
@@ -60,7 +61,10 @@ export const ROHITS: Ask = {
   },
 };
 
-/** Tasks as the API keeps it: whatever is answered, a task pressed is on the board no longer. */
+/**
+ * Tasks as the API keeps it: whatever is answered, a task pressed is on the board no longer. Who is signed in is said
+ * here, as "You decided" and Take wait for it, and the local API every spec shares can be slow to answer.
+ */
 export function asking({ ask = ROHITS, board = ASKS }: { ask?: Ask; board?: Board } = {}) {
   const kept = keptBoard(board);
   const sent: unknown[] = [];
@@ -72,5 +76,6 @@ export function asking({ ask = ROHITS, board = ASKS }: { ask?: Ask; board?: Boar
       await until;
       await kept.gone(reply === "not_found" ? fails(404, "not_found") : json(reply))(route);
     };
-  return { sent, stands, answers: { "GET /api/tasks": kept.read, [ASK]: json(ask) } };
+  const answers = { "GET /api/whoami": signedInLocally(["Gurgaon"]), "GET /api/tasks": kept.read, [ASK]: json(ask) };
+  return { sent, stands, answers };
 }

@@ -12,7 +12,7 @@ export const erasure = {
   open: "Erase",
   openLabel: (name: string) => keptWhole(`Erase ${name}`),
   confirmLabel: (name: string) => keptWhole(`Erasing ${name}`),
-  warning: "This erases them now. It can’t be undone.",
+  warning: "This can’t be undone.",
   /** The runbook's first step, "Check the request comes from the number's owner". */
   checked: "I’ve confirmed this with them, on their own number.",
   /** Erasure blanks the number, after which nobody can find the chat on the phone: ops tell them, then delete it. */
@@ -21,8 +21,8 @@ export const erasure = {
   erasing: "Erasing…",
   /** Why nothing was erased, and what ops may do about it. */
   owed: {
-    visit_booked: "They have a visit booked. Cancel it on Visits, which refunds them, then erase.",
-    payment_held: "A refund is still owed. Erase once Payments shows it refunded.",
+    visit_booked: "They have a visit booked.",
+    payment_held: "A refund is still owed.",
     payment_owed: "A payment link is still unpaid.",
   },
   /** To erase today all the same, when what is owed cannot be settled first. */
@@ -34,7 +34,7 @@ export const erasure = {
   anyway: "Erase anyway",
   done: {
     title: "Client erased",
-    body: "Done. Zoho is finished from Tasks.",
+    body: "Finish Zoho from Tasks.",
     back: "Find a client",
   },
   /** The page of a client erased since, which keeps only their visits and money. */

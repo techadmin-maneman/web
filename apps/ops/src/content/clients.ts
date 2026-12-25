@@ -163,9 +163,8 @@ export const clients = {
     numberUnchecked: "Number not checked",
     call: "Call",
     /** Another record a mistyped number may have made of them (docs/decisions/0419-a-number-not-checked.md). */
-    sameAs: (name: string, number: string) =>
-      keptWhole(`Possibly the same person as ${name}, ${number}: one digit apart.`),
-    sameAsNumber: (number: string) => keptWhole(`Possibly the same person as ${number}: one digit apart.`),
+    sameAs: (name: string, number: string) => keptWhole(`Same person as ${name}, ${number}? One digit apart.`),
+    sameAsNumber: (number: string) => keptWhole(`Same person as ${number}? One digit apart.`),
     openSameAs: (name: string) => keptWhole(`Open ${name}`),
   },
   /** The figures at the right of a client's page. */
@@ -273,13 +272,9 @@ export const clients = {
       },
     },
     noUpcoming: "Nothing booked.",
-    /** A client with no visit to come, on the Visits tab: what falls due next, and the free visits they hold. */
+    /** A client with no visit to come, on the Visits tab: what falls due next. */
     nothingBooked: "Nothing booked",
     dueOn: (kind: string, date: string) => keptWhole(`${kind} due ${date}.`),
-    freeLeft: (visits: number) =>
-      keptWhole(
-        visits === 0 ? "No free visits left." : `${String(visits)} free ${visits === 1 ? "visit" : "visits"} left.`,
-      ),
     bookKind: (kind: string) => keptWhole(`Book a ${kind.toLowerCase()}`),
     noPast: "No past visits.",
     /** A booking that refunded its payment by itself, which no board draws. The client is told. */
@@ -333,8 +328,8 @@ export const clients = {
       noDays: "No one is free on these days.",
       code: "Discount code (optional)",
       /** What a visit may make good, free (docs/decisions/0192-free-remakes.md). */
-      covers: "Free, to make good",
-      chargeAsUsual: "Nothing: charge as usual",
+      covers: "Make this visit free?",
+      chargeAsUsual: "No, charge as usual",
       owed: {
         partial: (date: string) => keptWhole(`Left partly done ${date}`),
         recall: (piece: string | null) => keptWhole(`${piece ?? "Hair patch"}, recalled`),
@@ -349,13 +344,12 @@ export const clients = {
         credit: (left: number) => keptWhole(`Uses a free service visit. ${String(left)} left.`),
         link: (amount: string) => keptWhole(`${amount}, by payment link.`),
         /** While online payment is off: nothing now, and ops record the UPI payment once it arrives. */
-        atVisit: (amount: string) => keptWhole(`${amount}, by UPI at the visit. Record it when it arrives.`),
+        atVisit: (amount: string) => keptWhole(`${amount}, by UPI at the visit.`),
         /** A first fit after a paid advance: its price, the advance, then the balance. */
         withGst: (amount: string) => keptWhole(`${amount} incl. GST`),
         advancePaid: (amount: string) => keptWhole(`Advance paid ${amount}`),
         balance: (amount: string) => keptWhole(`Balance ${amount}, by link before the\u00a0fit`),
-        balanceAtVisit: (amount: string) =>
-          keptWhole(`Balance ${amount}, by UPI at the visit. Record it when it arrives.`),
+        balanceAtVisit: (amount: string) => keptWhole(`Balance ${amount}, by UPI at the visit.`),
       },
       book: "Book",
       booking: "Booking…",
@@ -377,7 +371,7 @@ export const clients = {
        */
       addOn: (name: string, price: string | null, minutes: number) =>
         keptWhole(
-          `Add ${/^[A-Z][a-z]/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name}: ${price ?? "free, with their free visit"} · ${String(minutes)} min more`,
+          `Add ${/^[A-Z][a-z]/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name}: ${price ?? "free"} · ${String(minutes)} min more`,
         ),
       /** The panel's main action, once a time is chosen: "Book Tue 3 Nov, 2 pm", the hour and its am or pm on one line. */
       bookAt: (day: string, time: string) => keptWhole(`Book ${day}, ${time.replace(" ", "\u00a0")}`),
@@ -386,7 +380,7 @@ export const clients = {
       summary: (visit: string, day: string, time: string, technician: string) =>
         keptWhole(`${visit}, ${day}, ${time}, with ${technician}.`),
       /** A technician the evening's re-plan may still change, fixed the evening before. */
-      draftTechnician: (technician: string) => keptWhole(`${technician}, a draft until the evening before`),
+      draftTechnician: (technician: string) => keptWhole(`${technician} (may change until the evening before)`),
       outcomes: {
         booked: "Booked.",
         being_booked: "Booked.",
@@ -417,7 +411,7 @@ export const clients = {
           hold_expired: "That booking was paid, lapsed or let go already.",
           not_permitted: "Your access doesn’t include this. Ask an admin.",
           not_found: "That booking no longer exists.",
-          unavailable: "Razorpay couldn’t cancel its link, so it’s still held. Try again in a minute.",
+          unavailable: "Razorpay couldn’t cancel the link. Try again in a minute.",
           offline: "You’re offline. Reconnect and try again.",
           unknown: "That didn’t work. Try again.",
         },
@@ -428,13 +422,13 @@ export const clients = {
       retry: "Try again",
       errors: {
         taken: "That time isn’t free any more. Choose another.",
-        already_booked: "Already booked, or a payment link is open for one.",
-        name: "Type their name, in letters.",
+        already_booked: "Already booked or held.",
+        name: "Type a name, letters only.",
         not_bookable: "That day or service can’t be booked.",
         no_product: "No hair patch on sale that day.",
         no_profile: "Record their hair profile first, under Hair patches.",
         code_not_applicable: "That code doesn’t apply to this visit.",
-        invalid_request: "Already made good, or not owed. Close and look again.",
+        invalid_request: "That free visit is no longer owed. Close and try again.",
         code_off: "That code is switched off.",
         terms_changed: "Their free service visit was just used. Try again.",
         unavailable: "Razorpay couldn’t create the link. Try again in a minute.",
@@ -521,16 +515,16 @@ export const clients = {
         ends: {
           fitted: (hairPatch: string) => keptWhole(`Closing asks them to pay for ${hairPatch}.`),
           paid: (hairPatch: string) => keptWhole(`Already paid for ${hairPatch}.`),
-          later: "Ends as a demo. Their first fit goes on Tasks to book.",
-          laterPaid: "Ends as a demo. Refund their payment or keep it for the first fit, on Tasks.",
-          declined: "Ends as a free demo. Nothing to pay.",
+          later: "Ends as a demo. Book the first fit from Tasks.",
+          laterPaid: "Ends as a demo. Refund or keep their payment from Tasks.",
+          declined: "Ends as a free demo.",
           declinedPaid: "Ends as a free demo. Closing refunds their payment.",
         },
       },
       /** What Close visit waits for, said beneath it. */
       waits: {
-        choice: "Choose the hair patch, or Decided against it.",
-        times: "Set when it started and finished.",
+        choice: "Choose one.",
+        times: "Set a time.",
       },
       started: "Started",
       ended: "Finished",
@@ -545,9 +539,9 @@ export const clients = {
       errors: {
         not_permitted: NOT_PERMITTED,
         already_closed: "Already closed or cancelled.",
-        too_early_to_close: "Too early: the visit, or the no-show’s wait, hasn’t run yet.",
-        no_check_in: "No check-in from the technician, so it can’t close as a no-show.",
-        times: "Times must be on the visit day, in order, and not in the future.",
+        too_early_to_close: "Too early. The visit or the no-show wait isn’t over yet.",
+        no_check_in: "Can’t be a no-show. The technician never checked in.",
+        times: "Must finish after it starts, and before now.",
         reason: "Say what happened.",
         choice: "This visit has changed. Choose again.",
         settled: "The technician’s record has come in. Close it again.",
@@ -629,7 +623,7 @@ export const clients = {
     /** An advance goes back only in full: its drawer says so where the amount box would be. */
     refundAdvanceLabel: (amount: string) => keptWhole(`Refund the ${amount} advance`),
     refundInFullLabel: "Amount",
-    refundInFull: "In full, to the way they paid.",
+    refundInFull: "In full, back the way they paid.",
     /** What is wrong with the amount typed: more than is left, or nothing. */
     refundAmountOver: (left: string) => keptWhole(`No more than ${left}.`),
     refundAmountNone: "Enter an amount.",
@@ -639,10 +633,10 @@ export const clients = {
       refund_not_due: changed("Already refunded, or a refund is on its way."),
       terms_changed: changed("What’s left to send has changed."),
       refund_asked: changed("Another amount was already asked for from here."),
-      paid_by_upi: "Paid by UPI at the visit: refund it by UPI from the bank.",
-      payment_held: "A fit is being booked net of this advance. Refund it once that booking is made or lapses.",
+      paid_by_upi: "Paid by UPI. Refund it from the bank.",
+      payment_held: "Being used to book a fit. Refund it once that ends.",
       unavailable: "Razorpay didn’t confirm the refund. Look there first, and make it by hand only if it isn’t there.",
-      invalid_request: "Say why, and give an amount no more than is left.",
+      invalid_request: "Give a reason, and an amount up to what’s left.",
       not_found: "This payment can’t be refunded here.",
       not_permitted: NOT_PERMITTED,
       offline: OFFLINE,
@@ -692,15 +686,15 @@ export const clients = {
       openFor: "Link open for",
       hours: (hours: number) => keptWhole(`${String(hours)} ${hours === 1 ? "hour" : "hours"}`),
     },
-    refundable: "Refunded in full if they cancel before the fit.",
+    refundable: "Fully refundable until the fit.",
     send: "Send the link",
     sending: "Sending…",
-    sent: "Sent. The advance link is on its way to them.",
+    sent: "Advance link sent.",
     /** Why none was sent, from the record or the send's answer. */
     refused: {
-      no_system: "No hair patch recommended yet. Record one on the hair profile first.",
+      no_system: "No hair patch recommended. Add one to the hair profile.",
       unpriced: "The recommended hair patch has no price today.",
-      open: "An advance link of theirs is still open, or paid.",
+      open: "They already have an advance link, open or paid.",
     },
     errors: {
       unavailable: "Razorpay couldn’t create the link. Try again in a minute.",
@@ -745,12 +739,9 @@ export const clients = {
     ],
     save: "Save free visits",
     /** The change refused, with what they hold: no more can be taken away. */
-    tooMany: (most: number, held: number) =>
-      keptWhole(
-        `Enter -${String(most)} to ${String(most)}. They have ${String(held)} left, so remove at most ${String(held)}.`,
-      ),
+    tooMany: (most: number, held: number) => keptWhole(`Add up to ${String(most)}, or remove up to ${String(held)}.`),
     saving: "Saving…",
-    saved: (count: number) => keptWhole(`Done. They now have ${String(count)} ${count === 1 ? "visit" : "visits"}.`),
+    saved: (count: number) => keptWhole(`They now have ${String(count)} free ${count === 1 ? "visit" : "visits"}.`),
     errors: {
       not_permitted: NOT_PERMITTED,
       invalid_request: "Enter -12 to 12, not 0.",
@@ -771,7 +762,7 @@ export const clients = {
     none: "None yet",
     recommended: (name: string) => keptWhole(`${name}, as recommended`),
     errors: {
-      not_found: "That package or client is gone. Here’s the latest.",
+      not_found: "That package or client is gone.",
       not_permitted: NOT_PERMITTED,
       offline: OFFLINE,
       unknown: FAILED,
@@ -821,7 +812,7 @@ export const clients = {
       errors: {
         failure_reason: changed("That reason is no longer listed."),
         failed_on: "Pick a day from its fit to today.",
-        not_changeable: changed("Its failure changed meanwhile."),
+        not_changeable: changed("Someone changed this first."),
         not_found: changed("Not found."),
         not_permitted: NOT_PERMITTED,
         offline: OFFLINE,
@@ -891,7 +882,7 @@ export const clients = {
     /** A value already recorded in another row, which the API would not take: "Check Base width, in." */
     invalidIn: (rows: readonly string[]) => keptWhole(`Check ${rows.join(" and ")}.`),
     failed: FAILED,
-    moved: "The profile changed while you were editing. Review it and try again.",
+    moved: "Someone changed this profile. Review it and try again.",
     save: "Save new version",
   },
   photos: {

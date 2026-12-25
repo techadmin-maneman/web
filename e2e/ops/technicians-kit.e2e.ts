@@ -14,7 +14,6 @@ import { posted } from "./stock-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { kits } from "../../apps/ops/src/content/kits.ts";
 import { tools } from "../../apps/ops/src/content/tools.ts";
-import { LATEST } from "../../packages/ui/words.ts";
 
 const copy = kits.tab;
 const READ_TEMPLATES = "GET /api/kit-templates" as const;
@@ -235,7 +234,7 @@ test("settles what they did not receive, back where it was sent from or lost", a
     name: copy.back("Hair dryer, T-0006", { kind: "warehouse", name: "" }),
   });
   await back.click();
-  await expect(page.getByText(`${copy.settleErrors.not_found} ${LATEST}`)).toBeVisible();
+  await expect(page.getByText(copy.settleErrors.not_found)).toBeVisible();
   const found = posted(page, "/kit/not-received/tr-dryer");
   await back.click();
   expect((await found).postDataJSON()).toEqual({ outcome: "back" });

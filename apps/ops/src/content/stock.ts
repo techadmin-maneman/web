@@ -49,7 +49,7 @@ export const stock = {
   out: "Out",
   /** Less than nothing: a movement went unrecorded, and a count puts it right. */
   belowZero: "Below zero",
-  none: "No consumables yet. Add them in",
+  none: "Add consumables in",
   retired: "retired",
   columns: {
     held: "On hand",
@@ -100,7 +100,7 @@ export const stock = {
     inUnit: (label: string, unit: string) => keptWhole(unit === "" ? label : `${label} (${unit})`),
     from: "From",
     to: "To",
-    waitForScan: "Counts once the technician scans it in",
+    waitForScan: "Technician scans it in",
     place: "Where",
     counted: "Counted",
     note: "Note",
@@ -121,7 +121,7 @@ export const stock = {
     below: (place: string) => keptWhole(`${place} would go below zero.`),
     lot: (lot: string, was: string, now: string) => keptWhole(`Lot ${lot}: ${was} → ${now}`),
     onItsWay: (place: string) => keptWhole(`${place}: arrives once scanned in`),
-    same: "Matches what’s held. Records the count only.",
+    same: "Matches what’s held.",
   },
   recorded: "Recorded.",
   /** Movements from a file (docs/decisions/0349-stock-movements-from-a-file.md). */
@@ -146,17 +146,16 @@ export const stock = {
       note: "Note",
     },
     file: "File",
-    fileHint:
-      "Movement: delivery, transfer, count or write-off. A count’s quantity is the number counted. Loose: what’s in an open bottle or pack.",
+    fileHint: "Movement: delivery, transfer, count or write-off",
     header: "Not the template.",
-    empty: "Nothing to record. Add a movement and quantity to a row.",
+    empty: "No movements in this file.",
     read: (rows: number) => keptWhole(rows === 1 ? "1 movement to record." : `${String(rows)} movements to record.`),
     refused: (rows: number) =>
       keptWhole(rows === 1 ? "1 row can’t be recorded." : `${String(rows)} rows can’t be recorded.`),
     row: (row: number, why: string) => keptWhole(`Row ${String(row)}: ${why}`),
     more: (rows: number) => keptWhole(`And ${String(rows)} more.`),
     whys: {
-      movement: "Movement must be delivery, transfer, count or write-off.",
+      movement: "Use delivery, transfer, count or write-off.",
       item: "Unknown item code.",
       hairSystem: "Record hair patches one at a time.",
       place: "Unknown place.",
@@ -171,10 +170,10 @@ export const stock = {
       same: "Transfer to a different place.",
       note: "A write-off needs a note.",
       noteLong: "Note over 200 characters.",
-      noteChars: "Note has a tab or another hidden character.",
+      noteChars: "Note has a hidden character.",
       lot: "Lot over 40 characters.",
-      lotChars: "Lot has a tab or another hidden character.",
-      expires: "Expiry isn’t a date. Write it as 31-03-2027.",
+      lotChars: "Lot has a hidden character.",
+      expires: "Write the expiry as 31-03-2027.",
       held: "More than the place holds.",
     },
     submit: (rows: number) => {
@@ -182,21 +181,21 @@ export const stock = {
       return rows === 1 ? "Record 1 movement" : `Record ${String(rows)} movements`;
     },
     recording: "Recording…",
-    missing: "Choose the file first.",
+    missing: "Choose a file.",
     notTemplate: "Choose the filled-in template.",
     fixFirst: "Fix the rows refused first.",
     done: (rows: number) => keptWhole(rows === 1 ? "Recorded 1 movement." : `Recorded ${String(rows)} movements.`),
     /** A row refused or failing as it was written: those before it landed, and are not to go again. */
     stopped: (rows: number, row: number, why: string | null) =>
       keptWhole(
-        `${rows === 0 ? "" : `Rows up to ${String(row - 1)} recorded: delete them. `}Row ${String(row)} not recorded${why === null ? "." : `: ${why}`}`,
+        `${rows === 0 ? "" : `Rows up to ${String(row - 1)} recorded. Delete them from the file. `}Row ${String(row)} wasn’t recorded${why === null ? "." : `: ${why}`}`,
       ),
     /** A request refused before it wrote anything, after the rows before it landed. */
-    partly: (row: number) => keptWhole(`Rows up to ${String(row)} recorded: delete them before uploading again.`),
+    partly: (row: number) => keptWhole(`Rows up to ${String(row)} recorded. Delete them from the file.`),
     /** A request whose answer never came: any of its rows may have landed. */
     unsure: (sure: number | null, maybe: number) =>
       keptWhole(
-        `${sure === null ? "" : `Rows up to ${String(sure)} recorded. `}Rows up to ${String(maybe)} may be too: check Latest movements before uploading them again.`,
+        `${sure === null ? "" : `Rows up to ${String(sure)} recorded. `}Rows up to ${String(maybe)} may be too. Check Latest movements.`,
       ),
   },
   movements: {
@@ -221,14 +220,14 @@ export const stock = {
     not_found: "A place in the file is outside your cities.",
     consumable_code: changed("That consumable is no longer listed."),
     from: changed("Unknown place."),
-    to: "From and to must be different places.",
+    to: "Choose a different place.",
     place_id: changed("Unknown place."),
     lot_id: changed("That lot isn’t held there."),
-    units: "A label scanned isn’t held there, or is of another lot. Check the items.",
-    quantity: "One delivery labels at most 500 items.",
-    held: "More than that place holds. Check the quantity.",
-    lot: "More than is left of that lot. Check the quantity.",
-    note: "Say what happened, in up to 200 characters.",
+    units: "A label isn’t held there, or is from another lot.",
+    quantity: "Up to 500 items a delivery.",
+    held: "More than the place holds.",
+    lot: "More than is left of that lot.",
+    note: "Say what happened.",
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,
     unknown: FAILED,

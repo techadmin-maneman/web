@@ -17,7 +17,7 @@ import { channelNamed } from "@rules/policy/channels.ts";
 
 type Facts = Task["facts"];
 type Group = Facts["group"];
-type Sub<G extends Group> = (facts: Extract<Facts, { group: G }>, task: Task, now: Date) => string;
+type Sub<G extends Group> = (facts: Extract<Facts, { group: G }>, task: Task, now: Date) => string | undefined;
 
 const copy = tasks.subs;
 
@@ -62,6 +62,9 @@ const reasonOf = (reason: string): string | null =>
 /** A row's line, and last on it that the client asked us not to contact them, where the task stays all the same. */
 const saying = (facts: { readonly no_contact: boolean }, line: string): string =>
   facts.no_contact ? `${line} · ${copy.askedNot}` : line;
+
+/** A kind whose name says it all. */
+const nameAlone = () => undefined;
 
 const SUBS: { readonly [G in Group]: Sub<G> } = {
   unanswered_chat: (_, task) => copy.unanswered_chat(dayAndTime(task.since)),
@@ -109,9 +112,9 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
     ),
   stock_at_risk: (facts) => copy.stock_at_risk(facts.name ?? facts.consumable_code ?? ""),
   referral_review: (facts) => SIGNALS[facts.signal ?? ""] ?? copy.unknown,
-  grievance: () => copy.grievance,
+  grievance: nameAlone,
   number_change: () => copy.number_change,
-  erasure_request: () => copy.erasure_request,
+  erasure_request: nameAlone,
   no_show_decision: (facts) => (facts.technician === null ? copy.unknown : copy.no_show_decision(facts.technician)),
   draft_invoice: (_, task) => copy.draft_invoice(shortDate(indiaDate(task.since))),
   unassigned_visit: (facts) => copy.unassigned_visit(dispatch.typeNames[facts.kind], dayAndTime(facts.starts_at)),
@@ -134,7 +137,7 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   // A tool by its label.
   items_missing: (facts) =>
     copy.items(facts.items.map((item) => ({ name: item.name, amount: item.label ?? inSkus(item.quantity, item) }))),
-  kit_to_issue: () => copy.kit_to_issue,
+  kit_to_issue: nameAlone,
   leave_request: (facts) =>
     copy.leave_request(
       facts.from === facts.to ? plainDay(facts.from) : tasks.leave.days(...plainRange(facts.from, facts.to)),
@@ -211,16 +214,16 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
 };
 
 /** A task's line where whom it is about shares it, as on a phone: a call's has no room for its flow. */
-export const besideWhomOf = (task: Task, now: Date): string =>
+export const besideWhomOf = (task: Task, now: Date): string | undefined =>
   task.facts.group === "call_this_number" ? copy.call_this_number(channelNamed(task.facts.channel)) : subOf(task, now);
 
 /** A task's line at the head of its drawer: a call's says which it is, as the rest is beneath. */
-export const headSubOf = (task: Task, now: Date): string =>
+export const headSubOf = (task: Task, now: Date): string | undefined =>
   task.facts.group === "call_this_number" ? callStep(task.facts) : subOf(task, now);
 
-/** The second line of a task. */
-export const subOf = (task: Task, now: Date): string =>
-  (SUBS[task.facts.group] as (facts: Facts, task: Task, now: Date) => string)(task.facts, task, now);
+/** The second line of a task, where its kind has one. */
+export const subOf = (task: Task, now: Date): string | undefined =>
+  (SUBS[task.facts.group] as (facts: Facts, task: Task, now: Date) => string | undefined)(task.facts, task, now);
 
 /** Beneath the title of a form over the task: whom it is about, and what is not sent of a failed refund or the task. */
 export const formSubOf = ({ facts }: Task, subject: string): string =>

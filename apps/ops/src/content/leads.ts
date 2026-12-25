@@ -128,8 +128,7 @@ export const leads = {
       wrong: "wrong number",
       not_interested: "not interested",
     },
-    tried: (count: number) =>
-      keptWhole(count === 1 ? "1 call unanswered so far." : `${quantity(count)} calls unanswered so far.`),
+    tried: (count: number) => keptWhole(count === 1 ? "1 call unanswered" : `${quantity(count)} calls unanswered`),
     wears: "Wearing a hair patch now?",
     yes: "Yes",
     no: "No",
@@ -161,8 +160,7 @@ export const leads = {
     title: (name: string) => keptWhole(`Mark ${name} lost`),
     reason: "Why",
     objection: "In their words",
-    again: "Try again on",
-    againHint: "They come back to Leads that day. Leave it empty to let them go.",
+    again: "Try again on (optional)",
     never: "They asked us not to contact them again",
     save: "Mark lost",
     saving: "Saving…",
@@ -170,7 +168,7 @@ export const leads = {
     reopen: "Reopen",
     reopenLabel: (name: string) => keptWhole(`Reopen ${name}`),
     reopening: "Reopening…",
-    reopened: "Back with the open leads.",
+    reopened: "Reopened.",
     errors: { ...REFUSED, ...LOST_REFUSED, lost_reason: LOST_REFUSED.reason, lost_objection: LOST_REFUSED.objection },
   },
   page: {

@@ -224,8 +224,8 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "kit.issue": "Kit issued",
   "items.send": "Items sent",
   "items.receive": "Items received",
-  "items.found": "Items not received found",
-  "items.lost": "Items not received lost",
+  "items.found": "Missing items found",
+  "items.lost": "Missing items marked lost",
   "items.request": "Items requested",
   "items.cancel": "Item request cancelled",
   "items.decline": "Item request declined",
@@ -268,7 +268,7 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "consumable.count_class": "Count class changed",
   "recall.raise": "Lot recalled",
   "recall.close": "Recall closed",
-  "task.assign": "Task taken or given",
+  "task.assign": "Task assigned",
   "task.hand_back": "Task handed back",
   "task.close": "Task closed",
   "task.write": "Task written",
@@ -286,7 +286,7 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "visit.close": "Visit closed by hand",
   "visit.checkin_waive": "Check-in allowed",
   "visit.step_send_back": "Step sent back to the technician",
-  "visit.lost_reason": "Reason not going ahead set",
+  "visit.lost_reason": "Reason for not going ahead set",
   "hair_profile.correct": "Hair profile corrected",
   "staff_note.write": "Note written",
   "staff_note.take_off": "Note taken off",
@@ -368,7 +368,7 @@ export const activity = {
     findClient: "Search by client",
     finding: "Looking…",
     // Each page opened is logged as a call; the log shows what changed unless asked.
-    reads: "Show pages opened and searches too",
+    reads: "Include views and searches",
     /** A client or a visit narrowed to, as its chip says it, with its own way off. */
     person: "Client",
     visit: "Visit",
@@ -426,9 +426,9 @@ export const activity = {
   details: (time: string) => keptWhole(`Details, ${time}`),
   /** On a client's History tab, under what was done: "Today, 11:14 am". */
   when: (day: string, time: string) => keptWhole(`${day}, ${time}`),
-  detailsTitle: "What was logged",
+  detailsTitle: "Details",
   /** What else the log kept: IDs, counts and codes, each by its name. */
-  kept: "Kept with it",
+  kept: "Also logged",
   yes: "Yes",
   export: "Download CSV",
   /** The file: "activity-2026-11-18-to-2026-11-24.csv", the days its entries cover. */
@@ -508,9 +508,9 @@ export const activity = {
     job_sheet: "Job sheet",
     zone: "Zone",
   } as Readonly<Partial<Record<string, string>>>,
-  empty: "Nothing in the log matches.",
+  empty: "No matches.",
   /** A client's History tab with nothing done on their record yet. */
-  recordEmpty: "Nothing done on this record yet.",
+  recordEmpty: "No activity yet.",
   older: "Show older",
   loadingOlder: "Loading older…",
 };

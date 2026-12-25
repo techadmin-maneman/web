@@ -353,7 +353,7 @@ test("questions a price far above what Items say an item costs, and clears the f
   const cheap = { ...BOOK, consumables: BOOK.consumables.map((item) => ({ ...item, sku_cost: 450 })) };
   await open(page, { "GET /api/purchase-orders": json(cheap), "POST /api/purchase-orders": json(cheap) });
   const draft = await newOrder(page);
-  await expect(draft).toContainText(copy.draft.farAbove("Rs. 45", "bottle", 10, "Rs. 4.50"));
+  await expect(draft).toContainText(copy.draft.farAbove(10, "Rs. 4.50"));
   await draft.getByLabel(copy.draft.quantity("bottle")).fill("36");
   await draft.getByLabel(copy.draft.note).fill("Rush");
   await draft.getByRole("button", { name: copy.draft.send }).click();

@@ -6,7 +6,7 @@ import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { clientEdit } from "../../apps/ops/src/content/client-edit.ts";
 import { FAILED } from "../../apps/ops/src/content/common.ts";
-import { CLOSE, DISMISS, LATEST, LIST_TOOLS, states } from "../../packages/ui/words.ts";
+import { CLOSE, DISMISS, LIST_TOOLS, states } from "../../packages/ui/words.ts";
 import { addressLine } from "../../packages/web-kit/address.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
@@ -395,7 +395,7 @@ test.describe("a client's other record", () => {
   test("has the page read again where either record changed meanwhile, as it is picked or merged", async ({ page }) => {
     await both(page, { [MERGE]: fails(404, "not_found") });
     await pressMerge(page);
-    const said = page.getByText(`${merging.errors.not_found} ${LATEST}`);
+    const said = page.getByText(merging.errors.not_found);
     await expect(said).toBeVisible();
     await expect(drawer(page)).toHaveCount(0);
     await expect(page.getByRole("heading", NAME)).toBeVisible();

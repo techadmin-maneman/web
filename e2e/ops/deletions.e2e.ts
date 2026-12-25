@@ -125,9 +125,9 @@ test("says what an erasure destroys and what it keeps, before it can be sent", a
   await open(page);
   await ask(page);
   const confirm = drawer(page).getByRole("group", { name: CONFIRMING });
-  await expect(confirm).toContainText("It can’t be undone");
+  await expect(confirm).toContainText(words.warning);
   await expect(confirm.getByRole("heading", { name: words.deleted.title })).toBeVisible();
-  await expect(confirm).toContainText("Every photo: visits and try-ons");
+  for (const item of words.deleted.items) await expect(confirm).toContainText(item);
   await expect(confirm.getByRole("heading", { name: words.kept.title })).toBeVisible();
   await expect(confirm).toContainText("Invoices in Books, for 8 years, by law");
 });
@@ -228,7 +228,7 @@ test("says so when someone has decided it already, reads the list again, and the
   );
   await erase(page);
   await reread;
-  await expect(page.getByText("Already decided. Here’s the latest.")).toBeVisible();
+  await expect(page.getByText(words.errors.not_found)).toBeVisible();
   await expect(row(page, "Rohit Malhotra")).toBeVisible();
 });
 
@@ -237,7 +237,7 @@ test("says what to settle first when the client still has a visit booked, and er
   await ask(page);
   await erase(page);
   const refusal = drawer(page).getByRole("alert");
-  await expect(refusal).toContainText("They have a visit booked.");
+  await expect(refusal).toContainText(words.errors.visit_booked);
   await expect(refusal.getByRole("link", { name: words.settleOn.visits })).toHaveAttribute(
     "href",
     `/clients/${FIRST?.person_id ?? ""}/visits`,

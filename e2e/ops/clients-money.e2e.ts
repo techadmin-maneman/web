@@ -644,9 +644,8 @@ test("puts a client’s credits right, with the reason, and shows the balance it
 
   // The drawer closes once saved, and the section says what the change left them with.
   await expect(credits).toBeHidden();
-  await expect(page.getByRole("status").filter({ hasText: "Done. They now have 1 visit." })).toHaveText(
-    "Done. They now have 1 visit.",
-  );
+  const saved = opsCopy.clients.credits.saved(1);
+  await expect(page.getByRole("status").filter({ hasText: saved })).toHaveText(saved);
   // The page's figures read the balance the API answered.
   await expect(glanceFigure(page, opsCopy.clients.glance.freeVisits)).toHaveText("1");
 });
@@ -697,9 +696,7 @@ test("says so when the API would take away more than the client holds", async ({
   await credits.getByLabel(opsCopy.clients.credits.change).fill("-5");
   await credits.getByRole("radio", { name: "Correction" }).check();
   await credits.getByRole("button", { name: opsCopy.clients.credits.save }).click();
-  await expect(credits.getByRole("alert")).toContainText(
-    /^Enter -12\sto 12\. They have \d+\sleft, so remove at most \d+\.$/,
-  );
+  await expect(credits.getByRole("alert")).toContainText(/^Add up to 12, or remove up to\s\d+\.$/);
 });
 
 // The redesign's Visits and Payments (docs/decisions/0331-a-clients-pages-as-drawn.md).

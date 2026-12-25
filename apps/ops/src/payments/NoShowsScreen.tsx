@@ -229,7 +229,6 @@ const keepsCreditToo = (preview: Loaded<ChargePreview>): boolean =>
 function ConfirmCharge({ each, onCharge, onBack }: { each: NoShowCase; onCharge: () => void; onBack: () => void }) {
   const panel = useFocusOnMount<HTMLDivElement>();
   const [preview] = useLoad(useCallback(() => paymentsApi.chargePreview(each.id), [each.id]));
-  const day = each.visit_date === null ? copy.noDay : shortDate(each.visit_date);
   return (
     <div
       className={styles.confirm}
@@ -244,7 +243,7 @@ function ConfirmCharge({ each, onCharge, onBack }: { each: NoShowCase; onCharge:
       </p>
       {keepsCreditToo(preview) && <p className={styles.confirmNote}>{copy.confirm.creditToo}</p>}
       <p className={styles.confirmNote} id={`confirm-who-${each.id}`}>
-        {copy.confirm.who(each.person?.name ?? copy.erased, day)}
+        {copy.confirm.who}
       </p>
       <div className={styles.actions}>
         <Button
@@ -323,7 +322,6 @@ function Case({ each, now, may, onDecided }: CaseProps) {
             {...control}
             className={styles.reasonField}
             maxLength={REASON_MAX_CHARS}
-            placeholder={copy.reason.placeholder}
             value={reason}
             disabled={sending || ruling.step === "confirming"}
             onChange={(event) => {

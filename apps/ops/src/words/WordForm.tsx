@@ -19,9 +19,6 @@ import { wordsApi } from "./words-api.ts";
 
 const { form: formWords } = copy;
 
-/** What the page or the sender fills: "{city}", "{{2}}". */
-const holesOf = (text: string): string[] => [...new Set(text.match(/\{\{\d+\}\}|\{[a-zA-Z]+\}/g) ?? [])];
-
 /** What the code's names say, as people read it (docs/glossary.md). */
 const OUR_WORDS: readonly (readonly [RegExp, string])[] = [
   [/\bconsultation\b/, "demo"],
@@ -111,7 +108,6 @@ export function WordRecord(props: { readonly word: Word; readonly onSaved: (word
   /** An earlier wording chosen from the history, which the box opens with, and how many times one has been. */
   const [used, setUsed] = useState<string | null>(null);
   const [uses, setUses] = useState(0);
-  const holes = holesOf(word.text);
   const page = pageOf(word);
   return (
     <>
@@ -155,10 +151,7 @@ export function WordRecord(props: { readonly word: Word; readonly onSaved: (word
           </TextLink>
         </p>
       )}
-      <p className={styles.hint}>
-        {holes.length > 0 && `${formWords.keep(holes.join(", "))} `}
-        {formWords.longest(word.longest)}
-      </p>
+      <p className={styles.hint}>{formWords.longest(word.longest)}</p>
       {word.surface === "message" && <p className={styles.hint}>{formWords.atOnce}</p>}
       <WordHistory
         word={word}

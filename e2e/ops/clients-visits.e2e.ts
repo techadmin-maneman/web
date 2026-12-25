@@ -238,7 +238,7 @@ test.describe("the client’s hair profile", () => {
     await change(page, words.rows.colour).click();
     await page.getByRole("button", { name: words.save }).click();
 
-    await expect(section(page).getByRole("alert")).toContainText("The profile changed while you were editing.");
+    await expect(section(page).getByRole("alert")).toContainText(opsCopy.clients.profile.moved);
     await expect(shown(page, words.rows.colour)).toContainText(words.colours["4"]);
     // The row it was changed from went with the version it read, so the keyboard lands on what happened.
     await expect(section(page).getByRole("alert").locator("..")).toBeFocused();
@@ -540,7 +540,7 @@ test("asks for what an address cannot do without before it sends one", async ({ 
   await page.getByRole("button", { name: givenAddress.open }).click();
   const form = page.getByRole("form", { name: givenAddress.title });
   await form.getByRole("button", { name: givenAddress.save }).click();
-  await expect(form.getByRole("alert")).toContainText("Add the flat, building or street");
+  await expect(form.getByRole("alert")).toContainText(givenAddress.invalid);
   // The building search is the one building box, and it leads the form, so it takes the keyboard first.
   const building = form.getByRole("combobox", { name: givenAddress.building.label });
   await expect(building).toBeFocused();
@@ -594,7 +594,7 @@ test.describe("the client’s match to stock", () => {
       missing: ["grey_percent" as const, "density_percent" as const],
     };
     await openClient(page, `/clients/${CLIENT.id}/pieces`, { [READ_STOCK_MATCH]: json(incomplete) });
-    await expect(section(page)).toContainText("The profile needs grey and density to match stock.");
+    await expect(section(page)).toContainText(matchCopy.incomplete(["grey_percent", "density_percent"]));
   });
 });
 

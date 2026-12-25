@@ -60,7 +60,7 @@ export const campaignLinks = {
   noDiscount: "None",
   /** The page the link sends its visitor to, chosen as it is made. */
   landing: "Lands on",
-  landingHint: "Set once.",
+  landingHint: "Can’t be changed later.",
   landings: {
     book: "Book a demo",
     home: "Home page",
@@ -81,18 +81,18 @@ export const campaignLinks = {
     campaign: "Type the campaign in small letters and hyphens.",
     /** A cost typed as anything but whole digits, named by its box. */
     figures: {
-      stall: "Type the stall fee in whole rupees.",
-      hours: "Type staff hours as a whole number.",
-      rate: "Type the rate an hour in whole rupees.",
-      collateral: "Type collateral in whole rupees.",
-      other: "Type other costs in whole rupees.",
+      stall: "Whole rupees only.",
+      hours: "Whole hours only.",
+      rate: "Whole rupees only.",
+      collateral: "Whole rupees only.",
+      other: "Whole rupees only.",
     },
-    staff: "Type both staff hours and the rate an hour.",
+    staff: "Enter hours and rate.",
   },
   /** "PROMO20 · 20% off" */
   discountWords: (code: string, kind: "percent" | "amount", value: string) =>
     keptWhole(`${code} · ${kind === "percent" ? `${value}% off` : `${value} off`}`),
-  societyDiscountNote: "Only for an address in the society’s pincode.",
+  societyDiscountNote: "Only in the society’s pincode.",
   make: "Make link",
   making: "Making…",
   columns: {
@@ -111,8 +111,8 @@ export const campaignLinks = {
   /** The table's last rows: the links' own sum, and those on none; they add up to everyone. */
   foot: {
     links: "All links",
-    referrals: { label: "Referrals", note: "From clients and partners" },
-    neither: { label: "Neither", note: "Organic search, WhatsApp, calls and others" },
+    referrals: { label: "Referrals" },
+    neither: { label: "Neither" },
     everyone: "Everyone",
   },
   /** The people a figure counts, in the drawer it opens. */
@@ -133,7 +133,7 @@ export const campaignLinks = {
     erased: "Erased client",
     list: "People",
     find: "Find a person",
-    none: "No one now.",
+    none: "No one.",
   },
   /** "12 people from Green Valley Towers": a link's people, which open the list of them. */
   peopleFrom: (count: number, name: string) => keptWhole(`${peopleOf(count)} from ${name}`),
@@ -192,10 +192,10 @@ export const campaignLinks = {
   },
   errors: {
     name: "Type a name.",
-    pincode: "Type the six-digit pincode of a place we hold.",
+    pincode: "Enter a six-digit pincode from Areas.",
     city: "Choose a city from the list.",
     landing: "No areas page there. Choose another page.",
-    discount_code_id: changed("That discount code is switched off or not for a first fit."),
+    discount_code_id: changed("That code is off, or not for first fits."),
     utm_campaign: "Use small letters, digits and single hyphens.",
     amount: "One of the costs is too high.",
     invalid_request: "Check the fields marked.",

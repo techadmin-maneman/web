@@ -92,6 +92,8 @@ interface LaunchingProps {
 function LaunchOne({ launching, today, launchOn, mayRename, onLaunchOn, onCancel, onSend }: LaunchingProps) {
   const { area, preview, step } = launching;
   const nothingToSend = area.served && preview.alerts === 0;
+  // Those waiting who never agreed to a message.
+  const quiet = preview.waiting + preview.in_city - preview.alerts;
   return (
     <LaunchPanel
       label={area.served ? copy.tellLabel(area.pincode) : copy.label(area.pincode)}
@@ -102,7 +104,7 @@ function LaunchOne({ launching, today, launchOn, mayRename, onLaunchOn, onCancel
       sending={step === "sending"}
       done={step === "done" ? copy.done(preview.alerts) : null}
       error={launching.code === undefined ? null : errorText(copy.errors, { code: launching.code })}
-      note={area.served ? null : copy.note(preview.waiting + preview.in_city - preview.alerts)}
+      note={area.served || quiet === 0 ? null : copy.note(quiet)}
       onSend={onSend}
       onCancel={onCancel}
     >

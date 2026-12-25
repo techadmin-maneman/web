@@ -224,7 +224,7 @@ describe("what a technician's kit is short of, in words", () => {
     expect(plain(kit.shortSystems(1))).toBe("1 hair patch");
     expect(plain(kit.shortSystems(2))).toBe("2 hair patches");
     expect(plain(kit.shortNotice(["14 tape strips", "1 hair patch"]))).toBe(
-      "Short for the visits already allotted: 14 tape strips; 1 hair patch.",
+      "Short for booked visits: 14 tape strips; 1 hair patch.",
     );
   });
 });

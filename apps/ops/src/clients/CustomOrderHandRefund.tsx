@@ -140,7 +140,7 @@ export function HandRefundForm(props: {
       <ReviewOrSend
         step={step}
         ready={reference !== "" && draft.refundedOn !== ""}
-        check={{ lines, warnings: [copy.handRefund.onlyOnceSent] }}
+        check={{ lines }}
         setStep={setStep}
         send={send}
         onCancel={props.onCancel}

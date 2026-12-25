@@ -166,9 +166,7 @@ function NameStep(
       {(secondNumbers.length > 0 || onFind !== null) && (
         <ListRows className={styles.other}>
           <SecondNumbers client={form.client} sending={sending} onTaking={setTaking} onLeft={onNumbers} />
-          {onFind !== null && (
-            <ListRow title={copy.merge.open} meta={copy.merge.when} disabled={sending} onClick={onFind} />
-          )}
+          {onFind !== null && <ListRow title={copy.merge.open} disabled={sending} onClick={onFind} />}
         </ListRows>
       )}
     </StepBody>

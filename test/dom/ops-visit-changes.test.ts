@@ -4,7 +4,8 @@
 // one visit whose phone never said, what the client chose.
 
 import { act, createElement } from "react";
-import { CLOSE } from "../../apps/ops/src/content/common.ts";
+import { clients } from "../../apps/ops/src/content/clients.ts";
+import { CLOSE, WAITING_FOR } from "../../apps/ops/src/content/common.ts";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CancelVisit } from "../../apps/ops/src/clients/CancelVisit.tsx";
@@ -362,7 +363,7 @@ describe("closing a visit by hand from the console", () => {
     tick("Mane Man Luxe");
     expect(plain(text())).toContain("Closing asks them to pay for Mane Man Luxe.");
     tick("Book the first fit");
-    expect(text()).toContain("Their first fit goes on Tasks to book.");
+    expect(text()).toContain(clients.visits.handClose.choice.ends.later);
     // Another hair patch keeps when it is to be fitted.
     tick("Mane Man Essential");
     answers.push(closedDone);
@@ -377,7 +378,7 @@ describe("closing a visit by hand from the console", () => {
     tick("Mane Man Luxe");
     tick("Decided against it");
     expect(text()).not.toContain("Book the first fit");
-    expect(text()).toContain("Ends as a free demo. Nothing to pay.");
+    expect(text()).toContain(clients.visits.handClose.choice.ends.declined);
     answers.push(() => refusal(503, "unavailable"));
     await press("Close visit");
     expect(sent[0]?.body.choice).toEqual({ declined: true });
@@ -396,13 +397,13 @@ describe("closing a visit by hand from the console", () => {
       const line = button("Close visit").getAttribute("aria-describedby");
       return line === null ? null : document.getElementById(line)?.textContent;
     };
-    expect(waitsFor()).toBe("Choose the hair patch, or Decided against it.");
+    expect(waitsFor()).toBe(clients.visits.handClose.waits.choice);
     tick("Mane Man Luxe");
-    expect(waitsFor()).toBe("Set when it started and finished.");
+    expect(waitsFor()).toBe(clients.visits.handClose.waits.times);
     fill("Started", "09:20");
-    expect(waitsFor()).toBe("Set when it started and finished.");
+    expect(waitsFor()).toBe(clients.visits.handClose.waits.times);
     fill("Finished", "11:50");
-    expect(waitsFor()).toBe("Write a reason.");
+    expect(waitsFor()).toBe(WAITING_FOR.reason);
     fill("What happened", "Phone lost after the fit");
     expect(waitsFor()).toBeNull();
     expect(button("Close visit").disabled).toBe(false);
@@ -510,7 +511,7 @@ describe("closing a visit by hand from the console", () => {
     tick("Mane Man Essential");
     expect(plain(text())).toContain("Already paid for Mane Man Essential.");
     tick("Book the first fit");
-    expect(text()).toContain("Refund their payment or keep it for the first fit, on Tasks.");
+    expect(text()).toContain(clients.visits.handClose.choice.ends.laterPaid);
     tick("Decided against it");
     expect(text()).toContain("Closing refunds their payment.");
   });

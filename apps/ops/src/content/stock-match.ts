@@ -19,12 +19,12 @@ function joined(words: readonly string[]): string {
 
 export const stockMatch = {
   title: "Stock",
-  /** "The profile needs grey and density to match stock." */
+  /** "Hair profile is missing grey and density." */
   incomplete: (missing: readonly string[]) =>
-    keptWhole(`The profile needs ${joined(missing.map((field) => FIELDS[field] ?? field))} to match stock.`),
-  custom: "No stocked hair patch matches. Raise a custom order.",
+    keptWhole(`Hair profile is missing ${joined(missing.map((field) => FIELDS[field] ?? field))}.`),
+  custom: "No match. Raise a custom order.",
   matched: (name: string) => keptWhole(`Matches ${name}.`),
-  noneHeld: "None held yet.",
+  noneHeld: "None in stock.",
   /** "1 hair patch · Imran Qureshi, Gurgaon", and "· 1 reserved for them" where their custom order's is there. */
   held: (pieces: number, place: string, city: string | null, reserved: number) =>
     `${String(pieces)} ${pieces === 1 ? "hair patch" : "hair patches"} · ${city === null ? place : `${place}, ${city}`}${

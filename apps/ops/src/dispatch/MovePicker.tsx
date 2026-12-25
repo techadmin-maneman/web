@@ -44,7 +44,7 @@ function noticeInside(job: Job, now: Date): number | null {
 function noticeOf(job: Job, to: Target, landsAt: string | null): { readonly line: string; readonly messaged: boolean } {
   const copy = dispatch.move;
   const person = personOf(job);
-  if (!changesTime(job, to, landsAt)) return { line: copy.sameTime(fullNameOf(job)), messaged: false };
+  if (!changesTime(job, to, landsAt)) return { line: copy.sameTime, messaged: false };
   const badge = job.kind === "block" ? job.block.badge : job.job.badge;
   const paid = badge === "prepaid" || badge === "credit";
   const withPayment = (line: string) => (paid ? `${line} ${copy.carries}` : line);

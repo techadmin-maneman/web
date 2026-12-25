@@ -37,9 +37,9 @@ export const customOrders = {
   sendAgain: "Send link again",
   /** Asked before an order with its link out is cancelled: the link stops working. */
   cancelOrder: "Cancel order",
-  cancelAsk: "Cancel this order? Its payment link stops working.",
+  cancelAsk: "Cancel this order and its payment link?",
   /** Asked before a free order is cancelled while its purchase order is a draft: the draft goes with it. */
-  cancelFreeAsk: "Cancel this order? Its draft purchase order is cancelled too.",
+  cancelFreeAsk: "Cancel this order and its draft purchase order?",
   cancelYes: "Cancel the order",
   cancelling: "Cancelling…",
   cancelled: "Cancelled.",
@@ -51,7 +51,7 @@ export const customOrders = {
   refundWhy: "Why",
   reasons: {
     not_ordered: "Not yet ordered",
-    late: "Supplier late past the grace",
+    late: "Supplier late, past the grace period",
     failed_check: "Failed its check",
   },
   sent: "Link sent.",
@@ -73,11 +73,11 @@ export const customOrders = {
     open: "Record payment",
     title: (number: string) => keptWhole(`Record payment for ${number}`),
     amount: "Amount, Rs.",
-    how: "How it came",
+    how: "How they paid",
     choose: "Choose",
     ways: { upi: "UPI", bank_transfer: "Bank transfer", cash: "Cash" },
     reference: "Reference",
-    referenceHint: "The UPI or bank reference, or the receipt book’s number for cash",
+    referenceHint: "For cash, the receipt book’s number",
     paidOn: "Paid on",
     review: "Review",
     /** "Rs. 45,000 paid by UPI on Wed 22 Sep, reference 435218907761." */
@@ -86,19 +86,18 @@ export const customOrders = {
     paidHow: { upi: "paid by UPI", bank_transfer: "paid by bank transfer", cash: "paid in cash" } as Readonly<
       Record<string, string | undefined>
     >,
-    receipt: "Their receipt goes to them on WhatsApp.",
-    /** "PO to Lumina Hair Co is drafted, for one hair patch at USD 150." */
+    receipt: "They’ll get a receipt on WhatsApp.",
+    /** "Drafts a PO to Lumina Hair Co, one hair patch at USD 150." */
     poDrafted: (supplier: string, price: string) =>
-      keptWhole(`PO to ${supplier} is drafted, for one hair patch at ${price}.`),
-    /** A payment by hand is the order's whole price, and no other: "Only the order’s price, Rs. 45,000." */
-    onlyPrice: (price: string) => keptWhole(`Only the order’s price, ${price}.`),
-    recorded: "Payment recorded. Their receipt is on its way.",
+      keptWhole(`Drafts a PO to ${supplier}, one hair patch at ${price}.`),
+    /** A payment by hand is the order's whole price, and no other: "Enter the order’s price, Rs. 45,000." */
+    onlyPrice: (price: string) => keptWhole(`Enter the order’s price, ${price}.`),
+    recorded: "Payment recorded.",
   },
   /** A refund paid back from the bank, recorded on an order paid by hand: the Refund drawer's boxes for it. */
   handRefund: {
-    /** "Paid by UPI, so it can’t go back through Razorpay. Pay Rs. 45,000 back from the bank, then record it here." */
-    note: (how: string, amount: string) =>
-      keptWhole(`${how}, so it can’t go back through Razorpay. Pay ${amount} back from the bank, then record it here.`),
+    /** "Paid by UPI. Pay Rs. 45,000 back from the bank first." */
+    note: (how: string, amount: string) => keptWhole(`${how}. Pay ${amount} back from the bank first.`),
     paidThus: { upi: "Paid by UPI", bank_transfer: "Paid by bank transfer", cash: "Paid in cash" } as Readonly<
       Record<string, string | undefined>
     >,
@@ -107,11 +106,10 @@ export const customOrders = {
     /** "Rs. 45,000 paid back on Fri 24 Sep, bank reference HDFCN27092291553." */
     paidBack: (amount: string, day: string, reference: string) =>
       keptWhole(`${amount} paid back on ${day}, bank reference ${reference}.`),
-    /** "PO-0042 to Lumina Hair Co is cancelled." */
-    poCancelled: (po: string, supplier: string) => keptWhole(`${po} to ${supplier} is cancelled.`),
-    told: "They’re told on WhatsApp that it’s on its way back.",
-    onlyOnceSent: "Record it only once the money has left the bank.",
-    recorded: "Refund recorded. They’re told on WhatsApp.",
+    /** "Cancels PO-0042 to Lumina Hair Co." */
+    poCancelled: (po: string, supplier: string) => keptWhole(`Cancels ${po} to ${supplier}.`),
+    told: "They’ll be told on WhatsApp.",
+    recorded: "Refund recorded.",
   },
   raise: {
     open: "Raise a custom order",
@@ -123,23 +121,25 @@ export const customOrders = {
     promised: "Promised by (optional)",
     note: "Note (optional)",
     send: "Raise and send the link",
-    raised: "Raised. The payment link is on its way to them.",
+    /** Said once it is raised, by what the answer shows was done: a link or a purchase order that failed is not claimed. */
+    raised: "Raised. Payment link sent.",
+    raisedAlone: "Raised.",
     /** For a client whose first fit is paid: what they pay, in the price's place. */
     priceLabel: "Price to the client",
-    /** "Free: their first fit was paid on Sun 12 Sep" */
-    freeWith: (day: string) => keptWhole(`Free: their first fit was paid on ${day}`),
+    /** "Free, first fit paid Sun 12 Sep" */
+    freeWith: (day: string) => keptWhole(`Free, first fit paid ${day}`),
     sendFree: "Raise and draft the order",
     raising: "Raising…",
-    raisedFree: "Raised. Its purchase order is drafted.",
+    raisedFree: "Raised. Purchase order drafted.",
   },
   errors: {
     profile: "Complete their hair profile first.",
     supplier_id: "That supplier is retired. Choose another.",
-    order_state: changed("That order has moved on."),
+    order_state: changed("That order’s status has changed."),
     refund_not_due: "That reason doesn’t hold for this order yet.",
     refund_asked: changed("A refund of this payment may be on its way. Try again in a few minutes."),
-    amount: "At least Rs. 1. Rs. 0 is only for a client whose first fit is paid.",
-    fit_unpaid: "Their first fit no longer counts as paid. Set a price.",
+    amount: "At least Rs. 1. Rs. 0 needs a paid first fit.",
+    fit_unpaid: "Their first fit isn’t paid. Set a price.",
     reference: "Letters and digits only, 4 to 60.",
     reference_used: "That reference is recorded already.",
     paid_on: "A day from when it was raised to today.",

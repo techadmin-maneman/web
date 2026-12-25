@@ -244,7 +244,7 @@ test("says when a revoke stopped them signing in, and lets them in again", async
     [`POST /api/technicians/${IMRAN}/allow-sign-in`]: allowing.write,
   });
   const main = await pageOf(page, "Imran Qureshi", "Phones");
-  await expect(main.getByText("Sign-in blocked since 5 Aug 2027, when a phone was revoked.")).toBeVisible();
+  await expect(main.getByText(opsCopy.technicians.phones.stopped("5 Aug 2027"))).toBeVisible();
 
   const readAgain = page.waitForResponse((reply) => reply.url().endsWith("/api/technicians"));
   await main.getByRole("button", { name: opsCopy.technicians.phones.allow }).click();
@@ -253,7 +253,7 @@ test("says when a revoke stopped them signing in, and lets them in again", async
   await expect(main).toBeFocused();
   // Read again, nothing stops them, and what was done is still said.
   await readAgain;
-  await expect(main.getByText("Sign-in blocked since 5 Aug 2027, when a phone was revoked.")).toBeHidden();
+  await expect(main.getByText(opsCopy.technicians.phones.stopped("5 Aug 2027"))).toBeHidden();
   await expect(allowed).toBeVisible();
 });
 
@@ -290,7 +290,7 @@ test("asks before it revokes a phone, and says what a revoke does", async ({ pag
   await open(page, { [READ_ROSTER]: revoking.read, [REVOKE_IT]: revoking.write });
   const main = await pageOf(page, "Imran Qureshi", "Phones");
   await main.getByRole("button", { name: PHONE }).click();
-  await expect(main.getByText("Signs the phone out.")).toBeVisible();
+  await expect(main.getByText(opsCopy.technicians.phones.warning)).toBeVisible();
   await expect(main.getByRole("group", { name: opsCopy.technicians.phones.confirm })).toBeFocused();
 
   const sent = page.waitForRequest((request) => request.url().endsWith(REVOKE) && request.method() === "POST");
@@ -352,7 +352,7 @@ test("shows a phone revoked, the roster read again before the revoke was answere
   await unread;
   await expect(main.getByText("Revoked 22 Sep 2027")).toBeVisible();
   // The revoke stops them signing in again, from when it was made.
-  await expect(main.getByText("Sign-in blocked since 22 Sep 2027, when a phone was revoked.")).toBeVisible();
+  await expect(main.getByText(opsCopy.technicians.phones.stopped("22 Sep 2027"))).toBeVisible();
 });
 
 test("keeps the phone when the revoke is called off", async ({ page }) => {
@@ -369,7 +369,7 @@ test("says so when the phone is no longer that technician’s", async ({ page })
   const main = await pageOf(page, "Imran Qureshi", "Phones");
   await main.getByRole("button", { name: PHONE }).click();
   await main.getByRole("button", { name: opsCopy.technicians.phones.confirm }).click();
-  await expect(page.getByText("That phone is no longer theirs. Here’s the latest.")).toBeVisible();
+  await expect(page.getByText(opsCopy.technicians.phones.errors.not_found)).toBeVisible();
 });
 
 test("says so when the roster cannot be loaded, and loads it on Try again", async ({ page }) => {

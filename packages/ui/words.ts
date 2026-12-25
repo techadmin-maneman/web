@@ -26,7 +26,7 @@ const CHANGED = new Set<string>();
 
 /**
  * A refusal because what ops acted on had changed or gone since the page opened: the page reads itself again, and its
- * frame says this with LATEST after it (./Refusal.tsx).
+ * frame says this (./Refusal.tsx).
  */
 export function changed(said: string): string {
   CHANGED.add(said);
@@ -35,9 +35,6 @@ export function changed(said: string): string {
 
 /** Whether a refusal's words are one `changed` named. */
 export const isChanged = (said: string): boolean => CHANGED.has(said);
-
-/** After a changed refusal, the page read again. */
-export const LATEST = "Here’s\u00a0the\u00a0latest.";
 
 /** What a value changed where it reads says (@maneman/ui/EditableRow). */
 export const EDITING = { change: "Change", save: "Save", cancel: "Cancel", saved: "Saved", now: "Now" } as const;

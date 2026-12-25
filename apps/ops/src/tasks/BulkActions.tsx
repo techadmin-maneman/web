@@ -14,7 +14,7 @@ import { SelectionBar } from "@maneman/ui/SelectionBar";
 import { useHeldReads } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { isChanged, LATEST } from "@maneman/ui/words";
+import { isChanged } from "@maneman/ui/words";
 import { errorText } from "@maneman/web-kit/refusal";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { useEffect, useState } from "react";
@@ -81,7 +81,7 @@ function useSaid(signature: string) {
     if (said !== null && said.after !== signature) setSaid(null);
   }, [said, signature]);
   const say = (next: Said) => {
-    if (next.why !== null && isChanged(next.why)) refresh(`${next.text} ${LATEST}`);
+    if (next.why !== null && isChanged(next.why)) refresh(next.text);
     else setSaid(next);
   };
   return [said, say] as const;

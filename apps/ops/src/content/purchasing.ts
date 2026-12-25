@@ -2,7 +2,7 @@
 // every word here is ours. Only the Purchasing page reads it, loaded when it opens.
 
 import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
-import { changed, FAILED, LATEST, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /** "Rs. 650 a bottle"; a piece's, "Rs. 8,900 each". */
@@ -15,21 +15,21 @@ const inSku = (label: string, sku: string) => keptWhole(sku === "piece" ? label 
 /** What anything on the page is refused for. */
 const ERRORS = {
   supplier_id: changed("That supplier is retired or gone."),
-  lines: "Each item once, at least its minimum.",
+  lines: "List each item once, at its minimum or more.",
   rate_micro_rupees: "Give the rupee rate for this currency.",
   qc_failed_points: "Tick what they failed.",
-  order_state: changed("That order has moved on."),
-  same_approver: "You gave its first approval. Another Operations manager gives the second.",
-  custom_order: "A client’s custom order is on this order. Cancel the custom order, which refunds them.",
-  claim_state: changed("That claim has moved on."),
+  order_state: changed("That order’s status has changed."),
+  same_approver: "Another Operations manager gives the second approval.",
+  custom_order: "Cancel the client’s custom order instead, which refunds them.",
+  claim_state: changed("That claim’s status has changed."),
   return_settled: changed("That hair patch is settled already."),
   out_of_warranty: "Its warranty has ended. Write it off instead.",
-  credit_amount: "Give the credit.",
+  credit_amount: "Enter the credit amount.",
   photo_id: "Add a photo of the hair patch.",
   photo_invalid_file: "That photo couldn’t be read. Try another.",
   busy: "Photos are paused. Try again later.",
   not_found: changed("That order is gone."),
-  invalid_request: "Each line needs an item, a quantity of 1 or more and a price.",
+  invalid_request: "Fill in every line, quantity 1 or more.",
   not_permitted: NOT_PERMITTED,
   offline: OFFLINE,
   unconfirmed: UNCONFIRMED,
@@ -113,7 +113,7 @@ export const purchasing = {
     confirmCancel: "Cancel the order",
     approved: "Approved.",
     /** Approve gone after the first of two approvals: who gives the second. */
-    yoursFirst: "You gave its first approval. Another Operations manager gives the second.",
+    yoursFirst: "Another Operations manager gives the second approval.",
     sent: "Marked sent.",
     cancelled: "Cancelled.",
     cancelledWhy: (reason: string) => keptWhole(`Cancelled: ${reason}`),
@@ -133,24 +133,22 @@ export const purchasing = {
       return keptWhole(`${least}${priceOfOne(price, sku)}.`);
     },
     /** A price far above what Items say one costs: most often a pack's price typed as one's. */
-    farAbove: (price: string, sku: string, times: number, cost: string) =>
-      keptWhole(
-        `${priceOfOne(price, sku)} is ${String(times)} times what Items say one costs (${cost}). Check it’s the price of one.`,
-      ),
+    farAbove: (times: number, cost: string) =>
+      keptWhole(`${String(times)} times its cost in Items, ${cost}. Is that the price of one?`),
     expected: "Expected on (optional)",
     note: "Note (optional)",
     send: "Draft order",
     drafted: "Drafted.",
-    noItems: "This supplier lists nothing yet. Add its items in Suppliers.",
+    noItems: "Add the supplier’s items in Suppliers first.",
     /** A line's hint where the supplier's item has no price yet. */
     noPrice: "No price",
     deliveredTo: "Delivered to",
     /** A hub or stockroom with no delivery address yet, under Delivered to. */
     notSet: "Not set",
     unpriced: (item: string, supplier: string) =>
-      keptWhole(`${item} has no price from ${supplier}. Set its price on the supplier first.`),
+      keptWhole(`${item} has no price from ${supplier}. Set it in Suppliers.`),
     /** Changing where an approved order goes, refused to one who may only draft. */
-    approvedOnly: "Only an Operations manager can change where an approved order goes.",
+    approvedOnly: "Only an Operations manager can change this.",
     noAddress: (place: string) => keptWhole(`${place} has no delivery address. Set it in Stock, Places first.`),
   },
   /** The printed order (./OrderSheet.tsx): from us, to the supplier, and what to deliver where. */
@@ -188,7 +186,6 @@ export const purchasing = {
     cin: "CIN",
     gstin: "GSTIN (optional)",
     deliverTo: "Deliver to",
-    deliverHint: "The address, as it prints, a line at a time.",
     none: "None",
     save: "Save letterhead",
     saved: "Letterhead saved.",
@@ -208,7 +205,7 @@ export const purchasing = {
    * off, or deleted while no claim names it. A receipt and a claim name each by the name ops gave it.
    */
   points: {
-    panel: "Checks on a hair patch that arrives",
+    panel: "Hair patch arrival checks",
     columns: { name: "Check", checked: "Checked" },
     name: "Name",
     checked: "Checked on arrival",
@@ -218,8 +215,6 @@ export const purchasing = {
     addButton: "Add",
     added: "Check added.",
     deleted: "Check deleted.",
-    /** At a check's foot, where a claim names it. */
-    inUse: "A claim names this check. Switch it off instead.",
     errors: {
       not_permitted: NOT_PERMITTED,
       name: "Up to 40 characters.",
@@ -251,7 +246,7 @@ export const purchasing = {
     clearing: "Clearing, Rs.",
     send: "Record receipt",
     sending: "Recording…",
-    done: "Received. Print the labels on the Stock page.",
+    done: "Received. Print the labels in Stock.",
     close: "Close short",
     closed: "Closed short.",
     /** What a receipt is refused for, some of it in words of its own. */
@@ -262,7 +257,7 @@ export const purchasing = {
       expires_on: "Give a date.",
       supplier_invoice: "That invoice has been received already.",
       /** What its pieces failed, refused though what is still ticked can be sent. */
-      checks_changed: `The checks have changed. ${LATEST}`,
+      checks_changed: "The checks have changed.",
     },
   },
   receipts: {
@@ -320,8 +315,8 @@ export const purchasing = {
     credit: (currency: string) => keptWhole(`Credit${currency === "INR" ? " before GST" : ""}, ${currency}`),
     creditUpTo: (most: string) => keptWhole(`Enter an amount, up to ${most}.`),
     credited: "Record credit",
-    replaced: "Replaced",
-    rejected: "Rejected",
+    replaced: "Mark replaced",
+    rejected: "Mark rejected",
     sentSaid: "Marked sent.",
     withdrawnSaid: "Withdrawn.",
     settledSaid: "Settled.",
@@ -343,11 +338,11 @@ export const purchasing = {
     writeOff: "Write off",
     why: "Reason",
     confirmWriteOff: "Write it off",
-    claimed: "Claim drafted. It’s in Claims.",
+    claimed: "Claim drafted.",
     writtenOff: "Written off.",
   },
   scorecard: {
-    note: "The last twelve months.",
+    note: "Last 12 months",
     columns: [
       "Supplier",
       "Orders",

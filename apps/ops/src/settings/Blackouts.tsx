@@ -80,9 +80,9 @@ function periodsOf(days: readonly Blackout[]): Period[] {
 const periodWords = (period: { from: string; to: string }) =>
   period.from === period.to ? plainDay(period.from) : copy.period(...plainRange(period.from, period.to));
 
-/** Who added a run of days and when, or that nobody recorded it. */
-function setLine(period: Period): string {
-  if (period.setBy === null || period.setAt === null) return copy.unrecorded;
+/** Who added a run of days and when, where it was recorded. */
+function setLine(period: Period): string | null {
+  if (period.setBy === null || period.setAt === null) return null;
   return copy.setBy(whoWords(period.setBy), longDate(period.setAt));
 }
 
@@ -240,13 +240,14 @@ interface PeriodRowProps {
 function PeriodRow({ period, choosing, mayRemove, mayShow, onRemoved }: PeriodRowProps) {
   const words = periodWords(period);
   const shows = period.booked > 0 && mayShow;
+  const closedBy = setLine(period);
   return (
     <li className={form.rule}>
       <ChooseLine choosing={choosing} row={period} name={copy.named(words, period.city ?? copy.everyCity)}>
         <p className={form.period}>
           {words} · {period.city ?? copy.everyCity} · {period.reason}
         </p>
-        <p className={form.set}>{setLine(period)}</p>
+        {closedBy !== null && <p className={form.set}>{closedBy}</p>}
         {period.booked > 0 && <CheckWarning>{copy.booked(period.booked)}</CheckWarning>}
         {(shows || mayRemove) && (
           <FormActions>

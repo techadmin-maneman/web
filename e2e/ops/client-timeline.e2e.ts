@@ -3,6 +3,7 @@
 
 import type { Page } from "@playwright/test";
 import { clients, states } from "../../apps/ops/src/content.ts";
+import { customOrders } from "../../apps/ops/src/content/custom-orders.ts";
 import { timeline as copy } from "../../apps/ops/src/content/timeline.ts";
 import { axeViolations } from "../a11y.ts";
 import { linesOfLastTwo } from "../holds.ts";
@@ -135,7 +136,7 @@ test("tells a late fee, an order given back, crores, and the visits that did not
   await openStory(page, { [READ_TIMELINE]: json(MONEY_STORY) });
   await expect(lines(page)).toHaveCount(MONEY_STORY.lines.length);
   expect((await told(page)).map(([words]) => words)).toEqual([
-    "Rs. 35,400 refunded · Farah AliCU-0007 · Supplier late past the grace1:15 pm",
+    `Rs. 35,400 refunded · Farah AliCU-0007 · ${customOrders.reasons.late}1:15 pm`,
     `Rs. 500 paid · Rohit${clients.payments.lateFee}12:15 pm`,
     "Rs. 1,23,45,678 paid · Rohit12:15 pm",
     "Custom order cancelled · Farah AliCU-0008 · Mane Man Essential 10×8 in11:15 am",
