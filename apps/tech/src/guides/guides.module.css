@@ -92,6 +92,9 @@
 
 /* A row as wide as the column, so its ring is drawn inside it, where the column's edge cannot cut it. */
 .howDone:focus-visible {
+  --focus-ring: var(--no-ring);
+
+  outline-color: var(--focus-colour);
   outline-offset: var(--focus-inset);
 }
 

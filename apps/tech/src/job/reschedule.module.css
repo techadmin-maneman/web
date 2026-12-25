@@ -11,6 +11,7 @@
 .asked {
   margin: var(--sp-8) 0 0;
   padding: calc(var(--sp-8) + var(--sp-2)) var(--sp-12);
+  border-radius: var(--radius-card);
   background: var(--ui-wash);
   color: var(--ui-text);
   font-size: var(--fs-14);

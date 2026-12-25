@@ -96,6 +96,15 @@ const isMark = (cell: ComparisonCell): cell is boolean => typeof cell === "boole
     font-weight: var(--weight-semibold);
     color: var(--site-navy);
   }
+  /* One white card down the table, from its name to its last row. */
+  .head .ours {
+    border-start-start-radius: var(--radius-card);
+    border-start-end-radius: var(--radius-card);
+  }
+  .row:last-child .ours {
+    border-end-start-radius: var(--radius-card);
+    border-end-end-radius: var(--radius-card);
+  }
   @media (min-width: 761px) {
     .table {
       display: block;

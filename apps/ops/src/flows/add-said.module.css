@@ -12,6 +12,11 @@
   grid-column: auto;
 }
 
+/* There it fills the row, so the two are level however tall the kind's box is. */
+.beside > label + div {
+  display: grid;
+}
+
 /* The languages' track, as wide as the words beneath it. */
 .languages {
   display: grid;

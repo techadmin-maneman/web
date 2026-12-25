@@ -23,8 +23,8 @@
   justify-content: center;
   height: var(--tile-height);
   overflow: hidden;
-  border-radius: var(--ui-radius-box);
-  background: var(--placeholder);
+  border-radius: var(--radius-card);
+  background: var(--ui-shade);
 }
 
 .photo {

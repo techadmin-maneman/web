@@ -13,6 +13,7 @@
   width: var(--sp-48);
   height: var(--sp-48);
   margin-bottom: var(--sp-16);
+  border-radius: var(--radius-control);
   background: var(--site-band);
   color: var(--site-navy);
 }

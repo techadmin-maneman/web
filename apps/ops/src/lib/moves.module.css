@@ -20,6 +20,8 @@
 
 /* In line with Change, at the foot of the item's row: centred on its line at a desk, where they are smaller. */
 .moves {
+  --reach-x: calc(var(--sp-4) / -2); /* halfway to the next */
+
   display: flex;
   gap: var(--sp-4);
   padding-bottom: calc(var(--sp-8) + (var(--sp-20) - var(--ops-row)) / 2);
@@ -34,6 +36,12 @@
 @media (max-width: 760px) {
   .item {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* An item's Change, its buttons and the next item's Change stand one right under another. */
+  .row,
+  .moves {
+    --reach-y: 0%;
   }
 
   /* Its pencil in line with the buttons beneath it. */

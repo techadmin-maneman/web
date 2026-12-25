@@ -14,6 +14,7 @@
     list-style: none;
     border: var(--hairline) solid var(--ui-line);
     border-top: none;
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
     background: var(--ui-box);
   }
 

@@ -17,12 +17,12 @@ export const dispatch = {
   /** A day's head: how much of its working technicians' time is booked. */
   util: (percent: number) => keptWhole(`${String(percent)}% booked`),
   /**
-   * The board letters 92 and 88 per cent in brass and leaves 67 and
+   * The board letters 92 and 88 per cent in amber and leaves 67 and
    * below quiet, so the peak reads without a chart. It writes no line, and this
    * is where we have drawn it.
    */
   peak: 80,
-  /** What the brass says, for a screen reader. */
+  /** What the amber says, for a screen reader. */
   peakDay: "peak day",
   /** A block's second line, as the board writes it: "Sec 65 · service". */
   types: {

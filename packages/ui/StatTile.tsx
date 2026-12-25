@@ -10,7 +10,7 @@ import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import { states } from "./words.ts";
 import styles from "./stat-tile.module.css";
 
-export type StatTone = "plain" | "attention" | "warning";
+export type StatTone = "plain" | "attention" | "warning" | "error";
 
 export function StatTile({
   label,

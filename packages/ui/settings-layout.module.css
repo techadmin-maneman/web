@@ -44,6 +44,9 @@
   }
 
   .groupName:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
 
@@ -85,6 +88,9 @@
   }
 
   .item:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
 
@@ -124,6 +130,7 @@
     gap: var(--sp-12);
     padding: var(--sp-12) var(--sp-20);
     border: var(--hairline) solid var(--ui-line-control);
+    border-radius: var(--radius-card);
     background: var(--ui-raised);
   }
 

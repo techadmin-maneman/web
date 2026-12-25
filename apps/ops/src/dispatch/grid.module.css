@@ -74,7 +74,7 @@
   color: var(--ui-text-muted);
 }
 
-/* The day the week turns on, which the board letters in brass so the peak reads without a chart. */
+/* The day the week turns on, lettered in amber so the peak reads without a chart. */
 .peak {
   color: var(--status-attention);
 }
@@ -109,7 +109,7 @@
 
 /*
  * A day off with jobs still booked on it: the same label, in the
- * oxblood the board gives what needs doing. Two classes, so it outranks the
+ * amber the board gives what needs doing. Two classes, so it outranks the
  * shared label's muted ink whichever stylesheet loads last.
  */
 .awayMark.stranded {
@@ -172,9 +172,9 @@
    A consultation and fit in one visit is the same, on an edge of its own. */
 .fit,
 .oneVisit {
-  border-left-color: var(--ink-line-strong);
-  background: var(--ink);
-  color: var(--paper);
+  border-left-color: var(--visit-fit-edge);
+  background: var(--week-fit-ground);
+  color: var(--week-fit-text);
 }
 
 .oneVisit {
@@ -215,7 +215,7 @@
 
 .fit .what,
 .oneVisit .what {
-  color: var(--ink-soft);
+  color: var(--week-fit-soft);
 }
 
 /* Where a proposed move would take a visit, until the client answers: the same block, dashed and unfilled. */
@@ -235,13 +235,15 @@
 }
 
 .block:focus-visible {
+  --focus-ring: var(--no-ring);
+
   outline: var(--focus-width) solid var(--focus-colour);
   outline-offset: var(--focus-inset);
 }
 
 .fit:focus-visible,
 .oneVisit:focus-visible {
-  outline-color: var(--paper);
+  outline-color: var(--week-fit-text);
 }
 
 .dayMap {
@@ -250,6 +252,9 @@
 
 /* At the scrolling board's top edge short of a desk, so its ring is drawn inside it. */
 .dayMap:focus-visible {
+  --focus-ring: var(--no-ring);
+
+  outline-color: var(--focus-colour);
   outline-offset: var(--focus-inset);
 }
 
@@ -282,8 +287,8 @@
 /* The day's key draws a first fit in the fill the day's board does, which turns with the theme. */
 .dayLegend .fit,
 .dayLegend .oneVisit {
-  background: var(--ui-strong);
-  color: var(--ui-on-strong);
+  background: var(--visit-fit-ground);
+  color: var(--visit-fit-text);
 }
 
 /* The day's drives, as the board hatches them. */

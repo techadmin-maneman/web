@@ -12,22 +12,22 @@ import { NOTICES } from "../../config/notices.ts";
  * of ours; test/node/api/my-data-page.test.ts holds them to the tokens.
  */
 export const PAGE_COLOURS = {
-  "--paper": "#e9e4d8",
-  "--text": "#1a1714",
-  "--text-muted": "#5f5851",
-  "--paper-line": "#cec6b4",
+  "--white": "#ffffff",
+  "--ink-900": "#1f2328",
+  "--ink-500": "#5f6670",
+  "--line-200": "#d9dce1",
 };
 
 const STYLE = `
-  body { margin: 0 auto; max-width: 42rem; padding: 2rem 1rem 4rem; background: ${PAGE_COLOURS["--paper"]};
-    color: ${PAGE_COLOURS["--text"]}; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0 auto; max-width: 42rem; padding: 2rem 1rem 4rem; background: ${PAGE_COLOURS["--white"]};
+    color: ${PAGE_COLOURS["--ink-900"]}; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   h1 { font-size: 1.5rem; margin: 0 0 0.25rem; }
   h2 { font-size: 1.125rem; margin: 2.5rem 0 0.75rem; padding-bottom: 0.25rem;
-    border-bottom: 1px solid ${PAGE_COLOURS["--paper-line"]}; }
+    border-bottom: 1px solid ${PAGE_COLOURS["--line-200"]}; }
   dl { display: grid; grid-template-columns: minmax(8rem, 40%) 1fr; gap: 0.25rem 1rem; margin: 0 0 1rem; }
-  dl + dl { padding-top: 1rem; border-top: 1px dashed ${PAGE_COLOURS["--paper-line"]}; }
+  dl + dl { padding-top: 1rem; border-top: 1px dashed ${PAGE_COLOURS["--line-200"]}; }
   dl div { display: contents; }
-  dt, .quiet { color: ${PAGE_COLOURS["--text-muted"]}; }
+  dt, .quiet { color: ${PAGE_COLOURS["--ink-500"]}; }
   dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 `;
 

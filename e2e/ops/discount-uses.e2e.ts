@@ -60,6 +60,13 @@ test("shows every use of every code, each client opening their page, older ones 
   await expect(panel.getByRole("row").filter({ hasText: "Rahul Bedi" })).toContainText(copy.uses.notBooked);
   expect(await axeViolations(page)).toEqual([]);
 
+  // A button at a panel's foot keeps its own four corners, not the panel's lower two.
+  const corners = await panel.getByRole("button", { name: copy.uses.older }).evaluate((button) => {
+    const { borderTopLeftRadius, borderBottomLeftRadius, borderBottomRightRadius } = getComputedStyle(button);
+    return [borderTopLeftRadius, borderBottomLeftRadius, borderBottomRightRadius];
+  });
+  expect(new Set(corners).size).toBe(1);
+
   await panel.getByRole("button", { name: copy.uses.older }).click();
   await expect(panel.getByRole("link", { name: "Kabir Sethi" })).toBeVisible();
   await expect(panel.getByRole("button", { name: copy.uses.older })).toHaveCount(0);

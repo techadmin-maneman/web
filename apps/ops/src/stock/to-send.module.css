@@ -121,15 +121,18 @@ li.beneath {
   gap: var(--sp-8);
   margin: 0;
   padding: 0 var(--sp-16) var(--sp-16);
+  font-size: var(--fs-14);
   list-style: none;
 }
 
 .cards > .card {
+  --ui-quiet: var(--ui-raised);
+
   display: grid;
   gap: var(--sp-12);
   padding: var(--sp-12);
   border: var(--hairline) solid var(--ui-line);
-  border-radius: var(--ui-radius-box);
+  border-radius: var(--radius-card);
   background: var(--ui-ground);
 }
 
@@ -138,7 +141,6 @@ li.beneath {
   justify-content: space-between;
   gap: var(--sp-12);
   margin: 0;
-  font-size: var(--fs-14);
   font-weight: var(--weight-semibold);
 }
 
@@ -148,7 +150,6 @@ li.beneath {
   grid-template-columns: var(--local-word) 1fr;
   gap: var(--sp-8);
   margin: 0;
-  font-size: var(--fs-14);
 }
 
 .ends dt {
@@ -162,7 +163,6 @@ li.beneath {
 .cardFoot {
   display: grid;
   gap: var(--sp-8);
-  font-size: var(--fs-14);
 }
 
 .full {

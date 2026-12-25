@@ -149,7 +149,7 @@
   }
 
   .late {
-    border-left-color: var(--status-warning);
+    border-left-color: var(--status-error);
   }
 
   /* Where a proposed move would take a visit, until the client answers: dashed and unfilled. */
@@ -184,9 +184,9 @@
 
   .fit,
   .oneVisit {
-    border-left-color: var(--ink-line-strong);
-    background: var(--ui-strong);
-    color: var(--ui-on-strong);
+    border-left-color: var(--visit-fit-edge);
+    background: var(--visit-fit-ground);
+    color: var(--visit-fit-text);
   }
 
   .oneVisit {
@@ -197,13 +197,13 @@
      the line beneath it softer, as the redesign draws a first fit. */
   .cell.fit:not(.done),
   .cell.oneVisit:not(.done) {
-    --ui-text: var(--ui-on-strong);
+    --ui-text: var(--visit-fit-text);
     --ui-text-muted: var(--ui-on-strong-soft);
     --visit-warning: var(--ui-on-strong-warning);
-    --focus-colour: var(--ui-on-strong);
+    --focus-colour: var(--visit-fit-text);
   }
 
-  /* Done, whatever its kind: set back. A late one keeps its kind's fill on the warning's rule. */
+  /* Done, whatever its kind: set back. A late one keeps its kind's fill on the error's rule. */
   .done.consultation,
   .done.service,
   .done.replacement,
@@ -217,10 +217,10 @@
   .late.consultation,
   .late.service,
   .late.replacement {
-    border-left-color: var(--status-warning);
+    border-left-color: var(--status-error);
   }
 
-  /* Late on the strong fill: its rule and its time in the warning that reads on it. */
+  /* Late on the strong fill: its rule and its time in the red that reads on it. */
   .cell.late.fit,
   .cell.late.oneVisit {
     border-left-color: var(--ui-on-strong-warning);
@@ -252,8 +252,8 @@
     background: var(--ui-raised);
   }
 
-  /* A line down the day, over each row's rule so it runs unbroken: at each hour, as the rows are ruled; and in the
-     warning's tone at the minute it is now. */
+  /* A line down the day, over each row's rule so it runs unbroken: at each hour, as the rows are ruled; and in
+     red at the minute it is now. */
   .hour,
   .now {
     position: absolute;
@@ -262,7 +262,7 @@
     width: 100%;
     height: calc(100% + var(--hairline));
     overflow: visible;
-    stroke: var(--status-warning);
+    stroke: var(--status-error);
     stroke-width: var(--rule-strong);
     pointer-events: none;
   }
@@ -292,7 +292,7 @@
     width: calc(100% + var(--rule-strong));
   }
 
-  /* On the strong fill, in the warning that reads on it. */
+  /* On the strong fill, in the red that reads on it. */
   .fit:not(.done) > .now,
   .oneVisit:not(.done) > .now {
     stroke: var(--ui-on-strong-warning);

@@ -8,8 +8,8 @@
   gap: var(--sp-16);
   min-height: 100dvh;
   padding: var(--sp-24) var(--sp-20);
-  background: var(--white-000);
-  color: var(--ink-900);
+  background: var(--ui-ground);
+  color: var(--ui-text);
 }
 
 .title {

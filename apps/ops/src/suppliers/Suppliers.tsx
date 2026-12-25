@@ -11,7 +11,7 @@ import { Note } from "@maneman/ui/Note";
 import { PageActions } from "../frame/PageHead.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, Table, TableScroll, type RuleTone } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
@@ -150,11 +150,11 @@ const columnsOf = ({ scores, open }: Reads, narrows: boolean): readonly Column<S
 ];
 
 /** A figure, or a gap for none, after its badge where some of what it counts needs something. */
-function Counted({ count, badge }: { count: number; badge: string | null }) {
+function Counted({ count, badge, tone }: { count: number; badge: string | null; tone: "warning" | "error" }) {
   return (
     <td className={FIGURE}>
       <span className={styles.withBadge}>
-        {badge !== null && <Badge tone="warning">{badge}</Badge>}
+        {badge !== null && <Badge tone={tone}>{badge}</Badge>}
         {count === 0 ? <NoValue /> : count}
       </span>
     </td>
@@ -208,8 +208,8 @@ function SupplierRow({ row, reads }: { row: Supplier; reads: Reads }) {
           </CellDetail>
         )}
       </RowHead>
-      <Counted count={row.items.length} badge={unpriced === 0 ? null : copy.noPrice(unpriced)} />
-      {reads.open !== null && <Counted count={open} badge={late === 0 ? null : copy.late(late)} />}
+      <Counted count={row.items.length} badge={unpriced === 0 ? null : copy.noPrice(unpriced)} tone="warning" />
+      {reads.open !== null && <Counted count={open} badge={late === 0 ? null : copy.late(late)} tone="error" />}
       {reads.scores !== null && <ScoreCells its={reads.scores.get(row.id)} />}
       <td className={classes(FIGURE, givesWay(TERMS))}>{copy.terms(row.payment_terms_days)}</td>
     </tr>
@@ -232,6 +232,12 @@ function metaOf(row: Supplier, reads: Reads): string {
   );
 }
 
+/** The rule down a phone's row: red for an order past its day, amber for an item with no price. */
+function ruleOf(supplier: Supplier, reads: Reads): RuleTone | undefined {
+  if ((reads.open?.get(supplier.id)?.late ?? 0) > 0) return "error";
+  return unpricedIn(supplier) > 0 ? "warning" : undefined;
+}
+
 /** Suppliers a row each; those bought from are searched and narrowed, the few retired are not. */
 function SupplierTable(props: { id: string; rows: readonly Supplier[]; reads: Reads; narrows: boolean }) {
   const { reads, narrows } = props;
@@ -251,7 +257,7 @@ function SupplierTable(props: { id: string; rows: readonly Supplier[]; reads: Re
             meta: metaOf(supplier, reads),
             end: copy.terms(supplier.payment_terms_days),
             to: supplierPath(supplier.id),
-            rule: (reads.open?.get(supplier.id)?.late ?? 0) + unpricedIn(supplier) > 0 ? "warning" : undefined,
+            rule: ruleOf(supplier, reads),
           })}
         />
         <TableEnd view={view} />

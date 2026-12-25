@@ -3,7 +3,7 @@
 // the step's own body, and one action at the foot, "Next: <the step after>". What the action still waits on is said
 // above it. A step the API refused says so in red.
 //
-// A step slides in on the house curve, 300 ms. A tap that lands while a step is still arriving was aimed at the
+// A step slides in on the house curve, 160 ms. A tap that lands while a step is still arriving was aimed at the
 // screen before it, so the action takes none until the slide is done.
 
 import { ICONS } from "@maneman/brand/icons";
@@ -28,7 +28,7 @@ import { screensOf } from "../visit/index.ts";
 import type { Stopped } from "./stopped.ts";
 import styles from "./step-frame.module.css";
 
-/** The slide's 300 ms and a little: a second tap of a gloved double tap lands inside it. */
+/** Longer than the slide: a second tap of a gloved double tap lands inside it. */
 const SETTLE_MS = 350;
 
 const ARRIVING = Symbol("arriving");

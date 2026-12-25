@@ -13,8 +13,8 @@
 
   .sheet {
     display: block;
-    color: var(--ink);
-    background: var(--white);
+    color: var(--sheet-ink);
+    background: var(--printed-ground);
     font-family: var(--font-sans);
   }
 
@@ -25,7 +25,7 @@
   /* White paper under the sheet, never the console's ground. */
   :global(html),
   :global(body) {
-    background: var(--white);
+    background: var(--printed-ground);
   }
 }
 
@@ -50,7 +50,7 @@
 .sheetTable th,
 .sheetTable td {
   padding: var(--sp-8);
-  border-bottom: var(--hairline) solid var(--paper-line);
+  border-bottom: var(--hairline) solid var(--sheet-line);
   text-align: left;
 }
 

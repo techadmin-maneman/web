@@ -28,7 +28,7 @@ const PAIRINGS: readonly Pairing[] = [
   { text: "--paper", ground: "--ink-deep", where: "every screen’s words" },
   { text: "--ink-soft", ground: "--ink-deep", where: "a line beneath a heading, access notes, a caution" },
   { text: "--ink-muted", ground: "--ink-deep", where: "labels: a stage’s name, a row’s key (the one below 7:1)" },
-  { text: "--paper-shade", ground: "--ink-deep", where: "the stage a job card is at, read in sunlight" },
+  { text: "--cool-200", ground: "--ink-deep", where: "the stage a job card is at, read in sunlight" },
   { text: "--error-on-ink", ground: "--ink-deep", where: "a check-in that failed, a job whose queue stopped" },
   { text: "--ink-deep", ground: "--gilt", where: "the one primary action" },
   { text: "--ink-deep", ground: "--paper", where: "the offline banner, a ticked box (ADR 0025, item 59)" },
@@ -45,38 +45,51 @@ const PAIRINGS: readonly Pairing[] = [
  * rather than the ink, so the older screens' 5.8:1 is not theirs.
  */
 const LIGHT_PAIRINGS: readonly Pairing[] = [
-  { text: "--ink-900", ground: "--white-000", where: "every redrawn screen’s words" },
-  { text: "--ink-500", ground: "--white-000", where: "a line beneath a title, a label, a helper line" },
-  { text: "--navy-900", ground: "--white-000", where: "titles, a section’s head, a link, a stepper’s key" },
-  { text: "--gold-700", ground: "--white-000", where: "the one highlight in words: “Next · leave in 10 min”" },
-  { text: "--error", ground: "--white-000", where: "an error, a problem’s title, an alert" },
-  { text: "--white-000", ground: "--navy-900", where: "the primary action, a chosen chip, the no-signal bar" },
-  { text: "--white-000", ground: "--navy-700", where: "the primary action, pressed" },
+  { text: "--ink-900", ground: "--white", where: "every redrawn screen’s words" },
+  { text: "--ink-500", ground: "--white", where: "a line beneath a title, a label, a helper line" },
+  { text: "--ink", ground: "--white", where: "titles, a section’s head, a link, a stepper’s key" },
+  { text: "--red-700", ground: "--white", where: "an error, a problem’s title, an alert" },
+  { text: "--white", ground: "--ink", where: "the primary action, a chosen chip, the no-signal bar" },
+  { text: "--white", ground: "--navy-700", where: "the primary action, pressed" },
   { text: "--ink-500", ground: "--disabled", where: "an action not usable yet" },
-  { text: "--ink-900", ground: "--grid-100", where: "a problem card’s words under a pointer" },
-  { text: "--error", ground: "--grid-100", where: "a problem card’s title under a pointer" },
-  { text: "--error", ground: "--disabled", where: "an action that takes something away, pressed" },
+  { text: "--amber-700", ground: "--white", where: "a consumable running low" },
+  { text: "--amber-700", ground: "--amber-wash", where: "a badge to wait on" },
+  { text: "--green-700", ground: "--green-wash", where: "a badge for what is done" },
+  { text: "--red-700", ground: "--red-wash", where: "a badge for what went wrong" },
+  { text: "--white", ground: "--green-700", where: "a day's mark, done" },
+  { text: "--ink-900", ground: "--ui-tint", where: "a quiet button’s words" },
+  { text: "--ink-900", ground: "--cool-100", where: "a problem card’s words under a pointer" },
+  { text: "--red-700", ground: "--cool-100", where: "a problem card’s title under a pointer" },
+  { text: "--red-700", ground: "--disabled", where: "an action that takes something away, pressed" },
   { text: "--ink-900", ground: "--disabled", where: "a person’s initials" },
-  { text: "--ink-900", ground: "--wash-100", where: "a note on the warm wash: a reschedule asked" },
-  { text: "--white-000", ground: "--error", where: "a destructive action" },
-  { text: "--white-000", ground: "--ink-500", where: "the tick on a no-show's or a fit not made's mark" },
-  { text: "--white-000", ground: "--ink-900", where: "the sign on a Timeline's mark for what is done" },
-  { text: "--white-000", ground: "--camera-900", where: "the camera’s head and its prompt" },
-  { text: "--ink-500", ground: "--placeholder", where: "the map’s line beneath its pin" },
-  { text: "--ink-900", ground: "--placeholder", where: "the map’s pin" },
-  { text: "--white-000", ground: "--camera-700", where: "the camera’s view when it will not open" },
+  { text: "--ink-900", ground: "--amber-wash", where: "a note on the warm wash: a reschedule asked" },
+  { text: "--white", ground: "--red-700", where: "a destructive action" },
+  { text: "--white", ground: "--ink-500", where: "the tick on a no-show's or a fit not made's mark" },
+  { text: "--white", ground: "--ink-900", where: "the sign on a Timeline's mark for what is done" },
+  { text: "--white", ground: "--camera-900", where: "the camera’s head and its prompt" },
+  { text: "--ink-500", ground: "--disabled", where: "the map’s line beneath its pin" },
+  { text: "--ink-900", ground: "--disabled", where: "the map’s pin" },
+  { text: "--white", ground: "--camera-700", where: "the camera’s view when it will not open" },
   { text: "--mist-300", ground: "--camera-900", where: "the camera’s count, its lines beneath" },
 ];
 
-/** The roles the new look gives the shared parts, each as the brief's colour it takes. */
-const LOOK_ROLES = rolesIn("apps/tech/src/styles/look.css", '[data-look="light"]');
-const inLook = (token: string) => LOOK_ROLES.get(token) ?? token;
+/** The roles the shared parts are drawn in on the app's light ground: the shared ones, then what the look sets itself. */
+const LOOK_ROLES = new Map([
+  ...rolesIn("packages/brand/tokens.css", ":root"),
+  ...rolesIn("apps/tech/src/styles/look.css", '[data-look="light"]'),
+]);
+
+/** The palette colour a role comes to. */
+function inLook(token: string): string {
+  const next = LOOK_ROLES.get(token);
+  return next === undefined ? token : inLook(next);
+}
 
 /** The new look's control edges, at 3:1 on its white: a field's, a box's, a stepper's key's, and one chosen or refused. */
 const LIGHT_EDGES: readonly EdgePairing[] = [
-  { edge: "--stone", ground: "--white-000", where: "a field, a box to tick, a radio, a stepper’s key, a chip" },
-  { edge: "--navy-900", ground: "--white-000", where: "a field being typed in, a box ticked, a chip chosen" },
-  { edge: "--error", ground: "--white-000", where: "a field refused, a problem card" },
+  { edge: "--stone", ground: "--white", where: "a field, a box to tick, a radio, a stepper’s key, a chip" },
+  { edge: "--ink", ground: "--white", where: "a field being typed in, a box ticked, a chip chosen" },
+  { edge: "--red-700", ground: "--white", where: "a field refused, a problem card" },
 ];
 
 /** Grounds that never carry a word: the upload bar's track, and the scrim behind a confirmation. */
@@ -206,6 +219,9 @@ const lightRules = (): [string, string][] => stylesheets("apps/tech/src").filter
 /** A rule that colours a glyph and no words, a row's chevron: held to a control's 3:1 (WCAG 1.4.11), not words' 4.5:1. */
 const GLYPH = /\.chevron\b/;
 
+/** The app's own names for a ground, as the brand's colour each holds. */
+const OWN = rolesIn("apps/tech/src/styles/tokens.css", ":root");
+
 /** Every token each rule sets as a text colour and as a ground, the rules that set both, and each glyph's. */
 function coloursUsed(rules: [string, string][]): {
   texts: Set<string>;
@@ -225,7 +241,7 @@ function coloursUsed(rules: [string, string][]): {
       const token = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
       if (token === undefined) continue;
       if (property === "color") text = token;
-      if (property === "background" || property === "background-color") ground = token;
+      if (property === "background" || property === "background-color") ground = OWN.get(token) ?? token;
     }
     if (text !== null && GLYPH.test(selector) && ground === null) {
       glyphs.add(text);
@@ -277,7 +293,7 @@ describe("the new look’s colour pairings", () => {
   );
 
   it("does not edge a control in the brief’s --line-200, which falls short of 3:1, but in --stone", () => {
-    expect(tokenRatio("--line-200", "--white-000")).toBeLessThan(3);
+    expect(tokenRatio("--line-200", "--white")).toBeLessThan(3);
     expect(inLook("--ui-line-control")).toBe("--stone");
     expect(inLook("--border-control")).toBe("--stone");
   });
@@ -289,7 +305,7 @@ describe("the new look’s colour pairings", () => {
     const under = ["--ui-ground", "--ui-raised", "--ui-box", "--ui-shade", "--ui-tint", "--ui-strong"];
     expect(words.map(inLook).filter((token) => !texts.has(token))).toEqual([]);
     expect(under.map(inLook).filter((token) => !grounds.has(token))).toEqual([]);
-    expect([inLook("--ui-on-strong"), inLook("--ui-strong")]).toEqual(["--white-000", "--navy-900"]);
+    expect([inLook("--ui-on-strong"), inLook("--ui-strong")]).toEqual(["--white", "--ink"]);
   });
 });
 
@@ -358,7 +374,7 @@ function briefColours(): Set<string> {
 
 const COLOUR_PROPERTY = /^(color|background(-color)?|border(-[a-z]+)*|outline(-color)?|fill|stroke|box-shadow)$/;
 /** Sizes a colour declaration may name beside its colour: a border's width. */
-const NOT_A_COLOUR = /^--(hairline|rule-strong|focus-[\w-]+)$/;
+const NOT_A_COLOUR = /^--(radius-[\w-]+|hairline|rule-strong|focus-[\w-]+)$/;
 
 describe("what the redrawn screens use", () => {
   const used = coloursUsed(lightRules());
@@ -372,11 +388,13 @@ describe("what the redrawn screens use", () => {
   });
 
   it("rounds corners only as the look does, a circle aside, and draws no shadow", () => {
-    expect([inLook("--ui-radius-button"), inLook("--ui-radius-box")]).toEqual(["--sp-4", "--sp-2"]);
     const outside = lightRules().flatMap(([selector, body]) =>
       body.split(";").flatMap((declaration) => {
         const [property = "", value = ""] = declaration.split(/:(.*)/s).map((part) => part.trim());
-        if (property.endsWith("radius") && !/^(0|50%|var\(--ui-radius-(button|box)\))$/.test(value)) {
+        if (
+          property.endsWith("radius") &&
+          !/^(0|50%|var\(--radius-(control|card|sheet|pill|inner|tick)\))$/.test(value)
+        ) {
           return [`${selector} ${property}: ${value}`];
         }
         return property === "box-shadow" && value !== "none" ? [`${selector} box-shadow: ${value}`] : [];
@@ -387,7 +405,7 @@ describe("what the redrawn screens use", () => {
 
   it("draws only in the brief's colours and the look's roles", () => {
     const brief = briefColours();
-    expect(brief.has("--navy-900")).toBe(true);
+    expect(brief.has("--ink-900")).toBe(true);
     const allowed = new Set([...brief, ...LOOK_ROLES.keys()]);
     const outside = lightRules().flatMap(([selector, body]) =>
       body.split(";").flatMap((declaration) => {

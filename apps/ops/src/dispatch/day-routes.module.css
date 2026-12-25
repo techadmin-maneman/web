@@ -7,6 +7,7 @@
   height: auto;
   margin-bottom: var(--sp-16);
   border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--radius-card);
 }
 
 .route {

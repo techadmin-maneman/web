@@ -49,7 +49,7 @@ export function roadFigures(road: Road | null, pending: boolean): { visits: Show
     late: {
       label: copy.road.late,
       value: late.length,
-      tone: "warning",
+      tone: "error",
       note:
         longest === undefined
           ? undefined
@@ -64,7 +64,7 @@ const kindOf = (block: Pick<Block, "type">): string | null =>
 
 /** A visit's state, each on its pill as the redesign draws them: late, the technician there, or booked. */
 function stateOf(block: Block, now: number): { words: string; tone: BadgeTone } {
-  if (isLate(block, now)) return { words: copy.road.late, tone: "warning" };
+  if (isLate(block, now)) return { words: copy.road.late, tone: "error" };
   if (block.begun === "arrived" || block.begun === "started")
     return { words: dispatch.board.begun[block.begun], tone: "attention" };
   return { words: copy.road.booked, tone: "neutral" };

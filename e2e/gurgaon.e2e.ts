@@ -53,6 +53,24 @@ test("leads with its own clients' footage, and fetches a film only once it is ta
   expect(await film.evaluate((video: HTMLVideoElement) => video.paused)).toBe(true);
 });
 
+// Under a finger a button answers past its own edge; Play's reach is the poster over it, not the button's box.
+test.describe("under a finger", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test("plays a film from a tap on its poster", async ({ page }) => {
+    await page.goto("/areas/gurgaon");
+    const story = gurgaonFilms.films[1];
+    if (story === undefined) throw new Error("the Gurgaon page has a second film");
+    const play = page.getByRole("button", { name: story.play, exact: true });
+    await play.scrollIntoViewIfNeeded();
+    const button = await play.boundingBox();
+    if (button === null) throw new Error("Play is not on screen");
+    await page.touchscreen.tap(button.x + button.width / 2, button.y - 120);
+    await expect(page.locator(`video[aria-label="${story.name}"]`)).toBeFocused();
+    await expect(play).toHaveCount(0);
+  });
+});
+
 // The wide cut stands its people at the right, its heads at its top, so a screen narrower than the film crops about
 // them and a wider one only its foot (ADRs 0353, 0360); a screen that crosses a phone's width takes the other cut,
 // framed as itself, whichever way it turns.

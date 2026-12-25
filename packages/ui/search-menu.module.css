@@ -20,7 +20,7 @@
     transform: translateY(-50%);
     padding: 0 var(--sp-4);
     border: var(--hairline) solid var(--ui-line);
-    border-radius: calc(var(--ui-radius-box) - var(--sp-2));
+    border-radius: var(--radius-inner);
     font-family: inherit;
     font-size: var(--fs-13);
     line-height: var(--lh-145);
@@ -37,9 +37,9 @@
     max-height: calc(100dvh - var(--header-h) - var(--sp-32));
     overflow-y: auto;
     padding: var(--sp-4) 0;
-    border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--ui-radius-box);
+    border-radius: var(--radius-card);
     background: var(--ui-raised);
+    box-shadow: var(--shadow-float);
     color: var(--ui-text);
     container: search-panel / inline-size;
   }

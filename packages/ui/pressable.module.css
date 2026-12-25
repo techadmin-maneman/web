@@ -12,4 +12,10 @@
     text-align: start;
     cursor: pointer;
   }
+
+  /* Its caller may give it a shadow at rest, which would take the ring's place (./base.css): the ring is an outline too,
+     where the shadow's stands. */
+  .pressable:where(:focus-visible) {
+    outline-color: var(--focus-colour);
+  }
 }

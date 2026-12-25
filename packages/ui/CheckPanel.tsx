@@ -18,7 +18,7 @@ interface Props {
   readonly question?: string;
   /** Each change, the old beside the new. */
   readonly lines?: readonly string[];
-  /** What the change does that ops may not mean, in oxblood. */
+  /** What the change does that ops may not mean, in amber. */
   readonly warnings?: readonly string[];
   /** What lines alone cannot say, under them: a list of every figure a rule moves, say. */
   readonly children?: ReactNode;

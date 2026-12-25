@@ -13,14 +13,16 @@
   .line {
     width: var(--skeleton-label);
     height: var(--sp-16);
+    border-radius: var(--radius-pill);
   }
 
   .card {
     height: var(--skeleton-card);
+    border-radius: var(--radius-card);
   }
 
   .onPaper {
-    background: var(--ui-shade);
+    background: var(--loading-ground);
   }
 
   .onInk {

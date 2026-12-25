@@ -13,6 +13,7 @@
     min-height: var(--tap-row);
     padding: 0 var(--sp-16);
     border: var(--hairline) solid var(--choice-edge);
+    border-radius: var(--radius-card);
     background: var(--pick-ground);
     font: inherit;
     color: var(--pick-text);
@@ -32,8 +33,11 @@
   }
 
   .card:has(.radio:focus-visible) {
-    outline: var(--focus-width) solid var(--focus-colour);
+    --focus-ring: 0 0 0 var(--focus-offset) var(--ui-raised), 0 0 0 var(--focus-reach) var(--focus-colour);
+
+    outline: var(--focus-width) solid transparent;
     outline-offset: var(--focus-offset);
+    box-shadow: var(--focus-ring);
   }
 
   .filled:has(.radio:checked) {
@@ -46,9 +50,11 @@
     color: var(--pick-on-muted);
   }
 
+  /* A picture may fill it edge to edge, so what it holds is cut to its corner. */
   .ticked {
     display: block;
     padding: 0;
+    overflow: hidden;
     background: none;
   }
 
@@ -63,13 +69,15 @@
     justify-content: flex-start;
     gap: 0;
     padding: 0;
-    color: var(--text-muted);
+    color: var(--pick-muted);
   }
 
   .picture:has(.radio:checked) {
     border-color: var(--ink);
-    box-shadow: inset 0 0 0 var(--hairline) var(--ink);
-    color: var(--text);
+    box-shadow:
+      var(--focus-ring, var(--no-ring)),
+      inset 0 0 0 var(--hairline) var(--ink);
+    color: var(--pick-text);
   }
 
   .round {
@@ -84,7 +92,9 @@
 
   .round:has(.radio:checked) {
     border-color: var(--ui-strong);
-    box-shadow: inset 0 0 0 var(--hairline) var(--ui-strong);
+    box-shadow:
+      var(--focus-ring, var(--no-ring)),
+      inset 0 0 0 var(--hairline) var(--ui-strong);
   }
 
   /* A round's edge is a control's, 3:1 on its ground (WCAG 1.4.11); chosen, it takes the strong ink and a dot. */
@@ -147,6 +157,7 @@
     width: var(--sp-20);
     height: var(--sp-20);
     border: var(--hairline) solid var(--choice-edge);
+    border-radius: var(--radius-tick);
   }
 
   .boxOn {

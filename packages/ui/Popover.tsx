@@ -170,6 +170,7 @@ export function Popover({
           side === "above" && styles.above,
         )}
         hidden={!open}
+        data-ground="card"
       >
         {open && children(close, trigger)}
       </div>

@@ -44,7 +44,7 @@ function Figures({ numbers }: { numbers: CareNumbers }) {
       <StatTile label={copy.withinTarget} value={percent(numbers.replies.within_target)} />
       <StatTile label={copy.sameDay} value={percent(numbers.same_day)} />
       <StatTile label={copy.waitingOnUs} value={numbers.backlog.waiting_on_us} />
-      <StatTile label={copy.overdue} value={overdue} tone={overdue > 0 ? "warning" : "plain"} />
+      <StatTile label={copy.overdue} value={overdue} tone={overdue > 0 ? "error" : "plain"} />
       <StatTile label={copy.waitingOnClient} value={numbers.backlog.waiting_on_client} />
     </StatTiles>
   );

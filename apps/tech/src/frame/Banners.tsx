@@ -46,7 +46,7 @@ export function StorageFull() {
   const camera = useSyncExternalStore(hearCamera, () => saidOnCamera > 0);
   if (!full || camera) return null;
   return (
-    <p className={light.full} role="alert">
+    <p className={light.full} data-ground="card" role="alert">
       {storage.full}
     </p>
   );
@@ -74,7 +74,7 @@ export function Unsaved() {
   const silent = useSyncExternalStore(onStoreSilent, isStoreSilent);
   if (!silent) return null;
   return (
-    <div className={styles.stopped} role="alert">
+    <div className={styles.stopped} data-ground="ink" role="alert">
       <p className={styles.stoppedLine}>{formLine(unsaved.line)}</p>
       <Button
         variant="outlineOnInk"
@@ -97,7 +97,7 @@ export function NoSignal() {
   const { lost } = useOutbox();
   const full = useStorageFull();
   return (
-    <p className={light.noSignal} role="status">
+    <p className={light.noSignal} data-ground="card" role="status">
       <Icon d={GLYPHS.cloudOff} size="sm" />
       <span>{lost || full ? todayCopy.offline.title : todayCopy.offline.bar}</span>
     </p>
@@ -122,7 +122,7 @@ export function Stopped() {
   if (stopped.length === 0) return null;
 
   return (
-    <div className={styles.stopped} role="alert">
+    <div className={styles.stopped} data-ground="ink" role="alert">
       {stopped.map((each) => (
         <p className={styles.stoppedLine} key={each.job}>
           {stoppedLine(each, held.get(each.job))}

@@ -43,7 +43,7 @@ export function homeScreenIcon(size: HomeScreenSize | 180): Promise<Uint8Array> 
 /** The square mark search engines show beside the company's name (structured-data.ts). */
 export function searchMark(): Promise<Uint8Array> {
   const size = 512;
-  return onGround(navyMark, { width: size, height: size }, Math.round(size * HOME_SCREEN_MARK), token("--white-000"));
+  return onGround(navyMark, { width: size, height: size }, Math.round(size * HOME_SCREEN_MARK), token("--white"));
 }
 
 /** The browser tab's icon sizes. */
