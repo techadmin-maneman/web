@@ -8015,6 +8015,20 @@
    "added": "2026-12-25",
    "ref": "test/dom/ui-beside.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M688",
+   "class": "form",
+   "triggers": [
+    "form",
+    "async"
+   ],
+   "check": "automated",
+   "text": "two saves that can be out at once on one screen: what each answer empties, names as saving, closes or leaves open is its own, and a question left open is closed once what it was asked of has changed",
+   "source": "PR 69 round 4, logic fix first",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/areas-file.e2e.ts",
+   "automate": "test"
   }
  ]
 }
