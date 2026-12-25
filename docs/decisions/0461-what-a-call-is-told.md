@@ -31,6 +31,12 @@ their hair and what they wrote to us, and all of it would reach a company outsid
    be read so is neither saved nor approved (`withoutName`, `src/policy/call-words.ts`).
 9. **The first name they give fills an empty name alone,** entered in the history as said on a call, with the call. One that
    differs from ours stays with the call. A refusal, a figure, a company or a sentence is no name (`src/policy/said-names.ts`).
+10. **A kind changed on a call is in the flow's draft at once,** with what that kind finds out, and its words are to be approved.
+    Discarding those brings the earlier kind back. A kind is changed with the call's words and by no other edit of the flow.
+11. **A flow is published once every call has a kind that is there,** and no branch asks for an answer, or a choice, that its
+    call's kind does not find out (`src/policy/flow-kinds.ts`). The branch is marked until it is changed or removed.
+12. **A step keeps a copy of its kind's answers,** written each time the draft is, for its branches and the export. A kind that
+    gains an answer changes nothing of a flow by itself: calls bring it back, and the next draft may branch on it.
 
 ## Alternatives
 
@@ -44,4 +50,4 @@ their hair and what they wrote to us, and all of it would reach a company outsid
   call is read for a name.
 - Tests: `test/node/calls/told-of-them.test.ts` (a mark in every column of every table, and what of it is sent),
   `test/worker/calls/what-is-known.test.ts`, `test/worker/calls/calls-with-no-name.test.ts`, `test/node/policy/call-told.test.ts`,
-  `test/node/policy/flow-call-kind.test.ts`.
+  `test/node/policy/flow-call-kind.test.ts`, `test/worker/flows/kinds-in-a-draft.test.ts`, `test/node/policy/flow-kinds.test.ts`.
