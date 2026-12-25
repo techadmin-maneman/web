@@ -25,6 +25,30 @@ export const linesOfLastTwo = (text: Locator): Promise<number> =>
     return new Set([...words.getClientRects()].map((line) => Math.round(line.top))).size;
   });
 
+/** The phones' widths a pair of buttons is held at. */
+const PHONES = [390, 375, 360];
+/** The least room a label keeps, in px, so the few by which one machine draws its letters wider do not break it. */
+const LABEL_ROOM = 8;
+
+/** Each button's label stands on one line on every phone, with room to spare. The page is left at the narrowest. */
+export async function labelsKeepTheirLine(page: Page, buttons: readonly Locator[]): Promise<void> {
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of PHONES) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const button of buttons) {
+      const room = await button.evaluate((box: HTMLElement) => {
+        const drawn = box.getBoundingClientRect().width;
+        const kept = box.style.cssText;
+        box.style.cssText += "; width: max-content; min-width: 0; max-width: none; justify-self: start; flex: none";
+        const asked = box.getBoundingClientRect().width;
+        box.style.cssText = kept;
+        return drawn - asked;
+      });
+      expect(room, `${(await button.textContent()) ?? ""} at ${String(width)} px`).toBeGreaterThanOrEqual(LABEL_ROOM);
+    }
+  }
+}
+
 export const named = (size: Size) => `${String(size.width)} px, text at ${String(size.zoom * 100)}%`;
 
 /**
