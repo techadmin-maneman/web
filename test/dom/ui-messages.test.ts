@@ -127,6 +127,14 @@ describe("what is said", () => {
     window.history.back();
   });
 
+  it("goes as what failed is pressed again, though the page has written its filters into its address", () => {
+    draw(createElement(Toast, { key: "said", tone: "failed", children: "Couldn’t save." }));
+    window.history.replaceState(null, "", "?city=gurgaon");
+    draw(null);
+    expect(saidNow()).toBeNull();
+    window.history.replaceState(null, "", window.location.pathname);
+  });
+
   it("goes with the app that drew it, so nobody signed in next reads it", () => {
     tell(() => {
       say({ words: "Saved" });

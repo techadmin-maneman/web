@@ -25,9 +25,9 @@ export function Toast({
     const said = say({ words: children, tone, again: offers ? () => latest.current?.() : undefined });
     if (tone !== "failed") return undefined;
     // Pressed again, what failed is no longer so; on a page left behind it still is, with nobody to try it again.
-    const { href } = window.location;
+    const { pathname } = window.location;
     return () => {
-      if (window.location.href === href) hush(said);
+      if (window.location.pathname === pathname) hush(said);
       else offerNoMore(said);
     };
   }, [children, tone, offers]);
