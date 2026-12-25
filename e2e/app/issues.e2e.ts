@@ -70,6 +70,7 @@ test("raises an issue about a visit, then updates it and says it is sorted, each
 test("a new version's message stands clear of the report's own action", async ({ page }) => {
   await versionWaiting(page);
   await logIn(page, fittedClient().mobile);
+  await page.getByRole("navigation", { name: appCopy.shell.tabsLabel }).waitFor();
   await page.goto("/visits/issues/new");
   await expect(page.getByRole("button", { name: copy.raise.send })).toBeVisible();
   await expect(page.getByRole("button", { name: appCopy.update.action })).toBeVisible();

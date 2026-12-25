@@ -9,7 +9,7 @@ import { axeViolations } from "../a11y.ts";
 import { JOB_ID, todayInIndia } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { atTheDoor } from "./on-phone.ts";
-import { startedThrough } from "./steps-fixtures.ts";
+import { startedThrough, stepAction } from "./steps-fixtures.ts";
 import { closeUnsent } from "./unsent-sos.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
@@ -257,14 +257,23 @@ for (const height of [844, 664, 568]) {
       await page.goto(`/jobs/${JOB_ID}/checklist`);
       const ready = page.getByRole("button", { name: techCopy.update.action });
       await expect(ready).toBeVisible();
-      // Clear of the step's action too, and of the line above it that says what is left to do.
-      await expect(page.locator("[data-page-foot] p")).toBeVisible();
-      await expect.poll(() => aboveFoot(page)).toBeGreaterThan(0);
       await page.getByRole("button", { name: safety.open }).click();
       expect(await reached(page)).toBe(true);
       await expect(ready).toHaveCount(0);
       await page.getByRole("button", { name: safety.close }).click();
       await expect(ready).toBeVisible();
+    });
+
+    test("a new version stands clear of a step's action, and of the line it gains above it", async ({ page }) => {
+      await versionWaiting(page);
+      const fake = await fakeTech(page);
+      startedThrough(fake, "before_photos", "checklist", "consumables", "after_photos");
+      await page.goto(`/jobs/${JOB_ID}/sign-off`);
+      await expect(page.getByRole("button", { name: techCopy.update.action })).toBeVisible();
+      await expect.poll(() => aboveFoot(page)).toBeGreaterThan(0);
+      await stepAction(page).click();
+      await expect(page.locator("[data-page-foot] p")).toHaveText(techCopy.signOff.unfinished);
+      await expect.poll(() => aboveFoot(page)).toBeGreaterThan(0);
     });
   });
 }
