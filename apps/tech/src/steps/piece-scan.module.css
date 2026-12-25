@@ -54,6 +54,11 @@
   color: var(--ui-text);
 }
 
+/* Asked for, the box comes into view clear of the foot, not down on its edge. */
+.scanner input {
+  scroll-margin-block-end: var(--sp-16);
+}
+
 .note,
 .warn {
   margin: var(--sp-4) 0 0;

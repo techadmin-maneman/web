@@ -76,10 +76,11 @@ for (const language of ["en", "hi"] as const)
       await said(typeCode).click();
       const box = page.getByRole("textbox");
       await expect(box).toBeFocused();
-      // Nothing, the foot least of all, lies over its lower edge.
+      // Nothing, the foot least of all, lies over its lower edge, and the step goes on beneath it.
       const inSight = box.evaluate((each) => {
         const { left, bottom } = each.getBoundingClientRect();
-        return document.elementFromPoint(left + 20, bottom - 2) === each;
+        const beneath = document.elementFromPoint(left + 20, bottom + 12);
+        return document.elementFromPoint(left + 20, bottom - 2) === each && beneath?.contains(each) === true;
       });
       expect(await inSight, `in sight at ${String(width)} by ${String(height)}`).toBe(true);
       const typed = await boxOf(box);
