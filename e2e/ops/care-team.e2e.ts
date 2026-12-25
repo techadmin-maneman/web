@@ -3,7 +3,7 @@
 
 import type { Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { answer, empty, fails, json, type OpsReply } from "./fixtures.ts";
+import { answer, fails, json, type OpsReply } from "./fixtures.ts";
 import { expectTableFits, expectTotals } from "./table-fits.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
 import { WAITING_FOR } from "../../apps/ops/src/content/common.ts";
@@ -114,7 +114,7 @@ test("keeps the keyboard in a member's drawer once their leave is taken back", a
     "GET /api/care-team": read,
     "POST /api/care-team/leave/{id}/delete": (route) => {
       takenBack = true;
-      return empty()(route);
+      return json({ ok: true })(route);
     },
   });
   await page.goto("/settings/care-team");
