@@ -46828,6 +46828,8 @@ export interface components {
                     options: string[];
                 })[];
                 told: ("first_name" | "full_name" | "language" | "lead_or_client" | "area" | "area_served" | "address" | "visit_day" | "visit_time" | "technician_first_name" | "fit_date" | "patch_range" | "service_due" | "hair_profile" | "amount_due" | "last_payment" | "bought" | "staff_notes" | "chats")[];
+                /** @description Whether its calls wait, as its agent at the provider is not ready. */
+                waits: boolean;
             }[];
             /** @description The campaign links any of its versions is only for, but one deleted since. */
             campaign_links: {

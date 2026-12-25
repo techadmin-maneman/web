@@ -96,6 +96,21 @@ describe("how a kind's agent stands", () => {
     expect(await inTheList()).toEqual({ state: "updating", why: null, changed_outside: false });
   });
 
+  it("is told of in a flow by whether the calls of its kind wait", async () => {
+    const waits = async (callAgents: AgentKeeper | null = line.keeper) => {
+      const response = await request(consoleOf(NEHA, { callAgents }), "/api/flows/after");
+      const { flow } = await response.json<{ flow: { call_kinds: { id: string; waits: boolean }[] } }>();
+      return flow.call_kinds.find(({ id }) => id === DEMO)?.waits;
+    };
+    expect(await waits()).toBeUndefined();
+    await approve(DEMO);
+    expect([await waits(), await waits(null)]).toEqual([true, false]);
+    await keep();
+    expect(await waits()).toBe(false);
+    await approve(DEMO, { brief: "Another." });
+    expect(await waits()).toBe(false);
+  });
+
   it("is updating as soon as a file of ours it uses changes", async () => {
     await approve(DEMO);
     await keep();

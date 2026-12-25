@@ -79358,13 +79358,18 @@ Request body:
                 "chats"
               ]
             }
+          },
+          "waits": {
+            "type": "boolean",
+            "description": "Whether its calls wait, as its agent at the provider is not ready."
           }
         },
         "required": [
           "id",
           "name",
           "finds",
-          "told"
+          "told",
+          "waits"
         ],
         "additionalProperties": false
       },

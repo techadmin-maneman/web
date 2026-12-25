@@ -114,5 +114,6 @@ export const CallKindNow = z
     name: z.string(),
     finds: CallKindShape.shape.finds,
     told: CallKindShape.shape.told,
+    waits: z.boolean().openapi({ description: "Whether its calls wait, as its agent at the provider is not ready." }),
   })
   .strict();

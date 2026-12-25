@@ -11,6 +11,7 @@ import { discardDraft, publishDraft, saveDraft } from "../../domain/flows/drafts
 import { deleteFlow } from "../../domain/flows/publishing.ts";
 import { switchFlow } from "../../domain/flows/switching.ts";
 import { FIRST_PUBLISH, firstPublishes, type FirstPublish } from "../../domain/flows/first-publish.ts";
+import { withWaits } from "../../domain/calls/agent-standing.ts";
 import { changesIn, flowInFull, listFlows, settingValues, type Flow } from "../../domain/flows/flows.ts";
 import { mayCopy } from "../../domain/flows/making.ts";
 import { stepMessages } from "../../domain/flows/step-messages.ts";
@@ -344,7 +345,8 @@ export async function flowBody(c: Context<AppEnv>, id: string) {
   const flow = await flowInFull(c.env.DB, id, { now: c.var.deps.now(), log: c.var.log, callsOn: callsOn(c) });
   if (flow === null) return null;
   const { in_force, draft: _, ...shown } = flow;
-  return { flow: { ...shown, version: in_force?.version ?? null } };
+  const kinds = await withWaits(c.env.DB, c.var.deps.callAgents, shown.call_kinds);
+  return { flow: { ...shown, call_kinds: kinds, version: in_force?.version ?? null } };
 }
 
 export const REFUSALS = { gone: "not_found", locked: "not_changeable", moved: "superseded" } as const;
