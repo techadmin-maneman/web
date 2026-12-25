@@ -67,7 +67,8 @@ export const callKinds = {
   usedBy: (flows: readonly string[]) => `Used by ${listed(flows)}`,
   says: "What it says",
   version: "Version",
-  versions: { new: "New", now: "On calls now" },
+  /** `approved` is the one approved while calls do not go by it yet. */
+  versions: { new: "New", now: "On calls now", approved: "Approved" },
   texts: { opening_en: "Opening line, English", opening_hi: "Opening line, Hindi", brief: "Brief" },
   notWritten: "Not written",
   finds: { title: "To find out", columns: ["Answer", "Type"], none: "None yet." },
@@ -185,6 +186,8 @@ export const callKinds = {
     button: "Discard draft",
     asks: (many: number) => `Discard ${changes(many)}?`,
     body: "Calls go on with the approved version.",
+    /** Where calls do not go by it yet. */
+    stays: "The approved version stays.",
     no: (many: number) => (many === 1 ? "Keep it" : "Keep them"),
     done: "Draft discarded.",
   },
@@ -271,7 +274,8 @@ export const callKinds = {
     lookAgain: "Look again before you go on.",
     theirs: (who: string, part: KindChange["part"]) => `${who}’s ${nouns[part]}`,
     /** Over what stands of a part once a draft was let go, as nobody is named. */
-    onCalls: (part: KindChange["part"]) => `On calls now: ${nouns[part]}`,
+    stands: (part: KindChange["part"], isOnCalls: boolean) =>
+      `${isOnCalls ? "On calls now" : "Approved"}: ${nouns[part]}`,
   },
   /** Its agent at the call provider, which says the words approved once it is up to date. */
   agent: {

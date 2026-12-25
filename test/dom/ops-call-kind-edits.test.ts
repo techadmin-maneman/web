@@ -548,7 +548,7 @@ describe("two people at one kind of call", () => {
     await press(copy.save);
     // The draft is gone, so there is nothing for theirs to be in place of, and nothing on calls is new.
     expect(alerts()).toEqual([`${copy.first.discarded} ${addYours}`]);
-    expect(top().querySelector("section h3")?.textContent).toBe(copy.first.onCalls(at.part));
+    expect(top().querySelector("section h3")?.textContent).toBe(copy.first.stands(at.part, true));
     expect(top().textContent).toContain(at.reads);
     expect(top().querySelector("ins, del")).toBeNull();
   });

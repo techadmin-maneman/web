@@ -17,6 +17,7 @@ import { callKinds as copy } from "../content/call-kinds.ts";
 import { PageActions } from "../frame/PageHead.tsx";
 import { focusHead } from "../lib/focus-head.ts";
 import { mayBeIn } from "../lib/may-be-in.ts";
+import { isOnCalls } from "./agent-state.ts";
 import { ApproveKind } from "./ApproveKind.tsx";
 import { APPROVE_LOOK } from "./approve-look.ts";
 import { newestShape } from "./came-first.ts";
@@ -234,11 +235,11 @@ export function KindAsked({ kind, acts, onKind }: { kind: Kind; acts: KindActs; 
       );
     case "discard": {
       const many = kind.live === null ? 0 : changesBetween(kind.live.shape, newestShape(kind)).length;
-      const { asks, body, button, no: keep } = copy.discard;
+      const { asks, body, stays, button, no: keep } = copy.discard;
       return (
         <ConfirmSheet
           title={asks(many)}
-          body={body}
+          body={isOnCalls(kind) ? body : stays}
           yes={button}
           no={keep(many)}
           onYes={() => void discard()}

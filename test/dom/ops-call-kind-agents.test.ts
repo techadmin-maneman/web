@@ -227,10 +227,56 @@ describe("an agent that is not in step for another reason", () => {
     await open();
     expect(says("The brief is 1,240 characters too long for a call. Calls use the words before.")).toBe(true);
     act(() => {
-      [...page.querySelectorAll("button")].find((each) => each.textContent === copy.versions.now)?.click();
+      [...page.querySelectorAll("button")].find((each) => each.textContent === copy.versions.approved)?.click();
     });
     await press(copy.agent.changeBrief);
     expect(document.querySelector("dialog textarea")?.textContent).toBe("Shorter.");
+  });
+});
+
+describe("the approved version beside a draft", () => {
+  const shorter = { draft: draftOf({ brief: "Shorter." }) };
+  const tooLong = { why: "too_long", over: 1240, again: false, since: EARLIER } as const;
+  // As on a phone, where the page's acts are at its foot.
+  beforeEach(() => {
+    vi.stubGlobal("matchMedia", () => ({
+      ...{ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined },
+    }));
+  });
+  const discarded = async () => {
+    await press(copy.more);
+    await press(copy.discard.button);
+    return drawer();
+  };
+
+  it.each<readonly [string, Agent]>([
+    ["refused", REFUSED],
+    ["too long", { ...REFUSED, fault: tooLong }],
+    ["updating", { ...WELL, state: "updating" }],
+    ["getting ready", { ...WELL, state: "getting_ready", waits: true, synced: null }],
+    ["changed outside, ours not back", outside([{ part: "brief", now: THEIRS }], null)],
+  ])("is not said to be on calls, nor calls to go by it, where its agent is %s", async (_how, agent) => {
+    kind = kindWith(agent, shorter);
+    await open();
+    expect(named(copy.versions.approved)).toBeDefined();
+    expect(says(copy.versions.now)).toBe(false);
+    await press(copy.versions.approved);
+    expect(says(LIVE.brief)).toBe(true);
+    const asks = await discarded();
+    expect(asks).toContain(copy.discard.stays);
+    expect(asks).not.toContain(copy.discard.body);
+  });
+
+  it.each<readonly [string, Agent | null]>([
+    ["is up to date", WELL],
+    ["had ours put back", outside([{ part: "brief", now: THEIRS }])],
+    ["is kept by nobody", null],
+  ])("is on calls where its agent %s", async (_how, agent) => {
+    kind = kindWith(agent, shorter);
+    await open();
+    expect(named(copy.versions.now)).toBeDefined();
+    expect(named(copy.versions.approved)).toBeUndefined();
+    expect(await discarded()).toContain(copy.discard.body);
   });
 });
 

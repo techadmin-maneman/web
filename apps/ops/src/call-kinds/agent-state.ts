@@ -26,6 +26,10 @@ export function agentBadge(state: Agent["state"]): Badge | null {
 /** Whether somebody changed it at the provider and ours is not back yet: its calls go by neither version for sure. */
 export const isTheirs = ({ changed_outside: changed }: Agent): boolean => changed !== null && changed.put_back === null;
 
+/** Whether its calls go by the version approved: not while its agent is on its way to it, or has somebody else's words. */
+export const isOnCalls = ({ agent }: Kind): boolean =>
+  agent === null || (agent.state === "up_to_date" && !isTheirs(agent));
+
 /** What its calls go by meanwhile, or when it was last brought up to date; nothing where a notice says it. */
 export function agentFact(agent: Agent, today: string): string | null {
   if (agent.state === "up_to_date") return agent.synced === null ? null : copy.agent.upToDate(agent.synced, today);
