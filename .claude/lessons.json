@@ -7132,6 +7132,34 @@
    "added": "2026-12-25",
    "ref": "test/worker/calls/agents-not-updated.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M624",
+   "class": "logic",
+   "triggers": [
+    "jobs",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "a mend for one state of a row (refused) leaves the same fault in its other states (on its way, half made, retired): list every state by every hand at the vendor as one table of tests, and give all states one path instead of a branch each",
+   "source": "PR 50, CLASS-50",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/agent-table-rows.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M625",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "words that say how a thing stands are held by a table of every state the server can send against every such word, on the page and in the list, with the states kept in one fixture the server's own test holds",
+   "source": "PR 50, CLASS-50",
+   "added": "2026-12-25",
+   "ref": "test/dom/ops-call-kind-words.test.ts",
+   "automate": "test"
   }
  ]
 }
