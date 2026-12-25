@@ -565,6 +565,7 @@ export const flowPage = {
   noKindApproved: "No kind approved",
   gettingReady: "Getting ready",
   answerGone: "Answer gone",
+  choiceGone: "Choice gone",
   /** A message's new words, on its card, but for those on their way to WhatsApp. */
   toApprove: "Words to approve",
   refused: "Refused",

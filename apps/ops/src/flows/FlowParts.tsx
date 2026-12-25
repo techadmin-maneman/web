@@ -82,8 +82,10 @@ const isWithWhatsApp = (page: FlowPage, step: FlowStep): boolean => wordsBadge(p
 /** What is to see to on a message, a call or a branch; nothing where all is well. */
 export function StepBadge({ page, step }: { page: FlowPage; step: Reach | Extract<FlowStep, { kind: "branch" }> }) {
   if (step.kind === "branch") {
-    const isLosing = page.flow.lost.some((each) => each.step === step.id);
-    return isLosing ? <Badge tone="error">{copy.answerGone}</Badge> : null;
+    const lost = page.flow.lost.filter((each) => each.step === step.id);
+    if (lost.length === 0) return null;
+    const isChoice = lost.every(({ choice }) => choice !== null);
+    return <Badge tone="error">{isChoice ? copy.choiceGone : copy.answerGone}</Badge>;
   }
   if (step.off === true) return <Badge tone="neutral">{copy.off}</Badge>;
   const [words, tone] = wordsBadge(page, step) ?? [];

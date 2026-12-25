@@ -12,9 +12,9 @@ import { CALL_KINDS } from "../node/apps/ops/flow-reads.ts";
 type Step = Parameters<typeof StepBadge>[0]["step"];
 const call = (more: object) => ({ id: "ring", kind: "call", ...more }) as unknown as Step;
 const branch = { id: "asked", kind: "branch", paths: [], otherwise: "end" } as Step;
-const pageOf = (toApprove: string[] = [], lost: string[] = []) =>
+const pageOf = (toApprove: string[] = [], lost: { step: string; choice: string | null }[] = []) =>
   ({
-    flow: { call_kinds: CALL_KINDS, calls_to_approve: toApprove, lost: lost.map((step) => ({ step })) },
+    flow: { call_kinds: CALL_KINDS, calls_to_approve: toApprove, lost },
   }) as unknown as FlowPage;
 const said = (element: ReactElement) => {
   const holder = document.createElement("div");
@@ -36,8 +36,17 @@ describe("the badge of a step", () => {
     expect(badge(call(more), pageOf(toApprove))).toBe(words);
   });
 
-  it("of a branch is only for what its call does not find out", () => {
-    expect([badge(branch, pageOf([], ["asked"])), badge(branch, pageOf([], ["other"]))]).toEqual([copy.answerGone, ""]);
+  const [answer, choice] = [
+    { step: "asked", choice: null },
+    { step: "asked", choice: "Family" },
+  ];
+  it.each([
+    ["an answer", [answer], "Answer gone"],
+    ["a choice alone", [choice], "Choice gone"],
+    ["both", [choice, answer], "Answer gone"],
+    ["what another branch asks", [{ step: "other", choice: null }], ""],
+  ])("of a branch whose call does not find out %s", (_, lost, words) => {
+    expect(badge(branch, pageOf([], lost))).toBe(words);
   });
 });
 

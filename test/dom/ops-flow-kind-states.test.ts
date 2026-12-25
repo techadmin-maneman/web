@@ -179,7 +179,7 @@ it.each<readonly [string, State, Partial<typeof WELL> | object]>([
         "“First call” is Demo booking now, which has no choice “Family” in “What holds them back”. Change the branch, or the kind.",
       ],
       branch: [
-        copy.answerGone,
+        "Choice gone",
         "Demo booking has no choice “Family” in “What holds them back”. Change this branch, or the call’s kind.",
       ],
       goes: ["else"],
