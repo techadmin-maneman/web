@@ -9,6 +9,7 @@ import { ReadRow } from "@maneman/ui/RecordRows";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { quantity } from "@maneman/web-kit/figures";
+import { timeOfDay, UNBROKEN } from "@rules/lib/time-range.ts";
 import { useCallback } from "react";
 import { timeline } from "../content/timeline.ts";
 import { useAccess } from "../lib/access.ts";
@@ -24,6 +25,7 @@ function answerWords({ type, answer }: Call["found"][number], today: string): st
   if (answer === null) return copy.answers.notKnown;
   if (typeof answer === "boolean") return answer ? copy.answers.yes : copy.answers.no;
   if (typeof answer === "number") return quantity(answer);
+  if (type === "time") return timeOfDay(answer, UNBROKEN);
   return type === "day" ? dayOf(answer, today) : answer;
 }
 

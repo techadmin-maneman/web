@@ -116,6 +116,7 @@ function askedAs(ask: Ask): string {
   const kinds = {
     yes_no: "true or false",
     day: "a date as YYYY-MM-DD",
+    time: "a time as HH:MM, on a 24-hour clock",
     number: "a number",
     words: "a few words",
   } as const;

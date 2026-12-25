@@ -2,6 +2,8 @@
 // for one kind are approved again for another.
 
 import { describe, expect, it } from "vitest";
+import { FIND_TYPES } from "../../../src/policy/call-kinds.ts";
+import { Ask } from "../../../src/policy/flow-asks.ts";
 import { callWordsOf, sameCallWords, wordProblems } from "../../../src/policy/flow-words.ts";
 import { FlowDefinition, problemsOf, type CallWords } from "../../../src/policy/flows.ts";
 
@@ -47,4 +49,16 @@ describe("the kind of a flow's call", () => {
       { step: "ring", problem: "ring has words no one has approved" },
     ]);
   });
+});
+
+it("a step's copy of its kind's answers may hold any type a kind's own may", () => {
+  for (const type of FIND_TYPES) {
+    const ask = {
+      key: "an_answer",
+      name: "An answer",
+      type,
+      ...(type === "one_of" ? { options: ["One", "Two"] } : {}),
+    };
+    expect(Ask.safeParse(ask).success, type).toBe(true);
+  }
 });

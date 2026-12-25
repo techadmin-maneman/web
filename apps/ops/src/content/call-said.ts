@@ -37,6 +37,7 @@ export const callSaid = {
       ["yes_no", "Yes or no"],
       ["one_of", "One of a list"],
       ["day", "A day"],
+      ["time", "A time"],
       ["number", "A number"],
       ["words", "Words"],
     ],
