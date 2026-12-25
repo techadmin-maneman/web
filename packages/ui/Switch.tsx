@@ -40,7 +40,7 @@ export function Switch({
     const words = document.getElementById(labelledBy);
     if (words === null) return undefined;
     const byWords = (event: MouseEvent) => {
-      // Words chosen to be copied are no press, nor is the second of two quick ones.
+      // Words chosen to be copied are no press, and two quick ones are one.
       const chosen = window.getSelection();
       if (event.detail > 1 || (chosen?.isCollapsed === false && chosen.getRangeAt(0).intersectsNode(words))) return;
       // A link among the words goes where it says.
