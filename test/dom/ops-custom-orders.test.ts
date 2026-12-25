@@ -170,7 +170,7 @@ describe("the client’s custom orders", () => {
   it("lists each with its spec, price and where it stands", async () => {
     await show();
     expect(page.textContent).toContain(copy.number(7));
-    expect(page.textContent).toContain("9×7.5 in, 1B, 30% grey, 120% density");
+    expect(page.textContent?.replaceAll("\u00a0", " ")).toContain("9 × 7.5 in · #1B · 30% grey · 120% density");
     expect(page.textContent).toContain("Rs. 45,000");
     expect(page.textContent).toContain(copy.statuses.awaiting_payment);
   });

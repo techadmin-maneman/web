@@ -22,7 +22,7 @@ test("opens today and the six days after it, today down the hours with the drive
   await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(
     /^Today, [A-Z][a-z]{2}\s\d{1,2}\s[A-Z][a-z]{2}$/,
   );
-  await expect(page.getByText(/^18\smin · leave \d{1,2}(:\d{2})?\s[ap]m$/)).toBeVisible();
+  await expect(page.getByText(/^18\smin · leave \d{1,2}:\d{2}\s[ap]m$/)).toBeVisible();
   await expect(page.locator(`a[href="/jobs/${JOB_ID}"]`)).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 });
@@ -103,7 +103,7 @@ test("opens tomorrow's job, its card open since 6:00 pm, from Schedule, and goes
   await page.getByRole("link", { name: new RegExp(`^${techCopy.today.tomorrow}`) }).click();
   await expect(page).toHaveURL(new RegExp(`/week/${tomorrow}$`));
   // Any other day plainly: "Fri 13 Nov".
-  await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(/^[A-Z][a-z]{2}, \d{1,2}\s[A-Z][a-z]{2}$/);
+  await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(/^[A-Z][a-z]{2}\s\d{1,2}\s[A-Z][a-z]{2}$/);
   await page.locator(`a[href="/jobs/${TOMORROW_JOB_ID}"]`).click();
   await expect(page).toHaveURL(new RegExp(`/jobs/${TOMORROW_JOB_ID}$`));
   await page.getByRole("button", { name: techCopy.job.back }).click();

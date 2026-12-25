@@ -5,7 +5,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { ANSWERS, JOB_ID, ROHITS_PROFILE, type HairProfile } from "./fixtures.ts";
+import { ANSWERS, JOB_ID, ROHITS_PROFILE, todayInIndia, type HairProfile } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { deviceRecordOnPhone, queuedOnPhone } from "./on-phone.ts";
 import { startedThrough, writesTo, brassMarks } from "./steps-fixtures.ts";
@@ -212,7 +212,7 @@ test.describe("the client’s hair profile", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 360, height: 640 });
-    await atTheProfile(page, ROHITS_PROFILE);
+    await atTheProfile(page, { ...ROHITS_PROFILE, measured_at: `${todayInIndia().slice(0, 4)}-07-01T05:00:00.000Z` });
     const title = page.getByRole("heading", { level: 2, name: techCopy.profile.checkHead });
     const day = page.getByText(techCopy.profile.fromConsultation("1 Jul"), { exact: true });
     const wide = [await title.boundingBox(), await day.boundingBox()];

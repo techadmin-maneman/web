@@ -165,7 +165,7 @@ test("Home and Visits name a consultation and fit, that it is paid only if the c
   await tab(page, "Visits").click();
   const row = page.getByRole("main").getByRole("link").first();
   await expect(row).toContainText(appCopy.ONE_VISIT);
-  await expect(row).toContainText(/day · 12–12:30\spm/);
+  await expect(row).toContainText(/day · 12:00–12:30\spm/);
 });
 
 // Paid before the fit (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): the card, what to expect and Payments

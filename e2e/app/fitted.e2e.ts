@@ -12,7 +12,7 @@ test("Home shows a fitted client’s next visit, with the technician, and Resche
   await logIn(page, client.mobile);
   await expect(page.getByRole("heading", { level: 2, name: appCopy.home.next.label })).toBeVisible();
   await expect(page.getByText(`${weekdayName(client.next.date)} ${dayMonth(client.next.date)}`)).toBeVisible();
-  await expect(page.getByText(/^Arrives 12–12:30\spm · about 90\sminutes$/)).toBeVisible();
+  await expect(page.getByText(/^Arrives 12:00–12:30\spm · about 90\sminutes$/)).toBeVisible();
   // The next visit's card names its technician; the last visit, beneath Home's rows, names its own.
   const next = page.getByRole("region", { name: appCopy.home.next.label });
   await expect(next.getByText("Imran", { exact: true })).toBeVisible();
@@ -37,7 +37,7 @@ test("Visits lists what is coming and what is done, and a past visit opens with 
   await logIn(page, client.mobile);
   await tab(page, "Visits").click();
   await expect(page.getByRole("heading", { level: 1, name: appCopy.titles.visits })).toBeVisible();
-  await expect(page.getByText(/day · 12–12:30\spm · Imran$/)).toBeVisible();
+  await expect(page.getByText(/day · 12:00–12:30\spm · Imran$/)).toBeVisible();
   // With a visit booked, Visits offers no other beside it.
   await expect(page.getByRole("button", { name: appCopy.home.next.book })).toHaveCount(0);
 
@@ -45,7 +45,7 @@ test("Visits lists what is coming and what is done, and a past visit opens with 
   const visits = page.getByRole("main").getByRole("link");
   await expect(visits).toHaveCount(1);
   await expect(visits.nth(0)).toContainText(appCopy.VISIT_TYPES.service);
-  await expect(visits.nth(0)).toContainText(/day · 12–12:30\spm · Imran/);
+  await expect(visits.nth(0)).toContainText(/day · 12:00–12:30\spm · Imran/);
   // The switch is drawn inside its track, as the design draws it, and answers a tap the control's 44 px tall.
   const past = page.getByRole("radio", { name: appCopy.visits.past });
   const box = await past.boundingBox();
@@ -81,7 +81,7 @@ test("Visits lists what is coming and what is done, and a past visit opens with 
   // The visit coming opens too, as Home's card, with the ways to change it.
   await visits.nth(0).click();
   await expect(page.getByRole("heading", { level: 1, name: appCopy.VISIT_TYPES.service })).toBeVisible();
-  await expect(page.getByText(/^Arrives 12–12:30\spm · about 90\sminutes$/)).toBeVisible();
+  await expect(page.getByText(/^Arrives 12:00–12:30\spm · about 90\sminutes$/)).toBeVisible();
   await expect(page.getByRole("button", { name: appCopy.home.reschedule })).toBeVisible();
 
   // With self-serve booking on, the note is kept on the visit for the technician, not sent to WhatsApp.

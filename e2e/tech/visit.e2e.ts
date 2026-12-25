@@ -8,6 +8,7 @@ import { JOB_ID } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import { shots } from "./steps-fixtures.ts";
+import { plainDate } from "../../packages/web-kit/plain-date.ts";
 
 const plan = techCopy.visit.plan;
 
@@ -26,7 +27,7 @@ test("opens the visit's plan from the job once begun: each screen done, under wa
   await expect(
     page.getByRole("heading", { level: 1, name: techCopy.visit.whoAndWhat("Rohit M.", "service visit") }),
   ).toBeVisible();
-  await expect(page.getByText(/^Started \d{1,2}(:\d{2})?\s[ap]m$/)).toBeVisible();
+  await expect(page.getByText(/^Started \d{1,2}:\d{2}\s[ap]m$/)).toBeVisible();
   await expect(page.getByText(plan.done(1, 5))).toBeVisible();
   await expect(page.getByText(/^Finish by /)).toBeVisible();
   // Each step, with what it is where its name does not say, numbered while it waits; one done says so, and a step of tasks counts them.
@@ -72,8 +73,10 @@ test("names the last visit's photograph by its day and who took it, over the ang
   fake.lastVisit = true;
   await page.goto(`/jobs/${JOB_ID}/before-photos`);
   const { compareWithVisit, compared, visitOf } = techCopy.capture;
-  await page.getByRole("button", { name: compareWithVisit("22 Aug", "Imran") }).click();
-  await expect(page.getByText(compared(visitOf("22 Aug", "Imran"), "front"), { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: compareWithVisit(plainDate("2030-08-22"), "Imran") }).click();
+  await expect(
+    page.getByText(compared(visitOf(plainDate("2030-08-22"), "Imran"), "front"), { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText(techCopy.capture.now, { exact: true })).toBeVisible();
 });
 

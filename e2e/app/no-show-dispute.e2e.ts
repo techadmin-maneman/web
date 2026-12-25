@@ -51,7 +51,7 @@ test("says what the charge kept, and offers its dispute", async ({ page }) => {
   await expect(page.getByText(appCopy.visits.detail.noShow.line(16))).toBeVisible();
   await expect(page.getByText(appCopy.visits.detail.noShow.kept(PRICE.lateFeeFirstFit))).toBeVisible();
   // The last moment to dispute, to the minute, since the window closes at the charge's time of day.
-  await expect(page.getByText(/^Dispute by \d{1,2}\s\w{3}, \d{1,2}(:\d{2})?\s[ap]m\.$/)).toBeVisible();
+  await expect(page.getByText(/^Dispute\sby\s\w{3}\s\d{1,2}\s\w{3}(\s\d{4})?,\s\d{1,2}:\d{2}\s[ap]m\.$/)).toBeVisible();
   await expect(page.getByRole("button", { name: appCopy.dispute.title })).toBeVisible();
 });
 
