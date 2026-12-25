@@ -50,7 +50,8 @@ function boxes(page: Page): Promise<Box[]> {
       const add = (box: Element, part: string, state: string, on: string, force: string | undefined, off: boolean) => {
         const { left, top, width, height } = box.getBoundingClientRect();
         const at = [left + window.scrollX, top + window.scrollY].map((edge) => Math.max(0, Math.round(edge) - around));
-        const size = [width, height].map((side) => Math.ceil(side) + around * 2);
+        // A hair over a whole pixel is the browser's rounding, not a wider box: two alike would not be compared.
+        const size = [width, height].map((side) => Math.ceil(side - 0.05) + around * 2);
         const place = [at[0] ?? 0, at[1] ?? 0, size[0] ?? 0, size[1] ?? 0] as const;
         found.push({
           name: `${part}: ${state}${on === "page" ? "" : ` (${on})`}`,

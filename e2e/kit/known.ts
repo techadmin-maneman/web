@@ -132,5 +132,11 @@ export const KNOWN: readonly Known[] = [
     "open-picker-sheet: Keyboard focus",
     "open-period-sheet: Keyboard focus",
   ),
-  ...known(PHONES, "its hours are cut on a phone, where no screen draws it", "DayTimeline: At rest: "),
+  ...known(
+    PHONES,
+    "its hours are cut on a phone, where no screen draws it",
+    "DayTimeline: At rest: ",
+    "DayTimeline: Pointer over: ",
+    "DayTimeline: Keyboard focus: ",
+  ),
 ];

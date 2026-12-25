@@ -141,12 +141,12 @@ const visit = (client: string, at: string, what: string) => (
 
 const [EIGHT, NINE, , ELEVEN] = PICTURES.boardHours;
 
-const board = (
+const board = (id: string) => (
   <>
-    <h4 id="library-board">{PICTURES.board}</h4>
+    <h4 id={id}>{PICTURES.board}</h4>
     <DayTimeline
       label={PICTURES.board}
-      labelledBy="library-board"
+      labelledBy={id}
       steps={PICTURES.boardHours.flatMap((label) => [
         { key: label, label },
         { key: `${label}, half past`, label: "" },
@@ -320,7 +320,11 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
       ),
     ],
   ]),
-  ...shown("DayTimeline", [[STATES.rest, () => board]]),
+  ...shown("DayTimeline", [
+    [STATES.rest, () => board("library-board")],
+    over(() => board("library-board-over")),
+    reached(() => board("library-board-reached")),
+  ]),
   ...shown("TimelineLegend", [
     [STATES.rest, () => <TimelineLegend label={PICTURES.legend} kinds={KINDS} nobody={PICTURES.nobody} />],
   ]),
