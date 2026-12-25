@@ -4,6 +4,7 @@
 import { AskFirst } from "@maneman/ui/ask-first";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Held } from "@maneman/ui/hold-open";
+import { useIsPhone } from "@maneman/ui/media";
 import { backAfterSheets, enterSheet } from "@maneman/ui/sheetHistory";
 import {
   createContext,
@@ -113,8 +114,11 @@ function Question(props: {
  */
 export function useUnsaved(closes: () => void) {
   const closing = useRef(closes);
+  const isPhone = useIsPhone();
+  const backClosesOnly = useRef(isPhone);
   useLayoutEffect(() => {
     closing.current = closes;
+    backClosesOnly.current = isPhone;
   });
   const isHeld = useRef(false);
   const [left, setLeft] = useState<Left | null>(null);
@@ -129,13 +133,14 @@ export function useUnsaved(closes: () => void) {
     const leaveAll = (go: () => void) => {
       ask(boxes.values(), go);
     };
-    // Back leaves the page, and the drawer with it. While something is typed it has an entry of its own to step off, so
-    // it can ask first; while something is on its way it does nothing, as the cross does.
+    // Back leaves the page, and the drawer with it; on a phone it closes the drawer alone. While something is typed it
+    // has an entry of its own to step off, so it can ask first; while something is on its way it does nothing, as the
+    // cross does.
     const onBack = () => {
       if (!isHeld.current) {
         leaveAll(() => {
           closing.current();
-          backAfterSheets();
+          if (!backClosesOnly.current) backAfterSheets();
         });
       }
       return true;

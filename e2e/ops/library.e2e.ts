@@ -126,6 +126,25 @@ for (const leave of [DISMISS.cancel, "Escape"]) {
   });
 }
 
+test("asks on a phone as Back closes the drawer over a file chosen, and stays on the page", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openLibrary(page);
+  await page.goto("/settings");
+  await page.goto("/settings/library");
+  const drawer = await adding(page);
+  await choose(drawer, "notes.txt", "Say the day and the time.");
+  await page.goBack();
+  await button(page, unsaved.no).click();
+  await expect(drawer.getByLabel(copy.name)).toHaveValue("Notes");
+  await page.goBack();
+  await button(page, unsaved.yes).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The next Back is the page's own: the drawer has left nothing in the history to step off.
+  await expect(page).toHaveURL(/\/settings\/library$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/settings$/);
+});
+
 test("asks before a file chosen to replace one is lost, and goes back to the item", async ({ page }) => {
   await openLibrary(page, keptLibrary(), {}, `/settings/library?item=${TONE.id}`);
   const item = page.getByRole("dialog", { name: TONE.name, exact: true });
