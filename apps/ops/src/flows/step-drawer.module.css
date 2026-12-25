@@ -76,9 +76,12 @@
   padding: var(--sp-4) 0;
 }
 
-/* A name as large as those of the rows about it. */
 .answer > dt {
-  font-size: var(--type-body-size);
+  color: var(--ui-text-muted);
+}
+
+.answer > dd {
+  margin: 0;
 }
 
 .answer > * {

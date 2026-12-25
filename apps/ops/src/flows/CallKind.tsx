@@ -3,7 +3,6 @@
 
 import { Badge } from "@maneman/ui/Badge";
 import { classes } from "@maneman/ui/classes";
-import { Fact } from "@maneman/ui/DescriptionList";
 import form from "@maneman/ui/forms.module.css";
 import { ChoiceRow, ReadRow } from "@maneman/ui/RecordRows";
 import { textLinkLook } from "@maneman/ui/TextLink";
@@ -84,16 +83,12 @@ export function FindsOut({
       <h3 className={typeLook("card", form.ruleTitle)}>{copy.finds.title}</h3>
       <dl className={styles.answers}>
         {asks.map((ask) => (
-          <Fact
-            key={ask.key}
-            className={styles.answer}
-            term={
-              <>
-                {ask.name} {added.has(ask.key) && <Badge tone="attention">{copy.finds.isNew}</Badge>}
-              </>
-            }
-            details={saysType(ask)}
-          />
+          <div key={ask.key} className={styles.answer}>
+            <dt className={typeLook("body")}>
+              {ask.name} {added.has(ask.key) && <Badge tone="attention">{copy.finds.isNew}</Badge>}
+            </dt>
+            <dd className={typeLook("body")}>{saysType(ask)}</dd>
+          </div>
         ))}
       </dl>
     </section>
