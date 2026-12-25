@@ -18,7 +18,7 @@ export function message(id = "m1") {
     .first();
 }
 
-/** The longest Cloudflare's queue holds a message back, past which it refuses the whole batch. */
+/** Half the day Cloudflare's queue may hold a message back: stricter, so that one made to wait a night is refused here. */
 const LONGEST_DELAY_SECONDS = 12 * 60 * 60;
 const OPEN: Connection = { open: true };
 
