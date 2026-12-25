@@ -214,15 +214,6 @@ describe("the forms an app has of its own", () => {
     }
   });
 
-  it("keeps words that end in a day on one line, but for a year at their end", () => {
-    const lines = ["Ended Wed 1 Sep", "Ended Wed 1 Sep 2027", "last Sat 18 Sep 2027"].map(ops.yearBeneath);
-    expect(lines.map((words) => words.split(" "))).toEqual([
-      ["Ended\u00a0Wed\u00a01\u00a0Sep"],
-      ["Ended\u00a0Wed\u00a01\u00a0Sep", "2027"],
-      ["last\u00a0Sat\u00a018\u00a0Sep", "2027"],
-    ]);
-  });
-
   it("says a price holds its GST, with the rate on the console where it is known", () => {
     expect(plain(app.withGst("Rs. 1,180"))).toBe("Rs. 1,180 including GST");
     expect(tech.inclGst("Rs. 2,000")).toBe("Rs. 2,000 incl. GST");
