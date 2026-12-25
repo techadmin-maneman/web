@@ -62,4 +62,10 @@ export const PLANTED: readonly Planted[] = [
     css: '[data-part="DayInput"] [data-state="As a pill"] > div > div > * { flex: 1; }',
     named: "DayInput: As a pill: ",
   },
+  {
+    change: "a lock past the end of its box",
+    group: "boxes",
+    css: `[data-part="TextInput"] [data-state="Can’t be changed"] div:has(> input) { max-width: none; }`,
+    named: "TextInput: Can’t be changed: ",
+  },
 ];

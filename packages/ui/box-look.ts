@@ -30,9 +30,8 @@ export interface Sized {
   readonly width?: BoxWidth | undefined;
 }
 
+/** The class of a width, for what holds a box and the mark at its end. */
+export const widthOf = (width: BoxWidth | undefined) => width !== undefined && WIDTHS[width];
+
 export const lineOf = ({ compact, onInk, width }: Sized) =>
-  classes(
-    compact === true ? styles.compact : styles.line,
-    onInk === true && styles.onInk,
-    width !== undefined && WIDTHS[width],
-  );
+  classes(compact === true ? styles.compact : styles.line, onInk === true && styles.onInk, widthOf(width));

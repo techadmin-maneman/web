@@ -244,6 +244,24 @@ export function stretched(page: Page): Promise<string[]> {
   );
 }
 
+/** What stands over a box's end, or opens beneath it, past the box: a lock, a cross, a spinner, a list of suggestions. */
+export function strayed(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll("[data-state] input, [data-state] select")].flatMap((box) => {
+      const edge = box.getBoundingClientRect();
+      if (edge.width <= 60 || !box.checkVisibility()) return [];
+      const past = [...(box.parentElement?.children ?? [])].some((mark) => {
+        const { left, right, width } = mark.getBoundingClientRect();
+        if (mark === box || width <= 2 || getComputedStyle(mark).position !== "absolute") return false;
+        return left < edge.left - 1 || right > edge.right + 1;
+      });
+      if (!past) return [];
+      const part = box.closest<HTMLElement>("[data-part]")?.dataset.part ?? "";
+      return [`${part}: ${box.closest<HTMLElement>("[data-state]")?.dataset.state ?? ""}: a mark stands past its box`];
+    }),
+  );
+}
+
 /**
  * The samples with words or a box past what holds them: "SideNav: Open: "Clients" is cut". `within` picks what is read:
  * the samples of a group, or what has opened.

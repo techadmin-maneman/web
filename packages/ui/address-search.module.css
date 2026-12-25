@@ -3,8 +3,10 @@
 @layer base, ui;
 
 @layer ui {
+  /* As wide as its box, so the spinner stands in it and the list is no wider. */
   .search {
     position: relative;
+    max-width: min(100%, var(--box-text-max));
     margin-top: var(--field-gap);
   }
 

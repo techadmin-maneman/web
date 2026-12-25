@@ -2,7 +2,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useRef, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
-import { boxLook, lineOf, type Sized } from "./box-look.ts";
+import { boxLook, lineOf, widthOf, type Sized } from "./box-look.ts";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { Pressable } from "./Pressable.tsx";
@@ -37,24 +37,23 @@ export function TextInput({
   }) {
   const room = useRef<HTMLDivElement>(null);
   const locked = rest.readOnly === true;
+  const held = icon !== undefined || clearable !== undefined || locked;
+  const wide = width ?? (rest.type === "date" ? "date" : undefined);
   const input = (
     <input
       {...rest}
       ref={ref}
-      className={classes(
-        boxLook,
-        lineOf({ compact, onInk, width: width ?? (rest.type === "date" ? "date" : undefined) }),
-        className,
-      )}
+      className={classes(boxLook, lineOf({ compact, onInk, width: held ? undefined : wide }), className)}
     />
   );
-  if (icon === undefined && clearable === undefined && !locked) return input;
+  if (!held) return input;
   const clears = clearable !== undefined && !locked && rest.disabled !== true;
   return (
     <div
       ref={room}
       className={classes(
         styles.withIcon,
+        widthOf(wide),
         icon !== undefined && styles.iconFirst,
         locked && styles.iconLast,
         clearable !== undefined && styles.clearLast,

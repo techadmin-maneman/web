@@ -161,6 +161,20 @@ test("a box that is wrong, or can only be read, looks the same under a pointer",
   }
 });
 
+// A search has the whole of its line on a tablet, and a box is no wider than a form's.
+for (const width of [390, 768, 1440]) {
+  test(`the cross of a search typed in stands in its box at ${String(width)} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openSettings(page, "/settings/areas");
+    const box = page.getByRole("searchbox", { name: settings.find });
+    await box.fill("areas");
+    const cross = await placeOf(box.locator("xpath=..").getByRole("button"));
+    const edge = await placeOf(box);
+    expect(cross.right).toBeLessThanOrEqual(edge.right + 1);
+    expect(cross.x).toBeGreaterThan(edge.x + 100);
+  });
+}
+
 test("a label on two lines keeps its box level with its neighbour's", async ({ page }) => {
   const words = settings.consumables.form;
   await answer(page, { "GET /api/consumables": json(CONSUMABLES) });

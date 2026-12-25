@@ -93,9 +93,11 @@
     color: var(--error-on-ink);
   }
 
-  /* A box with an icon at an end: the icon as far in as the words would be, the words a gap past it. */
+  /* A box with an icon at an end: the icon as far in as the words would be, the words a gap past it. Its holder is as
+     wide as the box, so the icon stands in it however wide the page. */
   .withIcon {
     position: relative;
+    max-width: min(100%, var(--box-text-max));
     margin-top: var(--field-gap);
   }
 
