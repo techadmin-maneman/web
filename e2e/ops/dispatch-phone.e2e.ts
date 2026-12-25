@@ -103,6 +103,9 @@ test("lists a technician's week by day, each day's visits beneath it and its lea
   ]);
   await expect(day("Sat 20 Sep").getByRole("listitem")).toHaveText([/^9:00 am\s· Sanjay B\./]);
   await expect(day("Wed 24 Sep")).toContainText(dispatch.routes.none);
+  const none = await day("Wed 24 Sep").getByText(dispatch.routes.none).boundingBox();
+  const name = await day("Wed 24 Sep").getByRole("heading").boundingBox();
+  expect(none?.x, "a day with no visits, in line with its name").toBe(name?.x);
   await expect(page.getByRole("button", { name: dispatch.routes.openLabel("Sat 20 Sep") })).toBeVisible();
   expect(await pageWidth(page)).toBeLessThanOrEqual(PHONE.width);
   expect(await axeViolations(page)).toEqual([]);

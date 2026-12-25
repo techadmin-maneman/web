@@ -249,6 +249,15 @@ test("stands More as tall as Approve beside it, at a desk and at a phone's foot"
   }
 });
 
+test("says no test call was made in line with its panel's title", async ({ page }) => {
+  await answer(page, { [KIND]: json({ kind: DEMO_BOOKING }) });
+  await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+  const none = page.getByText(copy.notRung);
+  await expect(none).toBeVisible();
+  const title = await page.getByRole("heading", { name: copy.latestTest }).boundingBox();
+  expect((await none.boundingBox())?.x).toBe(title?.x);
+});
+
 test("names the library files that keep a kind from its approval", async ({ page }) => {
   const server = {
     kind: { ...DEMO_BOOKING, too_long: { pages: 3, longest: { id: "library_questions", name: "Demo questions" } } },

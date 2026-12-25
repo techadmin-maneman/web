@@ -152,9 +152,7 @@ export function KindPage({ kind, onKind }: { kind: Kind; onKind: (kind: Kind) =>
     ),
     test: (
       <Panel titleId="test" title={copy.latestTest}>
-        <div className={styles.inset}>
-          <EmptyState look="line" line={copy.notRung} />
-        </div>
+        <EmptyState look="line" line={copy.notRung} />
       </Panel>
     ),
   };
