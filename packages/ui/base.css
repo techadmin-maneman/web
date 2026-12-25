@@ -130,17 +130,19 @@
     --field-height: var(--btn-client);
     --field-inset: calc(var(--sp-12) + var(--sp-2));
     --field-icon-gap: var(--sp-8);
+    --field-icon: var(--icon-md);
     --field-gap: calc(var(--sp-4) + var(--sp-2));
     /* A box of several lines: the room around its words. */
     --area-pad: var(--sp-12) var(--field-inset);
     --area-pad-y: var(--sp-24);
-    /* The shared parts' room, which the console and the technician app set for themselves: a drawer's width, and a wide one's, a
-       table row's height, a checklist row's and its box's. */
+    /* The shared parts' room, which the console and the technician app set for themselves: a drawer's width, and a wide one's, and a
+       table row's height. */
     --drawer-width: var(--app-column);
     --drawer-wide-width: var(--drawer-width);
     --table-row-height: auto;
-    --check-row-height: var(--tap-row);
-    --check-box-size: var(--sp-36);
+    /* A box to tick, and the keys either side of a count (./Stepper.tsx). */
+    --check-box-size: var(--sp-24);
+    --step-key: var(--btn-lg);
     /* A day's column of hours (./DayColumn.tsx): as narrow as its widest time, unless the app gives its own. */
     --day-column-hour: 0;
     /* How far above the window's foot a toast sits (./Toast.tsx): an app with a bar there sets it higher. */

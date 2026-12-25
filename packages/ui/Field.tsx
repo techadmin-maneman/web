@@ -14,28 +14,24 @@
 // Every box has the one look of ./field.module.css, with the edge ADR 0025,
 // item 36 rules for every field; a caller's own class places it.
 
-import {
-  createContext,
-  useContext,
-  useId,
-  type InputHTMLAttributes,
-  type ReactNode,
-  type SelectHTMLAttributes,
-} from "react";
+import { createContext, useContext, useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 // The field's own styles first, then the ruled list's, so a ruled list's gap of none wins over the choices' 8 px.
 import { strong, typeLook } from "./type.ts";
 import { boxLook, lineOf, type BoxWidth, type Sized } from "./box-look.ts";
+import { Select } from "./select-box.tsx";
 import { TextInput } from "./text-box.tsx";
 import styles from "./field.module.css";
 import list from "./choice-list.module.css";
+import ticks from "./ticks.module.css";
 
 export type { BoxWidth } from "./box-look.ts";
 export { BoxUnit, NumberInput } from "./figure-box.tsx";
 export { TextArea } from "./text-area.tsx";
 export { TextInput } from "./text-box.tsx";
-export { Checkbox, Radio } from "./ticks.tsx";
+export { Select } from "./select-box.tsx";
+export { Checkbox, Radio, RadioDot } from "./ticks.tsx";
 
 const labelLook = typeLook("secondary", styles.label);
 const errorLook = typeLook("secondary", styles.error);
@@ -235,26 +231,6 @@ export function DayInput({
 }
 
 /**
- * One of a few, with the one arrow every select in the apps draws; `pill`, a list that narrows what a page shows, drawn
- * as the redesign's filter chip.
- */
-export function Select({
-  className,
-  compact,
-  onInk,
-  width,
-  pill = false,
-  ...rest
-}: SelectHTMLAttributes<HTMLSelectElement> & Sized & { readonly pill?: boolean }) {
-  return (
-    <select
-      {...rest}
-      className={classes(boxLook, lineOf({ compact, onInk, width }), styles.select, pill && styles.pill, className)}
-    />
-  );
-}
-
-/**
  * How a fieldset's legend reads: a field's label, a section's title, or said to a screen reader alone where the box
  * inside already shows the name.
  */
@@ -329,7 +305,7 @@ export function ChoiceGroup({
       aria-invalid={errorId === null ? undefined : true}
     >
       <LegendOf look={legendLook}>{legend}</LegendOf>
-      <div className={classes(styles.choices, ruled ? list.ruled : styles.unruled, inline && styles.inline)}>
+      <div className={classes(styles.choices, ruled ? list.ruled : ticks.unruled, inline && styles.inline)}>
         {children}
       </div>
       {hintId !== null && (

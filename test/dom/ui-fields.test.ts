@@ -7,10 +7,21 @@ import { readFileSync } from "node:fs";
 import { act, createElement, useState, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { Checkbox, Field, NumberInput, TextArea, TextInput } from "../../packages/ui/Field.tsx";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  Checkbox,
+  type Choice,
+  ChoiceOptions,
+  Field,
+  NumberInput,
+  Radio,
+  Select,
+  TextArea,
+  TextInput,
+} from "../../packages/ui/Field.tsx";
 import { caretIn, MobileInput } from "../../packages/ui/MobileInput.tsx";
 import { SearchInput } from "../../packages/ui/SearchInput.tsx";
+import { Switch } from "../../packages/ui/Switch.tsx";
 import { charactersLeft } from "../../packages/ui/words.ts";
 
 const field = (props: { hint?: string; error?: string | null }) =>
@@ -306,6 +317,250 @@ describe("a checkbox", () => {
     act(() => {
       root.unmount();
     });
+  });
+});
+
+describe("what is ticked, chosen or turned", () => {
+  const page = document.createElement("div");
+  document.body.append(page);
+  const root = createRoot(page);
+  afterEach(() => {
+    act(() => {
+      root.render(null);
+    });
+  });
+  const pressWords = (words: string) => {
+    act(() => {
+      [...page.querySelectorAll<HTMLElement>("span, p")].findLast((each) => each.textContent === words)?.click();
+    });
+  };
+
+  it.each([
+    ["tick", () => createElement(Checkbox, { label: "Same address" })],
+    ["dot", () => createElement(Radio, { name: "address", label: "Same address" })],
+  ])("a %s answers a press on its words", (_, draw) => {
+    act(() => {
+      root.render(draw());
+    });
+    pressWords("Same address");
+    expect(page.querySelector("input")?.checked).toBe(true);
+  });
+
+  function Turned({ busy = false, link = false }: { busy?: boolean; link?: boolean }) {
+    const [on, setOn] = useState(false);
+    const words = link ? createElement("a", { href: "#notice" }, "Notice") : "Reminders";
+    return createElement("div", null, [
+      createElement("p", { key: 1, id: "reminders" }, words),
+      createElement(Switch, {
+        key: 2,
+        checked: on,
+        busy,
+        labelledBy: "reminders",
+        onToggle: () => {
+          setOn(!on);
+        },
+      }),
+    ]);
+  }
+  const turned = () => page.querySelector('[role="switch"]')?.getAttribute("aria-checked");
+
+  it("a switch answers a press on its words, once", () => {
+    act(() => {
+      root.render(createElement(Turned));
+    });
+    pressWords("Reminders");
+    expect(turned()).toBe("true");
+    pressWords("Reminders");
+    expect(turned()).toBe("false");
+  });
+
+  it("a link among a switch's words goes where it says, and turns nothing", () => {
+    act(() => {
+      root.render(createElement(Turned, { link: true }));
+    });
+    act(() => {
+      page.querySelector("a")?.click();
+    });
+    expect(turned()).toBe("false");
+  });
+
+  it("a busy switch does nothing, and says it is busy", () => {
+    act(() => {
+      root.render(createElement(Turned, { busy: true }));
+    });
+    pressWords("Reminders");
+    act(() => {
+      page.querySelector<HTMLElement>('[role="switch"]')?.click();
+    });
+    expect(turned()).toBe("false");
+    expect(page.querySelector('[role="switch"]')?.getAttribute("aria-busy")).toBe("true");
+  });
+
+  it("a switch stands where it was put while it is sent, and goes back if that fails", async () => {
+    let answer = (): void => undefined;
+    function Sent() {
+      const [busy, setBusy] = useState(false);
+      return createElement(Switch, {
+        checked: false,
+        busy,
+        labelledBy: "none",
+        onToggle: () => {
+          setBusy(true);
+          answer = () => {
+            setBusy(false);
+          };
+        },
+      });
+    }
+    act(() => {
+      root.render(createElement(Sent));
+    });
+    act(() => {
+      page.querySelector<HTMLElement>('[role="switch"]')?.click();
+    });
+    expect(turned()).toBe("true");
+    await act(async () => {
+      answer();
+      await Promise.resolve();
+    });
+    expect(turned()).toBe("false");
+  });
+});
+
+describe("a list to choose from", () => {
+  const sent: string[] = [];
+  const page = document.createElement("div");
+  document.body.append(page);
+  const root = createRoot(page);
+  const cities = (count: number): readonly Choice[] =>
+    Array.from({ length: count }, (_, at): Choice => {
+      const value = `c${String(at)}`;
+      const name = `City ${String(at)}`;
+      return at > 8 ? [value, name, "Closed"] : [value, name];
+    });
+
+  function City({ count }: { count: number }) {
+    const [city, setCity] = useState("c0");
+    return createElement(Field, {
+      label: "City",
+      children: (control) =>
+        createElement(
+          Select,
+          {
+            ...control,
+            value: city,
+            onChange: (event) => {
+              sent.push(event.target.value);
+              setCity(event.target.value);
+            },
+          },
+          createElement(ChoiceOptions, { choices: cities(count) }),
+        ),
+    });
+  }
+  const pointer = (fine: boolean) => {
+    vi.stubGlobal("matchMedia", (condition: string) => ({
+      matches: fine && condition === "(pointer: fine)",
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  };
+  const select = () => {
+    const found = page.querySelector("select");
+    if (found === null) throw new Error("no list");
+    return found;
+  };
+  /** The press as the browser sends it, and whether its own list was held back. */
+  const press = async (pointerType = "mouse"): Promise<boolean> => {
+    const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 });
+    await act(async () => {
+      select().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType }));
+      select().dispatchEvent(down);
+      await vi.dynamicImportSettled();
+    });
+    return down.defaultPrevented;
+  };
+  const list = () => page.querySelector('[role="listbox"]');
+  const draw = (count: number) => {
+    act(() => {
+      root.render(createElement(City, { count }));
+    });
+  };
+
+  beforeEach(() => {
+    sent.length = 0;
+    pointer(true);
+    // jsdom lays nothing out, so has nothing to scroll.
+    Element.prototype.scrollIntoView = () => undefined;
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    act(() => {
+      root.render(null);
+    });
+  });
+
+  it("over ten, a mouse opens a list to search, named as the box is, each in its group", async () => {
+    draw(11);
+    expect(await press()).toBe(true);
+    expect(list()?.getAttribute("aria-label")).toBe("City");
+    expect(page.querySelector('[role="combobox"]')).not.toBeNull();
+    expect(page.querySelector('[aria-selected="true"]')?.textContent).toBe("City 0");
+    expect([...page.querySelectorAll('[role="option"]')].at(-1)?.textContent).toBe("City 10Closed");
+  });
+
+  it("sends what is chosen as the browser's own list would, once, and gives the keyboard back", async () => {
+    draw(11);
+    await press();
+    act(() => {
+      page.querySelectorAll<HTMLElement>('[role="option"]')[3]?.click();
+    });
+    expect(sent).toEqual(["c3"]);
+    expect(select().value).toBe("c3");
+    expect(list()).toBeNull();
+    expect(document.activeElement).toBe(select());
+  });
+
+  it("sends nothing where the one chosen is chosen again, or it is closed", async () => {
+    draw(11);
+    await press();
+    act(() => {
+      page.querySelectorAll<HTMLElement>('[role="option"]')[0]?.click();
+    });
+    await press();
+    act(() => {
+      page
+        .querySelector('[role="combobox"]')
+        ?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(list()).toBeNull();
+    expect(sent).toEqual([]);
+  });
+
+  it("closes at a second press on its box", async () => {
+    draw(11);
+    await press();
+    expect(await press()).toBe(true);
+    expect(list()).toBeNull();
+  });
+
+  it.each([" ", "Enter", "ArrowDown"])("opens from the keyboard with “%s”", async (key) => {
+    draw(11);
+    await act(async () => {
+      select().dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+      await vi.dynamicImportSettled();
+    });
+    expect(list()).not.toBeNull();
+  });
+
+  it("leaves ten to the browser's own list, and a finger's press on any", async () => {
+    draw(10);
+    expect(await press()).toBe(false);
+    draw(11);
+    expect(await press("touch")).toBe(false);
+    pointer(false);
+    expect(await press()).toBe(false);
+    expect(list()).toBeNull();
   });
 });
 

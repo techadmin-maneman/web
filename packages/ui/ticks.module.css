@@ -1,0 +1,252 @@
+/* A box to tick and a dot to choose (./ticks.tsx), each on a line with its words. */
+
+@layer base, ui;
+
+@layer ui {
+  /* ---- A box to tick ------------------------------------------------------- */
+
+  /* A box and its words, drawn as they are, but a finger's press at least the tap's height: an area laid under the
+     box and the words, out from the line's middle where the line is shorter. The line is the label, so a press on
+     the area chooses; the box, the words and a link among them stay above it, pressed as themselves. */
+  .checkLine {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-12);
+    cursor: pointer;
+  }
+
+  .checkLine::before {
+    content: "";
+    position: absolute;
+    inset-block: var(--reach-y);
+    inset-inline: 0;
+  }
+
+  .checkLabel {
+    position: relative;
+  }
+
+  /* A choice's name is as heavy as its card says (./choice-card.module.css). */
+  .checkLabel {
+    font-weight: inherit;
+  }
+
+  .tick {
+    position: relative;
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: var(--check-box-size);
+    height: var(--check-box-size);
+    border: var(--hairline) solid var(--ui-line-control);
+    border-radius: var(--radius-tick);
+    background: var(--ui-box);
+  }
+
+  .tickInput {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  /* Level with the first line of the words beside it. */
+  .checkLine > :is(.tick, .dotRoom) {
+    --mark-size: var(--check-box-size);
+
+    margin-top: calc((var(--type-body-size) * var(--type-body-line) - var(--mark-size)) / 2);
+  }
+
+  .checkLine > .dotRoom {
+    --mark-size: var(--sp-24);
+  }
+
+  /* A box with no words beside it, in a table's row: its tap a finger's, centred on the box drawn. */
+  .tickAlone .tickInput {
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    width: var(--tap);
+    height: var(--tap);
+    transform: translate(-50%, -50%);
+  }
+
+  /* The tick is drawn from its left as the box is ticked, and goes at once. */
+  .tickMark {
+    clip-path: inset(0 100% 0 0);
+    pointer-events: none;
+  }
+
+  .tick:has(.tickInput:is(:checked, :indeterminate)) {
+    border-color: var(--ui-strong);
+    background: var(--ui-strong);
+    color: var(--ui-on-strong);
+  }
+
+  .tick:has(.tickInput:is(:checked, :indeterminate)) .tickMark {
+    clip-path: inset(0);
+    transition: clip-path var(--duration-mark) var(--ease-house);
+  }
+
+  @media (hover: hover) {
+    :is(.checkLine:hover > .tick, .tickAlone:hover):not(:has(:disabled, [aria-invalid="true"], :checked)) {
+      border-color: var(--ui-strong);
+    }
+
+    .checkLine:hover > .dotRoom > :not(:disabled, :checked) + .radioDot {
+      border-color: var(--ui-strong);
+    }
+  }
+
+  /* Pressed, it answers before the finger is lifted. */
+  :is(.checkLine:active > .tick, .tickAlone:active):not(:has(:disabled, :checked, :indeterminate)),
+  .checkLine:active > .dotRoom > :not(:disabled, :checked) + .radioDot {
+    background: var(--ui-tint);
+  }
+
+  :is(.checkLine:active > .tick, .tickAlone:active):has(:is(:checked, :indeterminate):not(:disabled)) {
+    border-color: var(--ui-strong-pressed);
+    background: var(--ui-strong-pressed);
+  }
+
+  .tick:has(.tickInput:focus-visible),
+  .tickInput:focus-visible + .radioDot {
+    --focus-ring: 0 0 0 var(--focus-offset) var(--ui-raised), 0 0 0 var(--focus-reach) var(--focus-colour);
+
+    outline: var(--focus-width) solid transparent;
+    outline-offset: var(--focus-offset);
+    box-shadow: var(--focus-ring);
+  }
+
+  .tick:has(.tickInput:disabled) {
+    border-color: var(--ui-line);
+    background: var(--ui-box-off);
+  }
+
+  .tick:has(.tickInput:disabled:is(:checked, :indeterminate)) {
+    border-color: var(--ui-line-control);
+    background: var(--ui-line-control);
+  }
+
+  .tick > :disabled + .tickMark {
+    color: var(--ui-box);
+  }
+
+  .tickInput:disabled {
+    cursor: default;
+  }
+
+  .checkLine:has(> * > .tickInput:disabled) {
+    color: var(--ui-text-muted);
+    cursor: default;
+  }
+
+  /* A checklist's line, the whole of it over a rule. */
+  .checkRow {
+    align-items: center;
+    min-height: calc(var(--sp-48) + var(--sp-4));
+    padding-block: var(--sp-12);
+    border-bottom: var(--hairline) solid var(--ui-line);
+  }
+
+  .checkRow > .tick {
+    margin-top: 0;
+  }
+
+  .checkRow::before {
+    inset-block: 0;
+  }
+
+  .checkRow:has(.tickInput:checked) .checkLabel {
+    color: var(--ui-text-quiet);
+  }
+
+  /* ---- A dot to choose -------------------------------------------------------- */
+
+  .dotRoom {
+    position: relative;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .radioDot {
+    display: block;
+    width: var(--sp-24);
+    height: var(--sp-24);
+    border: var(--hairline) solid var(--ui-line-control);
+    border-radius: 50%;
+    background: var(--ui-box);
+  }
+
+  /* Chosen, a ring as thick as leaves a 10 px centre. */
+  .dotChosen,
+  .tickInput:checked + .radioDot {
+    border: calc(var(--hairline) * 7) solid var(--ui-strong);
+  }
+
+  .dotOff,
+  .tickInput:disabled + .radioDot {
+    border-color: var(--ui-line);
+  }
+
+  .dotChosen.dotOff,
+  .tickInput:disabled:checked + .radioDot {
+    border-color: var(--ui-line-control);
+  }
+
+  .tickOnInk {
+    border-color: var(--ink-line-strong);
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .tickOnInk:has(.tickInput:checked) {
+    border-color: var(--on-ink);
+    background: var(--on-ink);
+  }
+
+  .tick:has(.tickInput[aria-invalid="true"]) {
+    border-color: var(--ui-error);
+  }
+
+  .tickOnInk:has(.tickInput[aria-invalid="true"]) {
+    border-color: var(--error-on-ink);
+  }
+
+  .checkDetail {
+    display: block;
+    color: var(--ui-text-muted);
+  }
+
+  .tickOnInk + .checkLabel {
+    color: var(--on-ink);
+  }
+
+  /* Unruled lines a gap apart: each line's press stops halfway to the next one's, so a press picks the line nearest it.
+     A ruled list's rows are each the tap's height already. */
+  .unruled .checkLine::before {
+    inset-block: max(calc(var(--sp-8) / -2), var(--reach-y));
+  }
+
+  /* On a touch screen each unruled line is a finger's height, its words at the middle, and is pressed anywhere in it. */
+  @media (pointer: coarse) {
+    /* The first line's own padding stands it off its legend, in the group's top margin's place. */
+    .unruled:has(.checkLine) {
+      row-gap: 0;
+      margin-top: 0;
+    }
+
+    .unruled .checkLine {
+      min-height: var(--tap);
+      padding-block: calc((var(--tap) - 1lh) / 2);
+    }
+
+    .unruled .checkLine::before {
+      inset-block: 0;
+    }
+  }
+}

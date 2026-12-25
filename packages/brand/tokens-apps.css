@@ -22,7 +22,6 @@
   --app-column: 390px; /* the design's width */
   /* Primary buttons and fields are tokens.css's --btn-lg (56px); icon buttons its --touch (48px). */
   --copy-target: var(--tap); /* an error's reference, copied; the technician app's is its own larger target */
-  --switch-width: 46px; /* a consent's switch */
 
   --skeleton-label: 120px; /* the loading state's label */
   --skeleton-card: 150px; /* and its card */

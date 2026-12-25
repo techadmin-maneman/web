@@ -32,6 +32,8 @@
   --icon-button-md: var(--sp-40);
   --icon-button-small: var(--sp-32);
   --field-height: var(--sp-40);
+  --check-box-size: var(--sp-20);
+  --step-key: var(--sp-40);
   --area-pad: var(--sp-8) var(--field-inset);
   --area-pad-y: var(--sp-16);
   --nav-width: var(--ops-nav);
@@ -56,6 +58,7 @@
     --icon-button-md: var(--touch);
     --icon-button-small: var(--touch);
     --field-height: var(--btn-md);
+    --step-key: var(--btn-md);
     /* A toast stands as far above the tab bar as it stands above the window's foot at a desk. */
     --toast-lift: calc(var(--ops-tab-bar) + var(--sp-24) + env(safe-area-inset-bottom));
   }

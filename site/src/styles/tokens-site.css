@@ -217,8 +217,6 @@
   --type-section-size: var(--fs-20);
   --type-section-line: calc(26 / 20);
   --radio-size: var(--sp-20);
-  --check-row-height: var(--tap);
-  --check-box-size: var(--sp-24);
   --screen-gutter: var(--site-gutter);
   --strip-off-ground: var(--ui-tint);
   --strip-off-text: var(--ui-line-control);

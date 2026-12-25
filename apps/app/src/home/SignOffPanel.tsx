@@ -4,9 +4,8 @@
 // app. Each ask starts with nothing ticked: Home keys the panel by the ask.
 
 import { Button } from "@maneman/ui/Button";
-import { CheckRow } from "@maneman/ui/CheckRow";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { Field, TextArea } from "@maneman/ui/Field";
+import { Checkbox, Field, TextArea } from "@maneman/ui/Field";
 import { clockOf } from "@maneman/web-kit/dates";
 import { FLAG_MAX_CHARS } from "@rules/policy/sign-off.ts";
 import { useState } from "react";
@@ -96,15 +95,15 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
       <AfterPhotos visitId={visit.id} />
       <div className={styles.checks}>
         {CHECKS.map((check) => (
-          <CheckRow
+          <Checkbox
             key={check}
-            done={checks[check]}
-            onToggle={() => {
+            row
+            label={copy.checks[check]}
+            checked={checks[check]}
+            onChange={() => {
               setChecks({ ...checks, [check]: !checks[check] });
             }}
-          >
-            {copy.checks[check]}
-          </CheckRow>
+          />
         ))}
       </div>
       {flagging ? (

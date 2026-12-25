@@ -33,6 +33,7 @@ function Inbox({ alerts }: { readonly alerts: Alerts }) {
   const lines = linesOf(alerts.alerts, apiDate());
   const [settings, setSettings] = useState<AlertSettings>(alerts.settings);
   const [failed, setFailed] = useState(false);
+  const [sending, setSending] = useState<readonly AlertKind[]>([]);
   const unread = alerts.alerts.some((alert) => !alert.read);
 
   // Seen, so read: the bell's count goes once the API has them as read.
@@ -44,7 +45,9 @@ function Inbox({ alerts }: { readonly alerts: Alerts }) {
   }, [unread]);
 
   const toggle = async (kind: AlertKind) => {
+    setSending((all) => [...all, kind]);
     const answer = await api.alertSettings({ [kind]: !settings[kind] });
+    setSending((all) => all.filter((each) => each !== kind));
     setFailed(!answer.ok);
     if (answer.ok) setSettings(answer.body);
   };
@@ -56,6 +59,7 @@ function Inbox({ alerts }: { readonly alerts: Alerts }) {
         on={settings}
         notice={{ leaveMinutes: alerts.leave_notice_min, dayAheadHour: alerts.day_ahead_hour }}
         onToggle={(kind) => void toggle(kind)}
+        sending={sending}
         failed={failed}
       />
       {alerts.push_key !== null && <OnPhone pushKey={alerts.push_key} />}

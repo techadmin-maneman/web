@@ -50,6 +50,8 @@ export function SendMe(props: {
   readonly on: Readonly<Record<AlertKind, boolean>>;
   readonly notice: { readonly leaveMinutes: number; readonly dayAheadHour: number };
   readonly onToggle: (kind: AlertKind) => void;
+  /** Those whose change is on its way. */
+  readonly sending: readonly AlertKind[];
   /** A switch whose change did not reach us, said under the list. */
   readonly failed: boolean;
 }) {
@@ -65,6 +67,7 @@ export function SendMe(props: {
             end={
               <Switch
                 checked={props.on[kind]}
+                busy={props.sending.includes(kind)}
                 labelledBy={`alert-kind-${kind}`}
                 onToggle={() => {
                   props.onToggle(kind);

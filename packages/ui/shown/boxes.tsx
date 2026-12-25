@@ -1,12 +1,8 @@
 // The library page's boxes and ticks (./LibraryPage.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { useId, useState } from "react";
-import { CheckRow } from "../CheckRow.tsx";
 import { CodeField } from "../CodeField.tsx";
 import {
-  Checkbox,
-  ChoiceGroup,
   ChoiceOptions,
   DateInput,
   DayInput,
@@ -15,7 +11,6 @@ import {
   Fieldset,
   FileInput,
   NumberInput,
-  Radio,
   RangeInput,
   Select,
   SelectField,
@@ -28,10 +23,9 @@ import { MobileInput } from "../MobileInput.tsx";
 import { PhotoPick } from "../PhotoPick.tsx";
 import { ScanField } from "../ScanField.tsx";
 import { SearchInput } from "../SearchInput.tsx";
-import { Stepper } from "../Stepper.tsx";
-import { Switch } from "../Switch.tsx";
 import { Icon } from "../Icon.tsx";
 import { addresses } from "./addresses.tsx";
+import { choices } from "./choices.tsx";
 import styles from "./library-page.module.css";
 import {
   EVERY_GROUND,
@@ -42,7 +36,6 @@ import {
   over,
   reached,
   shown,
-  touched,
   type Ground,
   type Sample,
 } from "./sample.tsx";
@@ -80,8 +73,44 @@ const text = (
   </Field>
 );
 
-const tick = (props: { on?: boolean; off?: boolean; label?: string }) => (
-  <Checkbox label={props.label ?? FIELDS.tick} defaultChecked={props.on} disabled={props.off} />
+/** Two visits compared, each chosen from the days there were photographs, as Photos has them. */
+const visits = (ground: Ground) => (
+  <Kept<string> start={FIELDS.visits[1][0]}>
+    {(chosen, keep) => (
+      <Select
+        look="card"
+        onInk={ground === "ink"}
+        label={FIELDS.before}
+        shown={FIELDS.visits.find(([value]) => value === chosen)?.[1]}
+        value={chosen}
+        onChange={(event) => {
+          keep(event.target.value);
+        }}
+      >
+        <ChoiceOptions choices={FIELDS.visits} />
+      </Select>
+    )}
+  </Kept>
+);
+
+/** A list that narrows a page: all of them, or one. */
+const narrowed = (start: string) => (
+  <Kept start={start}>
+    {(chosen, keep) => (
+      <Select
+        pill
+        width="choice"
+        aria-label={FIELDS.city}
+        value={chosen}
+        onChange={(event) => {
+          keep(event.target.value);
+        }}
+      >
+        <option value="">{FIELDS.allCities}</option>
+        <ChoiceOptions choices={FIELDS.cities.map((city) => [city, city])} />
+      </Select>
+    )}
+  </Kept>
 );
 
 const dayAndNote = (
@@ -94,39 +123,6 @@ const dayAndNote = (
     ))}
   </div>
 );
-
-const count = (start: number) => (
-  <Kept start={start}>
-    {(value, keep) => (
-      <Stepper
-        value={value}
-        onChange={keep}
-        max={6}
-        lessLabel={FIELDS.fewer}
-        moreLabel={FIELDS.extra}
-        said={FIELDS.stripsSaid(value)}
-      />
-    )}
-  </Kept>
-);
-
-function Flip({ start = false, off = false }: { start?: boolean; off?: boolean }) {
-  const id = useId();
-  const [on, setOn] = useState(start);
-  return (
-    <div className={styles.row}>
-      <span id={id}>{FIELDS.reminders}</span>
-      <Switch
-        checked={on}
-        disabled={off}
-        labelledBy={id}
-        onToggle={() => {
-          setOn(!on);
-        }}
-      />
-    </div>
-  );
-}
 
 const files = () => boxed(FIELDS.photos, (control) => <FileInput {...control} />);
 const picked = () => boxed(FIELDS.photos, (control) => <FilePick {...control} words={FIELDS.file} />);
@@ -203,13 +199,20 @@ export const boxes: readonly Sample[] = [
       )),
     ),
     [
-      "As a pill",
-      () => (
-        <Select pill width="choice" aria-label={FIELDS.city}>
-          <option>{FIELDS.cities[0]}</option>
-        </Select>
-      ),
+      STATES.empty,
+      () =>
+        boxed(FIELDS.city, (control) => (
+          <Select {...control}>
+            <option value="">{FIELDS.choose}</option>
+            <ChoiceOptions choices={FIELDS.cities.map((city) => [city, city])} />
+          </Select>
+        )),
     ],
+    ...named(
+      "As a pill",
+      focused(() => narrowed("")),
+    ),
+    ["As a pill: Narrowed", () => narrowed("Delhi")],
     [
       STATES.off,
       () =>
@@ -220,6 +223,7 @@ export const boxes: readonly Sample[] = [
         )),
     ],
   ]),
+  ...shown("Select", named("As a card", [...focused(visits), over(visits)]), EVERY_GROUND),
   ...shown("ChoiceOptions", [
     [
       "In groups",
@@ -314,44 +318,6 @@ export const boxes: readonly Sample[] = [
     [STATES.filled, () => <SearchInput label={FIELDS.find} value={PEOPLE.rohan} onChange={nothing} />],
     [STATES.finding, () => <SearchInput finding label={FIELDS.find} value={PEOPLE.rohan} onChange={nothing} />],
   ]),
-  ...shown("Checkbox", [
-    ...focused(() => tick({})),
-    [STATES.chosen, () => tick({ on: true })],
-    [STATES.off, () => tick({ on: true, off: true })],
-    [STATES.lines, () => tick({ label: LONG_LINE })],
-  ]),
-  ...shown("CheckRow", [
-    ...focused(() => (
-      <CheckRow done={false} onToggle={nothing}>
-        {FIELDS.tick}
-      </CheckRow>
-    )),
-    [
-      STATES.chosen,
-      () => (
-        <CheckRow done onToggle={nothing}>
-          {FIELDS.tick}
-        </CheckRow>
-      ),
-    ],
-  ]),
-  ...shown("Radio", [
-    ...focused(() => <Radio name="library-rest" label={FIELDS.full} detail={FIELDS.fullDetail} />),
-    [STATES.chosen, () => <Radio defaultChecked name="library-on" label={FIELDS.full} />],
-    [STATES.off, () => <Radio disabled name="library-off" label={FIELDS.none} />],
-  ]),
-  ...shown(
-    "ChoiceGroup",
-    ([undefined, FIELDS.noRefund] as const).map((error, at) => [
-      error === undefined ? STATES.rest : STATES.wrong,
-      () => (
-        <ChoiceGroup ruled legend={FIELDS.refund} error={error}>
-          <Radio defaultChecked={error === undefined} name={`library-group-${String(at)}`} label={FIELDS.full} />
-          <Radio name={`library-group-${String(at)}`} label={FIELDS.part} />
-        </ChoiceGroup>
-      ),
-    ]),
-  ),
   ...shown(
     "Fieldset",
     [
@@ -367,12 +333,6 @@ export const boxes: readonly Sample[] = [
     ],
     ["card"],
   ),
-  ...shown("Switch", [
-    ...focused(() => <Flip />),
-    [STATES.chosen, () => <Flip start />],
-    [STATES.off, () => <Flip start off />],
-  ]),
-  ...shown("Stepper", [...touched(() => count(4)), ["At its least", () => count(0)], ["At its most", () => count(6)]]),
   ...shown("RangeInput", [[STATES.rest, () => <RangeInput aria-label={FIELDS.share} defaultValue={20} />]]),
   ...shown("FileInput", [[STATES.rest, files], over(files), reached(files)]),
   ...shown("FilePick", [[STATES.rest, picked], over(picked), reached(picked)]),
@@ -384,6 +344,7 @@ export const boxes: readonly Sample[] = [
     ...named("As a tile", [reached(() => photos("tile"))]),
     ...named("As words", [reached(() => photos("words"))]),
   ]),
+  ...choices,
   ...addresses,
   ...shown("ScanField", [...focused(() => <ScanField words={FIELDS.scan} onScan={nothing} />)]),
 ];

@@ -168,7 +168,6 @@ describe("the Phase 2 colour layer", () => {
 const OFF_THE_SCALE = [
   "--app-column",
   "--wa-bubble-width",
-  "--switch-width",
   "--skeleton-label",
   "--skeleton-card",
   "--tech-reach-ops",

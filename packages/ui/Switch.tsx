@@ -1,33 +1,67 @@
-// A setting that is on or off, as a consent: a switch, said to a screen reader as one, named by the words beside it.
+// A setting that is on or off, as a consent: a switch, said to a screen reader as one, named by the words beside it,
+// and a press on those words turns it too. While the change is sent it stands where it was put, a spinner in its knob
+// and a press doing nothing; one that did not go through goes back.
 
+import { useEffect, useRef, useState } from "react";
 import { classes } from "./classes.ts";
+import { Spinner } from "./Spinner.tsx";
 import styles from "./switch.module.css";
 
 export function Switch({
   checked,
   onToggle,
   labelledBy,
-  disabled,
+  busy = false,
+  disabled = false,
   className,
 }: {
   readonly checked: boolean;
   readonly onToggle: () => void;
   /** The id of the words that name it. */
   readonly labelledBy: string;
+  /** Its change is on its way. */
+  readonly busy?: boolean;
   readonly disabled?: boolean;
   readonly className?: string | undefined;
 }) {
+  const [put, setPut] = useState(checked);
+  const on = busy ? put : checked;
+  const toggle = () => {
+    if (busy || disabled) return;
+    setPut(!checked);
+    onToggle();
+  };
+  // Its latest, for the words' own listener.
+  const latest = useRef(toggle);
+  useEffect(() => {
+    latest.current = toggle;
+  });
+  useEffect(() => {
+    const words = document.getElementById(labelledBy);
+    if (words === null) return undefined;
+    const byWords = (event: MouseEvent) => {
+      // A link among the words goes where it says.
+      if (event.target instanceof Element && event.target.closest("a, button") === null) latest.current();
+    };
+    words.dataset.turns = "";
+    words.addEventListener("click", byWords);
+    return () => {
+      delete words.dataset.turns;
+      words.removeEventListener("click", byWords);
+    };
+  }, [labelledBy]);
   return (
     <button
       type="button"
       role="switch"
       className={classes(styles.switch, className)}
-      aria-checked={checked}
+      aria-checked={on}
       aria-labelledby={labelledBy}
+      aria-busy={busy ? true : undefined}
       disabled={disabled}
-      onClick={onToggle}
+      onClick={toggle}
     >
-      <span className={styles.knob} />
+      <span className={styles.knob}>{busy && <Spinner size="sm" />}</span>
     </button>
   );
 }

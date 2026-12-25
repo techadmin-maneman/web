@@ -113,6 +113,7 @@
   }
 
   .icon {
+    display: flex;
     left: var(--field-inset);
   }
 
@@ -121,7 +122,7 @@
   }
 
   .iconFirst > .box {
-    padding-left: calc(var(--field-inset) + var(--field-icon, var(--icon-md)) + var(--field-icon-gap));
+    padding-left: calc(var(--field-inset) + var(--field-icon) + var(--field-icon-gap));
   }
 
   .iconLast > .box {
@@ -304,18 +305,48 @@
     max-width: 100%;
   }
 
+  /* Its arrow is the set's (selectArrow, @maneman/brand/icons) at 18 px, drawn as two strokes in the words' own tone, since
+     a select holds nothing but its choices: each a square's diagonal, a hair off its middle, meeting at the arrow's tip. */
   .select {
-    padding-right: var(--sp-32);
+    --arrow: calc(var(--hairline) * 6);
+    --arrow-half: calc(var(--hairline) * 0.75);
+    --arrow-off: calc(var(--hairline) * 0.53);
+    --arrow-ink: var(--ui-text);
+    --arrow-stroke:
+      transparent calc(50% + var(--arrow-off) - var(--arrow-half) - calc(var(--hairline) * 0.4)),
+      var(--arrow-ink) calc(50% + var(--arrow-off) - var(--arrow-half) + calc(var(--hairline) * 0.1)),
+      var(--arrow-ink) calc(50% + var(--arrow-off) + var(--arrow-half) - calc(var(--hairline) * 0.1)),
+      transparent calc(50% + var(--arrow-off) + var(--arrow-half) + calc(var(--hairline) * 0.4));
+    --arrow-middle: calc(var(--field-inset) + var(--icon-sm) / 2);
+
+    padding-right: calc(var(--field-inset) + var(--icon-sm) + var(--field-icon-gap));
     appearance: none;
-    background-image:
-      linear-gradient(45deg, transparent 50%, var(--ui-text) 50%),
-      linear-gradient(135deg, var(--ui-text) 50%, transparent 50%);
-    /* The two halves of one caret, side by side. */
+    background-image: linear-gradient(45deg, var(--arrow-stroke)), linear-gradient(-45deg, var(--arrow-stroke));
     background-position:
-      calc(100% - var(--sp-20)) 50%,
-      calc(100% - var(--sp-16)) 50%;
-    background-size: var(--sp-4) var(--sp-4);
+      right var(--arrow-middle) top 50%,
+      right calc(var(--arrow-middle) - var(--arrow)) top 50%;
+    background-size: var(--arrow) var(--arrow);
     background-repeat: no-repeat;
+  }
+
+  .select:disabled {
+    --arrow-ink: var(--ui-text-muted);
+  }
+
+  .select.onInk {
+    --arrow-ink: var(--on-ink);
+  }
+
+  /* Nothing chosen yet: its first choice says so, as a hint does. */
+  .select:not(.pill, :disabled):has(> option:first-child[value=""]:checked) {
+    color: var(--ui-hint);
+  }
+
+  /* The browser's own list keeps its own ground, whatever the box's. */
+  .select option,
+  .select optgroup {
+    background: var(--ui-box);
+    color: var(--ui-text);
   }
 
   /* A list that narrows a table, as the redesign's filter chip draws it ("Status: All" on a pill, its caret after): as
@@ -350,6 +381,15 @@
     position: relative;
     display: flex;
     align-items: center;
+  }
+
+  /* Narrowed: any choice but its first, which is all of them. */
+  .select.pill:not(:disabled):has(option:checked):not(:has(> option:first-child:checked)) {
+    --arrow-ink: var(--ui-on-strong);
+
+    border-color: var(--ui-strong);
+    background-color: var(--ui-strong);
+    color: var(--ui-on-strong);
   }
 
   /* With no mark at its end, as a list has, its words stand as far from one end as the other. */
@@ -402,8 +442,15 @@
   .box:disabled,
   .holder:has(:disabled) {
     border-color: transparent;
-    background: var(--ui-box-off);
+    background-color: var(--ui-box-off);
     color: var(--ui-text-muted);
+    opacity: 1;
+  }
+
+  .onInk:disabled,
+  .onInk:has(:disabled) {
+    background-color: var(--ink-raised);
+    color: var(--ink-muted);
   }
 
   /* From three lines to eight, then it scrolls. */
@@ -485,84 +532,61 @@
     border-color: var(--error-on-ink);
   }
 
-  /* ---- A box to tick ------------------------------------------------------- */
+  /* ---- A choice drawn as a card, and the long list beside any (./select-box.tsx, ./long-list.tsx) ---- */
 
-  /* A box and its words, drawn as they are, but a finger's press at least the tap's height: an area laid under the
-     box and the words, out from the line's middle where the line is shorter. The line is the label, so a press on
-     the area chooses; the box, the words and a link among them stay above it, pressed as themselves. */
-  .checkLine {
+  .choiceCard {
     position: relative;
     display: flex;
-    align-items: flex-start;
-    gap: var(--sp-12);
-    cursor: pointer;
-  }
-
-  .checkLine::before {
-    content: "";
-    position: absolute;
-    inset-block: var(--reach-y);
-    inset-inline: 0;
-  }
-
-  .check,
-  .checkLabel {
-    position: relative;
-  }
-
-  /* A choice's name is as heavy as its card says (./choice-card.module.css). */
-  .checkLabel {
-    font-weight: inherit;
-  }
-
-  .tick {
-    position: relative;
-    display: grid;
-    flex-shrink: 0;
-    place-items: center;
-    width: var(--sp-20);
-    height: var(--sp-20);
+    flex-direction: column;
+    justify-content: center;
+    min-height: var(--btn-md);
+    padding: 0 calc(var(--field-inset) + var(--icon-sm) + var(--field-icon-gap)) 0 var(--sp-16);
     border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--radius-tick);
-    background: var(--ui-box);
+    color: var(--ui-text);
+    border-radius: var(--radius-control);
   }
 
-  .tickInput {
+  .choiceCard.onInk {
+    border-color: var(--ink-line-strong);
+    color: var(--on-ink);
+  }
+
+  .choiceName {
+    color: var(--ui-text-muted);
+  }
+
+  .choiceCard.onInk .choiceName {
+    color: var(--ink-muted);
+  }
+
+  .choiceOver {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    margin: 0;
     opacity: 0;
     cursor: pointer;
   }
 
-  /* A box with no words beside it, in a table's row: its tap a finger's, centred on the box drawn. */
-  .tickAlone .tickInput {
-    inset: auto;
+  .choiceArrow {
+    position: absolute;
     top: 50%;
-    left: 50%;
-    width: var(--tap);
-    height: var(--tap);
-    transform: translate(-50%, -50%);
-  }
-
-  .tickMark {
-    visibility: hidden;
+    right: var(--field-inset);
+    transform: translateY(-50%);
     pointer-events: none;
   }
 
-  .tick:has(.tickInput:is(:checked, :indeterminate)) {
-    border-color: var(--ui-strong);
-    background: var(--ui-strong);
-    color: var(--ui-on-strong);
+  @media (hover: hover) {
+    .choiceCard:hover {
+      border-color: var(--ui-strong);
+    }
+
+    .choiceCard.onInk:hover {
+      border-color: var(--on-ink);
+    }
   }
 
-  .tick:has(.tickInput:is(:checked, :indeterminate)) .tickMark {
-    visibility: visible;
-  }
-
-  .tick:has(.tickInput:focus-visible) {
+  .choiceCard:has(.choiceOver:focus-visible) {
     --focus-ring: 0 0 0 var(--focus-offset) var(--ui-raised), 0 0 0 var(--focus-reach) var(--focus-colour);
 
     outline: var(--focus-width) solid transparent;
@@ -570,51 +594,11 @@
     box-shadow: var(--focus-ring);
   }
 
-  .tick:has(.tickInput:disabled) {
-    border-color: var(--ui-shade);
-    background: var(--ui-box-off);
-    color: var(--ui-text-muted);
-  }
+  /* As wide as its box, or as a menu where the box is narrower. */
+  .long.long {
+    --beside-width: 100%;
 
-  .tickInput:disabled {
-    cursor: default;
-  }
-
-  .tickOnInk {
-    border-color: var(--ink-line-strong);
-    background: transparent;
-    color: var(--ink);
-  }
-
-  .tickOnInk:has(.tickInput:checked) {
-    border-color: var(--on-ink);
-    background: var(--on-ink);
-  }
-
-  .tick:has(.tickInput[aria-invalid="true"]) {
-    border-color: var(--ui-error);
-  }
-
-  .tickOnInk:has(.tickInput[aria-invalid="true"]) {
-    border-color: var(--error-on-ink);
-  }
-
-  /* Level with the first line of its words. */
-  .check {
-    flex-shrink: 0;
-    width: var(--radio-size);
-    height: var(--radio-size);
-    margin: calc((var(--type-body-size) * var(--type-body-line) - var(--radio-size)) / 2) 0 0;
-    accent-color: var(--ui-strong);
-  }
-
-  .checkDetail {
-    display: block;
-    color: var(--ui-text-muted);
-  }
-
-  .tickOnInk + .checkLabel {
-    color: var(--on-ink);
+    min-width: max(calc(var(--sp-8) * 29), var(--beside-width));
   }
 
   /* ---- A file picked (./FilePick.tsx) ----------------------------------------- */
@@ -665,14 +649,13 @@
 
   /* ---- A choice with boxes of its own ---------------------------------------- */
 
-  /* Its boxes set in beneath its words (./Field.tsx, RadioWithFields), in view while another way is chosen, and
-     quieter then: their words and what is typed in them muted, a ticked box drawn as one that is off. */
+  /* Its boxes set in beneath its words (./RadioWithFields.tsx), past its dot and in view whichever way is chosen. */
   .optionFields {
     display: flex;
     flex-direction: column;
     gap: var(--sp-12);
     margin-top: var(--sp-8);
-    padding-left: calc(var(--radio-size) + var(--sp-12));
+    padding-left: calc(var(--sp-24) + var(--sp-12));
   }
 
   /* Its boxes close beneath their way, whatever room they keep above them elsewhere. */
@@ -683,22 +666,6 @@
   /* One way's boxes set well apart from the next way, so each way reads as its own. */
   .option + .option {
     margin-top: var(--sp-24);
-  }
-
-  .unchosen .optionFields,
-  .unchosen .optionFields .box,
-  .unchosen .optionFields [data-period] [aria-expanded] {
-    color: var(--ui-text-muted);
-  }
-
-  .unchosen .optionFields [data-period] [aria-expanded] {
-    background: var(--ui-box-off);
-  }
-
-  .unchosen .optionFields .tick:has(.tickInput:checked) {
-    border-color: var(--ui-line-control);
-    background: var(--ui-box-off);
-    color: var(--ui-text-muted);
   }
 
   /* ---- Choices that answer one question ------------------------------------- */
@@ -729,30 +696,6 @@
     flex-direction: row;
     flex-wrap: wrap;
     gap: var(--sp-8) var(--sp-20);
-  }
-
-  /* Unruled lines a gap apart: each line's press stops halfway to the next one's, so a press picks the line nearest it.
-     A ruled list's rows are each the tap's height already. */
-  .unruled .checkLine::before {
-    inset-block: max(calc(var(--sp-8) / -2), var(--reach-y));
-  }
-
-  /* On a touch screen each unruled line is a finger's height, its words at the middle, and is pressed anywhere in it. */
-  @media (pointer: coarse) {
-    /* The first line's own padding stands it off its legend, in the group's top margin's place. */
-    .unruled:has(.checkLine) {
-      row-gap: 0;
-      margin-top: 0;
-    }
-
-    .unruled .checkLine {
-      min-height: var(--tap);
-      padding-block: calc((var(--tap) - 1lh) / 2);
-    }
-
-    .unruled .checkLine::before {
-      inset-block: 0;
-    }
   }
 
   /* ---- A file, and a value along a scale ------------------------------------ */
