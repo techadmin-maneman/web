@@ -55,3 +55,11 @@ it.each([
 ] as const)("keeps 8 px inside %s", (_, width, inside, start) => {
   expect(startOf(width, inside)).toBe(start);
 });
+
+it("stands inside the window's foot where the page has grown and its box is beneath it", () => {
+  vi.spyOn(window, "innerHeight", "get").mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(200);
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 900, 228, 40));
+  startOf(228, "div");
+  expect(page.querySelector<HTMLElement>("button + div")?.style.getPropertyValue("--beside-y")).toBe("392px");
+});

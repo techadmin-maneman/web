@@ -44,7 +44,10 @@ function place(panel: HTMLElement, at: HTMLElement, align: "start" | "end", room
   const beneath = box.bottom + GAP;
   const above = box.top - GAP - own.height;
   const fits = beneath + own.height + EDGE <= foot;
-  const y = fits || above < top + EDGE ? Math.min(beneath, foot - EDGE - own.height) : above;
+  const y =
+    fits || above < top + EDGE
+      ? Math.min(beneath, foot - EDGE - own.height)
+      : Math.min(above, foot - EDGE - own.height);
   const x = align === "start" ? box.left : box.right - own.width;
   const { left, right } = sidesOf(at, own.width);
   const start = Math.max(left + EDGE, Math.min(x, right - EDGE - own.width));
