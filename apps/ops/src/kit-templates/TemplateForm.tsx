@@ -4,11 +4,11 @@
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Refused } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
 import form from "@maneman/ui/forms.module.css";
 import { boxError } from "@maneman/web-kit/refusal";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useState } from "react";
 import type { Answer } from "../api.ts";
 import { kits as copy } from "../content/kits.ts";
@@ -23,13 +23,6 @@ type Draft = Readonly<Record<string, string>>;
 
 const draftOf = (template: KitTemplate | null): Draft =>
   Object.fromEntries((template?.lines ?? []).map((line) => [line.consumable_code, String(line.quantity)]));
-
-/** What Save still waits for; null once it can. */
-function waitingFor(draft: { readonly name: string; readonly wrong: boolean; readonly empty: boolean }): string | null {
-  if (draft.name.trim() === "") return words.waits.name;
-  if (draft.wrong) return copy.send.waits.check;
-  return draft.empty ? copy.send.waits.item : null;
-}
 
 export function TemplateForm(props: {
   readonly kits: Kits;
@@ -53,18 +46,20 @@ export function TemplateForm(props: {
   const lines = figures.flatMap(({ code, figure }) =>
     figure === null || figure === 0 ? [] : [{ consumable_code: code, quantity: figure }],
   );
-  const waits = waitingFor({ name, wrong: figures.some(({ figure }) => wrong(figure)), empty: lines.length === 0 });
   const { errors } = words;
+  const missing = useMissing(
+    {
+      name: name.trim() === "" ? words.waits.name : null,
+      // A figure that is none says so in its own box already.
+      wrong: figures.some(({ figure }) => wrong(figure)) ? "" : null,
+      empty: lines.length === 0 ? copy.send.waits.item : null,
+    },
+    (box) => boxError(errors, failure, box),
+  );
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (waits === null) void send(() => props.send({ name: name.trim(), lines }));
-      }}
-    >
+    <form noValidate onSubmit={missing.press(() => send(() => props.send({ name: name.trim(), lines })))}>
       <div className={form.fields}>
-        <Field label={words.name} className={form.field} error={boxError(errors, failure, "name")}>
+        <Field label={words.name} className={form.field} error={missing.at("name")}>
           {(control) => (
             <TextInput
               {...control}
@@ -84,24 +79,18 @@ export function TemplateForm(props: {
           value: draft[item.code] ?? "",
           error: wrong(figureOf(draft[item.code] ?? "")) ? words.upTo(kits.max_quantity) : null,
         }))}
+        empty={missing.at("empty")}
         onChange={(code, typed) => {
           setDraft({ ...draft, [code]: typed });
         }}
       />
+      <Refused errors={errors} failed={failure} boxes={["name"]} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
-        <Button
-          type="submit"
-          variant="primary"
-          busy={busy}
-          disabled={waits !== null}
-          aria-describedby={describedBy("template-waits", waits !== null)}
-        >
+        <Button type="submit" variant="primary" busy={busy}>
           {words.save}
         </Button>
       </FormActions>
-      <Missing id="template-waits" what={waits} />
-      <Refused errors={errors} failed={failure} boxes={["name"]} />
     </form>
   );
 }

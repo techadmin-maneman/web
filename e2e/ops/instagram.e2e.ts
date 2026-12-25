@@ -177,8 +177,11 @@ test("links the account to a client found as they type", async ({ page }) => {
 test("saves whoever writes as someone new, once there is a name and a number", async ({ page }) => {
   await open(page);
   const save = side(page).getByRole("button", { name: words.save, exact: true });
-  await expect(save).toBeDisabled();
-  await expect(side(page).getByText(words.missing.name)).toBeVisible();
+  // Pressed empty, it saves nobody and goes to the name.
+  await save.click();
+  await expect(side(page).getByLabel(words.name)).toBeFocused();
+  await expect(side(page).getByLabel(words.name)).toHaveAttribute("aria-invalid", "true");
+  await expect(side(page).getByLabel(words.mobile)).toHaveAttribute("aria-invalid", "true");
   await side(page).getByLabel(words.name).fill("Rohit Malhotra");
   await side(page).getByLabel(words.mobile).fill("98100 04417");
   await side(page).getByLabel(words.heard).selectOption("friend");

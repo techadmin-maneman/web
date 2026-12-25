@@ -8,6 +8,7 @@ import { DateInput, Field, Select } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { Button, RowButton } from "@maneman/ui/Button";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
@@ -58,6 +59,9 @@ function MarkForm(props: {
   const [on, setOn] = useState(today);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing({ failure_reason: reason === "" ? "" : null, failed_on: on === "" ? "" : null }, (box) =>
+    boxError(copy.errors, failure, box),
+  );
   const mark = () =>
     once(async () => {
       setFailure(null);
@@ -76,13 +80,10 @@ function MarkForm(props: {
       <form
         // The picker keeps to the fit and today; a day typed outside them is the API's to refuse, in our words.
         noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void mark();
-        }}
+        onSubmit={missing.press(mark)}
       >
         <div className={form.fields}>
-          <Field label={copy.reason} error={boxError(copy.errors, failure, "failure_reason")}>
+          <Field label={copy.reason} error={missing.at("failure_reason")}>
             {(control) => (
               <Select
                 {...control}
@@ -96,7 +97,7 @@ function MarkForm(props: {
               </Select>
             )}
           </Field>
-          <Field label={copy.failedOn} error={boxError(copy.errors, failure, "failed_on")}>
+          <Field label={copy.failedOn} error={missing.at("failed_on")}>
             {(control) => (
               <DateInput
                 {...control}
@@ -113,13 +114,7 @@ function MarkForm(props: {
         <Refused failed={failure} errors={copy.errors} boxes={BOXES} />
         <FormActions>
           <CancelButton disabled={busy} onClick={props.onCancel} />
-          <Button
-            type="submit"
-            variant="primary"
-            busy={busy}
-            busyLabel={copy.marking}
-            disabled={reason === "" || on === ""}
-          >
+          <Button type="submit" variant="primary" busy={busy} busyLabel={copy.marking}>
             {copy.mark}
           </Button>
         </FormActions>

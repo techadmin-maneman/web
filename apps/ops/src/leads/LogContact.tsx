@@ -10,6 +10,7 @@ import { Refused } from "@maneman/ui/Refusal";
 import { Segmented } from "@maneman/ui/Segmented";
 import { Button } from "@maneman/ui/Button";
 import { TimePicker } from "@maneman/ui/TimePicker";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import form from "@maneman/ui/forms.module.css";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -232,7 +233,7 @@ function ContactBoxes(props: {
           onChange={contact.setWay}
         />
       </div>
-      <ChoiceGroup legend={copy.what} className={form.wide}>
+      <ChoiceGroup legend={copy.what} className={form.wide} error={refused("outcome")}>
         {CONTACT_OUTCOMES.map((each) => (
           <Radio
             key={each}
@@ -277,7 +278,13 @@ export function LogContact(props: {
   const contact = useContact(lead, choices);
   const [failed, setFailed] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
-  const refused = (box: string) => boxError(copy.errors, failed, box);
+  const missing = useMissing<string>(
+    {
+      outcome: contact.outcome === null ? "" : null,
+      reason: contact.isLost && contact.why.said === null ? leads.lost.errors.reason : null,
+    },
+    (box) => boxError(copy.errors, failed, box),
+  );
   const save = () =>
     once(async () => {
       const body = contact.body();
@@ -299,28 +306,14 @@ export function LogContact(props: {
       foot={
         <>
           <CancelButton />
-          <Button
-            type="submit"
-            variant="primary"
-            form={id}
-            busy={busy}
-            busyLabel={copy.saving}
-            disabled={contact.body() === null}
-          >
+          <Button type="submit" variant="primary" form={id} busy={busy} busyLabel={copy.saving}>
             {copy.save}
           </Button>
         </>
       }
     >
-      <form
-        id={id}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save();
-        }}
-      >
-        <ContactBoxes lead={lead} choices={choices} contact={contact} busy={busy} refused={refused} />
+      <form id={id} noValidate onSubmit={missing.press(save)}>
+        <ContactBoxes lead={lead} choices={choices} contact={contact} busy={busy} refused={missing.at} />
         <Refused failed={failed} errors={copy.errors} boxes={BOXES} />
       </form>
     </Drawer>

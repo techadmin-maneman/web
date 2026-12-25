@@ -11,6 +11,7 @@ import { counts as copy } from "../content/counts.ts";
 import type { CountTask, CountTasks } from "./CountClasses.tsx";
 import { Refused } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { countsApi } from "./counts-api.ts";
 
@@ -25,6 +26,9 @@ export function StartCount({
   const [item, setItem] = useState("");
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing({ place_id: place === "" ? "" : null, consumable_code: item === "" ? "" : null }, (box) =>
+    boxError(copy.errors, failure, box),
+  );
   const start = async () => {
     setFailure(null);
     const answer = await countsApi.startCount({ place_id: place, consumable_code: item });
@@ -34,7 +38,7 @@ export function StartCount({
   return (
     <>
       <div className={form.group}>
-        <Field label={copy.place} className={form.field} error={boxError(copy.errors, failure, "place_id")}>
+        <Field label={copy.place} className={form.field} error={missing.at("place_id")}>
           {(control) => (
             <Select
               {...control}
@@ -53,7 +57,7 @@ export function StartCount({
             </Select>
           )}
         </Field>
-        <Field label={copy.item} className={form.field} error={boxError(copy.errors, failure, "consumable_code")}>
+        <Field label={copy.item} className={form.field} error={missing.at("consumable_code")}>
           {(control) => (
             <Select
               {...control}
@@ -72,14 +76,14 @@ export function StartCount({
             </Select>
           )}
         </Field>
+        <Refused errors={copy.errors} failed={failure} boxes={["place_id", "consumable_code"]} />
         <FormActions>
           <CancelButton />
-          <Button variant="primary" busy={busy} disabled={place === "" || item === ""} onClick={() => void once(start)}>
+          <Button variant="primary" busy={busy} onClick={missing.press(() => once(start))}>
             {copy.start}
           </Button>
         </FormActions>
       </div>
-      <Refused errors={copy.errors} failed={failure} boxes={["place_id", "consumable_code"]} />
     </>
   );
 }

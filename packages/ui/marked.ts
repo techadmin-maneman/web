@@ -1,6 +1,7 @@
 // The box marked wrong nearest something on the page: where a form's refusal, or what it still needs, takes the reader.
 
-const MARKED = '[aria-invalid]:not([aria-invalid="false"])';
+// `data-missing` marks what is no box and cannot be invalid: the button that adds a line, where there is none.
+const MARKED = '[aria-invalid]:not([aria-invalid="false"]), [data-missing]';
 const TAKES_FOCUS = "input, select, textarea, button, [tabindex]";
 
 /** The first box marked wrong in the smallest part of the page that holds one and this, a <form> or not. */

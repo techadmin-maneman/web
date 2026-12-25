@@ -10,6 +10,7 @@ import { Button } from "@maneman/ui/Button";
 import { DateInput, Field, Fieldset } from "@maneman/ui/Field";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
 import { addDays, todayInIndia } from "@maneman/web-kit/dates";
@@ -183,6 +184,7 @@ function ScheduleForm(props: {
   const [day, setDay] = useState(tomorrow);
   const [busy, once] = useOneAtATime();
   const [code, setCode] = useState<string | null>(null);
+  const missing = useMissing({ day: day === "" ? "" : null });
   const schedule = () =>
     once(async () => {
       setCode(null);
@@ -196,7 +198,7 @@ function ScheduleForm(props: {
       <Readiness city={props.city} pincodes={props.pincodes} />
       {off && <CheckWarning>{copy.switchesOn(props.city)}</CheckWarning>}
       <div className={form.fields}>
-        <Field label={copy.day}>
+        <Field label={copy.day} error={missing.at("day")}>
           {(control) => (
             <DateInput
               {...control}
@@ -212,13 +214,7 @@ function ScheduleForm(props: {
       {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
       <FormActions>
         <BackButton onClick={props.onBack} />
-        <Button
-          variant="primary"
-          busy={busy}
-          busyLabel={copy.scheduling}
-          disabled={day === ""}
-          onClick={() => void schedule()}
-        >
+        <Button variant="primary" busy={busy} busyLabel={copy.scheduling} onClick={missing.press(schedule)}>
           {copy.schedule}
         </Button>
       </FormActions>

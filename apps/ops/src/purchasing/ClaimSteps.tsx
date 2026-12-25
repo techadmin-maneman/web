@@ -5,6 +5,7 @@ import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
 import { Held } from "@maneman/ui/hold-open";
@@ -72,6 +73,7 @@ function useWithdrawing(step: Step) {
 function Withdraw({
   claim,
   note,
+  press,
   withdrawing,
   onWithdrawing,
   opener,
@@ -79,6 +81,8 @@ function Withdraw({
 }: {
   claim: Claim;
   note: string;
+  /** The press that sends it, once it says why. */
+  press: ReturnType<typeof useMissing>["press"];
   withdrawing: boolean;
   onWithdrawing: (withdrawing: boolean) => void;
   opener: RefObject<HTMLButtonElement | null>;
@@ -114,8 +118,7 @@ function Withdraw({
         variant="secondary"
         tone="danger"
         busy={step.busy}
-        disabled={note === ""}
-        onClick={() => void step.send(() => purchasingApi.withdrawClaim(claim.id, note), copy.claims.withdrawnSaid)}
+        onClick={press(() => step.send(() => purchasingApi.withdrawClaim(claim.id, note), copy.claims.withdrawnSaid))}
       >
         {copy.claims.confirmWithdraw}
       </Button>
@@ -133,6 +136,7 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
   // The photograph's own upload holds it too, or the claim would be sent without it.
   const held = useContext(Held);
   const said = note.trim();
+  const missing = useMissing({ why: withdrawing && why.trim() === "" ? "" : null });
   return (
     <>
       <Fieldset
@@ -141,7 +145,11 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
         legendLook="hidden"
         disabled={step.busy}
       >
-        <Field label={withdrawing ? copy.claims.why : copy.claims.note} className={classes(form.field, form.wide)}>
+        <Field
+          label={withdrawing ? copy.claims.why : copy.claims.note}
+          className={classes(form.field, form.wide)}
+          error={missing.at("why")}
+        >
           {(control) => (
             <TextInput
               {...control}
@@ -156,12 +164,14 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
         </Field>
         {!withdrawing && <StockPhoto label={copy.photo.claim} photoId={photoId} onPhoto={setPhotoId} />}
       </Fieldset>
+      {step.refusal}
       <FormActions>
         {!withdrawing && <CancelButton onClick={onClose} />}
         {access.mayCall("POST /api/supplier-claims/{id}/withdraw") && (
           <Withdraw
             claim={claim}
             note={why.trim()}
+            press={missing.press}
             withdrawing={withdrawing}
             onWithdrawing={ask}
             opener={opener}
@@ -184,7 +194,6 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
           </Button>
         )}
       </FormActions>
-      {step.refusal}
     </>
   );
 }
@@ -255,6 +264,7 @@ function Sent({ claim, onDone, onClose }: StepProps) {
           )}
         </Field>
       </Fieldset>
+      {step.refusal}
       <FormActions>
         <CancelButton onClick={onClose} />
         <Button words variant="secondary" {...pressed("replacement", decide("replacement"))}>
@@ -267,7 +277,6 @@ function Sent({ claim, onDone, onClose }: StepProps) {
           {copy.claims.credited}
         </Button>
       </FormActions>
-      {step.refusal}
     </>
   );
 }

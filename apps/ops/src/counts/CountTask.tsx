@@ -36,6 +36,7 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { countsApi } from "./counts-api.ts";
 import styles from "./counts.module.css";
 import { WholeWords } from "@maneman/ui/WholeWords";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 
 type Task = Success<paths["/api/count-tasks/{id}"]["get"]>;
@@ -81,9 +82,19 @@ function stepWords(recount: boolean, items: number): { readonly note: string | n
   return { note: null, save: copy.saveCount };
 }
 
-function Figure(props: { readonly label: string; readonly value: string; readonly onChange: (text: string) => void }) {
+function Figure(props: {
+  readonly label: string;
+  readonly value: string;
+  /** Left empty where a figure is needed. */
+  readonly missing?: boolean;
+  readonly onChange: (text: string) => void;
+}) {
   return (
-    <Field label={props.label} className={form.field} error={notWhole(props.value)}>
+    <Field
+      label={props.label}
+      className={form.field}
+      error={notWhole(props.value) ?? (props.missing === true ? "" : null)}
+    >
       {(control) => (
         <TextInput
           {...control}
@@ -100,11 +111,13 @@ function Figure(props: { readonly label: string; readonly value: string; readonl
 }
 
 /** One item's boxes, under its name: its labels to scan, or its SKUs and what is loose. */
-function ItemCount({ item, found, onFound }: { item: Item; found: Found; onFound: (found: Found) => void }) {
+function ItemCount(props: { item: Item; found: Found; pressed: boolean; onFound: (found: Found) => void }) {
+  const { item, found, onFound } = props;
   const figure = (label: string) => (
     <Figure
       label={label}
       value={found.figure}
+      missing={props.pressed && !counted(item, found)}
       onChange={(text) => {
         onFound({ ...found, figure: text });
       }}
@@ -153,7 +166,7 @@ function Counting({ task, onSend, onAnswer }: StepProps) {
   const items = task.items.filter((item) => item.state === (recount ? "recount" : "to_count"));
   const [found, setFound] = useState<Readonly<Record<string, Found>>>({});
   const foundOf = (item: Item) => found[item.consumable_code] ?? NOT_FOUND;
-  const ready = items.every((item) => counted(item, foundOf(item)));
+  const missing = useMissing({ items: items.every((item) => counted(item, foundOf(item))) ? null : "" });
   const done = items.filter((item) => counted(item, foundOf(item)) && touched(foundOf(item))).length;
   const [busy, once] = useOneAtATime();
   const save = async () => {
@@ -174,6 +187,7 @@ function Counting({ task, onSend, onAnswer }: StepProps) {
             key={item.consumable_code}
             item={item}
             found={foundOf(item)}
+            pressed={missing.at("items") !== null}
             onFound={(now) => {
               setFound((was) => ({ ...was, [item.consumable_code]: now }));
             }}
@@ -182,7 +196,7 @@ function Counting({ task, onSend, onAnswer }: StepProps) {
       </Fieldset>
       <FormActions>
         <CancelButton />
-        <Button variant="primary" busy={busy} disabled={!ready} onClick={() => void once(save)}>
+        <Button variant="primary" busy={busy} onClick={missing.press(() => once(save))}>
           {words.save}
         </Button>
         {items.length > 0 && (
@@ -293,6 +307,7 @@ function SignOff({ task, titleId, onSend, onAnswer }: StepProps & { readonly tit
   const [loaded, retry] = useLoad(load);
   const [note, setNote] = useState("");
   const [busy, once] = useOneAtATime();
+  const missing = useMissing({ why: note.trim() === "" ? "" : null });
   const signOff = async () => {
     onSend();
     const answer = await countsApi.signOff(task.task.id, note.trim());
@@ -313,7 +328,7 @@ function SignOff({ task, titleId, onSend, onAnswer }: StepProps & { readonly tit
             </Note>
           ),
       )}
-      <Field label={copy.why} className={classes(form.field, styles.why)}>
+      <Field label={copy.why} className={classes(form.field, styles.why)} error={missing.at("why")}>
         {(control) => (
           <TextInput
             {...control}
@@ -327,7 +342,7 @@ function SignOff({ task, titleId, onSend, onAnswer }: StepProps & { readonly tit
         )}
       </Field>
       <FormActions>
-        <Button variant="primary" busy={busy} disabled={note.trim() === ""} onClick={() => void once(signOff)}>
+        <Button variant="primary" busy={busy} onClick={missing.press(() => once(signOff))}>
           {copy.signOff}
         </Button>
       </FormActions>

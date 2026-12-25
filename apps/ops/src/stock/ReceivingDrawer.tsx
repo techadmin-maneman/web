@@ -11,6 +11,7 @@ import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
 import { Refused } from "@maneman/ui/Refusal";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { pluralOf } from "@maneman/web-kit/figures";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -68,7 +69,8 @@ function Receiving(props: ReceivingProps) {
   const figure = Number(arrived) * each;
   const over = figure > transfer.quantity;
   const ready = /^\d{1,6}$/.test(arrived.trim()) && !over;
-  const refused = (box: string) => boxError(copy.errors, failure, box);
+  const wrong = notWhole(arrived) ?? (over ? copy.errors.received : null);
+  const missing = useMissing({ received: ready ? null : (wrong ?? "") }, (box) => boxError(copy.errors, failure, box));
   return (
     <>
       <Fieldset className={form.fields} legend={copy.receive} legendLook="hidden" disabled={busy}>
@@ -76,7 +78,7 @@ function Receiving(props: ReceivingProps) {
         <Field
           label={words.record.inUnit(copy.arrived, pluralOf(each === item.sku_size ? item.sku : item.unit))}
           className={form.field}
-          error={refused("received") ?? notWhole(arrived) ?? (over ? copy.errors.received : undefined)}
+          error={missing.at("received") ?? wrong}
         >
           {(control) => (
             <NumberInput
@@ -93,7 +95,7 @@ function Receiving(props: ReceivingProps) {
             />
           )}
         </Field>
-        <Field label={copy.note} className={classes(form.field, form.wide)} error={refused("note")}>
+        <Field label={copy.note} className={classes(form.field, form.wide)} error={missing.at("note")}>
           {(control) => (
             <TextInput
               {...control}
@@ -117,8 +119,7 @@ function Receiving(props: ReceivingProps) {
         <Button
           variant="primary"
           busy={busy}
-          disabled={!ready}
-          onClick={() => void record(receiptOf(figure, units, note.trim()))}
+          onClick={missing.press(() => record(receiptOf(figure, units, note.trim())))}
         >
           {copy.confirm}
         </Button>

@@ -10,6 +10,7 @@ import { pluralOf, type Sku } from "@maneman/web-kit/figures";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { Checkbox, ChoiceGroup, Fieldset, Radio } from "@maneman/ui/Field";
 import { Button } from "@maneman/ui/Button";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useState } from "react";
 import { type Stock } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
@@ -38,8 +39,6 @@ import {
 import { stockApi } from "./stock-api.ts";
 
 type Step = { readonly step: "editing" | "checking" | "saving" | "recorded" } | ({ readonly step: "failed" } & Failure);
-
-const WHOLE = /^\d{1,6}$/;
 
 /**
  * The places a list offers, each by its name alone: a kit whose technician left, or a place closed, under its own
@@ -119,14 +118,19 @@ function effectOf(stock: Stock, draft: Draft): { lines: string[]; warnings: stri
   };
 }
 
-function readyOf(draft: Draft, max: number, item: Sku): boolean {
-  const typed = [draft.kind === "count" ? draft.counted : draft.quantity, draft.loose].filter((text) => text !== "");
-  if (draft.code === "" || typed.length === 0 || !typed.every((text) => WHOLE.test(text.trim()))) return false;
-  const amount = amountIn(draft, item);
-  if (amount < (draft.kind === "count" ? 0 : 1) || amount > max) return false;
-  if (draft.kind === "transfer") return draft.from !== draft.to;
-  if (draft.kind === "write_off") return draft.note.trim() !== "";
-  return true;
+/** What a movement still needs, by box; a figure that is none, or more than its lot has, says so in its own box already. */
+function needsOf(stock: Stock, draft: Draft) {
+  const figure = draft.kind === "count" ? draft.counted : draft.quantity;
+  const amount = amountIn(draft, skuOf(stock, draft.code));
+  const least = draft.kind === "count" ? 0 : 1;
+  const none = `${figure}${draft.loose}`.trim() === "" || amount < least || amount > stock.max_quantity;
+  return {
+    consumable_code: draft.code === "" ? "" : null,
+    to: draft.kind === "transfer" && draft.from === draft.to ? "" : null,
+    [draft.kind === "count" ? "counted" : "quantity"]: notWhole(figure) ?? overLot(stock, draft) ?? (none ? "" : null),
+    loose: notWhole(draft.loose),
+    note: draft.kind === "write_off" && draft.note.trim() === "" ? "" : null,
+  };
 }
 
 async function sent(stock: Stock, draft: Draft) {
@@ -395,10 +399,9 @@ export function StockForm({
     setDraft({ ...draft, units, quantity: units.length === 0 ? "" : String(units.length) });
     setStep({ step: "editing" });
   };
-  const item = skuOf(stock, draft.code);
   const checking = step.step === "checking" || step.step === "saving";
   const failure = step.step === "failed" ? step : null;
-  const refused = (box: string) => boxError(copy.errors, failure, box);
+  const missing = useMissing<string>(needsOf(stock, draft), (box) => boxError(copy.errors, failure, box));
   const effect = effectOf(stock, draft);
 
   const send = async () => {
@@ -417,10 +420,11 @@ export function StockForm({
   return (
     <div>
       <Boxes
-        {...{ stock, draft, kinds, refused, onEdit: edit, onScan: scan }}
+        {...{ stock, draft, kinds, refused: missing.at, onEdit: edit, onScan: scan }}
         locked={step.step === "saving"}
         onDraft={setDraft}
       />
+      <Refused errors={copy.errors} failed={failure} boxes={drawnBoxes(stock, draft)} />
       {checking ? (
         <CheckPanel
           lines={effect.lines}
@@ -436,17 +440,15 @@ export function StockForm({
           <CancelButton />
           <Button
             variant="primary"
-            disabled={!readyOf(draft, stock.max_quantity, item) || overLot(stock, draft) !== null}
-            onClick={() => {
+            onClick={missing.press(() => {
               setStep({ step: "checking" });
-            }}
+            })}
           >
             {copy.record.check}
           </Button>
         </FormActions>
       )}
       {step.step === "recorded" && <Toast>{copy.recorded}</Toast>}
-      <Refused errors={copy.errors} failed={failure} boxes={drawnBoxes(stock, draft)} />
     </div>
   );
 }

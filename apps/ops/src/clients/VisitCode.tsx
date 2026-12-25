@@ -13,6 +13,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { IconButton } from "@maneman/ui/IconButton";
 
 import { rupees } from "@maneman/web-kit/money";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import type { ClientRecord, ClientVisit, VisitDiscountCode } from "../api.ts";
@@ -114,6 +115,7 @@ export function EnterCode({ visit, onCode, onClose }: OnVisit & { readonly onClo
   const [typed, setTyped] = useState(visit.requested_code ?? "");
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing({ code: typed.trim() === "" ? "" : null }, () => failure);
   const apply = () =>
     once(async () => {
       setFailure(null);
@@ -125,13 +127,8 @@ export function EnterCode({ visit, onCode, onClose }: OnVisit & { readonly onClo
     });
   return (
     <Drawer title={copy.drawerTitle(plainDate(visit.date))} busy={busy} onClose={onClose}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void apply();
-        }}
-      >
-        <Field label={copy.label} error={failure} announce>
+      <form onSubmit={missing.press(apply)}>
+        <Field label={copy.label} error={missing.at("code")} announce>
           {(control) => (
             <TextInput
               {...control}
@@ -147,7 +144,7 @@ export function EnterCode({ visit, onCode, onClose }: OnVisit & { readonly onClo
         </Field>
         <FormActions>
           <CancelButton disabled={busy} onClick={onClose} />
-          <Button type="submit" variant="primary" busy={busy} busyLabel={copy.applying} disabled={typed.trim() === ""}>
+          <Button type="submit" variant="primary" busy={busy} busyLabel={copy.applying}>
             {copy.apply}
           </Button>
         </FormActions>

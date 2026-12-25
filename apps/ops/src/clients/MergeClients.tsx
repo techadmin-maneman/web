@@ -18,6 +18,7 @@ import { RowGroupTitle } from "@maneman/ui/RowGroupTitle";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { whenLoaded, type Loaded } from "@maneman/ui/useLoad";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { LIST_TOOLS } from "@maneman/ui/words";
@@ -170,6 +171,7 @@ type Merge = ReturnType<typeof useMerge>;
  * view, that it is for good, the tick, and why it was refused.
  */
 export function MergeFoot({ merge, onBack }: { merge: Merge; onBack: () => void }) {
+  const missing = useMissing({ spoke: merge.spoke ? null : "" });
   return (
     <>
       {merge.records.state === "loaded" && (
@@ -180,6 +182,7 @@ export function MergeFoot({ merge, onBack }: { merge: Merge; onBack: () => void 
             label={copy.spoke(merge.records.value.every((record) => hasNumber(record.mobile)))}
             checked={merge.spoke}
             disabled={merge.busy}
+            aria-invalid={missing.at("spoke") === null ? undefined : true}
             onChange={(event) => {
               merge.setSpoke(event.target.checked);
             }}
@@ -192,8 +195,9 @@ export function MergeFoot({ merge, onBack }: { merge: Merge; onBack: () => void 
         variant="primary"
         busy={merge.busy}
         busyLabel={copy.sending}
-        disabled={merge.records.state !== "loaded" || !merge.spoke}
-        onClick={() => void merge.send()}
+        // Until both records are read.
+        disabled={merge.records.state !== "loaded"}
+        onClick={missing.press(merge.send)}
       >
         {copy.send}
       </Button>

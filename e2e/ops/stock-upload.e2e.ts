@@ -168,7 +168,7 @@ test("says exactly what landed where a later request is refused whole", async ({
   await expect(drawer.getByText(stock.errors.not_found)).toBeVisible();
 });
 
-test("says what a file that is not the template waits for, and lets go of a file as the picker opens", async ({
+test("says why a file that is not the template cannot be recorded, and lets go of a file as the picker opens", async ({
   page,
 }) => {
   const drawer = await uploading(page);
@@ -178,7 +178,6 @@ test("says what a file that is not the template waits for, and lets go of a file
     buffer: Buffer.from("pincode,served\n122018,yes"),
   });
   await expect(drawer.getByText(words.header, { exact: true })).toBeVisible();
-  await expect(drawer.getByText(words.notTemplate, { exact: true })).toBeVisible();
 
   await choose(drawer, `count,${IMRAN},,tape_strips,,,5,,,,`);
   await expect(drawer.getByText(words.read(1), { exact: true })).toBeVisible();
@@ -187,7 +186,11 @@ test("says what a file that is not the template waits for, and lets go of a file
   await drawer.getByLabel(words.file).click();
   await picker;
   await expect(drawer.getByText(words.read(1), { exact: true })).toBeHidden();
+  await expect(drawer.getByText(words.missing, { exact: true })).toHaveCount(0);
+  // Pressed with no file, it records nothing, and the box says what it needs.
+  await drawer.getByRole("button", { name: words.submit(0) }).click();
   await expect(drawer.getByText(words.missing, { exact: true })).toBeVisible();
+  await expect(drawer.getByLabel(words.file)).toBeFocused();
 });
 
 test("keeps Record a movement to the places one's role records at, as the file is", async ({ page }) => {

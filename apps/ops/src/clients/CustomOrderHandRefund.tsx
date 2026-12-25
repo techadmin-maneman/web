@@ -10,6 +10,7 @@ import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { plainDay } from "@maneman/web-kit/plain-date";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useState } from "react";
 import { customOrders as copy } from "../content/custom-orders.ts";
 import { clientsApi } from "./clients-api.ts";
@@ -99,6 +100,10 @@ export function HandRefundForm(props: {
   const [step, setStep] = useState<Step>("editing");
   const [failure, setFailure] = useState<Failure | null>(null);
   const reference = draft.reference.trim().toUpperCase();
+  const missing = useMissing<string>(
+    { reference: reference === "" ? "" : null, refunded_on: draft.refundedOn === "" ? "" : null },
+    refusedAt(copy.errors, failure),
+  );
   const send = async () => {
     setStep("saving");
     const answer = await clientsApi.refundCustomOrderByHand(order.id, {
@@ -123,7 +128,6 @@ export function HandRefundForm(props: {
   return (
     <div>
       <Note>{copy.handRefund.note(copy.handRefund.paidThus[order.paid_by ?? ""] ?? "", rupees(order.amount))}</Note>
-      <Refused errors={copy.errors} failed={failure?.code === "reference_used" ? null : failure} boxes={REFUND_BOXES} />
       <RefundFields
         order={order}
         draft={draft}
@@ -131,11 +135,12 @@ export function HandRefundForm(props: {
           setDraft({ ...draft, ...change });
           setStep("editing");
         }}
-        refused={refusedAt(copy.errors, failure)}
+        refused={missing.at}
       />
+      <Refused errors={copy.errors} failed={failure?.code === "reference_used" ? null : failure} boxes={REFUND_BOXES} />
       <ReviewOrSend
         step={step}
-        ready={reference !== "" && draft.refundedOn !== ""}
+        press={missing.press}
         check={{ lines }}
         setStep={setStep}
         send={send}

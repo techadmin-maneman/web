@@ -16,6 +16,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { Refused } from "@maneman/ui/Refusal";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { longDate, shortMonth } from "@maneman/web-kit/dates";
@@ -94,6 +95,9 @@ function PatchForm(props: {
   const [stopped, setStopped] = useState(props.current.calls_stopped);
   const [failed, setFailed] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing<string>({ kind: asked.kind === "" ? copy.errors.kind : null }, (box) =>
+    boxError(copy.errors, failed, box),
+  );
   const save = () =>
     once(async () => {
       const { said, parts } = asked;
@@ -108,20 +112,9 @@ function PatchForm(props: {
       else setFailed(answer);
     });
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
-    >
+    <form noValidate onSubmit={missing.press(save)}>
       <div className={form.fields}>
-        <PatchFields
-          asked={asked}
-          busy={busy}
-          onlyWorn={props.marking}
-          refused={(box) => boxError(copy.errors, failed, box)}
-        />
+        <PatchFields asked={asked} busy={busy} onlyWorn={props.marking} refused={missing.at} />
         {asked.worn && !props.marking && (
           <div className={form.wide}>
             <Checkbox
@@ -144,7 +137,7 @@ function PatchForm(props: {
       <Refused failed={failed} errors={copy.errors} boxes={PATCH_BOXES} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
-        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving} disabled={asked.kind === ""}>
+        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
           {saveWords}
         </Button>
       </FormActions>

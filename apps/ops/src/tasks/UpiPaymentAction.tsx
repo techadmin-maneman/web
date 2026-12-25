@@ -9,6 +9,7 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { IconButton } from "@maneman/ui/IconButton";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -40,15 +41,11 @@ function UpiDrawer(props: {
   onClose: () => void;
 }) {
   const titleId = useId();
+  const missing = useMissing({ utr: props.utr.trim() === "" ? "" : null }, () => props.failed);
   return (
     <Drawer titleId={titleId} title={copy.title} sub={props.sub} busy={props.busy} onClose={props.onClose}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          props.onRecord();
-        }}
-      >
-        <Field label={copy.utr} error={props.failed ?? undefined}>
+      <form onSubmit={missing.press(props.onRecord)}>
+        <Field label={copy.utr} error={missing.at("utr")}>
           {(control) => (
             <TextInput
               {...control}
@@ -62,13 +59,7 @@ function UpiDrawer(props: {
         </Field>
         <FormActions>
           <CancelButton disabled={props.busy} onClick={props.onClose} />
-          <Button
-            type="submit"
-            variant="primary"
-            busy={props.busy}
-            busyLabel={copy.recording}
-            disabled={props.utr.trim() === ""}
-          >
+          <Button type="submit" variant="primary" busy={props.busy} busyLabel={copy.recording}>
             {copy.record}
           </Button>
         </FormActions>

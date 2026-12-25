@@ -8,6 +8,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Checkbox, ChoiceGroup, Field, Fieldset, TextInput } from "@maneman/ui/Field";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { microRupeesFromRupees, paiseFromRupees } from "@maneman/web-kit/money";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
@@ -112,12 +113,7 @@ function FailedPoints(props: {
 }) {
   const { draft, onDraft } = props;
   return (
-    <ChoiceGroup
-      legend={copy.receive.failedPoints}
-      ruled
-      hint={props.error === null && ticked(draft, props.checks).length === 0 ? copy.receive.tickOne : undefined}
-      error={props.error}
-    >
+    <ChoiceGroup legend={copy.receive.failedPoints} ruled error={props.error}>
       {props.checks.map((point) => (
         <Checkbox
           key={point.id}
@@ -144,9 +140,14 @@ function LineFields(props: {
   checks: readonly Check[];
   onDraft: (draft: LineDraft) => void;
   refused: BoxRefused;
+  /** Whether a press found something still to fill: each box left empty is marked. */
+  pressed: boolean;
   busy: boolean;
 }) {
-  const { draft, onDraft, refused } = props;
+  const { draft, onDraft, refused, pressed } = props;
+  const figure = (box: string, typed: string) =>
+    refused(box) ?? notWhole(typed) ?? (pressed && !WHOLE.test(typed.trim()) ? "" : null);
+  const unticked = pressed && ticked(draft, props.checks).length === 0;
   const set = (field: keyof LineDraft) => (text: string) => {
     onDraft({ ...draft, [field]: text });
   };
@@ -157,22 +158,27 @@ function LineFields(props: {
           label={copy.receive.received(props.sku)}
           value={draft.received}
           onChange={set("received")}
-          error={refused(LINE_BOXES.received) ?? notWhole(draft.received)}
+          error={figure(LINE_BOXES.received, draft.received)}
         />
         <ReceiptEntry
           label={copy.receive.damaged}
           value={draft.damaged}
           onChange={set("damaged")}
-          error={refused(LINE_BOXES.damaged) ?? notWhole(draft.damaged)}
+          error={figure(LINE_BOXES.damaged, draft.damaged)}
         />
         <ReceiptEntry
           label={copy.receive.failed}
           value={draft.failed}
           onChange={set("failed")}
-          error={refused(LINE_BOXES.failed) ?? notWhole(draft.failed)}
+          error={figure(LINE_BOXES.failed, draft.failed)}
         />
         {namesPoints(draft, props.hairSystem, props.checks) && (
-          <FailedPoints checks={props.checks} draft={draft} onDraft={onDraft} error={refused(LINE_BOXES.points)} />
+          <FailedPoints
+            checks={props.checks}
+            draft={draft}
+            onDraft={onDraft}
+            error={refused(LINE_BOXES.points) ?? (unticked ? "" : null)}
+          />
         )}
         <ReceiptEntry
           label={copy.receive.lot}
@@ -209,12 +215,15 @@ function ExtrasFields({
   extras,
   onExtras,
   refused,
+  pressed,
   busy,
 }: {
   order: Order;
   extras: Extras;
   onExtras: (extras: Extras) => void;
   refused: BoxRefused;
+  /** Whether a press found something still to fill. */
+  pressed: boolean;
   busy: boolean;
 }) {
   const entry = (field: keyof Extras, label: string) => (
@@ -226,7 +235,10 @@ function ExtrasFields({
       onChange={(text) => {
         onExtras({ ...extras, [field]: text });
       }}
-      error={refused(EXTRA_BOXES[field])}
+      error={
+        refused(EXTRA_BOXES[field]) ??
+        (pressed && field !== "invoice" && !RUPEES.test(extras[field].trim()) ? "" : null)
+      }
     />
   );
   return (
@@ -346,6 +358,8 @@ export function ReceiveForm(props: ReceiveProps) {
   const [extras, setExtras] = useState<Extras>({ invoice: "", rate: "", freight: "0", duty: "0", clearing: "0" });
   const { failure, busy, send, given } = useReceipt(props);
   const sendsAs = (made: readonly Check[]) => canSend(order, lines, extras, made);
+  const missing = useMissing({ receipt: sendsAs(checks) ? null : "" });
+  const pressed = missing.at("receipt") !== null;
   return (
     <div className={form.group} role="group" aria-label={copy.receive.title}>
       <div className={styles.lines}>
@@ -362,6 +376,7 @@ export function ReceiveForm(props: ReceiveProps) {
                 setLines(lines.map((each, at) => (at === index ? draft : each)));
               }}
               refused={(box) => boxError(ERRORS, failure, `lines.${String(index)}.${box}`)}
+              pressed={pressed}
               busy={busy}
             />
           </div>
@@ -372,6 +387,7 @@ export function ReceiveForm(props: ReceiveProps) {
             extras={extras}
             onExtras={setExtras}
             refused={(box) => boxError(ERRORS, failure, box)}
+            pressed={pressed}
             busy={busy}
           />
         </div>
@@ -383,8 +399,7 @@ export function ReceiveForm(props: ReceiveProps) {
           variant="primary"
           busy={busy}
           busyLabel={copy.receive.sending}
-          disabled={!sendsAs(checks)}
-          onClick={() => void send(receiptBody(order, lines, extras, checks), sendsAs)}
+          onClick={missing.press(() => send(receiptBody(order, lines, extras, checks), sendsAs))}
         >
           {copy.receive.send}
         </Button>

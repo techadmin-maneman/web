@@ -16,6 +16,7 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { Refused } from "@maneman/ui/Refusal";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { useState, type RefObject } from "react";
@@ -74,16 +75,16 @@ function Reject(props: {
   const [reason, setReason] = useState("");
   const { busy, failure, send } = useDecision(props.onDecided);
   const why = reason.trim();
+  const missing = useMissing({ why: why === "" ? "" : null });
   return (
     <form
       noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (why !== "") send(() => supplyPlanApi.rejectLine(props.line.id, why), copy.rejectedSaid);
-      }}
+      onSubmit={missing.press(() => {
+        send(() => supplyPlanApi.rejectLine(props.line.id, why), copy.rejectedSaid);
+      })}
     >
       <div className={form.fields}>
-        <Field label={copy.why_label} className={form.wide}>
+        <Field label={copy.why_label} className={form.wide} error={missing.at("why")}>
           {(control) => (
             <TextInput
               {...control}
@@ -100,7 +101,7 @@ function Reject(props: {
       <Refused errors={copy.errors} failed={failure} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onKeep} />
-        <Button type="submit" variant="secondary" words busy={busy} disabled={why === ""}>
+        <Button type="submit" variant="secondary" words busy={busy}>
           {copy.confirmReject}
         </Button>
       </FormActions>
@@ -119,19 +120,19 @@ function Approve(props: {
   const { busy, failure, send } = useDecision(props.onDecided);
   const count = Number(typed);
   const sound = Number.isInteger(count) && count >= 1;
+  const missing = useMissing({ count: sound ? null : "" });
   const price = priceOf(line);
   return (
     <form
       noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (sound) send(() => supplyPlanApi.approveLine(line.id, count), copy.approvedSaid[line.kind]);
-      }}
+      onSubmit={missing.press(() => {
+        send(() => supplyPlanApi.approveLine(line.id, count), copy.approvedSaid[line.kind]);
+      })}
     >
       <div className={form.fields}>
         <Field
           label={copy.quantity(line.name, line.sku)}
-          error={notWhole(typed)}
+          error={notWhole(typed) ?? missing.at("count")}
           hint={
             price === null
               ? undefined
@@ -166,7 +167,7 @@ function Approve(props: {
         >
           {copy.reject}
         </Button>
-        <Button type="submit" variant="primary" busy={busy} disabled={!sound}>
+        <Button type="submit" variant="primary" busy={busy}>
           {copy.approve}
         </Button>
       </FormActions>

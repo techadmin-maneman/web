@@ -357,6 +357,16 @@
     border-color: var(--error-on-ink);
   }
 
+  /* A choice still to make: each of its boxes or rounds not chosen is marked. */
+  .group[aria-invalid="true"] .tick:has(.tickInput:not(:checked)) {
+    border-color: var(--ui-error);
+  }
+
+  .group[aria-invalid="true"] input.check:not(:checked, :focus-visible) {
+    border-radius: var(--radius-pill);
+    outline: var(--hairline) solid var(--ui-error);
+  }
+
   /* Level with the first line of its words. */
   .check {
     flex-shrink: 0;
@@ -529,6 +539,10 @@
 
   .file:hover:not(:disabled) {
     border-color: var(--ui-strong);
+  }
+
+  .file[aria-invalid="true"] {
+    border-color: var(--ui-error);
   }
 
   .file:disabled {

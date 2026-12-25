@@ -2,7 +2,6 @@
 // at least its minimum, at the price it lists; the total with its GST shown before it is drafted. Drafting sends
 // nothing to the supplier: an order goes out only once approved and marked sent.
 
-import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
 import { Field, Fieldset, Select, TextInput } from "@maneman/ui/Field";
@@ -14,6 +13,7 @@ import { gstOn } from "@rules/config/gst.ts";
 import { useContext, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { purchasing as copy } from "../content/purchasing.ts";
+import { AddLine } from "../lib/AddLine.tsx";
 import { ItemLine } from "../lib/ItemLine.tsx";
 import form from "@maneman/ui/forms.module.css";
 import { DrawerChanged } from "@maneman/ui/hold-open";
@@ -22,6 +22,7 @@ import type { Orders } from "./types.ts";
 import styles from "./purchasing.module.css";
 import { Refused, Refusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { purchasingApi } from "./purchasing-api.ts";
 import { totalWords } from "./order-words.ts";
@@ -52,6 +53,8 @@ function LineBoxes(props: {
   consumable: (code: string) => Orders["consumables"][number] | undefined;
   onLine: (line: Line) => void;
   onRemove: () => void;
+  /** Whether a press found it with no figure. */
+  pressed: boolean;
 }) {
   const { line, items, currency, consumable } = props;
   const item = items.find((each) => each.consumable_code === line.code);
@@ -82,6 +85,7 @@ function LineBoxes(props: {
       }}
       label={copy.draft.quantity(sku)}
       hint={minimum}
+      error={props.pressed && !isWhole(line) ? "" : null}
       maxLength={7}
       quantity={line.quantity}
       onQuantity={(quantity) => {
@@ -208,6 +212,8 @@ function LinesEditor(props: {
   lines: readonly Line[];
   consumable: (code: string) => Orders["consumables"][number] | undefined;
   onLines: (lines: readonly Line[]) => void;
+  /** Whether a press found no line, or one with no figure. */
+  pressed: boolean;
 }) {
   const { supplier, lines, consumable, onLines } = props;
   const add = useRef<HTMLButtonElement>(null);
@@ -223,6 +229,7 @@ function LinesEditor(props: {
             items={supplier.items}
             currency={supplier.currency}
             consumable={consumable}
+            pressed={props.pressed}
             onLine={(next) => {
               onLines(lines.map((each, at) => (at === index ? next : each)));
             }}
@@ -235,21 +242,18 @@ function LinesEditor(props: {
           />
         ))}
       </div>
-      <FormActions>
-        <Button
-          ref={add}
-          icon={VERBS.add}
-          variant="secondary"
-          onClick={() => {
-            changed();
-            const next = supplier.items.find((each) => !lines.some((line) => line.code === each.consumable_code));
-            if (next !== undefined)
-              onLines([...lines, { code: next.consumable_code, quantity: String(next.minimum_order) }]);
-          }}
-        >
-          {copy.draft.addLine}
-        </Button>
-      </FormActions>
+      <AddLine
+        ref={add}
+        missing={props.pressed && lines.length === 0 ? copy.draft.addLine : null}
+        onAdd={() => {
+          changed();
+          const next = supplier.items.find((each) => !lines.some((line) => line.code === each.consumable_code));
+          if (next !== undefined)
+            onLines([...lines, { code: next.consumable_code, quantity: String(next.minimum_order) }]);
+        }}
+      >
+        {copy.draft.addLine}
+      </AddLine>
     </>
   );
 }
@@ -328,13 +332,13 @@ export function DraftOrder({ orders, onDrafted, chosen }: DraftProps) {
   const [placeId, setPlaceId] = useState(openPlaces(orders)[0]?.id ?? "central");
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing({ lines: lines.length > 0 && lines.every(isWhole) ? null : "" });
   if (supplier === undefined) return <Note>{copy.draft.noItems}</Note>;
   const pick = (id: string) => {
     setSupplierId(id);
     setLines(firstLine(stocked.find((each) => each.id === id)));
   };
   const consumable = (code: string) => orders.consumables.find((each) => each.code === code);
-  const ready = lines.length > 0 && lines.every(isWhole);
   const errors = draftErrors(failure, { lines, orders, supplier: supplier.name, placeId });
   const draft = async () => {
     setFailure(null);
@@ -362,7 +366,13 @@ export function DraftOrder({ orders, onDrafted, chosen }: DraftProps) {
           error={boxError(copy.errors, failure, "supplier_id")}
         />
         <PlacePick orders={orders} placeId={placeId} onPick={setPlaceId} />
-        <LinesEditor supplier={supplier} lines={lines} consumable={consumable} onLines={setLines} />
+        <LinesEditor
+          supplier={supplier}
+          lines={lines}
+          consumable={consumable}
+          onLines={setLines}
+          pressed={missing.at("lines") !== null}
+        />
         <WhenAndNote
           expected={expected}
           note={note}
@@ -375,7 +385,7 @@ export function DraftOrder({ orders, onDrafted, chosen }: DraftProps) {
       <Refused errors={errors} failed={failure} boxes={["supplier_id", "expected_on", "note"]} />
       <FormActions>
         <CancelButton />
-        <Button variant="primary" busy={busy} disabled={!ready} onClick={() => void once(draft)}>
+        <Button variant="primary" busy={busy} onClick={missing.press(() => once(draft))}>
           {copy.draft.send}
         </Button>
       </FormActions>

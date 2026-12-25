@@ -91,7 +91,7 @@ const FLOWS_LEFT = 8;
 const ON_ONE_ROW = ["apps/ops/src/flows/SaidHistory.tsx RowButton () => { setAsked(true); }"];
 
 /** Two handed one state, and never drawn together: a claim's Send has gone while its withdrawing is asked for. */
-const NEVER_TOGETHER = "apps/ops/src/purchasing/ClaimSteps.tsx Button () => void step.send(";
+const NEVER_TOGETHER = "apps/ops/src/purchasing/ClaimSteps.tsx Button ";
 
 const FILES = execFileSync("git", ["ls-files", "--", "packages/ui/*.tsx", "apps/*.tsx", "site/src/*.tsx"], {
   encoding: "utf8",

@@ -1,11 +1,9 @@
 // Sending a technician items, their kit already theirs (docs/decisions/0378-tools-and-kits.md): what they asked for and
 // what they did not receive, less what is on its way, with anything else added.
 
-import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Note } from "@maneman/ui/Note";
 import { Refused } from "@maneman/ui/Refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
@@ -14,9 +12,11 @@ import { DrawerChanged } from "@maneman/ui/hold-open";
 import { useLoad } from "@maneman/ui/useLoad";
 import { inSkus, skusFor } from "@maneman/web-kit/figures";
 import { boxError } from "@maneman/web-kit/refusal";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useCallback, useContext, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { kits as copy } from "../content/kits.ts";
+import { AddLine } from "../lib/AddLine.tsx";
 import { ItemLine } from "../lib/ItemLine.tsx";
 import { useWrite } from "../lib/write.ts";
 import { NamedSelect } from "./NamedSelect.tsx";
@@ -80,15 +80,17 @@ function wrongWith(kits: Kits, line: Line, place: Kits["places"][number]): strin
   return figure > held ? copy.held(held, place, true) : null;
 }
 
-/** What Send still waits for; null once it can. */
-function waitingFor(kits: Kits, lines: readonly Line[], from: string): string | null {
+/** What Send still needs; a figure over what is held says so in its own box already. */
+function needsOf(kits: Kits, lines: readonly Line[], from: string) {
   const place = kits.places.find((each) => each.id === from);
-  if (lines.length === 0) return words.waits.item;
-  if (lines.some((line) => figureOf(line.quantity) === 0)) return words.waits.quantity;
   const wrong = lines.some(
     (line) => figureOf(line.quantity) === null || place === undefined || wrongWith(kits, line, place) !== null,
   );
-  return wrong ? words.waits.check : null;
+  return {
+    item: lines.length === 0 ? words.waits.item : null,
+    quantity: lines.some((line) => figureOf(line.quantity) === 0) ? words.waits.quantity : null,
+    over: wrong ? "" : null,
+  };
 }
 
 interface Props {
@@ -106,6 +108,8 @@ function Lines(props: {
   from: string;
   lines: readonly Line[];
   onLines: (lines: readonly Line[]) => void;
+  /** What a press found still needed: an item, or how many of one. */
+  missing: (box: "item" | "quantity") => string | null;
 }) {
   const { kits, lines, onLines } = props;
   const add = useRef<HTMLButtonElement>(null);
@@ -140,7 +144,7 @@ function Lines(props: {
               }}
               label={words.quantity(item.tool ? null : item.sku)}
               hint={hintOf(props.kit, item, copy.held(heldAt(kits, place.id, item.code), place, false))}
-              error={wrongWith(kits, line, place)}
+              error={wrongWith(kits, line, place) ?? (figureOf(line.quantity) === 0 ? props.missing("quantity") : null)}
               maxLength={String(kits.max_quantity).length}
               quantity={line.quantity}
               onQuantity={(quantity) => {
@@ -158,20 +162,17 @@ function Lines(props: {
         })}
       </div>
       {next !== undefined && (
-        <FormActions>
-          <Button
-            ref={add}
-            icon={VERBS.add}
-            variant="secondary"
-            onClick={() => {
-              changed();
-              setAdded(lines.length);
-              onLines([...lines, { code: next.code, quantity: "1" }]);
-            }}
-          >
-            {words.addLine}
-          </Button>
-        </FormActions>
+        <AddLine
+          ref={add}
+          missing={props.missing("item")}
+          onAdd={() => {
+            changed();
+            setAdded(lines.length);
+            onLines([...lines, { code: next.code, quantity: "1" }]);
+          }}
+        >
+          {words.addLine}
+        </AddLine>
       )}
     </>
   );
@@ -185,7 +186,7 @@ function SendForm({ kits, kit, ...props }: Props & { readonly kits: Kits; readon
   const { busy, failure, send } = useWrite<TechnicianItems>(props.onSent);
   const figures = lines.map((line) => ({ code: line.code, quantity: figureOf(line.quantity) ?? 0 }));
   const count = figures.reduce((sum, line) => sum + line.quantity, 0);
-  const waits = waitingFor(kits, lines, from);
+  const missing = useMissing(needsOf(kits, lines, from));
   // Sending anything they asked for answers the request.
   const request = kit.request?.items.some((item) => figures.some((line) => line.code === item.code)) === true;
   const sending = () =>
@@ -200,13 +201,7 @@ function SendForm({ kits, kit, ...props }: Props & { readonly kits: Kits; readon
       }),
     );
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (waits === null) void sending();
-      }}
-    >
+    <form noValidate onSubmit={missing.press(sending)}>
       <div className={form.fields}>
         <NamedSelect
           label={words.from}
@@ -217,22 +212,15 @@ function SendForm({ kits, kit, ...props }: Props & { readonly kits: Kits; readon
           onChange={setFrom}
         />
       </div>
-      <Lines kits={kits} kit={kit} from={from} lines={lines} onLines={setLines} />
+      <Lines kits={kits} kit={kit} from={from} lines={lines} onLines={setLines} missing={missing.at} />
       {count > 0 && <Note>{words.toSend(count)}</Note>}
+      <Refused errors={copy.sendErrors} failed={failure} boxes={["from"]} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
-        <Button
-          type="submit"
-          variant="primary"
-          busy={busy}
-          disabled={waits !== null}
-          aria-describedby={describedBy("send-waits", waits !== null)}
-        >
+        <Button type="submit" variant="primary" busy={busy}>
           {words.send}
         </Button>
       </FormActions>
-      <Missing id="send-waits" what={waits} />
-      <Refused errors={copy.sendErrors} failed={failure} boxes={["from"]} />
     </form>
   );
 }

@@ -16,6 +16,7 @@ import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { inCurrency, paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { plainDay } from "@maneman/web-kit/plain-date";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useState } from "react";
 import { customOrders as copy } from "../content/custom-orders.ts";
 import type { CustomOrders } from "./RaiseCustomOrder.tsx";
@@ -48,7 +49,8 @@ export function refusedAt(errors: Readonly<Record<string, string>>, failure: Fai
 /** The boxes reviewed, or Review and Cancel beneath them. */
 export function ReviewOrSend(props: {
   step: Step;
-  ready: boolean;
+  /** The press of Review, once nothing is missing. */
+  press: ReturnType<typeof useMissing>["press"];
   check: { lines: readonly string[]; warnings?: readonly string[] };
   setStep: (step: Step) => void;
   send: () => Promise<void>;
@@ -60,10 +62,9 @@ export function ReviewOrSend(props: {
         <CancelButton onClick={props.onCancel} />
         <Button
           variant="primary"
-          disabled={!props.ready}
-          onClick={() => {
+          onClick={props.press(() => {
             props.setStep("checking");
-          }}
+          })}
         >
           {copy.pay.review}
         </Button>
@@ -227,6 +228,15 @@ function PaymentForm(props: {
   const [failure, setFailure] = useState<Failure | null>(null);
   const errors = { ...copy.errors, amount: copy.pay.onlyPrice(rupees(order.amount)) };
   const reference = draft.reference.trim().toUpperCase();
+  const missing = useMissing<string>(
+    {
+      amount: draft.amount.trim() === "" ? "" : null,
+      method: draft.way === "" ? "" : null,
+      reference: reference === "" ? "" : null,
+      paid_on: draft.paidOn === "" ? "" : null,
+    },
+    refusedAt(errors, failure),
+  );
   const send = async () => {
     if (draft.way === "") return;
     setStep("saving");
@@ -261,17 +271,17 @@ function PaymentForm(props: {
           setDraft({ ...draft, ...change });
           setStep("editing");
         }}
-        refused={refusedAt(errors, failure)}
+        refused={missing.at}
       />
+      <Refused errors={errors} failed={failure?.code === "reference_used" ? null : failure} boxes={PAYMENT_BOXES} />
       <ReviewOrSend
         step={step}
-        ready={draft.amount.trim() !== "" && draft.way !== "" && reference !== "" && draft.paidOn !== ""}
+        press={missing.press}
         check={{ lines }}
         setStep={setStep}
         send={send}
         onCancel={props.onCancel}
       />
-      <Refused errors={errors} failed={failure?.code === "reference_used" ? null : failure} boxes={PAYMENT_BOXES} />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { Button } from "@maneman/ui/Button";
 import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Note } from "@maneman/ui/Note";
 import { columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
@@ -64,6 +65,9 @@ function CancelOrder({
   const [reason, setReason] = useState("");
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing({ reason: reason.trim() === "" ? "" : null }, (box) =>
+    boxError(copy.errors, failure, box),
+  );
   const cancel = () =>
     once(async () => {
       setFailure(null);
@@ -74,11 +78,7 @@ function CancelOrder({
   return (
     <>
       <Fieldset className={form.fields} legend={copy.order.cancel} legendLook="hidden" disabled={busy}>
-        <Field
-          label={copy.order.reason}
-          className={classes(form.field, form.wide)}
-          error={boxError(copy.errors, failure, "reason")}
-        >
+        <Field label={copy.order.reason} className={classes(form.field, form.wide)} error={missing.at("reason")}>
           {(control) => (
             <TextInput
               {...control}
@@ -94,7 +94,7 @@ function CancelOrder({
       <Refused errors={copy.errors} failed={failure} boxes={["reason"]} />
       <FormActions>
         <CancelButton keep onClick={onKeep} />
-        <Button variant="destructive" busy={busy} disabled={reason.trim() === ""} onClick={() => void cancel()}>
+        <Button variant="destructive" busy={busy} onClick={missing.press(cancel)}>
           {copy.order.confirmCancel}
         </Button>
       </FormActions>

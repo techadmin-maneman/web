@@ -15,6 +15,8 @@ import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { PanelFailed } from "@maneman/ui/States";
 import { CellDetail } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
+import { Refusal } from "@maneman/ui/Refusal";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { pluralOf, skusOf } from "@maneman/web-kit/figures";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
@@ -59,6 +61,8 @@ interface Drawn {
   /** The labels each line sends, by its key. */
   readonly labels: ReadonlyMap<string, readonly string[]>;
   readonly onLine: (line: Line) => void;
+  /** Whether a press found a line with no figure, or nowhere to go. */
+  readonly pressed: boolean;
   /** Takes a line off; none where it is the only one. */
   readonly onRemove: ((line: Line) => void) | null;
 }
@@ -125,7 +129,7 @@ function LinePieces({ line, labels, onLine }: Drawn & { readonly line: Line }) {
 }
 
 function LineBox({ line, city, ...drawn }: Drawn & { readonly line: Line; readonly city: string | null }) {
-  const { stock, pieces, onLine, onRemove } = drawn;
+  const { stock, pieces, pressed, onLine, onRemove } = drawn;
   const changed = useContext(DrawerChanged);
   const item = skuOf(stock, line.move.consumable_code);
   const name = itemName(stock, line.move.consumable_code);
@@ -139,7 +143,11 @@ function LineBox({ line, city, ...drawn }: Drawn & { readonly line: Line; readon
       </div>
       {!line.over && (
         <div className={typeLook("body", styles.skus)}>
-          <Field label={copy.howMany(named, pluralOf(item.sku))} labelHidden error={notWhole(line.skus)}>
+          <Field
+            label={copy.howMany(named, pluralOf(item.sku))}
+            labelHidden
+            error={notWhole(line.skus) ?? (pressed && many === 0 ? "" : null)}
+          >
             {(control) => (
               <NumberInput
                 {...control}
@@ -196,7 +204,12 @@ function FromChoice({ stock, line, onLine }: Pick<Drawn, "stock" | "onLine"> & {
 }
 
 /** Where it goes, where its city has no stockroom, hub or technician to send it to. */
-function ToChoice({ stock, line, onLine }: Pick<Drawn, "stock" | "onLine"> & { readonly line: Line }) {
+function ToChoice({
+  stock,
+  line,
+  pressed,
+  onLine,
+}: Pick<Drawn, "stock" | "pressed" | "onLine"> & { readonly line: Line }) {
   const { move } = line;
   const places = recordablePlaces(stock).filter(({ id }) => id !== move.from?.id);
   return (
@@ -208,7 +221,7 @@ function ToChoice({ stock, line, onLine }: Pick<Drawn, "stock" | "onLine"> & { r
         const to = places.find((place) => place.id === id);
         onLine({ ...line, move: { ...move, to: to === undefined ? null : { id, name: to.name } } });
       }}
-      error={null}
+      error={pressed && move.to === null ? "" : null}
     />
   );
 }
@@ -241,7 +254,9 @@ function Parcel({ lines, alone, ...drawn }: Drawn & { readonly lines: readonly L
               {alone && move.kind === "transfer" && (
                 <FromChoice stock={drawn.stock} onLine={drawn.onLine} line={line} />
               )}
-              {line.choosesTo && <ToChoice stock={drawn.stock} onLine={drawn.onLine} line={line} />}
+              {line.choosesTo && (
+                <ToChoice stock={drawn.stock} pressed={drawn.pressed} onLine={drawn.onLine} line={line} />
+              )}
             </div>
           )}
           <LineBox {...drawn} line={line} city={cityApart(line, lines)} />
@@ -304,7 +319,7 @@ function SendForm(props: {
   const pieces = read.state === "loaded" ? read.value : NO_PIECES;
   const asks = lines.filter((line) => !line.over);
   const labels = labelsBy(stock, asks, pieces);
-  const ready = read.state === "loaded" && asks.every((line) => isReady(stock, line));
+  const missing = useMissing({ lines: asks.every((line) => isReady(stock, line)) ? null : "" });
   const send = async () => {
     setStopped(null);
     const ran = await sendLines(stock, asks, pieces, readPieces);
@@ -329,6 +344,7 @@ function SendForm(props: {
               stock={stock}
               pieces={pieces}
               labels={labels}
+              pressed={missing.at("lines") !== null}
               lines={parcel}
               alone={lines.length === 1}
               onRemove={lines.length === 1 ? null : remove}
@@ -341,20 +357,22 @@ function SendForm(props: {
       </Fieldset>
       {read.state === "failed" && <PanelFailed onRetry={retry} requestId={read.requestId} />}
       <div className={form.inDrawer}>
+        {stopped !== null && <Refusal className={form.error} said={errorText(stockWords.errors, stopped)} />}
         <FormActions>
           <CancelButton onClick={onClose} />
           {asks.length > 0 && (
-            <Button variant="primary" busy={busy} disabled={!ready} onClick={() => void once(send)}>
+            <Button
+              variant="primary"
+              busy={busy}
+              // Until the pieces it chooses from are read.
+              disabled={read.state !== "loaded"}
+              onClick={missing.press(() => once(send))}
+            >
               {copy.send[kind]}
             </Button>
           )}
         </FormActions>
       </div>
-      {stopped !== null && (
-        <InlineMessage tone="error" className={styles.refused}>
-          {errorText(stockWords.errors, stopped)}
-        </InlineMessage>
-      )}
     </div>
   );
 }

@@ -62,6 +62,7 @@ function ChooseDistricts({ onShown }: { onShown: (pincodes: readonly DirectoryPi
       else setCode(answer.code);
     });
 
+  const missing = useMissing({ districts: picked.size === 0 ? "" : null });
   const show = () =>
     once(async () => {
       setCode(null);
@@ -85,7 +86,7 @@ function ChooseDistricts({ onShown }: { onShown: (pincodes: readonly DirectoryPi
         )}
       </Field>
       {districts !== null && (
-        <ChoiceGroup legend={copy.districts} inline className={shared.field}>
+        <ChoiceGroup legend={copy.districts} inline className={shared.field} error={missing.at("districts")}>
           {districts.map((each) => (
             <Checkbox
               key={each.district}
@@ -107,8 +108,7 @@ function ChooseDistricts({ onShown }: { onShown: (pincodes: readonly DirectoryPi
             size="small"
             busy={busy}
             busyLabel={copy.showing}
-            disabled={picked.size === 0}
-            onClick={() => void show()}
+            onClick={missing.press(show)}
           >
             {copy.show}
           </Button>

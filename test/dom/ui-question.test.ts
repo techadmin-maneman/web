@@ -181,6 +181,8 @@ function Record({ onYes, children }: { readonly onYes?: () => Promise<string | n
     Drawer,
     {
       title: "Rohan",
+      // What is drawn follows, as this call's own children.
+      children: null,
       onClose: () => {
         said.push("closed");
       },
@@ -304,7 +306,8 @@ describe("the questions drawn as it", () => {
       inConsole(
         createElement(DeleteAction<null>, {
           name: "Bandra",
-          send: () => Promise.resolve(ok ? { ok: true, body: null } : { ok: false, code: "in_use" }),
+          send: () =>
+            Promise.resolve(ok ? ({ ok: true, body: null } as const) : ({ ok: false, code: "in_use" } as const)),
           refusal: (code) => `Refused: ${code}`,
           onDeleted: () => {
             gone.push("gone");

@@ -262,7 +262,10 @@ describe("the list", () => {
   it("logs a contact, and lands on its heading where the row acted on has gone", async () => {
     await show(createElement(LeadsScreen));
     await press(copy.log.title("Karan Bhatia"));
-    expect(save()?.disabled).toBe(true);
+    // Saved with nothing picked, it sends nothing and goes to what happened.
+    await acted(() => save()?.click());
+    expect(posted).toEqual([]);
+    expect(document.activeElement?.getAttribute("name")).toBe("outcome");
     await pick(copy.log.outcomes.no_answer);
     expect(shown()).toContain(copy.log.tried(3).replaceAll("\u00a0", " "));
     await pick(copy.lost.open);

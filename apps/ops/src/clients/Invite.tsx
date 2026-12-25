@@ -16,6 +16,7 @@ import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Field, TextArea, TextInput } from "@maneman/ui/Field";
 import { longDate } from "@maneman/web-kit/dates";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useState, type ReactNode } from "react";
 import { api, isErased, type ClientInvite } from "../api.ts";
 import { clients } from "../content.ts";
@@ -81,10 +82,12 @@ function InviteFields(props: {
   disabled: boolean;
   onCode: (code: string) => void;
   onReason: (reason: string) => void;
+  /** What a press found left empty. */
+  missing: (box: "code" | "reason") => string | null;
 }) {
   return (
     <div className={form.fields}>
-      <Field label={copy.form.code} className={form.field}>
+      <Field label={copy.form.code} className={form.field} error={props.missing("code")}>
         {(control) => (
           <TextInput
             {...control}
@@ -101,7 +104,7 @@ function InviteFields(props: {
           />
         )}
       </Field>
-      <Field label={copy.form.reason} className={form.field}>
+      <Field label={copy.form.reason} className={form.field} error={props.missing("reason")}>
         {(control) => (
           <TextArea
             {...control}
@@ -132,7 +135,7 @@ function AttachForm({
   const [reason, setReason] = useState("");
   const [attaching, setAttaching] = useState<Attaching>({ step: "open" });
   const sending = attaching.step === "sending";
-  const ready = code.trim() !== "" && reason.trim() !== "";
+  const missing = useMissing({ code: code.trim() === "" ? "" : null, reason: reason.trim() === "" ? "" : null });
 
   const send = async () => {
     setAttaching({ step: "sending" });
@@ -153,19 +156,21 @@ function AttachForm({
   };
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (ready) void send();
-      }}
-    >
-      <InviteFields code={code} reason={reason} disabled={sending} onCode={setCode} onReason={setReason} />
+    <form onSubmit={missing.press(send)}>
+      <InviteFields
+        code={code}
+        reason={reason}
+        disabled={sending}
+        onCode={setCode}
+        onReason={setReason}
+        missing={missing.at}
+      />
       {attaching.step === "failed" && (
         <Refusal className={form.error} said={errorText(copy.form.errors, { code: attaching.code })} />
       )}
       <FormActions>
         <CancelButton disabled={sending} onClick={onCancel} />
-        <Button type="submit" variant="primary" busy={sending} busyLabel={copy.form.saving} disabled={!ready}>
+        <Button type="submit" variant="primary" busy={sending} busyLabel={copy.form.saving}>
           {copy.form.save}
         </Button>
       </FormActions>

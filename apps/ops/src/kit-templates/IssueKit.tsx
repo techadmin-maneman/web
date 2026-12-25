@@ -5,7 +5,6 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Checkbox, ChoiceGroup } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Note } from "@maneman/ui/Note";
 import { useRefreshPage } from "@maneman/ui/refresh";
 import { Refused } from "@maneman/ui/Refusal";
@@ -13,6 +12,7 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Button } from "@maneman/ui/Button";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { isChanged } from "@maneman/ui/words";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
@@ -75,22 +75,23 @@ function boxesOf(kits: Kits, draft: Draft, people: number) {
   });
 }
 
-/** What Send still waits for; null once it can. */
-function waitingFor(boxes: ReturnType<typeof boxesOf>, people: number): string | null {
-  if (people === 0) return words.waits.technician;
-  if (boxes.some((each) => each.over)) return copy.send.waits.check;
-  return boxes.every((each) => each.figure === 0) ? copy.send.waits.quantity : null;
-}
+/** What Send still needs; a figure over what is held says so in its own box already. */
+const needsOf = (boxes: ReturnType<typeof boxesOf>, people: number) => ({
+  people: people === 0 ? words.waits.technician : null,
+  over: boxes.some((each) => each.over) ? "" : null,
+  empty: boxes.every((each) => each.figure === 0) ? copy.send.waits.quantity : null,
+});
 
 /** The technicians to issue it to, the first of those with no kit to begin with. */
 function People(props: {
   readonly joiners: readonly Person[];
   readonly chosen: readonly string[];
   readonly onChosen: (chosen: readonly string[]) => void;
+  readonly error: string | null;
 }) {
   return (
     <div className={form.choices}>
-      <ChoiceGroup legend={words.people}>
+      <ChoiceGroup legend={words.people} error={props.error}>
         {props.joiners.map((each) => (
           <Checkbox
             key={each.id}
@@ -179,14 +180,11 @@ function IssueForm({ kits: first, ...props }: Props & { readonly kits: Kits }) {
     .filter((each) => each.figure > 0)
     .map((each) => ({ consumable_code: each.box.item.code, quantity: each.figure }));
   const count = lines.reduce((sum, line) => sum + line.quantity, 0) * chosen.length;
-  const waits = waitingFor(boxes, chosen.length);
+  const missing = useMissing(needsOf(boxes, chosen.length));
   return (
     <form
       noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (waits === null) void issuing.issue({ template: draft.template, from: draft.from, lines });
-      }}
+      onSubmit={missing.press(() => issuing.issue({ template: draft.template, from: draft.from, lines }))}
     >
       <div className={form.fields}>
         <NamedSelect
@@ -208,10 +206,11 @@ function IssueForm({ kits: first, ...props }: Props & { readonly kits: Kits }) {
         />
       </div>
       {props.technician === undefined && (
-        <People joiners={issuing.joiners} chosen={chosen} onChosen={issuing.setChosen} />
+        <People joiners={issuing.joiners} chosen={chosen} onChosen={issuing.setChosen} error={missing.at("people")} />
       )}
       <ItemBoxes
         boxes={boxes.map((each) => each.box)}
+        empty={missing.at("empty")}
         onChange={(code, text) => {
           setDraft({ ...draft, typed: { ...draft.typed, [code]: text } });
         }}
@@ -225,17 +224,10 @@ function IssueForm({ kits: first, ...props }: Props & { readonly kits: Kits }) {
       <Refused errors={copy.sendErrors} failed={failure} boxes={["from"]} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
-        <Button
-          type="submit"
-          variant="primary"
-          busy={busy}
-          disabled={waits !== null}
-          aria-describedby={describedBy("issue-waits", waits !== null)}
-        >
+        <Button type="submit" variant="primary" busy={busy}>
           {copy.send.send}
         </Button>
       </FormActions>
-      <Missing id="issue-waits" what={waits} />
     </form>
   );
 }

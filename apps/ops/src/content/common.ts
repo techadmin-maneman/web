@@ -50,13 +50,12 @@ export const LEAVE_KINDS = {
   names: { casual: "Casual", sick: "Sick", privilege: "Privilege", unpaid: "Unpaid" },
 } as const;
 
-/** What a disabled action waits for, said beneath it (@maneman/ui/Missing) and with its name on hover. */
+/** What a box left empty says once its form is sent (@maneman/ui/useMissing). */
 export const WAITING_FOR = {
   reason: "Write a reason",
   note: "Write a note",
   day: "Choose the day",
   days: "Choose the days",
-  ticks: "Tick both boxes.",
 } as const;
 
 /** Razorpay not answering, wherever a payment, refund or link waits on it. */

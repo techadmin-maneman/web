@@ -11,6 +11,7 @@ import { Refused } from "@maneman/ui/Refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { CALL_OUTCOMES, CONTACT_NOTE_MAX } from "@rules/policy/leads.ts";
@@ -73,9 +74,14 @@ function TasksClosed(props: {
   );
 }
 
-function Outcomes(props: { chosen: Outcome | null; busy: boolean; onChosen: (outcome: Outcome) => void }) {
+function Outcomes(props: {
+  chosen: Outcome | null;
+  busy: boolean;
+  error: string | null;
+  onChosen: (outcome: Outcome) => void;
+}) {
   return (
-    <ChoiceGroup legend={copy.what} className={form.wide}>
+    <ChoiceGroup legend={copy.what} className={form.wide} error={props.error}>
       {CALL_OUTCOMES.map((each) => (
         <Radio
           key={each}
@@ -105,6 +111,7 @@ function CallDrawer(props: { clientId: string; name: string; onSaved: () => void
   // One open task comes ticked; of several, whoever called says which.
   const ticked = chosen ?? (tasks.kinds.length === 1 && only !== undefined ? [only.group] : []);
   const spoke = outcome === "spoke";
+  const missing = useMissing({ outcome: outcome === null ? "" : null });
   const save = () =>
     once(async () => {
       if (outcome === null) return;
@@ -133,23 +140,17 @@ function CallDrawer(props: { clientId: string; name: string; onSaved: () => void
             form={id}
             busy={busy}
             busyLabel={copy.saving}
-            disabled={outcome === null || (spoke && tasks.reading)}
+            // Until the tasks it may close are read.
+            disabled={spoke && tasks.reading}
           >
             {copy.save}
           </Button>
         </>
       }
     >
-      <form
-        id={id}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save();
-        }}
-      >
+      <form id={id} noValidate onSubmit={missing.press(save)}>
         <div className={form.fields}>
-          <Outcomes chosen={outcome} busy={busy} onChosen={setOutcome} />
+          <Outcomes chosen={outcome} busy={busy} error={missing.at("outcome")} onChosen={setOutcome} />
           {spoke && <TasksClosed tasks={tasks} ticked={ticked} busy={busy} onTicked={setChosen} />}
           <Field label={copy.note} className={form.wide} error={boxError(copy.errors, failed, "note")}>
             {(control) => (

@@ -28,6 +28,7 @@ import { StockPhoto } from "./StockPhoto.tsx";
 import type { ReturnedPiece } from "./types.ts";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { purchasingApi } from "./purchasing-api.ts";
@@ -52,6 +53,7 @@ function WriteOffForm({
   const [photoId, setPhotoId] = useState<string | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing({ reason: reason.trim() === "" ? "" : null, photo: photoId === null ? "" : null });
   const writeOff = () =>
     once(async () => {
       setFailure(null);
@@ -62,7 +64,7 @@ function WriteOffForm({
   return (
     <>
       <Fieldset className={form.fields} legend={copy.returns.writeOff} legendLook="hidden" disabled={busy}>
-        <Field label={copy.returns.why} className={classes(form.field, form.wide)}>
+        <Field label={copy.returns.why} className={classes(form.field, form.wide)} error={missing.at("reason")}>
           {(control) => (
             <TextInput
               {...control}
@@ -74,17 +76,12 @@ function WriteOffForm({
             />
           )}
         </Field>
-        <StockPhoto label={copy.photo.writeOff} photoId={photoId} onPhoto={setPhotoId} />
+        <StockPhoto label={copy.photo.writeOff} photoId={photoId} onPhoto={setPhotoId} error={missing.at("photo")} />
       </Fieldset>
       {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
       <FormActions>
         <CancelButton onClick={onCancel} />
-        <Button
-          variant="destructive"
-          busy={busy}
-          disabled={reason.trim() === "" || photoId === null}
-          onClick={() => void writeOff()}
-        >
+        <Button variant="destructive" busy={busy} onClick={missing.press(writeOff)}>
           {copy.returns.confirmWriteOff}
         </Button>
       </FormActions>

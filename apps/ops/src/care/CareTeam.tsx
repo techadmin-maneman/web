@@ -17,6 +17,7 @@ import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useWrite } from "../lib/write.ts";
 import { clockOf } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useCallback, useState } from "react";
 import { AddForm } from "@maneman/ui/AddForm";
 import { ReadRow, TextRow } from "@maneman/ui/RecordRows";
@@ -173,6 +174,7 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
   const others = props.team.filter((each) => each.on_team && each.email !== props.member.email);
   const [asking, setAsking] = useState(false);
   const [to, setTo] = useState(others[0]?.email ?? "");
+  const missing = useMissing({ to: to === "" ? "" : null });
   const { busy, failure, send } = useSend(() => {
     setAsking(false);
     void props.onDone();
@@ -195,7 +197,7 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
   return (
     <div className={styles.teamForm}>
       <div className={form.fields}>
-        <Field label={copy.moveAllTo} className={form.wide}>
+        <Field label={copy.moveAllTo} className={form.wide} error={missing.at("to")}>
           {(control) => (
             <Select
               {...control}
@@ -224,8 +226,7 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
         <Button
           variant="primary"
           busy={busy}
-          disabled={to === ""}
-          onClick={() => void send(() => careApi.moveAllClients(props.member.email, to))}
+          onClick={missing.press(() => send(() => careApi.moveAllClients(props.member.email, to)))}
         >
           {copy.move}
         </Button>

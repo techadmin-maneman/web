@@ -9,6 +9,7 @@ import { Button } from "@maneman/ui/Button";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ChoiceGroup, Field, Radio, Select, TextArea } from "@maneman/ui/Field";
 import { clockOf } from "@maneman/web-kit/dates";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useState } from "react";
 import type { MoveReason } from "../api.ts";
 import type { Sent } from "./useMove.ts";
@@ -130,6 +131,30 @@ function StartChoice(props: {
   );
 }
 
+/** Why a visit goes onto a day blacked out. */
+function BlackoutReason(props: {
+  readonly reason: string;
+  readonly sending: boolean;
+  readonly error: string | null;
+  readonly onReason: (reason: string) => void;
+}) {
+  return (
+    <Field className={styles.blackoutReason} label={dispatch.move.blackoutReason} error={props.error}>
+      {(control) => (
+        <TextArea
+          {...control}
+          maxLength={REASON_MAX_CHARS}
+          value={props.reason}
+          disabled={props.sending}
+          onChange={(event) => {
+            props.onReason(event.target.value);
+          }}
+        />
+      )}
+    </Field>
+  );
+}
+
 export function MovePicker({ job, to, starts, blackout, sending, clearingCheckIn, onSend, onCancel }: Props) {
   const [reason, setReason] = useState<MoveReason | null>(null);
   // A start the Day view placed the job at stands, while the server still offers it.
@@ -145,7 +170,7 @@ export function MovePicker({ job, to, starts, blackout, sending, clearingCheckIn
   const notice = noticeOf(job, to, landsAt);
   const inside = noticeInside(job, new Date(apiNow()));
   const typed = blackoutReason.trim();
-  const ready = reason !== null && (!blackout || typed !== "");
+  const missing = useMissing({ reason: reason === null ? "" : null, blackout: blackout && typed === "" ? "" : null });
   const asking = asksTheClientOf(job, to, reason);
 
   return (
@@ -159,13 +184,12 @@ export function MovePicker({ job, to, starts, blackout, sending, clearingCheckIn
           <CancelButton disabled={sending} onClick={onCancel} />
           <Button
             variant="primary"
-            disabled={!ready}
             busy={sending}
             busyLabel={asking ? copy.asking : copy.sending}
-            onClick={() => {
+            onClick={missing.press(() => {
               if (reason !== null)
                 onSend({ reason, blackoutReason: blackout ? typed : null, asking, startsAt: landsAt });
-            }}
+            })}
           >
             {sendLabel(job, notice.messaged, asking)}
           </Button>
@@ -173,7 +197,13 @@ export function MovePicker({ job, to, starts, blackout, sending, clearingCheckIn
       }
     >
       {starts.length > 1 && <StartChoice starts={starts} chosen={landsAt} sending={sending} onChoose={setLandsAt} />}
-      <ChoiceGroup className={styles.reasons} legend={copy.legend} disabled={sending} ruled>
+      <ChoiceGroup
+        className={styles.reasons}
+        legend={copy.legend}
+        disabled={sending}
+        ruled
+        error={missing.at("reason")}
+      >
         {copy.reasons.map((each) => (
           <Radio
             key={each.reason}
@@ -190,19 +220,12 @@ export function MovePicker({ job, to, starts, blackout, sending, clearingCheckIn
       {blackout && (
         <>
           <p className={typeLook("body", styles.consequence)}>{copy.blackout(plainDay(to.date))}</p>
-          <Field className={styles.blackoutReason} label={copy.blackoutReason}>
-            {(control) => (
-              <TextArea
-                {...control}
-                maxLength={REASON_MAX_CHARS}
-                value={blackoutReason}
-                disabled={sending}
-                onChange={(event) => {
-                  setBlackoutReason(event.target.value);
-                }}
-              />
-            )}
-          </Field>
+          <BlackoutReason
+            reason={blackoutReason}
+            sending={sending}
+            error={missing.at("blackout")}
+            onReason={setBlackoutReason}
+          />
         </>
       )}
       <p className={typeLook("body", styles.consequence)}>{asking ? askLine(job) : notice.line}</p>

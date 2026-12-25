@@ -188,7 +188,9 @@ describe("the client’s custom orders", () => {
     act(() => {
       button(copy.raise.open)?.click();
     });
-    expect(button(copy.raise.send)?.disabled).toBe(true);
+    await press(copy.raise.send);
+    expect(posted).toEqual([]);
+    expect(boxOf(copy.raise.supplierPrice("USD"))?.getAttribute("aria-invalid")).toBe("true");
     type(copy.raise.supplierPrice("USD"), "150");
     type(copy.raise.amount, "45000");
     await press(copy.raise.send);
@@ -483,7 +485,9 @@ describe("the client’s custom orders", () => {
     expect(document.body.textContent).toContain(copy.errors.fit_unpaid);
     expect(boxOf(copy.raise.amount)).not.toBeNull();
     expect(document.activeElement).toBe(boxOf(copy.raise.amount));
-    expect(button(copy.raise.send)?.disabled).toBe(true);
+    const before = posted.length;
+    await press(copy.raise.send);
+    expect(posted).toHaveLength(before);
   });
 
   it("says the read's own refusal when the panel cannot be read again after a free raise is refused", async () => {
@@ -535,7 +539,9 @@ describe("the client’s custom orders", () => {
     await press(copy.pay.open);
     // The order's price to start with; nothing reviewed until how it came, its reference and its day are given.
     expect(boxOf(copy.pay.amount)?.value).toBe("45000");
-    expect(button(copy.pay.review)?.disabled).toBe(true);
+    await press(copy.pay.review);
+    expect(button(review.send)).toBeUndefined();
+    expect(boxOf(copy.pay.how)?.getAttribute("aria-invalid")).toBe("true");
     type(copy.pay.how, "upi");
     type(copy.pay.reference, "upi435218907761");
     type(copy.pay.paidOn, "2026-09-22");

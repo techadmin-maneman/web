@@ -20,6 +20,7 @@ import { SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView } from "@maneman/ui/useTableView";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -301,9 +302,10 @@ function LotAndReason(props: {
   readonly onNext: () => void;
 }) {
   const { lots, lot, reason } = props;
+  const missing = useMissing({ lot: lot === "" ? "" : null, reason: reason.trim() === "" ? "" : null });
   return (
     <div className={form.group}>
-      <Field label={copy.lot} className={form.field}>
+      <Field label={copy.lot} className={form.field} error={missing.at("lot")}>
         {(control) => (
           <Select
             {...control}
@@ -321,7 +323,7 @@ function LotAndReason(props: {
           </Select>
         )}
       </Field>
-      <Field label={copy.reason} className={form.field}>
+      <Field label={copy.reason} className={form.field} error={missing.at("reason")}>
         {(control) => (
           <TextInput
             {...control}
@@ -335,13 +337,7 @@ function LotAndReason(props: {
       </Field>
       <FormActions>
         <CancelButton />
-        <Button
-          words
-          variant="secondary"
-          tone="danger"
-          disabled={lot === "" || reason.trim() === ""}
-          onClick={props.onNext}
-        >
+        <Button words variant="secondary" tone="danger" onClick={missing.press(props.onNext)}>
           {copy.confirmRaise}
         </Button>
       </FormActions>

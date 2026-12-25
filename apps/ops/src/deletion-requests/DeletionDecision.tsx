@@ -7,6 +7,7 @@ import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
+import { useMissing } from "@maneman/ui/useMissing";
 import { type RefObject } from "react";
 import { deletions } from "../content.ts";
 import styles from "./deletions-screen.module.css";
@@ -27,9 +28,10 @@ export function RejectReason(props: {
   const { reason, sending } = props;
   // The field stands where the button that asked for it stood, so the keyboard goes to it, once the drawer has opened.
   const box = useFocusOnMount<HTMLTextAreaElement>();
+  const missing = useMissing({ reason: reason.trim() === "" ? "" : null });
   return (
     <div className={shared.reason}>
-      <Field label={copy.reason.label}>
+      <Field label={copy.reason.label} error={missing.at("reason")}>
         {(control) => (
           <TextArea
             {...control}
@@ -50,8 +52,7 @@ export function RejectReason(props: {
           variant="secondary"
           busy={sending}
           busyLabel={copy.rejecting}
-          disabled={reason.trim() === ""}
-          onClick={props.onReject}
+          onClick={missing.press(props.onReject)}
         >
           {copy.reason.confirm}
         </Button>

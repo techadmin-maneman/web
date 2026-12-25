@@ -27,7 +27,10 @@ export function useMissing<Box extends string>(
   const waits = [...words.values()].some((each) => each !== null);
   return {
     /** What a box says: that it is empty, once a press has found it so, else its refusal. */
-    at: (box: string): string | null => (pressed === null ? null : (words.get(box) ?? null)) ?? refused(box),
+    at: (box: string): string | null => {
+      const empty = pressed === null ? undefined : words.get(box);
+      return empty ?? refused(box);
+    },
     /** The button's press, or its form's submit: `act` where nothing is missing. */
     press: (act: () => unknown) => (event: SyntheticEvent) => {
       event.preventDefault();

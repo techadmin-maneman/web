@@ -86,10 +86,11 @@ test("starts Send items at what they asked for and did not receive, less what is
   // One bottle of solvent comes already, so one of the two asked for is left to send.
   await expect(form.getByRole("textbox")).toHaveCount(4);
   await expect(form.getByText(kits.send.toSend(5))).toBeVisible();
-  // More than the place holds holds the button, and says how many there are.
+  // More than the place holds is not sent, and says how many there are.
   const [glue] = await form.getByRole("textbox").all();
   await glue?.fill("4");
-  await expect(form.getByRole("button", { name: kits.send.send })).toBeDisabled();
+  await form.getByRole("button", { name: kits.send.send }).click();
+  await expect(form.getByRole("textbox").first()).toBeFocused();
   await expect(form).toContainText(kits.held(3, { kind: "warehouse", name: "" }, true));
   await glue?.fill("1");
   await form.getByRole("button", { name: kits.send.removeLine("Gloves") }).click();
@@ -131,11 +132,12 @@ async function sending(page: Page, kit: OpsReply<"/api/technicians/{id}/kit"> = 
 
 const HELD_GLOVES = { place_id: "central", consumable_code: "gloves", quantity: 1200 };
 
-test("says what Send items waits for, and keeps the keyboard on the line in hand", async ({ page }) => {
+test("marks what Send items still needs, and keeps the keyboard on the line in hand", async ({ page }) => {
   const form = await sending(page);
   const send = form.getByRole("button", { name: kits.send.send });
-  await expect(send).toBeDisabled();
-  await expect(send).toHaveAccessibleDescription(kits.send.waits.item);
+  await send.click();
+  await expect(form.getByRole("button", { name: kits.send.addLine })).toBeFocused();
+  await expect(form.getByRole("button", { name: kits.send.addLine })).toHaveAccessibleDescription(kits.send.waits.item);
   // Nothing to send is not counted.
   await expect(form).not.toContainText(kits.send.toSend(0));
 
@@ -147,19 +149,22 @@ test("says what Send items waits for, and keeps the keyboard on the line in hand
   await page.mouse.click(4, 400);
   await expect(item).toBeVisible();
   await item.focus();
-  await expect(send).toBeEnabled();
   await item.selectOption("gloves");
   await expect(item).toBeFocused();
   const quantity = form.getByLabel(kits.send.quantity("box"));
   await quantity.fill("");
-  await expect(send).toHaveAccessibleDescription(kits.send.waits.quantity);
+  await send.click();
+  await expect(quantity).toBeFocused();
+  await expect(quantity).toHaveAccessibleDescription(kits.send.waits.quantity);
   await quantity.fill("1x");
-  await expect(send).toHaveAccessibleDescription(kits.send.waits.check);
+  await send.click();
+  await expect(quantity).toBeFocused();
   expect(await axeViolations(page)).toEqual([]);
 
   await form.getByRole("button", { name: kits.send.removeLine("Gloves") }).click();
   await expect(add).toBeFocused();
-  await expect(send).toHaveAccessibleDescription(kits.send.waits.item);
+  await send.click();
+  await expect(add).toHaveAccessibleDescription(kits.send.waits.item);
 });
 
 test("sends more than 99 of an item, and no more at once than one sending takes", async ({ page }) => {

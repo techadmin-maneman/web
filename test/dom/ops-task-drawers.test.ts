@@ -144,7 +144,10 @@ describe("a task’s own drawers", () => {
       show(oneOf(group));
       const words = closeWords(group);
       await press(opener(words.open));
-      expect(buttonIn(drawer(), tasks.close.confirm)?.disabled).toBe(true);
+      // Pressed with no reason, it sends nothing and marks the box.
+      await press(buttonIn(drawer(), tasks.close.confirm));
+      expect(sent).toEqual([]);
+      expect(boxOf(words.label)?.getAttribute("aria-invalid")).toBe("true");
       fill(words.label, "  Settled on a call. ");
       await press(buttonIn(drawer(), tasks.close.confirm));
       expect(sent).toEqual([{ path: `/api/tasks/${group}/${ID}/close`, body: { reason: "Settled on a call." } }]);
@@ -181,7 +184,9 @@ describe("closing what a failed refund left to send", () => {
     show(taskOf(REFUND_LEFT));
     await press(opener(refund.open));
     expect(drawer()?.textContent).toContain(tasks.formSub(SUBJECT, tasks.notSent(rupees(200_000))));
-    expect(buttonIn(drawer(), tasks.close.confirm)?.disabled).toBe(true);
+    await press(buttonIn(drawer(), tasks.close.confirm));
+    expect(sent).toEqual([]);
+    expect(boxOf(refund.label)?.getAttribute("aria-invalid")).toBe("true");
     fill(refund.label, refund.agreed);
     expect(boxOf(refund.ownWords)).toBeNull();
     await press(buttonIn(drawer(), tasks.close.confirm));
@@ -193,7 +198,11 @@ describe("closing what a failed refund left to send", () => {
     show(taskOf(REFUND_LEFT));
     await press(opener(refund.open));
     fill(refund.label, "own");
-    expect(buttonIn(drawer(), tasks.close.confirm)?.disabled).toBe(true);
+    await press(buttonIn(drawer(), tasks.close.confirm));
+    expect(sent).toEqual([]);
+    // The box still empty is the one marked, not the choice made.
+    expect(boxOf(refund.ownWords)?.getAttribute("aria-invalid")).toBe("true");
+    expect(boxOf(refund.label)?.getAttribute("aria-invalid")).toBeNull();
     fill(refund.ownWords, "Kept for the next visit.");
     fill(refund.label, refund.agreed);
     fill(refund.label, "own");

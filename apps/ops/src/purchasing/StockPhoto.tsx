@@ -27,10 +27,13 @@ export function StockPhoto({
   label,
   photoId,
   onPhoto,
+  error = null,
 }: {
   label: string;
   photoId: string | null;
   onPhoto: (id: string | null) => void;
+  /** What its form found still needed of it. */
+  error?: string | null;
 }) {
   const [busy, once] = useOneAtATime();
   const [failed, setFailed] = useState<string | null>(null);
@@ -48,7 +51,7 @@ export function StockPhoto({
   const refused = failed === null ? null : errorText(copy.errors, { code: failed, fields: [] });
   return (
     <>
-      <Field label={label} className={form.field} error={refused} announce look={{ error: form.error }}>
+      <Field label={label} className={form.field} error={refused ?? error} announce look={{ error: form.error }}>
         {(control) =>
           photoId === null ? (
             <FileInput

@@ -11,6 +11,7 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { Refusal } from "@maneman/ui/Refusal";
 import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
 import { dataChanged } from "@maneman/ui/useLoad";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -144,6 +145,10 @@ function RefundForm(props: {
   const amountFits = amount !== null && amount > 0 && amount <= left;
   // An empty box asks for itself; a value that cannot go back says why.
   const amountWrong = amountText.trim() === "" || amountFits ? null : amountProblem(amount, left);
+  const missing = useMissing({
+    reason: reason.trim() === "" ? "" : null,
+    amount: amountFits ? null : (amountWrong ?? ""),
+  });
   const refund = () =>
     once(async () => {
       setFailed(null);
@@ -158,14 +163,9 @@ function RefundForm(props: {
       }
     });
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        void refund();
-      }}
-    >
+    <form onSubmit={missing.press(refund)}>
       <div className={form.fields}>
-        <Field label={copy.refundReason} className={form.wide}>
+        <Field label={copy.refundReason} className={form.wide} error={missing.at("reason")}>
           {(control) => (
             <TextInput
               {...control}
@@ -182,7 +182,7 @@ function RefundForm(props: {
         <RefundAmount
           inFull={props.inFull}
           text={amountText}
-          wrong={amountWrong}
+          wrong={amountWrong ?? missing.at("amount")}
           busy={busy}
           onChange={setAmountText}
         />
@@ -190,7 +190,7 @@ function RefundForm(props: {
       {failed !== null && <Refusal className={form.error} said={failed} />}
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
-        <Button type="submit" variant="destructive" busy={busy} disabled={reason.trim() === "" || !amountFits}>
+        <Button type="submit" variant="destructive" busy={busy}>
           {copy.refundConfirm(rupees(amountFits ? amount : left))}
         </Button>
       </FormActions>

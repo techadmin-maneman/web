@@ -7,15 +7,14 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { describedBy } from "@maneman/ui/Missing";
 import { PickList } from "@maneman/ui/PickList";
 import { Popover } from "@maneman/ui/Popover";
 import { useRefreshPage } from "@maneman/ui/refresh";
 import { SelectionBar } from "@maneman/ui/SelectionBar";
 import { useHeldReads } from "@maneman/ui/useLoad";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { isChanged } from "@maneman/ui/words";
 import { errorText } from "@maneman/web-kit/refusal";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
@@ -100,25 +99,23 @@ function CloseAll({
   onClose: (why: string) => void;
 }) {
   const [reason, setReason] = useState("");
+  const missing = useMissing({ reason: reason.trim() === "" ? "" : null });
   const [first] = chosen;
   const group = first === undefined ? null : closableAs(first.row.group);
   const one = chosen.every(({ row, acting }) => acting.closable && row.group === first?.row.group);
   if (group === null || !one || CLOSED_ALONE.has(group)) return null;
   const words = closeWords(group);
-  const waiting = reason.trim() === "";
   return (
     <Popover look="field" align="start" icon={VERBS.done} label={words.open} button={words.open} busy={busy}>
       {(close) => (
         <form
           className={styles.closeAll}
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (waiting) return;
+          onSubmit={missing.press(() => {
             close();
             onClose(reason.trim());
-          }}
+          })}
         >
-          <Field label={words.label}>
+          <Field label={words.label} error={missing.at("reason")}>
             {(control) => (
               <TextInput
                 {...control}
@@ -132,15 +129,9 @@ function CloseAll({
               />
             )}
           </Field>
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={waiting}
-            aria-describedby={describedBy("close-chosen-why", waiting)}
-          >
+          <Button type="submit" variant="primary">
             {copy.close(chosen.length)}
           </Button>
-          {waiting && <VisuallyHidden id="close-chosen-why">{copy.whyFirst}</VisuallyHidden>}
         </form>
       )}
     </Popover>

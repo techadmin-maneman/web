@@ -630,8 +630,6 @@ export const tasks = {
     done: (done: number) => keptWhole(`${String(done)} done.`),
     partly: (done: number, failed: number, why: string) =>
       keptWhole(`${String(done)} done, ${String(failed)} not changed. ${why}`),
-    /** What Close waits for. */
-    whyFirst: "Say why first.",
   },
   /**
    * A visit left partly done closed without a follow-up, with why
