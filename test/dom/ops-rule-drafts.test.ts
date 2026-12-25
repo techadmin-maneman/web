@@ -21,9 +21,9 @@ describe("a time of the day", () => {
 
   it("is read in words, the half hour included", () => {
     const say = READ_AS[MINUTE_OF_DAY]?.say;
-    expect(say?.(570)).toBe("9:30 am");
-    expect(say?.(1140)).toBe("7 pm");
-    expect(plain(say?.(720))).toBe("12 pm");
-    expect(plain(rangeWords({ min: 0, max: 1439, unit: MINUTE_OF_DAY }))).toBe("midnight to 11:59 pm");
+    expect(plain(say?.(570))).toBe("9:30 am");
+    expect(plain(say?.(1140))).toBe("7:00 pm");
+    expect(plain(say?.(720))).toBe("12:00 pm");
+    expect(plain(rangeWords({ min: 0, max: 1439, unit: MINUTE_OF_DAY }))).toBe("12:00 am to 11:59 pm");
   });
 });

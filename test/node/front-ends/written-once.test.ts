@@ -17,6 +17,7 @@ const MONEY = "paise|rupee|amount|price|cost|spen[dt]|paid|owed|value";
 
 const BY_HAND = {
   "a time without its minutes": /\b(?:indiaClock|dayClock|timeOfDay|timeRange)\(/,
+  "am or pm after a value": new RegExp(String.raw`${VALUE}[ \u00a0][ap]m\b`),
   "a figure rounded by hand": /\.toFixed\(/,
   "paise made rupees by hand": new RegExp(String.raw`(?:${MONEY})\w*\)? \/ 100\b`, "i"),
   "a unit after a value": new RegExp(String.raw`${VALUE}(?:[ \u00a0](?:min|h|km|days)|%)${"`"}`),
@@ -77,6 +78,7 @@ describe("a figure on a screen", () => {
 
   it.each<[Kind, string]>([
     ["a time without its minutes", "{indiaClock(visit.starts_at)}"],
+    ["am or pm after a value", "`${String(hour - 12)} pm`"],
     ["a figure rounded by hand", "`${share.toFixed(1)} of 5`"],
     ["paise made rupees by hand", "String(row.amount / 100)"],
     ["paise made rupees by hand", "Math.round(paise / 100)"],

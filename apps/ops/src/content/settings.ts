@@ -1,6 +1,7 @@
 // Settings: the rules, the services and their prices, discount codes, the consumables, the job sheet and staff.
 
 import { daysFromTo } from "../lib/written.ts";
+import { clockAt } from "@maneman/web-kit/dates";
 import { lengthShort } from "@maneman/web-kit/visit-length";
 import { amountOf, counted, percent, percentTyped, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
@@ -263,25 +264,14 @@ export const settings = {
     },
     lateFees: "Set late fees",
     allowed: (min: number, max: number, unit: string) => keptWhole(`${String(min)}–${String(max)} ${unit}`),
-    /** A figure read in words, its range as the words say it: "5 pm to 10 pm, on a 24-hour clock". */
+    /** A figure read in words, its range as the words say it: "5:00 pm to 10:00 pm, on a 24-hour clock". */
     allowedWords: (min: string, max: string, how?: string) =>
       keptWhole(`${min} to ${max}${how === undefined ? "" : `, ${how}`}`),
-    /** An hour of the day, typed on a 24-hour clock and read as "6 pm". */
+    /** An hour of the day, typed on a 24-hour clock and read as "6:00 pm". */
     allowedHours: "on a 24-hour clock",
-    hour: (hour: number) => {
-      if (hour === 0) return "midnight";
-      if (hour === 12) return "12 pm";
-      return hour < 12 ? `${String(hour)} am` : `${String(hour - 12)} pm`;
-    },
+    hour: (hour: number) => keptWhole(clockAt(`${String(hour)}:00`)),
     /** A time of the day, chosen on a clock and read as "9:30 am". */
-    time: (minute: number) => {
-      const [hour, past] = [Math.floor(minute / 60), minute % 60];
-      if (minute === 0) return "midnight";
-      if (minute === 720) return "12 pm";
-      const clock = hour % 12 === 0 ? 12 : hour % 12;
-      const at = past === 0 ? String(clock) : `${String(clock)}:${String(past).padStart(2, "0")}`;
-      return hour < 12 ? `${at} am` : `${at} pm`;
-    },
+    time: (minute: number) => keptWhole(clockAt(`${String(Math.floor(minute / 60))}:${String(minute % 60)}`)),
     /** A day of the week, typed 0 for Sunday to 6 for Saturday and read by its name. */
     allowedDays: "0 for Sunday",
     weekday: (day: number) =>
@@ -557,7 +547,7 @@ export const settings = {
     /** What a change will set, read beneath its boxes. */
     summary: "What changes",
     add: "Set",
-    /** A window's line: "Morning: 9 am–12 noon → 9:30 am–12:30 pm". */
+    /** A window's line: "Morning: 9:00 am to 12:00 pm → 9:30 am to 12:30 pm". */
     change: (window: string, was: string, now: string) =>
       keptWhole(was === now ? `${window}: ${now}` : `${window}: ${was} → ${now}`),
     from: (date: string) => keptWhole(`From ${date}.`),
