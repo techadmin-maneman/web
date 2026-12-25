@@ -36,7 +36,7 @@ import {
   type Payment,
 } from "./tables.tsx";
 import type { TableView } from "../useTableView.ts";
-import { ACTS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
+import { ACTS, FIELDS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
 /** One row of a list, as a list draws it. */
 const row = (props: Partial<Parameters<typeof ListRow>[0]>) => (
@@ -254,7 +254,7 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
           PEOPLE.rohan,
           <>
             <Badge tone="done">{LISTS.third.end}</Badge>
-            <CellDetail name={LISTS.city}>{PEOPLE.area}</CellDetail>
+            <CellDetail name={LISTS.city}>{FIELDS.cities[0]}</CellDetail>
           </>,
         ),
     ],
