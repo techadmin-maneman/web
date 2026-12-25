@@ -57,11 +57,9 @@ export const GLYPHS = {
   bubble: BUBBLE,
   /** Beside the pay step's "Slot held": a clock face. */
   clock: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M12 6v6l4 2",
-  /** A referral card's two other ways to share: to another app, and by copying the link. */
-  otherApps: "M12 2v13M16 6l-4-4-4 4M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8",
-  copyLink:
-    "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",
-  /** Copy, beside the way in on a technician's job: one sheet over another. */
+  /** Share: an invite, and a referral card to another app. */
+  share: "M12 2v13M16 6l-4-4-4 4M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8",
+  /** Copy, beside the way in on a technician's job and on an invite's link: one sheet over another. */
   copy: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
   /** Safety, in a visit's header: the SOS, ops' line and 112. */
   shield:
@@ -138,8 +136,6 @@ export const CLIENT_ICONS = {
   concern: BUBBLE,
   /** The questions before a visit. */
   questions: "M13 5h8M13 12h8M13 19h8M3 17l2 2 4-4M3 7l2 2 4-4",
-  /** Sharing a referral card. */
-  share: "M12 3v12M17 8l-5-5-5 5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
   /** No signal. */
   offline:
     "M12 20h.01M8.5 16.429a5 5 0 0 1 7 0M5 12.859a10 10 0 0 1 5.17-2.69M19 12.859a10 10 0 0 0-2.007-1.523M2 8.82a15 15 0 0 1 4.177-2.643M22 8.82a15 15 0 0 0-11.288-3.764M2 2l20 20",

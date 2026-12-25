@@ -134,6 +134,7 @@
     display: grid;
     align-items: center;
     justify-items: center;
+    gap: inherit;
     min-width: 0;
   }
 
@@ -145,7 +146,7 @@
   .shown {
     display: inline-flex;
     align-items: center;
-    gap: var(--sp-8);
+    gap: inherit;
   }
 
   .room {

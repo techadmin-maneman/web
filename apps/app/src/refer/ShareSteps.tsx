@@ -230,7 +230,7 @@ export function ShareStep({ flow, onClose }: StepProps) {
               className={styles.way}
               onClick={() => void flow.sharing(flow.otherApps)}
             >
-              <Icon d={GLYPHS.otherApps} size="md" />
+              <Icon d={GLYPHS.share} size="md" />
               <span>{refer.preview.other}</span>
             </Button>
             <Button
@@ -239,7 +239,7 @@ export function ShareStep({ flow, onClose }: StepProps) {
               className={styles.way}
               onClick={() => void flow.sharing(flow.copyLink)}
             >
-              <Icon d={GLYPHS.copyLink} size="md" />
+              <Icon d={GLYPHS.copy} size="md" />
               <span>{flow.copied ? refer.preview.copied : refer.preview.copy}</span>
             </Button>
           </div>

@@ -8,7 +8,7 @@
 // design draws Refer for a lead as reachable but empty. It says when their invite opens, and names the invite they
 // came with while its visits wait on their fit.
 
-import { BRAND_MARKS, CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
+import { BRAND_MARKS, GLYPHS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
 import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -112,7 +112,7 @@ export function ShareButton({
           setSharing(true);
         }}
       >
-        {!small && <Icon d={CLIENT_ICONS.share} size="sm" />}
+        {!small && <Icon d={GLYPHS.share} size="sm" />}
         {refer.share}
       </Button>
       {sharing && (
@@ -151,11 +151,11 @@ function ShareActions({ link, onShare }: { link: string; onShare: () => void }) 
             }, onShare);
           }}
         >
-          <Icon d={GLYPHS.copyLink} size="sm" />
+          <Icon d={GLYPHS.copy} size="sm" />
           {copied ? refer.preview.copied : refer.preview.copy}
         </Button>
         <Button variant="secondary" size="control" className={styles.way} onClick={onShare}>
-          <Icon d={GLYPHS.otherApps} size="sm" />
+          <Icon d={GLYPHS.share} size="sm" />
           {refer.preview.other}
         </Button>
       </div>
