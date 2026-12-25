@@ -7746,6 +7746,20 @@
    "added": "2026-12-25",
    "ref": "test/dom/tech-unsent-sos.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M669",
+   "class": "a11y",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a part that scrolls by itself, its buttons moved out of it: with words alone in it the keyboard cannot reach it, so it is a stop itself",
+   "source": "PR 68 round 3, own find after PR 67 was merged in",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-scroll-stop.test.ts",
+   "automate": "test"
   }
  ]
 }
