@@ -1,24 +1,22 @@
-// The one panel that marks a pincode live, from either tab of Areas: who it messages, what they get, and
+// The one question before a pincode is marked live, from either tab of Areas: who it messages, what they get, and
 // the press that sends it. Nothing is sent before that press
 // (docs/decisions/0071-what-ops-see-before-a-setting-changes.md).
 
-import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
-import { MessagePreview } from "@maneman/ui/MessagePreview";
-import { Toast } from "@maneman/ui/Toast";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { Button } from "@maneman/ui/Button";
+import { ConfirmSheet, type QuestionProps } from "@maneman/ui/ConfirmSheet";
+import { Drawer } from "@maneman/ui/Drawer";
+import { MessagePreview } from "@maneman/ui/MessagePreview";
 import { type ReactNode } from "react";
 import { areas, BOOKING_URL } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./areas.module.css";
 import styles from "./launch-panel.module.css";
-import { Refusal } from "@maneman/ui/Refusal";
 
 const copy = areas.launch;
 const bookingUrl = BOOKING_URL[import.meta.env.MM_ENV];
 
-interface Props {
-  /** The panel's head, which names it. */
+interface Props extends Pick<QuestionProps, "busy" | "refused" | "ready"> {
+  /** Its title, which names what goes live. */
   readonly label: string;
   /** How many people it messages. */
   readonly alerts: number;
@@ -28,28 +26,18 @@ interface Props {
   readonly lines?: readonly string[];
   /** What the press says; null where there is nobody to message and nothing to mark live. */
   readonly sendLabel: string | null;
-  /** Whether the press may go ahead: a box the panel holds may still be empty. */
-  readonly ready?: boolean;
-  readonly sending: boolean;
-  /** What the press did, once it is done. */
-  readonly done: string | null;
-  readonly error: string | null;
   readonly note: string | null;
-  readonly onSend: () => void;
+  /** Null once sent, or why it was refused, where the caller does not say either in `busy` and `refused`. */
+  readonly onSend: QuestionProps["onYes"];
   readonly onCancel: () => void;
-  /** What stands between the title and the message: a pincode's figures, its launch date. */
+  /** What stands between how many it messages and the message: a pincode's figures, its launch date. */
   readonly children?: ReactNode;
 }
 
 export function LaunchPanel(props: Props) {
-  const { label, alerts, area, lines, sendLabel, ready = true, sending, done, error, note, onSend, onCancel } = props;
-  const panel = useFocusOnMount<HTMLElement>();
-  // It opens beneath a list, so it is brought into view and read from its head.
-  return (
-    <section className={shared.launch} aria-labelledby="launch" ref={panel} tabIndex={-1}>
-      <p className={typeLook("body", shared.launchLabel)} id="launch">
-        {label}
-      </p>
+  const { label, alerts, area, lines, sendLabel, note, onSend, onCancel, ...sent } = props;
+  const words = (
+    <>
       <p className={typeLook("section", shared.launchTitle)}>{copy.title(alerts)}</p>
       {lines !== undefined && (
         <ul className={typeLook("body", styles.lines)}>
@@ -60,19 +48,19 @@ export function LaunchPanel(props: Props) {
       )}
       {props.children}
       <MessagePreview>{copy.message(area ?? copy.eachArea, bookingUrl)}</MessagePreview>
-      {done !== null && <Toast>{done}</Toast>}
-      {done === null && (
-        <div className={shared.actions}>
-          <CancelButton disabled={sending} onClick={onCancel} />
-          {sendLabel !== null && (
-            <Button variant="primary" busy={sending} busyLabel={copy.sending} disabled={!ready} onClick={onSend}>
-              {sendLabel}
-            </Button>
-          )}
-        </div>
-      )}
-      {error !== null && <Refusal className={shared.error} said={error} />}
       {note !== null && <p className={typeLook("body", shared.note)}>{note}</p>}
-    </section>
+    </>
+  );
+  if (sendLabel === null) {
+    return (
+      <Drawer title={label} onClose={onCancel} foot={<CancelButton onClick={onCancel} />}>
+        {words}
+      </Drawer>
+    );
+  }
+  return (
+    <ConfirmSheet title={label} yes={sendLabel} sending={copy.sending} onYes={onSend} onNo={onCancel} {...sent}>
+      {words}
+    </ConfirmSheet>
   );
 }

@@ -54,7 +54,7 @@ test("asks before serving a pincode in a city switched off, then no more once it
   });
   await gurgaon(page);
   await serve(page, "122018");
-  const check = page.getByRole("group", { name: served.chosen.serveCheck(1, "Gurgaon") });
+  const check = page.getByRole("dialog", { name: served.chosen.serveCheck(1, "Gurgaon") });
   await expect(check).toContainText(launch.switchesOn("Gurgaon"));
   const sent = posted(page, "/api/service-area");
   await check.getByRole("button", { name: review.send }).click();
@@ -76,18 +76,18 @@ test("asks of a file only about the pincodes it serves, not those it re-dates", 
     buffer: Buffer.from("pincode,served,launch_on\n122018,yes,\n110017,yes,2026-08-01\n"),
   });
   await page.getByRole("button", { name: served.upload.apply }).click();
-  const check = page.getByRole("group", { name: served.chosen.serveCheck(1, "Gurgaon") });
+  const check = page.getByRole("dialog", { name: served.chosen.serveCheck(1, "Gurgaon") });
   await expect(check).toContainText(launch.switchesOn("Gurgaon"));
 });
 
 test("says it in the launch check where serving messages people, and not for a city switched on", async ({ page }) => {
   await openAreas(page, ["Delhi"]);
   await serve(page, "110024");
-  await expect(page.getByRole("region", { name: launch.label("110024") })).toContainText(launch.switchesOn("Delhi"));
+  await expect(page.getByRole("dialog", { name: launch.label("110024") })).toContainText(launch.switchesOn("Delhi"));
 
   await openAreas(page, []);
   await serve(page, "110024");
-  await expect(page.getByRole("region", { name: launch.label("110024") })).not.toContainText(
+  await expect(page.getByRole("dialog", { name: launch.label("110024") })).not.toContainText(
     launch.switchesOn("Delhi"),
   );
 });
@@ -109,7 +109,7 @@ test("says it when a pincode of a city switched off is marked live from Waiting"
   });
   await page.goto("/waitlist");
   await page.getByRole("button", { name: /^Mark 400050 live/ }).click();
-  await expect(page.getByRole("region", { name: launch.label("400050") })).toContainText(launch.switchesOn("Mumbai"));
+  await expect(page.getByRole("dialog", { name: launch.label("400050") })).toContainText(launch.switchesOn("Mumbai"));
 });
 
 // A pincode added on Waiting, then marked live, launched its city with nothing said.
@@ -126,7 +126,7 @@ test("says it for a pincode added on Waiting, then marked live", async ({ page }
   await adding.getByLabel(add.area).fill("MG Road");
   await adding.getByLabel(add.city).selectOption("Bengaluru");
   await adding.getByRole("button", { name: add.add }).click();
-  await expect(page.getByRole("region", { name: launch.label("560001") })).toContainText(
+  await expect(page.getByRole("dialog", { name: launch.label("560001") })).toContainText(
     launch.switchesOn("Bengaluru"),
   );
 });

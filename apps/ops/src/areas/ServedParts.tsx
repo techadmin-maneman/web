@@ -126,6 +126,7 @@ export function LaunchCheck({
   inCities,
   switching,
   busy,
+  refused,
   onSend,
   onCancel,
 }: {
@@ -135,6 +136,7 @@ export function LaunchCheck({
   /** The cities switched off that this switches on. */
   switching: readonly string[];
   busy: boolean;
+  refused: string | null;
   onSend: () => void;
   onCancel: () => void;
 }) {
@@ -152,9 +154,8 @@ export function LaunchCheck({
         ...inCities.filter(isTold).map((each) => launch.cityLine(each.city, each.to_alert)),
       ]}
       sendLabel={launch.saveAndSend(people)}
-      sending={busy}
-      done={null}
-      error={null}
+      busy={busy}
+      refused={refused}
       note={quiet === 0 ? null : launch.note(quiet)}
       onSend={onSend}
       onCancel={onCancel}

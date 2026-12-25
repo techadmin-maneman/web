@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Button } from "./Button.tsx";
 import { classes } from "./classes.ts";
 import { ConfirmSheet } from "./ConfirmSheet.tsx";
-import { deleting, DISMISS } from "./words.ts";
+import { askedIn, deleting, DISMISS } from "./words.ts";
 import styles from "./delete-action.module.css";
 
 /** What the button, its question and its confirmation say. */
@@ -28,12 +28,6 @@ type Tone = "destructive" | "danger" | "primary";
 type Answer<Body> =
   | { readonly ok: true; readonly body: Body }
   | { readonly ok: false; readonly code: string; readonly fields?: readonly string[] };
-
-/** A warning's question, and what it says after it: "Delete Bandra?", "This can't be undone." */
-function askedIn(warning: string): readonly [title: string, body: string | undefined] {
-  const [, title, body] = /^(.*?\?)\s+(.+)$/s.exec(warning) ?? [];
-  return title === undefined ? [warning, undefined] : [title, body];
-}
 
 /** Its button on a line of its own, or in a table row's line of buttons, sized as theirs are. */
 function Opener(props: {

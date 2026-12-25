@@ -401,7 +401,7 @@ test("the order's icon says the order in force as it is chosen", async ({ page }
   const sort = page.getByLabel(tables.sortBy);
   await page.getByRole("searchbox").focus();
   while (!(await sort.evaluate((list) => list === document.activeElement))) await page.keyboard.press("Tab");
-  const tip = page.locator("[popover]");
+  const tip = page.locator("[popover]:not([data-messages])");
   await expect(tip).toHaveText(tables.asListed);
   const byCity = tables.sortedAs(copy.columns.city, true);
   await sort.selectOption({ label: byCity });

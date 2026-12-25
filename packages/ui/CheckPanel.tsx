@@ -4,7 +4,7 @@
 
 import { ConfirmSheet } from "./ConfirmSheet.tsx";
 import type { ReactNode } from "react";
-import { DISMISS, review } from "./words.ts";
+import { askedIn, DISMISS, review } from "./words.ts";
 import { typeLook } from "./type.ts";
 import look from "./confirm-sheet.module.css";
 
@@ -47,9 +47,11 @@ export function CheckPanel({
   onSend,
   onBack,
 }: Props) {
+  const [title, body] = askedIn(question ?? review.title);
   return (
     <ConfirmSheet
-      title={question ?? review.title}
+      title={title}
+      body={body}
       yes={review.send}
       sending={review.sending}
       no={question === undefined ? DISMISS.back : DISMISS.cancel}

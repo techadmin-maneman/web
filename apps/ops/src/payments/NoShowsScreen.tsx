@@ -8,17 +8,18 @@ import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { typeLook } from "@maneman/ui/type";
-import { BackButton } from "@maneman/ui/CancelButton";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { askedIn, DISMISS } from "@maneman/ui/words";
 import { Field, DayInput, TextArea } from "@maneman/ui/Field";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
-import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { Panel } from "@maneman/ui/Panel";
 import { type Loaded, useLoad } from "@maneman/ui/useLoad";
 import { clockOf, indiaDate, indiaTimeOf, minutesBetween, todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
-import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useState } from "react";
 import { useHeaderSub } from "../frame/PageHead.tsx";
 import { type ChargePreview, type NoShowCase } from "../api.ts";
 import { DecisionQueue } from "@maneman/ui/DecisionQueue";
@@ -193,13 +194,6 @@ function Client({ each }: { each: NoShowCase }) {
   );
 }
 
-/** Where a case is in its ruling: open, a charge asked about, sending, or refused by the API. */
-type Ruling =
-  | { readonly step: "open" }
-  | { readonly step: "confirming" }
-  | { readonly step: "sending"; readonly choice: Choice }
-  | { readonly step: "failed"; readonly code: string };
-
 /** What charging keeps of what was paid and what it refunds, as one question: "Keep Rs. 1,234 of the Rs. 1,234 paid?" */
 function chargeQuestion(preview: ChargePreview): string {
   const confirm = copy.confirm;
@@ -220,36 +214,25 @@ function questionOf(preview: Loaded<ChargePreview>): string {
 const keepsCreditToo = (preview: Loaded<ChargePreview>): boolean =>
   preview.state === "loaded" && preview.value.paid > 0 && preview.value.credit_kept;
 
-/**
- * The charge, asked about once more with what it keeps and refunds; it takes the keyboard as it opens, where the
- * buttons stood. It cannot be sent until the figures are in.
- */
-function ConfirmCharge({ each, onCharge, onBack }: { each: NoShowCase; onCharge: () => void; onBack: () => void }) {
-  const panel = useFocusOnMount<HTMLDivElement>();
+/** The charge, asked about once more with what it keeps and refunds. It cannot be sent until the figures are in. */
+function ConfirmCharge(props: { each: NoShowCase; onCharge: () => Promise<string | null>; onBack: () => void }) {
+  const { each } = props;
   const [preview] = useLoad(useCallback(() => paymentsApi.chargePreview(each.id), [each.id]));
+  const [title, more] = askedIn(questionOf(preview));
   return (
-    <div
-      className={styles.confirm}
-      ref={panel}
-      tabIndex={-1}
-      role="group"
-      aria-labelledby={`confirm-${each.id}`}
-      aria-describedby={`confirm-who-${each.id}`}
+    <ConfirmSheet
+      title={title}
+      body={more}
+      yes={keepsNothing(preview) ? copy.closeNoShow : copy.confirmCharge}
+      sending={copy.deciding}
+      no={DISMISS.back}
+      ready={preview.state === "loaded"}
+      onYes={props.onCharge}
+      onNo={props.onBack}
     >
-      <p className={typeLook("body", styles.confirmLine)} id={`confirm-${each.id}`}>
-        {questionOf(preview)}
-      </p>
-      {keepsCreditToo(preview) && <p className={typeLook("body", styles.confirmNote)}>{copy.confirm.creditToo}</p>}
-      <p className={typeLook("body", styles.confirmNote)} id={`confirm-who-${each.id}`}>
-        {copy.confirm.who}
-      </p>
-      <div className={styles.actions}>
-        <BackButton onClick={onBack} />
-        <Button variant="primary" disabled={preview.state !== "loaded"} onClick={onCharge}>
-          {keepsNothing(preview) ? copy.closeNoShow : copy.confirmCharge}
-        </Button>
-      </div>
-    </div>
+      {keepsCreditToo(preview) && <p className={typeLook("secondary", styles.confirmNote)}>{copy.confirm.creditToo}</p>}
+      <p className={typeLook("secondary", styles.confirmNote)}>{copy.confirm.who}</p>
+    </ConfirmSheet>
   );
 }
 
@@ -289,23 +272,27 @@ interface CaseProps {
 }
 
 function Case({ each, now, may, onDecided }: CaseProps) {
-  const [ruling, setRuling] = useState<Ruling>({ step: "open" });
+  const [confirming, setConfirming] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
   const [reason, setReason] = useState("");
-  const chargeButton = useRef<HTMLButtonElement>(null);
+  const [waiving, once] = useOneAtATime();
 
+  /** Null once decided, or why not, in words. */
   const decide = async (choice: Choice) => {
-    setRuling({ step: "sending", choice });
     const answer = await paymentsApi.decideNoShow(each.id, choice, reason.trim());
-    if (answer.ok) onDecided();
-    else setRuling({ step: "failed", code: answer.code });
+    if (!answer.ok) return errorText(copy.errors, { code: answer.code });
+    onDecided();
+    return null;
   };
+  const waive = () =>
+    once(async () => {
+      setRefused(null);
+      setRefused(await decide("waived"));
+    });
 
   const waitsId = useId();
   if (!may.charge) return <CaseFacts each={each} now={now} />;
 
-  const sending = ruling.step === "sending";
-  const waiving = sending && ruling.choice === "waived";
-  const charging = sending && !waiving;
   const noReason = reason.trim() === "";
   return (
     <>
@@ -317,54 +304,47 @@ function Case({ each, now, may, onDecided }: CaseProps) {
             className={styles.reasonField}
             maxLength={REASON_MAX_CHARS}
             value={reason}
-            disabled={sending || ruling.step === "confirming"}
+            disabled={waiving}
             onChange={(event) => {
               setReason(event.target.value);
             }}
           />
         )}
       </Field>
-      {ruling.step === "confirming" ? (
-        <ConfirmCharge
-          each={each}
-          onCharge={() => void decide("charged")}
-          onBack={() => {
-            setRuling({ step: "open" });
-            // Back to the button that asked, rather than to the top of the page.
-            requestAnimationFrame(() => chargeButton.current?.focus());
+      <div className={styles.actions}>
+        <ChargeButton
+          caseId={each.id}
+          disabled={noReason || waiving}
+          waits={describedBy(waitsId, noReason)}
+          onClick={() => {
+            setRefused(null);
+            setConfirming(true);
           }}
         />
-      ) : (
-        <div className={styles.actions}>
-          <ChargeButton
-            caseId={each.id}
-            sending={charging}
-            disabled={noReason || waiving}
-            waits={describedBy(waitsId, noReason)}
-            buttonRef={chargeButton}
-            onClick={() => {
-              setRuling({ step: "confirming" });
-            }}
-          />
-          {may.waive && (
-            <Button
-              words
-              variant="secondary"
-              size="small"
-              busy={waiving}
-              settling={charging && !noReason}
-              disabled={noReason}
-              aria-describedby={describedBy(waitsId, noReason)}
-              onClick={() => void decide("waived")}
-            >
-              {copy.waive}
-            </Button>
-          )}
-        </div>
-      )}
-      <Missing id={waitsId} what={noReason && ruling.step !== "confirming" ? WAITING_FOR.reason : null} />
-      {ruling.step === "failed" && (
-        <Refusal className={styles.error} said={errorText(copy.errors, { code: ruling.code })} />
+        {may.waive && (
+          <Button
+            words
+            variant="secondary"
+            size="small"
+            busy={waiving}
+            disabled={noReason}
+            aria-describedby={describedBy(waitsId, noReason)}
+            onClick={() => void waive()}
+          >
+            {copy.waive}
+          </Button>
+        )}
+      </div>
+      <Missing id={waitsId} what={noReason ? WAITING_FOR.reason : null} />
+      {refused !== null && <Refusal className={styles.error} said={refused} />}
+      {confirming && (
+        <ConfirmCharge
+          each={each}
+          onCharge={() => decide("charged")}
+          onBack={() => {
+            setConfirming(false);
+          }}
+        />
       )}
     </>
   );

@@ -19,6 +19,10 @@ import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
+import { drawMessages } from "./draw-messages.ts";
+import { askedIn } from "../../packages/ui/words.ts";
+
+drawMessages();
 
 // The year its days are in, so that none of them is said with it.
 beforeEach(() => {
@@ -161,10 +165,11 @@ async function show(element: React.ReactElement) {
   await answered();
 }
 
+/** The last by that name: a question's answer over the button of the same words that asked it. */
 const button = (name: string) =>
-  [...document.body.querySelectorAll("button")].find(
-    (each) => each.textContent.trim() === name || each.getAttribute("aria-label") === name,
-  );
+  [...document.body.querySelectorAll("button")]
+    .filter((each) => each.textContent.trim() === name || each.getAttribute("aria-label") === name)
+    .at(-1);
 
 async function click(name: string) {
   await act(async () => {
@@ -459,7 +464,8 @@ describe("How they found us", () => {
     // The link they are on already is nothing to save.
     expect(button(copy.tagging.save)?.disabled ?? button(copy.tagging.save)?.ariaDisabled).toBeTruthy();
     await click(copy.tagging.removing.label("Rohit Malhotra"));
-    expect(document.body.textContent).toContain(copy.tagging.removing.warning(recorded));
+    for (const line of askedIn(copy.tagging.removing.warning(recorded)))
+      expect(document.body.textContent).toContain(line);
   });
 
   /** The row of how they heard of us, as it reads before Change. */

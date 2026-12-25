@@ -6,11 +6,9 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Toast } from "@maneman/ui/Toast";
-import { CancelButton } from "@maneman/ui/CancelButton";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
-import { useAskFocus } from "@maneman/ui/useAskFocus";
-import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { longDate } from "@maneman/web-kit/dates";
 import { useRef, useState } from "react";
 import { type Device, type Technician } from "../api.ts";
@@ -33,13 +31,6 @@ const phoneName = (phone: Device) => copy.label(phone.label ?? copy.unlabelled, 
 /** "22 Sep 2027, 10:30 am". */
 const dateAndTime = (instant: string) => dayTime(instant);
 
-/** Where a revoke is: not asked for, asked about, sending, or refused by the API. */
-type Revoking =
-  | { readonly step: "listed" }
-  | { readonly step: "asking" }
-  | { readonly step: "sending" }
-  | { readonly step: "failed"; readonly code: string };
-
 /** What a change here makes of the technician, as the page shows them by then. */
 export type OnTechnician = (change: (was: Technician) => Technician) => void;
 
@@ -59,54 +50,23 @@ function PhoneState({ phone }: { phone: Device }) {
   return <p className={typeLook("secondary", shared.revoked)}>{copy.signedOut}</p>;
 }
 
-/** What a revoke does, asked before it is sent: the question takes the keyboard, so its words are read first. */
-function RevokeAsked(props: { sending: boolean; onRevoke: () => void; onCancel: () => void }) {
-  const question = useFocusOnMount<HTMLDivElement>();
-  return (
-    <div className={shared.asking} ref={question} tabIndex={-1} role="group" aria-label={copy.confirm}>
-      <p className={typeLook("secondary", shared.warning)}>{copy.warning}</p>
-      <div className={shared.actions}>
-        <CancelButton disabled={props.sending} onClick={props.onCancel} />
-        <Button
-          words
-          variant="secondary"
-          tone="danger"
-          className={shared.revoke}
-          busy={props.sending}
-          busyLabel={copy.revoking}
-          onClick={props.onRevoke}
-        >
-          {copy.confirm}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 function Phone(props: { phone: Device; technician: Technician; onTechnician: OnTechnician }) {
   const { phone, technician } = props;
-  const [revoking, setRevoking] = useState<Revoking>({ step: "listed" });
+  const [asking, setAsking] = useState(false);
   const line = useRef<HTMLLIElement>(null);
   const mayRevoke = useAccess().mayCall("POST /api/technicians/{id}/devices/{device}/revoke");
   const name = phoneName(phone);
 
   const revoke = async () => {
-    setRevoking({ step: "sending" });
     const answer = await techniciansApi.revokeDevice(technician.id, phone.device_id);
-    if (!answer.ok) {
-      setRevoking({ step: "failed", code: answer.code });
-      return;
-    }
+    if (!answer.ok) return errorText(copy.errors, { code: answer.code });
+    setAsking(false);
     props.onTechnician((was) => withRevoked(was, phone.device_id, answer.body.revoked_at));
-    setRevoking({ step: "listed" });
     goOnFrom(() => line.current);
+    return null;
   };
 
-  const sending = revoking.step === "sending";
-  const gone = phone.revoked_at !== null;
-  const asking = !gone && (revoking.step === "asking" || sending);
-  const offered = mayRevoke && !gone && !asking;
-  const { opener } = useAskFocus(asking);
+  const offered = mayRevoke && phone.revoked_at === null;
 
   return (
     <li className={styles.phone} ref={line} tabIndex={-1}>
@@ -115,15 +75,6 @@ function Phone(props: { phone: Device; technician: Technician; onTechnician: OnT
         <span className={typeLook("secondary", shared.seen)}>{copy.seen(dateAndTime(phone.last_seen_at))}</span>
       </div>
       <PhoneState phone={phone} />
-      {asking && (
-        <RevokeAsked
-          sending={sending}
-          onRevoke={() => void revoke()}
-          onCancel={() => {
-            setRevoking({ step: "listed" });
-          }}
-        />
-      )}
       {offered && (
         <div className={shared.actions}>
           <Button
@@ -131,18 +82,25 @@ function Phone(props: { phone: Device; technician: Technician; onTechnician: OnT
             variant="secondary"
             size="small"
             className={shared.quiet}
-            ref={opener}
             aria-label={copy.revokeLabel(name, technician.name)}
             onClick={() => {
-              setRevoking({ step: "asking" });
+              setAsking(true);
             }}
           >
             {copy.revoke}
           </Button>
         </div>
       )}
-      {revoking.step === "failed" && (
-        <Refusal className={shared.error} said={errorText(copy.errors, { code: revoking.code })} />
+      {asking && (
+        <ConfirmSheet
+          yes={copy.confirm}
+          body={copy.warning}
+          sending={copy.revoking}
+          onYes={revoke}
+          onNo={() => {
+            setAsking(false);
+          }}
+        />
       )}
     </li>
   );

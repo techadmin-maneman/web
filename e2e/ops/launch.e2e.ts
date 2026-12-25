@@ -21,6 +21,7 @@ import {
 } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
+import { DISMISS } from "../../packages/ui/words.ts";
 
 const BANDRA = "/api/pincodes/400050/launch";
 const SECTOR_65 = "/api/pincodes/122018/launch";
@@ -42,7 +43,7 @@ async function open(page: Page, routes: Answers, areas: OpsReply<"/api/waitlist"
 }
 
 // The panel opened 1,632 px down a 900 px window, and focus stayed put.
-test("brings the panel into view and reads it from its head, however long the list", async ({ page }) => {
+test("opens over the list however long it is, on Cancel", async ({ page }) => {
   const many = Array.from({ length: 40 }, (_, index) => ({
     pincode: String(400100 + index),
     area: "Cumballa",
@@ -57,8 +58,8 @@ test("brings the panel into view and reads it from its head, however long the li
   }));
   await open(page, { [LAUNCH_BANDRA]: launchRoute(PREVIEW, LAUNCHED) }, { ...AREAS, areas: [...many, ...AREAS.areas] });
   await page.getByRole("button", { name: "Mark 400050 live, Bandra W" }).click();
-  const panel = page.getByRole("region", { name: "Mark 400050 live" });
-  await expect(panel).toBeFocused();
+  const panel = page.getByRole("dialog", { name: "Mark 400050 live" });
+  await expect(panel.getByRole("button", { name: DISMISS.cancel })).toBeFocused();
   await expect(panel).toBeInViewport();
 });
 
@@ -67,7 +68,7 @@ test("takes the day a technician started coming, and sends it only when ops chos
   await page.clock.setFixedTime(new Date("2027-02-10T06:00:00.000Z"));
   await open(page, { [LAUNCH_BANDRA]: launchRoute(PREVIEW, LAUNCHED) });
   await page.getByRole("button", { name: "Mark 400050 live, Bandra W" }).click();
-  const panel = page.getByRole("region", { name: "Mark 400050 live" });
+  const panel = page.getByRole("dialog", { name: "Mark 400050 live" });
   await panel.getByLabel(opsCopy.waitlist.date).fill("2027-02-01");
 
   // The preview was the first call; the next is the launch.
@@ -81,7 +82,7 @@ test("sends no launch dated to a day still to come", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2027-02-10T06:00:00.000Z"));
   await open(page, { [LAUNCH_BANDRA]: launchRoute(PREVIEW, LAUNCHED) });
   await page.getByRole("button", { name: "Mark 400050 live, Bandra W" }).click();
-  const panel = page.getByRole("region", { name: "Mark 400050 live" });
+  const panel = page.getByRole("dialog", { name: "Mark 400050 live" });
   await panel.getByLabel(opsCopy.waitlist.date).fill("2027-02-20");
   await expect(panel.getByRole("button", { name: "Send to 84" })).toBeDisabled();
 });
@@ -95,7 +96,7 @@ test("says a city is not ready to go live, and where an Admin launches it anyway
         : json(PREVIEW)(route),
   });
   await page.getByRole("button", { name: "Mark 400050 live, Bandra W" }).click();
-  const panel = page.getByRole("region", { name: "Mark 400050 live" });
+  const panel = page.getByRole("dialog", { name: "Mark 400050 live" });
   await panel.getByRole("button", { name: "Send to 84" }).click();
   await expect(panel.getByRole("alert")).toHaveText(opsCopy.areas.launch.errors.not_ready);
 });
@@ -105,7 +106,7 @@ test("says what the press does when nobody asked to be told, in words that agree
   const quiet = { pincode: "400050", waiting: 1, in_city: 0, alerts: 0, launched: false, city_off: false };
   await open(page, { [LAUNCH_BANDRA]: launchRoute(quiet, { ...quiet, launched: true }) });
   await page.getByRole("button", { name: "Mark 400050 live, Bandra W" }).click();
-  const panel = page.getByRole("region", { name: "Mark 400050 live" });
+  const panel = page.getByRole("dialog", { name: "Mark 400050 live" });
   await expect(panel).toContainText("No one will be messaged");
   await expect(panel).toContainText(opsCopy.areas.launch.note(1));
   await panel.getByRole("button", { name: "Mark live" }).click();
@@ -117,7 +118,7 @@ test("tells those still waiting in a pincode already live", async ({ page }) => 
   const left = { pincode: "122018", waiting: 4, in_city: 0, alerts: 2, launched: false, city_off: false };
   await open(page, { [LAUNCH_SECTOR_65]: launchRoute(left, { ...left, launched: true }) });
   await page.getByRole("button", { name: "Tell those waiting in 122018, Sector 65" }).click();
-  const panel = page.getByRole("region", { name: "Tell those waiting in 122018" });
+  const panel = page.getByRole("dialog", { name: "Tell those waiting in 122018" });
   await expect(panel).toContainText("Messages 2 people");
   await expect(panel.getByLabel(opsCopy.waitlist.date)).toHaveCount(0);
   await panel.getByRole("button", { name: "Send to 2" }).click();
@@ -130,7 +131,7 @@ test("offers nothing to send where everyone in a live pincode has been told", as
   const told = { pincode: "122018", waiting: 4, in_city: 0, alerts: 0, launched: false, city_off: false };
   await open(page, { [LAUNCH_SECTOR_65]: launchRoute(told, told) });
   await page.getByRole("button", { name: "Tell those waiting in 122018, Sector 65" }).click();
-  const panel = page.getByRole("region", { name: "Tell those waiting in 122018" });
+  const panel = page.getByRole("dialog", { name: "Tell those waiting in 122018" });
   await expect(panel).toContainText("No one will be messaged");
   await expect(panel.getByRole("button", { name: /^Send|^Mark/ })).toHaveCount(0);
 });
@@ -160,7 +161,7 @@ test("leads to the area’s name only those whose access reaches Service area", 
   });
   await open(page, { "GET /api/whoami": growthInMumbai, [LAUNCH_BANDRA]: launchRoute(PREVIEW, LAUNCHED) });
   await page.getByRole("button", { name: "Mark 400050 live, Bandra W" }).click();
-  const panel = page.getByRole("region", { name: "Mark 400050 live" });
+  const panel = page.getByRole("dialog", { name: "Mark 400050 live" });
   await expect(panel.getByRole("link", { name: opsCopy.waitlist.rename })).toHaveCount(0);
 });
 
@@ -189,7 +190,7 @@ test("adds a pincode the service area does not hold, then marks it live in the s
   await adding.getByRole("button", { name: opsCopy.areas.add.add }).click();
   expect((await sent).postDataJSON()).toEqual({ pincode: "560001", area: "MG Road", city: "Bengaluru" });
 
-  const panel = page.getByRole("region", { name: "Mark 560001 live" });
+  const panel = page.getByRole("dialog", { name: "Mark 560001 live" });
   await expect(panel).toContainText("Messages 2 people");
   await expect(panel).toContainText("Mane Man now comes to MG Road");
   await panel.getByRole("button", { name: "Send to 2" }).click();
@@ -206,7 +207,7 @@ test("says so when the pincode is held already, and adds nothing", async ({ page
   await adding.getByLabel(opsCopy.areas.add.city).selectOption("Bengaluru");
   await adding.getByRole("button", { name: opsCopy.areas.add.add }).click();
   await expect(adding.getByRole("alert")).toHaveText(opsCopy.areas.add.errors.pincode_held);
-  await expect(page.getByRole("region", { name: "Mark 560001 live" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Mark 560001 live" })).toHaveCount(0);
 });
 
 test("offers no way to add a pincode to one whose access does not reach it, and says why there is none", async ({

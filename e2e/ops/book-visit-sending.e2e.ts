@@ -5,6 +5,7 @@ import { expect, test } from "../support.ts";
 import { CLIENT, empty, fails, json } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { HOLD, LINK_SENT, gate, openVisits, panel } from "./book-visit-fixtures.ts";
+import { askedIn } from "../../packages/ui/words.ts";
 
 // Left then, the visit would be booked with nobody told, and booked again.
 test("cannot be left by the cross or Escape while a booking is on its way", async ({ page }) => {
@@ -169,7 +170,7 @@ test("brings the booking in the way into view, and cannot be left while it is le
 
   await letGo.click();
   await panel(page)
-    .getByRole("group", { name: inTheWay.letGoAsk })
+    .getByRole("group", { name: askedIn(inTheWay.letGoAsk)[0] })
     .getByRole("button", { name: inTheWay.letGo, exact: true })
     .click();
   const cross = panel(page).getByRole("button", { name: opsCopy.CLOSE });

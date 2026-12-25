@@ -24,7 +24,7 @@ async function open(page: Page) {
 
 const importing = (page: Page) => page.getByRole("button", { name: copy.importOne, exact: true });
 /** The one label every action's words are shown in, drawn for the eye alone. */
-const tip = (page: Page) => page.locator("[popover]");
+const tip = (page: Page) => page.locator("[popover]:not([data-messages])");
 
 test("draws a page's main act in its words, with no icon and no words above it", async ({ page }) => {
   await open(page);

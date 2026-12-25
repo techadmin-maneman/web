@@ -30,7 +30,7 @@ import { pressTwice } from "./twice.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
-import { tables } from "../../packages/ui/words.ts";
+import { DISMISS, tables } from "../../packages/ui/words.ts";
 
 test.describe("the service area", () => {
   const served = opsCopy.areas.served;
@@ -244,8 +244,8 @@ test.describe("the service area", () => {
     await expect(page.getByText(served.chosen.count(1))).toBeVisible();
     await page.getByRole("button", { name: served.chosen.stop }).click();
 
-    const check = page.getByRole("group", { name: served.chosen.stopCheck(1, "Delhi") });
-    await expect(check).toBeFocused();
+    const check = page.getByRole("dialog", { name: served.chosen.stopCheck(1, "Delhi") });
+    await expect(check.getByRole("button", { name: DISMISS.cancel })).toBeFocused();
     const sent = posted(page, "/api/service-area");
     await check.getByRole("button", { name: opsCopy.review.send }).click();
     expect((await sent).postDataJSON()).toEqual({
@@ -357,7 +357,9 @@ test.describe("the service area", () => {
     await page.getByRole("checkbox", { name: served.chosen.all }).check();
     await expect(page.getByText(served.chosen.count(2))).toBeVisible();
     await page.getByRole("button", { name: served.chosen.serve, exact: true }).click();
-    await expect(page.getByRole("region", { name: "Mark 110024 live" })).toBeFocused();
+    await expect(
+      page.getByRole("dialog", { name: "Mark 110024 live" }).getByRole("button", { name: DISMISS.cancel }),
+    ).toBeFocused();
   });
 
   // Serving a pincode here sent none of the launch alerts the waitlist's launch sends. It had a
@@ -368,8 +370,8 @@ test.describe("the service area", () => {
     });
     await change(page, "110024", { served: true });
 
-    const check = page.getByRole("region", { name: "Mark 110024 live" });
-    await expect(check).toBeFocused();
+    const check = page.getByRole("dialog", { name: "Mark 110024 live" });
+    await expect(check.getByRole("button", { name: DISMISS.cancel })).toBeFocused();
     await expect(check).toContainText("Messages 3 people");
     await expect(check).toContainText("110024, Lajpat Nagar: 3 opted in.");
     await expect(check).toContainText(opsCopy.areas.launch.note(2));
@@ -401,7 +403,7 @@ test.describe("the service area", () => {
     await page.getByRole("button", { name: /^Mumbai · / }).click();
     await change(page, "400050", { served: true });
 
-    const check = page.getByRole("region", { name: "Mark 400050 live" });
+    const check = page.getByRole("dialog", { name: "Mark 400050 live" });
     await expect(check).toContainText("Messages 3 people");
     await expect(check.getByRole("listitem")).toHaveText([opsCopy.areas.launch.cityLine("Mumbai", 3)]);
     await expect(check).toContainText(opsCopy.areas.launch.note(1));
@@ -421,7 +423,7 @@ test.describe("the service area", () => {
   /** Serves Lajpat Nagar through the launch panel, which a city not ready refuses. */
   async function serveLajpatNagar(page: Page): Promise<void> {
     await change(page, "110024", { served: true });
-    const panel = page.getByRole("region", { name: "Mark 110024 live" });
+    const panel = page.getByRole("dialog", { name: "Mark 110024 live" });
     await panel.getByRole("button", { name: "Save and send to 3" }).click();
     await expect(page.getByRole("alert")).toContainText(served.errors.not_ready);
   }

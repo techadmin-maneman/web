@@ -352,14 +352,7 @@ function Area({ pincodes, setPincodes, cities }: AreaProps) {
           onDeleted={takeOff}
           onClear={clear}
         />
-        {saves.asking !== null && (
-          <AskingCheck
-            asking={saves.asking}
-            busy={saves.saving.step === "saving"}
-            onSend={() => void saves.send(saves.asking?.changes ?? [])}
-            onCancel={saves.cancel}
-          />
-        )}
+        <AskingCheck saves={saves} />
         <SaveNotes saving={saves.saving} onLaunch={(changes, reason) => void saves.send(changes, reason)} />
         <PincodeTable
           view={view}

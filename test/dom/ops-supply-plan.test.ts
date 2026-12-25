@@ -13,6 +13,9 @@ import { review } from "../../apps/ops/src/content/common.ts";
 import { dotted } from "../../packages/web-kit/kept-whole.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { drawMessages } from "./draw-messages.ts";
+
+drawMessages();
 
 /** Every item's lead time within the forecast, which looks 56 days ahead. */
 const FORECAST_REACH = { past_horizon: [], forecast_days: 56 };
@@ -192,7 +195,8 @@ describe("the supply plan", () => {
       "/api/supply-plan/lines/pl-3/approve",
     ]);
     const transfers = page.querySelector('section[aria-labelledby="plan-transfer"]');
-    expect(transfers?.textContent).toContain(copy.errors.order_state);
+    // Said in the question, which stays over the line still to approve.
+    expect(document.querySelector("dialog [role=alert]")?.textContent).toBe(copy.errors.order_state);
     expect(transfers?.textContent).toContain("Tape strips");
     expect(transfers?.textContent).not.toContain("Solvent");
     expect(page.querySelector("#plan-decided")?.closest("section")?.textContent).toContain("Solvent");

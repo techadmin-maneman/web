@@ -33,6 +33,7 @@ import shared from "./areas.module.css";
 import { CheckWarning } from "@maneman/ui/CheckPanel";
 import { LaunchPanel } from "./LaunchPanel.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
 import { areasApi } from "./areas-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -48,13 +49,11 @@ const hasPincode = (area: Area): area is InPincode => area.pincode !== null;
 /** What tells a row from the others: its pincode, or its city where it has none. */
 const keyOf = (area: Area) => area.pincode ?? area.city;
 
-/** Which pincode is being launched, what the API says it would send, and how that is going. */
-type Launching = {
+/** Which pincode is being launched, and what the API says it would send. */
+interface Launching {
   readonly area: InPincode;
   readonly preview: Launch;
-  readonly step: "asking" | "sending" | "done";
-  readonly code?: string;
-};
+}
 
 /** A held pincode's area, or its city where it names none; one not held has neither, and is never named. */
 const areaName = (area: Area) => area.area ?? area.city ?? "";
@@ -85,12 +84,12 @@ interface LaunchingProps {
   readonly mayRename: boolean;
   readonly onLaunchOn: (date: string) => void;
   readonly onCancel: () => void;
-  readonly onSend: () => void;
+  readonly onSend: () => Promise<string | null>;
 }
 
 /** The launch panel for one pincode: its figures, those who gave only its city among them, where its name comes from, and the day it starts. */
 function LaunchOne({ launching, today, launchOn, mayRename, onLaunchOn, onCancel, onSend }: LaunchingProps) {
-  const { area, preview, step } = launching;
+  const { area, preview } = launching;
   const nothingToSend = area.served && preview.alerts === 0;
   // Those waiting who never agreed to a message.
   const quiet = preview.waiting + preview.in_city - preview.alerts;
@@ -101,9 +100,6 @@ function LaunchOne({ launching, today, launchOn, mayRename, onLaunchOn, onCancel
       area={areaName(area)}
       sendLabel={nothingToSend ? null : copy.send(preview.alerts)}
       ready={launchOn !== "" && launchOn <= today}
-      sending={step === "sending"}
-      done={step === "done" ? copy.done(preview.alerts) : null}
-      error={launching.code === undefined ? null : errorText(copy.errors, { code: launching.code })}
       note={area.served || quiet === 0 ? null : copy.note(quiet)}
       onSend={onSend}
       onCancel={onCancel}
@@ -136,7 +132,7 @@ function LaunchOne({ launching, today, launchOn, mayRename, onLaunchOn, onCancel
           <OpsLink to={settingsPath("areas")}>{waitlist.rename}</OpsLink>
         </p>
       )}
-      {!area.served && step !== "done" && (
+      {!area.served && (
         <Field label={waitlist.date} className={shared.field}>
           {(control) => (
             <DateInput
@@ -316,20 +312,18 @@ function useLaunch(today: string, onLaunched: () => void) {
     setRefused(null);
     setLaunchOn(openingLaunchDay(area, today));
     const answer = await areasApi.launch(area.pincode, false);
-    if (answer.ok) setLaunching({ area, preview: answer.body, step: "asking" });
+    if (answer.ok) setLaunching({ area, preview: answer.body });
     else setRefused(answer.code);
   };
   const send = async () => {
-    if (launching === null) return;
-    setLaunching({ ...launching, step: "sending", code: undefined });
+    if (launching === null) return null;
     // Today is left to the API, whose day it is; only a day ops chose is sent.
     const answer = await areasApi.launch(launching.area.pincode, true, launchOn === today ? null : launchOn);
-    if (!answer.ok) {
-      setLaunching({ ...launching, step: "asking", code: answer.code });
-      return;
-    }
-    setLaunching({ ...launching, preview: answer.body, step: "done" });
+    if (!answer.ok) return errorText(copy.errors, { code: answer.code });
+    setLaunching(null);
+    say({ words: copy.done(answer.body.alerts) });
     onLaunched();
+    return null;
   };
   return {
     ...{ launching, refused, launchOn, setLaunchOn, preview, send },
@@ -423,7 +417,7 @@ export function Waiting() {
           mayRename={mayRename}
           onLaunchOn={launch.setLaunchOn}
           onCancel={launch.close}
-          onSend={() => void launch.send()}
+          onSend={launch.send}
         />
       )}
     </div>

@@ -1,21 +1,26 @@
-// Where the console asks its one question (./ConfirmSheet.tsx, whose QuestionPlace names this). In a drawer already open
+// Where the console asks its one question (./ConfirmSheet.tsx), named in its QuestionPlace (./question-place.ts). In a drawer already open
 // the question stands at the end of its body, and its two answers take the foot's place until it is answered; with none
 // open it opens one, titled by the question.
 
 import { useContext, useEffect, useId, useLayoutEffect, useRef, type ContextType } from "react";
 import { createPortal } from "react-dom";
-import type { PlacedQuestion } from "./ConfirmSheet.tsx";
 import { Drawer, DrawerFoot } from "./Drawer.tsx";
 import { DrawerChanged } from "./hold-open.ts";
 import { useIsPhone } from "./media.ts";
+import type { PlacedQuestion } from "./question-place.ts";
 import { enterSheet } from "./sheetHistory.ts";
 import { typeLook } from "./type.ts";
 import { topmost } from "./useModal.ts";
 import styles from "./question-drawer.module.css";
 
 /** Its answers in a drawer's foot, read with the question they answer. */
-const Answers = ({ asked, titleId, wordsId }: { asked: PlacedQuestion; titleId?: string; wordsId?: string }) => (
-  <div className={styles.answers} role="group" aria-labelledby={titleId} aria-describedby={wordsId}>
+const Answers = ({ asked, titleId, wordsId }: { asked: PlacedQuestion; titleId: string; wordsId: string }) => (
+  <div
+    className={styles.answers}
+    role="group"
+    aria-labelledby={titleId}
+    aria-describedby={asked.words === null ? undefined : wordsId}
+  >
     {asked.answers("control")}
   </div>
 );
@@ -121,10 +126,7 @@ function InOpenDrawer({ foot, ...asked }: PlacedQuestion & { readonly foot: Foot
         </div>,
         body,
       )}
-      {createPortal(
-        <Answers asked={asked} titleId={titleId} wordsId={asked.words === null ? undefined : wordsId} />,
-        element,
-      )}
+      {createPortal(<Answers asked={asked} titleId={titleId} wordsId={wordsId} />, element)}
     </>
   );
 }
@@ -140,14 +142,23 @@ function WantsAnswer() {
 
 function InOwnDrawer(asked: PlacedQuestion) {
   const { safe } = asked;
+  const id = useId();
+  const titleId = `${id}title`;
+  const wordsId = `${id}words`;
   // After the drawer has opened, which takes the keyboard itself.
   useLayoutEffect(() => {
     safe.current?.focus();
   }, [safe]);
   return (
-    <Drawer title={asked.title} busy={asked.held} onClose={asked.onNo} foot={<Answers asked={asked} />}>
+    <Drawer
+      title={asked.title}
+      titleId={titleId}
+      busy={asked.held}
+      onClose={asked.onNo}
+      foot={<Answers asked={asked} titleId={titleId} wordsId={wordsId} />}
+    >
       <WantsAnswer />
-      {asked.words}
+      {asked.words !== null && <div id={wordsId}>{asked.words}</div>}
     </Drawer>
   );
 }

@@ -30,6 +30,7 @@
     "./ComparePair": "./ComparePair.tsx",
     "./ConfirmSheet": "./ConfirmSheet.tsx",
     "./QuestionDrawer": "./QuestionDrawer.tsx",
+    "./question-place": "./question-place.ts",
     "./cssToken": "./cssToken.ts",
     "./DateStrip": "./DateStrip.tsx",
     "./DescriptionList": "./DescriptionList.tsx",

@@ -3,7 +3,7 @@
 
 import { Button } from "@maneman/ui/Button";
 import { type Loaded, useLoad } from "@maneman/ui/useLoad";
-import { type RefObject, useCallback } from "react";
+import { useCallback } from "react";
 import { type ChargePreview } from "../api.ts";
 import { noShows } from "../content.ts";
 import { paymentsApi } from "./payments-api.ts";
@@ -16,10 +16,8 @@ export const keepsNothing = (preview: Loaded<ChargePreview>): boolean =>
 
 export function ChargeButton(props: {
   caseId: string;
-  sending: boolean;
   disabled: boolean;
   waits: string | undefined;
-  buttonRef: RefObject<HTMLButtonElement | null>;
   onClick: () => void;
 }) {
   const { caseId } = props;
@@ -30,9 +28,6 @@ export function ChargeButton(props: {
     <Button
       variant="primary"
       size="small"
-      ref={props.buttonRef}
-      busy={props.sending}
-      busyLabel={copy.deciding}
       disabled={props.disabled}
       aria-describedby={props.waits}
       onClick={props.onClick}

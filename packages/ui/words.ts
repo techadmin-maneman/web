@@ -153,3 +153,9 @@ export const charactersLeft = (count: number) =>
  * before.
  */
 export const DISMISS = { cancel: "Cancel", keep: "Keep it", back: "Back" } as const;
+
+/** A line that asks and then says more, as a question's title and its words: "Delete Bandra?", "This can't be undone." */
+export function askedIn(line: string): readonly [title: string, body: string | undefined] {
+  const [, title, body] = /^(.*?\?)\s+(.+)$/s.exec(line) ?? [];
+  return title === undefined ? [line, undefined] : [title, body];
+}

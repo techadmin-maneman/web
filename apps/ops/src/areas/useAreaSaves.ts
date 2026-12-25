@@ -2,6 +2,7 @@
 // from their bar and a file's once its changes are read. One that would message people waiting, or that the bar
 // asks about, waits on ops's yes (docs/decisions/0071-what-ops-see-before-a-setting-changes.md).
 
+import { errorText } from "@maneman/web-kit/refusal";
 import { useContext, useState } from "react";
 import type { AreaChange, CityWaiting, ServedPincode } from "../api.ts";
 import { afterSave, launchesIn } from "./served-draft.ts";
@@ -16,7 +17,7 @@ export type Saving =
   | { readonly step: "failed"; readonly code: string; readonly changes: readonly AreaChange[] };
 
 /** Changes waiting on ops's yes: the launch check where they would message people, else the bar's own question. */
-export interface Asking {
+interface Asking {
   readonly changes: readonly AreaChange[];
   readonly launching: readonly ServedPincode[];
   /** Those waiting in their cities with no pincode given, once a city. */
@@ -47,11 +48,13 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
     const serving = servedIn(pincodes, changes);
     setSaving({ step: "saving" });
     const answer = await areasApi.setServiceArea(changes, notReadyReason);
-    setAsking(null);
     if (!answer.ok) {
+      // One that needs a reason to go ahead is given it on the page (./NotReady.tsx); any other is said in the question.
+      if (answer.code === "not_ready") setAsking(null);
       setSaving({ step: "failed", code: answer.code, changes });
       return;
     }
+    setAsking(null);
     setPincodes((held) => afterSave(held, changes));
     if (switching.length > 0) switchedOn(switching);
     if (serving.length > 0) told(serving);
@@ -69,6 +72,7 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
     const serving = servedIn(pincodes, changes);
     const inCities = waiting.filter((each) => serving.includes(each.city) && each.waiting > 0);
     const switching = switchedOnBy(pincodes, changes, off);
+    setSaving({ step: "idle" });
     if (launching.length > 0 || question !== null) setAsking({ changes, launching, inCities, question, switching });
     // A row or a file that would switch a city on asks as the bar does, naming what it serves.
     else if (switching.length > 0)
@@ -76,13 +80,20 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
     else void send(changes);
   };
 
+  // Why the change asked about was refused, said in its question and not on the page beneath it too.
+  const refused =
+    asking !== null && saving.step === "failed" ? errorText(areas.served.errors, { code: saving.code }) : null;
   return {
-    saving,
+    saving: refused === null ? saving : ({ step: "idle" } as const),
+    refused,
     asking,
     send,
     commit,
     cancel: () => {
       setAsking(null);
+      setSaving({ step: "idle" });
     },
   };
 }
+
+export type AreaSaves = ReturnType<typeof useAreaSaves>;

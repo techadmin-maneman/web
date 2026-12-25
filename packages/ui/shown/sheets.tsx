@@ -3,7 +3,8 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "../Button.tsx";
 import { CancelButton } from "../CancelButton.tsx";
-import { ConfirmSheet, QuestionPlace, type QuestionProps } from "../ConfirmSheet.tsx";
+import { ConfirmSheet, type QuestionProps } from "../ConfirmSheet.tsx";
+import { QuestionPlace } from "../question-place.ts";
 import { DescriptionList } from "../DescriptionList.tsx";
 import { Dialog } from "../Dialog.tsx";
 import { Drawer } from "../Drawer.tsx";

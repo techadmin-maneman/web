@@ -6,6 +6,8 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { CancelButton } from "@maneman/ui/CancelButton";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { DISMISS } from "@maneman/ui/words";
 import { Panel } from "@maneman/ui/Panel";
 import { TextLink, textLinkLook } from "@maneman/ui/TextLink";
 import { rowPath } from "@maneman/ui/target";
@@ -17,15 +19,12 @@ import { Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { ACTIONS, columnWidth, type ColumnWidth, FIGURE, RowActions, Table } from "@maneman/ui/Table";
-import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { useCallback, useEffect, useState } from "react";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import { customOrders as copy } from "../content/custom-orders.ts";
 import { useAccess } from "../lib/access.ts";
@@ -147,20 +146,15 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
 /** Whether the order is free and nothing of it ordered yet: its purchase order still a draft, so it may be cancelled. */
 const freeUnsent = (order: Order) => order.paid_by === "free" && order.may_cancel;
 
-function Steps(props: {
-  order: Order;
-  supplier: string;
-  onAnswer: (answer: Answer, said: string) => void;
-  cancel: Cancel;
-}) {
-  const { order, onAnswer, cancel } = props;
+function Steps(props: { order: Order; supplier: string; onAnswer: (answer: Answer, said: string) => void }) {
+  const { order, onAnswer } = props;
   const access = useAccess();
-  const mayCancel = access.mayCall("POST /api/custom-orders/{id}/cancel") && !cancel.asking;
+  const mayCancel = access.mayCall("POST /api/custom-orders/{id}/cancel");
   if (freeUnsent(order))
     return (
       mayCancel && (
         <RowActions>
-          <CancelOpen cancel={cancel} />
+          <Cancel order={order} onAnswer={onAnswer} />
         </RowActions>
       )
     );
@@ -180,59 +174,48 @@ function Steps(props: {
         </RowButton>
       )}
       {access.mayCall("POST /api/custom-orders/{id}/payment") && <RecordPayment {...props} />}
-      {mayCancel && <CancelOpen cancel={cancel} />}
+      {mayCancel && <Cancel order={order} onAnswer={onAnswer} />}
     </RowActions>
-  );
-}
-
-/** The row's cancel: asked, the button gives way to its question on a line of its own beneath the row. */
-interface Cancel {
-  readonly asking: boolean;
-  readonly ask: () => void;
-  readonly opener: ReturnType<typeof useAskFocus<HTMLButtonElement>>["opener"];
-}
-
-function CancelOpen({ cancel }: { cancel: Cancel }) {
-  return (
-    <RowButton icon={VERBS.cancelOrder} ref={cancel.opener} onClick={cancel.ask}>
-      {copy.cancelOrder}
-    </RowButton>
   );
 }
 
 /**
  * Cancel, asked once more: an unpaid order's payment link stops working, and a free order's draft purchase order is
- * cancelled with it. The ask opens on Keep, and Keep goes back.
+ * cancelled with it.
  */
-function CancelAsk(props: {
-  order: Order;
-  onAnswer: (answer: Answer, said: string) => void;
-  focus: ReturnType<typeof useAskFocus<HTMLButtonElement>>;
-  onKeep: () => void;
-}) {
-  const { order, onAnswer, focus } = props;
-  // One cancelling per intent: a second press inside the first's round trip asks nothing.
-  const [busy, once] = useOneAtATime();
-  const ask = freeUnsent(order) ? copy.cancelFreeAsk : copy.cancelAsk;
+function Cancel({ order, onAnswer }: { order: Order; onAnswer: (answer: Answer, said: string) => void }) {
+  const [asking, setAsking] = useState(false);
+  const cancel = async () => {
+    const answer = await clientsApi.cancelCustomOrder(order.id);
+    if (!answer.ok) return errorText(copy.errors, { code: answer.code, fields: answer.fields });
+    setAsking(false);
+    onAnswer(answer, copy.cancelled);
+    return null;
+  };
   return (
-    <div ref={focus.question} role="group" aria-label={ask}>
-      <p className={typeLook("secondary", classes(strong, form.fieldLabel))}>{ask}</p>
-      <FormActions>
-        <CancelButton ref={focus.safe} keep disabled={busy} onClick={props.onKeep} />
-        <Button
-          variant="destructive"
-          busy={busy}
-          busyLabel={copy.cancelling}
-          onClick={() =>
-            void once(async () => {
-              onAnswer(await clientsApi.cancelCustomOrder(order.id), copy.cancelled);
-            })
-          }
-        >
-          {copy.cancelYes}
-        </Button>
-      </FormActions>
-    </div>
+    <>
+      <RowButton
+        icon={VERBS.cancelOrder}
+        onClick={() => {
+          setAsking(true);
+        }}
+      >
+        {copy.cancelOrder}
+      </RowButton>
+      {asking && (
+        <ConfirmSheet
+          title={freeUnsent(order) ? copy.cancelFreeAsk : copy.cancelAsk}
+          yes={copy.cancelYes}
+          sending={copy.cancelling}
+          no={DISMISS.keep}
+          tone="danger"
+          onYes={cancel}
+          onNo={() => {
+            setAsking(false);
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -246,11 +229,9 @@ function statusOf(order: Order): string {
 /** The orders' columns by what each holds: the order's number, what it is made to, its price and its state. */
 const WIDTHS: readonly (ColumnWidth | undefined)[] = ["short", undefined, "amount", "state"];
 
-/** One order's row; its cancel asked on a line of its own beneath it, as wide as the table. */
+/** One order's row. */
 function OrderRow(props: { order: Order; supplier: string; onAnswer: (answer: Answer, said: string) => void }) {
   const { order, onAnswer } = props;
-  const [asking, setAsking] = useState(false);
-  const focus = useAskFocus(asking);
   return (
     <>
       <tr>
@@ -286,38 +267,9 @@ function OrderRow(props: { order: Order; supplier: string; onAnswer: (answer: An
           </span>
         </td>
         <td className={ACTIONS}>
-          <Steps
-            order={order}
-            supplier={props.supplier}
-            onAnswer={onAnswer}
-            cancel={{
-              asking,
-              ask: () => {
-                setAsking(true);
-              },
-              opener: focus.opener,
-            }}
-          />
+          <Steps order={order} supplier={props.supplier} onAnswer={onAnswer} />
         </td>
       </tr>
-      {asking && (order.status === "awaiting_payment" || freeUnsent(order)) && (
-        <tr>
-          <td colSpan={WIDTHS.length + 1}>
-            <CancelAsk
-              order={order}
-              onAnswer={(answer, said) => {
-                // Answered, or refused as the order moved on, the ask is over; any other refusal may be tried again.
-                if (answer.ok || answer.code === "order_state") setAsking(false);
-                onAnswer(answer, said);
-              }}
-              focus={focus}
-              onKeep={() => {
-                setAsking(false);
-              }}
-            />
-          </td>
-        </tr>
-      )}
     </>
   );
 }

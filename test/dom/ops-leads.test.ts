@@ -34,6 +34,9 @@ import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
+import { drawMessages } from "./draw-messages.ts";
+
+drawMessages();
 
 describe("what an address narrows the list to", () => {
   const ASKED =

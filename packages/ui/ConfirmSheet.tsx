@@ -7,24 +7,15 @@
 // `onYes` may give a promise. The question then waits for it, its act busy and no way out of it, and stays with the
 // words of a refusal above its buttons; its caller takes it away once it is done.
 //
-// In the apps it is a sheet. An app that asks elsewhere says where in QuestionPlace: the console, in its right drawer
+// In the apps it is a sheet. An app that asks elsewhere says where in QuestionPlace (./question-place.ts): the console, in its right drawer
 // (./QuestionDrawer.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import {
-  createContext,
-  useContext,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ComponentType,
-  type ReactNode,
-  type RefObject,
-} from "react";
-import { Button, type ButtonSize } from "./Button.tsx";
+import { useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Button } from "./Button.tsx";
 import { Field, TextInput } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
+import { QuestionPlace, type PlacedQuestion } from "./question-place.ts";
 import { Refusal } from "./Refusal.tsx";
 import { Sheet, SheetPanel } from "./Sheet.tsx";
 import { strong, typeLook } from "./type.ts";
@@ -60,23 +51,10 @@ export interface QuestionProps {
   /** Where its caller sends it instead: whether it is on its way, why it was refused, and whether there is anything to send. */
   readonly busy?: boolean | undefined;
   readonly refused?: string | null | undefined;
+  /** What follows a refusal's words: a link to where it is settled. */
+  readonly settle?: ReactNode;
   readonly ready?: boolean | undefined;
 }
-
-/** A question as the place it stands in draws it. */
-export interface PlacedQuestion {
-  readonly title: string;
-  /** All it says beneath its title; null where the title says it all. */
-  readonly words: ReactNode;
-  readonly answers: (size: ButtonSize) => ReactNode;
-  readonly safe: RefObject<HTMLButtonElement | null>;
-  /** On its way: it stays until that is done. */
-  readonly held: boolean;
-  readonly onNo: () => void;
-}
-
-/** What draws an app's questions; null for a sheet. */
-export const QuestionPlace = createContext<ComponentType<PlacedQuestion> | null>(null);
 
 /** More lines than a button of a pair may take before the two stand one under the other. */
 const LINES_MOST = 2.5;
@@ -188,6 +166,7 @@ export function ConfirmSheet({
   onNo,
   busy = false,
   refused = null,
+  settle,
   ready = true,
 }: QuestionProps) {
   const place = useContext(QuestionPlace);
@@ -219,7 +198,7 @@ export function ConfirmSheet({
       <Changes change={change} />
       {children}
       {word.field}
-      {said !== null && <Refusal said={said} />}
+      {said !== null && <Refusal said={said}>{settle}</Refusal>}
     </div>
   ) : null;
 

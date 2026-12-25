@@ -12,6 +12,9 @@ import { addFromFile, OpenCity } from "../../apps/ops/src/areas/OpenCity.tsx";
 import type { CsvRow } from "../../apps/ops/src/areas/csv.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { drawMessages } from "./draw-messages.ts";
+
+drawMessages();
 
 const copy = areas.directory;
 

@@ -29,9 +29,8 @@ import {
   type Route,
 } from "./route.ts";
 import { PageBoundary } from "./frame/ErrorBoundary.tsx";
-import { QuestionPlace } from "@maneman/ui/ConfirmSheet";
+import { QuestionPlace, type PlacedQuestion } from "@maneman/ui/question-place";
 import { Messages } from "@maneman/ui/Messages";
-import { QuestionDrawer } from "@maneman/ui/QuestionDrawer";
 import { PanelLoading } from "@maneman/ui/States";
 
 const DispatchScreen = lazyScreen(() =>
@@ -111,6 +110,15 @@ const CareNumbersScreen = lazyScreen(() =>
 );
 const TechnicianScreen = lazyScreen(() =>
   import("./technicians/TechnicianScreen.tsx").then((module) => module.TechnicianScreen),
+);
+
+const QuestionDrawer = lazyScreen(() => import("@maneman/ui/QuestionDrawer").then((module) => module.QuestionDrawer));
+
+/** Where the console asks: in its right drawer, the page left as it is while that loads. */
+const InDrawer = (asked: PlacedQuestion) => (
+  <Suspense fallback={null}>
+    <QuestionDrawer {...asked} />
+  </Suspense>
 );
 
 /** The screen each page of one screen opens on. */
@@ -212,7 +220,7 @@ export function App() {
   // data, and a page that failed to draw is left behind with it.
   return (
     <MessageAlertsRead>
-      <QuestionPlace value={QuestionDrawer}>
+      <QuestionPlace value={InDrawer}>
         <Shell route={route} flush={flushOf(route, mayCall)} note={shown.note} round={shown.round}>
           <PageRefresh value={refresh}>
             <Fragment key={`${keyOf(route)} ${String(shown.round)}`}>

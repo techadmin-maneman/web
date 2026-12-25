@@ -7,6 +7,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { indiaDate, longDate } from "@maneman/web-kit/dates";
 import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -35,18 +36,12 @@ import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./erasure.module.css";
 import styles from "./deletions-screen.module.css";
-import { Choices, ConfirmDelete, RejectReason, type Choice } from "./DeletionDecision.tsx";
+import { Choices, RejectReason, type Choice } from "./DeletionDecision.tsx";
+import { EraseQuestion } from "./EraseQuestion.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import { deletionRequestsApi } from "./deletion-requests-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { plainDay } from "@maneman/web-kit/plain-date";
-
-/** Where a request is in its decision: listed, asked about, sending, or refused by the API. */
-type Deciding =
-  | { readonly step: "listed" }
-  | { readonly step: "asking"; readonly choice: Choice }
-  | { readonly step: "sending"; readonly choice: Choice }
-  | { readonly step: "failed"; readonly code: string };
 
 const copy = deletions.queue;
 
@@ -90,29 +85,37 @@ function Asked({ request }: { request: DeletionRequest }) {
 }
 
 function Request({ request, now, mayDecide, start, onDecided }: RequestProps) {
-  const [deciding, setDeciding] = useState<Deciding>(
-    start === null ? { step: "listed" } : { step: "asking", choice: start },
-  );
+  const [asking, setAsking] = useState<Choice | null>(start);
+  const [refused, setRefused] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [sending, once] = useOneAtATime();
   const openers = { delete: useRef<HTMLButtonElement>(null), reject: useRef<HTMLButtonElement>(null) };
 
+  /** Null once decided, or why not, in words. */
   const decide = async (choice: Choice) => {
-    setDeciding({ step: "sending", choice });
+    setRefused(null);
     // Rejecting keeps the account and needs a reason; deleting sends the field as null.
     const answer = await deletionRequestsApi.decideDeletion(
       request.id,
       choice,
       choice === "reject" ? reason.trim() : null,
     );
-    if (answer.ok) onDecided(choice);
-    else setDeciding({ step: "failed", code: answer.code });
+    if (answer.ok) {
+      onDecided(choice);
+      return null;
+    }
+    setRefused(answer.code);
+    return errorText(copy.errors, { code: answer.code });
   };
+  const reject = () =>
+    once(async () => {
+      if ((await decide("reject")) !== null) setAsking(null);
+    });
 
-  const asking = deciding.step === "asking" || deciding.step === "sending" ? deciding : null;
-  const sending = deciding.step === "sending";
   /** Back to the list, and the keyboard back to the button that asked, rather than to the top of the page. */
   const listed = (from: Choice) => {
-    setDeciding({ step: "listed" });
+    setAsking(null);
+    setRefused(null);
     requestAnimationFrame(() => openers[from].current?.focus());
   };
 
@@ -126,39 +129,35 @@ function Request({ request, now, mayDecide, start, onDecided }: RequestProps) {
       </div>
       <Asked request={request} />
       <Reach name={request.name} mobile={request.mobile} />
-      {asking?.choice === "delete" && (
-        <ConfirmDelete
-          request={request}
-          sending={sending}
-          onDelete={() => void decide("delete")}
+      {asking === "delete" && (
+        <EraseQuestion
+          yes={copy.confirm(request.name)}
+          body={copy.warning}
+          lists
+          checks={[copy.checked, copy.chatDeleted]}
+          sending={copy.deleting}
+          settle={refused !== null && <SettleOn personId={request.person_id} code={refused} />}
+          onErase={() => decide("delete")}
           onCancel={() => {
             listed("delete");
           }}
         />
       )}
-      {asking?.choice === "reject" && (
+      {asking === "reject" && (
         <RejectReason
           reason={reason}
           sending={sending}
           onReason={setReason}
-          onReject={() => void decide("reject")}
+          onReject={() => void reject()}
           onCancel={() => {
             listed("reject");
           }}
         />
       )}
-      {asking === null && mayDecide && (
-        <Choices
-          name={request.name}
-          openers={openers}
-          onAsk={(choice) => {
-            setDeciding({ step: "asking", choice });
-          }}
-        />
-      )}
-      {deciding.step === "failed" && (
-        <Refusal className={shared.error} said={errorText(copy.errors, { code: deciding.code })}>
-          <SettleOn personId={request.person_id} code={deciding.code} />
+      {asking === null && mayDecide && <Choices name={request.name} openers={openers} onAsk={setAsking} />}
+      {asking === null && refused !== null && (
+        <Refusal className={shared.error} said={errorText(copy.errors, { code: refused })}>
+          <SettleOn personId={request.person_id} code={refused} />
         </Refusal>
       )}
     </>

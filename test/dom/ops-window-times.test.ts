@@ -12,6 +12,9 @@ import { WindowTimes } from "../../apps/ops/src/settings/WindowTimes.tsx";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
+import { drawMessages } from "./draw-messages.ts";
+
+drawMessages();
 
 const copy = settings.windowTimes;
 
@@ -94,7 +97,11 @@ async function show() {
 /** A button on the page or in the drawer beside it, which is drawn in the document's body. */
 async function press(text: string) {
   await act(async () => {
-    [...document.body.querySelectorAll("button")].find((each) => each.textContent.trim() === text)?.click();
+    // The last by those words: a question's answer over the button that asked it.
+    [...document.body.querySelectorAll("button")]
+      .filter((each) => each.textContent.trim() === text)
+      .at(-1)
+      ?.click();
     await answered();
   });
 }

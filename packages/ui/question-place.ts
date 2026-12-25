@@ -1,0 +1,20 @@
+// Where an app asks its questions (./ConfirmSheet.tsx): in a sheet, unless it says otherwise here. It is apart from the
+// question itself so that an app may set it without loading either as it opens.
+
+import { createContext, type ComponentType, type ReactNode, type RefObject } from "react";
+import type { ButtonSize } from "./Button.tsx";
+
+/** A question as the place it stands in draws it. */
+export interface PlacedQuestion {
+  readonly title: string;
+  /** All it says beneath its title; null where the title says it all. */
+  readonly words: ReactNode;
+  readonly answers: (size: ButtonSize) => ReactNode;
+  readonly safe: RefObject<HTMLButtonElement | null>;
+  /** On its way: it stays until that is done. */
+  readonly held: boolean;
+  readonly onNo: () => void;
+}
+
+/** What draws an app's questions; null for a sheet. */
+export const QuestionPlace = createContext<ComponentType<PlacedQuestion> | null>(null);

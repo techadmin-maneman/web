@@ -18,7 +18,7 @@ import {
   type OpsReply,
 } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { askedIn, DISMISS } from "../../packages/ui/words.ts";
 import { CLOSABLE, PLAIN } from "./tasks-fixtures.ts";
 import {
   AVAILABILITY,
@@ -639,7 +639,7 @@ test("names the booking held on its link that refuses another of its kind, and l
     .click();
   // Asked once more, since its link stops working, on its safe answer; kept, nothing is let go, and the focus is
   // back where it was.
-  const asked = panel(page).getByRole("group", { name: inTheWay.letGoAsk });
+  const asked = panel(page).getByRole("group", { name: askedIn(inTheWay.letGoAsk)[0] });
   await expect(asked.getByRole("button", { name: DISMISS.keep, exact: true })).toBeFocused();
   await asked.getByRole("button", { name: DISMISS.keep, exact: true }).click();
   expect(letGo).toBe(false);
@@ -708,14 +708,16 @@ test("names the day a hold ends before its visit, and says why a let-go was refu
     exact: true,
   });
   await letGo.click();
-  const asked = panel(page).getByRole("group", { name: inTheWay.letGoAsk });
+  const asked = panel(page).getByRole("group", { name: askedIn(inTheWay.letGoAsk)[0] });
   await expect(asked.getByRole("button", { name: DISMISS.keep, exact: true })).toBeFocused();
-  expect(await broughtIntoView(page)).toContain(`${inTheWay.letGoAsk}${DISMISS.keep}${inTheWay.letGo}`);
-  expect(await clearsTheBar(asked)).toBe(true);
+  const question = panel(page).locator("[data-question]");
+  expect((await broughtIntoView(page)).join(" ")).toContain(askedIn(inTheWay.letGoAsk)[0]);
+  expect(await seen(question)).toBe(true);
   expect(await seen(asked)).toBe(true);
-  // Refused, the ask goes and the focus is back on Let it go.
+  // Refused, it says why and stays; kept, the focus is back on Let it go.
   await asked.getByRole("button", { name: inTheWay.letGo, exact: true }).click();
-  await expect(panel(page)).toContainText(inTheWay.errors.hold_expired);
+  await expect(question).toContainText(inTheWay.errors.hold_expired);
+  await asked.getByRole("button", { name: DISMISS.keep, exact: true }).click();
   await expect(asked).toHaveCount(0);
   await expect(letGo).toBeFocused();
   await expect(panel(page)).not.toContainText(inTheWay.letGone);

@@ -150,26 +150,8 @@
   resize: none;
 }
 
-/* A charge asked about once more, where its buttons stood. */
-.confirm {
-  margin-top: var(--sp-16);
-  padding-left: var(--sp-16);
-  border-left: var(--rule-strong) solid var(--ui-accent);
-}
-
-.confirm:focus-visible {
-  --focus-ring: var(--no-ring);
-
-  outline: var(--focus-width) solid var(--focus-colour);
-  outline-offset: var(--focus-offset-wide);
-}
-
-.confirmLine {
-  margin: 0;
-}
-
 .confirmNote {
-  margin: var(--sp-4) 0 0;
+  margin: 0;
   color: var(--ui-text-muted);
 }
 

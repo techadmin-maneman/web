@@ -13,7 +13,6 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, DELETION_REQUESTS, fails, json, TASKS_READ_ON, type Call, type OpsReply } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
-import { WAITING_FOR } from "../../apps/ops/src/content/common.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { DISMISS, states } from "../../packages/ui/words.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
@@ -36,7 +35,6 @@ const FIRST = DELETION_REQUESTS.requests[0];
 const DECISION = `/api/deletion-requests/${FIRST?.id ?? ""}/decision` as const;
 const DECIDE: Call = `POST ${DECISION}`;
 const DELETE = opsCopy.deletions.queue.deleteLabel("Rohit Malhotra");
-const CONFIRMING = opsCopy.deletions.queue.confirmLabel("Rohit Malhotra");
 const ERASE = opsCopy.deletions.queue.confirm("Rohit Malhotra");
 
 /** The API's refusal while the client still has a visit booked, naming it (src/routes/ops/profile.ts). */
@@ -69,6 +67,8 @@ const words = opsCopy.deletions.queue;
 const queue = (page: Page) => page.getByRole("region", { name: opsCopy.deletions.title });
 const row = (page: Page, name: string) => queue(page).getByRole("row").filter({ hasText: name });
 const drawer = (page: Page, name = "Rohit Malhotra") => page.getByRole("dialog", { name });
+/** The erasure's question, at the end of the request's drawer. */
+const question = (page: Page) => drawer(page).locator("[data-question]");
 
 /** Opens a request from the client's name, in a drawer by their name. */
 async function opened(page: Page, name: string) {
@@ -81,7 +81,7 @@ async function opened(page: Page, name: string) {
 /** Opens the confirmation on the first request from its row, as far as anything goes without the check. */
 async function ask(page: Page): Promise<void> {
   await row(page, "Rohit Malhotra").getByRole("button", { name: DELETE }).click();
-  await expect(drawer(page).getByRole("group", { name: CONFIRMING })).toBeVisible();
+  await expect(question(page).getByRole("heading", { name: `${ERASE}?` })).toBeVisible();
 }
 
 test("lists every request a row: when asked, the days left of the 30, what to settle; how many beside the title", async ({
@@ -124,7 +124,7 @@ test("offers no one-tap erase: the row's Erase only opens the confirmation", asy
 test("says what an erasure destroys and what it keeps, before it can be sent", async ({ page }) => {
   await open(page);
   await ask(page);
-  const confirm = drawer(page).getByRole("group", { name: CONFIRMING });
+  const confirm = question(page);
   await expect(confirm).toContainText(words.warning);
   await expect(confirm.getByRole("heading", { name: words.deleted.title })).toBeVisible();
   for (const item of words.deleted.items) await expect(confirm).toContainText(item);
@@ -132,27 +132,32 @@ test("says what an erasure destroys and what it keeps, before it can be sent", a
   await expect(confirm).toContainText("Invoices in Books, for 8 years, by law");
 });
 
-test("takes focus when it opens, so it is read before anything is sent", async ({ page }) => {
+test("opens on Cancel, so a stray press erases nobody", async ({ page }) => {
   await open(page);
   await ask(page);
-  await expect(drawer(page).getByRole("group", { name: CONFIRMING })).toBeFocused();
+  await expect(drawer(page).getByRole("button", { name: DISMISS.cancel })).toBeFocused();
 });
 
-test("keeps the erase unusable until ops say they have checked the request", async ({ page }) => {
+test("erases nobody until ops say they have checked the request, and marks what they have not", async ({ page }) => {
   await open(page);
+  let sent = 0;
+  page.on("request", (request) => {
+    if (request.url().includes("/decision")) sent += 1;
+  });
   await ask(page);
   const send = drawer(page).getByRole("button", { name: ERASE });
-  await expect(send).toBeDisabled();
-  // In words, it says what it waits for on the page, and above it on a pointer's rest.
-  await expect(drawer(page).getByText(WAITING_FOR.ticks)).toBeVisible();
-  await send.hover();
-  await expect(page.locator("[popover]")).toHaveText(WAITING_FOR.ticks);
-  await drawer(page).getByRole("checkbox", { name: CHECKED }).check();
+  const checked = drawer(page).getByRole("checkbox", { name: CHECKED });
   // The number is blanked by the erasure, so the chat on the phone goes first.
-  await expect(send).toBeDisabled();
-  await drawer(page).getByRole("checkbox", { name: CHAT_DELETED }).check();
-  await expect(send).toBeEnabled();
-  await expect(drawer(page).getByText(WAITING_FOR.ticks)).toHaveCount(0);
+  const chatDeleted = drawer(page).getByRole("checkbox", { name: CHAT_DELETED });
+  await send.click();
+  await expect(checked).toBeFocused();
+  for (const box of [checked, chatDeleted]) await expect(box).toHaveAttribute("aria-invalid", "true");
+  await checked.check();
+  await send.click();
+  await expect(chatDeleted).toBeFocused();
+  await expect(checked).not.toHaveAttribute("aria-invalid");
+  await expect(chatDeleted).toHaveAttribute("aria-invalid", "true");
+  expect(sent).toBe(0);
 });
 
 /** Ticks both checks and sends the erasure. */

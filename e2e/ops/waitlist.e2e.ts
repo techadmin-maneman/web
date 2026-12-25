@@ -84,7 +84,7 @@ test("asks what a launch would send before anything goes out", async ({ page }) 
   await page.getByRole("button", { name: "Mark 400050 live, Bandra W" }).click();
   expect((await asked).postDataJSON()).toEqual({ confirm: false });
 
-  const panel = page.getByRole("region", { name: "Mark 400050 live" });
+  const panel = page.getByRole("dialog", { name: "Mark 400050 live" });
   await expect(panel.getByText("Messages 84 people")).toBeVisible();
   await expect(panel.getByText(opsCopy.areas.launch.rows.waiting)).toBeVisible();
   await expect(panel.getByText(opsCopy.areas.launch.rows.alerts, { exact: true })).toBeVisible();
@@ -242,7 +242,7 @@ test.describe("by city", () => {
     await answer(page, { "GET /api/waitlist": json(LIST), [LAUNCH_IT]: json(preview) });
     await page.goto("/waitlist");
     await page.getByRole("button", { name: "Mark 400050 live, Bandra W" }).click();
-    const panel = page.getByRole("region", { name: "Mark 400050 live" });
+    const panel = page.getByRole("dialog", { name: "Mark 400050 live" });
     await expect(panel.getByText("Messages 85 people")).toBeVisible();
     await expect(panel.getByText(opsCopy.areas.launch.rows.inCity("Mumbai"))).toBeVisible();
     await expect(panel).toContainText(opsCopy.areas.launch.note(117 + 3 - 85));

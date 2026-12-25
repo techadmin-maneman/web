@@ -9,6 +9,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { drawMessages } from "./draw-messages.ts";
 import { CustomOrders } from "../../apps/ops/src/clients/CustomOrders.tsx";
 import { customOrders as copy } from "../../apps/ops/src/content/custom-orders.ts";
 import { DISMISS, review } from "../../packages/ui/words.ts";
@@ -57,19 +58,22 @@ const BOOK = {
 /** Who is signed in: unknown, so every action is shown and the API refuses what it must. */
 const UNKNOWN_CALLER = () => Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 });
 
+drawMessages();
+
 let page: HTMLDivElement;
 let root: Root;
 let posted: { path: string; body: unknown }[];
 /** The book as the last write left it, which every read answers: the page reads again once a write settles. */
 let book: object;
-/** What was brought into view, in order. */
-let scrolled: Element[];
 
 /** A button by its words, on the page or in a drawer it opened, which is drawn at the document's foot. */
 const button = (text: string) =>
   [...document.body.querySelectorAll("button")].find((each) => each.textContent.trim() === text);
 
 const settle = () => answered();
+/** The question open now by its title, or null. */
+const asked = (title: string) =>
+  [...document.body.querySelectorAll("dialog")].find((each) => each.querySelector("h2")?.textContent === title) ?? null;
 /** Past the read useLoad makes again 250 ms after a write settles, so what is asserted is what that read drew. */
 const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 300)));
 
@@ -129,10 +133,6 @@ beforeEach(() => {
   openDialogsAsJsdomCan();
   posted = [];
   book = BOOK;
-  scrolled = [];
-  Reflect.set(Element.prototype, "scrollIntoView", function (this: Element) {
-    scrolled.push(this);
-  });
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", (url: string, init?: RequestInit) => {
@@ -254,27 +254,26 @@ describe("the client’s custom orders", () => {
     expect(document.activeElement).toBe(page.querySelector("#custom-orders"));
   });
 
-  it("closes the cancel's ask once the order has moved on, says so, and keeps the focus on the panel", async () => {
+  it("says in the cancel's ask that the order has moved on, and gives the focus back from it", async () => {
     serve(() => BOOK, [() => Response.json({ error: { code: "order_state", request_id: "r-1" } }, { status: 409 })]);
     await show();
+    button(copy.cancelOrder)?.focus();
     await press(copy.cancelOrder);
     await press(copy.cancelYes);
     expect(posted.map((each) => each.path)).toEqual(["/api/custom-orders/co-1/cancel"]);
-    expect(page.querySelector(`[role="group"][aria-label="${copy.cancelAsk}"]`)).toBeNull();
-    expect(document.body.textContent).toContain(copy.errors.order_state);
-    // Cancel order is back where the ask was, and holds the focus.
+    expect(asked(copy.cancelAsk)?.querySelector('[role="alert"]')?.textContent).toBe(copy.errors.order_state);
+    await press(DISMISS.keep);
+    expect(asked(copy.cancelAsk)).toBeNull();
     expect(document.activeElement).toBe(button(copy.cancelOrder));
   });
 
-  it("asks a cancel on Keep, brought into view, and Keep gives the focus back to Cancel order", async () => {
+  it("asks a cancel on Keep, and Keep gives the focus back to Cancel order", async () => {
     await show();
     act(() => {
       button(copy.cancelOrder)?.focus();
       button(copy.cancelOrder)?.click();
     });
-    const ask = page.querySelector(`[role="group"][aria-label="${copy.cancelAsk}"]`);
-    expect(ask).not.toBeNull();
-    expect(scrolled).toEqual([ask]);
+    expect(asked(copy.cancelAsk)).not.toBeNull();
     expect(document.activeElement).toBe(button(DISMISS.keep));
     act(() => {
       button(DISMISS.keep)?.click();
@@ -437,15 +436,12 @@ describe("the client’s custom orders", () => {
     );
     await show();
     await press(copy.cancelOrder);
-    const ask = page.querySelector(`[role="group"][aria-label="${copy.cancelFreeAsk}"]`);
-    // The ask is a row of its own, beneath the order's, so the order's columns keep their width.
-    expect(ask?.closest("td")?.colSpan).toBe(5);
-    expect(button(copy.cancelOrder)).toBeUndefined();
+    expect(asked(copy.cancelFreeAsk)).not.toBeNull();
     await press(copy.cancelYes);
     expect(posted.map((each) => each.path)).toEqual(["/api/custom-orders/co-1/cancel"]);
     await settled();
     expect(page.textContent).toContain(copy.statuses.cancelled);
-    expect(page.querySelector('[role="group"]')).toBeNull();
+    expect(asked(copy.cancelFreeAsk)).toBeNull();
 
     shown = { ...BOOK, orders: [{ ...free, status: "ordered", may_cancel: false }] };
     await show();

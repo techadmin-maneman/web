@@ -108,12 +108,12 @@
 
   .said .act {
     --button-fill: var(--navy-700);
+    --button-edge: transparent;
 
     flex: none;
     min-height: var(--touch);
     margin-left: auto;
     padding-inline: calc(var(--sp-12) + var(--sp-2) - var(--hairline));
-    border-color: transparent;
   }
 
   @media (min-width: 601px) {

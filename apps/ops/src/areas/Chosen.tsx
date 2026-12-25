@@ -26,7 +26,7 @@ import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import { LaunchCheck } from "./ServedParts.tsx";
 import { ChosenForms, type ChosenForm } from "./Launches.tsx";
-import type { Asking } from "./useAreaSaves.ts";
+import type { AreaSaves } from "./useAreaSaves.ts";
 import { areasApi } from "./areas-api.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./served.module.css";
@@ -188,33 +188,31 @@ function ChosenBar(props: ChosenBarProps & { readonly children: ReactNode }) {
 }
 
 /** What a change waits on: who serving would message, or the bar's question; either says a city it switches on. */
-export function AskingCheck(props: {
-  readonly asking: Asking;
-  readonly busy: boolean;
-  readonly onSend: () => void;
-  readonly onCancel: () => void;
-}) {
-  const { asking } = props;
+export function AskingCheck({ saves }: { readonly saves: AreaSaves }) {
+  const { asking, refused } = saves;
+  if (asking === null) return null;
+  const sent = {
+    busy: saves.saving.step === "saving",
+    refused,
+    onSend: () => void saves.send(asking.changes),
+  };
+  if (asking.launching.length > 0) {
+    return (
+      <LaunchCheck
+        launching={asking.launching}
+        inCities={asking.inCities}
+        switching={asking.switching}
+        onCancel={saves.cancel}
+        {...sent}
+      />
+    );
+  }
   return (
-    <div className={styles.inPanel}>
-      {asking.launching.length > 0 ? (
-        <LaunchCheck
-          launching={asking.launching}
-          inCities={asking.inCities}
-          switching={asking.switching}
-          busy={props.busy}
-          onSend={props.onSend}
-          onCancel={props.onCancel}
-        />
-      ) : (
-        <CheckPanel
-          {...(asking.question === null ? {} : { question: asking.question })}
-          warnings={asking.switching.map(areas.launch.switchesOn)}
-          busy={props.busy}
-          onSend={props.onSend}
-          onBack={props.onCancel}
-        />
-      )}
-    </div>
+    <CheckPanel
+      {...(asking.question === null ? {} : { question: asking.question })}
+      warnings={asking.switching.map(areas.launch.switchesOn)}
+      onBack={saves.cancel}
+      {...sent}
+    />
   );
 }

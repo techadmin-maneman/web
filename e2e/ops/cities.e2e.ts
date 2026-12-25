@@ -7,7 +7,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, empty, fails, json, SERVICE_AREA, type Answers, type OpsReply } from "./fixtures.ts";
 import { areas } from "../../apps/ops/src/content/areas.ts";
-import { DISMISS, review } from "../../packages/ui/words.ts";
+import { askedIn, DISMISS, review } from "../../packages/ui/words.ts";
 import { cities as copy } from "../../apps/ops/src/content/cities.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
 import { expectTableFits } from "./table-fits.ts";
@@ -185,8 +185,9 @@ test("asks before switching off a city with pincodes served, saying what stays b
 
   // The row says nothing was saved: the question asks first, what stays booked in its own words.
   const question = `${copy.form.switchOff("Gurgaon", 3)}${areas.served.chosen.stopLeaves(3, 2)}`;
-  const check = record.getByRole("group", { name: question });
-  await expect(check).toContainText(copy.form.staysOff);
+  await expect(record.locator("[data-question]")).toContainText(askedIn(question)[1] ?? question);
+  await expect(record.locator("[data-question]")).toContainText(copy.form.staysOff);
+  const check = record.getByRole("group", { name: askedIn(question)[0] });
   await expect(record.getByText(EDITING.saved)).toHaveCount(0);
   expect(sent).toBe(0);
   const patch = patched(page, "/api/cities/Gurgaon");
@@ -208,7 +209,7 @@ test("asks without the counts where the pincodes cannot be read, and says a refu
   await record.getByRole("combobox", { name: copy.form.served }).selectOption(copy.form.no);
   await record.getByRole("button", { name: EDITING.save }).click();
   const check = record.getByRole("group", { name: copy.form.switchOff("Gurgaon", null) });
-  await expect(check).toContainText(copy.form.launches(null));
+  await expect(record.locator("[data-question]")).toContainText(copy.form.launches(null));
   await check.getByRole("button", { name: review.send }).click();
   await expect(record.getByRole("alert")).toHaveText(copy.form.errors.no_service_area);
   await expect(check).toBeVisible();
@@ -233,8 +234,9 @@ test("asks of a city already off only about the pincodes it still serves, and sa
   };
   await saveState();
   const question = `${copy.form.stillServed("Mumbai", 3)}${areas.served.chosen.stopLeaves(0, 0)}`;
-  const check = record.getByRole("group", { name: question });
-  await expect(check).not.toContainText(copy.form.launches(null));
+  const check = record.getByRole("group", { name: askedIn(question)[0] });
+  await expect(check).toBeVisible();
+  await expect(record.locator("[data-question]")).not.toContainText(copy.form.launches(null));
   await check.getByRole("button", { name: DISMISS.cancel }).click();
   await expect(check).toHaveCount(0);
   await expect(change).toBeFocused();
@@ -319,10 +321,10 @@ test("withdraws a city’s price still to come, asked first", async ({ page }) =
   await prices
     .getByRole("button", { name: copy.prices.withdrawing.label(copy.prices.items.service, "Mumbai") })
     .click();
-  await expect(prices).toContainText(
-    copy.prices.withdrawing.warning(copy.prices.items.service, "Mumbai", "Fri 1 Oct 2027"),
-  );
-  await prices.getByRole("button", { name: copy.prices.withdrawing.confirm, exact: true }).click();
+  const asked = page.getByRole("dialog", {
+    name: copy.prices.withdrawing.warning(copy.prices.items.service, "Mumbai", "Fri 1 Oct 2027"),
+  });
+  await asked.getByRole("button", { name: copy.prices.withdrawing.confirm, exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: copy.prices.withdrawn })).toBeVisible();
 });
 
