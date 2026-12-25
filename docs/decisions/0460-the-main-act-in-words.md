@@ -36,7 +36,7 @@ and published). On the two phone apps, words that act were underlined like links
 ## Consequences
 
 - A new act on the console takes a verb there is, adds one with an icon of its own, or is in words.
-- The flows' screens keep their own icons until they are drawn again.
+- The flows' screens keep their own icons, and at a foot their main act first and Cancel last, until they are drawn again.
 - Tests: `test/node/architecture/console-action-icons.test.ts`, `test/node/architecture/bare-words.test.ts`,
   `test/node/architecture/busy-buttons.test.ts`, `test/node/packages/brand-verbs.test.ts`,
   `test/dom/ui-button.test.ts`, `test/dom/sent-once.test.ts`, `e2e/ops/action-tips.e2e.ts`.

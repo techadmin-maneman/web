@@ -8068,6 +8068,21 @@
    "added": "2026-12-25",
    "ref": "e2e/tech/scan-buttons.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M692",
+   "class": "layout",
+   "triggers": [
+    "shared",
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared part's usual size changed: every screen that draws it beside a part it sizes by hand, screens the change never edits included, pictured or measured",
+   "source": "PR-67-round-8",
+   "added": "2026-12-25",
+   "ref": "test/node/architecture/cancel-size.test.ts",
+   "automate": "test"
   }
  ]
 }

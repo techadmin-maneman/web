@@ -164,7 +164,7 @@ export function PublishDrawer(props: Props) {
           {copy.yes}
         </Button>
       )}
-      <CancelButton disabled={busy} onClick={onClose} />
+      <CancelButton size="small" disabled={busy} onClick={onClose} />
       {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   );
