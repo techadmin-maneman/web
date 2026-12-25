@@ -55,6 +55,7 @@ export const test = base.extend<{
   /** Whether the site's pages open with the cookie bar asking. Off, a decline is kept already, so it covers nothing. */
   consentBarAsks: boolean;
   consentAnswered: undefined;
+  panelsGone: undefined;
   /** What the page sends PostHog, from before it opens (usageTraffic). */
   usage: UsageCall[];
 }>({
@@ -62,6 +63,15 @@ export const test = base.extend<{
     await use(usageTraffic(page));
   },
   consentBarAsks: [false, { option: true }],
+  panelsGone: [
+    async ({ page }, use) => {
+      // A panel that closes is seen going for a moment as a copy of itself (packages/ui/overlay-leave.ts), its words on
+      // the page twice: each step and each check waits for it to go, as a person does, and one that never goes fails.
+      await page.addLocatorHandler(page.locator("[data-leaving]").first(), () => undefined);
+      await use(undefined);
+    },
+    { auto: true },
+  ],
   consentAnswered: [
     async ({ page, consentBarAsks }, use, testInfo) => {
       if (!consentBarAsks && SURFACES[testInfo.project.name] === "public") {
