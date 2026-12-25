@@ -30,8 +30,15 @@ const CALL = {
   ...{ id: "ring", kind: "call", script: { en: "Hello from Mane Man", hi: "" }, asks: [], tries: 2, hours_apart: 2 },
   ...{ hours: { from: 9, to: 21 }, longest: { hours: 24 }, if_none: "theirs", next: "theirs" },
 } as const satisfies FlowStep;
-const say = (template: string, more: object = {}): FlowStep =>
-  ({ id: "theirs", kind: "message", template, goes: "any_time", late: "any", next: "end", ...more }) as FlowStep;
+const say = (template: string, more: object = {}): FlowStep => ({
+  id: "theirs",
+  kind: "message",
+  template,
+  goes: "any_time",
+  late: "any",
+  next: "end",
+  ...more,
+});
 /** The evening before the visit, at 7 pm, then the call. */
 const EVE: FlowStep = {
   ...{ id: "eve", kind: "wait", next: "ring" },
@@ -231,7 +238,7 @@ describe("a visit moved after its call ended with nobody reached", () => {
 
 describe("hours set that leave a call no time", () => {
   const LONG = { ...CALL, longest: { hours: 48 }, hours: { from: 18, to: 21 } } as const;
-  const early: FlowStep = { ...EVE, until: { before: "visit", by: { days: 3 }, at: "10:00" } } as FlowStep;
+  const early: FlowStep = { ...EVE, until: { before: "visit", by: { days: 3 }, at: "10:00" } };
 
   it("end nothing that waits, so it rings once they are put right", async () => {
     await proved();
