@@ -17,9 +17,22 @@ const RELATIONS = wordsOf(
   "driver cook maid guard watchman servant secretary receptionist assistant manager",
   "पत्नी पति पापा मम्मी माँ मां पिता भाई भैया बहन दीदी भाभी बेटा बेटी दोस्त ड्राइवर गार्ड चाचा चाची मैनेजर",
 );
+/** What is no first name in an answer, and is a surname all the same: other words, communities and trades. */
+const SURNAMES_TOO = wordsOf(
+  "acha along bag bata bathe beard bed beti bhai bhaiya bola bole box bunch call case cat chance coffee complaint",
+  "complaints crown curly cut dance dark darker date didi diwali down dried dry dye early edge fall fallen fast fell",
+  "felt fine fit fits friday friend gaye gone greying hai hairline hanji hate head ho hoon issue issues ive kal kam",
+  "karke keen kitchen late light link low mahina manager many means mein mera mom nai nice papa hair patch hair patches pati patni",
+  "place post process quick sample save saw sessions shedding small smell still stock straight subah sure tak take tape",
+  "than thin thinner thinning tight tighter till trouble uncomfortable waits way weeks wig word",
+  "indian punjabi gujarati marathi bengali tamil telugu malayali kannada rajasthani bihari hindu muslim sikh christian jain",
+  "engineer teacher lawyer plumber electrician carpenter mechanic student businessman accountant banker nurse chef painter farmer",
+  "shopkeeper salesman builder contractor broker dealer agent barber stylist tailor officer soldier pilot journalist designer",
+);
 /** What is no name beside the everyday words, those of a call that gave none and Hindi as it is written among them. */
 export const NOT_NAMES: ReadonlySet<string> = new Set([
   ...RELATIONS,
+  ...SURNAMES_TOO,
   ...wordsOf(
     "none unspecified undisclosed unidentified unintelligible inaudible unclear unavailable withheld redacted omitted hidden",
     "unknown anonymous unnamed null undefined nil na blank empty secret private refused refuses refuse declined declines decline",
@@ -28,21 +41,11 @@ export const NOT_NAMES: ReadonlySet<string> = new Set([
     "sir madam maam mr mrs ms dr doctor smt shri security company pvt ltd limited llp inc corp corporation enterprises",
     "enterprise services solutions traders stores electricals electronics hospital clinic motors agency associates sons team",
     "industries group bank garage rehne koi nahin next no han sahi meri jaana kahan shaam",
-    // Ordinary words that are somebody's name too, so not among the everyday ones.
-    "acha along bag bata bathe beard bed beti bhai bhaiya bola bole box bunch call case cat chance coffee complaint",
-    "complaints crown curly cut dance dark darker date didi diwali down dried dry dye early edge fall fallen fast fell",
-    "felt fine fit fits friday friend gaye gone greying hai hairline hanji hate head ho hoon issue issues ive kal kam",
-    "karke keen kitchen late light link low mahina manager many means mein mera mom nai nice papa patch patches pati patni",
-    "place post process quick sample save saw sessions shedding small smell still stock straight subah sure tak take tape",
-    "than thin thinner thinning tight tighter till trouble uncomfortable waits way weeks wig word",
     // Not heard, or not willing.
     "pardon repeat listen kyu kyoon matlab suno suniye sunai awaaz awaz ruko rukiye stop leave fraud scam spam fake bakwas nothing",
-    "samjha samjhe phirse dobara chhodo chodo mat bolna batana pata later nope nah yep yup alright fine correct exactly bye",
+    "samjha samjhe phirse dobara chhodo chodo mat batana pata later nope nah yep yup alright fine correct exactly bye",
     // What somebody is, or where, after "I am".
     "unwell sick ill fine tired asleep awake outside inside bahar andar out office travelling abroad retired married single bald",
-    "indian punjabi gujarati marathi bengali tamil telugu malayali kannada rajasthani bihari hindu muslim sikh christian jain",
-    "engineer teacher lawyer plumber electrician carpenter mechanic student businessman accountant banker nurse chef painter farmer",
-    "shopkeeper salesman builder contractor broker dealer agent barber stylist tailor officer soldier pilot journalist designer",
     "नहीं नही ना हाँ हां हांजी जी क्या क्यों कौन कब कहाँ कहां नाम मेरा मेरी मैं हूँ हूं बस बाद में कोई रहने दो है हैं था थी",
     "कंपनी लिमिटेड सर मैडम हेलो हैलो हलो हाय नमस्ते नमस्कार बोलिए बोलो बोल कहिए ठीक अच्छा माफ़ माफ सॉरी थैंक्स धन्यवाद शुक्रिया",
     "कल आज अभी सुबह शाम दोपहर हिंदी हिन्दी अंग्रेज़ी अंग्रेजी गलत नंबर फ़ोन फोन कॉल रुकिए रुको जल्दी व्यस्त मीटिंग घर ऑफिस डॉक्टर",
@@ -56,17 +59,20 @@ const LATIN = /^\p{Script=Latin}[\p{Script=Latin}\p{M}]*(?:['’-]\p{Script=Lati
 const HINDI = /^\p{Script=Devanagari}[\p{Script=Devanagari}\p{M}\u200c\u200d]*\.?$/u;
 /** "Don't" and "I'll" begin a sentence, and are no name. */
 const SHORTENED = /(?:n['’]t|['’](?:ll|ve|re|m|d|s))$/i;
+/** "Speak", "tell" and "listen" as Hindi has them, in any of their forms. */
+const HINDI_VERB = /^(?:bol|bata|sun)(?:n[aei]|o|iye|iyega|enge|unga|ungi)$/;
 const LONGEST_WORD = 30;
 /** A whole name has as many words at most: more is a sentence. */
 const MOST_WORDS = 3;
 
-function isWordOfName(word: string): boolean {
+function isWordOfName(word: string, at: number): boolean {
   const small = word.toLowerCase().replace(/\.$/, "");
   return (
     word.length <= LONGEST_WORD &&
     (LATIN.test(word) || HINDI.test(word)) &&
     !SHORTENED.test(word) &&
-    !NOT_NAMES.has(small) &&
+    !HINDI_VERB.test(small) &&
+    (!NOT_NAMES.has(small) || (at > 0 && SURNAMES_TOO.has(small) && !RELATIONS.has(small))) &&
     !EVERYDAY.has(small)
   );
 }

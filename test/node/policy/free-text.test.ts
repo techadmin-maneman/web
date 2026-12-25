@@ -23,7 +23,7 @@ const goes = (text: string, held: readonly string[] = []) => mayBeTold(text, nam
 describe("a text that names somebody else stays", () => {
   it.each([
     "Came with their brother Kabir last time",
-    "His brother Abhi asked about fitting",
+    "Their brother Abhi asked about fitting",
     "spoke to karna",
     "Sahi will be home",
     "Met Pati and Simple at home",
@@ -302,6 +302,25 @@ describe("one word that is no everyday one keeps back whatever it stands in (see
 });
 
 describe("a part somebody typed of their address", () => {
+  it.each([
+    ...["Gatecode 4417", "Doorcode 4417", "Unlock 4417", "Padlock 4417", "Passkey lotus", "Keybox 4417", "Pass: 4417"],
+    ...[
+      "Doorkey under the pot",
+      "Keysafe by the lift",
+      "Kunji guard ke paas",
+      "लॉक 4417",
+      "पासकोड 4417",
+      "कुंजी गार्ड के पास",
+    ],
+  ])("%s does not go, as one word or another spelling", (typed) => {
+    expect(saysOnlyWhere(typed, "122018")).toBe(false);
+  });
+  it.each(["पिनकोड 122018", "ब्लॉक C", "क्लॉक टावर", "तालाब के पास", "Turkey Road", "Hockey ground"])(
+    "%s goes",
+    (typed) => {
+      expect(saysOnlyWhere(typed, "122018")).toBe(true);
+    },
+  );
   const PINCODE = "122018";
   it.each([
     ...[
@@ -319,7 +338,7 @@ describe("a part somebody typed of their address", () => {
       "Pin 122018",
       "Pin code: 122018",
       "Monkey Hill",
-      "Lockwood Lane",
+      "Block C, Clock Tower",
     ],
   ])("%s goes", (typed) => {
     expect(saysOnlyWhere(typed, PINCODE)).toBe(true);

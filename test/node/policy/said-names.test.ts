@@ -2,6 +2,7 @@
 // Every one is made up.
 
 import { describe, expect, it } from "vitest";
+import { NAME_QUESTIONS, withTheirName } from "../../../src/policy/call-told.ts";
 import { EVERYDAY } from "../../../src/policy/everyday-words.ts";
 import { firstNameSaid, NOT_NAMES } from "../../../src/policy/said-names.ts";
 
@@ -97,6 +98,14 @@ describe("a turn that is the answer to our asking for their name", () => {
     expect(answered("Kabir", said)).toBe("Kabir");
   });
 
+  it.each(["Kabir Jain", "Kabir Contractor", "Kabir Save", "Kabir Date"])(
+    "gives the first of %s, a surname that is a word too",
+    (said) => {
+      expect(answered(said)).toBe("Kabir");
+      expect(answered(said, `My name is ${said}`)).toBe("Kabir");
+      expect(answered(said.slice(6))).toBeNull();
+    },
+  );
   it.each(["Kabir Sen", "My name is Kabir Sen", "Main Kabir Sen bol raha hoon", "Kabir. Kabir Sen."])(
     "gives the first of a whole name: %s",
     (said) => {
@@ -123,6 +132,11 @@ describe("a turn that is the answer to our asking for their name", () => {
     const later = [assistant(asks), person("Sorry?"), assistant(asks), person("कबीर")];
     expect(firstNameSaid("Kabir", later)).toBe("Kabir");
   });
+});
+
+it.each(NAME_QUESTIONS)("the agent is told to ask in words that are known for asking: %s", (asks) => {
+  expect(withTheirName("", { isHeld: false, isGiven: false })).toContain(asks);
+  expect(firstNameSaid("Kabir", [assistant(asks), person("Kabir")])).toBe("Kabir");
 });
 
 describe("a turn with anything else in it gives no name", () => {
@@ -177,6 +191,8 @@ describe("a reply that is no name is none, though it was read as one", () => {
   it.each([
     ...[
       "Pardon",
+      "Patch",
+      ["Bol", "na"].join(""),
       "Kyu",
       "Matlab",
       "Repeat",

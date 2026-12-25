@@ -7643,7 +7643,7 @@
     "data"
    ],
    "check": "automated",
-   "text": "each part somebody typed of an address is checked by itself before it reaches an outside service (a code, a key, an account, a number, an e-mail): one that fails is left out and the rest goes, and how to get in is never read",
+   "text": "each part somebody typed of an address is checked by itself before it reaches an outside service (a code, a key, an account, a number, an e-mail): one that fails is left out and the rest goes, a compound word (gatecode, padlock) caught as its stem is",
    "source": "PR 51, the audit of its third head",
    "added": "2026-12-25",
    "ref": "test/node/calls/told-of-them.test.ts",

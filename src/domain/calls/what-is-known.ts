@@ -120,7 +120,7 @@ async function theirArea({ db, now, personId }: ToTell): Promise<Known> {
   return { area: held.area ?? city, area_served: held.served === 1 ? served : "not yet" };
 }
 
-/** Their address as they gave it, but for any part that holds a way in; how to get in, kept apart, is never read here. */
+/** Their address as they gave it, but for any part that holds a way in; how to get in, kept apart, is never sent. */
 async function theirAddress({ db, personId }: ToTell): Promise<Known> {
   const address = await currentAddress(db, personId);
   if (address === null) return { address: null };

@@ -90,8 +90,9 @@ const mayGo = (all: readonly Written[] | null | undefined, others: Names, own: N
 
 const NOT_KNOWN = "not known";
 
-const ASK_NAME =
-  "We do not have their name. Ask for it once, early and in passing, in the language you are speaking, and use it from then on. If they would rather not say, go on without it and do not ask again. If somebody answers for them, do not ask.";
+/** The question an agent asks for a name by, which ./said-names.ts knows for one. */
+export const NAME_QUESTIONS = ["May I know your name?", "क्या मैं आपका नाम जान सकती हूँ?"] as const;
+const ASK_NAME = `We do not have their name. Ask for it once, early and in passing, in the language you are speaking, in these very words: "${NAME_QUESTIONS[0]}" or "${NAME_QUESTIONS[1]}" Use it from then on. If they would rather not say, go on without it and do not ask again. If somebody answers for them, do not ask.`;
 const LEAVE_OUT = `Where your words have ${NO_NAME}, leave the name out.`;
 
 /** What an agent is told of somebody beside `told`, by the name we have and whether it is given that. */

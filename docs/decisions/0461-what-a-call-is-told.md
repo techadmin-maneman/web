@@ -34,7 +34,7 @@ their hair and what they wrote to us, and all of it would reach a company outsid
    what they owe changed is told again (`isStillSo`, `src/domain/calls/what-is-known.ts`). Their last payment goes as its day
    and what it was for, never its sum. Skin and allergies are never read (`src/domain/clients/profile-to-tell.ts`). An address
    goes as they gave it, landmark and all, but for any part that holds a code, a key, a lock, a password, an account, an
-   e-mail or a long number; how to get in, which is kept apart, is never read. The area and whether we serve it are by what
+   e-mail or a long number; how to get in, which is kept apart, is never sent. The area and whether we serve it are by what
    we hold of the city the console has them in, as staff may have set another since they gave a pincode.
    A visit done and to be paid by UPI is told as paid and not yet recorded, never as due.
 8. **Somebody with no name is called without one,** "Hi, this is Asha", and asked for it once. An opening line that cannot

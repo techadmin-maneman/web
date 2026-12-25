@@ -33,9 +33,22 @@ export function mayBeTold(text: string, others: Names, own: Names): boolean {
   });
 }
 
-/** A code, a key, a lock, a password or an account, in English and in Hindi in either script. */
-const WAY_IN =
-  /(?<![\p{L}\p{M}])(?:codes?|passcodes?|passwords?|otp|pin|keys?|keypad|keycard|locks?|locked|unlocked|lockbox|accounts?|acct|taa?la|taa?le|chaa?bh?i|khaa?ta|कोड|पासवर्ड|पिन|ओटीपी|चाबी|चाभी|ताला|ताले|खाता|अकाउंट)(?![\p{L}\p{M}])/iu;
+/**
+ * A code, a key, a lock, a password or an account, in English and in Hindi in either script: within a longer word too, as
+ * "gatecode" or "padlock" is, but for the lock of a block, a clock and a flock.
+ */
+const WAY_IN = new RegExp(
+  [
+    String.raw`code|(?<![bcf])lock|pass ?(?:word|phrase)|account`,
+    String.raw`(?<!\p{L})(?:pass|door|gate|latch|house|home|main|master|spare|card)?[ -]?key(?!\p{L}*(?:nes|stone))`,
+    String.raw`(?<!\p{L})(?:otp|pin|pass(?=[ :=-]*\p{Nd})|acct|a/c|latch|taa?l[ae]|chaa?bh?i|kunji|khaa?ta)(?!\p{L})`,
+    String.raw`कोड|पासवर्ड|(?<!\p{M})लॉक|चाबी|चाभी|कुंजी|अकाउंट`,
+    String.raw`(?<![\p{L}\p{M}])(?:पिन|ओटीपी|ताला|ताले|खाता)(?![\p{L}\p{M}])`,
+  ]
+    .join("|")
+    .normalize("NFC"),
+  "iu",
+);
 /** More than four figures together, or as many as a phone number has with no more than marks and spaces between. */
 const LONG_NUMBER = /\p{Nd}{5}|\p{Nd}(?:[^\p{L}\p{Nd}]{0,3}\p{Nd}){9}/u;
 
@@ -45,6 +58,6 @@ export function saysOnlyWhere(typed: string, pincode: string): boolean {
     .normalize("NFKC")
     .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
     .normalize("NFC")
-    .replace(new RegExp(`(?:\\bpin(?: ?code)?[ :.-]*)?(?<!\\d)${pincode}(?!\\d)`, "giu"), " ");
+    .replace(new RegExp(`(?:(?:\\bpin(?: ?code)?|पिन(?: ?कोड)?)[ :.-]*)?(?<!\\d)${pincode}(?!\\d)`, "giu"), " ");
   return !text.includes("@") && !LONG_NUMBER.test(text) && !WAY_IN.test(text);
 }

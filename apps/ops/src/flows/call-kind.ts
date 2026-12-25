@@ -71,7 +71,7 @@ export function lostNote(flow: FlowView, branch: string): string | null {
     const kind = kindName(flow, call);
     return kind === null ? saysNoKind(flow) : notes.lostHere(kind, names);
   });
-  return says.length === 0 ? null : says.join(" ");
+  return says.length === 0 ? null : [...new Set(says)].join(" ");
 }
 
 /** The answers a call of a kind brings back that the flow, as it was published with that kind, knew nothing of. */
