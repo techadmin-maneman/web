@@ -227,7 +227,7 @@ describe("a branch that asks what its call no longer finds out", () => {
     send,
   );
 
-  it("is put right a path at a time, or both at once", () => {
+  it("is put right a path at a time", () => {
     expect(draft?.allows(of("service", [day]))).toBe(true);
     expect(draft?.allows(of("service", [lost]))).toBe(true);
   });
