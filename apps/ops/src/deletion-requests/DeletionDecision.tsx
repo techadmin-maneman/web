@@ -134,7 +134,8 @@ export function Choices(props: {
   return (
     <div className={shared.actions}>
       <Button
-        variant="destructive"
+        variant="secondary"
+        tone="danger"
         size="small"
         ref={props.openers.delete}
         aria-label={copy.deleteLabel(props.name)}

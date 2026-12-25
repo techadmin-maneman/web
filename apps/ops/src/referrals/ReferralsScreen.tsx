@@ -115,7 +115,6 @@ function RefuseReason(props: {
         <CancelButton disabled={props.sending} onClick={props.onCancel} />
         <Button
           variant="secondary"
-          tone="danger"
           words
           busy={props.sending}
           busyLabel={copy.deciding}

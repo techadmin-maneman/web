@@ -335,7 +335,7 @@ function LotAndReason(props: {
       </Field>
       <FormActions>
         <CancelButton />
-        <Button variant="destructive" disabled={lot === "" || reason.trim() === ""} onClick={props.onNext}>
+        <Button variant="secondary" tone="danger" disabled={lot === "" || reason.trim() === ""} onClick={props.onNext}>
           {copy.confirmRaise}
         </Button>
       </FormActions>

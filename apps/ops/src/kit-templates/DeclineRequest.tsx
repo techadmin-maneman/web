@@ -54,7 +54,8 @@ export function DeclineRequest(props: {
         <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button
           type="submit"
-          variant="primary"
+          variant="secondary"
+          words
           busy={busy}
           disabled={waiting}
           aria-describedby={describedBy("decline-waits", waiting)}
