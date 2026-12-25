@@ -204,6 +204,7 @@ export const days: readonly Sample[] = [
     [STATES.empty, () => periodField({ start: NONE })],
     [STATES.wrong, () => periodField({ start: NONE, error: DAYS.missed })],
     [STATES.off, () => periodField({ start: CHOSEN, off: true })],
+    ["Always chosen", () => periodInSheet],
   ]),
   opening("DateRangeField", "Open in a sheet", "period-sheet", () => <PressedOpen>{periodInSheet}</PressedOpen>),
   ...shown("DateStrip", [

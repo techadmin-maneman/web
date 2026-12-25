@@ -18,14 +18,13 @@ import { SelectionBar } from "../SelectionBar.tsx";
 import { ACTIONS, CellDetail, RowActions, rowRule, RowOpener, Table, TableScroll } from "../Table.tsx";
 import { ListTotal, Narrowing, PeriodRange, SortOnce, TableEnd } from "../TableTools.tsx";
 import { WholeWords } from "../WholeWords.tsx";
-import { choosing } from "./choosing.tsx";
+import { choosing, oneToChoose } from "./choosing.tsx";
 import { LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
 import { Kept, nothing, onCards, over, reached, shown, touched, type Sample } from "./sample.tsx";
 import {
   GIVING_WAY,
   MANY_PAYMENTS,
-  choosingTable,
   headed,
   oneRow,
   OrdersTable,
@@ -197,7 +196,7 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
       ),
     ],
     ["A row with a rule", () => oneRow(PEOPLE.karan, LISTS.second.end, { rule: rowRule("error") })],
-    [STATES.chosen, () => <WithChoosing>{choosingTable}</WithChoosing>],
+    [STATES.chosen, () => <WithChoosing>{oneToChoose}</WithChoosing>],
     [STATES.long, () => oneRow(LONG_NAME, LONG_LINE)],
   ]),
   ...shown("TableScroll", [
@@ -206,10 +205,10 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
   ]),
   ...shown("ExpandRows", [
     ["One open, one folded", () => <OrdersTable />],
-    over(() => <OrdersTable first />),
-    reached(() => <OrdersTable first />),
+    over(() => <OrdersTable only={0} />),
+    reached(() => <OrdersTable only={0} />),
   ]),
-  ...shown("ExpandedRow", [[STATES.open, () => <OrdersTable />]]),
+  ...shown("ExpandedRow", [[STATES.open, () => <OrdersTable only={1} />]]),
   ...shown(
     "RowOpener",
     touched(() =>
