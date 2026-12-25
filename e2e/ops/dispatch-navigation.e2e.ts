@@ -49,6 +49,8 @@ test("opens on the week and the search a link asks for", async ({ page }) => {
 
 // "Move in Dispatch" landed on this week's bare board, and Back from a client reset it.
 test("opens the visit a link names, in its drawer, on the week the link asks for", async ({ page }) => {
+  // A day of the board's own week, so that a block's day is said without its year.
+  await page.clock.setFixedTime(new Date("2025-09-19T02:30:00Z"));
   await answer(page, { [READ_BOARD]: json(BOARD), [READ_ROOM]: json(ROOM) });
   await page.goto(`/dispatch?from=2025-09-19&visit=${ROHIT_JOB?.appointment_id ?? ""}`);
 

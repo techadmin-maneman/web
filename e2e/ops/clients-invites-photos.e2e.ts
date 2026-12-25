@@ -154,7 +154,7 @@ test("says who opened the photographs before, and when", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/photos`);
   await page.getByRole("button", { name: opsCopy.clients.photos.open }).click();
   const before = page.getByRole("region", { name: opsCopy.clients.photos.before });
-  await expect(before.getByRole("listitem")).toHaveText(["ops@maneman.in · 19 Sep 2027, 10:10 am"]);
+  await expect(before.getByRole("listitem")).toHaveText(["ops@maneman.in · Sun 19 Sep 2027, 10:10 am"]);
 });
 
 test("shows nothing, and asks for no photograph, when the opening could not be logged", async ({ page }) => {

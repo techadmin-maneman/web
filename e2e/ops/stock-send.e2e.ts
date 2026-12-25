@@ -23,6 +23,9 @@ const WAREHOUSE = { id: "central", name: "National warehouse" };
 const TRANSFER = "POST /api/stock/transfers";
 const ORDER = "POST /api/purchase-orders";
 
+/** Words with a day in them as the page says them, its clock being in the list's own year: 2027 is left unsaid. */
+const inItsYear = (words: string): string => words.replace(/\s2027/, "");
+
 const panel = (page: Page) => page.getByRole("region", { name: copy.title });
 const drawer = (page: Page) => page.getByRole("dialog");
 const press = (page: Page, words: string) => drawer(page).getByRole("button", { name: words, exact: true }).click();
@@ -268,7 +271,7 @@ test("orders what no place has, saying when the supplier takes too long", async 
   const open = drawer(page);
   await expect(open).toContainText(copy.drawer.titles.order);
   await expect(open).toContainText(copy.drawer.forPlace("Gurgaon stockroom"));
-  await expect(open).toContainText(copy.drawer.tooLate(21, "2027-10-07"));
+  await expect(open).toContainText(inItsYear(copy.drawer.tooLate(21, "2027-10-07")));
   await press(page, copy.drawer.send.order);
   await expect(page.getByText(copy.drawer.done({ transfer: 0, order: 1 }))).toBeVisible();
   expect(sent).toEqual([
@@ -454,7 +457,7 @@ test("says who sent it first and when, and has nothing left to send", async ({ p
   await act(page, TO_KARAN);
   await press(page, copy.drawer.send.transfer);
   await expect(drawer(page).getByRole("alert")).toHaveText(
-    copy.sentBefore("transfer", "Asha Menon", "2027-09-21", "12:05 pm"),
+    inItsYear(copy.sentBefore("transfer", "Asha Menon", "2027-09-21", "12:05 pm")),
   );
   await expect(drawer(page).getByRole("textbox")).toHaveCount(0);
   await expect(drawer(page).getByRole("button", { name: copy.drawer.send.transfer, exact: true })).toHaveCount(0);

@@ -41,7 +41,7 @@ import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 
 const MOBILE = "+91 98100 04417";
 
-const STANDING = "Active · Next visit Sat 25 Sep, 10:30 am";
+const STANDING = "Active · Next visit Sat 25 Sep 2027, 10:30 am";
 
 /** What waits on Tasks for Rohit: a replacement to order, three days overdue, and a number change, due tomorrow. */
 const OPEN_FOR_ROHIT = {
