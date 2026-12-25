@@ -58,8 +58,11 @@ test("marks a hair system in wear failed, why from the job sheet’s list and th
   await markIt.click();
   const drawer = page.getByRole("dialog", { name: copy.title(LIVE) });
   const mark = drawer.getByRole("button", { name: copy.mark, exact: true });
-  // Off until a reason is picked; the day starts at today.
-  await expect(mark).toBeDisabled();
+  // With no reason picked it goes to the box and sends nothing; the day starts at today.
+  await mark.click();
+  await expect(drawer.getByLabel(copy.reason)).toBeFocused();
+  await expect(drawer.getByLabel(copy.reason)).toHaveAttribute("aria-invalid", "true");
+  expect(sent).toEqual([]);
   expect(await axeViolations(page)).toEqual([]);
   await drawer.getByLabel(copy.reason).selectOption("shedding");
   await mark.click();

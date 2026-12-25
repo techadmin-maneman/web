@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
+import { askedIn } from "../../packages/ui/words.ts";
 import { answer, json, type OpsReply } from "./answer.ts";
 import { HELD, REFERRERS, TASKS_READ_ON } from "./fixtures.ts";
 import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
@@ -171,7 +172,9 @@ test("pauses a partner once it is confirmed", async ({ page }) => {
   });
   const record = await recordOf(page);
   await record.getByRole("button", { name: copy.pausing.label(NAME) }).click();
-  await expect(record.getByText(copy.pausing.warning(NAME))).toBeVisible();
+  for (const said of askedIn(copy.pausing.warning(NAME))) {
+    await expect(record.locator("[data-question]")).toContainText(said ?? "");
+  }
   await record.getByRole("button", { name: copy.pausing.confirm, exact: true }).click();
   await expect.poll(() => sent).toEqual({ paused: true });
 });

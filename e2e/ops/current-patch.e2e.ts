@@ -119,8 +119,9 @@ test("is marked from its card, what is due worked out, and says when Care call",
   await expect(card(page)).toContainText(copy.none);
   await mark(page).click();
   const marks = drawer(page).getByRole("button", { name: copy.mark, exact: true });
-  // Nothing is picked for them, and someone marked wears one.
-  await expect(marks).toBeDisabled();
+  // Nothing is picked for them, and someone marked wears one: pressed so, it goes to the kind.
+  await marks.click();
+  await expect(drawer(page).getByLabel(copy.kind)).toBeFocused();
   await expect(drawer(page).getByRole("option", { name: copy.kinds.none })).toHaveCount(0);
   await expect(drawer(page)).not.toContainText(copy.welcome.goes);
   await drawer(page).getByLabel(copy.brand).fill(" Norvane ");

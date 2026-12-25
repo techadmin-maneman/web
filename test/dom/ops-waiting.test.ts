@@ -73,7 +73,7 @@ describe("a page whose list is being read", () => {
       act(() => {
         root.render(createElement(screen));
       });
-      expect(title(), screen.name).not.toBe("");
+      expect(title(), screen.name).toMatch(/\S/);
       expect(filters()?.hasAttribute("inert"), screen.name).toBe(true);
       expect(page.querySelector("[data-panel] [role=status]")?.textContent, screen.name).toBe(states.loading);
     }
@@ -88,7 +88,7 @@ describe("a page whose list is being read", () => {
       act(() => {
         root.render(createElement(screen));
       });
-      expect(title(), screen.name).not.toBe("");
+      expect(title(), screen.name).toMatch(/\S/);
       expect(page.querySelector("[data-panel] [role=status]")?.textContent, screen.name).toBe(states.loading);
     }
   });

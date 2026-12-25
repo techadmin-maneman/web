@@ -4,6 +4,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
+import { askedIn } from "../../packages/ui/words.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, CONSUMABLES, fails, json, type Answers } from "./fixtures.ts";
 import { wordsStart } from "./words-start.ts";
@@ -221,7 +222,9 @@ test.describe("a consumable's record", () => {
     await open(page, { "GET /api/consumables": removal.read, "POST /api/consumables/{code}/delete": removal.write });
     const record = await recordOf(page, "Bonding glue");
     await record.getByRole("button", { name: deleting.label("Bonding glue") }).click();
-    await expect(record.getByText(deleting.warning("Bonding glue"))).toBeVisible();
+    for (const said of askedIn(deleting.warning("Bonding glue"))) {
+      await expect(record.locator("[data-question]")).toContainText(said ?? "");
+    }
 
     const sent = posted(page, "/api/consumables/bonding_glue/delete");
     await record.getByRole("button", { name: deleting.confirm, exact: true }).click();

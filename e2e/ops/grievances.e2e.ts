@@ -90,8 +90,16 @@ test("reaches the client on WhatsApp or by phone from the concern", async ({ pag
 
 test("will not close a concern with no answer written", async ({ page }) => {
   await open(page);
+  let sent = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith(RESOLVE)) sent += 1;
+  });
   const drawer = await opened(page, "Rohit Malhotra");
-  await expect(drawer.getByRole("button", { name: opsCopy.grievances.queue.send })).toBeDisabled();
+  await drawer.getByRole("button", { name: opsCopy.grievances.queue.send }).click();
+  const written = drawer.getByRole("textbox", { name: opsCopy.grievances.queue.label });
+  await expect(written).toBeFocused();
+  await expect(written).toHaveAttribute("aria-invalid", "true");
+  expect(sent).toBe(0);
 });
 
 test("records the answer, and the concern leaves the list", async ({ page }) => {

@@ -193,7 +193,7 @@ describe("the dispatch board’s place in the address", () => {
     await settle();
     expect(drawer()).toBeNull();
     expect(document.activeElement?.getAttribute("data-appointment")).toBe(IN_THE_TRAY);
-    expect(page.querySelector("[role=alert]")).toBeNull();
+    expect(document.querySelector("[role=alert]")).toBeNull();
   });
 
   it("says so when the visit a link asks for is not on the board", async () => {

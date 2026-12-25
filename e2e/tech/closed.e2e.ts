@@ -620,9 +620,10 @@ test("a demo closed sends an advance link from its own section, after the sheet 
   const sure = page.getByRole("dialog", { name: copy.sure.title("Rohit M.", "Rs. 9,000") });
   expect(await axeViolations(page)).toEqual([]);
   await sure.getByRole("button", { name: copy.sheet.send }).click();
-  // Back on the sheet while it sends, as Change to a service is.
-  await expect(sheet.getByRole("button", { name: closeOut.payment.sending })).toBeVisible();
+  // Still asked while it sends, as Change to a service is, and gone once it has.
+  await expect(sure.getByRole("button", { name: closeOut.payment.sending })).toBeVisible();
   answer(undefined);
+  await expect(sure).toHaveCount(0);
   await expect(sheet).toHaveCount(0);
   await expect(advance.getByRole("status")).toHaveText(copy.said.sent);
   await expect(advance).toContainText(closeOut.payment.notPaid);

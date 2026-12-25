@@ -387,6 +387,10 @@ test("says a new code was refused in the place of the note that one was sent, mo
   await heroToAnswer(page, SERVED.pincode);
   await form.press(booking.start);
   await expect(form.part.getByText(booking.codeRenewed)).toBeVisible();
+  // Opened: pressed while the note still pushes it down, Playwright scrolls the button to the page's top itself.
+  await form.part.evaluate((part) =>
+    Promise.all(part.getAnimations({ subtree: true }).map(({ finished }) => finished.catch(() => null))),
+  );
   await form.part.getByRole("button", { name: numberCode.again }).click();
   await expect(form.part.getByText(referral.errors.rateLimited)).toBeVisible();
   await expect(form.part.getByText(booking.codeRenewed)).toHaveCount(0);

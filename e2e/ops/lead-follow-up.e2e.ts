@@ -60,7 +60,9 @@ test("marks them lost without a contact, the page then says why, and reopens the
   });
   await act(page, copy.lost.open).click();
   const form = page.getByRole("dialog", { name: copy.lost.title(CLIENT.name) });
-  await expect(form.getByRole("button", { name: copy.lost.save, exact: true })).toBeDisabled();
+  await form.getByRole("button", { name: copy.lost.save, exact: true }).click();
+  await expect(form.getByLabel(copy.lost.reason)).toBeFocused();
+  await expect(form.getByLabel(copy.lost.reason)).toHaveAttribute("aria-invalid", "true");
   await form.getByLabel(copy.lost.reason).selectOption("price");
   await form.getByLabel(copy.lost.objection).fill("Waiting for my bonus in March");
   await form.getByLabel(copy.lost.again).fill("2027-03-15");

@@ -6,7 +6,7 @@
 //
 // An erasure cannot be undone, so what is checked here is mostly that it is
 // hard to do by accident: two steps, the consequences written out, and the
-// confirmation not usable until ops say they have checked the request.
+// confirmation sending nothing until ops say they have checked the request.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";

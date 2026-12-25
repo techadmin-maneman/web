@@ -106,7 +106,7 @@ describe("one press refused, outside a form", () => {
   it("goes as its row is pressed again, and outlives the page it was said on", () => {
     const failed = () => {
       act(() => {
-        root.render(createElement(RefusedPress, { said: "That didn’t save.", again: vi.fn() }));
+        root.render(createElement(RefusedPress, { said: "That didnâ€™t save.", again: vi.fn() }));
       });
     };
     const cleared = () => {

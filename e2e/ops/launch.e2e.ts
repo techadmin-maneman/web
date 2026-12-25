@@ -82,8 +82,15 @@ test("sends no launch dated to a day still to come", async ({ page }) => {
   await open(page, { [LAUNCH_BANDRA]: launchRoute(PREVIEW, LAUNCHED) });
   await page.getByRole("button", { name: "Mark 400050 live, Bandra W" }).click();
   const panel = page.getByRole("dialog", { name: "Mark 400050 live" });
+  let sent = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST") sent += 1;
+  });
   await panel.getByLabel(opsCopy.waitlist.date).fill("2027-02-20");
-  await expect(panel.getByRole("button", { name: "Send to 84" })).toBeDisabled();
+  await panel.getByRole("button", { name: "Send to 84" }).click();
+  await expect(panel.getByLabel(opsCopy.waitlist.date)).toBeFocused();
+  await expect(panel.getByLabel(opsCopy.waitlist.date)).toHaveAttribute("aria-invalid", "true");
+  expect(sent).toBe(0);
 });
 
 // Mumbai went live weeks before anyone there could fit.

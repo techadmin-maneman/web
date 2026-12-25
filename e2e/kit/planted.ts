@@ -15,19 +15,19 @@ interface Planted {
 
 export const PLANTED: readonly Planted[] = [
   {
-    change: "a notice's blue as the page's grey",
+    change: "a note's grey as its card's white",
     group: "messages",
-    css: '[data-part="Notice"] { --notice-info-ground: var(--ui-ground); }',
+    css: '[data-part="Notice"] { --status-note-wash: var(--ui-raised); }',
   },
   {
     change: "a refusal's red as a warning's amber",
     group: "messages",
-    css: '[data-part="Notice"] { --notice-bad-ground: var(--notice-warning-ground); }',
+    css: '[data-part="Notice"] { --status-error-wash: var(--status-warning-wash); }',
   },
   {
     change: "a warning's amber as the page's grey",
     group: "messages",
-    css: '[data-part="Notice"] { --notice-warning-ground: var(--ui-ground); }',
+    css: '[data-part="Notice"] { --status-warning-wash: var(--ui-ground); }',
   },
   {
     change: "a closed box's grey as the page's",

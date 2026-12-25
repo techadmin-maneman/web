@@ -161,10 +161,10 @@ test.describe("not changed", () => {
     fake.online = false;
     await context.setOffline(true);
     await sureOf(page).getByRole("button", { name: copy.change }).click();
-    await expect(sheetOf(page)).toContainText(copy.failed.offline);
+    // The question stays, with why above its buttons.
+    await expect(sureOf(page).getByRole("alert")).toContainText(copy.failed.offline);
     fake.online = true;
     await context.setOffline(false);
-    await sheetOf(page).getByRole("button", { name: copy.change }).click();
     await sureOf(page).getByRole("button", { name: copy.change }).click();
     await expect(page.getByText(ownPatch.waiting).first()).toBeVisible();
   });

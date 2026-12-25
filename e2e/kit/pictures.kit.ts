@@ -142,7 +142,7 @@ test.beforeEach(async ({ page }) => {
   // The site's cookie bar is answered already, so it covers nothing (site/src/lib/analytics.ts, CONSENT_KEY).
   await page.addInitScript(() => {
     localStorage.setItem("mm-ad-consent", "denied");
-    // What moves on by itself, as a toast after 2.6 seconds and a held button's count each second, stays as it was drawn
+    // What moves on by itself, as a message after its seconds and a held button's count each second, stays as it was drawn
     // for its picture, however slow the machine.
     const soon = window.setTimeout.bind(window);
     window.setTimeout = ((run: () => void, after = 0) => (after < 1000 ? soon(run, after) : 0)) as typeof setTimeout;
