@@ -222,6 +222,27 @@ export interface Rows {
     readonly decided_by: string | null;
     readonly number_left_at: string | null;
   };
+  readonly call_kind_versions: {
+    readonly id: string;
+    readonly kind_id: string;
+    readonly version: number;
+    readonly shape: string;
+    readonly revision: string;
+    readonly set_by: string | null;
+    readonly set_at: string;
+    readonly approved_by: string | null;
+    readonly approved_at: string | null;
+  };
+  readonly call_kinds: {
+    readonly id: string;
+    readonly name: string;
+    readonly position: number;
+    readonly team: string;
+    readonly added_by: string | null;
+    readonly added_at: string;
+    readonly retired_by: string | null;
+    readonly retired_at: string | null;
+  };
   readonly call_stops: {
     readonly id: string;
     readonly person_id: string;

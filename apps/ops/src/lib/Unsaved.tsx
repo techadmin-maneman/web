@@ -1,4 +1,4 @@
-// What is typed in a step's drawer and not saved yet: each open box tells its drawer, which asks before it is lost: as
+// What is typed in a drawer and not saved yet: each open box tells its drawer, which asks before it is lost: as
 // the drawer is left, by its cross, by Back or for the drawer its foot opens in its place, or by Escape in the box.
 
 import { AskFirst } from "@maneman/ui/ask-first";
@@ -19,9 +19,20 @@ import {
 } from "react";
 import { said as copy } from "../content/said.ts";
 
-/** What a box holds: a new step's name, the words in a language, or a part of a call that both share. */
-type What = keyof typeof copy.unsaved.of;
-const WHATS = ["name", "en", "hi", "answer", "tries"] as const satisfies readonly What[];
+/** What a box holds: a new step's name, the words in a language, a part of a call both share, or of a kind of call. */
+type What = keyof typeof copy.unsaved.of | "choices";
+const WHATS = [
+  "name",
+  "en",
+  "hi",
+  "brief",
+  "answer",
+  "line",
+  "list",
+  "number",
+  "tries",
+  "choices",
+] as const satisfies readonly What[];
 
 type Tell = (box: string, what: What | null) => void;
 
@@ -79,10 +90,11 @@ function Question(props: {
     isHeld.current = held;
   });
   if (left === null) return null;
+  const typed = left.what.filter((each) => each !== "choices");
   return (
     <ConfirmSheet
       title={copy.unsaved.asks}
-      body={copy.unsaved.body(left.what.map((each) => copy.unsaved.of[each]))}
+      body={typed.length === 0 ? copy.unsaved.choices : copy.unsaved.body(typed.map((each) => copy.unsaved.of[each]))}
       yes={copy.unsaved.yes}
       no={copy.unsaved.no}
       onYes={() => {

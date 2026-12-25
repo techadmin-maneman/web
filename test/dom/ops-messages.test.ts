@@ -517,6 +517,8 @@ describe("the Messages page", () => {
   });
 
   it("says why a remedy could not be decided, for whom, and reads the list again only when it has gone", async () => {
+    // A write in a test before is read again 250 ms later (packages/ui/useLoad.ts), and nothing on the page says when.
+    await new Promise((landed) => setTimeout(landed, 300));
     await showSettings();
     const press = async (label: string) => {
       await act(async () => {
@@ -525,7 +527,6 @@ describe("the Messages page", () => {
       });
     };
     const reads = () => asked.filter((path) => path === "/api/remedies").length;
-    const before = reads();
 
     decided = () => Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 });
     const brought = vi.spyOn(Element.prototype, "scrollIntoView");
@@ -536,12 +537,12 @@ describe("the Messages page", () => {
     expect(brought.mock.contexts.map((each) => (each as Element).textContent)).toContain(why);
     brought.mockRestore();
     expect(document.body.textContent).toContain(copy.remedy.states.awaiting);
-    expect(reads()).toBe(before);
+    expect(reads()).toBe(1);
 
     decided = () => Response.json({ error: { code: "not_found", request_id: "r-2" } }, { status: 404 });
     await press(copy.remedy.declineLabel("Arjun Mehta"));
     expect(said()).toEqual([copy.remedy.refused("Arjun Mehta", copy.remedy.errors.not_found)]);
-    expect(reads()).toBe(before + 1);
+    expect(reads()).toBe(2);
 
     decided = () => Response.json({ ok: true });
     await press(copy.remedy.approveLabel("Arjun Mehta"));

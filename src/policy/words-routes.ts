@@ -7,7 +7,19 @@ import { need, type RouteNeed } from "./route-need.ts";
 /** Growth's to read, and a Care manager's, who may change nothing of them; never a Care agent's (ADR 0444). */
 const READING_FLOWS: RouteNeed = { ...need(["growth", "clients_care"], "view"), levelIn: { clients_care: "manage" } };
 
+/** Whoever manages either team's kinds of call; the route then asks for the one that has the kind (managingKindsOf). */
+const CHANGING_KINDS: RouteNeed = need(["growth", "clients_care"], "manage");
+
 export const WORDS_ROUTES = {
+  "GET /api/call-kinds": READING_FLOWS,
+  "GET /api/call-kinds/{kind}": READING_FLOWS,
+  "POST /api/call-kinds": CHANGING_KINDS,
+  "PATCH /api/call-kinds/{kind}": CHANGING_KINDS,
+  "POST /api/call-kinds/{kind}/approve": CHANGING_KINDS,
+  "POST /api/call-kinds/{kind}/discard": CHANGING_KINDS,
+  "POST /api/call-kinds/{kind}/go-back": CHANGING_KINDS,
+  "POST /api/call-kinds/{kind}/retire": CHANGING_KINDS,
+  "POST /api/call-kinds/{kind}/restore": CHANGING_KINDS,
   "GET /api/flows": READING_FLOWS,
   "GET /api/flows/{id}": READING_FLOWS,
   "POST /api/flows": need("growth", "manage"),

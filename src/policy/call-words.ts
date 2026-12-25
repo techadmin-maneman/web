@@ -19,8 +19,8 @@ export const saysFirstName = (script: string): boolean => script.includes(FIRST_
 export const scriptFor = (script: string, firstName: string): string | null =>
   saysFirstName(script) && firstName.trim() === "" ? null : script.replaceAll(FIRST_NAME, () => firstName);
 
-type Refusal = WordRefusal | "link";
-type NameRefusal = Refusal | "line_break";
+export type Refusal = WordRefusal | "link";
+export type NameRefusal = Refusal | "line_break";
 interface AskRefusal {
   /** Which of its boxes: its name, or the choices of a list. */
   readonly box: "name" | "choices";
@@ -40,20 +40,28 @@ function lineRefusal(text: string, details: string, longest: number): Refusal | 
   return refused ?? (addsAddress(text, "") ? "link" : null);
 }
 
-function scriptRefusal(script: string, language: "en" | "hi"): Refusal | "language" | null {
-  const names = script.split(FIRST_NAME).length - 1;
-  const refused = lineRefusal(script, Array.from({ length: names }, () => FIRST_NAME).join(" "), LONGEST_SCRIPT);
-  return refused ?? (isWrittenIn(script, language) ? null : "language");
+/** Why a text that may say the first name is refused, whichever language it is in. */
+export function textRefusal(text: string, longest: number): Refusal | null {
+  const names = text.split(FIRST_NAME).length - 1;
+  return lineRefusal(text, Array.from({ length: names }, () => FIRST_NAME).join(" "), longest);
 }
+
+/** Why what a call says in a language is refused. */
+export const scriptRefusal = (
+  script: string,
+  language: "en" | "hi",
+  longest = LONGEST_SCRIPT,
+): Refusal | "language" | null => textRefusal(script, longest) ?? (isWrittenIn(script, language) ? null : "language");
 
 /** Whether two names are one, however they are typed. */
 export const isSame = (one: string, other: string): boolean => one.trim().toLowerCase() === other.trim().toLowerCase();
 
 type Ask = CallWords["asks"][number];
 
-function nameRefusal(name: string): NameRefusal | null {
+/** Why a line the caller is given is refused: the name of something to find out, or one of a list. */
+export function nameRefusal(name: string, longest = LONGEST_NAME): NameRefusal | null {
   // The caller is given these one a line, so a second line would be read as an instruction of its own.
-  return lineRefusal(name, "", LONGEST_NAME) ?? (/[\r\n\v\f\u0085\u2028\u2029]/.test(name) ? "line_break" : null);
+  return lineRefusal(name, "", longest) ?? (/[\r\n\v\f\u0085\u2028\u2029]/.test(name) ? "line_break" : null);
 }
 
 function choicesRefusal(choices: readonly string[]): AskRefusal["why"] | null {
