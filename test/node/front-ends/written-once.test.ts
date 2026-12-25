@@ -21,6 +21,8 @@ const BY_HAND = {
   "a figure rounded by hand": /\.toFixed\(/,
   "paise made rupees by hand": new RegExp(String.raw`(?:${MONEY})\w*\)? \/ 100\b`, "i"),
   "a unit after a value": new RegExp(String.raw`${VALUE}(?:[ \u00a0](?:min|h|km|days)|%)${"`"}`),
+  "a date kept for years without its year":
+    /\b(?:plainDa(?:y|te)|shortDate|listDate|dayMonth|dayOf)\((?:indiaDate\()?[\w.?]*(?:fitted_(?:at|on)|joined_at|first_fit_on|client_since)\b/,
   "Rs. before a value": new RegExp(String.raw`Rs\.[ \u00a0]${VALUE}`),
 } as const;
 
@@ -86,12 +88,15 @@ describe("a figure on a screen", () => {
     ["a unit after a value", "`${String(Math.round((part / whole) * 100))}%`"],
     ["a unit after a value", "`Last ${String(days)}\u00a0days`"],
     ["Rs. before a value", "`Rs. ${figure}`"],
+    ["a date kept for years without its year", "{plainDay(indiaDate(person.joined_at))}"],
+    ["a date kept for years without its year", "plainDate(history.first_fit_on)"],
   ])("is caught as %s: %s", (kind, line) => {
     expect(kindsOn(line)).toContain(kind);
   });
 
   it.each([
     "{clockOf(visit.starts_at)}",
+    "{fullDate(worn.fitted_on)}",
     "`${rupees(amount)} paid`",
     "`${counted(days, one, many)} left`",
     "  // 100%`",

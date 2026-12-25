@@ -11,7 +11,7 @@ import { QrCamera } from "@maneman/ui/ScanField";
 import { StepMark } from "@maneman/ui/StepMark";
 import { TextButton } from "@maneman/ui/TextLink";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { plainDate } from "@maneman/web-kit/plain-date";
+import { fullDate } from "@maneman/web-kit/dates";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Job } from "../api.ts";
 import { job as jobCopy, profile as profileCopy, steps } from "../content.ts";
@@ -93,7 +93,7 @@ export function Expected(props: {
         {spec !== "" && <Row name={copy.expected.spec}>{spec}</Row>}
         {old !== null && (
           <Row name={copy.expected.replacing} last>
-            {copy.listed(old.piece_code, old.fitted_at === null ? null : plainDate(old.fitted_at))}
+            {copy.listed(old.piece_code, old.fitted_at === null ? null : fullDate(old.fitted_at))}
           </Row>
         )}
       </dl>

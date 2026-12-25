@@ -10,6 +10,7 @@ import { CellDetail, givesWay } from "@maneman/ui/Table";
 import { Narrowing, TableEnd } from "@maneman/ui/TableTools";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import type { Column, TableView } from "@maneman/ui/useTableView";
+import { fullDate, indiaDate } from "@maneman/web-kit/dates";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import type { ReactNode } from "react";
 import { hasName } from "@rules/lib/person-name.ts";
@@ -28,6 +29,8 @@ import { PeopleTable } from "./PeopleTable.tsx";
 import { countOf, Mark, Square, StandingBar, type Shown, type Standing } from "./standing.tsx";
 
 const copy = cohorts.people;
+
+const dayJoined = (person: Person): string => fullDate(indiaDate(person.joined_at));
 
 /** Someone in a cohort of either kind. */
 export interface Person extends Omit<CohortMember, "city" | "stage"> {
@@ -93,7 +96,7 @@ const SOURCE: Told = {
       {channelNamed(person.channel)}
       {person.campaign !== null && <CellDetail>{person.campaign}</CellDetail>}
       <CellDetail once={NARROWEST} name={copy.joined}>
-        {dayOf(person.joined_at)}
+        {dayJoined(person)}
       </CellDetail>
       {person.reach !== "none" && (
         <CellDetail once={NARROWEST} name={copy.reachBy}>
@@ -107,7 +110,7 @@ const JOINED: Told = {
   label: copy.joined,
   givesWay: NARROWEST,
   sort: (person) => person.joined_at,
-  cell: (person) => <OneLine>{dayOf(person.joined_at)}</OneLine>,
+  cell: (person) => <OneLine>{dayJoined(person)}</OneLine>,
 };
 const REACH: Told = {
   label: copy.reachBy,
@@ -206,7 +209,7 @@ function Lines({ person, kind }: { readonly person: Person; readonly kind: ListK
       )}
       {reached !== "" && <span>{reached}</span>}
       <span>{[channelNamed(person.channel), person.campaign].filter((word) => word !== null).join(", ")}</span>
-      <span>{last === null ? copy.joinedOn(dayOf(person.joined_at)) : `${lastWords(last)}, ${dayOf(last.at)}`}</span>
+      <span>{last === null ? copy.joinedOn(dayJoined(person)) : `${lastWords(last)}, ${dayOf(last.at)}`}</span>
     </span>
   );
 }

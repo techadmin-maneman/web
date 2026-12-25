@@ -34,7 +34,7 @@ const factIn = (page: Page, region: string) => (label: string) =>
 test("counts the client’s visits and replacements, and the month their piece falls due", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/history`);
   const fact = factIn(page, opsCopy.clients.history.summary);
-  await expect(fact("First fit")).toHaveText("14 Nov");
+  await expect(fact("First fit")).toHaveText("14 Nov 2026");
   await expect(fact("Service visits")).toHaveText("4");
   await expect(fact("Replacements")).toHaveText("1");
   await expect(fact("Issues raised")).toHaveText(opsCopy.clients.history.issues(1, 1));

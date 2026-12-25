@@ -178,9 +178,11 @@ describe("a fit guarantee claim (docs/decisions/0259-the-issue-log.md)", () => {
 
   it("reads its reference, the fit's day, where the sign-off stood and the photographs sent", () => {
     const now = new Date("2027-09-22T05:00:00.000Z");
-    expect(plain(subOf(claim(CHAT, "signed", 2), now))).toBe("MM-ISS-0002 · fitted Sat 18 Sep · signed off · 2 photos");
-    expect(plain(subOf(claim(CHAT, null, 1), now))).toBe("MM-ISS-0002 · fitted Sat 18 Sep · no sign-off · 1 photo");
-    expect(plain(subOf(claim(CHAT, null, 0), now))).toBe("MM-ISS-0002 · fitted Sat 18 Sep · no sign-off");
+    expect(plain(subOf(claim(CHAT, "signed", 2), now))).toBe(
+      "MM-ISS-0002 · fitted 18 Sep 2027 · signed off · 2 photos",
+    );
+    expect(plain(subOf(claim(CHAT, null, 1), now))).toBe("MM-ISS-0002 · fitted 18 Sep 2027 · no sign-off · 1 photo");
+    expect(plain(subOf(claim(CHAT, null, 0), now))).toBe("MM-ISS-0002 · fitted 18 Sep 2027 · no sign-off");
   });
 });
 

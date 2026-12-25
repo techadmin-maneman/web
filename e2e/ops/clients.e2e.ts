@@ -399,7 +399,7 @@ test("lists the pieces in the board’s columns", async ({ page }) => {
   const piece = page.getByRole("row").filter({ hasText: "MM-STD-4417-B" });
   // Its type, as the range names one with a mono base.
   await expect(piece.getByRole("cell", { name: PATCH_NAMES.mono, exact: true })).toBeVisible();
-  await expect(piece).toContainText("14 Nov");
+  await expect(piece).toContainText("14 Nov 2026");
   await expect(piece).toContainText("L-1109");
   await expect(piece).toContainText("1 Jun 2027");
   // When it came off and why, a column each.

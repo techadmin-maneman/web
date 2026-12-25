@@ -1,7 +1,7 @@
 // A task's second line: the one fact its group turns on, in ops' words, from the facts the API gives each task by its
 // group. The table is keyed by every group the API names, so the console builds only once each has its line.
 
-import { clockOf, indiaDate, shortMonth } from "@maneman/web-kit/dates";
+import { clockOf, fullDate, indiaDate, shortMonth } from "@maneman/web-kit/dates";
 import { dayTime, plainDate, plainDay } from "@maneman/web-kit/plain-date";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { inSkus } from "@maneman/web-kit/figures";
@@ -176,7 +176,7 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   fit_guarantee_claim: (facts) =>
     copy.fit_guarantee_claim(
       facts.reference,
-      plainDay(facts.fitted_on),
+      fullDate(facts.fitted_on),
       copy.signOffs[facts.sign_off ?? "none"],
       facts.photos,
     ),

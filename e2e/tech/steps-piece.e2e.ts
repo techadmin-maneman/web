@@ -39,7 +39,7 @@ test.describe("the hair system step", () => {
   }) => {
     await onThePiece(page);
     await expect(page.getByRole("heading", { level: 2, name: techCopy.steps.piece.scanTitle })).toBeVisible();
-    await expect(page.getByText(techCopy.steps.piece.listed("MM-STD-4417-B", "2 Jul"))).toBeVisible();
+    await expect(page.getByText(techCopy.steps.piece.listed("MM-STD-4417-B", "2 Jul 2020"))).toBeVisible();
     await expect(page.getByText(techCopy.steps.piece.pointAt)).toBeVisible();
 
     await typeCode(page, "mm-std-7193 c");
@@ -367,7 +367,7 @@ test.describe("the hair system step", () => {
     fake.kitHairSystems = holding("standard", "MM-STD-5120-A");
     startedThrough(fake, "before_photos", "piece");
     await page.goto(`/jobs/${JOB_ID}/piece`);
-    await expect(page.getByText(techCopy.steps.piece.listed("MM-STD-4417-B", "2 Jul"))).toBeVisible();
+    await expect(page.getByText(techCopy.steps.piece.listed("MM-STD-4417-B", "2 Jul 2020"))).toBeVisible();
     await expect(page.getByText(/^MM-STD-5120-A · fitted/)).toHaveCount(0);
   });
 
@@ -442,7 +442,7 @@ test.describe("the hair system step", () => {
     due.pieces = [{ ...WORN, replacement_due_at: "2020-12-29" }];
     startedThrough(due, "before_photos");
     await page.goto(`/jobs/${JOB_ID}/piece`);
-    await expect(page.getByText(techCopy.steps.piece.listed("MM-STD-4417-B", "2 Jul"))).toBeVisible();
+    await expect(page.getByText(techCopy.steps.piece.listed("MM-STD-4417-B", "2 Jul 2020"))).toBeVisible();
     await expect(page.getByRole("button", { name: words.action })).toHaveCount(0);
   });
 });

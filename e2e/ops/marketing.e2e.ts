@@ -282,7 +282,7 @@ test("opens a campaign link's people by name, the person it tagged among them", 
   await expect(drawer.getByRole("rowheader")).toHaveText([/Rohan Mehra/, /Karan Sethi/]);
   // Where each lives, where they stand in Cohorts' words, and the day they joined.
   await expect(drawer.getByRole("row").filter({ hasText: "Karan Sethi" })).toHaveText(
-    new RegExp(`Gurgaon.*${stepWords({ step: "talking", visit: null })}.*Thu 14 Jan`),
+    new RegExp(`Gurgaon.*${stepWords({ step: "talking", visit: null })}.*14 Jan 2027`),
   );
   expect(asked).toEqual([`society>link:${LINK_ID} leads`]);
   expect(await axeViolations(page)).toEqual([]);

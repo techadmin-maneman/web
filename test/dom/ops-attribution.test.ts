@@ -345,6 +345,14 @@ describe("A client's lead", () => {
     expect(sent.at(-1)).toEqual({ path: `/api/clients/${PERSON}/lost`, body: { lost_reason: "not_ready" } });
   });
 
+  it("keeps the year of the day they were fitted, in the same year too", async () => {
+    answers.set(`GET /api/clients/${PERSON}/attribution`, () =>
+      Response.json({ ...FOUND, fitted_at: `${String(new Date().getUTCFullYear())}-06-15T06:30:00.000Z` }),
+    );
+    await show(createElement(LeadStages, { clientId: PERSON, reasons: REASONS }));
+    expect(page.textContent).toContain(`15 Jun ${String(new Date().getUTCFullYear())}`);
+  });
+
   it("names a reason ops have taken off the list in its own words, never its code", async () => {
     const lost = {
       ...FOUND,

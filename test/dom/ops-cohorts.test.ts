@@ -251,16 +251,16 @@ describe("the Cohorts page", () => {
     const { whatsapp, call } = copy.people.reach;
     // In the narrowest window the last two columns stand beneath the source (packages/ui/table.module.css).
     const direct = (reach?: string) =>
-      `Direct${copy.people.joined}: 3 Dec${reach === undefined ? "" : `${copy.people.reachBy}: ${reach}`}`;
+      `Direct${copy.people.joined}: 3 Dec 2026${reach === undefined ? "" : `${copy.people.reachBy}: ${reach}`}`;
     const { not_contacted: notContacted, dont_contact: dontContact } = copy.statuses;
     const rows = [...(drawer()?.querySelectorAll("tbody tr") ?? [])].map((row) =>
       [...row.querySelectorAll("th, td")].map((cell) => cell.textContent),
     );
     const { lead, consulted } = clients.stages;
     expect(rows).toEqual([
-      ["Asha Rao+91 98100 00001", notContacted, "Gurgaon", lead, none, direct(whatsapp), "3 Dec", whatsapp],
-      ["Ravi Kumar+91 98100 00002", notContacted, none, consulted, none, direct(call), "3 Dec", call],
-      ["Meera Shah", dontContact, "Pune", lead, none, direct(), "3 Dec", none],
+      ["Asha Rao+91 98100 00001", notContacted, "Gurgaon", lead, none, direct(whatsapp), "3 Dec 2026", whatsapp],
+      ["Ravi Kumar+91 98100 00002", notContacted, none, consulted, none, direct(call), "3 Dec 2026", call],
+      ["Meera Shah", dontContact, "Pune", lead, none, direct(), "3 Dec 2026", none],
     ]);
     expect(choices().map((each) => each.textContent)).toEqual([
       `${copy.people.all}3`,
