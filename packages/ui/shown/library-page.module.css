@@ -120,6 +120,13 @@
   transition: none;
 }
 
+/* A search and its results, one width, as a page's head holds them. */
+.searched {
+  --search-width: 100%;
+
+  max-inline-size: var(--measure-form);
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;

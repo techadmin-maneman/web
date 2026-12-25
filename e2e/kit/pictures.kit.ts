@@ -194,6 +194,14 @@ test("what opens", async ({ page }, { project }) => {
     for (const [control, [width = 0]] of await widths(page)) {
       expect.soft(closed.get(control) ?? [], `${name}: "${control}" is as wide open as closed`).toContain(width);
     }
+    const list = page.locator('[role="listbox"]').filter({ visible: true });
+    if ((await list.count()) > 0) {
+      const [its, box] = await Promise.all([
+        list.first().boundingBox(),
+        page.getByRole("combobox").first().boundingBox(),
+      ]);
+      expect.soft(its?.width, `${name}: the list is no wider than its box`).toBeLessThanOrEqual((box?.width ?? 0) + 1);
+    }
     const panel = 'dialog[open], :popover-open, [role="listbox"]';
     expect.soft(await spilt(page, panel), `${name}: cut, or past what holds it`).toEqual([]);
     await expect.soft(page).toHaveScreenshot(`open-${name}.png`);

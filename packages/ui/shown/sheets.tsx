@@ -35,7 +35,7 @@ const people = [
 
 /** A search as the console's head holds it: a box of its own width, its results no wider. */
 const searched = (groups: Parameters<typeof SearchMenu>[0]["groups"]) => (
-  <div className={styles.phone}>
+  <div className={styles.searched}>
     <SearchMenu open label={FIELDS.find} value={PEOPLE.rohan} onChange={nothing} groups={groups} none={SAID.none} />
   </div>
 );
@@ -282,7 +282,7 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
     [
       STATES.rest,
       () => (
-        <div className={styles.phone}>
+        <div className={styles.searched}>
           <Kept start="">
             {(text, keep) => (
               <SearchMenu
