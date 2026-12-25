@@ -7103,6 +7103,19 @@
   },
   {
    "id": "M622",
+   "class": "test",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "two things side by side keep 8 px to spare on a 360, 375 and 390 px phone, or stand one above the other by design: a pair that only just fits breaks where a machine draws its letters a px wider",
+   "source": "PR 63 CI: the hair profile's title and its day fitted at 360 px by 0.1 px, and dropped in CI's Linux",
+   "added": "2026-12-25",
+   "ref": "e2e/holds.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M623",
    "class": "security",
    "triggers": [
     "vendor",
@@ -7117,7 +7130,7 @@
    "automate": "test"
   },
   {
-   "id": "M623",
+   "id": "M624",
    "class": "security",
    "triggers": [
     "vendor",
@@ -7131,7 +7144,7 @@
    "automate": "test"
   },
   {
-   "id": "M624",
+   "id": "M625",
    "class": "concurrency",
    "triggers": [
     "jobs",
@@ -7145,7 +7158,7 @@
    "automate": "test"
   },
   {
-   "id": "M625",
+   "id": "M626",
    "class": "logic",
    "triggers": [
     "messaging",
@@ -7159,7 +7172,7 @@
    "automate": "test"
   },
   {
-   "id": "M626",
+   "id": "M627",
    "class": "ui",
    "triggers": [
     "ui",
@@ -7173,7 +7186,7 @@
    "automate": "test"
   },
   {
-   "id": "M627",
+   "id": "M628",
    "class": "logic",
    "triggers": [
     "jobs",
@@ -7187,7 +7200,7 @@
    "automate": "test"
   },
   {
-   "id": "M628",
+   "id": "M629",
    "class": "ui",
    "triggers": [
     "ui",
@@ -7201,7 +7214,7 @@
    "automate": "test"
   },
   {
-   "id": "M629",
+   "id": "M630",
    "class": "logic",
    "triggers": [
     "vendor",
@@ -7215,7 +7228,7 @@
    "automate": "test"
   },
   {
-   "id": "M630",
+   "id": "M631",
    "class": "logic",
    "triggers": [
     "jobs",
@@ -7229,7 +7242,7 @@
    "automate": "test"
   },
   {
-   "id": "M631",
+   "id": "M632",
    "class": "ui",
    "triggers": [
     "ui",
@@ -7243,7 +7256,7 @@
    "automate": "test"
   },
   {
-   "id": "M632",
+   "id": "M633",
    "class": "concurrency",
    "triggers": [
     "async",
@@ -7258,7 +7271,7 @@
    "automate": "test"
   },
   {
-   "id": "M633",
+   "id": "M634",
    "class": "security",
    "triggers": [
     "vendor",
@@ -7272,7 +7285,7 @@
    "automate": "test"
   },
   {
-   "id": "M634",
+   "id": "M635",
    "class": "copy",
    "triggers": [
     "copy",
