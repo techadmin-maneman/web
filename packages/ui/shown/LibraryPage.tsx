@@ -4,6 +4,7 @@
 // `?group=` shows one group, `?open=` one thing that opens, and `?theme=dark` the console in the dark.
 
 import { startFrom } from "@maneman/web-kit/clock";
+import { classes } from "../classes.ts";
 import { TextLink } from "../TextLink.tsx";
 import { typeLook } from "../type.ts";
 import { boxes } from "./boxes.tsx";
@@ -43,16 +44,13 @@ export const LIBRARY_SAMPLES: readonly Sample[] = LIBRARY_GROUPS.flatMap((group)
 /** The moment every sample is drawn at, 10:00 am in India on 23 December 2026. */
 const DRAWN_AT = Date.parse("2026-12-23T10:00:00+05:30");
 
-const GROUND_LOOK: Readonly<Record<Ground, string | undefined>> = {
-  page: undefined,
-  card: styles.card,
-  ink: styles.ink,
-};
-
 /** A sample on one ground. */
 function On({ ground, sample }: { ground: Ground; sample: Sample }) {
   return (
-    <div className={GROUND_LOOK[ground]} data-ground={ground === "page" ? undefined : ground}>
+    <div
+      className={classes(ground === "card" && styles.card, ground === "ink" && styles.ink)}
+      data-ground={ground === "page" ? undefined : ground}
+    >
       {sample.draw(ground)}
     </div>
   );

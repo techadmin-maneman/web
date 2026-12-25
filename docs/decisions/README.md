@@ -74,6 +74,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0409](0409-the-new-logo.md) The new logo
 - [0421](0421-one-campaign-link-a-person.md) One campaign link a person, and ops' tag over it
 - [0423](0423-cohorts-by-the-day-they-joined.md) Cohorts by the day people joined, and where each stands
+- [0459](0459-one-page-for-every-part.md) Every shared part stands on one page, and its picture is compared
 
 ### Booking and visits
 

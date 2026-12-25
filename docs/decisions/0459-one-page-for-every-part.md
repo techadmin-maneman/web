@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-25
-- Topic: Front ends
+- Topic: Platform
 - Amends [0239](0239-technician-light-look.md), point 6: one page, `/_kit`, on every surface
 
 ## Context
