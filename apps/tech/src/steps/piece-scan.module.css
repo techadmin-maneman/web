@@ -33,20 +33,20 @@
   margin-top: var(--sp-4);
 }
 
-/* On one line, three as two: where they have not the room each takes its words on two lines, and none drops beneath
-   another. */
+/* What goes on with the step side by side, each on a line of its own where larger text leaves no room for both; what
+   ends it alone beneath. */
 .links {
   display: flex;
-  gap: var(--sp-8);
-  justify-content: space-between;
-  margin-top: var(--sp-4);
+  flex-direction: column;
+  gap: var(--sp-12);
+  align-items: flex-start;
+  margin-top: var(--sp-12);
 }
 
-/* At text a third larger there is no room for a word of each: then they wrap whole. */
-@media (max-width: 340px) {
-  .links {
-    flex-wrap: wrap;
-  }
+.goesOn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-12);
 }
 
 .typedLabel {

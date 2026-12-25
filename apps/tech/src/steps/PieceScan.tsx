@@ -190,22 +190,24 @@ export function Scanner(props: {
         }}
       />
       <div className={styles.links}>
-        <Button
-          variant="secondary"
-          size="small"
-          inRow
-          aria-expanded={typed}
-          onClick={() => {
-            setTyping(!typed);
-          }}
-        >
-          {copy.typeCode}
-        </Button>
-        {props.onNoLabel !== undefined && (
-          <Button variant="secondary" size="small" inRow onClick={props.onNoLabel}>
-            {copy.noLabel}
+        <div className={styles.goesOn}>
+          <Button
+            variant="secondary"
+            size="small"
+            inRow
+            aria-expanded={typed}
+            onClick={() => {
+              setTyping(!typed);
+            }}
+          >
+            {copy.typeCode}
           </Button>
-        )}
+          {props.onNoLabel !== undefined && (
+            <Button variant="secondary" size="small" inRow onClick={props.onNoLabel}>
+              {copy.noLabel}
+            </Button>
+          )}
+        </div>
         {props.cannotFit}
       </div>
       {typed && <TypedCode code={props.code} onCode={props.onCode} />}
