@@ -119,7 +119,7 @@ function More({ kind, acts: { ask, setCame, busy }, phone }: { kind: Kind; acts:
     <Popover
       label={copy.more}
       button={copy.more}
-      busy={busy}
+      settling={busy}
       align={phone ? "start" : "end"}
       side={phone ? "above" : "below"}
       className={phone ? styles.more : undefined}

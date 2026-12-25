@@ -13,7 +13,7 @@ import { useRefreshPage } from "@maneman/ui/refresh";
 import { SelectionBar } from "@maneman/ui/SelectionBar";
 import { useHeldReads } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { usePressed } from "@maneman/ui/usePressed";
+import { usePressed, type Pressed } from "@maneman/ui/usePressed";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { isChanged } from "@maneman/ui/words";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -52,6 +52,28 @@ async function eachOf(chosen: readonly Chosen[], change: (one: Chosen) => Promis
   return answers;
 }
 
+/** One task given to someone. */
+const ownedBy =
+  (owner: string) =>
+  async ({ row, acting }: Chosen) => {
+    const answer = await tasksApi.setTaskOwner(row.group, row.task.id, owner);
+    if (!answer.ok) return answer;
+    acting.onOwner(answer.body.owner);
+    return { ok: true } as const;
+  };
+
+/** One task closed, with why. */
+const closedFor =
+  (why: string) =>
+  async ({ row, acting }: Chosen) => {
+    const group = closableAs(row.group);
+    if (group === null) return { ok: false, code: "invalid_request" } as const;
+    const answer = await tasksApi.closeTask(group, row.task.id, { reason: why });
+    if (!answer.ok) return answer;
+    acting.onClosed();
+    return { ok: true } as const;
+  };
+
 /** A run's words: how many done, and for those not, why, as the row's own refusal says it; a changed task first. */
 interface Said {
   readonly text: string;
@@ -88,14 +110,17 @@ function useSaid(signature: string) {
   return [said, say] as const;
 }
 
+/** Whether what a panel chose is on its way, or something chosen beside it is. */
+type Sending = Pick<Pressed, "busy" | "settling">;
+
 /** One reason for every task chosen, where all are of one group that closes: asked for in the panel Close opens. */
 function CloseAll({
   chosen,
   busy,
+  settling,
   onClose,
-}: {
+}: Sending & {
   chosen: readonly Chosen[];
-  busy: boolean;
   onClose: (why: string) => void;
 }) {
   const [reason, setReason] = useState("");
@@ -106,7 +131,15 @@ function CloseAll({
   const words = closeWords(group);
   const waiting = reason.trim() === "";
   return (
-    <Popover look="field" align="start" icon={VERBS.done} label={words.open} button={words.open} busy={busy}>
+    <Popover
+      look="field"
+      align="start"
+      icon={VERBS.done}
+      label={words.open}
+      button={words.open}
+      busy={busy}
+      settling={settling}
+    >
       {(close) => (
         <form
           className={styles.closeAll}
@@ -147,12 +180,13 @@ function CloseAll({
 }
 
 /** Someone to give every task chosen to, of those who have used the console lately: a name is all it takes. */
-function AssignAll(props: {
-  staff: readonly string[];
-  me: string | null;
-  busy: boolean;
-  onAssign: (email: string) => void;
-}) {
+function AssignAll(
+  props: Sending & {
+    staff: readonly string[];
+    me: string | null;
+    onAssign: (email: string) => void;
+  },
+) {
   return (
     <Popover
       look="field"
@@ -161,6 +195,7 @@ function AssignAll(props: {
       label={copy.assignTo}
       button={copy.assignTo}
       busy={props.busy}
+      settling={props.settling}
     >
       {(close) =>
         props.staff.map((email) => (
@@ -193,6 +228,10 @@ export function BulkActions({
 }) {
   const [busy, once] = useOneAtATime();
   const pressed = usePressed(busy);
+  const sending = (name: string): Sending => {
+    const { busy: own, settling } = pressed(name, () => undefined);
+    return { busy: own, settling };
+  };
   const holding = useHeldReads();
   const chosen = rows.map((row) => ({ row, acting: actingOn(row) }));
   const [said, setSaid] = useSaid(signatureOf(chosen));
@@ -215,24 +254,6 @@ export function BulkActions({
   };
   const run = (those: readonly Chosen[], change: (one: Chosen) => Promise<Answered>, closing = false) =>
     once(() => holding(() => send(those, change, closing)));
-  const ownedBy =
-    (owner: string) =>
-    async ({ row, acting }: Chosen) => {
-      const answer = await tasksApi.setTaskOwner(row.group, row.task.id, owner);
-      if (!answer.ok) return answer;
-      acting.onOwner(answer.body.owner);
-      return { ok: true } as const;
-    };
-  const closedFor =
-    (why: string) =>
-    async ({ row, acting }: Chosen) => {
-      const group = closableAs(row.group);
-      if (group === null) return { ok: false, code: "invalid_request" } as const;
-      const answer = await tasksApi.closeTask(group, row.task.id, { reason: why });
-      if (!answer.ok) return answer;
-      acting.onClosed();
-      return { ok: true } as const;
-    };
 
   return (
     <>
@@ -249,9 +270,22 @@ export function BulkActions({
             </Button>
           )}
           {ownable.length > 0 && staff.length > 0 && (
-            <AssignAll staff={staff} me={me} busy={busy} onAssign={(email) => void run(ownable, ownedBy(email))} />
+            <AssignAll
+              staff={staff}
+              me={me}
+              {...sending("assign")}
+              onAssign={(email) => {
+                pressed("assign", () => void run(ownable, ownedBy(email))).onClick();
+              }}
+            />
           )}
-          <CloseAll chosen={chosen} busy={busy} onClose={(why) => void run(chosen, closedFor(why), true)} />
+          <CloseAll
+            chosen={chosen}
+            {...sending("close")}
+            onClose={(why) => {
+              pressed("close", () => void run(chosen, closedFor(why), true)).onClick();
+            }}
+          />
         </SelectionBar>
       )}
       {said !== null && <InlineMessage tone={said.why === null ? "saved" : "error"}>{said.text}</InlineMessage>}

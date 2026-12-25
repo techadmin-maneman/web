@@ -234,10 +234,10 @@ function Foot({ item, acts, onReplace, onRetire }: Record<"onReplace" | "onRetir
       >
         {copy.stillRight.button}
       </Button>
-      <Button variant="secondary" words size="small" disabled={acts.busy} onClick={onReplace}>
+      <Button variant="secondary" words size="small" settling={acts.busy} onClick={onReplace}>
         {copy.replace.button}
       </Button>
-      <Button variant="secondary" words size="small" disabled={acts.busy} onClick={onRetire}>
+      <Button variant="secondary" words size="small" settling={acts.busy} onClick={onRetire}>
         {copy.retire.button}
       </Button>
       {acts.came?.why === "used" && (
