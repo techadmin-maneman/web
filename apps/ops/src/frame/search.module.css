@@ -5,6 +5,10 @@
   background: var(--surface);
 }
 
+.field:active {
+  background: var(--ui-pressed);
+}
+
 .sheet {
   --search-width: 100%;
 }
