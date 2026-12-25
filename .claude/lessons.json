@@ -7746,6 +7746,21 @@
    "added": "2026-12-25",
    "ref": "e2e/ops/layout.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M669",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "what comes by itself beneath a control that grew (a scan's answer, a warning, a misread code's box), not only what a press opens: in sight above the pinned foot at 390 by 664 and at 360 px with text at 130%",
+   "source": "PR-67-round-4",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "test"
   }
  ]
 }
