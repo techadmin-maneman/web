@@ -139,7 +139,6 @@ export function ClientHead(props: {
       <WhatsApp record={record} />
       {booking.mayBook && (
         <Button
-          icon={ACTION_ICONS.calendarPlus}
           variant="primary"
           size="small"
           onClick={(event) => {

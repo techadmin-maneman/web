@@ -2,7 +2,6 @@
 // quarterly, or the one ops set. A row each, under how often it is counted; its pencil, for those who may, opens the
 // item in a drawer.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { OpenRow } from "@maneman/ui/EditableRow";
@@ -89,17 +88,10 @@ function ClassForm(props: {
         </Field>
       </Fieldset>
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.check}
-          variant="primary"
-          size="small"
-          busy={busy}
-          disabled={chosen === now}
-          onClick={() => void save()}
-        >
+        <CancelButton disabled={busy} onClick={props.onClose} />
+        <Button variant="primary" busy={busy} disabled={chosen === now} onClick={() => void save()}>
           {EDITING.save}
         </Button>
-        <CancelButton disabled={busy} onClick={props.onClose} />
       </FormActions>
       {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
     </FormDrawer>

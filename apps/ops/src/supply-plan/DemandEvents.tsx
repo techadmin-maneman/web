@@ -159,14 +159,7 @@ function AddEvent({ cities, onAnswer }: { cities: readonly string[]; onAnswer: (
         />
       </Fieldset>
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.check}
-          variant="primary"
-          size="small"
-          busy={busy}
-          disabled={!ready}
-          onClick={() => void once(add)}
-        >
+        <Button variant="primary" busy={busy} disabled={!ready} onClick={() => void once(add)}>
           {copy.save}
         </Button>
       </FormActions>

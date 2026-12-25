@@ -1,7 +1,6 @@
 // Operations · Counts (docs/decisions/0185-cycle-counts.md): the count tasks in the caller's places, each opened to be
 // counted, counted again or signed off; and each item's count class, a view of its own.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import form from "@maneman/ui/forms.module.css";
 import { Segmented } from "@maneman/ui/Segmented";
@@ -72,7 +71,7 @@ function Loaded(props: {
     <div className={form.screen}>
       {access.mayCall("POST /api/count-tasks") && (
         <PageActions>
-          <DrawerButton icon={ACTION_ICONS.clipboardCheck} label={copy.startTitle} variant="primary">
+          <DrawerButton label={copy.startTitle} variant="primary">
             {(done) => (
               <StartCount
                 countTasks={countTasks}

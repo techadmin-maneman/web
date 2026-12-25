@@ -84,10 +84,10 @@ function NameForm(props: {
         />
       </div>
       <FormActions>
+        <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.name.saving} disabled={props.taking}>
           {copy.name.save}
         </Button>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Refused failed={failed} errors={copy.name.errors} boxes={["name"]} />
     </form>

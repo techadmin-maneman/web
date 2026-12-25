@@ -41,13 +41,13 @@ export function LeaveDecision(props: { group: TaskGroup["group"]; task: Task; on
       </div>
       <div className={typeLook("body", shared.cardActions)}>
         <Button
-          icon={ACTION_ICONS.circleCheck}
           variant="primary"
           size="small"
-          disabled={busy}
+          busy={busy}
+          busyLabel={copy.sending}
           onClick={() => void decide("approved")}
         >
-          {busy ? copy.sending : copy.approve}
+          {copy.approve}
         </Button>
         <Button
           icon={ACTION_ICONS.circleX}

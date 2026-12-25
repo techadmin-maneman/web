@@ -4,7 +4,6 @@
 // we hold is put on that client's record as a call, and their record is offered.
 
 import { Button } from "@maneman/ui/Button";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -158,6 +157,7 @@ function CallForm(props: { onTaken: (taken: { personId: string; known: boolean }
         <ChannelPick value={channel} onChange={setChannel} />
       </div>
       <FormActions>
+        <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button
           type="submit"
           variant="primary"
@@ -168,7 +168,6 @@ function CallForm(props: { onTaken: (taken: { personId: string; known: boolean }
         >
           {copy.save}
         </Button>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="call-lead-missing" what={missing} />
       <Refused failed={failure} errors={foundUs.errors} boxes={["name", "mobile", "pincode", "city"]} />
@@ -186,7 +185,7 @@ export interface CallTaken {
 export function CallLead(props: { onTaken: (taken: CallTaken) => void }) {
   if (!useAccess().mayCall("POST /api/leads/call")) return null;
   return (
-    <DrawerButton icon={ACTION_ICONS.userPlus} label={copy.open} variant="primary">
+    <DrawerButton label={copy.open} variant="primary">
       {(close) => (
         <CallForm
           onTaken={(done) => {

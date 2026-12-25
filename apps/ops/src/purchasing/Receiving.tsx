@@ -74,7 +74,7 @@ export function ReceiveButtons({
   return (
     <>
       {receivable && reached && access.mayCall("POST /api/purchase-orders/{id}/receipts") && (
-        <Button icon={ACTION_ICONS.packageCheck} variant="primary" size="small" onClick={onReceive}>
+        <Button variant="primary" size="small" onClick={onReceive}>
           {copy.receive.open}
         </Button>
       )}

@@ -6,7 +6,7 @@
 //   <IconButton to="/alerts" d={GLYPHS.bell} label={copy.bell(unread)} count={unread} />
 
 import { quantity } from "@maneman/web-kit/figures";
-import type { ButtonHTMLAttributes, MouseEvent } from "react";
+import type { ButtonHTMLAttributes, MouseEvent, Ref } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { followLink } from "./router.tsx";
@@ -57,6 +57,7 @@ export function IconButton({
   /** Edged, as a stepper's minus and plus are. */
   readonly edged?: boolean;
   readonly className?: string | undefined;
+  readonly ref?: Ref<HTMLButtonElement>;
 }) {
   const late = useLate(busy);
   const look = {

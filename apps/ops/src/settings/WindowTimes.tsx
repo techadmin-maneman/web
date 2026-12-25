@@ -203,7 +203,7 @@ export function WindowTimes() {
     <>
       <PageActions>
         {access.mayCall("POST /api/slot-times") && (
-          <DrawerButton icon={ACTION_ICONS.pencil} variant="primary" label={copy.formTitle}>
+          <DrawerButton variant="primary" label={copy.formTitle}>
             {(close) => (
               <ChangeForm
                 key={times.earliest}

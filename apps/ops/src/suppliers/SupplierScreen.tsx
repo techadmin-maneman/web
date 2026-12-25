@@ -82,7 +82,7 @@ function SupplierHead(props: { supplier: Supplier; orders: Loaded<Orders>; retry
         </ButtonLink>
       )}
       {mayDraft && supplier.retired_at === null && (
-        <DrawerButton icon={ACTION_ICONS.shoppingCart} variant="primary" label={po.draft.title}>
+        <DrawerButton variant="primary" label={po.draft.title}>
           {(close) => (
             <Read loaded={props.orders} retry={props.retry}>
               {(orders) => (

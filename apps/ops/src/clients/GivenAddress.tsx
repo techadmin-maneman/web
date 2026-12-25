@@ -236,10 +236,10 @@ export function GivenAddressForm({ clientId, address, onSaved, onCancel }: Given
       />
       {ADDRESS_FIELDS.filter(({ part }) => part !== "line1").map(field)}
       <div className={styles.actions}>
+        <CancelButton disabled={busy} onClick={onCancel} />
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
           {copy.save}
         </Button>
-        <CancelButton disabled={busy} onClick={onCancel} />
       </div>
       {problem !== null && <Refusal className={styles.error} said={problem} />}
     </form>

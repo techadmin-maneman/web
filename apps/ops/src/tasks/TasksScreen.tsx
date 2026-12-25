@@ -10,7 +10,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useRowSelection } from "@maneman/ui/useRowSelection";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { WholeWords } from "@maneman/ui/WholeWords";
@@ -77,9 +77,12 @@ function BoardNotes(props: { truncated: boolean; lapsed: number; shown: boolean;
       {(props.lapsed > 0 || props.shown) && (
         <p className={typeLook("body", styles.note)}>
           {props.shown ? null : <>{tasks.lapsed(props.lapsed)} </>}
-          <TextButton icon={ACTION_ICONS.eye} tone="muted" compact onClick={props.onToggle}>
-            {props.shown ? tasks.hideLapsed : tasks.showLapsed}
-          </TextButton>
+          <IconButton
+            size="small"
+            d={ACTION_ICONS.eye}
+            label={props.shown ? tasks.hideLapsed : tasks.showLapsed}
+            onClick={props.onToggle}
+          />
         </p>
       )}
     </>
@@ -133,16 +136,14 @@ function MoreRows({ found, all, onToggle }: { found: number; all: boolean; onTog
   if (found <= SHOWN_FIRST) return null;
   return (
     <p className={styles.more}>
-      <TextButton
-        tone="muted"
-        compact
-        icon={all ? ACTION_ICONS.chevronUp : ACTION_ICONS.chevronDown}
+      <IconButton
+        size="small"
+        d={all ? ACTION_ICONS.chevronUp : ACTION_ICONS.chevronDown}
+        label={all ? tasks.fewer : tasks.more(found - SHOWN_FIRST)}
         onClick={() => {
           onToggle(!all);
         }}
-      >
-        {all ? tasks.fewer : tasks.more(found - SHOWN_FIRST)}
-      </TextButton>
+      />
     </p>
   );
 }

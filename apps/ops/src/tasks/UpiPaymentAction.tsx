@@ -8,9 +8,8 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useId, useState } from "react";
@@ -68,10 +67,16 @@ function UpiDrawer(props: {
           )}
         </Field>
         <FormActions>
-          <Button type="submit" variant="primary" disabled={props.busy || props.utr.trim() === ""}>
-            {props.busy ? copy.recording : copy.record}
-          </Button>
           <CancelButton disabled={props.busy} onClick={props.onClose} />
+          <Button
+            type="submit"
+            variant="primary"
+            busy={props.busy}
+            busyLabel={copy.recording}
+            disabled={props.utr.trim() === ""}
+          >
+            {copy.record}
+          </Button>
         </FormActions>
       </form>
     </Drawer>
@@ -113,17 +118,14 @@ export function UpiPaymentAction({
   return (
     <>
       <span className={shared.acts}>
-        <TextButton
-          icon={ACTION_ICONS.wallet}
-          tone="muted"
-          compact
+        <IconButton
+          size="small"
+          d={ACTION_ICONS.wallet}
+          label={`${copy.open} · ${subject}`}
           onClick={() => {
             setOpen(true);
           }}
-        >
-          {copy.open}
-          <VisuallyHidden>{` · ${subject}`}</VisuallyHidden>
-        </TextButton>
+        />
       </span>
       {open && (
         <UpiDrawer

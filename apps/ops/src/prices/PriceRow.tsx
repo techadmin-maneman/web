@@ -5,7 +5,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { FormRefusal } from "@maneman/ui/Refusal";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { DateInput, Field, Label, NumberInput, type FieldControl } from "@maneman/ui/Field";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -224,11 +224,11 @@ export function PricesToCome(props: {
           {toCome.map((price) => (
             <li key={price.valid_from} className={typeLook("body", styles.line)}>
               <span>{copy.upcoming(priceText(price), shortDate(price.valid_from))}</span>
-              <TextButton
-                icon={ACTION_ICONS.undo2}
-                compact
+              <IconButton
+                size="small"
+                d={ACTION_ICONS.undo2}
+                label={copy.takeBack(shortDate(price.valid_from))}
                 busy={busy}
-                aria-label={copy.takeBack(shortDate(price.valid_from))}
                 onClick={() =>
                   void once(async () => {
                     setRefused(null);
@@ -242,9 +242,7 @@ export function PricesToCome(props: {
                       await props.onSaved();
                   })
                 }
-              >
-                {copy.withdraw}
-              </TextButton>
+              />
             </li>
           ))}
         </ul>

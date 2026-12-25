@@ -56,10 +56,9 @@ export function ReviewOrSend(props: {
   if (props.step === "editing") {
     return (
       <FormActions>
+        <CancelButton onClick={props.onCancel} />
         <Button
-          icon={ACTION_ICONS.check}
           variant="primary"
-          size="small"
           disabled={!props.ready}
           onClick={() => {
             props.setStep("checking");
@@ -67,7 +66,6 @@ export function ReviewOrSend(props: {
         >
           {copy.pay.review}
         </Button>
-        <CancelButton onClick={props.onCancel} />
       </FormActions>
     );
   }

@@ -89,6 +89,7 @@ export function TemplateForm(props: {
         }}
       />
       <FormActions>
+        <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button
           type="submit"
           variant="primary"
@@ -98,7 +99,6 @@ export function TemplateForm(props: {
         >
           {words.save}
         </Button>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="template-waits" what={waits} />
       <FormRefusal className={form.error} errors={errors} failure={failure} boxes={["name"]} />

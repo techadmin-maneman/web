@@ -21,7 +21,7 @@ function Broken({ home }: { home: boolean }) {
     <div className={typeLook("body", shared.failed)}>
       <p role="alert">{broken.message}</p>
       <div className={styles.actions}>
-        <Button icon={ACTION_ICONS.refreshCw} variant="primary" size="small" onClick={reload}>
+        <Button variant="primary" size="small" onClick={reload}>
           {broken.reload}
         </Button>
         {home && (

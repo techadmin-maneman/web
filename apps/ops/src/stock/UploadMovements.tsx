@@ -228,6 +228,7 @@ function MovementsForm(props: {
         )}
       </div>
       <FormActions>
+        <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button
           type="submit"
           variant="primary"
@@ -238,7 +239,6 @@ function MovementsForm(props: {
         >
           {words.submit(rows?.length ?? 0)}
         </Button>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="movements-missing" what={failure === null ? waitsFor(read) : null} />
       <Refused failed={failure} errors={copy.errors} />

@@ -95,7 +95,6 @@ function Actions(props: {
       {access.mayCall("POST /api/leads/{id}/contacts") && (
         <Button
           ref={props.openers.contact}
-          icon={ACTION_ICONS.phoneOutgoing}
           variant="primary"
           size="small"
           onClick={() => {

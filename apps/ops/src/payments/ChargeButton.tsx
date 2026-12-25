@@ -1,7 +1,6 @@
 // A no-show case's charge (./NoShowsScreen.tsx), in words and an icon that fit what it would keep: Close as no-show,
 // a ringed check, where it keeps nothing; Charge, coins in hand, where it keeps money or a free visit.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { type Loaded, useLoad } from "@maneman/ui/useLoad";
 import { type RefObject, useCallback } from "react";
@@ -29,7 +28,6 @@ export function ChargeButton(props: {
   const words = closes ? copy.closeNoShow : copy.charge;
   return (
     <Button
-      icon={closes ? ACTION_ICONS.circleCheck : ACTION_ICONS.handCoins}
       variant="primary"
       size="small"
       ref={props.buttonRef}

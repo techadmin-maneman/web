@@ -302,13 +302,7 @@ export function Composer(props: {
                 {compose.addPhoto}
               </PhotoPick>
             )}
-            <Button
-              icon={ACTION_ICONS.send}
-              variant="primary"
-              size="small"
-              disabled={writing.held}
-              onClick={() => void writing.send()}
-            >
+            <Button variant="primary" size="small" disabled={writing.held} onClick={() => void writing.send()}>
               {busy ? compose.sending : sendWords[mode]}
             </Button>
           </div>
@@ -374,13 +368,7 @@ function CloseForm(props: {
         />
       )}
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.circleCheck}
-          variant="primary"
-          size="small"
-          disabled={busy}
-          onClick={() => void shut()}
-        >
+        <Button variant="primary" disabled={busy} onClick={() => void shut()}>
           {compose.closeChat}
         </Button>
       </FormActions>

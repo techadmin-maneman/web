@@ -1,7 +1,6 @@
 // Issuing a kit, once, to technicians who have none (docs/decisions/0378-tools-and-kits.md): a template's items, each
 // against what the place sends from holds, changed for this kit alone. Each technician's is sent as theirs.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Checkbox, ChoiceGroup } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -219,6 +218,7 @@ function IssueForm({ kits: first, ...props }: Props & { readonly kits: Kits }) {
       />
       {count > 0 && <Note>{copy.send.toSend(count)}</Note>}
       <FormActions>
+        <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button
           type="submit"
           variant="primary"
@@ -228,7 +228,6 @@ function IssueForm({ kits: first, ...props }: Props & { readonly kits: Kits }) {
         >
           {copy.send.send}
         </Button>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="issue-waits" what={waits} />
       {issuing.partly !== null && (

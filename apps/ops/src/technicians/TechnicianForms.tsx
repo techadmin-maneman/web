@@ -221,10 +221,10 @@ export function AddTechnician({
         }
       />
       <div className={styles.actions}>
-        <Button type="submit" variant="primary" className={styles.save} disabled={sending}>
-          {sending ? copy.saving : copy.save}
-        </Button>
         <CancelButton disabled={sending} onClick={onClose} />
+        <Button type="submit" variant="primary" className={styles.save} busy={sending} busyLabel={copy.saving}>
+          {copy.save}
+        </Button>
       </div>
       {failed !== null && <Refusal className={styles.error} said={failed} />}
     </Drawer>

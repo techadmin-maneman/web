@@ -136,6 +136,7 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
         </Field>
       </div>
       <FormActions>
+        <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button
           type="submit"
           variant="primary"
@@ -145,7 +146,6 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
         >
           {copy.give}
         </Button>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="remedy-waits" what={note.trim() === "" ? WAITING_FOR.note : null} />
       <Refused failed={failure} errors={copy.errors} boxes={["visits", "reason", "note"]} />

@@ -175,10 +175,9 @@ function PrintForm(props: {
       </Fieldset>
       {failed && <Refusal className={form.error} said={copy.noLabel} />}
       <FormActions>
+        <CancelButton onClick={props.onCancel} />
         <Button
-          icon={ACTION_ICONS.printer}
           variant="primary"
-          size="small"
           busy={busy}
           busyLabel={copy.printing}
           disabled={counts.includes(null)}
@@ -186,7 +185,6 @@ function PrintForm(props: {
         >
           {copy.print(sumOf(counts, (count) => count ?? 0))}
         </Button>
-        <CancelButton onClick={props.onCancel} />
       </FormActions>
       {rows.length === 1 && first.units.length > 1 && <PrintOneAgain batch={first} onMade={props.onMade} />}
     </>

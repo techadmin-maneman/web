@@ -6,9 +6,9 @@
 //   </SelectionBar>
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { Button } from "./Button.tsx";
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
-import { TextButton } from "./TextLink.tsx";
 import { tables } from "./words.ts";
 import { strong, typeLook } from "./type.ts";
 import styles from "./selection-bar.module.css";
@@ -32,9 +32,9 @@ export function SelectionBar({
         {tables.chosen(count)}
       </span>
       <div className={styles.actions}>{children}</div>
-      <TextButton icon={ACTION_ICONS.x} onClick={onClear}>
+      <Button variant="secondary" size="small" icon={ACTION_ICONS.x} onClick={onClear}>
         {tables.clearChosen}
-      </TextButton>
+      </Button>
     </div>
   );
 }

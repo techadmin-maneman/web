@@ -5,7 +5,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -175,7 +175,7 @@ function Unreadable({ onRetry }: { onRetry: () => void }) {
     <div>
       <Refusal className={shared.error} said={copy.unreadable} />
       <FormActions>
-        <Button icon={ACTION_ICONS.refreshCw} variant="secondary" size="small" onClick={onRetry}>
+        <Button icon={ACTION_ICONS.refreshCw} variant="secondary" onClick={onRetry}>
           {copy.retry}
         </Button>
       </FormActions>
@@ -299,16 +299,15 @@ function CodeOrAdd(props: { code: string; given: boolean; busy: boolean; onCode:
   const [open, setOpen] = useState(props.given);
   if (open) return <CodeBox code={props.code} busy={props.busy} onCode={props.onCode} />;
   return (
-    <TextButton
+    <IconButton
+      size="small"
+      d={ACTION_ICONS.ticketPercent}
+      label={copy.addCode}
       className={styles.addCode}
-      icon={ACTION_ICONS.ticketPercent}
-      compact
       onClick={() => {
         setOpen(true);
       }}
-    >
-      {copy.addCode}
-    </TextButton>
+    />
   );
 }
 

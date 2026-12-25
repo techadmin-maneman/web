@@ -182,7 +182,7 @@ function Body({ visitId, onCancelled }: { visitId: string; onCancelled: (gives: 
         <Refusal className={styles.error} said={unreadable.said} />
         {!unreadable.final && (
           <FormActions>
-            <Button icon={ACTION_ICONS.refreshCw} variant="secondary" size="small" onClick={readAgain}>
+            <Button icon={ACTION_ICONS.refreshCw} variant="secondary" onClick={readAgain}>
               {copy.retry}
             </Button>
           </FormActions>

@@ -1,7 +1,6 @@
 // Beside an Instagram chat nobody is known by (docs/decisions/0414-instagram-in-the-inbox.md): the client it is linked
 // to, found as a name or a number is typed, or whoever writes there saved as someone new, under the number they give.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Field } from "@maneman/ui/Field";
 import { SelectField, TextField } from "@maneman/ui/FieldRows";
@@ -55,14 +54,7 @@ function LinkTo({ conversationId, onThread }: LinkProps) {
       />
       {client !== null && (
         <FormActions>
-          <Button
-            icon={ACTION_ICONS.check}
-            variant="primary"
-            size="small"
-            busy={busy}
-            busyLabel={copy.linking}
-            onClick={() => void link(client.id)}
-          >
+          <Button variant="primary" busy={busy} busyLabel={copy.linking} onClick={() => void link(client.id)}>
             {copy.linkTo}
           </Button>
         </FormActions>

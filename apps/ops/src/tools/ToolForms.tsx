@@ -1,6 +1,5 @@
 // What moving, losing or retiring a tool asks, in the foot of its record: where to, or what happened.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -63,10 +62,10 @@ export function MoveForm(props: {
         )}
       </Field>
       <FormActions>
+        <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button type="submit" variant="primary" busy={busy}>
           {copy.move.confirm}
         </Button>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <FormRefusal className={form.error} errors={errors} failure={failure} boxes={["to"]} />
     </form>
@@ -106,6 +105,7 @@ export function NoteForm(props: {
         )}
       </Field>
       <FormActions>
+        <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button
           type="submit"
           variant="secondary"
@@ -116,7 +116,6 @@ export function NoteForm(props: {
         >
           {props.words.confirm}
         </Button>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="tool-note-waits" what={waiting ? WAITING_FOR.note : null} />
       <FormRefusal className={form.error} errors={errors} failure={failure} boxes={["note"]} />

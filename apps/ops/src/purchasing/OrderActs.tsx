@@ -1,7 +1,6 @@
 // An order approved or marked sent, from its panel (./OrderPanel.tsx): each button asks first, naming the order, whose
 // it is and how much it comes to.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Note } from "@maneman/ui/Note";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -71,7 +70,6 @@ export function OrderActs({ approvable, ...props }: Props & { readonly approvabl
     <>
       <Button
         key={can}
-        icon={can === "approve" ? ACTION_ICONS.circleCheck : ACTION_ICONS.send}
         variant="primary"
         size="small"
         ref={button}

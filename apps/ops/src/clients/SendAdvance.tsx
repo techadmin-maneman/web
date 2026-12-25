@@ -74,10 +74,9 @@ function AdvanceForm({
     <div>
       {state !== "no_system" && state !== "unpriced" && <Figures offer={offer} />}
       <FormActions>
+        <CancelButton disabled={busy} onClick={onCancel} />
         <Button
-          icon={ACTION_ICONS.send}
           variant="primary"
-          size="small"
           busy={busy}
           busyLabel={copy.sending}
           disabled={state !== "ready"}
@@ -85,7 +84,6 @@ function AdvanceForm({
         >
           {copy.send}
         </Button>
-        <CancelButton disabled={busy} onClick={onCancel} />
       </FormActions>
       {refused !== null && <Refusal className={form.error} said={refused} />}
     </div>

@@ -237,7 +237,6 @@ function LinesEditor(props: {
           ref={add}
           icon={ACTION_ICONS.plus}
           variant="secondary"
-          size="small"
           onClick={() => {
             const next = supplier.items.find((each) => !lines.some((line) => line.code === each.consumable_code));
             if (next !== undefined)
@@ -370,14 +369,7 @@ export function DraftOrder({ orders, onDrafted, chosen }: DraftProps) {
       </Fieldset>
       <OrderTotal supplier={supplier} lines={lines} />
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.filePlus}
-          variant="primary"
-          size="small"
-          busy={busy}
-          disabled={!ready}
-          onClick={() => void once(draft)}
-        >
+        <Button variant="primary" busy={busy} disabled={!ready} onClick={() => void once(draft)}>
           {copy.draft.send}
         </Button>
       </FormActions>

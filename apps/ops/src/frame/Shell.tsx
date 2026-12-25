@@ -77,7 +77,6 @@ function Lapsed() {
     <div className={styles.lapsed} role="alert">
       <p className={typeLook("body", styles.lapsedLine)}>{shell.lapsed}</p>
       <Button
-        icon={ACTION_ICONS.refreshCw}
         variant="primary"
         size="small"
         onClick={() => {

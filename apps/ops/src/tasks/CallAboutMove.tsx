@@ -2,7 +2,7 @@
 // called. The task leaves the board once the call is recorded, as it does from the dispatch board's drawer.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { Refusal } from "@maneman/ui/Refusal";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -51,16 +51,13 @@ export function CallAboutMove({
         <VisuallyHidden>{` · ${subject}`}</VisuallyHidden>
       </TextLink>
       {mayTell && (
-        <TextButton
-          icon={ACTION_ICONS.phoneOutgoing}
-          tone="muted"
-          compact
+        <IconButton
+          size="small"
+          d={ACTION_ICONS.phoneOutgoing}
+          label={`${busy ? copy.recording : copy.told} · ${subject}`}
           disabled={busy}
           onClick={() => void record()}
-        >
-          {busy ? copy.recording : copy.told}
-          <VisuallyHidden>{` · ${subject}`}</VisuallyHidden>
-        </TextButton>
+        />
       )}
       {failed && <Refusal inline said={copy.failed} />}
     </span>

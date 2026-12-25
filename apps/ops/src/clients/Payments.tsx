@@ -194,8 +194,14 @@ function CreditForm({
         ))}
       </ChoiceGroup>
       <FormActions>
-        <Button type="submit" variant="primary" disabled={sending || visits === null || reason === ""}>
-          {sending ? creditCopy.saving : creditCopy.save}
+        <Button
+          type="submit"
+          variant="primary"
+          busy={sending}
+          busyLabel={creditCopy.saving}
+          disabled={visits === null || reason === ""}
+        >
+          {creditCopy.save}
         </Button>
       </FormActions>
       {adjusting.step === "failed" && (

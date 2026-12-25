@@ -76,17 +76,15 @@ function WriteOffForm({
         <StockPhoto label={copy.photo.writeOff} photoId={photoId} onPhoto={setPhotoId} />
       </Fieldset>
       <FormActions>
+        <CancelButton onClick={onCancel} />
         <Button
-          icon={ACTION_ICONS.trash}
           variant="destructive"
-          size="small"
           busy={busy}
           disabled={reason.trim() === "" || photoId === null}
           onClick={() => void writeOff()}
         >
           {copy.returns.confirmWriteOff}
         </Button>
-        <CancelButton onClick={onCancel} />
       </FormActions>
       {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
     </>

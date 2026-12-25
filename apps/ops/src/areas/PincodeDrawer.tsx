@@ -1,7 +1,6 @@
 // One pincode's drawer at Settings › Areas (./ServedParts.tsx): its area's name and neighbourhoods (ADR 0347), whether
 // we go there and from when, and, while we do not and nothing names it, the way to delete it (ADR 0283).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Field, Checkbox, DateInput, TextInput, TextArea } from "@maneman/ui/Field";
@@ -96,17 +95,15 @@ export function PincodeDrawer({
     <FormDrawer title={copy.editTitle(id, row.area)} onClose={onClose}>
       <PincodeBoxes next={next} onChange={setNext} />
       <FormActions>
+        <CancelButton onClick={onClose} />
         <Button
-          icon={ACTION_ICONS.check}
           variant="primary"
-          size="small"
           onClick={() => {
             setRefused(onSave(next, opened));
           }}
         >
           {copy.save}
         </Button>
-        <CancelButton onClick={onClose} />
       </FormActions>
       {refused !== null && <Refusal className={form.error} said={refused} />}
       {pincode.deletable && !pincode.served && mayDelete && (

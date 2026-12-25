@@ -345,19 +345,12 @@ function SendForm(props: {
       {read.state === "failed" && <PanelFailed onRetry={retry} requestId={read.requestId} />}
       <div className={form.inDrawer}>
         <FormActions>
+          <CancelButton onClick={onClose} />
           {asks.length > 0 && (
-            <Button
-              icon={ICONS[kind]}
-              variant="primary"
-              size="small"
-              busy={busy}
-              disabled={!ready}
-              onClick={() => void once(send)}
-            >
+            <Button variant="primary" busy={busy} disabled={!ready} onClick={() => void once(send)}>
               {copy.send[kind]}
             </Button>
           )}
-          <CancelButton onClick={onClose} />
         </FormActions>
       </div>
       {stopped !== null && (

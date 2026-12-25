@@ -7,7 +7,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { classes } from "@maneman/ui/classes";
 import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { addressLine } from "@maneman/web-kit/address";
 import { areaWhole } from "@maneman/web-kit/kept-whole";
@@ -83,17 +83,16 @@ export function VisitAddress({
       title={copy.address}
       actions={
         mayRecord && (
-          <TextButton
-            icon={ACTION_ICONS.pencil}
-            compact
+          <IconButton
+            size="small"
+            d={ACTION_ICONS.pencil}
+            label={address === null ? givenAddress.open : givenAddress.change}
             ref={opener}
             onClick={() => {
               setSaved(false);
               setRecording(true);
             }}
-          >
-            {address === null ? givenAddress.open : givenAddress.change}
-          </TextButton>
+          />
         )
       }
     >

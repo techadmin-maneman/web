@@ -272,11 +272,11 @@ export function ChosenButton<Row>(props: {
         <div className={styles.ask}>
           <p className={typeLook("body", styles.question)}>{action.ask(rows)}</p>
           <div className={styles.answers}>
+            <CancelButton onClick={close} />
             <Button
               icon={action.icon}
               variant={action.tone === "danger" ? "secondary" : action.tone}
               tone={action.tone === "danger" ? "danger" : undefined}
-              size="small"
               onClick={() => {
                 close();
                 props.onSend();
@@ -284,7 +284,6 @@ export function ChosenButton<Row>(props: {
             >
               {action.open}
             </Button>
-            <CancelButton onClick={close} />
           </div>
         </div>
       )}

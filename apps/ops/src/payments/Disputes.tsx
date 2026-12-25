@@ -159,7 +159,6 @@ function Dispute({ each, now, may, onRuled }: DisputeProps) {
           <div className={shared.actions} role="group" aria-label={copy.ruling}>
             {may.refund && (
               <Button
-                icon={ACTION_ICONS.banknoteArrowDown}
                 variant="primary"
                 size="small"
                 disabled={sending || noReason}

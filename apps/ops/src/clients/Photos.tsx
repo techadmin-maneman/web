@@ -262,13 +262,7 @@ export function Photos({ photos, name }: { photos: ReturnType<typeof usePhotos>;
       {state.step === "opening" ? (
         <PanelLoading />
       ) : (
-        <Button
-          icon={ACTION_ICONS.eye}
-          variant="primary"
-          size="small"
-          className={styles.primary}
-          onClick={() => void open()}
-        >
+        <Button variant="primary" size="small" className={styles.primary} onClick={() => void open()}>
           {copy.open}
         </Button>
       )}

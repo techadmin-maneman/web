@@ -35,14 +35,7 @@ export function StaffTaskDone({
   return (
     <>
       {primary ? (
-        <Button
-          icon={ACTION_ICONS.circleCheck}
-          variant="primary"
-          size="small"
-          busy={busy}
-          aria-label={label}
-          onClick={() => void mark()}
-        >
+        <Button variant="primary" size="small" busy={busy} aria-label={label} onClick={() => void mark()}>
           {copy.done}
         </Button>
       ) : (

@@ -214,20 +214,18 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
         </Field>
       </div>
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.arrowRightLeft}
-          variant="primary"
-          size="small"
-          disabled={busy || to === ""}
-          onClick={() => void send(() => careApi.moveAllClients(props.member.email, to))}
-        >
-          {copy.move}
-        </Button>
         <CancelButton
           onClick={() => {
             setAsking(false);
           }}
         />
+        <Button
+          variant="primary"
+          disabled={busy || to === ""}
+          onClick={() => void send(() => careApi.moveAllClients(props.member.email, to))}
+        >
+          {copy.move}
+        </Button>
       </FormActions>
       <Refused failed={failure} errors={copy.errors} />
     </div>

@@ -30,14 +30,8 @@ export function RemedyDecision(props: { group: TaskGroup["group"]; task: Task; o
     });
   return (
     <div className={typeLook("body", shared.cardActions)}>
-      <Button
-        icon={ACTION_ICONS.circleCheck}
-        variant="primary"
-        size="small"
-        disabled={busy}
-        onClick={() => void decide(true)}
-      >
-        {busy ? copy.sending : copy.approve}
+      <Button variant="primary" size="small" busy={busy} busyLabel={copy.sending} onClick={() => void decide(true)}>
+        {copy.approve}
       </Button>
       <Button
         icon={ACTION_ICONS.circleX}

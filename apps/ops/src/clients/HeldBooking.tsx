@@ -8,12 +8,11 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
 import { classes } from "@maneman/ui/classes";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { Refusal } from "@maneman/ui/Refusal";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -96,20 +95,25 @@ export function HeldLinkActions({
       if (answer.ok) say(linkCopy.outcomes[answer.body.outcome]);
       else refuse(errorText({ ...copy.errors, ...linkCopy.errors }, { code: answer.code }));
     });
-  const about = subject === "" ? null : <VisuallyHidden>{` · ${subject}`}</VisuallyHidden>;
+  const about = subject === "" ? "" : ` · ${subject}`;
   return (
     <div>
       <span className={styles.heldActions}>
         {lead}
-        <TextButton icon={ACTION_ICONS.copy} tone="muted" onClick={() => void copyLink()}>
-          {linkCopy.copy}
-          {about}
-        </TextButton>
+        <IconButton
+          size="small"
+          d={ACTION_ICONS.copy}
+          label={`${linkCopy.copy}${about}`}
+          onClick={() => void copyLink()}
+        />
         {maySend && (
-          <TextButton icon={ACTION_ICONS.send} tone="muted" busy={busy} onClick={() => void send()}>
-            {busy ? linkCopy.sending : linkCopy.resend}
-            {about}
-          </TextButton>
+          <IconButton
+            size="small"
+            d={ACTION_ICONS.send}
+            label={`${busy ? linkCopy.sending : linkCopy.resend}${about}`}
+            busy={busy}
+            onClick={() => void send()}
+          />
         )}
       </span>
       <span role="status" ref={line} className={styles.said}>
@@ -154,17 +158,15 @@ function HeldRow({ held, onLetGo }: { held: HeldBooking; onLetGo: () => void }) 
       setFailed(errorText(copy.errors, { code: answer.code }));
     });
   const letGoButton = mayLetGo ? (
-    <TextButton
-      icon={ACTION_ICONS.lockOpen}
+    <IconButton
+      size="small"
+      d={ACTION_ICONS.lockOpen}
+      label={`${copy.letGo} · ${subject}`}
       ref={opener}
-      tone="muted"
       onClick={() => {
         setAsking(true);
       }}
-    >
-      {copy.letGo}
-      <VisuallyHidden>{` · ${subject}`}</VisuallyHidden>
-    </TextButton>
+    />
   ) : null;
   // A link still being made has nothing to copy or send yet.
   const actions =
@@ -180,16 +182,6 @@ function HeldRow({ held, onLetGo }: { held: HeldBooking; onLetGo: () => void }) 
         <div ref={question} role="group" aria-label={copy.letGoAsk} className={styles.asking}>
           <p>{copy.letGoAsk}</p>
           <FormActions>
-            <Button
-              icon={ACTION_ICONS.lockOpen}
-              variant="destructive"
-              size="small"
-              busy={busy}
-              busyLabel={copy.lettingGo}
-              onClick={() => void letGo()}
-            >
-              {copy.letGo}
-            </Button>
             <CancelButton
               ref={safe}
               keep
@@ -198,6 +190,9 @@ function HeldRow({ held, onLetGo }: { held: HeldBooking; onLetGo: () => void }) 
                 setAsking(false);
               }}
             />
+            <Button variant="destructive" busy={busy} busyLabel={copy.lettingGo} onClick={() => void letGo()}>
+              {copy.letGo}
+            </Button>
           </FormActions>
         </div>
       ) : (

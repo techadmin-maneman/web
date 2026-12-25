@@ -6,7 +6,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { classes } from "@maneman/ui/classes";
 import { Disclosure } from "@maneman/ui/Disclosure";
 import { Refusal } from "@maneman/ui/Refusal";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Panel } from "@maneman/ui/Panel";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
@@ -78,28 +78,22 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
               </OpsLink>
             )}
             {resend && (
-              <TextButton
-                icon={ACTION_ICONS.send}
-                tone="muted"
-                compact
+              <IconButton
+                size="small"
+                d={ACTION_ICONS.send}
+                label={`${acting === "send" ? copy.sending : copy.sendAgain} · ${title}`}
                 disabled={busy}
                 onClick={() => void act("send")}
-              >
-                {acting === "send" ? copy.sending : copy.sendAgain}
-                <VisuallyHidden>{` · ${title}`}</VisuallyHidden>
-              </TextButton>
+              />
             )}
             {mayMarkDone && (
-              <TextButton
-                icon={ACTION_ICONS.circleCheck}
-                tone="muted"
-                compact
+              <IconButton
+                size="small"
+                d={ACTION_ICONS.circleCheck}
+                label={`${acting === "done" ? copy.closing : copy.done} · ${title}`}
                 disabled={busy}
                 onClick={() => void act("done")}
-              >
-                {acting === "done" ? copy.closing : copy.done}
-                <VisuallyHidden>{` · ${title}`}</VisuallyHidden>
-              </TextButton>
+              />
             )}
           </span>
           {failed !== null && <Refusal inline said={errorText(copy.errors, { code: failed })} />}

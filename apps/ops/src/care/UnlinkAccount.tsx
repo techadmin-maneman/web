@@ -38,18 +38,17 @@ function Unlink({ conversationId, personId, onThread, onCancel }: UnlinkProps & 
   return (
     <>
       <FormActions>
+        <CancelButton disabled={busy} onClick={onCancel} />
         <Button
           icon={ACTION_ICONS.unlink}
           variant="secondary"
           tone="danger"
-          size="small"
           busy={busy}
           busyLabel={copy.unlink.going}
           onClick={() => void unlink()}
         >
           {copy.unlink.go}
         </Button>
-        <CancelButton disabled={busy} onClick={onCancel} />
       </FormActions>
       <Refused failed={failure} errors={ERRORS} />
     </>

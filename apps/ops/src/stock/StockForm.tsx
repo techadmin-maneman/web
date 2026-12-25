@@ -3,7 +3,6 @@
 // their scanned labels (docs/decisions/0162-scanning-labels.md); a top-up to a kit counts once the technician scans it
 // in (docs/decisions/0164-the-kit-screen.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { type Choice } from "@maneman/ui/Field";
 import { pluralOf, type Sku } from "@maneman/web-kit/figures";
@@ -434,9 +433,7 @@ export function StockForm({
       ) : (
         <FormActions>
           <Button
-            icon={ACTION_ICONS.check}
             variant="primary"
-            size="small"
             disabled={!readyOf(draft, stock.max_quantity, item) || overLot(stock, draft) !== null}
             onClick={() => {
               setStep({ step: "checking" });

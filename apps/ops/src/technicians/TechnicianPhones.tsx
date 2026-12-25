@@ -65,18 +65,18 @@ function RevokeAsked(props: { sending: boolean; onRevoke: () => void; onCancel: 
     <div className={shared.asking} ref={question} tabIndex={-1} role="group" aria-label={copy.confirm}>
       <p className={typeLook("secondary", shared.warning)}>{copy.warning}</p>
       <div className={shared.actions}>
+        <CancelButton disabled={props.sending} onClick={props.onCancel} />
         <Button
           icon={ACTION_ICONS.phoneOff}
           variant="secondary"
           tone="danger"
-          size="small"
           className={shared.revoke}
-          disabled={props.sending}
+          busy={props.sending}
+          busyLabel={copy.revoking}
           onClick={props.onRevoke}
         >
-          {props.sending ? copy.revoking : copy.confirm}
+          {copy.confirm}
         </Button>
-        <CancelButton disabled={props.sending} onClick={props.onCancel} />
       </div>
     </div>
   );

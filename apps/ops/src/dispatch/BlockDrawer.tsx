@@ -141,7 +141,7 @@ function Foot(props: Props) {
           </Button>
         )}
         {isMovable(block) && onMove !== null && (
-          <Button icon={ACTION_ICONS.calendarSync} variant="primary" size="small" onClick={onMove}>
+          <Button variant="primary" size="small" onClick={onMove}>
             {copy.move}
           </Button>
         )}

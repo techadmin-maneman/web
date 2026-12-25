@@ -21,7 +21,6 @@ import { ChangeInDialog } from "./change-in-dialog.ts";
 import { Dialog } from "./Dialog.tsx";
 import { Held } from "./hold-open.ts";
 import { Button } from "./Button.tsx";
-import { TextButton } from "./TextLink.tsx";
 import { InlineMessage } from "./InlineMessage.tsx";
 import { classes } from "./classes.ts";
 import type { FieldControl } from "./Field.tsx";
@@ -243,8 +242,10 @@ function ReadingRow(props: {
         )}
         {props.action !== undefined && <span className={styles.change}>{props.action}</span>}
         {props.onOpen !== null && (
-          <TextButton
+          <Button
             ref={props.changeButton}
+            variant="secondary"
+            size="small"
             className={styles.change}
             icon={ACTION_ICONS.pencil}
             aria-label={`${props.words.change} ${props.label}`}
@@ -253,7 +254,7 @@ function ReadingRow(props: {
             onClick={props.onOpen}
           >
             {props.words.change}
-          </TextButton>
+          </Button>
         )}
       </span>
       {props.children}

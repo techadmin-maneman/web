@@ -2,7 +2,6 @@
 // the two beside each other, which one is kept, and the client as they will be, before it is done for good
 // (docs/decisions/0397-merging-two-clients.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { BackButton } from "@maneman/ui/CancelButton";
@@ -188,10 +187,9 @@ export function MergeFoot({ merge, onBack }: { merge: Merge; onBack: () => void 
           <Refused failed={merge.failed} errors={copy.errors} boxes={[]} />
         </div>
       )}
+      <BackButton disabled={merge.busy} onClick={onBack} />
       <Button
-        icon={ACTION_ICONS.merge}
         variant="primary"
-        size="small"
         busy={merge.busy}
         busyLabel={copy.sending}
         disabled={merge.records.state !== "loaded" || !merge.spoke}
@@ -199,7 +197,6 @@ export function MergeFoot({ merge, onBack }: { merge: Merge; onBack: () => void 
       >
         {copy.send}
       </Button>
-      <BackButton disabled={merge.busy} onClick={onBack} />
     </>
   );
 }

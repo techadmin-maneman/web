@@ -112,18 +112,19 @@ function RefuseReason(props: {
         )}
       </Field>
       <div className={styles.actions}>
+        <CancelButton disabled={props.sending} onClick={props.onCancel} />
         <Button
           variant="secondary"
           tone="danger"
-          size="small"
           icon={ACTION_ICONS.circleX}
-          disabled={props.sending || props.reason.trim() === ""}
+          busy={props.sending}
+          busyLabel={copy.deciding}
+          disabled={props.reason.trim() === ""}
           aria-describedby={describedBy(`keep-waits-${props.id}`, props.reason.trim() === "" && !props.sending)}
           onClick={props.onKeep}
         >
-          {props.sending ? copy.deciding : copy.reason.confirm}
+          {copy.reason.confirm}
         </Button>
-        <CancelButton disabled={props.sending} onClick={props.onCancel} />
       </div>
       <Missing
         id={`keep-waits-${props.id}`}
@@ -175,7 +176,6 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
       {!asking && mayDecide && (
         <div className={styles.actions}>
           <Button
-            icon={ACTION_ICONS.circleCheck}
             variant="primary"
             size="small"
             busy={sending}

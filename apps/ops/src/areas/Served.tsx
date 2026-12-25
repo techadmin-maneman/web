@@ -177,7 +177,7 @@ function AddInHead(props: { cities: readonly string[]; onAdded: (rows: readonly 
   return (
     <>
       <PageActions>
-        <DrawerButton icon={ACTION_ICONS.mapPinPlus} variant="primary" label={areas.add.title}>
+        <DrawerButton variant="primary" label={areas.add.title}>
           {(close) => (
             <AddPincode
               pincode={null}

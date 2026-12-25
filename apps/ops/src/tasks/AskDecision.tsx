@@ -93,7 +93,7 @@ export function AskDecision(props: AskStepProps) {
   if (inDrawer)
     return (
       <div className={typeLook("body", shared.cardActions)}>
-        <Button icon={ACTION_ICONS.circleCheck} variant="primary" size="small" disabled={busy} onClick={decide("call")}>
+        <Button variant="primary" size="small" disabled={busy} onClick={decide("call")}>
           {copy.call}
         </Button>
         <Button

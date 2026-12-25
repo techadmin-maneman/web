@@ -65,14 +65,21 @@ export function CheckPanel({
         <CheckWarning key={line}>{line}</CheckWarning>
       ))}
       <FormActions>
-        <Button variant="primary" size="small" disabled={busy || !ready} icon={ACTION_ICONS.check} onClick={onSend}>
-          {busy ? review.sending : review.send}
-        </Button>
         {question === undefined ? (
           <BackButton disabled={busy} onClick={onBack} />
         ) : (
           <CancelButton disabled={busy} onClick={onBack} />
         )}
+        <Button
+          variant="primary"
+          busy={busy}
+          busyLabel={review.sending}
+          disabled={!ready}
+          icon={ACTION_ICONS.check}
+          onClick={onSend}
+        >
+          {review.send}
+        </Button>
       </FormActions>
     </div>
   );

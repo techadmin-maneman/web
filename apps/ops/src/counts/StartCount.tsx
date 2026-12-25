@@ -1,7 +1,6 @@
 // A count of one item at one place, started now rather than waiting for the morning's tasks
 // (docs/decisions/0185-cycle-counts.md), in the drawer the page's action opens.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select } from "@maneman/ui/Field";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -73,14 +72,7 @@ export function StartCount({
           )}
         </Field>
         <FormActions>
-          <Button
-            icon={ACTION_ICONS.clipboardCheck}
-            variant="primary"
-            size="small"
-            busy={busy}
-            disabled={place === "" || item === ""}
-            onClick={() => void once(start)}
-          >
+          <Button variant="primary" busy={busy} disabled={place === "" || item === ""} onClick={() => void once(start)}>
             {copy.start}
           </Button>
         </FormActions>

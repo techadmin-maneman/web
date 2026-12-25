@@ -1,6 +1,5 @@
 // Send to payroll on Money › Technician pay (./PayStatement.tsx): the page's button, and the question it opens.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Note } from "@maneman/ui/Note";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
@@ -93,7 +92,6 @@ export function SendToPayroll(props: SendProps) {
   return (
     <>
       <Button
-        icon={ACTION_ICONS.send}
         variant="primary"
         size="control"
         ref={button}

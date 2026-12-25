@@ -336,7 +336,7 @@ export function Blackouts() {
     <Panel titleId="blackouts" title={copy.title}>
       {mayAdd && (
         <PageActions>
-          <DrawerButton icon={ACTION_ICONS.plus} variant="primary" label={copy.formTitle}>
+          <DrawerButton variant="primary" label={copy.formTitle}>
             {(close) => (
               <CloseDays
                 today={closed.today}

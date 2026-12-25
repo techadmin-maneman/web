@@ -204,16 +204,16 @@ function ScheduleForm(props: {
         </Field>
       </div>
       <FormActions>
+        <BackButton onClick={props.onBack} />
         <Button
-          icon={ACTION_ICONS.calendarPlus}
           variant="primary"
-          size="small"
-          disabled={busy || day === ""}
+          busy={busy}
+          busyLabel={copy.scheduling}
+          disabled={day === ""}
           onClick={() => void schedule()}
         >
-          {busy ? copy.scheduling : copy.schedule}
+          {copy.schedule}
         </Button>
-        <BackButton onClick={props.onBack} />
       </FormActions>
       {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
     </Fieldset>
@@ -259,27 +259,21 @@ function PauseForm(props: {
         </Field>
       </div>
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.pause}
-          variant="primary"
-          size="small"
-          disabled={busy || day === ""}
-          onClick={() => void send(day)}
-        >
-          {busy ? words.pausing : words.pause}
-        </Button>
+        <BackButton onClick={props.onBack} />
         {props.anyPaused && (
-          <Button
-            icon={ACTION_ICONS.play}
-            variant="secondary"
-            size="small"
-            disabled={busy}
-            onClick={() => void send(null)}
-          >
+          <Button icon={ACTION_ICONS.play} variant="secondary" disabled={busy} onClick={() => void send(null)}>
             {words.resume}
           </Button>
         )}
-        <BackButton onClick={props.onBack} />
+        <Button
+          variant="primary"
+          busy={busy}
+          busyLabel={words.pausing}
+          disabled={day === ""}
+          onClick={() => void send(day)}
+        >
+          {words.pause}
+        </Button>
       </FormActions>
       {code !== null && <Refusal className={shared.error} said={errorText(words.errors, { code })} />}
     </Fieldset>

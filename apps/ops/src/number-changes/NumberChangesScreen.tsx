@@ -112,16 +112,17 @@ function ReasonStep(props: {
         )}
       </Field>
       <div className={styles.actions}>
+        <CancelButton disabled={props.sending} onClick={props.onCancel} />
         <Button
           icon={ACTION_ICONS.circleX}
           variant="secondary"
-          size="small"
-          disabled={props.sending || props.reason.trim() === ""}
+          busy={props.sending}
+          busyLabel={copy.deciding}
+          disabled={props.reason.trim() === ""}
           onClick={props.onDecline}
         >
-          {props.sending ? copy.deciding : copy.reason.confirm}
+          {copy.reason.confirm}
         </Button>
-        <CancelButton disabled={props.sending} onClick={props.onCancel} />
       </div>
     </div>
   );
@@ -173,15 +174,16 @@ function Change({ change, now, mayDecide, startAsking, onDecided }: ChangeProps)
         <div className={styles.decide}>
           <div className={styles.actions}>
             <Button
-              icon={ACTION_ICONS.check}
               variant="primary"
               size="small"
               // As in the row: a number another client holds can't be moved here while they hold it.
-              disabled={sending || change.new_number_held_by?.client === true}
+              busy={sending}
+              busyLabel={copy.deciding}
+              disabled={change.new_number_held_by?.client === true}
               aria-describedby={change.new_number_held_by?.client === true ? rowId(HELD_NOTE, change.id) : undefined}
               onClick={() => void decide("confirm")}
             >
-              {sending ? copy.deciding : copy.confirm}
+              {copy.confirm}
             </Button>
             <Button
               icon={ACTION_ICONS.circleX}

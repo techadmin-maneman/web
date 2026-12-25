@@ -3,13 +3,12 @@
 // dashboard, so it offers neither.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
 import { Refusal } from "@maneman/ui/Refusal";
 import { useRefreshPage } from "@maneman/ui/refresh";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useState } from "react";
 import { type Task } from "../api.ts";
 import { tasks } from "../content.ts";
@@ -64,16 +63,21 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
     <>
       <span className={shared.acts}>
         {url !== null && (
-          <TextButton icon={ACTION_ICONS.copy} tone="muted" compact onClick={() => void copyLink(url)}>
-            {copy.copy}
-            <VisuallyHidden>{` · ${subject}`}</VisuallyHidden>
-          </TextButton>
+          <IconButton
+            size="small"
+            d={ACTION_ICONS.copy}
+            label={`${copy.copy} · ${subject}`}
+            onClick={() => void copyLink(url)}
+          />
         )}
         {mayResend && (
-          <TextButton icon={ACTION_ICONS.send} tone="muted" compact busy={busy} onClick={() => void resend()}>
-            {busy ? copy.sending : copy.resend}
-            <VisuallyHidden>{` · ${subject}`}</VisuallyHidden>
-          </TextButton>
+          <IconButton
+            size="small"
+            d={ACTION_ICONS.send}
+            label={`${busy ? copy.sending : copy.resend} · ${subject}`}
+            busy={busy}
+            onClick={() => void resend()}
+          />
         )}
       </span>
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}

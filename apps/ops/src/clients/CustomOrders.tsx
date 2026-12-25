@@ -135,16 +135,10 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
         )}
       </Field>
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.banknoteArrowDown}
-          variant="destructive"
-          size="small"
-          busy={busy}
-          onClick={() => void refund()}
-        >
+        <CancelButton onClick={props.onCancel} />
+        <Button variant="destructive" busy={busy} onClick={() => void refund()}>
           {copy.refund}
         </Button>
-        <CancelButton onClick={props.onCancel} />
       </FormActions>
     </div>
   );
@@ -224,10 +218,9 @@ function CancelAsk(props: {
     <div ref={focus.question} role="group" aria-label={ask}>
       <p className={typeLook("secondary", classes(strong, form.fieldLabel))}>{ask}</p>
       <FormActions>
+        <CancelButton ref={focus.safe} keep disabled={busy} onClick={props.onKeep} />
         <Button
-          icon={ACTION_ICONS.fileX}
           variant="destructive"
-          size="small"
           busy={busy}
           busyLabel={copy.cancelling}
           onClick={() =>
@@ -238,7 +231,6 @@ function CancelAsk(props: {
         >
           {copy.cancelYes}
         </Button>
-        <CancelButton ref={focus.safe} keep disabled={busy} onClick={props.onKeep} />
       </FormActions>
     </div>
   );
@@ -423,7 +415,6 @@ export function CustomOrders({ clientId }: { clientId: string }) {
             <Button
               icon={ACTION_ICONS.plus}
               variant="secondary"
-              size="small"
               onClick={() => {
                 setRaising(true);
               }}

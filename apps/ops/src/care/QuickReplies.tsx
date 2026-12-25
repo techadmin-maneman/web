@@ -243,7 +243,7 @@ export function QuickRepliesPanel() {
       <Replies replies={loaded.value.replies} mayKeep={mayKeep} onChanged={reread} />
       {mayKeep && (
         <PageActions>
-          <DrawerButton icon={ACTION_ICONS.plus} variant="primary" label={copy.addOne}>
+          <DrawerButton variant="primary" label={copy.addOne}>
             {(close) => (
               <ReplyForm
                 onAdded={() => {

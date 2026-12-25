@@ -1,7 +1,6 @@
 // Inventory › Tools (docs/decisions/0378-tools-and-kits.md): every technician's tool, a row a kind that opens to its
 // pieces, those lost or retired apart beneath. A piece opens its record.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Apart } from "@maneman/ui/Apart";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -27,7 +26,6 @@ function AddAction({ tools, onAdded }: { tools: Tools; onAdded: (tools: Tools, c
   return (
     <PageActions>
       <DrawerButton
-        icon={ACTION_ICONS.plus}
         variant="primary"
         label={copy.add.title}
         waitsFor={tools.items.length === 0 ? copy.add.noItems : null}

@@ -161,7 +161,6 @@ function Lines(props: {
             ref={add}
             icon={ACTION_ICONS.plus}
             variant="secondary"
-            size="small"
             onClick={() => {
               setAdded(lines.length);
               onLines([...lines, { code: next.code, quantity: "1" }]);
@@ -218,6 +217,7 @@ function SendForm({ kits, kit, ...props }: Props & { readonly kits: Kits; readon
       <Lines kits={kits} kit={kit} from={from} lines={lines} onLines={setLines} />
       {count > 0 && <Note>{words.toSend(count)}</Note>}
       <FormActions>
+        <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button
           type="submit"
           variant="primary"
@@ -227,7 +227,6 @@ function SendForm({ kits, kit, ...props }: Props & { readonly kits: Kits; readon
         >
           {words.send}
         </Button>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="send-waits" what={waits} />
       <FormRefusal className={form.error} errors={copy.sendErrors} failure={failure} boxes={["from"]} />

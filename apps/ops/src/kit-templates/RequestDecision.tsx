@@ -118,30 +118,27 @@ export function RequestDecision(props: {
     <>
       <Asked items={request.items} />
       <FormActions>
-        {access.mayCall("POST /api/technicians/{id}/kit/deliveries") && (
-          <Button
-            icon={ACTION_ICONS.send}
-            variant="primary"
-            size="small"
-            autoFocus={putAway === "send"}
-            onClick={() => {
-              setDeciding("send");
-            }}
-          >
-            {copy.send}
-          </Button>
-        )}
         {access.mayCall("POST /api/technicians/{id}/kit/requests/{request}/decline") && (
           <Button
             icon={ACTION_ICONS.circleX}
             variant="secondary"
-            size="small"
             autoFocus={putAway === "decline"}
             onClick={() => {
               setDeciding("decline");
             }}
           >
             {kits.decline.open}
+          </Button>
+        )}
+        {access.mayCall("POST /api/technicians/{id}/kit/deliveries") && (
+          <Button
+            variant="primary"
+            autoFocus={putAway === "send"}
+            onClick={() => {
+              setDeciding("send");
+            }}
+          >
+            {copy.send}
           </Button>
         )}
       </FormActions>

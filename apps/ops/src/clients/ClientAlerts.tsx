@@ -12,7 +12,7 @@ import { RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { todayInIndia } from "@maneman/web-kit/dates";
@@ -149,18 +149,16 @@ function Strip({ clientId }: { clientId: string }) {
       actions={
         mayWrite &&
         loaded.state === "loaded" && (
-          <TextButton
-            icon={ACTION_ICONS.plus}
-            compact
+          <IconButton
+            size="small"
+            d={ACTION_ICONS.plus}
+            label={copy.add}
             ref={opener}
-            aria-label={copy.add}
             onClick={() => {
               setAdded(false);
               setAdding(true);
             }}
-          >
-            {copy.open}
-          </TextButton>
+          />
         )
       }
     >

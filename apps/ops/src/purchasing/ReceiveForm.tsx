@@ -3,7 +3,6 @@
 // for an order in another currency, and its freight, duty and clearing, which the landed cost shares out.
 
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Checkbox, ChoiceGroup, Field, Fieldset, TextInput } from "@maneman/ui/Field";
@@ -378,10 +377,9 @@ export function ReceiveForm(props: ReceiveProps) {
         </div>
       </div>
       <FormActions>
+        <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button
-          icon={ACTION_ICONS.packageCheck}
           variant="primary"
-          size="small"
           busy={busy}
           busyLabel={copy.receive.sending}
           disabled={!sendsAs(checks)}
@@ -389,7 +387,6 @@ export function ReceiveForm(props: ReceiveProps) {
         >
           {copy.receive.send}
         </Button>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <FormRefusal className={form.error} errors={ERRORS} failure={failure} boxes={boxesOf(order, checks)} />
     </div>

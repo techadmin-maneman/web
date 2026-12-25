@@ -92,17 +92,10 @@ function CancelOrder({
         </Field>
       </Fieldset>
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.fileX}
-          variant="destructive"
-          size="small"
-          busy={busy}
-          disabled={reason.trim() === ""}
-          onClick={() => void cancel()}
-        >
+        <CancelButton keep onClick={onKeep} />
+        <Button variant="destructive" busy={busy} disabled={reason.trim() === ""} onClick={() => void cancel()}>
           {copy.order.confirmCancel}
         </Button>
-        <CancelButton keep onClick={onKeep} />
       </FormActions>
       <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={["reason"]} />
     </>
@@ -143,7 +136,6 @@ function Steps({
           <Button
             icon={ACTION_ICONS.fileX}
             variant="secondary"
-            size="small"
             onClick={() => {
               setCancelling(true);
             }}

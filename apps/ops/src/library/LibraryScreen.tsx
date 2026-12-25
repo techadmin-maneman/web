@@ -211,7 +211,6 @@ function Library({ list }: { list: LibraryList }) {
           <Button
             variant="primary"
             size="small"
-            icon={ACTION_ICONS.plus}
             onClick={() => {
               setOpen(ADDING);
             }}

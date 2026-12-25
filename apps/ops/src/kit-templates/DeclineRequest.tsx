@@ -1,6 +1,5 @@
 // Declining a technician's request for items, with why, which they are told.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -52,6 +51,7 @@ export function DeclineRequest(props: {
         </Field>
       </div>
       <FormActions>
+        <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button
           type="submit"
           variant="primary"
@@ -61,7 +61,6 @@ export function DeclineRequest(props: {
         >
           {copy.confirm}
         </Button>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="decline-waits" what={waiting ? WAITING_FOR.reason : null} />
       <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={["reason"]} />

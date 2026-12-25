@@ -193,10 +193,10 @@ export function EditDrawer(
   const refusal = late === null ? formError(copy.changeErrors, failure, boxes) : null;
   const foot = (
     <>
-      <Button variant="primary" size="small" type="submit" form={formId} busy={busy}>
+      <CancelButton disabled={busy} onClick={close} />
+      <Button variant="primary" type="submit" form={formId} busy={busy}>
         {copy.save}
       </Button>
-      <CancelButton disabled={busy} onClick={close} />
       {removing !== undefined && (
         <Remove {...removing} busy={busy} onYes={() => void send(removing.change, removing.again)} />
       )}

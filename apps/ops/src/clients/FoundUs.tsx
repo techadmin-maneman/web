@@ -9,7 +9,7 @@ import { ChoiceRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { CellDetail } from "@maneman/ui/Table";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -80,9 +80,13 @@ const FirstTouchRow = (props: { found: ClientAttribution; mayTag: boolean; onTag
     value={<FirstTouch found={props.found} />}
     action={
       props.mayTag ? (
-        <TextButton icon={ACTION_ICONS.tag} aria-haspopup="dialog" onClick={props.onTag}>
-          {props.found.tag === null ? copy.tagging.open : copy.tagging.again}
-        </TextButton>
+        <IconButton
+          size="small"
+          d={ACTION_ICONS.tag}
+          label={props.found.tag === null ? copy.tagging.open : copy.tagging.again}
+          aria-haspopup="dialog"
+          onClick={props.onTag}
+        />
       ) : undefined
     }
   />

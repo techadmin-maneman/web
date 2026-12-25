@@ -64,6 +64,7 @@ export function SendBackForm({
         )}
       </Field>
       <FormActions>
+        <CancelButton disabled={busy} onClick={onCancel} />
         <Button
           type="submit"
           variant="primary"
@@ -74,7 +75,6 @@ export function SendBackForm({
         >
           {copy.confirm}
         </Button>
-        <CancelButton disabled={busy} onClick={onCancel} />
       </FormActions>
       <Missing id="send-back-waits" what={reason.trim() === "" ? copy.needsReason : null} />
       {failed !== null && <Refusal className={styles.error} said={failed} />}

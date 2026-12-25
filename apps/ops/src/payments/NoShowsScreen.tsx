@@ -245,16 +245,10 @@ function ConfirmCharge({ each, onCharge, onBack }: { each: NoShowCase; onCharge:
         {copy.confirm.who}
       </p>
       <div className={styles.actions}>
-        <Button
-          icon={ACTION_ICONS.check}
-          variant="primary"
-          size="small"
-          disabled={preview.state !== "loaded"}
-          onClick={onCharge}
-        >
+        <BackButton onClick={onBack} />
+        <Button variant="primary" disabled={preview.state !== "loaded"} onClick={onCharge}>
           {keepsNothing(preview) ? copy.closeNoShow : copy.confirmCharge}
         </Button>
-        <BackButton onClick={onBack} />
       </div>
     </div>
   );

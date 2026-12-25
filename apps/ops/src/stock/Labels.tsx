@@ -67,7 +67,6 @@ function Unlabelled(props: {
                 <Button
                   icon={ACTION_ICONS.printer}
                   variant="secondary"
-                  size="small"
                   busy={sending}
                   busyLabel={copy.labelling}
                   disabled={busy}

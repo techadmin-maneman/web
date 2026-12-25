@@ -3,10 +3,10 @@
 // way it runs.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { Button } from "./Button.tsx";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { DateRange } from "./DateRange.tsx";
 import { EmptyState } from "./EmptyState.tsx";
-import { TextButton } from "./TextLink.tsx";
 import { Field, Select } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
 import { SearchInput } from "./SearchInput.tsx";
@@ -390,9 +390,9 @@ export function TableEnd<Row>({
   if (view.more === null) return null;
   return (
     <p className={classes(typeLook("secondary", styles.end), className)}>
-      <TextButton tone="muted" compact icon={ACTION_ICONS.chevronDown} onClick={view.more}>
+      <Button variant="secondary" size="small" icon={ACTION_ICONS.chevronDown} onClick={view.more}>
         {copy.more}
-      </TextButton>
+      </Button>
     </p>
   );
 }

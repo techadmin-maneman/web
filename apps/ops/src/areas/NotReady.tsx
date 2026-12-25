@@ -49,7 +49,6 @@ export function NotReady({
         <Button
           icon={ACTION_ICONS.rocket}
           variant="secondary"
-          size="small"
           disabled={reason.trim() === ""}
           aria-describedby={describedBy("launch-waits", reason.trim() === "")}
           onClick={() => {

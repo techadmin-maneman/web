@@ -85,7 +85,6 @@ function RowDecision({
     <td className={ACTIONS}>
       <RowActions>
         <Button
-          icon={ACTION_ICONS.check}
           variant="primary"
           size="small"
           inRow

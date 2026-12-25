@@ -103,23 +103,22 @@ function Withdraw({
   }
   return (
     <>
-      <Button
-        icon={ACTION_ICONS.fileX}
-        variant="secondary"
-        tone="danger"
-        size="small"
-        busy={step.busy}
-        disabled={note === ""}
-        onClick={() => void step.send(() => purchasingApi.withdrawClaim(claim.id, note), copy.claims.withdrawnSaid)}
-      >
-        {copy.claims.confirmWithdraw}
-      </Button>
       <CancelButton
         keep
         onClick={() => {
           onWithdrawing(false);
         }}
       />
+      <Button
+        icon={ACTION_ICONS.fileX}
+        variant="secondary"
+        tone="danger"
+        busy={step.busy}
+        disabled={note === ""}
+        onClick={() => void step.send(() => purchasingApi.withdrawClaim(claim.id, note), copy.claims.withdrawnSaid)}
+      >
+        {copy.claims.confirmWithdraw}
+      </Button>
     </>
   );
 }
@@ -158,11 +157,20 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
         {!withdrawing && <StockPhoto label={copy.photo.claim} photoId={photoId} onPhoto={setPhotoId} />}
       </Fieldset>
       <FormActions>
+        {!withdrawing && <CancelButton onClick={onClose} />}
+        {access.mayCall("POST /api/supplier-claims/{id}/withdraw") && (
+          <Withdraw
+            claim={claim}
+            note={why.trim()}
+            withdrawing={withdrawing}
+            onWithdrawing={ask}
+            opener={opener}
+            step={step}
+          />
+        )}
         {!withdrawing && access.mayCall("POST /api/supplier-claims/{id}/send") && (
           <Button
-            icon={ACTION_ICONS.send}
             variant="primary"
-            size="small"
             busy={step.busy}
             disabled={held && !step.busy}
             onClick={() =>
@@ -175,17 +183,6 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
             {copy.claims.send}
           </Button>
         )}
-        {access.mayCall("POST /api/supplier-claims/{id}/withdraw") && (
-          <Withdraw
-            claim={claim}
-            note={why.trim()}
-            withdrawing={withdrawing}
-            onWithdrawing={ask}
-            opener={opener}
-            step={step}
-          />
-        )}
-        {!withdrawing && <CancelButton onClick={onClose} />}
       </FormActions>
       {step.refusal}
     </>
@@ -260,20 +257,10 @@ function Sent({ claim, onDone, onClose }: StepProps) {
         </Field>
       </Fieldset>
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.handCoins}
-          variant="primary"
-          size="small"
-          busy={step.busy && going === "credit"}
-          disabled={!fits || (step.busy && going !== "credit")}
-          onClick={() => void decide("credit")}
-        >
-          {copy.claims.credited}
-        </Button>
+        <CancelButton onClick={onClose} />
         <Button
           icon={ACTION_ICONS.packageCheck}
           variant="secondary"
-          size="small"
           busy={step.busy && going === "replacement"}
           disabled={step.busy && going !== "replacement"}
           onClick={() => void decide("replacement")}
@@ -283,14 +270,20 @@ function Sent({ claim, onDone, onClose }: StepProps) {
         <Button
           icon={ACTION_ICONS.circleX}
           variant="secondary"
-          size="small"
           busy={step.busy && going === "rejected"}
           disabled={step.busy && going !== "rejected"}
           onClick={() => void decide("rejected")}
         >
           {copy.claims.rejected}
         </Button>
-        <CancelButton onClick={onClose} />
+        <Button
+          variant="primary"
+          busy={step.busy && going === "credit"}
+          disabled={!fits || (step.busy && going !== "credit")}
+          onClick={() => void decide("credit")}
+        >
+          {copy.claims.credited}
+        </Button>
       </FormActions>
       {step.refusal}
     </>

@@ -1,7 +1,6 @@
 // A task closed without doing its thing, with why, in a drawer over the task's own, for the groups ops may close
 // (docs/decisions/0092-task-owners.md, docs/decisions/0434-task-exits.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -149,10 +148,10 @@ export function CloseTask({
           )}
         </div>
         <FormActions>
+          <CancelButton disabled={busy} onClick={onClose} />
           <Button type="submit" variant="primary" busy={busy} busyLabel={copy.closing} disabled={reason.trim() === ""}>
             {copy.confirm}
           </Button>
-          <CancelButton disabled={busy} onClick={onClose} />
         </FormActions>
         <Refused failed={failed} errors={as === "payment_to_refund" ? copy.refundLeft.errors : copy.errors} />
       </form>

@@ -1,7 +1,6 @@
 // Inventory › Kit templates (docs/decisions/0378-tools-and-kits.md): what fills a technician's kit in one go, such as
 // one for each clipper. A row opens to what is in it; its buttons issue it, copy it and change it.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -93,7 +92,6 @@ function AddAction({ kits, onAdded }: { kits: Kits; onAdded: (kits: Kits) => voi
   return (
     <PageActions>
       <DrawerButton
-        icon={ACTION_ICONS.plus}
         variant="primary"
         label={words.add}
         waitsFor={kits.items.some((item) => item.offered) ? null : words.noItems}

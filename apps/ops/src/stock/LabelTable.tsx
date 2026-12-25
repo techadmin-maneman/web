@@ -161,7 +161,6 @@ export function LabelTable(props: {
         {chosen.length > 0 && (
           <SelectionBar inPanel count={chosen.length} onClear={selection.clear}>
             <Button
-              icon={ACTION_ICONS.printer}
               variant="primary"
               size="control"
               onClick={() => {

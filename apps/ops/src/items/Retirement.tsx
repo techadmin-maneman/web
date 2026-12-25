@@ -121,14 +121,14 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
       </Field>
       <p className={styles.question}>{question(consumable.name, from === "" ? "" : longDate(from))}</p>
       <FormActions>
-        <Button type="submit" variant="secondary" tone="danger" busy={busy}>
-          {copy.retire}
-        </Button>
         <CancelButton
           onClick={() => {
             setAsking(false);
           }}
         />
+        <Button type="submit" variant="secondary" tone="danger" busy={busy}>
+          {copy.retire}
+        </Button>
       </FormActions>
       {refused !== null && <Refusal said={refused} />}
     </form>

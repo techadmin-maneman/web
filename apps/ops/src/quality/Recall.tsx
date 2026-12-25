@@ -203,13 +203,7 @@ function CloseRecall({ id, onClosed }: { id: string; onClosed: OnRecall }) {
   return (
     <>
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.circleCheck}
-          variant="secondary"
-          size="small"
-          busy={busy}
-          onClick={() => void once(close)}
-        >
+        <Button icon={ACTION_ICONS.circleCheck} variant="secondary" busy={busy} onClick={() => void once(close)}>
           {copy.close}
         </Button>
       </FormActions>
@@ -339,13 +333,7 @@ function LotAndReason(props: {
         )}
       </Field>
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.check}
-          variant="destructive"
-          size="small"
-          disabled={lot === "" || reason.trim() === ""}
-          onClick={props.onNext}
-        >
+        <Button variant="destructive" disabled={lot === "" || reason.trim() === ""} onClick={props.onNext}>
           {copy.confirmRaise}
         </Button>
       </FormActions>

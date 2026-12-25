@@ -215,10 +215,10 @@ function FilePreview({
         </tbody>
       </Table>
       <FormActions>
-        <Button icon={ACTION_ICONS.check} variant="primary" size="small" onClick={onApply}>
+        <CancelButton onClick={onCancel} />
+        <Button variant="primary" onClick={onApply}>
           {copy.upload.apply}
         </Button>
-        <CancelButton onClick={onCancel} />
       </FormActions>
     </div>
   );
@@ -261,16 +261,10 @@ function FileAdds({
         </tbody>
       </Table>
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.plus}
-          variant="primary"
-          size="small"
-          disabled={busy}
-          onClick={() => void once(onAdd)}
-        >
-          {busy ? copy.upload.adding : copy.upload.add(adds.length)}
-        </Button>
         <CancelButton onClick={onCancel} />
+        <Button variant="primary" busy={busy} busyLabel={copy.upload.adding} onClick={() => void once(onAdd)}>
+          {copy.upload.add(adds.length)}
+        </Button>
       </FormActions>
     </div>
   );

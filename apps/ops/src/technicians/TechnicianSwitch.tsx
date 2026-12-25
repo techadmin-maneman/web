@@ -63,23 +63,23 @@ export function SwitchOff({
       <p className={typeLook("secondary", styles.warning)}>{copy.warning(technician.visits_to_come)}</p>
       <CollectLine technicianId={technician.id} />
       <div className={styles.actions}>
-        <Button
-          icon={ACTION_ICONS.check}
-          variant="secondary"
-          tone="danger"
-          size="small"
-          className={styles.revoke}
-          disabled={sending}
-          onClick={() => void send()}
-        >
-          {sending ? copy.sending : copy.confirm}
-        </Button>
         <CancelButton
           disabled={sending}
           onClick={() => {
             setAsking(false);
           }}
         />
+        <Button
+          icon={ACTION_ICONS.check}
+          variant="secondary"
+          tone="danger"
+          className={styles.revoke}
+          busy={sending}
+          busyLabel={copy.sending}
+          onClick={() => void send()}
+        >
+          {copy.confirm}
+        </Button>
       </div>
       {failed !== null && <Refusal className={styles.error} said={failed} />}
     </div>
@@ -118,10 +118,11 @@ export function SwitchOn({
           className={styles.quiet}
           icon={ACTION_ICONS.power}
           aria-label={copy.openLabel(technician.name)}
-          disabled={sending}
+          busy={sending}
+          busyLabel={copy.sending}
           onClick={() => void send()}
         >
-          {sending ? copy.sending : copy.open}
+          {copy.open}
         </Button>
       </div>
       {failed !== null && <Refusal className={styles.error} said={failed} />}

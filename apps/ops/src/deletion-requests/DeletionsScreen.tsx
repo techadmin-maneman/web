@@ -189,7 +189,6 @@ function RowDecision({ request, onOpen }: { request: DeletionRequest; onOpen: (i
     <td className={ACTIONS}>
       <RowActions>
         <Button
-          icon={ACTION_ICONS.trash}
           variant="destructive"
           size="small"
           inRow

@@ -3,7 +3,6 @@
 
 import { WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
@@ -139,7 +138,6 @@ export function AddPincode({ pincode, cities, onAdded, onCancel }: Props) {
       </div>
       <div className={shared.actions}>
         <Button
-          icon={ACTION_ICONS.plus}
           variant="primary"
           size="small"
           disabled={!ready}

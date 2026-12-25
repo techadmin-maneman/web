@@ -3,7 +3,6 @@
 // the one its name starts with, as the Spend page's own entries say.
 
 import { Button } from "@maneman/ui/Button";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -92,6 +91,7 @@ export function SpendImport(props: {
         {read?.ok === true && <Note>{readWords(read)}</Note>}
       </div>
       <FormActions>
+        <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button
           type="submit"
           variant="primary"
@@ -102,7 +102,6 @@ export function SpendImport(props: {
         >
           {copy.import.submit}
         </Button>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="import-missing" what={read === null ? copy.import.missing : null} />
       <Refused failed={failure} errors={copy.errors} />

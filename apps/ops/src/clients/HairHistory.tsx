@@ -4,7 +4,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { Timeline } from "@maneman/ui/Timeline";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -106,16 +106,15 @@ export function HairHistory({ versions }: { versions: readonly HairProfileVersio
   const { opener } = useAskFocus(open);
   return (
     <>
-      <TextButton
+      <IconButton
+        size="small"
+        d={ACTION_ICONS.rotateCcwClock}
+        label={copy.history.title}
         ref={opener}
-        icon={ACTION_ICONS.rotateCcwClock}
-        compact
         onClick={() => {
           setOpen(true);
         }}
-      >
-        {copy.history.title}
-      </TextButton>
+      />
       {open && (
         <FormDrawer
           title={copy.history.title}

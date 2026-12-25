@@ -73,11 +73,12 @@ function MoveTo(props: {
         <Button
           icon={ACTION_ICONS.arrowRightLeft}
           variant="secondary"
-          size="small"
-          disabled={busy || email === "" || email === props.now}
+          busy={busy}
+          busyLabel={words.moving}
+          disabled={email === "" || email === props.now}
           onClick={() => void move()}
         >
-          {busy ? words.moving : words.move}
+          {words.move}
         </Button>
       </FormActions>
       <Refused failed={failure} errors={words.errors} boxes={["email"]} />

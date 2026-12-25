@@ -178,10 +178,10 @@ function SpendForm({
         refused={(box) => boxError(copy.errors, failure, box)}
       />
       <FormActions>
+        <CancelButton disabled={busy} onClick={onCancel} />
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.adding} disabled={!isRupees(draft.amount)}>
           {copy.add}
         </Button>
-        <CancelButton disabled={busy} onClick={onCancel} />
       </FormActions>
       <Refused failed={failure} errors={copy.errors} boxes={SPEND_BOXES} />
     </form>
@@ -210,7 +210,7 @@ function Spend(props: { onImported: (rows: number, already: number) => void }) {
     <>
       {access.mayCall("POST /api/spend") && (
         <PageActions>
-          <DrawerButton icon={ACTION_ICONS.plus} variant="primary" label={copy.addOne}>
+          <DrawerButton variant="primary" label={copy.addOne}>
             {(close) => (
               <SpendForm
                 list={list}

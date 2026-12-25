@@ -10,7 +10,7 @@ import { plainDate } from "@maneman/web-kit/plain-date";
 import { Refusal } from "@maneman/ui/Refusal";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { errorText } from "@maneman/web-kit/refusal";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 
 import { rupees } from "@maneman/web-kit/money";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -78,15 +78,13 @@ export function CodeLines({ visit, onCode }: OnVisit) {
           {copy.applied(code.code, off)} · {copy.givenBy[code.given_by]}
         </span>
         {mayRemove && (
-          <TextButton
-            icon={ACTION_ICONS.x}
-            compact
-            aria-label={copy.removeLabel(plainDate(visit.date))}
+          <IconButton
+            size="small"
+            d={ACTION_ICONS.x}
+            label={copy.removeLabel(plainDate(visit.date))}
             disabled={removing}
             onClick={() => void remove()}
-          >
-            {removing ? copy.removing : copy.remove}
-          </TextButton>
+          />
         )}
       </span>
       {failure !== null && <Refusal said={failure} />}
@@ -148,10 +146,10 @@ export function EnterCode({ visit, onCode, onClose }: OnVisit & { readonly onClo
           )}
         </Field>
         <FormActions>
-          <Button type="submit" variant="primary" disabled={typed.trim() === "" || busy}>
-            {busy ? copy.applying : copy.apply}
-          </Button>
           <CancelButton disabled={busy} onClick={onClose} />
+          <Button type="submit" variant="primary" busy={busy} busyLabel={copy.applying} disabled={typed.trim() === ""}>
+            {copy.apply}
+          </Button>
         </FormActions>
       </form>
     </FormDrawer>

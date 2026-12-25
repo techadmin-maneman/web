@@ -65,17 +65,17 @@ export function ConfirmDelete({
         }}
       />
       <div className={shared.actions}>
+        <CancelButton disabled={sending} onClick={onCancel} />
         <Button
-          icon={ACTION_ICONS.trash}
           variant="destructive"
-          size="small"
-          disabled={sending || !checked || !chatDeleted}
+          busy={sending}
+          busyLabel={copy.deleting}
+          disabled={!checked || !chatDeleted}
           aria-describedby={describedBy("erase-waits", !checked || !chatDeleted)}
           onClick={onDelete}
         >
-          {sending ? copy.deleting : copy.confirm(request.name)}
+          {copy.confirm(request.name)}
         </Button>
-        <CancelButton disabled={sending} onClick={onCancel} />
       </div>
       <Missing id="erase-waits" what={!checked || !chatDeleted ? WAITING_FOR.ticks : null} />
     </div>
@@ -110,16 +110,17 @@ export function RejectReason(props: {
         )}
       </Field>
       <div className={shared.actions}>
+        <CancelButton disabled={sending} onClick={props.onCancel} />
         <Button
           icon={ACTION_ICONS.circleX}
           variant="secondary"
-          size="small"
-          disabled={sending || reason.trim() === ""}
+          busy={sending}
+          busyLabel={copy.rejecting}
+          disabled={reason.trim() === ""}
           onClick={props.onReject}
         >
-          {sending ? copy.rejecting : copy.reason.confirm}
+          {copy.reason.confirm}
         </Button>
-        <CancelButton disabled={sending} onClick={props.onCancel} />
       </div>
     </div>
   );
@@ -134,7 +135,6 @@ export function Choices(props: {
   return (
     <div className={shared.actions}>
       <Button
-        icon={ACTION_ICONS.trash}
         variant="destructive"
         size="small"
         ref={props.openers.delete}

@@ -15,7 +15,7 @@ import {
 } from "@maneman/ui/ChosenActions";
 import { Toast } from "@maneman/ui/Toast";
 import { Toolbar } from "@maneman/ui/Toolbar";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState, type ReactNode } from "react";
@@ -174,9 +174,7 @@ function ChosenBar(props: ChosenBarProps & { readonly children: ReactNode }) {
     <Toolbar label={copy.count(count)} className={styles.chosen}>
       <span className={styles.countLine} id={CHOSEN_LINE}>
         <span className={typeLook("body", styles.count)}>{copy.count(count)}</span>
-        <TextButton icon={ACTION_ICONS.x} tone="muted" compact onClick={props.onClear}>
-          {copy.clear}
-        </TextButton>
+        <IconButton size="small" d={ACTION_ICONS.x} label={copy.clear} onClick={props.onClear} />
       </span>
       <ChosenButtons
         chosen={props.chosen}

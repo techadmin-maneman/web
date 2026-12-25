@@ -111,10 +111,16 @@ function MarkForm(props: {
           </Field>
         </div>
         <FormActions>
-          <Button type="submit" variant="primary" disabled={busy || reason === "" || on === ""}>
-            {busy ? copy.marking : copy.mark}
-          </Button>
           <CancelButton disabled={busy} onClick={props.onCancel} />
+          <Button
+            type="submit"
+            variant="primary"
+            busy={busy}
+            busyLabel={copy.marking}
+            disabled={reason === "" || on === ""}
+          >
+            {copy.mark}
+          </Button>
         </FormActions>
         <Refused failed={failure} errors={copy.errors} boxes={BOXES} />
       </form>

@@ -240,16 +240,18 @@ function LeaveActions(props: { sending: boolean; waitsFor: string | null; onCanc
   return (
     <>
       <div className={shared.actions}>
+        <CancelButton disabled={sending} onClick={onCancel} />
         <Button
           type="submit"
           variant="primary"
           className={shared.save}
-          disabled={sending || waitsFor !== null}
+          busy={sending}
+          busyLabel={copy.saving}
+          disabled={waitsFor !== null}
           aria-describedby={describedBy(waits, waitsFor !== null)}
         >
-          {sending ? copy.saving : copy.save}
+          {copy.save}
         </Button>
-        <CancelButton disabled={sending} onClick={onCancel} />
       </div>
       <Missing id={waits} what={waitsFor} />
     </>

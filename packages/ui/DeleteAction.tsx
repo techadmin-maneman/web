@@ -70,23 +70,24 @@ function Asking(props: {
         </Field>
       )}
       <div className={styles.actions}>
-        <Button
-          variant={props.tone === "danger" ? "secondary" : props.tone}
-          tone={props.tone === "danger" ? "danger" : undefined}
-          size="small"
-          className={styles.quiet}
-          icon={props.icon}
-          disabled={props.sending || props.disabled || waiting}
-          onClick={props.onConfirm}
-        >
-          {props.sending ? props.words.sending : props.words.confirm}
-        </Button>
         <CancelButton
           ref={props.focus.safe}
           keep={props.words.keep === true}
           disabled={props.sending}
           onClick={props.onCancel}
         />
+        <Button
+          variant={props.tone === "danger" ? "secondary" : props.tone}
+          tone={props.tone === "danger" ? "danger" : undefined}
+          className={styles.quiet}
+          icon={props.icon}
+          busy={props.sending}
+          busyLabel={props.words.sending}
+          disabled={props.disabled || waiting}
+          onClick={props.onConfirm}
+        >
+          {props.words.confirm}
+        </Button>
       </div>
     </div>
   );

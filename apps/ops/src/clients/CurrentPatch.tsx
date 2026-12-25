@@ -14,7 +14,7 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { Refused } from "@maneman/ui/Refusal";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -142,10 +142,10 @@ function PatchForm(props: {
         )}
       </div>
       <FormActions>
+        <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving} disabled={asked.kind === ""}>
           {saveWords}
         </Button>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Refused failed={failed} errors={copy.errors} boxes={PATCH_BOXES} />
     </form>
@@ -189,11 +189,7 @@ export function CurrentPatch({
       title={copy.title}
       actions={
         mayChange &&
-        !marking && (
-          <TextButton icon={ACTION_ICONS.pencil} compact ref={opener} onClick={open}>
-            {copy.change}
-          </TextButton>
-        )
+        !marking && <IconButton size="small" d={ACTION_ICONS.pencil} label={copy.change} ref={opener} onClick={open} />
       }
     >
       {changing && (

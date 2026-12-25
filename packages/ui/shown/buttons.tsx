@@ -1,7 +1,7 @@
 // The library page's buttons and links (./LibraryPage.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { BRAND_MARKS, GLYPHS, ICONS, ICON_SIZES } from "@maneman/brand/icons";
+import { BRAND_MARKS, CLIENT_ICONS, GLYPHS, ICONS, ICON_SIZES } from "@maneman/brand/icons";
 import { useLayoutEffect, useRef } from "react";
 import { ActionTips } from "../ActionTips.tsx";
 import { BUTTON_VARIANTS, Button, ButtonLink, RowButton, type ButtonVariant } from "../Button.tsx";
@@ -173,7 +173,7 @@ export const buttons: readonly Sample[] = [
   ),
   ...shown("TextLink", [
     ...touched(() => <TextLink href={here}>{ACTS.all}</TextLink>),
-    ...(["plain", "muted", "ink", "brass", "danger", "strong"] as const).map(
+    ...(["plain", "muted", "onNavy"] as const).map(
       (tone) =>
         [
           `Tone: ${tone}`,
@@ -196,10 +196,8 @@ export const buttons: readonly Sample[] = [
   ]),
   ...shown("TextButton", [
     ...touched(() => <TextButton>{ACTS.change}</TextButton>),
-    [STATES.icon, () => <TextButton icon={ACTION_ICONS.pencil}>{ACTS.change}</TextButton>],
     [STATES.busy, () => <TextButton busy>{ACTS.change}</TextButton>],
     [STATES.off, () => <TextButton disabled>{ACTS.change}</TextButton>],
-    ["Danger", () => <TextButton tone="danger">{ACTS.remove}</TextButton>],
   ]),
   ...shown("Link", [
     [STATES.rest, () => <Link to={here}>{ACTS.all}</Link>],
@@ -214,7 +212,7 @@ export const buttons: readonly Sample[] = [
   ]),
   ...shown(
     "DocumentButton",
-    touched(() => <DocumentButton>{ACTS.download}</DocumentButton>),
+    touched(() => <DocumentButton icon={CLIENT_ICONS.receipt}>{ACTS.download}</DocumentButton>),
   ),
   ...shown("Pressable", [
     ...touched(() => <Pressable>{ACTS.more}</Pressable>),

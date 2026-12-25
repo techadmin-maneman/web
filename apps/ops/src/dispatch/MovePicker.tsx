@@ -3,7 +3,6 @@
 // (src/policy/dispatch.ts), and the WhatsApp line shows only for a client who agreed to it, the panel saying to call
 // any other (docs/decisions/0069-dispatch-under-concurrency.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { classes } from "@maneman/ui/classes";
@@ -199,10 +198,9 @@ export function MovePicker({ job, to, starts, blackout, sending, clearingCheckIn
       {inside !== null && <p className={typeLook("body", styles.consequence)}>{copy.soon(inside)}</p>}
       {clearingCheckIn && <p className={typeLook("body", styles.consequence)}>{copy.checkInCleared}</p>}
       <div className={styles.actions}>
+        <CancelButton disabled={sending} onClick={onCancel} />
         <Button
-          icon={ACTION_ICONS.calendarSync}
           variant="primary"
-          size="small"
           disabled={!ready || sending}
           busy={sending}
           onClick={() => {
@@ -211,7 +209,6 @@ export function MovePicker({ job, to, starts, blackout, sending, clearingCheckIn
         >
           {sendLabel(job, sending, notice.messaged, asking)}
         </Button>
-        <CancelButton disabled={sending} onClick={onCancel} />
       </div>
     </Dialog>
   );

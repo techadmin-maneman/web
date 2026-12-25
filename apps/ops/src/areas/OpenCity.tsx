@@ -104,10 +104,12 @@ function ChooseDistricts({ onShown }: { onShown: (pincodes: readonly DirectoryPi
             icon={ACTION_ICONS.eye}
             variant="secondary"
             size="small"
-            disabled={picked.size === 0 || busy}
+            busy={busy}
+            busyLabel={copy.showing}
+            disabled={picked.size === 0}
             onClick={() => void show()}
           >
-            {busy ? copy.showing : copy.show}
+            {copy.show}
           </Button>
         </div>
       )}
@@ -271,14 +273,15 @@ export function OpenCity(props: { cities: readonly string[]; onAdded: (added: re
       {pincodes !== null && (
         <div className={shared.actions}>
           <Button
-            icon={ACTION_ICONS.plus}
             variant="primary"
             size="small"
-            disabled={city === "" || ticked.size === 0 || busy}
+            busy={busy}
+            busyLabel={copy.adding}
+            disabled={city === "" || ticked.size === 0}
             aria-describedby={describedBy("open-city-waits", waitsForCity)}
             onClick={() => void add()}
           >
-            {busy ? copy.adding : copy.add(ticked.size)}
+            {copy.add(ticked.size)}
           </Button>
         </div>
       )}
