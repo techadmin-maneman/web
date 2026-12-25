@@ -1,4 +1,4 @@
-// A short list in its order: each line beside its number in the serif, muted. The client app's what to expect, what a
+// A short list in its order: each line beside its number, muted. The client app's what to expect, what a
 // replacement involves, and how a referral works.
 
 import { classes } from "./classes.ts";

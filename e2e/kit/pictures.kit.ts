@@ -45,17 +45,22 @@ const lookOf = (name: string) => {
   return look;
 };
 
-/** Turns on the state each sample marks, through the browser's own tools: a mouse can be over one thing at a time. */
-async function force(page: Page): Promise<void> {
+/**
+ * Turns on the state each sample marks, through the browser's own tools: a mouse can be over one thing at a time. Gives
+ * how many it turned on.
+ */
+async function force(page: Page): Promise<number> {
   const session = await page.context().newCDPSession(page);
   await session.send("DOM.enable");
   await session.send("CSS.enable");
   const { root } = await session.send("DOM.getDocument");
+  let forced = 0;
   for (const [state, forcedPseudoClasses] of Object.entries(PSEUDO)) {
     const { nodeIds } = await session.send("DOM.querySelectorAll", {
       nodeId: root.nodeId,
       selector: `[data-force="${state}"]`,
     });
+    forced += nodeIds.length;
     for (const nodeId of nodeIds) {
       await session.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [...forcedPseudoClasses] });
     }
@@ -66,6 +71,7 @@ async function force(page: Page): Promise<void> {
     library.getBoundingClientRect();
     library.style.display = "";
   });
+  return forced;
 }
 
 /** The page at `asked`, drawn and still. */
@@ -107,13 +113,26 @@ test.beforeEach(async ({ page }) => {
     // What leaves by itself, as a toast after 2.6 seconds, stays for its picture however slow the machine.
     const soon = window.setTimeout.bind(window);
     window.setTimeout = ((run: () => void, after = 0) => (after < 2000 ? soon(run, after) : 0)) as typeof setTimeout;
+    // A picture of a whole page tells it, for a moment, that it is 1 px wide: a part that draws itself anew for a phone
+    // would lose the state forced on it.
+    MediaQueryList.prototype.addEventListener = () => undefined;
+  });
+});
+
+test.describe("under the build's own policy", () => {
+  // The pictures are taken with it off, which would hide a page it refuses to draw.
+  test.use({ bypassCSP: false });
+
+  test("the page opens", async ({ page }) => {
+    await page.goto("/_kit");
+    await expect(page.locator("[data-group]")).toHaveCount(GROUPS.length);
   });
 });
 
 for (const group of GROUPS) {
   test(group, async ({ page }, { project }) => {
     await open(page, project.name, { group });
-    await force(page);
+    const forced = await force(page);
     // What opens over the page would cover every sample beneath it: it has a picture of its own.
     await expect(page.locator("dialog:modal, :popover-open")).toHaveCount(0);
     await expect(page.locator("[data-group]")).toHaveCount(1);
@@ -121,6 +140,8 @@ for (const group of GROUPS) {
     expect(height, "the tallest picture Chromium draws whole").toBeLessThan(16_384);
     // The whole page from its top: scrolled to, a group this tall lands part of a pixel out, and its words with it.
     await expect(page).toHaveScreenshot(`${group}.png`, { fullPage: true });
+    // A control drawn anew since then is without its state, in the picture too.
+    await expect(page.locator("[data-force]"), "the controls whose state is forced").toHaveCount(forced);
   });
 }
 

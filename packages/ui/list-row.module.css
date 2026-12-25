@@ -52,6 +52,8 @@
   }
 
   .row {
+    --local-arrow: calc(var(--sp-12) + var(--sp-16) + var(--sp-2)); /* the gap before a small icon, and the icon */
+
     display: flex;
     align-items: center;
     gap: var(--sp-12);
@@ -234,6 +236,16 @@
     .end {
       max-width: 100%;
       margin-left: auto;
+    }
+
+    /* The end keeps its arrow's room, which the arrow stands back into: neither drops to the next line alone. */
+    .end:has(+ :is(.chevron, .sign)) {
+      max-width: calc(100% - var(--local-arrow));
+      margin-right: var(--local-arrow);
+    }
+
+    .end + :is(.chevron, .sign) {
+      margin-left: calc(-1 * var(--local-arrow));
     }
 
     .title,

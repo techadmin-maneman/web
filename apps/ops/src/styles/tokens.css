@@ -132,6 +132,7 @@
   --type-caption-line: calc(16 / 12);
   --type-figure-size: min(var(--fs-24), var(--type-title-max));
   --type-figure-line: calc(30 / 24);
+  --time-min: calc(var(--fs-16) * 4.5); /* its smaller times stand four to a row on a 360 px phone */
   /* A fact's name and value at a row's two ends, read as the words of the page. */
   --facts-ends-size: var(--type-body-size);
   --facts-ends-line: var(--type-body-line);
@@ -225,7 +226,7 @@
   --segmented-text: var(--ui-text-muted);
 }
 
-/* One type throughout on screen: titles, figures, initials and the frame's small capitals are Plex as the words are.
+/* One type throughout on screen: titles, figures and initials are Plex as the words are.
    A printed order sheet or label keeps the brand's own faces. */
 @media screen {
   :root {

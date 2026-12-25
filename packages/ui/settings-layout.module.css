@@ -97,7 +97,7 @@
     }
   }
 
-  /* A flat menu's group: its name in small capitals, then its pages, a step between groups. */
+  /* A flat menu's group: its name, then its pages, a step between groups. */
   .flatGroup {
     display: flex;
     flex-direction: column;

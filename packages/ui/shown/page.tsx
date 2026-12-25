@@ -3,35 +3,31 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ActionBar } from "../ActionBar.tsx";
 import { Apart } from "../Apart.tsx";
-import { Badge, type BadgeTone } from "../Badge.tsx";
 import { Breadcrumbs } from "../Breadcrumbs.tsx";
 import { Button } from "../Button.tsx";
-import { badgeLook, Caps } from "../Caps.tsx";
+import { Caps } from "../Caps.tsx";
 import { Disclosure, DisclosureSign } from "../Disclosure.tsx";
-import { IconMark, Initials } from "../Initials.tsx";
+import { Initials } from "../Initials.tsx";
 import { Columns, Split, Stack } from "../Layout.tsx";
 import { Lockup, Mark, Wordmark } from "../Mark.tsx";
 import { PageHeader } from "../PageHeader.tsx";
 import { Panel } from "../Panel.tsx";
 import { PopoverItem } from "../Popover.tsx";
-import { NamedSteps, ProgressLine, StepProgress, stepStates } from "../Progress.tsx";
 import { SectionHead } from "../SectionHead.tsx";
 import { ChangeBar, SettingsLayout, SubNav } from "../SettingsLayout.tsx";
 import { NavAccount, NavButton, NavGroup, NavItem, NavSubItem, NavSubItems, SideNav } from "../SideNav.tsx";
-import { StatTile, StatTiles } from "../StatTile.tsx";
-import { StepMark } from "../StepMark.tsx";
+import { StatTile } from "../StatTile.tsx";
 import { TabBar, TabBarItem } from "../TabBar.tsx";
 import { TabButton, Tabs } from "../Tabs.tsx";
 import { TextButton } from "../TextLink.tsx";
-import { Tile, TileLink } from "../Tile.tsx";
 import { typeLook, type TextStyle } from "../type.ts";
 import { FACTS, FRAME, LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
+import { marks } from "./marks.tsx";
 import { EVERY_GROUND, Kept, nothing, shown, Stage, touched, type Sample } from "./sample.tsx";
-import { ACTS, DAYS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
+import { ACTS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
 const here = "#library";
-const TONES: readonly BadgeTone[] = ["neutral", "done", "attention", "warning", "error"];
 const TEXT: readonly TextStyle[] = ["display", "page", "section", "card", "body", "secondary", "caption", "figure"];
 const ICONS_OF = [ACTION_ICONS.house, ACTION_ICONS.listChecks, ACTION_ICONS.squareKanban, ACTION_ICONS.user] as const;
 
@@ -347,78 +343,7 @@ export const page: readonly Sample[] = [
     ],
   ]),
   ...shown("DisclosureSign", [[STATES.rest, () => <DisclosureSign />]]),
-  ...shown("StatTile", [
-    ...FRAME.tiles.map(
-      (tile) =>
-        [
-          tile.label,
-          () => (
-            <StatTile to={here} label={tile.label} value={tile.value} tone={"tone" in tile ? tile.tone : "plain"} />
-          ),
-        ] as const,
-    ),
-    [STATES.empty, () => <StatTile label={LISTS.payments} value={null} />],
-  ]),
-  ...shown("StatTiles", [
-    [
-      STATES.rest,
-      () => (
-        <StatTiles>
-          {FRAME.tiles.map((tile) => (
-            <StatTile key={tile.label} label={tile.label} value={tile.value} />
-          ))}
-        </StatTiles>
-      ),
-    ],
-  ]),
-  ...shown(
-    "Tile",
-    touched(() => <Tile>{DAYS.service}</Tile>),
-  ),
-  ...shown("TileLink", [[STATES.rest, () => <TileLink href={here}>{DAYS.service}</TileLink>]]),
-  ...shown("Badge", [
-    ...TONES.map((tone) => [FRAME.badges[tone], () => <Badge tone={tone}>{FRAME.badges[tone]}</Badge>] as const),
-    [STATES.long, () => <Badge>{LONG_NAME}</Badge>],
-  ]),
-  ...shown(
-    "Caps",
-    [
-      [
-        STATES.rest,
-        (ground) => (
-          <div className={styles.row}>
-            <Caps>{FRAME.caps}</Caps>
-            <span className={badgeLook(ground === "ink" ? "onInk" : "brass")}>{FRAME.badges.done}</span>
-          </div>
-        ),
-      ],
-    ],
-    EVERY_GROUND,
-  ),
-  ...shown("Initials", [
-    [STATES.rest, () => <Initials name={PEOPLE.rohan} />],
-    [STATES.small, () => <Initials small name={PEOPLE.rohan} />],
-  ]),
-  ...shown("IconMark", [[STATES.rest, () => <IconMark d={ACTION_ICONS.calendar} />]]),
-  ...shown("StepProgress", [[FRAME.stepOf, () => <StepProgress steps={stepStates(4, 1)} />]]),
-  ...shown("NamedSteps", [[FRAME.stepOf, () => <NamedSteps names={FRAME.steps} reached={1} label={FRAME.stepOf} />]]),
-  ...shown("ProgressLine", [
-    ["Half", () => <ProgressLine value={0.5} />],
-    ["Accent", () => <ProgressLine value={0.4} tone="accent" />],
-  ]),
-  ...shown("StepMark", [
-    [
-      "Done, now, to do, to fix",
-      () => (
-        <div className={styles.row}>
-          <StepMark state="done" n={1} />
-          <StepMark state="now" n={2} />
-          <StepMark state="todo" n={3} />
-          <StepMark state="fix" n={4} />
-        </div>
-      ),
-    ],
-  ]),
+  ...marks,
   ...shown("Stack", [
     [STATES.rest, () => <Stack gap="12">{texts}</Stack>],
     [

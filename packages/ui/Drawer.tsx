@@ -1,4 +1,4 @@
-// The ops console's drawer: a Dialog fixed under the header at the page's right, its title in the serif over a rule,
+// The ops console's drawer: a Dialog fixed under the header at the page's right, its title over a rule,
 // what the head holds beside it, and the body beneath. A drawer that is one form has the form as its body. Every
 // drawer closes the same way: the cross at the head's right, which stays in view as the body scrolls, or Escape.
 // Its foot, where it has one, holds its actions at the window's foot however short the body. On a phone it fills
