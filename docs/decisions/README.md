@@ -931,7 +931,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0440](0440-flows-move-by-events.md) | Clients move through a flow as things change | 2026-12-23 | accepted | [0441](0441-calls-in-the-flows.md), [0444](0444-ops-change-the-flows.md) |
 | [0441](0441-calls-in-the-flows.md) | Calls in the flows, and versions a release cannot run | 2026-12-23 | accepted | [0443](0443-messages-and-calls-ops-write.md), [0445](0445-what-starts-a-flow.md), [0446](0446-who-may-be-called.md), [0448](0448-messages-and-calls-added-to-a-flow.md), [0449](0449-ops-make-flows.md), [0457](0457-an-agent-for-each-kind-of-call.md), [0461](0461-what-a-call-is-told.md) |
 | [0442](0442-new-wording-goes-to-whatsapp.md) | A message's new words go to WhatsApp, and the old ones out until it passes them | 2026-12-23 | accepted | [0443](0443-messages-and-calls-ops-write.md) |
-| [0443](0443-messages-and-calls-ops-write.md) | Ops write messages and calls of their own, and the server holds each to its consent | 2026-12-23 | accepted | [0444](0444-ops-change-the-flows.md) |
+| [0443](0443-messages-and-calls-ops-write.md) | Ops write messages and calls of their own, and the server holds each to its consent | 2026-12-23 | accepted | [0444](0444-ops-change-the-flows.md), [0461](0461-what-a-call-is-told.md) |
 | [0444](0444-ops-change-the-flows.md) | Ops change the flows | 2026-12-23 | accepted | [0445](0445-what-starts-a-flow.md), [0448](0448-messages-and-calls-added-to-a-flow.md), [0449](0449-ops-make-flows.md) |
 | [0445](0445-what-starts-a-flow.md) | What starts a flow, and who it is for | 2026-12-23 | accepted | [0449](0449-ops-make-flows.md) |
 | [0446](0446-who-may-be-called.md) | Who our assistant may call | 2026-12-24 | accepted |  |
