@@ -1,6 +1,6 @@
 // The library page's messages and questions (./LibraryPage.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { GLYPHS } from "@maneman/brand/icons";
 import { Button } from "../Button.tsx";
 import { CheckLine, CheckPanel, CheckWarning } from "../CheckPanel.tsx";
@@ -47,7 +47,7 @@ function Breaks(): never {
 }
 
 const book = (
-  <Button variant="secondary" size="control">
+  <Button variant="secondary" size="small" icon={VERBS.book}>
     {ACTS.book}
   </Button>
 );

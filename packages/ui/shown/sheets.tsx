@@ -204,7 +204,7 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
       <p>{SAID.refundBody}</p>
       <div className={styles.row}>
         <CancelButton onClick={nothing} />
-        <Button variant="primary">{ACTS.yes}</Button>
+        <Button variant="destructive">{ACTS.yes}</Button>
       </div>
     </Dialog>
   )),
@@ -241,7 +241,7 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
     [
       STATES.off,
       () => (
-        <DrawerButton icon={ACTION_ICONS.plus} label={FACTS.service} waitsFor={SAID.waits}>
+        <DrawerButton variant="primary" label={FACTS.service} waitsFor={SAID.waits}>
           {() => <p>{LONG_LINE}</p>}
         </DrawerButton>
       ),
