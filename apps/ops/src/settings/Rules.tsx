@@ -14,7 +14,7 @@ import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState, type ReactNode } from "react";
 import { type OpsSetting } from "../api.ts";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { useHeaderSub } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
 import { settings } from "../content/settings.ts";
@@ -87,7 +87,7 @@ function Standard({ rule, onSaved }: { readonly rule: OpsSetting; readonly onSav
           </Button>
         </>
       )}
-      {refused !== null && <Refusal className={styles.refusal} said={refused} />}
+      <RefusedPress said={refused} />
     </div>
   );
 }

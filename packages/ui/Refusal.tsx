@@ -5,6 +5,7 @@
 
 import { InlineMessage } from "./InlineMessage.tsx";
 import { Notice } from "./Notice.tsx";
+import { Toast } from "./Toast.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import { errorText, formError, type Failure } from "@maneman/web-kit/refusal";
 import { useEffect, useId, type ReactNode } from "react";
@@ -50,6 +51,12 @@ export function Refusal({
       {children}
     </Notice>
   );
+}
+
+/** What one press outside a form was refused: the message at the window's foot, the page read again as above. */
+export function RefusedPress({ said }: { readonly said: string | null }) {
+  useRereadOnChange(said);
+  return said === null ? null : <Toast tone="failed">{said}</Toast>;
 }
 
 /** The first box marked wrong in the smallest part of the page that holds one and this line, a <form> or not. */

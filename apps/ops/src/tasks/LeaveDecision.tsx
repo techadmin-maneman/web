@@ -12,7 +12,7 @@ import { usePressed } from "@maneman/ui/usePressed";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import type { Task, TaskGroup } from "../api.ts";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { tasks } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { LeaveKindField, type LeaveKind } from "../lib/LeaveKind.tsx";
@@ -53,7 +53,7 @@ export function LeaveDecision(props: { group: TaskGroup["group"]; task: Task; on
         <Button icon={VERBS.decline} variant="secondary" size="small" {...pressed("decline", () => decide("declined"))}>
           {copy.decline}
         </Button>
-        {refused !== null && <Refusal said={refused} />}
+        <RefusedPress said={refused} />
       </div>
     </>
   );

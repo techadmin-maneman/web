@@ -9,7 +9,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { figureOrNone, FigureRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
@@ -81,7 +81,7 @@ function SupplierFoot({ supplier, onSaved }: Props) {
           {copy.restore}
         </Button>
       )}
-      {refused !== null && <Refusal said={refused} />}
+      <RefusedPress said={refused} />
     </div>
   );
 }

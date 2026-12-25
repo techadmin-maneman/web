@@ -17,7 +17,7 @@ import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ChoiceRow, LinesRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { stockPlaces as copy } from "../content/stock-places.ts";
 import form from "@maneman/ui/forms.module.css";
 import { keptIn, type Place } from "./kept-stock.ts";
@@ -187,7 +187,7 @@ function PlaceFoot(props: { place: Place; name: string; onChanged: (stock: Stock
           {copy.change.open}
         </Button>
       )}
-      {refused !== null && <Refusal said={refused} />}
+      <RefusedPress said={refused} />
     </div>
   );
 }

@@ -4,9 +4,10 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Refused } from "../../packages/ui/Refusal.tsx";
+import { Refused, RefusedPress } from "../../packages/ui/Refusal.tsx";
 import { changed } from "../../apps/ops/src/content/common.ts";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
+import { drawMessages } from "./draw-messages.ts";
 
 const ERRORS = { place_id: changed("Unknown place."), note: "Say what happened.", failed: "That didn’t save." };
 
@@ -72,6 +73,20 @@ describe("a form's refusal", () => {
     ["in the form", []],
   ])("reads the page again when what it names had changed, said %s", (_, boxes) => {
     draw(["place_id"], boxes);
+    expect(refresh).toHaveBeenCalledWith("Unknown place.");
+  });
+});
+
+describe("one press refused, outside a form", () => {
+  drawMessages();
+
+  it("is said at the foot of the window as a failure, and reads the page again where it had changed", () => {
+    act(() => {
+      const press = createElement(RefusedPress, { said: "Unknown place." });
+      root.render(createElement(PageRefresh.Provider, { value: refresh }, press));
+    });
+    expect(page.textContent).toBe("");
+    expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toBe("Unknown place.");
     expect(refresh).toHaveBeenCalledWith("Unknown place.");
   });
 });

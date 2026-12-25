@@ -17,7 +17,7 @@ import { useState } from "react";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { PriceRow, priceText } from "../prices/index.ts";
 import { MoneyRow } from "@maneman/ui/RecordRows";
-import { Refusal } from "@maneman/ui/Refusal";
+import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { ITEM_KEPT, RETIRED_ITEM_KEPT } from "../content/item-kept.ts";
 import { packagesCopy } from "../content/packages.ts";
@@ -115,7 +115,7 @@ function HairSystemFoot(props: {
           }}
         />
       )}
-      {refused !== null && <Refusal said={refused} />}
+      <RefusedPress said={refused} />
     </div>
   );
 }

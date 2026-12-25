@@ -12,7 +12,7 @@ import { useState } from "react";
 import { type Partner, type Partners, type PartnerTerms } from "../api.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { figureOrNone, FigureRow, MoneyRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import { partners as copy } from "../content/partners.ts";
 import { useAccess } from "../lib/access.ts";
@@ -90,7 +90,7 @@ function PartnerFoot({ partner, site, onSaved }: Omit<Props, "list">) {
           {copy.resume}
         </Button>
       )}
-      {refused !== null && <Refusal said={refused} />}
+      <RefusedPress said={refused} />
     </div>
   );
 }

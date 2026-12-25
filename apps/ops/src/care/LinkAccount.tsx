@@ -52,6 +52,7 @@ function LinkTo({ conversationId, onThread }: LinkProps) {
           setClient(chosen);
         }}
       />
+      <Refused failed={failure} errors={copy.errors} />
       {client !== null && (
         <FormActions>
           <Button variant="primary" busy={busy} busyLabel={copy.linking} onClick={() => void link(client.id)}>
@@ -59,7 +60,6 @@ function LinkTo({ conversationId, onThread }: LinkProps) {
           </Button>
         </FormActions>
       )}
-      <Refused failed={failure} errors={copy.errors} />
     </div>
   );
 }

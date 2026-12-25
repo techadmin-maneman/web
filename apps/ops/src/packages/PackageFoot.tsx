@@ -9,7 +9,7 @@ import { addDays } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { packagesCopy as copy } from "../content/packages.ts";
 import { useAccess } from "../lib/access.ts";
 import { packagesApi, type Package, type Packages } from "./packages-api.ts";
@@ -68,7 +68,7 @@ function Order(props: {
       >
         {copy.foot.down}
       </Button>
-      {refused !== null && <Refusal said={refused} />}
+      <RefusedPress said={refused} />
     </div>
   );
 }
@@ -87,7 +87,7 @@ function SellAgain(props: { readonly chosen: Package; readonly onChanged: (body:
       >
         {copy.foot.restore}
       </Button>
-      {refused !== null && <Refusal said={refused} />}
+      <RefusedPress said={refused} />
     </>
   );
 }

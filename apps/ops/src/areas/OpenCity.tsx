@@ -98,6 +98,7 @@ function ChooseDistricts({ onShown }: { onShown: (pincodes: readonly DirectoryPi
           ))}
         </ChoiceGroup>
       )}
+      {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
       {districts !== null && (
         <div className={shared.actions}>
           <Button
@@ -113,7 +114,6 @@ function ChooseDistricts({ onShown }: { onShown: (pincodes: readonly DirectoryPi
           </Button>
         </div>
       )}
-      {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
     </>
   );
 }

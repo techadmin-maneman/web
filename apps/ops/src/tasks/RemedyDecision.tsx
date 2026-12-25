@@ -9,7 +9,7 @@ import { usePressed } from "@maneman/ui/usePressed";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { api, type Task, type TaskGroup } from "../api.ts";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { tasks } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -38,7 +38,7 @@ export function RemedyDecision(props: { group: TaskGroup["group"]; task: Task; o
       <Button icon={VERBS.decline} variant="secondary" size="small" {...pressed("decline", () => decide(false))}>
         {copy.decline}
       </Button>
-      {refused !== null && <Refusal said={refused} />}
+      <RefusedPress said={refused} />
     </div>
   );
 }
