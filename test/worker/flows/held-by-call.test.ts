@@ -28,13 +28,6 @@ const reached = (at: Date) =>
     PERSON,
     at.toISOString(),
   );
-const askedStaffNotTo = () =>
-  run(
-    "INSERT INTO person_attribution (person_id, lost_no_contact, updated_at) SELECT id, 1, ?2 FROM people WHERE id = ?1",
-    PERSON,
-    LONG_AGO,
-  );
-
 beforeEach(async () => {
   await markDatabase();
   await aTechnician({ id: "t1" });
@@ -97,31 +90,27 @@ describe("what promotes", () => {
   });
 });
 
-describe.each([...MAY_HOLD_A_WISH, ["they asked staff not to be contacted too", { state: "placing" }] as const])(
-  "what tells of their visits goes as ever where %s",
-  (what, call) => {
-    beforeEach(async () => {
-      if (what.startsWith("they asked staff")) await askedStaffNotTo();
-      await aCallTo(PERSON, call, before(5 * DAY));
-    });
-    const booked = (type: "consultation" | "service", minutes: number) =>
-      aVisit({
-        ...{ person_id: PERSON, technician_id: "t1", type, status: "scheduled" },
-        ...{ window_start: later(minutes).toISOString(), first_seen_at: LONG_AGO },
-      });
-
-    it("the evening before, once", async () => {
-      await booked("service", DAY);
-      expect(await remindOfTomorrow(EVENING)).toHaveLength(1);
-      expect(await remindOfTomorrow(later(60))).toEqual([]);
+describe.each(MAY_HOLD_A_WISH)("what tells of their visits goes as ever where %s", (_what, call) => {
+  beforeEach(async () => {
+    await aCallTo(PERSON, call, before(5 * DAY));
+  });
+  const booked = (type: "consultation" | "service", minutes: number) =>
+    aVisit({
+      ...{ person_id: PERSON, technician_id: "t1", type, status: "scheduled" },
+      ...{ window_start: later(minutes).toISOString(), first_seen_at: LONG_AGO },
     });
 
-    it("two hours before", async () => {
-      await booked("consultation", 120);
-      expect(await remindOfDemosSoon(EVENING, new Set<never>())).toHaveLength(1);
-    });
-  },
-);
+  it("the evening before, once", async () => {
+    await booked("service", DAY);
+    expect(await remindOfTomorrow(EVENING)).toHaveLength(1);
+    expect(await remindOfTomorrow(later(60))).toEqual([]);
+  });
+
+  it("two hours before", async () => {
+    await booked("consultation", 120);
+    expect(await remindOfDemosSoon(EVENING, new Set<never>())).toHaveLength(1);
+  });
+});
 
 describe.each(MAY_HOLD_A_WISH)("what tells of no visit booked waits where %s", (_what, call) => {
   it("a month before their credits end, and goes once Care have reached them", async () => {
@@ -133,4 +122,16 @@ describe.each(MAY_HOLD_A_WISH)("what tells of no visit booked waits where %s", (
     await reached(later(1));
     expect(await remindOfCredits(later(2))).toHaveLength(1);
   });
+});
+
+it("a wish told to staff, once on record, stops what tells of their visits too", async () => {
+  await aVisit({
+    ...{ person_id: PERSON, technician_id: "t1", type: "service", status: "scheduled" },
+    ...{ window_start: later(DAY).toISOString(), first_seen_at: LONG_AGO },
+  });
+  const said = { personId: PERSON, requestId: "made-up", now: before(60) };
+  await env.DB.batch(toldToStop(env.DB, { ...said, source: "told_staff", staff: { kind: "staff", id: "ops" } }));
+  await remindOfTomorrow(EVENING);
+  const step = await env.DB.prepare("SELECT result FROM flow_steps_done WHERE kind = 'message'").first("result");
+  expect(step).toBe("not_sent");
 });
