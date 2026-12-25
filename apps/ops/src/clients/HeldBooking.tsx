@@ -193,7 +193,7 @@ function HeldRow({ held, onLetGo }: { held: HeldBooking; onLetGo: () => void }) 
     <div className={styles.inTheWay}>
       <p>{copy.held(named(held.type), when, untilOf(held.open_until, held.date))}</p>
       {asking ? (
-        <div ref={question} role="group" aria-label={copy.letGoAsk} className={styles.asking}>
+        <div ref={question} role="group" aria-label={copy.letGoAsk}>
           <p>{copy.letGoAsk}</p>
           <FormActions>
             <CancelButton

@@ -38,11 +38,9 @@ import {
 
 const BOOK: Call = "POST /api/visits";
 
-/** What the page brought into view: the element, with its words and the room it kept beneath it, as they were then. */
+/** What the page brought into view, with its words as they were then. */
 interface Brought {
-  readonly element: Element;
   readonly text: string;
-  readonly margin: number;
 }
 
 /** Records each element the page brings into view, as the drawer does a line beneath its buttons. */
@@ -53,8 +51,7 @@ async function recordScrolls(page: Page): Promise<void> {
     type Bring = (this: Element, how?: boolean | ScrollIntoViewOptions) => void;
     const bring = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView")?.value as Bring;
     Element.prototype.scrollIntoView = function (this: Element, how?: boolean | ScrollIntoViewOptions) {
-      const margin = parseFloat(getComputedStyle(this).scrollMarginBottom);
-      brought.push({ element: this, text: this.textContent, margin });
+      brought.push({ text: this.textContent });
       bring.call(this, how);
     };
   });
@@ -64,20 +61,14 @@ async function recordScrolls(page: Page): Promise<void> {
 const broughtIntoView = (page: Page) =>
   page.evaluate(() => (window as unknown as { brought: Brought[] }).brought.map((each) => each.text));
 
-/**
- * Whether the element was brought into view keeping room beneath it at least the Book bar's height: the margin is the
- * one the element scrolled had then, where alone it acts, and the bar is the sticky box holding the Book button.
- */
+/** Whether the element is whole inside the drawer's body, which alone scrolls and ends where its foot, the Book bar, starts. */
 const clearsTheBar = (element: Locator) =>
   element.evaluate((node) => {
-    const scrolled = (window as unknown as { brought: Brought[] }).brought.findLast((each) =>
-      each.element.contains(node),
-    );
-    const dialog = node.closest("dialog");
-    let bar = dialog?.querySelector("button[type=submit]") ?? null;
-    while (bar !== null && bar !== dialog && getComputedStyle(bar).position !== "sticky") bar = bar.parentElement;
-    if (scrolled === undefined || bar === null || bar === dialog) return false;
-    return scrolled.margin >= bar.getBoundingClientRect().height;
+    const body = node.closest("[data-drawer-body]")?.getBoundingClientRect();
+    const book = node.closest("dialog")?.querySelector("button[type=submit]")?.getBoundingClientRect();
+    if (body === undefined || book === undefined) return false;
+    const { top, bottom } = node.getBoundingClientRect();
+    return top >= body.top && bottom <= body.bottom && body.bottom <= book.top;
   });
 
 /**

@@ -149,7 +149,7 @@ function BookingRefusal({
   return (
     <>
       {refused !== null && (
-        <div ref={line} className={styles.refused}>
+        <div ref={line}>
           <Refusal className={shared.error} said={errorText(copy.errors, { code: refused })} />
         </div>
       )}
