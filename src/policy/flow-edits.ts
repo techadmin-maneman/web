@@ -87,13 +87,18 @@ function isUnheard(step: FlowStep, was: FlowStep | undefined, calls: CallsMaySay
   return !heard.some((said) => callSays(said, step) === callSays(step, step));
 }
 
+/** All a step is of its own: what a call of a kind finds out is its kind's, which is no change to the step. */
+const ofItsOwn = (step: FlowStep): FlowStep =>
+  step.kind === "call" && step.call_kind !== undefined ? { ...step, asks: [] } : step;
+
 function lockedProblems(was: FlowDefinition, now: FlowDefinition, locks: StepLocks): string[] {
   return Object.entries(locks).flatMap(([id, lock]) => {
     const old = was.steps.find((step) => step.id === id);
     const kept = now.steps.find((step) => step.id === id);
     if (old === undefined) return [];
     if (kept === undefined) return [`${id} is locked and missing`];
-    const same = lock === "all" ? textOf(old) === textOf(kept) : textOf(inPlace(old)) === textOf(inPlace(kept));
+    const its = lock === "all" ? ofItsOwn : inPlace;
+    const same = textOf(its(old)) === textOf(its(kept));
     const moved = wayTo(was, id) !== wayTo(now, id);
     return [...(same ? [] : [`${id} is locked and changed`]), ...(moved ? [`${id} is locked and moved`] : [])];
   });

@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { FIND_TYPES } from "../../../src/policy/call-kinds.ts";
 import { Ask } from "../../../src/policy/flow-asks.ts";
+import { editProblems } from "../../../src/policy/flow-edits.ts";
 import { callWordsOf, sameCallWords, wordProblems } from "../../../src/policy/flow-words.ts";
 import { FlowDefinition, problemsOf, type CallWords } from "../../../src/policy/flows.ts";
 
@@ -38,6 +39,19 @@ describe("the kind of a flow's call", () => {
     expect(sameCallWords(demo, { ...demo, asks })).toBe(true);
     expect(sameCallWords(WORDS, { ...WORDS, asks })).toBe(false);
     expect(wordProblems(flowWith({ call_kind: "demo_booking", asks }), approved(demo))).toEqual([]);
+  });
+
+  it("changes no locked call as it gains an answer, where one of the call's own does", () => {
+    const asks = [{ key: "wants_demo", name: "Wants a demo", type: "yes_no" as const }];
+    const problems = (more: object) =>
+      editProblems(
+        flowWith(more),
+        flowWith({ ...more, asks }),
+        { ring: "all" },
+        new Map([["ring", [{ ...WORDS, asks }]]]),
+      );
+    expect(problems({ call_kind: "demo_booking" })).toEqual([]);
+    expect(problems({})).toEqual(["ring is locked and changed"]);
   });
 
   it("has its words approved again once it changes", () => {
