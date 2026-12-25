@@ -5,9 +5,10 @@
   padding: 0 var(--screen-gutter);
 }
 
-/* Guides' list rows (../guides/guides.module.css), a list one step under Me: 64 px, their titles at 17 px. */
+/* Guides' list rows (../guides/guides.module.css), a list one step under Me: 64 px. */
 .rows {
   --row-pad-y: var(--sp-8);
+  --row-words-least: calc(var(--fs-16) * 7); /* a month and its year on one line, or the net pay drops beneath */
 
   margin-top: var(--sp-8);
   line-height: var(--lh-130);
