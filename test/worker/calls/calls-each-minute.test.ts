@@ -134,9 +134,12 @@ describe("the minute's jobs", () => {
   );
 
   it("writes no message while messages are off, and writes it once they are on", async () => {
+    await run(
+      'UPDATE flow_versions SET definition = json_set(definition, \'$.steps[1].paths[0].when\', json(\'[{"step":"first","result":"not_called"}]\')) WHERE version = 99',
+    );
     await runJob(NOW, null, false);
     expect(await runJob(after(1440), null, false)).toEqual([]);
-    expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
+    expect(await theStep()).toEqual({ state: "done", result: "not_called" });
     expect(await ended()).toBeNull();
     expect(await runJob(after(1441), null)).toHaveLength(1);
   });

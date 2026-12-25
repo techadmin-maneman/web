@@ -17,6 +17,10 @@ const PROVIDER = "sparrow";
 export interface Ringing {
   /** Every call the provider was asked for. */
   readonly asked: CallToPlace[];
+  /** Whether anybody places calls, whether the kind has an agent, and whether the provider takes our key. */
+  isOn: boolean;
+  isReady: boolean;
+  isKeyTaken: boolean;
   /** Done as a call is asked for, before it is answered. */
   meanwhile: () => Promise<unknown>;
   /** What the last call asked for came to, read in the next minutes. */
@@ -51,9 +55,10 @@ export async function aCallOfAKind(
   const asked: CallToPlace[] = [];
   const provider: CallingProvider = {
     name: PROVIDER,
-    kindsReady: () => Promise.resolve([KIND]),
+    kindsReady: () => Promise.resolve(line.isReady ? [KIND] : []),
     hearsStop: () => Promise.resolve({ state: "yes" }),
     place: async (call) => {
+      if (!line.isKeyTaken) return { state: "key_refused" };
       asked.push(call);
       await line.meanwhile();
       const carried = "SELECT kind_version FROM call_agents WHERE kind_id = ?1";
@@ -67,6 +72,9 @@ export async function aCallOfAKind(
   };
   const line: Ringing = {
     asked,
+    isOn: true,
+    isReady: true,
+    isKeyTaken: true,
     meanwhile: () => Promise.resolve(),
     ends: (ended) => {
       const reference = asked.at(-1)?.reference ?? "";
@@ -80,7 +88,8 @@ export async function aCallOfAKind(
     minute: (at, db = env.DB) => {
       const [now, log] = [after(at), createLogger()];
       const pass = { db, now, log, hours: 18, valueOf: () => null, kinds: { call: callStep } };
-      const calling = { provider, settings: null, requestId: "calls", limits, budget: createCallBudget(40) };
+      const by = line.isOn ? provider : null;
+      const calling = { provider: by, settings: null, requestId: "calls", limits, budget: createCallBudget(40) };
       return serveCalls(db, () => Promise.resolve(pass), [SOURCE], calling);
     },
   };

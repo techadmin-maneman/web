@@ -1,0 +1,102 @@
+// A call that rings nobody comes to "Not called", whatever ended it (docs/decisions/0461-what-a-call-is-told.md): what its
+// step records, which path a check sends them by, and what their own data says of it. Everyone here is made up.
+
+import { env } from "cloudflare:workers";
+import { expect, it } from "vitest";
+import { STEP_RESULTS } from "../../../src/config/my-data-words.ts";
+import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
+import { aCallOfAKind, KIND, type Ringing } from "./a-kind-to-call-by.ts";
+import { after, FLOW, PERSON, run, theStep } from "./someone-to-call.ts";
+
+const DAY = 24 * 60;
+const [first, , thanks, quiet, end] = FLOW.steps;
+/** Thanks where they were not called, and quiet, which says we tried, for the rest. */
+const asked = {
+  id: "asked",
+  kind: "branch",
+  paths: [{ when: [{ step: "first", result: "not_called" }], next: "thanks" }],
+  otherwise: "quiet",
+};
+/** The message they come to next; null where their run is over. */
+const comesTo = () =>
+  env.DB.prepare("SELECT IIF(ended_at IS NULL, on_step, NULL) AS step FROM flow_runs").first("step");
+
+async function due(longest: object = first?.kind === "call" ? first.longest : {}): Promise<Ringing> {
+  const line = await aCallOfAKind({}, {});
+  const steps = [{ ...first, call_kind: KIND, longest, next: "asked" }, asked, thanks, quiet, end];
+  await run("UPDATE flow_versions SET definition = ?1 WHERE flow_id = 'credits'", JSON.stringify({ ...FLOW, steps }));
+  return line;
+}
+
+interface Way {
+  /** How long the step waits, where that is not its day. */
+  readonly longest?: object;
+  readonly ends: (line: Ringing) => unknown;
+  /** The minutes looked at after the first. */
+  readonly then: readonly number[];
+  /** Where their run is over with it, and not with a message still to come. */
+  readonly next?: null;
+}
+const over = [1, DAY, DAY + 1, DAY + 2] as const;
+const WAYS: Readonly<Record<string, Way>> = {
+  "its kind never has an agent": { ends: () => undefined, then: over },
+  "its kind is retired as it waits": {
+    ends: () =>
+      run("UPDATE call_kinds SET retired_at = ?1, retired_by = 'ops' WHERE id = ?2", after(0).toISOString(), KIND),
+    then: over,
+  },
+  "calling is switched off": { ends: (line) => (line.isOn = false), then: over },
+  "our key is refused": {
+    ends: (line) => Object.assign(line, { isReady: true, isKeyTaken: false }),
+    then: over,
+  },
+  "its How late is over that afternoon": { longest: { hours: 4 }, ends: () => undefined, then: [239, 240, 241] },
+  "the day's hours are over first": { longest: { hours: 9 }, ends: () => undefined, then: [449, 450, 451] },
+  "they ask us to stop": {
+    ends: () =>
+      env.DB.batch(toldToStop(env.DB, { personId: PERSON, requestId: "r", now: after(1), source: "on_call" })),
+    then: [1, 2, 3],
+  },
+  "their run ends": {
+    ends: () => run("UPDATE flow_runs SET ended_at = ?1, outcome = 'done'", after(1).toISOString()),
+    then: [1, 2, 3],
+    next: null,
+  },
+};
+
+it.each(Object.entries(WAYS))(
+  "comes to not called where %s",
+  async (_way, { longest, ends, then, next = "thanks" }) => {
+    const line = await due(longest);
+    line.isReady = false;
+    await line.minute(0);
+    expect(await theStep()).toEqual({ state: "waiting", result: null });
+    await ends(line);
+    await run("DELETE FROM flow_events");
+    for (const at of then) await line.minute(at);
+    expect(line.asked).toEqual([]);
+    expect(await theStep()).toEqual({ state: "done", result: "not_called" });
+    expect(await comesTo()).toBe(next);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM calls WHERE result IS NOT NULL").first("n")).toBe(0);
+    expect(STEP_RESULTS.not_called).toBe("Not called");
+  },
+);
+
+it("does not where it rang, though no try is left and nobody can say what came of it", async () => {
+  const line = await due();
+  await line.minute(0);
+  expect(line.asked).toHaveLength(1);
+  line.isReady = false;
+  for (const at of over) await line.minute(at);
+  expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
+  expect(await comesTo()).toBe("quiet");
+});
+
+it("rings as soon as its kind has an agent, where that is in time", async () => {
+  const line = await due();
+  line.isReady = false;
+  await line.minute(0);
+  line.isReady = true;
+  await line.minute(10);
+  expect(line.asked).toHaveLength(1);
+});

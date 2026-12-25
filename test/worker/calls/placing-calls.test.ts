@@ -648,7 +648,7 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
       expect(line.asked).toEqual([]);
       expect(await theCall()).toMatchObject({ state: "dropped", tries: 0 });
       await minute(1);
-      expect(await theStep()).toEqual({ state: "done", result: "failed" });
+      expect(await theStep()).toEqual({ state: "done", result: "not_called" });
     });
 
     it.each([
@@ -727,12 +727,14 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
   });
 });
 
-it("makes no call while nobody places them, and the flow goes on by its longest", async () => {
+it("makes no call while nobody places them, and ends as its longest is over", async () => {
   const off = { provider: null, settings: null, requestId: "calls", limits };
   await serve(NOW, off);
   expect(await theCall()).toBeNull();
-  expect(await serve(after(1440), off)).toHaveLength(1);
-  expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
+  // The check after it has no path for somebody not called.
+  expect(await serve(after(1440), off)).toEqual([]);
+  expect(await theStep()).toEqual({ state: "done", result: "not_called" });
+  expect(await ended()).toBe("done");
 });
 
 it("is given to its person in words", async () => {

@@ -18,10 +18,10 @@ import { askedInVainSql, binding, missedTheirFillSql, type Served } from "./call
 export function endPastTries(served: Served) {
   const { db, now } = served.pass;
   const { values, bind } = binding(now.toISOString());
-  const result = `CASE WHEN c.id IS NULL THEN '${NOTHING_CAME}'
+  const result = `CASE WHEN c.id IS NULL THEN '${NOT_CALLED}'
       WHEN NOT ${mayRingTheirsSql("c")} OR ${askedInVainSql("c")} THEN COALESCE(c.result, '${NOT_CALLED}')
       WHEN ${missedTheirFillSql("c", addDays(indiaDate(now), -1), served, bind)} THEN 'no_answer'
-      WHEN d.place_by < d.due_at THEN COALESCE(c.result, 'failed') ELSE '${NOTHING_CAME}' END`;
+      WHEN c.result IS NULL THEN '${NOT_CALLED}' WHEN d.place_by < d.due_at THEN c.result ELSE '${NOTHING_CAME}' END`;
   return db
     .prepare(
       `UPDATE flow_steps_done SET state = 'done', result = o.result, at = o.at, place_by = MIN(flow_steps_done.place_by, o.at)

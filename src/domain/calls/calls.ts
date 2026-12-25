@@ -208,20 +208,19 @@ const isAskedSql = (c: string): string => `EXISTS (SELECT 1 FROM call_asks a WHE
 /** That call `c` was asked about and rang nobody, whatever the answer was: a yes or a proof may come too late to ring on. */
 export const askedInVainSql = (c: string): string => `(${c}.result IS NULL AND ${isAskedSql(c)})`;
 
-/** What a call Growth were asked about came to, by the step's `made_id`: what its last try did, or not called where it had none. */
+/** What a call came to, by the step's `made_id`: what its last try did, or not called where it had none. */
 export const RUNG_OR_NOT = "COALESCE((SELECT c.result FROM calls c WHERE c.id = made_id), 'not_called')";
 
 /**
- * Gives each step that waits what its call came to. One never placed has failed, or was not called where Growth were
- * asked about it, whatever ended it: a stop, or a fall-off that took them off the step. `of` is whether to give them to
- * every step, or to those of calls asked about alone.
+ * Gives each step that waits what its call came to: not called where it was never placed, whatever ended it, such as a
+ * stop, or a fall-off that took them off the step. `of` is whether to give them to every step, or to those of calls
+ * Growth were asked about alone.
  */
 export const giveResults = (db: D1Database, of: "all" | "asked") =>
   db
     .prepare(
       `UPDATE flow_steps_done SET state = 'done', (result, at) =
-         (SELECT CASE WHEN c.state = 'ended' THEN c.result WHEN ${askedInVainSql("c")} THEN 'not_called' ELSE 'failed' END,
-            c.ended_at FROM calls c WHERE c.id = flow_steps_done.made_id)
+         (SELECT IIF(c.state = 'ended', c.result, 'not_called'), c.ended_at FROM calls c WHERE c.id = flow_steps_done.made_id)
        WHERE state = 'waiting' AND (run_id, step) IN (SELECT w.run_id, w.step FROM flow_steps_done w
          CROSS JOIN calls c ON c.id = w.made_id WHERE w.state = 'waiting' AND c.state IN ('ended', 'dropped')
            AND ${of === "asked" ? isAskedSql("c") : "1"})`,
@@ -424,13 +423,17 @@ export async function claimCall(served: Served, call: Try, provider: string): Pr
   return claim?.meta.changes === 1 ? (read?.results[0] ?? null) : null;
 }
 
-/** Whether a call claimed is still of the person and number it was claimed for, who may still be called. */
+/**
+ * Whether a call claimed is still of the person and number it was claimed for, who may still be called, its visit booked
+ * for the same time, and its kind's agent the one of the version it was claimed on.
+ */
 export const isStillTheirs = async (db: D1Database, call: Claimed): Promise<boolean> =>
   (await db
     .prepare(
       `SELECT 1 FROM calls c JOIN people p ON p.id = c.person_id
        WHERE c.id = ?1 AND c.tries = ?2 AND c.state = 'placing' AND c.person_id = ?3 AND p.mobile_e164 = ?4
-         AND p.name = ?5 AND ${mayCallThemSql("p")} AND ${mayRingSql("p")}`,
+         AND p.name = ?5 AND ${mayCallThemSql("p")} AND ${mayRingSql("p")} AND ${visitStandsSql("c")}
+         AND c.kind_version IS (SELECT a.kind_version FROM call_agents a WHERE a.provider = c.provider AND a.kind_id = c.kind_id)`,
     )
     .bind(call.id, call.tries, call.person_id, call.mobile_e164, call.name)
     .first()) !== null;

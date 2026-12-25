@@ -4,6 +4,7 @@
 - Date: 2026-12-25
 - Topic: Messages and the CRM
 - Amends [0441](0441-calls-in-the-flows.md), point 4: a step names its kind of call, and the kind's answers are what it finds out.
+- Amends [0446](0446-who-may-be-called.md), point 8: every call that rang nobody comes to "Not called", asked about or not.
 - Amends [0443](0443-messages-and-calls-ops-write.md): somebody whose name we do not have is called, and asked for it.
 
 ## Context
@@ -28,7 +29,7 @@ their hair and what they wrote to us, and all of it would reach a company outsid
 6. **A step's words are approved for its kind,** so another kind has them approved again. The kind's own approval covers its
    answers, which are read by the version a call went on.
 7. **The details are read as the call is claimed,** each by its own read, and the call is looked at again after: somebody
-   erased, merged, given a new number or who asked us to stop meanwhile is not rung on what was read. Their last payment
+   erased, merged, given a new number, whose visit moved or who asked us to stop meanwhile is not rung on what was read. Their last payment
    goes as its day and what it was for, never its sum. Skin and allergies are never read (`src/domain/clients/profile-to-tell.ts`).
 8. **Somebody with no name is called without one,** "Hi, this is Asha", and asked for it once. An opening line that cannot
    be read so is neither saved nor approved (`withoutName`, `src/policy/call-words.ts`).
@@ -41,6 +42,12 @@ their hair and what they wrote to us, and all of it would reach a company outsid
 12. **A step keeps a copy of its kind's answers,** written each time the draft is, for its branches. A kind that gains an answer
     changes nothing of a flow by itself: calls bring it back, and the next draft may branch on it. The Timeline and a
     person's own data tell a call's answers by the version of its kind it went on (`askedSql`, `src/domain/calls/calls.ts`).
+13. **What is found out is kept only where they themselves talked** (`THEIR_OWN_RESULTS`, `src/policy/calls.ts`): on a wrong
+    number, a voicemail or a call that broke, a name or an answer may be somebody else's, so none is.
+14. **A call that rang nobody ends as "Not called", whatever ended it:** its kind had no agent in time, nobody was calling, our
+    key was refused, its hours or its wait were over, they asked us to stop, or their run ended. It goes on by the step's
+    next, not by its way for no answer, and a check with no path for it ends their run. Two are told otherwise: one the
+    provider refused is "Couldn't connect", and one whose person had their fill of other calls nobody took is "No answer".
 
 ## Alternatives
 
@@ -54,6 +61,6 @@ their hair and what they wrote to us, and all of it would reach a company outsid
   call is read for a name.
 - Tests: `test/node/calls/told-of-them.test.ts` (a mark in every column of every table, and what of it is sent),
   `test/worker/calls/what-is-known.test.ts`, `test/worker/calls/calls-with-no-name.test.ts`, `test/node/policy/call-told.test.ts`,
-  `test/node/policy/free-text.test.ts`,
+  `test/node/policy/free-text.test.ts`, `test/worker/calls/never-rung.test.ts`,
   `test/node/policy/flow-call-kind.test.ts`, `test/worker/flows/kinds-in-a-draft.test.ts`, `test/node/policy/flow-kinds.test.ts`,
   `test/worker/calls/found-by-its-kind.test.ts`, `test/dom/ops-flow-kind-states.test.ts` (every state of a kind, by all that reads it).
