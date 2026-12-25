@@ -436,11 +436,11 @@ describe("the kind of a new call", () => {
     expect([said, steps]).toEqual([[], []]);
   });
 
-  it("brings what it finds out and is told, which nobody types", () => {
+  it("brings what it finds out, which nobody types", () => {
     open(AddCall);
     expect(page.textContent).not.toContain(callSaid.finds.title);
     type(callSaid.kind.label, "demo");
-    for (const words of ["What holds them back", "Time, Family", "First name, Area"]) {
+    for (const words of ["What holds them back", "Time, Family"]) {
       expect(page.textContent).toContain(words);
     }
     type(callSaid.kind.label, "service");

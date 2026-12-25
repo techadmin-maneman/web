@@ -17,7 +17,7 @@ import { steps } from "../content/flows.ts";
 import { said } from "../content/said.ts";
 import { placesFor, type AddTo } from "./adding.ts";
 import { kindOf } from "./call-kind.ts";
-import { FindsOut, ToldRow } from "./CallKind.tsx";
+import { FindsOut } from "./CallKind.tsx";
 import { CALL_DETAILS } from "./call-said.ts";
 import { callWordsApi as api } from "./call-words-api.ts";
 import { TriesBoxes } from "./CallTimes.tsx";
@@ -32,7 +32,6 @@ import { useSendSaid } from "./useSendSaid.ts";
 import add from "./add-said.module.css";
 
 const A_DAY: Length = { hours: 24 };
-const NONE_NEW: ReadonlySet<string> = new Set();
 const SAID = { look: "heard", details: CALL_DETAILS, longest: LONGEST_SCRIPT } as const;
 
 interface BoxesProps {
@@ -109,19 +108,6 @@ function SaysBoxes(
         )}
       </Field>
     </>
-  );
-}
-
-/** What a call of the kind chosen finds out and is told; nothing until one is. */
-function OfItsKind({ kinds, kind }: { readonly kinds: Kinds; readonly kind: string }) {
-  if (kind === "") return null;
-  return (
-    <div className={form.wide}>
-      <FindsOut asks={kindOf(kinds, kind)?.finds ?? []} added={NONE_NEW} />
-      <div className={form.record}>
-        <ToldRow kinds={kinds} kind={kind} />
-      </div>
-    </div>
   );
 }
 
@@ -262,7 +248,7 @@ export function AddCall({ to, place: first, onDone, onCancel, reread }: Props) {
       <div className={form.fields}>
         <AboutBoxes typed={typed} type={type} kinds={kinds} place={place} places={places} onPlace={setPlace} />
         <SaysBoxes typed={typed} type={type} language={language} onLanguage={setLanguage} />
-        <OfItsKind kinds={kinds} kind={typed.kind} />
+        <FindsOut inForm asks={kindOf(kinds, typed.kind)?.finds ?? []} />
         <TimesBoxes typed={typed} type={type} longest={longest} onLongest={setLongest} />
       </div>
     </AddForm>

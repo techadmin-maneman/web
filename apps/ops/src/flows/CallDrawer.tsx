@@ -122,17 +122,17 @@ function Beneath({ page, step, call, shown, keep }: VersionProps) {
 }
 
 /** What is said over the call's kind, and the kind: as the version chosen has it. */
-function KindTop({ page, step, call, shown, keep }: VersionProps) {
+function KindTop({ page, step, call, shown, keep, hidden = false }: VersionProps & { readonly hidden?: boolean }) {
   const { flow } = page;
   const about = { id: step.id, call_kind: shown.call_kind, longest: shown.longest };
   return (
     <>
       {kindNotes(flow, about, { call, mayChange: keep !== null }).map(({ tone, words }) => (
-        <div key={words} className={styles.note}>
+        <div key={words} className={styles.note} hidden={hidden}>
           <Notice tone={tone}>{words}</Notice>
         </div>
       ))}
-      <CallKindRow kinds={flow.call_kinds} kind={shown.call_kind} keep={keep} />
+      <CallKindRow kinds={flow.call_kinds} kind={shown.call_kind} keep={keep} hidden={hidden} />
     </>
   );
 }
@@ -153,13 +153,7 @@ function CallBody({ page, step, call, words }: BodyProps) {
   return (
     <>
       {isOld && <KindTop {...old} />}
-      <TypedIn value={tell}>
-        {(!isOld || typedIn.size > 0) && (
-          <div hidden={isOld}>
-            <KindTop {...now} />
-          </div>
-        )}
-      </TypedIn>
+      <TypedIn value={tell}>{(!isOld || typedIn.size > 0) && <KindTop {...now} hidden={isOld} />}</TypedIn>
       {call !== null && (
         <SaidTop said={saidOf(call, { kinds, keep: words.keep })} onLanguage={setLanguage} onVersion={setVersion} />
       )}

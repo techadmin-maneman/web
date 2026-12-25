@@ -21,6 +21,8 @@ import type { Keep } from "./CallTimes.tsx";
 import { saysType, type Kinds } from "./finds.ts";
 import styles from "./step-drawer.module.css";
 
+const NONE_NEW: ReadonlySet<string> = new Set();
+
 interface KindProps {
   readonly kinds: Kinds;
   /** The kind the words shown are of; undefined for ones written before there were kinds. */
@@ -41,7 +43,8 @@ export function CallKindRow({
   kinds,
   kind: id,
   keep,
-}: KindProps & { readonly keep: Keep<{ readonly call_kind: string }> | null }) {
+  hidden,
+}: KindProps & { readonly keep: Keep<{ readonly call_kind: string }> | null; readonly hidden: boolean }) {
   const kind = kindOf(kinds, id);
   const choices = kinds.map((each) => [each.id, each.name] as const);
   const save = async (chosen: string): Promise<string | null> => {
@@ -51,7 +54,7 @@ export function CallKindRow({
     return answer.ok ? null : errorText(copy.errors, answer);
   };
   return (
-    <div className={form.record}>
+    <div className={classes(form.record, styles.kind)} hidden={hidden}>
       <ChoiceRow
         label={copy.kind.label}
         mayChange={keep !== null}
@@ -65,10 +68,19 @@ export function CallKindRow({
 }
 
 /** What a call finds out; `added` has the keys of what the flow was published without. */
-export function FindsOut({ asks, added }: { readonly asks: readonly Ask[]; readonly added: ReadonlySet<string> }) {
+export function FindsOut({
+  asks,
+  added = NONE_NEW,
+  inForm = false,
+}: {
+  readonly asks: readonly Ask[];
+  readonly added?: ReadonlySet<string>;
+  /** Among a form's boxes, which no rule divides. */
+  readonly inForm?: boolean;
+}) {
   if (asks.length === 0) return null;
   return (
-    <section className={classes(form.group, styles.finds)}>
+    <section className={classes(inForm ? form.wide : form.group, styles.finds)}>
       <h3 className={typeLook("card", form.ruleTitle)}>{copy.finds.title}</h3>
       <dl className={styles.answers}>
         {asks.map((ask) => (
