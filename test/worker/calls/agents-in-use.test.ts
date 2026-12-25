@@ -207,4 +207,31 @@ describe("a call of a kind whose agent is live", () => {
       expect(await theCall()).toMatchObject({ state: "ended", result: "failed" });
     },
   );
+
+  it.each([
+    { file: "in use, that its kind picks", id: "lines", replaced: null, isPlaced: false },
+    { file: "replaced since its agent was brought in step", id: "lines", replaced: 0, isPlaced: false },
+    { file: "replaced before it was", id: "lines", replaced: -10, isPlaced: true },
+    { file: "its kind does not pick", id: "another", replaced: null, isPlaced: true },
+  ])("is placed to nobody without a first name where a file says one: $file", async ({ id, replaced, isPlaced }) => {
+    await approve(KIND, { opening_en: "Hello", opening_hi: "नमस्ते", brief: "Ask how it is.", library: ["lines"] });
+    await run("UPDATE call_agents SET kind_version = kind_version + 1, synced_at = ?1", after(-5).toISOString());
+    const at = after(-60).toISOString();
+    await run(
+      `INSERT INTO library_items (id, name, name_key, role, revision, added_by, added_at, checked_at)
+       VALUES (?1, 'Lines', 'lines', 'script', 'r', 'neha', ?2, ?2)`,
+      id,
+      at,
+    );
+    await run(
+      `INSERT INTO library_versions (id, item_id, version, role, text, text_hash, set_at, replaced_at)
+       VALUES ('lines-1', ?1, 1, 'script', 'Say: Namaste {{1}}, it is time.', 'h', ?2, NULLIF(?3, ''))`,
+      id,
+      at,
+      replaced === null ? "" : after(replaced).toISOString(),
+    );
+    await run("UPDATE people SET name = '' WHERE id = ?1", PERSON);
+    await minute(1, provider());
+    expect(placed).toHaveLength(isPlaced ? 1 : 0);
+  });
 });

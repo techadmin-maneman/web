@@ -18,7 +18,7 @@ import { loadFlows, type TimedDone } from "../flows/timed.ts";
 import { leadStopStatements } from "../leads/stopped.ts";
 import { readsHindi } from "../messages/message-language.ts";
 import { toldToStop } from "../messages/stop-messages.ts";
-import { agentMissing } from "./call-agents.ts";
+import { agentMissing, filesSayName } from "./call-agents.ts";
 import { passAsks, settleAsks } from "./call-asks.ts";
 import { versionShapes } from "./call-kinds.ts";
 import {
@@ -58,6 +58,11 @@ export interface Calling {
 
 /** A step names its kind of call beside the rest of its shape, as src/domain/calls/kind-uses.ts reads it. */
 type CallStep = Extract<FlowStep, { kind: "call" }> & { readonly call_kind?: string };
+
+/** Whether what its agent carries says a first name, which somebody with none is never rung on. */
+const carriesName = async (db: D1Database, call: Claimed, provider: string, version: CallKindShape): Promise<boolean> =>
+  saysName(version) ||
+  (call.kind_id !== null && (await filesSayName(db, { provider, kind: call.kind_id, library: version.library })));
 
 /** The version of its kind a call went on; null where it named none. */
 async function versionOfCall(
@@ -129,7 +134,8 @@ async function place(
   const firstName = firstNameOf(call.name);
   const said = scriptFor(script[language], firstName);
   const version = await versionOfCall(db, call);
-  const isNameless = firstName.trim() === "" && version !== null && saysName(version);
+  const isNameless =
+    firstName.trim() === "" && version !== null && (await carriesName(db, call, provider.name, version));
   if (said === null || said.trim() === "" || isNameless || !mayCallNumber(settings, call.mobile_e164)) {
     await end(null);
     return null;
