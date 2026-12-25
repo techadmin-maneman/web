@@ -8,6 +8,7 @@ import type { Answers } from "../../policy/calls.ts";
 import type { Span } from "../../policy/flow-times.ts";
 import type { FlowFact, RunNow } from "../../policy/flow-walk.ts";
 import { mayBeCalledSql } from "../messages/call-stops.ts";
+import { heldByCallSql, visitAheadSql } from "../messages/calls-that-hold.ts";
 import { reminderHourCame } from "../cities/city-rules.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import type { Pass, Source } from "./pass.ts";
@@ -66,6 +67,8 @@ export interface OpenRun {
   readonly from: string | undefined;
   readonly now: Omit<RunNow, "sentAt" | "gone">;
   readonly lastSent: ReadonlyMap<string, Date>;
+  /** When each last left, whenever it was written; read only for a message a call held. */
+  readonly lastLeft: ReadonlyMap<string, Date>;
   /** How many promotional messages of any flow they were sent in the last day. */
   readonly promotions: number;
   /** Those of them that wait to go since the day before. */
@@ -105,7 +108,13 @@ function runOf(row: Row, reads: RunReads): OpenRun {
     ...asked.filter((fact) => row[`is_${fact}`] === 1),
     ...consents.filter((consent) => !asked.includes(consent)),
   ];
-  const sent = JSON.parse(text(row, "sent")) as Record<string, string>;
+  const datesOf = (column: string) =>
+    new Map(
+      Object.entries(JSON.parse(text(row, column) || "{}") as Record<string, string>).map(([kind, last]) => [
+        kind,
+        new Date(last),
+      ]),
+    );
   return {
     id: text(row, "id"),
     version: Number(row.version),
@@ -126,7 +135,8 @@ function runOf(row: Row, reads: RunReads): OpenRun {
       waiting: new Set(steps.filter(({ state }) => state === "waiting").map(({ step }) => step)),
       answers: new Map(Object.entries(JSON.parse(text(row, "answers")) as Record<string, Answers>)),
     },
-    lastSent: new Map(Object.entries(sent).map(([kind, last]) => [kind, new Date(last)])),
+    lastSent: datesOf("sent"),
+    lastLeft: datesOf("last_left"),
     promotions: Number(row.promotions),
     promotionsWaiting: Number(row.promotions_waiting),
     reach: {
@@ -134,6 +144,8 @@ function runOf(row: Row, reads: RunReads): OpenRun {
       hasNumber: row.has_number === 1,
       askedNot: row.asked_not === 1,
       mayBeCalled: row.may_be_called === 1,
+      heldByCall: row.held_by_call === 1,
+      visitAhead: row.visit_ahead === 1,
       agreedToVisits: row.visits_agreed === 1,
       agreedToLaunches: row.launches_agreed === 1,
       hourCame: row.hour_came === 1,
@@ -161,7 +173,7 @@ export interface NotYet {
  * whose time has not come, one by its ID, some people's, those that stand at some steps, or those a result may move on:
  * all but a run whose own step still waits, or that no result has moved and that stands at one of the waits given. One
  * whose message is being sent is read ended or not, as the pass that wrote it may have ended it, and with only what was
- * sent before that message.
+ * sent before that message, but for `lastLeft` where a call held it.
  */
 export type Which =
   | Span
@@ -171,7 +183,7 @@ export type Which =
   | { readonly later: Later }
   | { readonly notYet: readonly NotYet[] }
   | { readonly afterResults: readonly string[] }
-  | { readonly sending: string; readonly writtenAt: string }
+  | { readonly sending: string; readonly writtenAt: string; readonly wasHeld: boolean }
   | "every";
 
 /** The run's own moment, the one its flow is read with, or an earlier step, as the SQL below tells them apart. */
@@ -254,6 +266,11 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
   const tooLate = isAnyTooLate ? `NOT ${inTime?.sql ?? "0"}` : "0";
   const { known, sent = "m.subject_id = r.subject_id" } = reads;
   const sentBefore = isSending ? ` AND m.created_at < ${bind(which.writtenAt)}` : "";
+  const lastBy = (at: string, rule: string) =>
+    `(SELECT json_group_object(each.once, each.at) FROM (SELECT ${onceBySql("m")} AS once, MAX(${at}) AS at
+           FROM outbound_messages m WHERE (${sent})${rule} AND (m.kind <> 'flow_message' OR EXISTS (
+             SELECT 1 FROM flow_runs o WHERE o.id = m.flow_run_id AND o.flow_id = r.flow_id)) GROUP BY once) each)`;
+  const lastLeft = isSending && which.wasHeld ? `, ${lastBy("m.sent_at", " AND m.state = 'sent'")} AS last_left` : "";
   const facts = Object.entries(reads.facts).map(([fact, sql]) => `, ${sql} AS is_${fact}`);
   const { results } = await pass.db
     .prepare(
@@ -265,13 +282,12 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
          (SELECT json_group_object(c.flow_step, json(c.answers)) FROM calls c
            WHERE c.flow_run_id = r.id AND c.answers IS NOT NULL) AS answers,
          (SELECT json_group_array(e.id) FROM flow_events e WHERE e.person_id = r.person_id) AS told,
-         (SELECT json_group_object(each.once, each.at) FROM (SELECT ${onceBySql("m")} AS once, MAX(m.created_at) AS at
-           FROM outbound_messages m WHERE (${sent})${sentBefore} AND (m.kind <> 'flow_message' OR EXISTS (
-             SELECT 1 FROM flow_runs o WHERE o.id = m.flow_run_id AND o.flow_id = r.flow_id)) GROUP BY once) each) AS sent,
+         ${lastBy("m.created_at", sentBefore)} AS sent${lastLeft},
          ${wroteAtSql("r")} AS wrote_at, ${promotionsSql("r.person_id", bind(promotionsSince(pass.now)))} AS promotions,
          ${promotionsWaitingSql("r.person_id", bind(promotionsSince(pass.now)))} AS promotions_waiting,
          p.erased_at IS NOT NULL AS erased, ${hasNumberSql("p.mobile_e164")} AS has_number,
          ${askedNotSql("p.id")} AS asked_not, ${mayBeCalledSql("p.id")} AS may_be_called,
+         ${heldByCallSql("p.id")} AS held_by_call, ${visitAheadSql("r", bind(pass.now.toISOString()))} AS visit_ahead,
          ${latestConsentSql("p.id", "whatsapp_visits")} AS visits_agreed,
          ${latestConsentSql("p.id", "whatsapp_launches")} AS launches_agreed, ${came?.sql ?? "0"} AS hour_came,
          ${tooLate} AS hour_too_late

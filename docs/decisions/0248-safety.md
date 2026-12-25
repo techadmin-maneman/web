@@ -69,9 +69,11 @@ sent every two minutes.
   whose app was closed meanwhile is said as the app opens, with its day where that was an earlier one. While the sheet
   says it did not go, only its cross closes it, by a press begun half a second or more after it says so: a tap outside,
   a drag or Back would lose it unread. The mark goes once ops have the SOS or the technician closes the sheet. It names
-  whose it is and outlasts a sign-out: they are told as they sign in again, and it goes, unsaid, as another
-  technician signs in. An answer can be lost and the SOS still
-  have reached ops, so the phone asks `GET /api/tech/sos` first, and says it did not go only where the API holds none,
-  or cannot be asked. One that ends the session is said over the sign-in, with the two calls alone.
+  whose it is and outlasts a sign-out: the sheet stays over the sign-in with the two calls alone, they are told as they
+  sign in again, and it goes, unsaid, as another technician signs in. An answer can be lost and the SOS still have
+  reached ops, so the phone asks `GET /api/tech/sos` first, and says it did not go only where the API holds none, or
+  cannot be asked.
+- An SOS waits three seconds at most for the phone's position, a question about the location left unanswered included,
+  and goes without one.
 - Migration 0207 adds two tables and a trigger that writes only to one of them, so the Worker already deployed is
   unaffected.

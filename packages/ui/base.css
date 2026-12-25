@@ -425,8 +425,8 @@
     --dim: mm-dim calc(var(--duration-dim) / 2) var(--ease-house) infinite alternate;
   }
 
-  /* A dialog that says nothing of its own way in and out fades, and for less motion every one does. */
-  :where(dialog[open]) {
+  /* A dialog that says nothing of its own way in and out fades, and for less motion every one does, and every popover. */
+  :where(dialog[open], [popover]:popover-open) {
     --less-motion: var(--fade);
   }
 

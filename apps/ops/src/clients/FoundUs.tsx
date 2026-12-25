@@ -3,13 +3,13 @@
 // they told ops when asked, kept apart; and whether their details still go to Google and Meta, which they may stop.
 
 import { VERBS } from "@maneman/brand/action-icons";
+import { Button } from "@maneman/ui/Button";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Panel } from "@maneman/ui/Panel";
 import { ChoiceRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { CellDetail } from "@maneman/ui/Table";
-import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -80,13 +80,9 @@ const FirstTouchRow = (props: { found: ClientAttribution; mayTag: boolean; onTag
     value={<FirstTouch found={props.found} />}
     action={
       props.mayTag ? (
-        <IconButton
-          size="small"
-          d={VERBS.change}
-          label={props.found.tag === null ? copy.tagging.open : copy.tagging.again}
-          aria-haspopup="dialog"
-          onClick={props.onTag}
-        />
+        <Button icon={VERBS.change} variant="secondary" size="small" aria-haspopup="dialog" onClick={props.onTag}>
+          {props.found.tag === null ? copy.tagging.open : copy.tagging.again}
+        </Button>
       ) : undefined
     }
   />

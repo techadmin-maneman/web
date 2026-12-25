@@ -323,6 +323,15 @@ describe("the keyboard in a menu", () => {
     expect(on()).toBe("Delhi");
   });
 
+  it.each(["busy", "settling"])("opens by neither a press nor the down arrow while its button is %s", (waits) => {
+    act(() => {
+      root.render(createElement(Popover, { label: "City", button: "City", [waits]: true, children: () => "Delhi" }));
+    });
+    open();
+    page.querySelector("button")?.click();
+    expect(page.querySelector("button")?.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("moves along the items by the arrows, Home and End, and to the next that starts with a letter", () => {
     menu();
     open();

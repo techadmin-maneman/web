@@ -3,7 +3,8 @@
 import type { CallKindShape, Detail, DETAIL_GROUPS, KindChange } from "@rules/policy/call-kinds.ts";
 import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { counted } from "@maneman/web-kit/figures";
-import { plainDay } from "@maneman/web-kit/plain-date";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import type { components } from "../api-schema.ts";
 import { callSaid } from "./call-said.ts";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
@@ -15,6 +16,11 @@ const changes = (many: number): string => counted(many, "change", "changes");
 const listed = (names: readonly string[]): string =>
   new Intl.ListFormat("en-GB", { type: "conjunction" }).format(names);
 const isToday = (at: string, today: string): boolean => indiaDate(at) === today;
+/** "4:12 pm", or "Fri 18 Dec, 4:12 pm" for another day; and with today by its name, "today, 4:12 pm". */
+const timeOrDay = (at: string, today: string): string => keptWhole(isToday(at, today) ? clockOf(at) : dayTime(at));
+const dayAndClock = (at: string, today: string): string =>
+  isToday(at, today) ? keptWhole(`today, ${clockOf(at)}`) : timeOrDay(at, today);
+const capital = (words: string): string => `${words.slice(0, 1).toUpperCase()}${words.slice(1)}`;
 
 /** A part of a kind inside a sentence: "Arjun changed the brief first", "Arjun’s brief". */
 const nouns = {
@@ -39,9 +45,12 @@ const areMany = (parts: readonly KindChange["part"][]): boolean =>
 const theParts = (parts: readonly KindChange["part"][]): string =>
   parts.length === 0 ? "this kind" : listed([...new Set(parts)].map((part) => `the ${nouns[part]}`));
 
+/** Of the library files of a kind, which may be so before it is approved, or once a longer one takes a place. */
+const TOO_LONG_TOGETHER = "The library items are too long together";
+
 export const callKinds = {
   title: "Kinds of call",
-  columns: { kind: "Kind", toDo: "To do" },
+  columns: { kind: "Kind", toDo: "To do", actions: "Actions" },
   teams: { growth: "Growth", care: "Care" } satisfies Record<Listed["team"], string>,
   status: { on: "On", notApproved: "Not approved", retired: "Retired" },
   /** The first thing a kind waits for. */
@@ -61,7 +70,8 @@ export const callKinds = {
   usedBy: (flows: readonly string[]) => `Used by ${listed(flows)}`,
   says: "What it says",
   version: "Version",
-  versions: { new: "New", now: "On calls now" },
+  /** `approved` is the one approved while calls do not go by it yet. */
+  versions: { new: "New", now: "On calls now", approved: "Approved" },
   texts: { opening_en: "Opening line, English", opening_hi: "Opening line, Hindi", brief: "Brief" },
   notWritten: "Not written",
   finds: { title: "To find out", columns: ["Answer", "Type"], none: "None yet." },
@@ -179,6 +189,8 @@ export const callKinds = {
     button: "Discard draft",
     asks: (many: number) => `Discard ${changes(many)}?`,
     body: "Calls go on with the approved version.",
+    /** Where calls do not go by it yet. */
+    stays: "The approved version stays.",
     no: (many: number) => (many === 1 ? "Keep it" : "Keep them"),
     done: "Draft discarded.",
   },
@@ -203,7 +215,9 @@ export const callKinds = {
     button: "Approve",
     title: "Approve changes",
     anyway: "Approve anyway",
-    done: "Approved. Calls use it from now.",
+    done: "Approved. Calls use it in a few minutes.",
+    /** While the call provider does not answer, nobody can say when. */
+    doneAlone: "Approved.",
     /** Who changed the draft last, and when: "3 changes, the last by Neha, today, 4:05 pm". */
     by: (many: number, who: string, at: string, today: string) =>
       `${many === 1 ? "1 change by" : `${changes(many)}, the last by`} ${who}, ${
@@ -235,7 +249,7 @@ export const callKinds = {
         : " are retired. Bring them back, or take them out of this kind.",
     /** Before the name of the longest. */
     tooLong: (pages: number) =>
-      `The library items are too long together, by about ${String(pages)} ${pages === 1 ? "page" : "pages"}. The longest is `,
+      keptWhole(`${TOO_LONG_TOGETHER}, by about ${counted(pages, "page", "pages")}. The longest is `),
     /** A part somebody changed as it was read. */
     changedBy: (part: string, who: string, at: string, today: string) =>
       `${part}, changed by ${who} ${atTime(at, today)}`,
@@ -265,7 +279,46 @@ export const callKinds = {
     lookAgain: "Look again before you go on.",
     theirs: (who: string, part: KindChange["part"]) => `${who}’s ${nouns[part]}`,
     /** Over what stands of a part once a draft was let go, as nobody is named. */
-    onCalls: (part: KindChange["part"]) => `On calls now: ${nouns[part]}`,
+    stands: (part: KindChange["part"], isOnCalls: boolean) =>
+      `${isOnCalls ? "On calls now" : "Approved"}: ${nouns[part]}`,
+  },
+  /** Its agent at the call provider, which says the words approved once it is up to date. */
+  agent: {
+    updating: "Updating",
+    gettingReady: "Getting ready",
+    notUpdated: "Not updated",
+    upToDate: (at: string, today: string) => `Up to date, ${timeOrDay(at, today)}`,
+    before: "Calls use the words before",
+    waits: "Calls wait for it",
+    late: (since: string, today: string) =>
+      keptWhole(`The call provider hasn’t answered since ${timeOrDay(since, today)}. We try again every 15 minutes.`),
+    /** Over a draft, which it was not: "The call provider refused the approved words at 4:12 pm." */
+    refused: (at: string, today: string, hasDraft: boolean) =>
+      `The call provider refused ${hasDraft ? "the approved" : "these"} words ${atTime(at, today)}.`,
+    refusedAgain: (at: string, today: string, hasDraft: boolean) =>
+      hasDraft
+        ? `The call provider refused the approved words again ${atTime(at, today)}.`
+        : `Refused again ${atTime(at, today)}.`,
+    tryAgain: "Try again",
+    toDo: {
+      refused: "Refused by the call provider",
+      tooLong: TOO_LONG_TOGETHER,
+      outside: "See what changed outside",
+    },
+    /** Something of it changed at the call provider, and ours put back; `at` is null until ours is. */
+    outside: {
+      title: "Changed outside the console",
+      says: (at: string | null, today: string) =>
+        `Changed outside the console, and ${at === null ? "being put back" : `put back ${dayAndClock(at, today)}`}.`,
+      see: "See what changed",
+      putBack: "Put back",
+      putBackAt: (at: string | null, today: string) => (at === null ? "Not yet" : capital(dayAndClock(at, today))),
+      use: "Use as a draft",
+      asks: "Use as a draft?",
+      replaces: (parts: readonly KindChange["part"][]) =>
+        `It takes the place of ${theParts(parts)} in the draft there now.`,
+      no: "Not now",
+    },
   },
   add: "Add kind",
   name: "Name",

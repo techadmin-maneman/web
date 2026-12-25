@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0464. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0457 and 0458 and 0461 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0464. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 and 0461 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -335,6 +335,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0449](0449-ops-make-flows.md) Ops make flows of their own
 - [0453](0453-kinds-of-call.md) Ops set up the kinds of call, and approve each change
 - [0454](0454-the-call-library.md) A private library that calls answer from
+- [0457](0457-an-agent-for-each-kind-of-call.md) Each kind of call has an agent of its own, kept in step by our code
 
 ### Referrals
 
@@ -931,7 +932,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0438](0438-the-buying-screens-by-what-waits.md) | Purchasing, Supply plan, Quality, Usage, Kit templates and Suppliers open on what waits | 2026-12-22 | accepted, on the owner's approval of the drawn screens, 21 December 2026 |  |
 | [0439](0439-the-flow-engine.md) | The engine that sends the timed flows | 2026-12-22 | accepted | [0440](0440-flows-move-by-events.md), [0444](0444-ops-change-the-flows.md), [0445](0445-what-starts-a-flow.md), [0449](0449-ops-make-flows.md) |
 | [0440](0440-flows-move-by-events.md) | Clients move through a flow as things change | 2026-12-23 | accepted | [0441](0441-calls-in-the-flows.md), [0444](0444-ops-change-the-flows.md) |
-| [0441](0441-calls-in-the-flows.md) | Calls in the flows, and versions a release cannot run | 2026-12-23 | accepted | [0443](0443-messages-and-calls-ops-write.md), [0445](0445-what-starts-a-flow.md), [0446](0446-who-may-be-called.md), [0448](0448-messages-and-calls-added-to-a-flow.md), [0449](0449-ops-make-flows.md) |
+| [0441](0441-calls-in-the-flows.md) | Calls in the flows, and versions a release cannot run | 2026-12-23 | accepted | [0443](0443-messages-and-calls-ops-write.md), [0445](0445-what-starts-a-flow.md), [0446](0446-who-may-be-called.md), [0448](0448-messages-and-calls-added-to-a-flow.md), [0449](0449-ops-make-flows.md), [0457](0457-an-agent-for-each-kind-of-call.md) |
 | [0442](0442-new-wording-goes-to-whatsapp.md) | A message's new words go to WhatsApp, and the old ones out until it passes them | 2026-12-23 | accepted | [0443](0443-messages-and-calls-ops-write.md) |
 | [0443](0443-messages-and-calls-ops-write.md) | Ops write messages and calls of their own, and the server holds each to its consent | 2026-12-23 | accepted | [0444](0444-ops-change-the-flows.md) |
 | [0444](0444-ops-change-the-flows.md) | Ops change the flows | 2026-12-23 | accepted | [0445](0445-what-starts-a-flow.md), [0448](0448-messages-and-calls-added-to-a-flow.md), [0449](0449-ops-make-flows.md) |
@@ -944,6 +945,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0453](0453-kinds-of-call.md) | Ops set up the kinds of call, and approve each change | 2026-12-24 | accepted |  |
 | [0454](0454-the-call-library.md) | A private library that calls answer from | 2026-12-25 | accepted |  |
 | [0455](0455-the-photo-notice-says-what-they-are-for.md) | The photo notice says what visit photos are for | 2026-12-25 | accepted, on the owner's approval of the words on 24 December 2026 |  |
+| [0457](0457-an-agent-for-each-kind-of-call.md) | Each kind of call has an agent of its own, kept in step by our code | 2026-12-25 | accepted |  |
 | [0459](0459-one-page-for-every-part.md) | Every shared part stands on one page, and its picture is compared | 2026-12-25 | accepted |  |
 | [0460](0460-the-main-act-in-words.md) | The main act in words, the rest one icon a verb | 2026-12-25 | accepted, on the owner's answer of 23 December 2026: "Words on the main button" |  |
 | [0462](0462-one-sheet-one-drawer-one-menu.md) | One sheet, one drawer, one menu | 2026-12-25 | accepted |  |

@@ -1,4 +1,4 @@
-// What a kind of call says: its opening line in both languages and its brief, new ones marked against those calls go by.
+// What a kind of call says: its opening line in both languages and its brief, new ones marked against those approved.
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { typeLook } from "@maneman/ui/type";
@@ -7,6 +7,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { Segmented } from "@maneman/ui/Segmented";
 import { Fragment, type ReactNode } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
+import { isOnCalls } from "./agent-state.ts";
 import { readable } from "./changed-lines.ts";
 import type { Kind } from "./kinds-api.ts";
 import styles from "./kind-screen.module.css";
@@ -20,12 +21,7 @@ function Marked({ before, now }: { before: string; now: string }): ReactNode {
 }
 
 const PARTS = ["opening_en", "opening_hi", "brief"] as const;
-const VERSIONS = [
-  ["new", copy.versions.new],
-  ["now", copy.versions.now],
-] as const;
-
-/** Which version the page shows: the draft, or the one on calls now. */
+/** Which version the page shows: the draft, or the one approved. */
 export type Shown = "new" | "now";
 
 interface Props {
@@ -46,7 +42,17 @@ export function KindSays(props: Props) {
       titleId="says"
       title={copy.says}
       actions={
-        before !== null && <Segmented label={copy.version} options={VERSIONS} value={version} onChange={onVersion} />
+        before !== null && (
+          <Segmented
+            label={copy.version}
+            options={[
+              ["new", copy.versions.new],
+              ["now", isOnCalls(props.kind) ? copy.versions.now : copy.versions.approved],
+            ]}
+            value={version}
+            onChange={onVersion}
+          />
+        )
       }
     >
       <div className={styles.words}>

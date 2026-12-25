@@ -182,6 +182,7 @@ function Foot(props: {
   resend: Pressed;
 }) {
   const waiting = props.asked ? copy.codeHelper : copy.numberHelper;
+  const sending = props.working && !props.resend.busy;
   return (
     <ActionBar className={styles.foot} helper={!props.ready && !props.working && waiting}>
       {(helperId) => (
@@ -189,8 +190,8 @@ function Foot(props: {
           variant="primary"
           size="action"
           type="submit"
-          disabled={!props.ready}
-          busy={props.working && !props.resend.busy}
+          disabled={!props.ready && !sending}
+          busy={sending}
           settling={props.resend.busy && props.ready}
           aria-describedby={helperId}
         >

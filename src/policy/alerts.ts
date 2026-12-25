@@ -174,7 +174,7 @@ const OPERATIONS_KINDS = [
 ];
 
 /** About what calls and campaigns say. */
-const GROWTH_KINDS = ["library_not_made", "library_file_missing"];
+const GROWTH_KINDS = ["library_not_made", "library_file_missing", "call_agent_not_updated", "call_agent_found"];
 
 const DEPARTMENT_OF_KIND: ReadonlyMap<string, Department> = new Map([
   ...CUSTOMER_CARE_KINDS.map((kind) => [kind, "customer_care"] as const),

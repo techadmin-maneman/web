@@ -7,7 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Safety, UnsentSos } from "../../apps/tech/src/frame/Safety.tsx";
 import { safety } from "../../apps/tech/src/content.ts";
-import { raiseSos, signedOutSos } from "../../apps/tech/src/lib/sos.ts";
+import { putAway, raiseSos, signedOutSos } from "../../apps/tech/src/lib/sos.ts";
 import { keepUnsentSos, keptUnsentSos } from "../../apps/tech/src/store/unsent-sos.ts";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
@@ -59,6 +59,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => {
     root.unmount();
+    putAway();
     signedOutSos();
   });
   page.remove();
@@ -317,14 +318,16 @@ describe("the session ending", () => {
     act(signedOutSos);
   };
 
-  it("takes it off the screen, and it is said as the same technician signs in again", async () => {
+  it("after it failed, leaves it said over the sign-in with the calls alone, and again as they sign in", async () => {
     on("today");
     raise();
     await wait();
     end();
     on("today", null);
     await wait();
-    expect(sheets()).toHaveLength(0);
+    expect(said()).toBe(NOT_SENT);
+    expect(sheets()[0]?.querySelector("button[aria-describedby]")).toBeNull();
+    expect(sheets()[0]?.querySelectorAll('a[href^="tel:"]')).toHaveLength(2);
     on("today", RAVI);
     await wait();
     expect(said()).toBe(NOT_SENT);

@@ -7249,6 +7249,324 @@
   },
   {
    "id": "M633",
+   "class": "security",
+   "triggers": [
+    "vendor",
+    "data",
+    "query"
+   ],
+   "check": "automated",
+   "text": "what a vendor gives back is shown on a screen: it may hold a text of ours that only some may read (a price file beside a brief), or somebody's key. What is shown is told apart by the very words we sent, anything else is said to be changed and no more, and of a setting only its names are kept",
+   "source": "PR 50, first review: failed by security",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/agents-put-right.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M634",
+   "class": "security",
+   "triggers": [
+    "vendor",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a check of a vendor's copy against ours looks at what we send: a setting we never send that takes a person's data elsewhere (a webhook, a model's address, a fallback, a tool) is named and taken away, and where no reading is documented to show it, it is cleared each time without asking",
+   "source": "PR 50, first review: failed by security",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/agents-put-right.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M635",
+   "class": "concurrency",
+   "triggers": [
+    "jobs",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a job that takes the first item with something to do: an item it can do nothing for is never first twice running, or every item after it waits for good. Test one stuck item with a second one due",
+   "source": "PR 50, first review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/agents-put-right.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M636",
+   "class": "logic",
+   "triggers": [
+    "messaging",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a rule on what words say (a first name, a price) is asked of every source the words are built from, a library file and its name too, and not only of the boxes staff write in",
+   "source": "PR 50, first review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/agents-in-use.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M637",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "two notices that may stand together are read together: each state of one is tried beside each of the other, and neither says what the other makes untrue",
+   "source": "PR 50, first review: failed by ui",
+   "added": "2026-12-25",
+   "ref": "test/dom/ops-call-kind-agents.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M638",
+   "class": "logic",
+   "triggers": [
+    "jobs",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "a check that passes over an item because it is in a fault or waits for somebody: what that item still does meanwhile (calls on the old words) is checked too, against what it goes by now. Test every hand at the vendor in every state of the row, and give each simulated world one item that waits",
+   "source": "PR 50, second review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/agents-not-updated.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M639",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a change that ends what a word stood on (approved was on calls) finds every other word that leans on it, in labels, switches, confirms and titles: search the content file for each claim, and test each state of the new thing beside each of them",
+   "source": "PR 50, second review: failed by ui",
+   "added": "2026-12-25",
+   "ref": "test/dom/ops-call-kind-agents.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M640",
+   "class": "logic",
+   "triggers": [
+    "vendor",
+    "alert-words"
+   ],
+   "check": "automated",
+   "text": "a vendor that refuses a step is not one that can't be reached: it is told of as refused, and the item is not asked of again at once, or a daily job never gets past it",
+   "source": "PR 50, second review: found by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/agents-not-updated.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M641",
+   "class": "logic",
+   "triggers": [
+    "jobs",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "a mend for one state of a row (refused) leaves the same fault in its other states (on its way, half made, retired): list every state by every hand at the vendor as one table of tests, and give all states one path instead of a branch each",
+   "source": "PR 50, CLASS-50",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/agent-table-rows.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M642",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "words that say how a thing stands are held by a table of every state the server can send against every such word, on the page and in the list, with the states kept in one fixture the server's own test holds",
+   "source": "PR 50, CLASS-50",
+   "added": "2026-12-25",
+   "ref": "test/dom/ops-call-kind-words.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M643",
+   "class": "concurrency",
+   "triggers": [
+    "async",
+    "vendor",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a limited batch picked before a check that may put items off: what is put off is picked again and holds up every other. Ask the check first and pick among those that passed. Test ten of one stuck kind with one of another due after them",
+   "source": "PR 50, third review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/kinds-not-heard.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M644",
+   "class": "security",
+   "triggers": [
+    "vendor",
+    "data"
+   ],
+   "check": "automated",
+   "text": "we read one by its name, and the vendor may hold several: gather all of the name and ask the rule of each, and a part it leaves out is not known, never taken as ours. The fake keeps the answer that hurts, not the first",
+   "source": "PR 50, third review: failed by security",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/agents-in-use.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M645",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "an error names the cause that a person can really meet, checked against the caps of each part, and what it offers leads to where that is mended. A test that reaches the state with a value the API refuses proves nothing of the words",
+   "source": "PR 50, third review: failed by UI",
+   "added": "2026-12-25",
+   "ref": "test/dom/ops-call-kind-words.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M646",
+   "class": "concurrency",
+   "triggers": [
+    "vendor",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "an answer lost after the vendor did it: the row is not only marked not known, it is looked for at the vendor, and what may have been said or done there holds the next one until it is read. The fake does the thing first and loses the answer after, never the other way alone",
+   "source": "PR 50, fourth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/lost-placings.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M647",
+   "class": "consent",
+   "triggers": [
+    "person"
+   ],
+   "check": "automated",
+   "text": "a new reason to hold or stop a message covers exactly what the recorded wish it stands for would stop, by the same test as the consent, at every place that sends one (a flow, a cohort, a launch, one written before): never a visit's own message; and whatever holds somebody is asked of a person by the same rule, so that nobody is held with no open task",
+   "source": "PR 50, audit of a3de53a86",
+   "added": "2026-12-25",
+   "ref": "test/worker/messages/held-by-call-sends.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M648",
+   "class": "state",
+   "triggers": [
+    "person",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a new wait put before something that used to go in minutes: everything it rests on is asked again as it is let go (booked since, left the cohort, consent, erased, merged), and what stands behind it in the same flow is not held with it",
+   "source": "PR 50, fifth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/messages/let-go-by-kind.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M649",
+   "class": "state",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a new wait told by its own mark, never by a column another wait sets too: what no such wait held goes as it always has, late or not, and the time it was held is not taken for lateness",
+   "source": "PR 50, sixth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/messages/let-go-by-kind.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M650",
+   "class": "state",
+   "triggers": [
+    "person",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "two facts one write changes together, a hold ended and a consent withdrawn: the one that lets something go is read first, tried with that write before each read in turn",
+   "source": "PR 50, sixth review: failed by security",
+   "added": "2026-12-25",
+   "ref": "test/worker/messages/held-by-call-sends.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M651",
+   "class": "state",
+   "triggers": [
+    "person",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "what lets something go to a person, a consent, a stop, a hold, an erasure, is asked again in the write that claims it, not only in reads before: each is changed just before that write in a test",
+   "source": "PR 50, sixth review: failed by security",
+   "added": "2026-12-25",
+   "ref": "test/worker/messages/held-by-call-sends.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M652",
+   "class": "state",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "something held is let go as its hold ends, by the job that really takes it: a test drives that job at its own times, never the sender by hand at a time of its choosing, and names what it expects itself, not by the list it checks",
+   "source": "PR 50, sixth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/messages/let-go-by-kind.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M653",
+   "class": "state",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a job that puts something back on the queue is tested by the delay it hands over, with the queue's longest, and by the clock a minute at a time: the IDs alone say nothing of when, nor of what waits behind",
+   "source": "PR 50, seventh review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/messages/held-by-chance.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M654",
+   "class": "state",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "one held back is held to what the same one, never held, comes to at that moment, over every flow shape and every time its step may name, before and after it: never waive a rule for it, and use only flows the app's own check takes, whose runs nothing else closes",
+   "source": "PR 50, seventh and eighth reviews: failed by logic; the audit of ad424f834",
+   "added": "2026-12-25",
+   "ref": "test/worker/flows/let-go-by-rule.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M655",
+   "class": "words-true",
+   "triggers": [
+    "person"
+   ],
+   "check": "automated",
+   "text": "a word denied as untrue is tried in a message written before the event it speaks of and in one written after it, held by nothing, in both languages: after a visit, tomorrow is another day's, and one Hindi word is tomorrow and yesterday",
+   "source": "PR 50, ninth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/flows/let-go-by-rule.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M656",
    "class": "focus",
    "triggers": [
     "ui",
@@ -7263,7 +7581,7 @@
    "automate": "test"
   },
   {
-   "id": "M634",
+   "id": "M657",
    "class": "async",
    "triggers": [
     "ui",
@@ -7278,7 +7596,7 @@
    "automate": "test"
   },
   {
-   "id": "M635",
+   "id": "M658",
    "class": "layout",
    "triggers": [
     "ui",
@@ -7292,7 +7610,7 @@
    "automate": "test"
   },
   {
-   "id": "M636",
+   "id": "M659",
    "class": "ui",
    "triggers": [
     "ui",
@@ -7306,7 +7624,7 @@
    "automate": "test"
   },
   {
-   "id": "M637",
+   "id": "M660",
    "class": "ui",
    "triggers": [
     "ui",
@@ -7320,7 +7638,117 @@
    "automate": "visual"
   },
   {
-   "id": "M637",
+   "id": "M661",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "words that become boxes take more of their line: every row that held two or more is measured at 390 and 360 px with all of them drawn, the one shown only at times included",
+   "source": "PR 67 review round 2: three buttons under the technician's scanner",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M662",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "what opens a panel to choose from is one of the buttons beside it: told of a send, it says whether it was its own (busy) or another's (settling), and each direction is tried",
+   "source": "PR 67 review round 2: Take, Assign to and Close",
+   "added": "2026-12-25",
+   "ref": "test/node/architecture/busy-buttons.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M663",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a send of two steps keeps its button busy to the end of the second: what is no longer ready once the first is answered never turns the button off",
+   "source": "PR 67 review round 2: the technician's Sign in",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/shell.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M664",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "an icon that is one of the verbs can still be the wrong verb: each button's act is read against its icon, and the pencil only ever opens something to edit",
+   "source": "PR 67 review round 2: Open again was a pencil",
+   "added": "2026-12-25",
+   "ref": "test/node/architecture/console-action-icons.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M665",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a box opened by a press low on a phone's step: it takes the keyboard and comes into view clear of the pinned foot, at 360 px with text at 130% and at 390 by 664, nothing scrolled by hand",
+   "source": "PR-67-round-3",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M666",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a button drawn in words on the console though its verb has an icon elsewhere: its verb's icon, or named in the guard with why",
+   "source": "PR-67-round-3",
+   "added": "2026-12-25",
+   "ref": "test/node/architecture/console-action-icons.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M667",
+   "class": "async",
+   "triggers": [
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a panel left open by the keyboard while another button of the same bar sends: its own yes waits, and what was typed in it stays",
+   "source": "PR-67-round-3",
+   "added": "2026-12-25",
+   "ref": "test/dom/sent-once.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M668",
+   "class": "layout",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "a button given a box where it had none: an old margin that lined up its bare icon, and the room between the box and its card's edge",
+   "source": "PR-67-round-3",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/layout.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M669",
    "class": "ui",
    "triggers": [
     "style",
@@ -7334,7 +7762,7 @@
    "automate": "test"
   },
   {
-   "id": "M638",
+   "id": "M670",
    "class": "ui",
    "triggers": [
     "shared"
@@ -7347,7 +7775,7 @@
    "automate": "test"
   },
   {
-   "id": "M639",
+   "id": "M671",
    "class": "async",
    "triggers": [
     "async",
@@ -7361,17 +7789,31 @@
    "automate": "test"
   },
   {
-   "id": "M640",
+   "id": "M672",
    "class": "async",
    "triggers": [
     "async",
     "shared"
    ],
    "check": "automated",
-   "text": "a failure told by the screen that asked: the person may be on another screen, or the app closed, and the answer lost though the server has it; ask the server first, tell it from the app's frame, keep a mark, clear it at sign-out",
+   "text": "a failure told by the screen that asked: the person may be on another screen, or the app closed, and the answer lost though the server has it; ask the server first, tell it from the app's frame, keep a mark over a sign-out, for whoever raised it alone; and nothing of the browser's (a question nobody answers) may hold back what must go",
    "source": "PR 68 round 1, logic and security FAIL",
    "added": "2026-12-25",
    "ref": "test/dom/tech-unsent-sos.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M673",
+   "class": "a11y",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a part that scrolls by itself, its buttons moved out of it: with words alone in it the keyboard cannot reach it, so it is a stop itself",
+   "source": "PR 68 round 3, own find after PR 67 was merged in",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-scroll-stop.test.ts",
    "automate": "test"
   }
  ]

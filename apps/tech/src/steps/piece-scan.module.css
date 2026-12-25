@@ -33,12 +33,25 @@
   margin-top: var(--sp-4);
 }
 
-/* With larger text the buttons wrap whole, never one broken across two lines. */
+/* What goes on with the step side by side, each on a line of its own where larger text leaves no room for both; what
+   ends it alone beneath. */
 .links {
   display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  align-items: flex-start;
+  margin-top: var(--sp-12);
+}
+
+.goesOn {
+  display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  column-gap: var(--sp-16);
+  gap: var(--sp-12);
+}
+
+/* Asked for, the box comes into view clear of the foot, not down on its edge. */
+.scanner input {
+  scroll-margin-block-end: var(--sp-16);
 }
 
 .note,

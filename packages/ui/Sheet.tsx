@@ -18,6 +18,7 @@ import { Held } from "./hold-open.ts";
 import { IconButton } from "./IconButton.tsx";
 import { markScrolled, PANEL, PanelHandle, PanelHead, useStep } from "./PanelHead.tsx";
 import { useDragShut, type DragHandlers } from "./useDragShut.ts";
+import { useScrollStop } from "./useScrollStop.ts";
 import { useWaysOut } from "./useWaysOut.ts";
 import { DISMISS } from "./words.ts";
 import styles from "./sheet.module.css";
@@ -79,6 +80,7 @@ function Framed(props: {
   const { onBack, held } = props;
   const body = useRef<HTMLDivElement>(null);
   useStep(body, props.titleId, props.title, onBack !== undefined);
+  useScrollStop(body, props.titleId);
   return (
     <div className={styles.panel} data-ground="card">
       <PanelHead

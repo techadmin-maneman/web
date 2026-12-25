@@ -327,6 +327,13 @@
   border-block-start: var(--hairline) solid var(--ui-line);
 }
 
+/* At a desk its Change stands at the foot of its words, clear of the card's own edge. */
+@media (min-width: 761px) {
+  .serviceEvery {
+    margin-bottom: var(--sp-12);
+  }
+}
+
 /* On a phone each value stands at the edge, as a card's values do. */
 @media (max-width: 600px) {
   .addressRow {

@@ -287,6 +287,32 @@ export const ALERT_WORDS = {
   /** The same, of a file replaced since. */
   library_old_file_missing: (a: { readonly item: string }) =>
     `Tell the developers: an older file of “${a.item}” in the library is not where it was kept. Calls don't use it.`,
+  /** The agent of a kind of call, whose calls go by the words approved before, or wait where there are none. */
+  call_agent_not_updated: (a: {
+    readonly kind: string;
+    readonly why: "refused" | "too_long";
+    readonly waits: boolean;
+  }) =>
+    (a.why === "too_long"
+      ? `Shorten the library files of the kind of call “${a.kind}”: they are too long together. `
+      : `Tell the developers: the call provider refused the new words of the kind of call “${a.kind}”. `) +
+    (a.waits ? "Its calls wait until then." : "Its calls go by the words before."),
+  call_agents_unreachable: () =>
+    "Look at the call provider's status page (runbook, \"The agents\"): it hasn't answered for an hour. Calls " +
+    "wait until it does, and it is tried again every 15 minutes.",
+  call_agents_key: () =>
+    'Set a new key for the call provider (runbook, "The agents"): it no longer takes ours. No call can be placed ' +
+    "until then.",
+  call_agent_found: (a: { readonly kind: string; readonly found: "edited" | "gone" | "twice" }) =>
+    ({
+      edited: `Ask who changed the kind of call “${a.kind}” at the call provider: it is being put back. Change it in Settings.`,
+      gone: `Ask who deleted the kind of call “${a.kind}” at the call provider: it is being made again, and its calls wait.`,
+      twice: `Nothing to do: the kind of call “${a.kind}” was at the call provider twice, and the one no call used was deleted.`,
+    })[a.found],
+  /** Asked again the next day, not sooner. */
+  call_agent_look_refused: (a: { readonly kind: string }) =>
+    `Tell the developers: the call provider refused the daily check of the kind of call “${a.kind}”, so what was ` +
+    'changed there may still be in use (runbook, "The agents").',
   r2_growth: (a: { readonly gigabytes: string; readonly since: string }) =>
     `Find what is writing photos and referral cards (runbook, "R2 storage growing"): they grew by ${a.gigabytes} GB ` +
     `since ${a.since}, more than a day's work makes.`,

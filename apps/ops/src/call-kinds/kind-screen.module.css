@@ -33,6 +33,36 @@
   flex: none;
 }
 
+/* What is told of a kind's agent. */
+.told {
+  display: grid;
+  gap: var(--sp-20);
+  min-width: 0;
+}
+
+/* Out of the column, whose gap it would add once more. */
+.told:empty {
+  position: absolute;
+}
+
+/* What a notice says, with what may be done about it beside it, or beneath where there is no room. */
+.says {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8) var(--sp-16);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.says > button {
+  flex: none;
+}
+
+/* A file's link is taller than its line, to be pressed, and takes no more room in it. */
+.says a {
+  margin-block: calc((1lh - var(--sp-24)) / 2);
+}
+
 .inset {
   padding: var(--sp-16) var(--row-inset);
 }

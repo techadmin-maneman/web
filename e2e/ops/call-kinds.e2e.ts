@@ -7,7 +7,17 @@ import { holds, named } from "../holds.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json } from "./fixtures.ts";
-import { DEMO_BOOKING, FILES, LONG_KIND, NOT_WRITTEN, type Kind } from "./fixtures/call-kinds.ts";
+import {
+  AGENTS,
+  DEMO_BOOKING,
+  FILES,
+  kindsWith,
+  LONG_KIND,
+  NOT_WRITTEN,
+  REFUSED_IN_LIST,
+  withAgent,
+  type Kind,
+} from "./fixtures/call-kinds.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
 import { CLOSE, DISMISS } from "../../packages/ui/words.ts";
 
@@ -224,6 +234,21 @@ test("picks the library files a kind uses, our own item fixed among them", async
   expect(sent).toEqual([["library_prices", "library_tone"]]);
 });
 
+test("stands More as tall as Approve beside it, at a desk and at a phone's foot", async ({ page }) => {
+  await answer(page, { [KIND]: json({ kind: DEMO_BOOKING }) });
+  for (const size of [{ width: 1440, height: 900 }, PHONE]) {
+    await page.setViewportSize(size);
+    await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+    const place = (name: string) =>
+      button(page, name).evaluate((each) => {
+        const { top, height } = each.getBoundingClientRect();
+        return { top, height };
+      });
+    await expect(button(page, copy.approve.button)).toBeVisible();
+    expect(await place(copy.more), `at ${String(size.width)} px`).toEqual(await place(copy.approve.button));
+  }
+});
+
 test("names the library files that keep a kind from its approval", async ({ page }) => {
   const server = {
     kind: { ...DEMO_BOOKING, too_long: { pages: 3, longest: { id: "library_questions", name: "Demo questions" } } },
@@ -328,6 +353,84 @@ for (const kind of [DEMO_BOOKING, NOT_WRITTEN]) {
   });
 }
 
+test("sends what the provider refused again, from the page and from the list", async ({ page }) => {
+  const server = { kind: withAgent(AGENTS.refused), list: kindsWith({ demo_booking: REFUSED_IN_LIST }) };
+  await answer(page, {
+    [KIND]: (route) => json({ kind: server.kind })(route),
+    "GET /api/call-kinds": (route) => json(server.list)(route),
+    "POST /api/call-kinds/{kind}/try-again": (route) => {
+      server.kind = withAgent(AGENTS.updating);
+      server.list = kindsWith({ demo_booking: { ...REFUSED_IN_LIST, state: "updating", why: null } });
+      return json({ kind: server.kind })(route);
+    },
+  });
+  await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+  await expect(page.getByText(copy.agent.notUpdated, { exact: true })).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+  await button(page, copy.agent.tryAgain).click();
+  await expect(page.getByText(copy.agent.updating, { exact: true })).toBeVisible();
+  await expect(page.getByText(copy.agent.before, { exact: true })).toBeVisible();
+  await expect(button(page, copy.agent.tryAgain)).toHaveCount(0);
+  await keyboardGoesOn(page);
+
+  server.list = kindsWith({ demo_booking: REFUSED_IN_LIST });
+  await page.goto(LIST);
+  const row = page.getByRole("row", { name: new RegExp(DEMO_BOOKING.name) });
+  await expect(row).toContainText(copy.agent.toDo.refused);
+  expect(await axeViolations(page)).toEqual([]);
+  await button(row, copy.agent.tryAgain).click();
+  await expect(row).toContainText(copy.agent.updating);
+  await expect(button(page, copy.agent.tryAgain)).toHaveCount(0);
+  await keyboardGoesOn(page);
+});
+
+test("turns the busy mark of Try again only for its own press", async ({ page }) => {
+  const held = Promise.withResolvers<undefined>();
+  const kind = { ...withAgent(AGENTS.refused), keeps: false };
+  await answer(page, {
+    [KIND]: json({ kind }),
+    "POST /api/call-kinds/{kind}/retire": async (route) => {
+      await held.promise;
+      return json({ kind })(route);
+    },
+  });
+  await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+  await button(page, copy.more).click();
+  await button(page, copy.retire.button).click();
+  await button(page.getByRole("dialog"), copy.retire.button).click();
+  const again = button(page, copy.agent.tryAgain);
+  await expect(again).toHaveAttribute("aria-disabled", "true");
+  await expect(again).not.toHaveAttribute("aria-busy");
+  held.resolve(undefined);
+  await expect(again).not.toHaveAttribute("aria-disabled");
+});
+
+test("makes a draft of what somebody changed at the provider", async ({ page }) => {
+  const outside = withAgent(AGENTS.outside);
+  let kind: typeof outside = outside;
+  const sent: unknown[] = [];
+  await answer(page, {
+    [KIND]: (route) => json({ kind })(route),
+    "PATCH /api/call-kinds/{kind}": (route) => {
+      sent.push(route.request().postDataJSON());
+      kind = { ...DEMO_BOOKING, agent: AGENTS.current };
+      return json({ kind })(route);
+    },
+  });
+  await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+  await button(page, copy.agent.outside.see).click();
+  const drawer = drawerOf(page, copy.agent.outside.title);
+  await expect(drawer.getByRole("heading", { level: 3 })).toHaveText([copy.texts.opening_en, copy.texts.brief]);
+  expect(await axeViolations(page)).toEqual([]);
+  await button(drawer, copy.agent.outside.use).click();
+  await expect(drawer).toBeHidden();
+  await expect(button(page, copy.approve.button)).toBeVisible();
+  await expect(button(page, copy.agent.outside.see)).toHaveCount(0);
+  await keyboardGoesOn(page);
+  const [opening, brief] = AGENTS.outside.changed_outside.parts;
+  expect(sent).toEqual([{ revision: outside.revision, opening_en: opening?.now, brief: brief?.now }]);
+});
+
 test("can be read by anyone a tab at a time on a phone, its buttons clear of the console's own", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await answer(page, { [KIND]: json({ kind: LONG_KIND }) });
@@ -340,6 +443,17 @@ test("can be read by anyone a tab at a time on a phone, its buttons clear of the
     if (foot === null || bar === null) throw new Error("the foot or the console's bar is not drawn");
     expect(foot.y + foot.height, tab).toBeLessThanOrEqual(bar.y);
   }
+});
+
+test("says nothing of an agent that is well, and leaves no room for it above the page", async ({ page }) => {
+  await answer(page, { [KIND]: json({ kind: withAgent(AGENTS.current) }) });
+  await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+  const told = page.locator("#content [role=status]:empty");
+  await expect(told).toHaveCount(1);
+  const first = page.getByRole("region", { name: copy.says, exact: true });
+  await expect(first).toBeVisible();
+  const [column, panel] = [await told.locator("..").boundingBox(), await first.boundingBox()];
+  expect(panel?.y).toBe(column?.y);
 });
 
 for (const size of [
@@ -360,5 +474,29 @@ for (const size of [
     await button(page, copy.approve.button).click();
     await expect(drawerOf(page, copy.approve.title)).toBeVisible();
     await holds(page, size, "its approval", SCREEN);
+  });
+
+  test(`holds what is said of an agent at ${named(size)}`, async ({ page }) => {
+    const server = { kind: withAgent(AGENTS.refused, LONG_KIND) };
+    const { refused, tooLong: long, outside } = AGENTS;
+    await answer(page, {
+      [KIND]: (route) => json(server)(route),
+      "GET /api/call-kinds": json(
+        kindsWith({ demo_booking: REFUSED_IN_LIST, due: { ...REFUSED_IN_LIST, why: "too_long" } }),
+      ),
+    });
+    await page.setViewportSize({ width: size.width, height: 760 });
+    for (const [said, agent] of Object.entries({ refused, long, outside })) {
+      server.kind = withAgent(agent, LONG_KIND);
+      await page.goto(`${LIST}/${LONG_KIND.id}`);
+      await expect(heading(page, LONG_KIND.name)).toBeVisible();
+      await holds(page, size, `the page, ${said}`, SCREEN);
+    }
+    await button(page, copy.agent.outside.see).click();
+    await expect(drawerOf(page, copy.agent.outside.title)).toBeVisible();
+    await holds(page, size, "what was changed", SCREEN);
+    await page.goto(LIST);
+    await expect(page.getByText(copy.agent.toDo.tooLong)).toBeVisible();
+    await holds(page, size, "the list", SCREEN);
   });
 }

@@ -25,6 +25,7 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | `BOOKS_PROVIDER` | `stub` | `stub` | `zoho` |
 | `BOOKS_REFUND_ACCOUNT_ID` | — | `4242595000001556003` | `4242595000001556003` |
 | `CALLING_PROVIDER` | `none` | `none` | `none` |
+| `CALL_AGENTS_PROVIDER` | `none` | `none` | `none` |
 | `CLIENT_SIGN_OFF` | `true` | `true` | `true` |
 | `CONVERSIONS_FROM` | — | `2026-11-21` | `2026-11-26` |
 | `CONVERSIONS_TEST_MODE` | `true` | `true` | `false` |
@@ -72,7 +73,6 @@ Set with `wrangler secret put` in each environment (docs/provisioning.md); never
 - `ALERT_WEBHOOK_URL`
 - `ANALYTICS_CLIENT_KEY`
 - `BACKUP_PUBLIC_KEY`
-- `CALLING_AGENT_ID`
 - `CALLING_ALLOWLIST`
 - `CALLING_API_KEY`
 - `CALLING_FROM_NUMBER`
