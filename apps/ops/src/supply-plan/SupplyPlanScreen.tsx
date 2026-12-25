@@ -10,6 +10,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { Refusal } from "@maneman/ui/Refusal";
 import { Segmented } from "@maneman/ui/Segmented";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { Narrowing } from "@maneman/ui/TableTools";
 import { Toast } from "@maneman/ui/Toast";
 import { Toolbar } from "@maneman/ui/Toolbar";
@@ -133,8 +134,15 @@ function CalendarView(props: {
   readonly onCalendar: (calendar: Calendar) => void;
 }) {
   const { loaded, retry } = props.calendar;
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    const [titleId, words] =
+      props.view === "forecast" ? ["plan-forecast", copy.forecast] : ["plan-events", copy.events];
+    return (
+      <Panel titleId={titleId} title={words.title}>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   if (props.view === "forecast") return <ForecastPanel cities={loaded.value.cities} />;
   return <EventsPanel calendar={loaded.value} onCalendar={props.onCalendar} />;
 }
@@ -201,7 +209,7 @@ export function SupplyPlanScreen() {
     setDrawn(true);
   }
   if (!drawn) {
-    if (both.some((each) => each.state === "loading")) return <PanelLoading />;
+    if (both.some((each) => each.state === "loading")) return <PanelLoading shape="figures" />;
     return (
       <PanelFailed
         requestId={failedRequestId(plan)}

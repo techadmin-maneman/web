@@ -17,7 +17,7 @@ import { useState } from "react";
 import { type TechnicianPay as Pay } from "../api.ts";
 import { technicianPay } from "../content/technician-pay.ts";
 import { useAccess } from "../lib/access.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { GradeFromRow, GradeHistory } from "./GradeFrom.tsx";
 import { PayRates } from "./PayRates.tsx";
 import { PayStatement } from "./PayStatement.tsx";
@@ -160,8 +160,16 @@ export function TechnicianPay({ part }: { readonly part: "grades" | "statements"
   const [loaded, retry, setChanged] = useLoad(technicianPayApi.technicianPay);
   const access = useAccess();
 
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    // The part's first panel.
+    const [titleId, words] =
+      part === "grades" ? ["pay-rates", technicianPay.rates] : ["pay-statement", technicianPay.statement];
+    return (
+      <Panel titleId={titleId} title={words.title}>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   const pay = loaded.value;
   if (part === "statements") return <PayStatement pay={pay} />;
   return (

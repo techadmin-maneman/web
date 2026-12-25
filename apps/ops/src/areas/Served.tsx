@@ -20,7 +20,7 @@ import { useAccess } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { useHeadingAfter } from "../lib/heading-after.ts";
 import { saveFile } from "../lib/save-file.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { AddPincode } from "./AddPincode.tsx";
@@ -412,8 +412,13 @@ export function Served() {
       setArea((now) => ({ ...now, cities_waiting: afterTold(now.cities_waiting, cities) }));
     },
   };
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  if (area === null) return <PanelLoading />;
+  if (area === null || loaded.state !== "loaded") {
+    return (
+      <Panel titleId="area" title={copy.title}>
+        {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={retry} />}
+      </Panel>
+    );
+  }
   return (
     <ActiveClients.Provider value={area.active_clients}>
       <OffCities.Provider value={offCities}>

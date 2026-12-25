@@ -8,6 +8,8 @@ import { GrievancesScreen } from "../../apps/ops/src/grievances/GrievancesScreen
 import { Roles } from "../../apps/ops/src/roles/Roles.tsx";
 import { DeletionsScreen } from "../../apps/ops/src/deletion-requests/DeletionsScreen.tsx";
 import { deletions } from "../../apps/ops/src/content.ts";
+import { technicianPay } from "../../apps/ops/src/content/technician-pay.ts";
+import { TechnicianPay } from "../../apps/ops/src/technician-pay/TechnicianPay.tsx";
 import { Panel } from "../../packages/ui/Panel.tsx";
 import { PanelLoading } from "../../packages/ui/States.tsx";
 import { states } from "../../packages/ui/words.ts";
@@ -46,6 +48,19 @@ describe("a page whose list is being read", () => {
       expect(title(), screen.name).not.toBe("");
       expect(filters()?.hasAttribute("inert"), screen.name).toBe(true);
       expect(page.querySelector("[data-panel] [role=status]")?.textContent, screen.name).toBe(states.loading);
+    }
+  });
+
+  it("titles technicians' pay by the part asked for", () => {
+    vi.stubGlobal("fetch", () => new Promise(() => undefined));
+    for (const [part, words] of [
+      ["grades", technicianPay.rates],
+      ["statements", technicianPay.statement],
+    ] as const) {
+      act(() => {
+        root.render(createElement(TechnicianPay, { part }));
+      });
+      expect(title()).toBe(words.title);
     }
   });
 

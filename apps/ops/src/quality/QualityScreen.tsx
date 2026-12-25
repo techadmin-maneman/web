@@ -338,7 +338,7 @@ export function QualityScreen() {
     setDrawn(true);
   }
   if (!drawn) {
-    if (all.some((each) => each.state === "loading")) return <PanelLoading />;
+    if (all.some((each) => each.state === "loading")) return <PanelLoading shape="figures" />;
     return (
       <PanelFailed
         requestId={failedRequestId(rates)}
