@@ -124,6 +124,8 @@ test("says there is no client at a link that names nobody, with the way back to 
 
 test("meets WCAG 2.2 AA finding a client, and on every tab, locked and open", async ({ page }) => {
   const clean = async (label: string) => {
+    // A panel's title stands before what it holds has come.
+    await expect(page.getByRole("status").filter({ hasText: opsCopy.states.loading }), label).toHaveCount(0);
     expect(await axeViolations(page), label).toEqual([]);
   };
 

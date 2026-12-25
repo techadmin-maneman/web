@@ -73,13 +73,28 @@ function standAt(foot: HTMLElement, now: RefObject<PlacedQuestion>): (() => bool
   };
 }
 
+/** Back is No, at every width: a desk's Back would otherwise leave the page with the question on it. */
+function useBackIsNo(now: RefObject<PlacedQuestion>, isHeard = true): void {
+  useEffect(
+    () =>
+      isHeard
+        ? enterSheet(
+            () => {
+              sayNo(now);
+            },
+            () => now.current.held,
+          )
+        : undefined,
+    [now, isHeard],
+  );
+}
+
 /**
  * While a question stands in an open drawer the ways out of the drawer answer it with No, and the drawer stays; a press
  * outside and a drag do nothing, and its form is not sent. A form of the body's own, a row's or another act's, is No
  * to it and goes, unless its act is on its way. Heard before the drawer hears them.
  */
 function useWaysAreNo(foot: HTMLElement | null, now: RefObject<PlacedQuestion>): void {
-  const isPhone = useIsPhone();
   useEffect(() => {
     const dialog = foot?.closest("dialog");
     if (dialog === null || dialog === undefined) return undefined;
@@ -108,14 +123,12 @@ function useWaysAreNo(foot: HTMLElement | null, now: RefObject<PlacedQuestion>):
       },
     };
     for (const [type, listener] of Object.entries(listens)) window.addEventListener(type, listener, { capture: true });
-    const leaves = isPhone ? enterSheet(answer, () => now.current.held) : undefined;
     return () => {
       for (const [type, listener] of Object.entries(listens)) {
         window.removeEventListener(type, listener, { capture: true });
       }
-      leaves?.();
     };
-  }, [foot, isPhone, now]);
+  }, [foot, now]);
 }
 
 /** The keyboard back to what asked, once the foot's own buttons are there again. */
@@ -138,6 +151,7 @@ function InOpenDrawer({ foot, ...asked }: PlacedQuestion & { readonly foot: Foot
   const block = useRef<HTMLDivElement>(null);
   const now = useNow(asked);
   useWaysAreNo(element, now);
+  useBackIsNo(now);
   useLayoutEffect(() => {
     if (element === null) return undefined;
     const leave = standAt(element, now);
@@ -186,6 +200,9 @@ function InOwnDrawer(asked: PlacedQuestion) {
   const id = useId();
   const titleId = `${id}title`;
   const wordsId = `${id}words`;
+  // On a phone its drawer hears Back itself.
+  const isPhone = useIsPhone();
+  useBackIsNo(useNow(asked), !isPhone);
   // After the drawer has opened, which takes the keyboard itself.
   useLayoutEffect(() => {
     safe.current?.focus();

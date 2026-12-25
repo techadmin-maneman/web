@@ -22,14 +22,14 @@ export async function atRest<T>(page: Page, check: () => Promise<T>): Promise<T>
   const reduced = await page.evaluate(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   await page.emulateMedia({ reducedMotion: "reduce" });
   try {
-    await page.evaluate(() =>
-      Promise.allSettled(
-        document
-          .getAnimations()
-          .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
-          .map((animation) => animation.finished),
-      ),
-    );
+    await page.evaluate(async () => {
+      const fades = () =>
+        document.getAnimations().filter(({ effect, playState }) => {
+          return playState !== "finished" && effect?.getComputedTiming().endTime !== Infinity;
+        });
+      // Those begun meanwhile too, as what was waited for fades in over the shape that stood for it.
+      while (fades().length > 0) await Promise.allSettled(fades().map((animation) => animation.finished));
+    });
     return await check();
   } finally {
     if (!reduced) await page.emulateMedia({ reducedMotion: "no-preference" });

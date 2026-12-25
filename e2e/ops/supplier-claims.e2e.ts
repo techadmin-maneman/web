@@ -521,13 +521,9 @@ test("settles a sent claim as the credit the supplier gave", async ({ page }) =>
   };
   const settling = changedBy({ ...CLAIMS, claims: [sentClaim] }, credited);
   const held = heldBack(settling.write);
-  let settled = 0;
   await open(page, {
     "GET /api/supplier-claims": settling.read,
-    "POST /api/supplier-claims/{id}/decide": (route) => {
-      settled += 1;
-      return held.reply(route);
-    },
+    "POST /api/supplier-claims/{id}/decide": held.reply,
   });
   const claims = page.getByRole("region", { name: copy.claims.title });
   await claims.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
@@ -538,18 +534,14 @@ test("settles a sent claim as the credit the supplier gave", async ({ page }) =>
   const upTo = claimDrawer(page, 1).getByText(copy.claims.creditUpTo(inCurrency(SUPPLIER_BOUNDS.claimCredit, "USD")), {
     exact: true,
   });
-  for (const wrong of ["0", "100000000.01", "four"]) {
+  for (const wrong of ["0", "100000000.01", "four", ""]) {
+    // Were it sent, its box could not be typed in again.
     await credit.fill(wrong);
-    await expect(upTo).toBeVisible();
+    await expect(upTo).toHaveCount(wrong === "" ? 0 : 1);
     await record.click();
+    await expect(credit).toHaveAttribute("aria-invalid", "true");
     await expect(credit).toBeFocused();
   }
-  await credit.fill("");
-  await expect(upTo).toHaveCount(0);
-  await record.click();
-  await expect(credit).toHaveAttribute("aria-invalid", "true");
-  await expect(credit).toBeFocused();
-  expect(settled).toBe(0);
   await credit.fill("4");
   const request = posted(page, "/api/supplier-claims/cl-1/decide");
   await claimDrawer(page, 1).getByRole("button", { name: copy.claims.credited }).click();

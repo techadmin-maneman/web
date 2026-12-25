@@ -11,6 +11,7 @@ import { QuestionPlace, type PlacedQuestion } from "../../packages/ui/question-p
 import { DeleteAction } from "../../packages/ui/DeleteAction.tsx";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
+import { afterSheets } from "../../packages/ui/sheetHistory.ts";
 import { MEDIA } from "@maneman/brand/breakpoints";
 import { askedIn, CLOSE, deleting, DISMISS } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -55,6 +56,15 @@ const frame = () =>
     await new Promise((done) => requestAnimationFrame(done));
   });
 
+/** Once the entry of a question or drawer that has gone is out of the history. */
+const historySettled = () =>
+  act(async () => {
+    await Promise.resolve();
+    await new Promise<void>((done) => {
+      afterSheets(done);
+    });
+  });
+
 /** What a write answers, when the test says so. */
 function answered<T>() {
   let give: (value: T) => void = () => undefined;
@@ -93,10 +103,11 @@ beforeEach(() => {
   root = createRoot(page);
 });
 
-afterEach(() => {
+afterEach(async () => {
   act(() => {
     root.unmount();
   });
+  await historySettled();
   page.remove();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -336,24 +347,36 @@ describe("a question in the console", () => {
     expect(said).toEqual(["no", "closed"]);
   });
 
-  it("takes a phone's Back for No, and the drawer stays", async () => {
+  it.each([
+    ["a phone", true],
+    ["a desk", false],
+  ])("takes Back for No on %s, in a drawer already open and in one of its own", async (_name, isPhone) => {
     vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query === MEDIA.phone,
+      matches: isPhone && query === MEDIA.phone,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     }));
+    const back = () =>
+      act(async () => {
+        const stepped = new Promise((heard) => {
+          window.addEventListener("popstate", heard, { once: true });
+        });
+        window.history.back();
+        await stepped;
+      });
     draw(inConsole(createElement(Record)));
     press("Ask");
-    await act(async () => {
-      const back = new Promise((heard) => {
-        window.addEventListener("popstate", heard, { once: true });
-      });
-      window.history.back();
-      await back;
-    });
+    await back();
     expect(said).toEqual(["no"]);
     expect(asked()).toBeNull();
     expect(dialogs()).toHaveLength(1);
+
+    said = [];
+    draw(null);
+    await historySettled();
+    draw(inConsole(question()));
+    await back();
+    expect(said).toEqual(["no"]);
   });
 
   it("hears nothing in a press outside, and sends no form beneath it", () => {
