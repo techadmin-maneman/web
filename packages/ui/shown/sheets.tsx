@@ -62,7 +62,7 @@ const cityMenu = (look: "field" | "box") => (
               <PopoverChoice
                 key={each}
                 chosen={each === city}
-                detail={LISTS.pieces[0].count + at}
+                detail={LISTS.orders[0].pieces[0].count + at}
                 detailTone={at === 1 ? "warning" : "muted"}
                 onClick={() => {
                   keep(each);

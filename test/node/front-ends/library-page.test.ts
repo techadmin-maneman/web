@@ -2,9 +2,10 @@
 // build but a local one carries it.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { KIT_LOOKS } from "../../../e2e/kit/looks.ts";
 import { LIBRARY_GROUPS, LIBRARY_SAMPLES } from "../../../packages/ui/shown/LibraryPage.tsx";
+import { LISTS } from "../../../packages/ui/shown/page-words.ts";
 import config from "../../../playwright.kit.config.ts";
 
 const UI = "packages/ui";
@@ -124,6 +125,12 @@ describe("the library's page", () => {
     expect(new Set(opens).size).toBe(opens.length);
   });
 
+  it("opens an order to the strips it says it holds", () => {
+    const said = LISTS.orders.map(({ meta }) => parseInt(meta, 10));
+    const held = LISTS.orders.map(({ pieces }) => pieces.reduce((sum, { count }) => sum + count, 0));
+    expect(held).toEqual(said);
+  });
+
   it("lists the nine groups", () => {
     expect(LIBRARY_GROUPS).toEqual([
       "buttons",
@@ -152,6 +159,18 @@ describe("the pictures kept of it", () => {
   it("are compared closely enough to tell the palest grounds apart", () => {
     // How far apart Playwright's comparison finds the page's grey, 241 243 246, and 243 244 245 on the site.
     expect(config.expect?.toHaveScreenshot?.threshold).toBeLessThan(0.0055);
+  });
+
+  it("are written again however little has changed, and compared with a little room", async () => {
+    const room = async () => {
+      vi.resetModules();
+      const { default: read } = await import("../../../playwright.kit.config.ts");
+      return read.expect?.toHaveScreenshot?.maxDiffPixels;
+    };
+    expect(await room()).toBe(10);
+    vi.stubEnv("KIT_WRITE", "1");
+    expect(await room()).toBe(0);
+    vi.unstubAllEnvs();
   });
 });
 

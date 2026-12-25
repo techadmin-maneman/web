@@ -176,7 +176,14 @@ export const boxes: readonly Sample[] = [
     ...focused(() =>
       boxed(FIELDS.day, (control) => <DayInput {...control} shown="Sat 26 Dec" defaultValue="2026-12-26" />),
     ),
-    ["As a pill", () => <DayInput pill aria-label={FIELDS.day} shown="Sat 26 Dec" defaultValue="2026-12-26" />],
+    [
+      "As a pill",
+      () => (
+        <div className={styles.row}>
+          <DayInput pill aria-label={FIELDS.day} shown="Sat 26 Dec" defaultValue="2026-12-26" />
+        </div>
+      ),
+    ],
   ]),
   ...shown("Select", [
     ...focused(() =>
