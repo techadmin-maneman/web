@@ -29,14 +29,15 @@ their hair and what they wrote to us, and all of it would reach a company outsid
    goes as its day and what it was for, never its sum. Skin and allergies are never read (`src/domain/clients/profile-to-tell.ts`).
 8. **Somebody with no name is called without one,** "Hi, this is Asha", and asked for it once. An opening line that cannot
    be read so is neither saved nor approved (`withoutName`, `src/policy/call-words.ts`).
-9. **The first name they give fills an empty name alone,** entered in the history as said on a call, with the call. One that
-   differs from ours stays with the call. A refusal, a figure, a company or a sentence is no name (`src/policy/said-names.ts`).
+9. **The first name they give fills an empty name alone,** entered in the history as said on a call, with the call. Any
+   they gave is told with the call's answers, so one that differs from ours can be read there. A refusal, a figure, a company or a sentence is no name (`src/policy/said-names.ts`).
 10. **A kind changed on a call is in the flow's draft at once,** with what that kind finds out, and its words are to be approved.
     Discarding those brings the earlier kind back. A kind is changed with the call's words and by no other edit of the flow.
 11. **A flow is published once every call has a kind that is there,** and no branch asks for an answer, or a choice, that its
     call's kind does not find out (`src/policy/flow-kinds.ts`). The branch is marked until it is changed or removed.
-12. **A step keeps a copy of its kind's answers,** written each time the draft is, for its branches and the export. A kind that
-    gains an answer changes nothing of a flow by itself: calls bring it back, and the next draft may branch on it.
+12. **A step keeps a copy of its kind's answers,** written each time the draft is, for its branches. A kind that gains an answer
+    changes nothing of a flow by itself: calls bring it back, and the next draft may branch on it. The Timeline and a
+    person's own data tell a call's answers by the version of its kind it went on (`askedSql`, `src/domain/calls/calls.ts`).
 
 ## Alternatives
 
@@ -50,4 +51,5 @@ their hair and what they wrote to us, and all of it would reach a company outsid
   call is read for a name.
 - Tests: `test/node/calls/told-of-them.test.ts` (a mark in every column of every table, and what of it is sent),
   `test/worker/calls/what-is-known.test.ts`, `test/worker/calls/calls-with-no-name.test.ts`, `test/node/policy/call-told.test.ts`,
-  `test/node/policy/flow-call-kind.test.ts`, `test/worker/flows/kinds-in-a-draft.test.ts`, `test/node/policy/flow-kinds.test.ts`.
+  `test/node/policy/flow-call-kind.test.ts`, `test/worker/flows/kinds-in-a-draft.test.ts`, `test/node/policy/flow-kinds.test.ts`,
+  `test/worker/calls/found-by-its-kind.test.ts`, `test/dom/ops-flow-kind-states.test.ts` (every state of a kind, by all that reads it).
