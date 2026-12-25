@@ -35,8 +35,13 @@ const WORDS = { opening: "Opening the camera…", refused: "No camera.", retry: 
 let page: HTMLDivElement;
 let root: Root;
 
+const broughtIntoView = vi.fn();
+
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  // jsdom lays nothing out, so has nothing to scroll.
+  Element.prototype.scrollIntoView = broughtIntoView;
+  broughtIntoView.mockClear();
   vi.useFakeTimers();
   lined.length = 0;
   framesRead = 0;
@@ -139,7 +144,26 @@ describe("the camera", () => {
     Reflect.deleteProperty(navigator, "vibrate");
   });
 
-  it("hands over a code already shown as read when it is closed in that moment, once", async () => {
+  it("gives nothing where what closed it in that moment was not its own Stop", async () => {
+    const heard: string[] = [];
+    lined.push("P-0412");
+    act(() => {
+      root.render(createElement(QrCamera, { words: WORDS, onRead: (text: string) => heard.push(text) }));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(page.textContent).toContain("P-0412");
+    act(() => {
+      root.render(null);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(heard).toEqual([]);
+  });
+
+  it("hands over a code already shown as read when Stop closes it in that moment, once", async () => {
     const heard: string[] = [];
     lined.push("P-0412");
     act(() => {

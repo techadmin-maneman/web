@@ -40,8 +40,8 @@ const buzz = () => {
 };
 
 /**
- * A code found, held while it is shown, then given to `onRead` once. A camera closed in that moment gives it at once: the
- * person has seen it read.
+ * A code found, held while it is shown, then given to `onRead` once. A camera closed in that moment gives nothing: what
+ * closed it may be the opposite answer, as "No label on it" is (./ScanField.tsx's own Stop takes what `onSeen` heard).
  */
 function useFound(onRead: (text: string) => void): readonly [string | null, (text: string) => void] {
   const [found, setFound] = useState<string | null>(null);
@@ -51,25 +51,28 @@ function useFound(onRead: (text: string) => void): readonly [string | null, (tex
   }, [onRead]);
   useEffect(() => {
     if (found === null) return;
-    let given = false;
-    const give = () => {
-      if (given) return;
-      given = true;
+    const timer = window.setTimeout(() => {
       read.current(found);
-    };
-    const timer = window.setTimeout(give, SHOWN_MS);
+    }, SHOWN_MS);
     return () => {
       window.clearTimeout(timer);
-      give();
     };
   }, [found]);
   return [found, setFound];
 }
 
+interface Reads {
+  readonly onRead: (text: string) => void;
+  /** Hears a code as it is found, before it has been shown and `onRead` has it. */
+  readonly onSeen?: ((text: string) => void) | undefined;
+  readonly takes?: ((text: string) => boolean) | undefined;
+}
+
 /** The camera, each frame read as it is open: what it is doing, the code found, and a way to ask for it again. */
-function useReader(onRead: (text: string) => void, takes: ((text: string) => boolean) | undefined) {
+function useReader({ onRead, onSeen, takes }: Reads) {
   const video = useRef<HTMLVideoElement>(null);
   const take = useRef(takes);
+  const seen = useRef(onSeen);
   const [found, setFound] = useFound(onRead);
   const [camera, reopen] = useCamera(openBackCamera);
   // A reader that did not start, which the label is typed past as it is with no camera.
@@ -79,7 +82,8 @@ function useReader(onRead: (text: string) => void, takes: ((text: string) => boo
   const state = broken ? "refused" : camera.state;
   useEffect(() => {
     take.current = takes;
-  }, [takes]);
+    seen.current = onSeen;
+  }, [takes, onSeen]);
   useEffect(() => {
     if (camera.state !== "open") return;
     setAgain(false);
@@ -107,6 +111,7 @@ function useReader(onRead: (text: string) => void, takes: ((text: string) => boo
           const text = await decoder.read(context.getImageData(0, 0, canvas.width, canvas.height));
           if (text !== null && text !== "" && (take.current?.(text) ?? true)) {
             buzz();
+            seen.current?.(text);
             setFound(text);
             return;
           }
@@ -136,18 +141,20 @@ function useReader(onRead: (text: string) => void, takes: ((text: string) => boo
  */
 export function QrCamera({
   words,
-  onRead,
-  takes,
   aim,
-}: {
+  ...reads
+}: Reads & {
   words: CameraWords;
-  onRead: (text: string) => void;
-  takes?: (text: string) => boolean;
   aim?: string;
 }) {
-  const { video, found, state, asking, askAgain } = useReader(onRead, takes);
+  const { video, found, state, asking, askAgain } = useReader(reads);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Its words and its button are under the picture, which may be all a phone has room for.
+    if (state === "refused") root.current?.scrollIntoView({ block: "nearest" });
+  }, [state]);
   return (
-    <div className={styles.camera}>
+    <div ref={root} className={styles.camera}>
       <div className={styles.view}>
         <video ref={video} className={styles.video} muted playsInline aria-hidden="true" />
         {state !== "refused" && (

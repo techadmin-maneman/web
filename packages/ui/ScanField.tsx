@@ -3,7 +3,7 @@
 
 import { useActionIcon } from "./icon-actions.ts";
 import { VERBS } from "@maneman/brand/action-icons";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "./Button.tsx";
 import { Field, TextInput } from "./Field.tsx";
 import { QrCamera, type CameraWords } from "./QrCamera.tsx";
@@ -17,6 +17,36 @@ export interface ScanWords extends CameraWords {
   readonly stop: string;
 }
 
+/** The box a label is typed in, by hand or by a scanner that ends with Enter. */
+function LabelBox(props: {
+  readonly label: string;
+  readonly typed: string;
+  readonly onType: (typed: string) => void;
+  readonly onEnter: (typed: string) => void;
+}) {
+  return (
+    <Field label={props.label}>
+      {(control) => (
+        <TextInput
+          {...control}
+          autoCapitalize="characters"
+          autoComplete="off"
+          spellCheck={false}
+          value={props.typed}
+          onChange={(event) => {
+            props.onType(event.target.value);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            props.onEnter(props.typed);
+          }}
+        />
+      )}
+    </Field>
+  );
+}
+
 export function ScanField({
   words,
   onScan,
@@ -28,6 +58,8 @@ export function ScanField({
 }) {
   const [typed, setTyped] = useState("");
   const [reading, setReading] = useState(false);
+  /** The label under its tick, which Stop takes: the person has seen it read. */
+  const seen = useRef("");
   const addIcon = useActionIcon(VERBS.add);
   const scanIcon = useActionIcon(reading ? VERBS.close : VERBS.scan);
   const add = (text: string) => {
@@ -38,25 +70,7 @@ export function ScanField({
   };
   return (
     <div className={className}>
-      <Field label={words.label}>
-        {(control) => (
-          <TextInput
-            {...control}
-            autoCapitalize="characters"
-            autoComplete="off"
-            spellCheck={false}
-            value={typed}
-            onChange={(event) => {
-              setTyped(event.target.value);
-            }}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter") return;
-              event.preventDefault();
-              add(typed);
-            }}
-          />
-        )}
-      </Field>
+      <LabelBox label={words.label} typed={typed} onType={setTyped} onEnter={add} />
       <div className={styles.actions}>
         <Button
           variant="secondary"
@@ -75,6 +89,8 @@ export function ScanField({
           aria-pressed={reading}
           icon={scanIcon}
           onClick={() => {
+            if (reading) add(seen.current);
+            seen.current = "";
             setReading(!reading);
           }}
         >
@@ -84,7 +100,11 @@ export function ScanField({
       {reading && (
         <QrCamera
           words={words}
+          onSeen={(text) => {
+            seen.current = text;
+          }}
           onRead={(text) => {
+            seen.current = "";
             setReading(false);
             add(text);
           }}

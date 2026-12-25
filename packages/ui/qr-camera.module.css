@@ -10,6 +10,8 @@
     display: grid;
     gap: var(--sp-8);
     margin-top: var(--sp-8);
+    /* Brought into view, it stands clear of a phone's tab bar. */
+    scroll-margin-block-end: calc(var(--sp-64) + var(--sp-16));
   }
 
   .view {
