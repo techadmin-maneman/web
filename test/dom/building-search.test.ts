@@ -183,6 +183,24 @@ describe("the client app’s building search", () => {
     expect(searched).toEqual(["Sunrise"]);
   });
 
+  it("asks nothing of words the box no longer holds, filled again while it was left", async () => {
+    show(createElement(AddressForm, { address: null, saveLabel: "Save", onSaved: () => undefined }));
+    act(() => {
+      searchBox().focus();
+    });
+    type("Sunrise");
+    act(() => {
+      searchBox().blur();
+    });
+    Reflect.set(HTMLInputElement.prototype, "value", "Rose Villa", searchBox());
+    act(() => {
+      searchBox().focus();
+    });
+    await wait(WELL_PAST_THE_PAUSE);
+    expect(searched).toEqual([]);
+    expect(listShown()).toBe(false);
+  });
+
   it("does not search for the building an address already has when the form opens", async () => {
     const address: Address = {
       line1: "Sunrise Greens",

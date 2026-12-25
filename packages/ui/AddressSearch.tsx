@@ -45,9 +45,12 @@ export interface AddressSearchWords {
   readonly found: (count: number) => string;
 }
 
+type Left = Readonly<{ currentTarget: HTMLInputElement }>;
+
 /**
  * The box left, as a phone's keyboard put away leaves it too, and come back to: its list as it was, or the search it was
- * left in the middle of. A form sent from the box, by `close`, leaves nothing to come back to.
+ * left in the middle of. A form sent from the box, by `close`, leaves nothing to come back to, nor does one filled again
+ * since.
  */
 function useLeaving(search: {
   readonly shown: boolean;
@@ -56,16 +59,16 @@ function useLeaving(search: {
   readonly setOpen: (open: boolean) => void;
   readonly close: () => void;
 }) {
-  const left = useRef<{ readonly shown: boolean; readonly query: string } | null>(null);
+  const left = useRef<{ readonly shown: boolean; readonly query: string; readonly held: string } | null>(null);
   return {
-    onBlur: () => {
-      left.current = { shown: search.shown, query: search.pending.current };
+    onBlur: (event: Left) => {
+      left.current = { shown: search.shown, query: search.pending.current, held: event.currentTarget.value };
       search.close();
     },
-    onFocus: () => {
+    onFocus: (event: Left) => {
       const was = left.current;
       left.current = null;
-      if (was === null) return;
+      if (was?.held !== event.currentTarget.value) return;
       if (was.query !== "") search.ask(was.query);
       else if (was.shown) search.setOpen(true);
     },
