@@ -2,6 +2,7 @@
 // by city and by technician, a day or a week a row, what booking plans for them against what they took; and every
 // city's learned drive times, each with its drives and whether it has enough to be used.
 
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { Field, Select } from "@maneman/ui/Field";
 import { Stack } from "@maneman/ui/Layout";
@@ -19,7 +20,6 @@ import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { clockAt } from "@maneman/web-kit/dates";
 import { quantity } from "@maneman/web-kit/figures";
 import { useCallback, useState } from "react";
-import { hoursAndMinutes } from "../content/common.ts";
 import { driving as copy } from "../content/driving.ts";
 import { useHeaderSub } from "../frame/PageHead.tsx";
 import { useCity } from "../lib/city.ts";
@@ -40,8 +40,8 @@ function Figures({ row }: { row: DriveRow }) {
   return (
     <>
       <td className={FIGURE}>{quantity(row.drives)}</td>
-      <td className={FIGURE}>{hoursAndMinutes(row.planned_minutes)}</td>
-      <td className={FIGURE}>{hoursAndMinutes(row.actual_minutes)}</td>
+      <td className={FIGURE}>{lengthShort(row.planned_minutes)}</td>
+      <td className={FIGURE}>{lengthShort(row.actual_minutes)}</td>
       <td className={FIGURE}>{copy.signed(gapOf(row))}</td>
     </>
   );

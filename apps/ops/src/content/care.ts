@@ -3,6 +3,7 @@
 
 import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED, WAITING_FOR } from "./common.ts";
 import { daysFromTo } from "../lib/written.ts";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { hasName } from "@rules/lib/person-name.ts";
 
@@ -168,7 +169,7 @@ export const care = {
     overdue: "Overdue now",
     waitingOnClient: "Waiting on the client now",
     /** "42 min", in Care hours. */
-    minutes: (value: number) => keptWhole(`${String(value)} min`),
+    minutes: (value: number) => keptWhole(lengthShort(value)),
     reasons: "What chats were about",
     noReasons: "No chats.",
     remedies: "Remedies given",

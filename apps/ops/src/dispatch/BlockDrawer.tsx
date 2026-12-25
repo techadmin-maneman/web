@@ -8,10 +8,11 @@ import { BRAND_MARKS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { Drawer } from "@maneman/ui/Drawer";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { clockOf } from "@maneman/web-kit/dates";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { OpsLink } from "../frame/Shell.tsx";
-import { CLOSE, dispatch, hoursAndMinutes } from "../content.ts";
+import { CLOSE, dispatch } from "../content.ts";
 import styles from "./dispatch.module.css";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
@@ -61,7 +62,7 @@ function rowsOf(block: BlockJob["block"]) {
   const referredBy = block.person === null ? null : block.person.referred_by;
   return [
     block.type === null
-      ? { key: copy.rows.length, value: hoursAndMinutes(block.minutes) }
+      ? { key: copy.rows.length, value: lengthShort(block.minutes) }
       : { key: copy.rows.type, value: copy.type(dispatch.typeNames[block.type], block.minutes) },
     ...(block.service === null ? [] : [{ key: copy.rows.service, value: block.service }]),
     { key: copy.rows.area, value: block.sector === null ? <NoValue /> : copy.area(block.sector, block.pincode) },

@@ -18,11 +18,11 @@ import {
   Table,
   TableScroll,
 } from "@maneman/ui/Table";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { quantity } from "@maneman/web-kit/figures";
 import { areaWhole, dotsKept } from "@maneman/web-kit/kept-whole";
 import { roundRupees } from "@maneman/web-kit/money";
 import { channelNamed } from "@rules/policy/channels.ts";
-import { hoursAndMinutes } from "../content/common.ts";
 import { funnel } from "../content/funnel.ts";
 import type { Acquisition } from "./funnel-api.ts";
 
@@ -73,7 +73,7 @@ function StepCells({ row }: { row: Row }) {
       </td>
       <td className={classes(FIGURE, givesWay(NO_SHOWS))}>{orNone(missed)}</td>
       <td className={FIGURE}>
-        {steps.first_reply_minutes === null ? <NoValue /> : hoursAndMinutes(steps.first_reply_minutes)}
+        {steps.first_reply_minutes === null ? <NoValue /> : lengthShort(steps.first_reply_minutes)}
       </td>
       <td className={FIGURE}>
         {quantity(steps.leads_fitted)}

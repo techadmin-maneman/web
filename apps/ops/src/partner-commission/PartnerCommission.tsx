@@ -40,11 +40,8 @@ import { plainDay } from "@maneman/web-kit/plain-date";
 const copy = partnerCommission;
 const columns = copy.columns;
 
-/** An amount, one below nothing with a minus before it. */
-const signed = (paise: number): string => (paise < 0 ? `−${rupees(-paise)}` : rupees(paise));
-
 /** An amount, or NoValue for none. */
-const amountOf = (paise: number): ReactNode => (paise === 0 ? <NoValue /> : signed(paise));
+const amountOf = (paise: number): ReactNode => (paise === 0 ? <NoValue /> : rupees(paise));
 
 /** The month before a month, "YYYY-MM". */
 function monthBefore(month: string): string {
@@ -223,14 +220,14 @@ const COLUMNS: readonly Column<PartnerStatement>[] = [
   {
     label: columns.earned,
     sort: (row) => row.earned,
-    total: (rows) => signed(sumOf(rows, (row) => row.earned)),
+    total: (rows) => rupees(sumOf(rows, (row) => row.earned)),
     figure: true,
     width: "short",
   },
   {
     label: columns.takenBack,
     sort: (row) => row.taken_back_amount,
-    total: (rows) => signed(sumOf(rows, (row) => row.taken_back_amount)),
+    total: (rows) => rupees(sumOf(rows, (row) => row.taken_back_amount)),
     figure: true,
     width: "short",
     givesWay: TAKEN_BACK,
@@ -238,14 +235,14 @@ const COLUMNS: readonly Column<PartnerStatement>[] = [
   {
     label: columns.due,
     sort: (row) => row.due,
-    total: (rows) => signed(sumOf(rows, (row) => row.due)),
+    total: (rows) => rupees(sumOf(rows, (row) => row.due)),
     figure: true,
     width: "short",
   },
   {
     label: columns.paid,
     sort: (row) => row.payout?.amount ?? -1,
-    total: (rows) => signed(sumOf(rows, (row) => row.payout?.amount ?? 0)),
+    total: (rows) => rupees(sumOf(rows, (row) => row.payout?.amount ?? 0)),
     figure: true,
     width: "amount",
     givesWay: PAID,
@@ -255,7 +252,7 @@ const COLUMNS: readonly Column<PartnerStatement>[] = [
   {
     label: columns.owed,
     sort: (row) => row.owed,
-    total: (rows) => signed(sumOf(rows, (row) => row.owed)),
+    total: (rows) => rupees(sumOf(rows, (row) => row.owed)),
     figure: true,
     width: "short",
   },

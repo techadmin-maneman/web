@@ -1,6 +1,7 @@
 // Settings · Packages (docs/decisions/0211-packages.md): each package's hair systems, service visit and replacement.
 
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const packagesCopy = {
@@ -58,7 +59,7 @@ export const packagesCopy = {
     retired: "Retired",
   },
   unpriced: "Not priced",
-  minutes: (minutes: number) => keptWhole(`${String(minutes)} min`),
+  minutes: (minutes: number) => keptWhole(lengthShort(minutes)),
   days: (days: number) => keptWhole(`${String(days)} days`),
   months: (months: number) => keptWhole(`${String(months)} months`),
   /** The record's sections and rows. */

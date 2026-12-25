@@ -1,8 +1,9 @@
 // The dispatch board's words: the week, a move and its reason, a block's drawer.
 
 import { daysFromTo } from "../lib/written.ts";
-import { distance } from "@maneman/web-kit/figures";
-import { changed, FAILED, hoursAndMinutes, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { lengthShort } from "@maneman/web-kit/visit-length";
+import { distance, driveWords } from "@maneman/web-kit/figures";
+import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { areaWhole, keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const dispatch = {
@@ -90,16 +91,12 @@ export const dispatch = {
     /** Beneath a technician's name: where they work, their visits and the hours booked, "Sec 40–65 · 4 visits · 6 h booked". */
     rowMeta: (zone: string | null, visits: number, minutes: number) =>
       keptWhole(
-        [
-          zone,
-          `${String(visits)} ${visits === 1 ? "visit" : "visits"}`,
-          `${String(Number((minutes / 60).toFixed(1)))} h\u00a0booked`,
-        ]
+        [zone, `${String(visits)} ${visits === 1 ? "visit" : "visits"}`, `${lengthShort(minutes)} booked`]
           .filter((part) => part !== null)
           .join(" · "),
       ),
     /** The drive to a visit, from the technician's visit before or their home: "24 min drive". */
-    drive: (minutes: number) => keptWhole(`${String(minutes)} min drive`),
+    drive: (minutes: number) => keptWhole(driveWords(minutes, null)),
     /** A visit past its start with nobody there yet. */
     late: "Running late",
     /** On a phone, over one technician's visits: "Imran Qureshi · 4 visits". */
@@ -284,12 +281,12 @@ export const dispatch = {
       note: "Client’s note",
     },
     /** "Service visit · 1 h 30 min": the time it holds on the board. */
-    type: (name: string, minutes: number) => keptWhole(`${name} · ${hoursAndMinutes(minutes)}`),
+    type: (name: string, minutes: number) => keptWhole(`${name} · ${lengthShort(minutes)}`),
     /** "Sector 65 · 122018": the area the visit's pincode is in, and the pincode. */
     area: (area: string, pincode: string | null) =>
       keptWhole(pincode === null ? areaWhole(area) : `${areaWhole(area)} · ${pincode}`),
     /** The drive to it: "24 min". */
-    drive: (minutes: number) => keptWhole(`${String(minutes)} min`),
+    drive: (minutes: number) => keptWhole(lengthShort(minutes)),
     // The board draws a scheduled visit only, and names no state.
     states: {
       scheduled: "Scheduled",
@@ -405,17 +402,17 @@ export const dispatch = {
     none: "No visits this day.",
     driveTimes: { off: "Drive times are off.", unavailable: "Some drive times are unavailable." },
     noPin: "no pin",
-    drive: (minutes: number, km: number) => keptWhole(`${String(minutes)} min · ${distance(km * 1000)}`),
+    drive: (minutes: number, km: number) => keptWhole(driveWords(minutes, km)),
     /** A drive longer than the gap between two visits. */
     tight: (minutes: number, gap: number) =>
-      keptWhole(`${String(minutes)} min drive, ${String(Math.max(gap, 0))} min gap`),
+      keptWhole(`${driveWords(minutes, null)}, ${lengthShort(Math.max(gap, 0))} gap`),
   },
   /** Choosing where a job lands: a technician's day from the list, then a start. */
   landing: {
     /** The bar above the board while a job is in hand, with the slot-size hint the brief asks for. */
     moving: (job: string, size: string) => keptWhole(`Moving ${job}, ${size}.`),
     /** "a first fit, 3 h". */
-    size: (type: string, minutes: number) => keptWhole(`${type}, ${hoursAndMinutes(minutes)}`),
+    size: (type: string, minutes: number) => keptWhole(`${type}, ${lengthShort(minutes)}`),
     /** While the board asks where the job would fit. */
     checking: "Finding space…",
     /** Where it can go: a technician's day with room. */

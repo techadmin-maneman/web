@@ -4,11 +4,12 @@
 
 import { PanelFailed } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { addDays, clockOf, todayInIndia } from "@maneman/web-kit/dates";
 import { useCallback } from "react";
 import type { Technician } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
-import { dispatch, hoursAndMinutes, technicians } from "../content.ts";
+import { dispatch, technicians } from "../content.ts";
 import { dispatchPath } from "../route.ts";
 import styles from "./technicians.module.css";
 import { techniciansApi } from "./technicians-api.ts";
@@ -30,7 +31,7 @@ function WorkStrip({ technicianId }: { technicianId: string }) {
   if (work === undefined || (work.average_minutes === null && !work.runs_over)) return null;
   return (
     <p className={styles.strip}>
-      {work.average_minutes !== null && <span>{copy.average(hoursAndMinutes(work.average_minutes))}</span>}
+      {work.average_minutes !== null && <span>{copy.average(lengthShort(work.average_minutes))}</span>}
       {work.runs_over && <span className={styles.over}>{copy.runsOver}</span>}
     </p>
   );

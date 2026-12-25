@@ -1,6 +1,7 @@
 // Tasks: every queue ops work through, a payment link's state, and the alerts that need a hand.
 
 import { daysFromTo } from "../lib/written.ts";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { quantity } from "@maneman/web-kit/figures";
 import type { components } from "../api-schema.ts";
 import type { LinkState } from "../tasks/payment-link.ts";
@@ -418,7 +419,7 @@ export const tasks = {
     /** "Service visit 11:30 am · Imran Qureshi may be 20 min late": tell the next client. */
     late_for_next_visit: (visit: string, technician: string, minutes: number) =>
       keptWhole(
-        `${visit} · ${technician === "" ? "Their technician" : technician} may be ${minutes > 0 ? `${String(minutes)} min ` : ""}late`,
+        `${visit} · ${technician === "" ? "Their technician" : technician} may be ${minutes > 0 ? `${lengthShort(minutes)} ` : ""}late`,
       ),
     /** "Tue 22 Sep · nobody came", or "· not closed" for one begun: give the client a new time, or close it. */
     visit_left_open: (when: string, begun: boolean) => keptWhole(`${when} · ${begun ? "not closed" : "nobody came"}`),

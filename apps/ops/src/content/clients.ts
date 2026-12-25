@@ -1,7 +1,8 @@
 // A client's page, and finding one (board B): their visits, pieces, consents, payments, photos and profile.
 
 import { hoursFromTo } from "../lib/written.ts";
-import { quantity } from "@maneman/web-kit/figures";
+import { lengthShort } from "@maneman/web-kit/visit-length";
+import { driveWords, quantity } from "@maneman/web-kit/figures";
 import type { DENSITIES } from "@maneman/web-kit/hair-profile";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, RAZORPAY_DOWN, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -318,7 +319,7 @@ export const clients = {
       technician: "Technician",
       /** "Imran Qureshi · 12 min drive", the drive the visit adds to their day. */
       withDrive: (name: string, minutes: number) =>
-        keptWhole(minutes <= 0 ? name : `${name} · ${String(minutes)} min drive`),
+        keptWhole(minutes <= 0 ? name : `${name} · ${driveWords(minutes, null)}`),
       anyone: "Anyone available",
       /** The day along the hours: who is free at each start, and the visits already on their day. */
       dayLabel: (date: string) => keptWhole(`Free starts on ${date}`),
@@ -372,7 +373,7 @@ export const clients = {
        */
       addOn: (name: string, price: string | null, minutes: number) =>
         keptWhole(
-          `Add ${/^[A-Z][a-z]/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name}: ${price ?? "free"} · ${String(minutes)} min more`,
+          `Add ${/^[A-Z][a-z]/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name}: ${price ?? "free"} · ${lengthShort(minutes)} more`,
         ),
       /** The panel's main action, once a time is chosen: "Book Tue 3 Nov, 2 pm", the hour and its am or pm on one line. */
       bookAt: (day: string, time: string) => keptWhole(`Book ${day}, ${time.replace(" ", "\u00a0")}`),

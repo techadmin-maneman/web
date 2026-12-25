@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DrivingScreen } from "../../apps/ops/src/driving/DrivingScreen.tsx";
 import { driving as copy } from "../../apps/ops/src/content/driving.ts";
 import { tables } from "../../packages/ui/words.ts";
-import { hoursAndMinutes } from "../../apps/ops/src/content/common.ts";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
@@ -69,9 +69,9 @@ describe("the Driving page", () => {
     await opened();
     expect(asked).toContain("/api/reports/driving?weeks=4&by=week");
     const rows = [...page.querySelectorAll("tbody tr")].map((row) => row.textContent);
-    expect(rows[0]).toBe(`GurgaonMon 14 Sep6${hoursAndMinutes(180)}${hoursAndMinutes(204)}${copy.signed(24)}`);
+    expect(rows[0]).toBe(`GurgaonMon 14 Sep6${lengthShort(180)}${lengthShort(204)}${copy.signed(24)}`);
     expect(rows[1]).toContain("Imran Qureshi");
-    expect(plain([hoursAndMinutes(75_030), hoursAndMinutes(45), hoursAndMinutes(180)])).toEqual([
+    expect(plain([lengthShort(75_030), lengthShort(45), lengthShort(180)])).toEqual([
       "1,250 h 30 min",
       "45 min",
       "3 h",

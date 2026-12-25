@@ -66,9 +66,7 @@ function Service({ figures }: { figures: TechnicianWork | undefined }) {
 
   return (
     <>
-      <span className={figures.runs_over ? shared.over : undefined}>
-        {copy.average(Math.floor(average / 60), average % 60)}
-      </span>
+      <span className={figures.runs_over ? shared.over : undefined}>{copy.average(average)}</span>
       {/* The average is of the jobs the phone timed, so it says so when that is not all of them. */}
       {figures.timed_jobs < figures.jobs && (
         <span className={shared.base}>{copy.base(figures.timed_jobs, figures.jobs)}</span>

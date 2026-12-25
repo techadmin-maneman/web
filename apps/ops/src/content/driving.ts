@@ -1,8 +1,8 @@
 // Reports › Driving (docs/decisions/0294-learned-drive-times.md): the words of the page.
 
 import { daysFromTo } from "../lib/written.ts";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { quantity } from "@maneman/web-kit/figures";
-import { hoursAndMinutes } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /** "+", "−" or nothing, before a gap of minutes. */
@@ -10,7 +10,7 @@ const signOf = (minutes: number): string => keptWhole(`${minutes > 0 ? "+" : ""}
 
 /** A tile's total, from 100 hours in whole hours, "1,251 h", as minutes beside them would not fit; else as the console. */
 const total = (minutes: number): string =>
-  keptWhole(minutes >= 100 * 60 ? `${quantity(Math.round(minutes / 60))} h` : hoursAndMinutes(minutes));
+  keptWhole(minutes >= 100 * 60 ? `${quantity(Math.round(minutes / 60))} h` : lengthShort(minutes));
 
 export const driving = {
   period: "Over",
@@ -25,7 +25,7 @@ export const driving = {
   gap: "Gap",
   total,
   /** "+12 min", "−1 h 5 min", "0 min" */
-  signed: (minutes: number) => keptWhole(`${signOf(minutes)}${hoursAndMinutes(Math.abs(minutes))}`),
+  signed: (minutes: number) => keptWhole(`${signOf(minutes)}${lengthShort(Math.abs(minutes))}`),
   /** A tile's gap: "+27 min", "−112 h". */
   signedTotal: (minutes: number) => keptWhole(`${signOf(minutes)}${total(Math.abs(minutes))}`),
   byCity: "By city",

@@ -2,6 +2,7 @@
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { hoursFromTo } from "../lib/written.ts";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /**
@@ -109,10 +110,7 @@ export const noShows = {
     before: (span: string) => keptWhole(`${span} before the booked start`),
     onTime: "at the booked start",
     /** "5 h 8 min", "48 min", "1 h": minutes in full, since the distance beneath it is in metres. */
-    span: (hours: number, minutes: number) => {
-      if (hours === 0) return `${String(minutes)} min`;
-      return minutes === 0 ? `${String(hours)} h` : `${String(hours)} h ${String(minutes)} min`;
-    },
+    span: lengthShort,
     /**
      * The board writes "240 m · over 200 m fence", against the radius in force
      * when they checked in; a distance inside it is ours.
@@ -149,9 +147,9 @@ export const noShows = {
      * close, not the wait the rules asked for. When the check-in reached us
      * late, how long it had been with us is said as well.
      */
-    waited: (minutes: number, closed: string) => keptWhole(`${String(minutes)} min · closed ${closed}`),
+    waited: (minutes: number, closed: string) => keptWhole(`${lengthShort(minutes)} · closed ${closed}`),
     waitedBoth: (minutes: number, withUs: number, closed: string) =>
-      keptWhole(`${String(minutes)} min by phone, ${String(withUs)} min after it reached us · closed ${closed}`),
+      keptWhole(`${lengthShort(minutes)} by phone, ${lengthShort(withUs)} after it reached us · closed ${closed}`),
     notClosed: "Not closed",
     // The board draws no case closed before the booked start's wait had run.
     closedEarly: "Closed before the wait ended.",

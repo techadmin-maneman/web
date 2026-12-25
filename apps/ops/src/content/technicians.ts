@@ -1,6 +1,7 @@
 // Technicians: the roster, a technician's page, their leave and phones, and the waiting list's line.
 
 import { daysFromTo, hoursFromTo } from "../lib/written.ts";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -42,11 +43,7 @@ export const technicians = {
   /** The two columns counted from the jobs themselves (src/domain/dispatch/technician-work.ts). */
   work: {
     /** The average itself: "1 h 24 min", and "48 min" under the hour. */
-    average: (hours: number, minutes: number) => {
-      if (hours === 0) return `${String(minutes)} min`;
-      if (minutes === 0) return `${String(hours)} h`;
-      return `${String(hours)} h ${String(minutes)} min`;
-    },
+    average: lengthShort,
     /** Over how many days back the two columns count; ops's own period is the first choice. */
     over: "Over",
     days: (days: number) => keptWhole(days === 365 ? "Last 12 months" : `Last ${String(days)} days`),

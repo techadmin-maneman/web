@@ -1,6 +1,7 @@
 // Settings: the rules, the services and their prices, discount codes, the consumables, the job sheet and staff.
 
 import { daysFromTo } from "../lib/written.ts";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
 import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED, WAITING_FOR } from "./common.ts";
@@ -651,7 +652,7 @@ export const settings = {
     ownPatch: "Service, your own hair patch",
     lateFees: "Late fees",
     rows: { name: "Name", description: "Description", noDescription: "None", length: "Length", price: "Price" },
-    minutes: (minutes: number) => keptWhole(`${String(minutes)} min`),
+    minutes: (minutes: number) => keptWhole(lengthShort(minutes)),
     unit: "min",
     unpriced: "Not priced",
     lateFeeNames: { late_fee_first_fit: "On a first fit", late_fee_replacement: "On a replacement" },

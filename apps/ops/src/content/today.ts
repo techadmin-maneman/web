@@ -1,14 +1,14 @@
+import { lengthShort } from "@maneman/web-kit/visit-length";
+import { counted } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 // Today's words (../today/TodayScreen.tsx). Its homes take the words their figures already have where they are acted
 // on; the day's sentence and each tile's line beneath its figure are Today's own.
 
-const plural = (count: number, one: string, many: string): string =>
-  keptWhole(`${String(count)} ${count === 1 ? one : many}`);
+const plural = (count: number, one: string, many: string): string => keptWhole(counted(count, one, many));
 
-/** How long something has waited: "38 min", "5 h", "3 days". */
+/** How long something has waited: "38 min", "5 h 10 min", "3 days". */
 function waited(minutes: number): string {
-  if (minutes < 60) return `${String(Math.max(0, minutes))} min`;
-  if (minutes < 24 * 60) return `${String(Math.floor(minutes / 60))} h`;
+  if (minutes < 24 * 60) return keptWhole(lengthShort(Math.max(0, minutes)));
   return plural(Math.floor(minutes / (24 * 60)), "day", "days");
 }
 
@@ -55,7 +55,7 @@ export const today = {
   },
   care: {
     median: "Median first reply",
-    minutes: (minutes: number) => keptWhole(`${String(minutes)} min`),
+    minutes: (minutes: number) => keptWhole(lengthShort(minutes)),
   },
   /** Yours first, then the rest of what waits, the longest overdue first. */
   needs: "Needs you",
