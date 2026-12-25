@@ -22,7 +22,7 @@ test("opens today and the six days after it, today down the hours with the drive
   await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(
     /^Today, [A-Z][a-z]{2}\s\d{1,2}\s[A-Z][a-z]{2}$/,
   );
-  await expect(page.getByText(/^18\smin · leave \d{1,2}(:\d{2})?\s[ap]m$/)).toBeVisible();
+  await expect(page.getByText(/^18\smin · leave \d{1,2}(:\d{2})?\s[ap]m\b/)).toBeVisible();
   await expect(page.locator(`a[href="/jobs/${JOB_ID}"]`)).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 });

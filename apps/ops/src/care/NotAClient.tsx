@@ -34,7 +34,8 @@ export function NotAClient(props: {
   return (
     <Button
       icon={VERBS.takeOut}
-      variant={marked ? "primary" : "secondary"}
+      variant="secondary"
+      chosen={marked}
       size="small"
       aria-pressed={marked}
       busy={busy}

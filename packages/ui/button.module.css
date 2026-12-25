@@ -182,6 +182,15 @@
     color: var(--status-error);
   }
 
+  /* On now, as a mark that was set: the strong fill, still its icon alone where it was one. */
+  .secondary.chosen {
+    --button-fill: var(--ui-strong);
+    --button-pressed: var(--ui-strong-pressed);
+
+    border-color: transparent;
+    color: var(--ui-on-strong);
+  }
+
   .gold {
     --button-fill: var(--gilt);
     --button-pressed: var(--gilt-pressed);

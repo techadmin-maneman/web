@@ -189,6 +189,25 @@ describe("a button that names an icon", () => {
     expect(button.dataset.tip).toBe("Save");
   });
 
+  it("in the console stays its icon while it is on, filled", () => {
+    const look = (chosen: boolean) => {
+      act(() => {
+        root.render(
+          createElement(
+            IconActions.Provider,
+            { value: true },
+            createElement(Button, { variant: "secondary", icon: ACTION_ICONS.x, chosen }, "Not a client"),
+          ),
+        );
+      });
+      const button = page.querySelector("button");
+      return { drawn: button?.querySelector("svg") !== null, tip: button?.dataset.tip, look: button?.className };
+    };
+    const [off, on] = [look(false), look(true)];
+    expect(on).toMatchObject({ drawn: true, tip: off.tip });
+    expect(on.look).not.toBe(off.look);
+  });
+
   it("elsewhere keeps its words beside its icon, with no hover label", () => {
     const button = drawn(false, save);
     expect(seen(button)).toBe("Save");

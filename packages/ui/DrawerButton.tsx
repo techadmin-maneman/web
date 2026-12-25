@@ -18,6 +18,7 @@ export function DrawerButton({
   variant = "secondary",
   size,
   words,
+  chosen,
   waitsFor = null,
   children,
 }: {
@@ -28,6 +29,8 @@ export function DrawerButton({
   readonly size?: ButtonProps["size"];
   /** In words in the console too, for an act no icon says. */
   readonly words?: boolean;
+  /** What it opens is in use, as a list's filters are: filled, and still its icon. */
+  readonly chosen?: boolean | undefined;
   /** The drawer's title, the button's words unless it says otherwise. */
   readonly title?: string;
   /** Its icon, from @maneman/brand/action-icons: in the console a button that is not the page's main one is its icon. */
@@ -50,6 +53,7 @@ export function DrawerButton({
         variant={variant}
         size={size}
         words={words}
+        chosen={chosen}
         icon={icon}
         ref={button}
         aria-haspopup="dialog"

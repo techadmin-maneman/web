@@ -54,7 +54,7 @@ export function ListNarrowing(props: {
             icon={VERBS.filter}
             label={on === 0 ? listFilters.open : listFilters.on(on)}
             title={listFilters.open}
-            variant={on > 0 ? "primary" : "secondary"}
+            chosen={on > 0}
           >
             {() => <div className={styles.stacked}>{filters}</div>}
           </DrawerButton>

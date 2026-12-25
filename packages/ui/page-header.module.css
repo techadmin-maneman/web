@@ -166,6 +166,16 @@
       margin-right: calc(var(--page-head-right) * -1);
     }
 
+    /* A number read out whole keeps its line: the action stands beneath it. */
+    .row:has(.number):has(> .actions > * > :is(a, button)) {
+      flex-wrap: wrap;
+
+      > .actions {
+        flex: 0 0 calc(100% + var(--page-head-right));
+        margin-right: calc(var(--page-head-right) * -1);
+      }
+    }
+
     .meta,
     .under {
       flex: 0 0 calc(100% + var(--page-head-right));

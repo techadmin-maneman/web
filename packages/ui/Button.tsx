@@ -50,6 +50,8 @@ interface Look {
   readonly size?: ButtonSize;
   /** What it does takes something away: red words, on a secondary button alone. */
   readonly tone?: "danger" | undefined;
+  /** On now, as a mark that was set or filters in use: filled, on a secondary button alone, and still its icon. */
+  readonly chosen?: boolean | undefined;
   /** Its icon alone, a square of its size's height: an act in the console. */
   readonly iconOnly?: boolean;
   /** Among a row's words, sitting in their line rather than on one of its own. */
@@ -69,12 +71,21 @@ interface Content {
 }
 
 /** A button's classes, for a link the app draws with its own link component, as an in-app link drawn as a button. */
-export function buttonLook({ variant, size = "control", tone, iconOnly = false, inRow = false, className }: Look) {
+export function buttonLook({
+  variant,
+  size = "control",
+  tone,
+  chosen = false,
+  iconOnly = false,
+  inRow = false,
+  className,
+}: Look) {
   return classes(
     styles.button,
     styles[variant],
     styles[size],
     tone === "danger" && styles.danger,
+    chosen && styles.chosen,
     iconOnly && styles.iconOnly,
     inRow && styles.inRow,
     className,
@@ -138,6 +149,7 @@ export function Button({
   variant,
   size,
   tone,
+  chosen,
   inRow,
   className,
   busy,
@@ -188,7 +200,7 @@ export function Button({
       {...rest}
       type={type}
       disabled={waiting ? undefined : rest.disabled}
-      className={buttonLook({ variant, size, tone, iconOnly: drawn.iconOnly, inRow, className })}
+      className={buttonLook({ variant, size, tone, chosen, iconOnly: drawn.iconOnly, inRow, className })}
       aria-busy={busy === true ? true : undefined}
       data-tip={tip}
       {...(waiting ? { "aria-disabled": true } : {})}
