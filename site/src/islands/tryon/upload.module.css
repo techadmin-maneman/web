@@ -53,8 +53,9 @@
   grid-area: ways;
 }
 
-/* Above the buttons, so a phone's keep their place as it shows. */
+/* Above the buttons, so a phone's keep their place as it shows, and small enough for two lines on the shortest phone. */
 .blocked {
+  font-size: var(--fs-14);
   margin: 0 0 calc(var(--sp-8) + var(--sp-2));
 }
 

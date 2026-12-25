@@ -22,7 +22,7 @@
 /* On two lines in a narrow column, its row is no taller than the others. */
 @container table (width >= 54rem) {
   .city.noCity {
-    padding-block: var(--sp-4);
+    padding-block: var(--sp-4) calc(var(--sp-4) - var(--hairline));
   }
 }
 

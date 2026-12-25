@@ -227,7 +227,7 @@
     }
 
     .words {
-      flex-basis: calc(var(--fs-16) * 5);
+      flex-basis: var(--row-words-least);
     }
 
     .end {

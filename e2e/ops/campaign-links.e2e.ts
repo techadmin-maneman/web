@@ -237,7 +237,8 @@ test("presses a one-digit figure in a finger's square", async ({ page }) => {
   expect(box.width).toBeLessThan(20);
   const tap = await people.evaluate((drawn) => {
     const { width, height } = getComputedStyle(drawn, "::after");
-    return { width: Number.parseFloat(width), height: Number.parseFloat(height) };
+    // To the nearest pixel: the browser lays a line out in 64ths of one.
+    return { width: Math.round(Number.parseFloat(width)), height: Math.round(Number.parseFloat(height)) };
   });
   expect(tap.width).toBeGreaterThanOrEqual(44);
   expect(tap.height).toBeGreaterThanOrEqual(44);

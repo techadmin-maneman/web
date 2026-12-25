@@ -23,6 +23,11 @@
     color: inherit;
   }
 
+  /* The least a press may be wide, for a word of two or three letters; a figure in a table keeps to its column. */
+  .compact:not(.figure, table *) {
+    min-width: var(--sp-24);
+  }
+
   /* An action drawn as its icon alone (./icon-actions.ts): no underline, a square tap with the icon at its middle. */
   .iconOnly {
     justify-content: center;

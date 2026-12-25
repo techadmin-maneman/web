@@ -7,6 +7,11 @@
   padding-inline: var(--screen-gutter);
 }
 
+/* On one line: the demo's day drops beneath it where the two do not fit. */
+.pageHead > h2 {
+  flex-basis: auto;
+}
+
 /* Which way the base's figures run, beneath its title, before them. */
 .how {
   margin: 0 0 var(--sp-12);
