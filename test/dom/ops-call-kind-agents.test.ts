@@ -388,4 +388,16 @@ describe("the agents in the list", () => {
     await press(copy.agent.tryAgain);
     expect(page.querySelector("[role=alert]")).toBeNull();
   });
+
+  it("say nothing of an answer that was lost, where the list shows it was sent", async () => {
+    kinds = [listed("demo_booking", "Demo booking", refusedInList)];
+    write = () => {
+      kinds = [listed("demo_booking", "Demo booking", { ...refusedInList, state: "updating", why: null })];
+      return refuse("internal_error", 500);
+    };
+    await show(KindsScreen, {});
+    await press(copy.agent.tryAgain);
+    expect(says(copy.agent.updating)).toBe(true);
+    expect(page.querySelector("[role=alert]")).toBeNull();
+  });
 });

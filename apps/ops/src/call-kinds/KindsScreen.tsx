@@ -14,12 +14,12 @@ import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { PageActions } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
 import { focusHead } from "../lib/focus-head.ts";
-import { asUnconfirmed } from "../lib/may-be-in.ts";
+import { asUnconfirmed, mayBeIn } from "../lib/may-be-in.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { kindPath } from "../route.ts";
 import { AddKind } from "./AddKind.tsx";
@@ -38,8 +38,18 @@ function statusOf({ retired, approved, agent }: KindListed): ReactNode {
   return its === null ? undefined : <Badge tone={its.tone}>{its.words}</Badge>;
 }
 
+/** Why a kind was not sent again; `maybe` where no answer came, and the list read again may show that it was. */
+interface NotSent {
+  readonly kind: string;
+  readonly words: string;
+  readonly maybe: boolean;
+}
+type OnSent = (notSent: NotSent | null) => Promise<void>;
+
+const isRefused = ({ agent }: KindListed): boolean => agent?.state === "not_updated" && agent.why === "refused";
+
 /** Sends what the call provider refused of a kind again. */
-function TryAgain({ kind, onSent }: { kind: KindListed; onSent: (refusal: string | null) => Promise<void> }) {
+function TryAgain({ kind, onSent }: { kind: KindListed; onSent: OnSent }) {
   const [busy, once] = useOneAtATime();
   return (
     <Button
@@ -53,8 +63,12 @@ function TryAgain({ kind, onSent }: { kind: KindListed; onSent: (refusal: string
           const answer = await kindsApi.tryAgain(kind.id);
           kindsApi.letGo(kind.id);
           // Somebody else sent it again first, which the list read again shows.
-          const isDone = answer.ok || answer.code === "superseded";
-          await onSent(isDone ? null : errorText(copy.changeErrors, asUnconfirmed(answer)));
+          if (answer.ok || answer.code === "superseded") {
+            await onSent(null);
+            return;
+          }
+          const words = errorText(copy.changeErrors, asUnconfirmed(answer));
+          await onSent({ kind: kind.id, words, maybe: mayBeIn(answer.code) });
         })
       }
     >
@@ -75,13 +89,12 @@ const nameIdOf = ({ id }: KindListed): string => `kind-${id}`;
 
 interface TableProps {
   readonly list: KindList;
-  readonly onSent: (refusal: string | null) => Promise<void>;
+  readonly onSent: OnSent;
 }
 
 function KindTable({ list: { kinds, teams }, onSent }: TableProps) {
-  const isRefused = ({ agent, team }: KindListed) =>
-    agent?.state === "not_updated" && agent.why === "refused" && teams.includes(team);
-  const hasActs = kinds.some(isRefused);
+  const canSend = (kind: KindListed) => isRefused(kind) && teams.includes(kind.team);
+  const hasActs = kinds.some(canSend);
   return (
     <TableScroll labelledBy="kinds">
       <Table>
@@ -109,7 +122,7 @@ function KindTable({ list: { kinds, teams }, onSent }: TableProps) {
                 <span className={styles.team}>{copy.teams[kind.team]}</span>
               </th>
               <td>{toDoOf(kind)}</td>
-              {hasActs && <td className={ACTIONS}>{isRefused(kind) && <TryAgain kind={kind} onSent={onSent} />}</td>}
+              {hasActs && <td className={ACTIONS}>{canSend(kind) && <TryAgain kind={kind} onSent={onSent} />}</td>}
             </tr>
           ))}
         </tbody>
@@ -157,17 +170,25 @@ function Add({ list, onAdded }: { list: KindList; onAdded: () => void }) {
 
 export function KindsScreen() {
   const { loaded, reread, retry } = useLiveLoad(kindsApi.kinds, READ_EVERY_MS);
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [notSent, setNotSent] = useState<NotSent | null>(null);
   const phone = useIsPhone();
+  const isSentAfterAll =
+    notSent?.maybe === true &&
+    loaded.state === "loaded" &&
+    !loaded.value.kinds.some((kind) => kind.id === notSent.kind && isRefused(kind));
+  // Its button is gone from the row, and what had the focus with it.
+  useEffect(() => {
+    if (isSentAfterAll) focusHead();
+  }, [isSentAfterAll]);
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const { kinds, teams } = loaded.value;
   return (
     <>
       {teams.length > 0 && <Add list={loaded.value} onAdded={retry} />}
-      {refusal !== null && (
+      {notSent !== null && !isSentAfterAll && (
         <Notice tone="bad">
-          <span role="alert">{refusal}</span>
+          <span role="alert">{notSent.words}</span>
         </Notice>
       )}
       <Panel titleId="kinds" title={copy.title}>
@@ -187,10 +208,10 @@ export function KindsScreen() {
         ) : (
           <KindTable
             list={loaded.value}
-            onSent={async (refused) => {
+            onSent={async (came) => {
               await reread();
-              setRefusal(refused);
-              if (refused === null) focusHead();
+              setNotSent(came);
+              if (came === null) focusHead();
             }}
           />
         )}
