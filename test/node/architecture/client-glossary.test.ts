@@ -158,8 +158,8 @@ const NOT_COPY = new Set([
   ...DEVELOPERS_READ,
   // The prototype's words, held beside the ones the site shows.
   "site/src/content/design-placeholders.ts",
-  // The words a note may start with a capital that name nobody: matched, and never said.
-  "src/policy/names-in-text.ts",
+  // The words a note may be made of to reach a call: matched, and never said.
+  "src/policy/everyday-words.ts",
 ]);
 
 describe("everyone's words", () => {

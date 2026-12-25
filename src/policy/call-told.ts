@@ -2,6 +2,7 @@
 // in one text, and nothing else of them. What somebody wrote goes marked as theirs, and a note or message goes whole or
 // not at all. Nothing here reads a table: src/domain/calls/ gives it what it found.
 
+import { firstNameOf } from "../lib/names.ts";
 import { DETAILS, type Detail } from "./call-kinds.ts";
 import { NO_NAME } from "./call-words.ts";
 import { mayBeTold } from "./free-text.ts";
@@ -48,9 +49,6 @@ const NAMED: Readonly<Record<Detail, string>> = {
 };
 /** The details somebody typed, which a stranger may have. */
 const TYPED: ReadonlySet<Detail> = new Set<Detail>(["first_name", "full_name", "area", "address"]);
-/** The details whose own words may stand in a note or a message, a name's capital with them. */
-const THEIR_NAMES = ["first_name", "full_name"] as const;
-const EXPLAINS = ["first_name", "full_name", "area", "address", "patch_range", "bought"] as const;
 /** Whom we call, when we come and what is due: never cut, however long. */
 const WHOLE: ReadonlySet<Detail> = new Set<Detail>([
   ...(["first_name", "full_name", "visit_day", "visit_time", "technician_first_name"] as const),
@@ -82,11 +80,11 @@ const BY = { client: "They wrote", staff: "We wrote" } as const;
 const lineOf = ({ on, by, text }: Written): string => `  - ${plain(on)}. ${BY[by]}: ${quoted(plain(text))}`;
 
 /** The notes or messages that may go, each whole: one longer than a detail may be is left out, as its end may be the point. */
-const mayGo = (all: readonly Written[] | null | undefined, others: Names, known: Names): string[] =>
+const mayGo = (all: readonly Written[] | null | undefined, others: Names, own: Names): string[] =>
   (all ?? [])
     .filter(({ text }) => {
       const { length } = Array.from(plain(text));
-      return length > 0 && length <= DETAIL_AT_MOST && mayBeTold(text, others, known);
+      return length > 0 && length <= DETAIL_AT_MOST && mayBeTold(text, others, own);
     })
     .map(lineOf);
 
@@ -104,19 +102,17 @@ export const withTheirName = (told: string, { isHeld, isGiven }: { isHeld: boole
 export function toldOfThem(
   told: readonly Detail[],
   theirs: Theirs,
-  /** The names we hold that a note or a message may say, theirs among them. */
+  /** The names we hold of anybody else whom a note or a message may say. */
   others: readonly string[] = [],
 ): string {
   const picked = DETAILS.filter((detail) => told.includes(detail));
-  // Only what this call is told already explains a name in what they wrote.
-  const wordsOf = (details: readonly Exclude<Detail, Lists>[]) =>
-    namesOf(details.filter((detail) => told.includes(detail)).map((detail) => theirs[detail] ?? ""));
-  const known = wordsOf(EXPLAINS);
-  // A place of theirs that is also a name we hold is that name.
-  const names = namesOf(others, wordsOf(THEIR_NAMES));
+  // Their own first name may stand in what was written, where this call is told it.
+  const isNamedToo = told.includes("first_name") || told.includes("full_name");
+  const own = namesOf(isNamedToo ? [firstNameOf(theirs.first_name ?? theirs.full_name ?? "")] : []);
+  const names = namesOf(others);
   const lists: Record<Lists, string[]> = {
-    staff_notes: picked.includes("staff_notes") ? mayGo(theirs.staff_notes, names, known) : [],
-    chats: picked.includes("chats") ? mayGo(theirs.chats, names, known).slice(-CHATS_AT_MOST) : [],
+    staff_notes: picked.includes("staff_notes") ? mayGo(theirs.staff_notes, names, own) : [],
+    chats: picked.includes("chats") ? mayGo(theirs.chats, names, own).slice(-CHATS_AT_MOST) : [],
   };
   const inOne = (): string =>
     picked

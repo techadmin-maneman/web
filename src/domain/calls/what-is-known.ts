@@ -257,7 +257,7 @@ export async function whatItIsTold(to: ToTell, told: readonly Detail[]): Promise
   }
   try {
     const others = picks(["staff_notes", "chats"]) ? await namesOfOthers(to) : [];
-    return toldOfThem(told, theirs, [...others, to.name]);
+    return toldOfThem(told, theirs, others);
   } catch (error) {
     // None that names somebody else can be told apart, so none goes.
     to.log.error("call_detail_not_read", { call: to.callId, detail: "names", error });
