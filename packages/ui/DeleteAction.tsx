@@ -205,11 +205,9 @@ export function DeleteAction<Body>({
       ) : (
         <Opener
           {...press}
-          icon={icon}
+          {...{ icon, beside, size }}
           label={copy.label(name)}
           open={copy.open}
-          beside={beside}
-          size={size}
           onOpen={() => {
             setFailed(null);
             setAsking(true);

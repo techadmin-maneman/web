@@ -137,13 +137,8 @@ function useTagging({ clientId, tag, onDone }: Tagging, links: readonly TagLink[
   };
 }
 
-export function TagToLink(props: Tagging) {
-  const { clientId, name, recorded } = props;
-  const form = useId();
-  const read = useCallback(() => clientsApi.tagLinks(clientId), [clientId]);
-  const [loaded, retry] = useLoad(read);
-  const links = loaded.state === "loaded" ? loaded.value.links : [];
-  const tagging = useTagging(props, links);
+/** Whether their tag is being taken off, and what takes it off. */
+function useRemoval(clientId: string) {
   const [removing, setRemoving] = useState(false);
   const removal = async () => {
     setRemoving(true);
@@ -151,6 +146,17 @@ export function TagToLink(props: Tagging) {
     setRemoving(false);
     return answer;
   };
+  return [removing, removal] as const;
+}
+
+export function TagToLink(props: Tagging) {
+  const { clientId, name, recorded } = props;
+  const form = useId();
+  const read = useCallback(() => clientsApi.tagLinks(clientId), [clientId]);
+  const [loaded, retry] = useLoad(read);
+  const links = loaded.state === "loaded" ? loaded.value.links : [];
+  const tagging = useTagging(props, links);
+  const [removing, removal] = useRemoval(clientId);
   const foot = (
     <div className={styles.foot}>
       <Button

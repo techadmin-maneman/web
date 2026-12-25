@@ -256,7 +256,7 @@ export class Screens {
         : SOMETHING;
     }
     if (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) {
-      if (node.text === "undefined") return NOTHING;
+      if (node.getText() === "undefined") return NOTHING;
       const meant = this.#meant(node, given);
       if (meant === undefined || isComponent(meant.node)) return SOMETHING;
       const isChildren = ts.isJsxElement(meant.node) && node.getText().endsWith("children");
