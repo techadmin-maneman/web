@@ -328,6 +328,8 @@
     --pick-muted: var(--ui-text-muted);
     --pick-on-muted: var(--ink-soft);
     --choice-on: var(--ink);
+    /* A choice's name in a ruled list (./choice-list.module.css). */
+    --choice-weight: var(--weight-regular);
     --choice-on-text: var(--on-ink);
     /* A day with nothing open: shaded, unless the app's look sets its own. */
     --strip-off-ground: var(--ui-shade);

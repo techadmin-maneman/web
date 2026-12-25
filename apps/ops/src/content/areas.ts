@@ -69,7 +69,11 @@ export const areas = {
     sending: "Sending…",
     /** The board's note beneath the panel, with the figures filled in. */
     note: (quiet: number) => keptWhole(`${String(quiet)} not opted in.`),
-    done: (alerts: number) => keptWhole(alerts === 0 ? "Live." : `Live. ${String(alerts)} messages sent.`),
+    /** The messages leave in a paced line, so they are on their way, not sent. */
+    done: (alerts: number) => {
+      if (alerts === 0) return "Live.";
+      return keptWhole(alerts === 1 ? "Live. 1 message on its way." : `Live. ${String(alerts)} messages on their way.`);
+    },
     errors: {
       not_permitted: NOT_PERMITTED,
       not_found: "Unknown pincode. Add it first.",
@@ -115,7 +119,7 @@ export const areas = {
         `${String(count)} added to ${city}, not served yet.${held === 0 ? "" : ` ${String(held)} already held.`}`,
       ),
     errors: {
-      invalid_request: "Choose a city.",
+      invalid_request: "Check the city.",
       not_permitted: NOT_PERMITTED,
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
@@ -313,7 +317,9 @@ export const areas = {
     /** The name a row's box holds: a letter or a digit first, as the API takes it. */
     badName: (pincode: string) => keptWhole(`${pincode}: 2–40 characters, starting with a letter or digit.`),
     badNeighbourhoods: (pincode: string) =>
-      keptWhole(`${pincode}: up to 12 names, no repeats, 2–40 characters each. Only . , ' ( ) & - as symbols.`),
+      keptWhole(
+        `${pincode}: up to 12 names, no repeats, each 2–40 letters, digits, spaces or . , ' ( ) & -, a letter or digit first.`,
+      ),
     save: "Save",
     saving: "Saving…",
     saved: (changed: number, alerted: number) => {

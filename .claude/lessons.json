@@ -7019,6 +7019,48 @@
    "added": "2026-12-25",
    "ref": "e2e/ops/corners.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M616",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a refusal shortened by an approved list is read against the rule that refuses: every limit a typed value can still break (a length, a whole number, what comes first) stays said, else a refused value already meets the line",
+   "source": "PR 64 review round 1: Letters and digits only, said of a UTR too short",
+   "added": "2026-12-25",
+   "ref": "test/node/apps/ops/ops-refusal-rules.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M617",
+   "class": "ui",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "before a hint, placeholder or label is cut, find each control greyed on the same screen: where the cut words were the only ones saying why, they stay, and a cut line for none draws nothing at none",
+   "source": "PR 64 review round 1: a disputed charge's greyed buttons, and 0 visits to reassign",
+   "added": "2026-12-25",
+   "ref": "test/node/apps/ops/ops-refusal-rules.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M618",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a toast that says a thing was sent, drafted or refunded is held to what its answer shows: said only where the answer carries it, and a queued message is on its way, not sent",
+   "source": "PR 64 review round 2: Payment link sent, where Razorpay made no link",
+   "added": "2026-12-25",
+   "ref": "test/dom/ops-custom-orders.test.ts",
+   "automate": "test"
   }
  ]
 }
