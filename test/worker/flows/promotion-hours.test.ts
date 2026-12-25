@@ -94,7 +94,15 @@ it.each([
     ({ id, kind: "message", template: said, goes: "any_time", late: "any", next: "end" }) as const;
   const [check, behind] = [say("check", "first_check_in_v1"), say("behind", template)];
   const agreed = { agreedToVisits: true, agreedToLaunches: true, hourCame: true, hourTooLate: false };
-  const reach = { ...agreed, erased: false, hasNumber: true, askedNot: false, mayBeCalled: true, heldByCall: true };
+  const reach = {
+    ...agreed,
+    erased: false,
+    hasNumber: true,
+    askedNot: false,
+    mayBeCalled: true,
+    heldByCall: true,
+    visitAhead: false,
+  };
   const pass = { db: env.DB, now: OPENS, log, hours: 18, kinds: { message: messageStep(env.DB) } };
   const due = (letGo: ReadonlyMap<string, string>) =>
     [check, behind].filter(({ id }) => !letGo.has(id)).map((step) => ({ step, came: null }));

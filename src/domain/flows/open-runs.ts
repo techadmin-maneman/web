@@ -8,7 +8,7 @@ import type { Answers } from "../../policy/calls.ts";
 import type { Span } from "../../policy/flow-times.ts";
 import type { FlowFact, RunNow } from "../../policy/flow-walk.ts";
 import { mayBeCalledSql } from "../messages/call-stops.ts";
-import { heldByCallSql } from "../messages/calls-that-hold.ts";
+import { heldByCallSql, visitAheadSql } from "../messages/calls-that-hold.ts";
 import { reminderHourCame } from "../cities/city-rules.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import type { Pass, Source } from "./pass.ts";
@@ -136,6 +136,7 @@ function runOf(row: Row, reads: RunReads): OpenRun {
       askedNot: row.asked_not === 1,
       mayBeCalled: row.may_be_called === 1,
       heldByCall: row.held_by_call === 1,
+      visitAhead: row.visit_ahead === 1,
       agreedToVisits: row.visits_agreed === 1,
       agreedToLaunches: row.launches_agreed === 1,
       hourCame: row.hour_came === 1,
@@ -274,7 +275,7 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
          ${promotionsWaitingSql("r.person_id", bind(promotionsSince(pass.now)))} AS promotions_waiting,
          p.erased_at IS NOT NULL AS erased, ${hasNumberSql("p.mobile_e164")} AS has_number,
          ${askedNotSql("p.id")} AS asked_not, ${mayBeCalledSql("p.id")} AS may_be_called,
-         ${heldByCallSql("p.id")} AS held_by_call,
+         ${heldByCallSql("p.id")} AS held_by_call, ${visitAheadSql("r", bind(pass.now.toISOString()))} AS visit_ahead,
          ${latestConsentSql("p.id", "whatsapp_visits")} AS visits_agreed,
          ${latestConsentSql("p.id", "whatsapp_launches")} AS launches_agreed, ${came?.sql ?? "0"} AS hour_came,
          ${tooLate} AS hour_too_late

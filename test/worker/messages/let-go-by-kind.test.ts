@@ -12,8 +12,10 @@ import { OWN_PATCH_CARE, OWN_PATCH_NUDGE } from "../../../src/domain/flows/own-p
 import type { Source } from "../../../src/domain/flows/pass.ts";
 import { clawBack, grantCredits } from "../../../src/domain/money/credits.ts";
 import { eraseAndQueue } from "../../../src/domain/privacy/erasure.ts";
+import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { ENGINE } from "../../../src/policy/flows.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
+import { requeueUnsentMessages } from "../../../src/scheduled/unsent-messages.ts";
 import { captureLogs, fakeDependencies, fakeQueue, markDatabase } from "../basics.ts";
 import { aCallTo, run } from "../calls/someone-to-call.ts";
 import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
@@ -141,7 +143,7 @@ interface Row {
   readonly saysToday?: true;
   /** One of ops' own, held to its day wherever it goes late (docs/decisions/0443-messages-and-calls-ops-write.md). */
   readonly keepsToItsDay?: true;
-  /** One to book a visit, which is never sent once one is booked. */
+  /** One whose own words ask, call or none, whether a visit is booked. */
   readonly asksBooked?: true;
 }
 const afterVisit = (source: Source, type: string, daysAgo: number, row: object = {}): Row => ({
@@ -248,24 +250,34 @@ async function send(id: string, minutes: number) {
   return { state: await read("state"), to };
 }
 
-/** When it is next looked at, in minutes from EVENING. */
+/** When it is next looked at by itself, in minutes from EVENING. */
 const nextLook = async (): Promise<number> => {
-  const due = await env.DB.prepare("SELECT MAX(due_at) AS due FROM outbound_messages").first<string>("due");
-  return (Date.parse(due ?? "") - EVENING.getTime()) / 60_000;
+  const at = await env.DB.prepare("SELECT MAX(queued_at) AS at FROM outbound_messages").first<string>("at");
+  return (Date.parse(at ?? "") - EVENING.getTime()) / 60_000;
 };
+/** The sweeper's pass so many minutes on, by the IDs it sends to messaging again. */
+const swept = (minutes: number) =>
+  requeueUnsentMessages({
+    ...{ db: env.DB, queue: fakeQueue(), log, now: later(minutes), budget: createCallBudget(50) },
+    deps: fakeDependencies(),
+  });
 const HELD = { state: "queued", to: [] };
-/** The last look that evening, just before the hours for promotions close at nine, and the first the next morning. */
-const LAST_LOOK = 3 * HOUR - 1;
+/** Nine the next morning, as the hours for promotions open. */
 const NINE_AM = 15 * HOUR;
 
-/** Written, held by a call, and let go at the first look after Care reach them, with what came to be meanwhile. */
+/** Written, held by a call until Care reach them so many minutes on, and sent as the sweeper next takes it. */
 async function letGoAfter({ write }: Row, meanwhile: () => Promise<unknown>, reached = 30) {
   const id = await write();
   await aCallTo(PERSON, { state: "ended", result: "failed", seconds: 40 }, later(-30));
   expect(await send(id, 1)).toEqual(HELD);
+  expect(await swept(6)).toEqual([]);
   await meanwhile();
-  let look = await nextLook();
-  for (; look < reached; look = await nextLook()) expect(await send(id, look)).toEqual(HELD);
+  for (let look = await nextLook(); look < reached; look = await nextLook()) {
+    const still = await send(id, look);
+    // One of ops' own is asked its step's times though a call holds it still.
+    if (still.state === "skipped") return still;
+    expect(still).toEqual(HELD);
+  }
   const of = await env.DB.prepare("SELECT person_id FROM outbound_messages WHERE id = ?1")
     .bind(id)
     .first<string>("person_id");
@@ -274,7 +286,9 @@ async function letGoAfter({ write }: Row, meanwhile: () => Promise<unknown>, rea
      VALUES ('l', ?1, 'call', 'spoke', 'ops@maneman.in', ?2)`,
     ...[of ?? "", iso(reached)],
   );
-  return send(id, look);
+  // One skipped already, as for whoever is erased, is not swept.
+  const at = (await swept(reached + 4)).includes(id) ? reached + 5 : await nextLook();
+  return send(id, at);
 }
 
 const NOT_SENT = { state: "skipped", to: [] };
@@ -291,18 +305,28 @@ beforeEach(async () => {
 });
 
 it("has a row for every kind that waits", () => {
-  const waiting = MESSAGE_KINDS.filter((kind) => waitsForCalls(kind, "promotional"));
+  const waiting = MESSAGE_KINDS.filter((kind) => waitsForCalls(kind));
   expect(Object.keys(ROWS).toSorted()).toEqual(waiting.toSorted());
 });
 
-describe.each(Object.entries(ROWS))("%s, held by a call and let go", (_kind, row) => {
+/** Those with no step, or one that may go days late: what they say is as true then. */
+const GOES_DAYS_LATE: ReadonlySet<string> = new Set<MessageKind>([
+  ...(["next_service_reminder", "credits_expiring", "friend_fitted", "friend_credited", "referral_rejected"] as const),
+  ...(["launch_alert", "own_patch_welcome", "cohort_message"] as const),
+]);
+/** Those that ask them to book, which nobody booked is sent. What the others say is as true once they have. */
+const ASKS_TO_BOOK: ReadonlySet<string> = new Set<MessageKind>([
+  ...(["fit_nudge", "fit_last_nudge", "own_patch_welcome", "own_patch_nudge", "next_service_reminder"] as const),
+  ...(["launch_alert", "cohort_message", "flow_message"] as const),
+]);
+describe.each(Object.entries(ROWS))("%s, held by a call and let go", (kind, row) => {
   it("goes where nothing changed", async () => {
     expect(await letGoAfter(row, () => Promise.resolve())).toEqual(sentTo(SECOND));
   });
 
-  it("goes that evening where they were reached before its hours were over", async () => {
+  it("is sent within minutes of Care reaching them, while the hours are open", async () => {
     expect(await letGoAfter(row, () => Promise.resolve(), 2.5 * HOUR)).toEqual(sentTo(SECOND));
-    expect(await nextLook()).toBe(LAST_LOOK);
+    expect(await nextLook()).toBe(2.5 * HOUR + 4);
   });
 
   it("goes the next morning where they were reached after them, unless its words were of the day before", async () => {
@@ -311,8 +335,13 @@ describe.each(Object.entries(ROWS))("%s, held by a call and let go", (_kind, row
     expect(await nextLook()).toBe(NINE_AM);
   });
 
-  it("goes to nobody who booked since", async () => {
-    expect(await letGoAfter(row, bookedBy(PERSON))).toEqual(NOT_SENT);
+  it("is held past that morning to its step's own times, as any other", async () => {
+    const after = await letGoAfter(row, () => Promise.resolve(), 3 * DAY);
+    expect(after).toEqual(GOES_DAYS_LATE.has(kind) ? sentTo(SECOND) : NOT_SENT);
+  });
+
+  it("goes to one who booked since only where it does not ask them to book", async () => {
+    expect(await letGoAfter(row, bookedBy(PERSON))).toEqual(ASKS_TO_BOOK.has(kind) ? NOT_SENT : sentTo(SECOND));
   });
 
   it("does not go where what it was written for is no longer so", async () => {
@@ -331,20 +360,24 @@ describe.each(Object.entries(ROWS))("%s, held by a call and let go", (_kind, row
     expect(await letGoAfter(row, numberChanged)).toEqual(sentTo(THIRD));
   });
 
-  it("goes to the record theirs was merged into, unless that one has booked since", async () => {
+  it("goes to the record theirs was merged into", async () => {
     expect(await letGoAfter(row, merged)).toEqual(sentTo(FIRST));
   });
 
-  it("does not go where the record theirs was merged into has booked since", async () => {
+  it("asks the same of the record theirs was merged into, where that one has booked since", async () => {
     const after = letGoAfter(row, async () => {
       await bookedBy(KEPT)();
       await merged();
     });
-    expect(await after).toEqual(NOT_SENT);
+    expect(await after).toEqual(ASKS_TO_BOOK.has(kind) ? NOT_SENT : sentTo(FIRST));
   });
 });
 
 describe.each(Object.entries(ROWS))("%s, which no call held", (_kind, row) => {
+  it("goes as ever once WhatsApp is back, twenty minutes on", async () => {
+    expect(await send(await row.write(), 20)).toEqual(sentTo(SECOND));
+  });
+
   it("goes as ever where WhatsApp was down till the night, the next morning if it promotes", async () => {
     const id = await row.write();
     const thatNight = await send(id, 5 * HOUR);

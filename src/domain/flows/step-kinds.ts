@@ -85,6 +85,8 @@ interface Reach {
   readonly mayBeCalled: boolean;
   /** Whether a call of ours to them, not read yet, may hold a wish that we stop. */
   readonly heldByCall: boolean;
+  /** Whether the run is about a visit that stands and is still to come. */
+  readonly visitAhead: boolean;
   /** Their latest word on WhatsApp about their visits, and about launches. */
   readonly agreedToVisits: boolean;
   readonly agreedToLaunches: boolean;
@@ -134,6 +136,10 @@ export interface Held {
   readonly reviewLink?: string | null;
 }
 
+/** What a step's message is, where ops wrote it, as src/config/message-kinds.ts asks. */
+export const ownWordsOf = ({ own }: Pick<Action, "own">, { visitAhead }: Pick<Reach, "visitAhead">) =>
+  own === undefined ? null : { kind: own.kind, visitAhead };
+
 /** Whether they agreed to a message: by whether it promotes. One of ops' own that does stops at a STOP too. */
 function agreesTo(step: Action, reach: Reach): boolean {
   if (!isPromotional(step)) return reach.agreedToVisits;
@@ -164,7 +170,7 @@ export function messageStep(db: D1Database, held: Held = {}): StepKind {
         if ((await awaiting()).has(step.template)) return "held";
       }
       if (!agreesTo(step, reach) || !reach.hasNumber || reach.erased) return "not";
-      return reach.heldByCall && waitsForCalls(kind, own?.kind) ? "held" : "goes";
+      return reach.heldByCall && waitsForCalls(kind, ownWordsOf(step, reach)) ? "held" : "goes";
     },
     start: (step, answer) => ({ result: answer === "goes" ? "sent" : "not_sent", message: messageKindOf(step) }),
   };

@@ -7378,6 +7378,33 @@
    "added": "2026-12-25",
    "ref": "test/worker/messages/held-by-call-sends.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M642",
+   "class": "state",
+   "triggers": [
+    "person",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "what lets something go to a person, a consent, a stop, a hold, an erasure, is asked again in the write that claims it, not only in reads before: each is changed just before that write in a test",
+   "source": "PR 50, sixth review: failed by security",
+   "added": "2026-12-25",
+   "ref": "test/worker/messages/held-by-call-sends.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M643",
+   "class": "state",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "something held is let go as its hold ends, by the job that really takes it: a test drives that job at its own times, never the sender by hand at a time of its choosing, and names what it expects itself, not by the list it checks",
+   "source": "PR 50, sixth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/messages/let-go-by-kind.test.ts",
+   "automate": "test"
   }
  ]
 }

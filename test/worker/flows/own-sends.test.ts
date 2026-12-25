@@ -15,6 +15,7 @@ import type { OwnMessageId } from "../../../src/policy/own-messages.ts";
 import type { OutboundMessage } from "../../../src/providers/messaging/index.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { aCallTo } from "../calls/someone-to-call.ts";
 import { aChat, aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { aboutTheirVisit, added, ASHA, passAll, promotional, standAll } from "../messages/own-message-fixtures.ts";
 import { config, log, PERSON, THURSDAY_NOON, VISIT } from "../messages/visit-messages-fixtures.ts";
@@ -390,5 +391,45 @@ describe("a copy of one of the code's messages", () => {
     const id = await reminded({ copied: false });
     await run("UPDATE flows SET is_on = 0 WHERE id = 'credits'");
     expect((await sending({ id, now: FIRST })).state).toBe("sent");
+  });
+});
+
+describe("one about their visit, while a call may hold a wish that we stop", () => {
+  const words = {
+    en: { text: "Hi {{1}}, how is it going?", labels: [] },
+    hi: { text: "नमस्ते {{1}}, कैसा चल रहा है?", labels: [] },
+  };
+  const sayingNoDay = async () => passed(await added({ ...aboutTheirVisit(), words }));
+  const held = () =>
+    aCallTo(PERSON, { state: "ended", result: "failed", seconds: 40 }, new Date(NOW.getTime() - 60_000));
+
+  it("goes while the visit is ahead", async () => {
+    await aDemo();
+    await queued(await sayingNoDay(), { visit: true });
+    await held();
+    expect(await sending()).toMatchObject({ state: "sent" });
+  });
+
+  it.each<readonly [string, boolean, object]>([
+    ["no visit of theirs is booked", false, {}],
+    [
+      "the visit has begun",
+      true,
+      { status: "in_progress", window_start: new Date(NOW.getTime() - 60_000).toISOString() },
+    ],
+    ["the visit is done", true, { status: "completed", window_start: new Date(NOW.getTime() - 60_000).toISOString() }],
+  ])("is not sent where %s", async (_what, visit, row) => {
+    if (visit) await aDemo(row);
+    await queued(await sayingNoDay(), { visit });
+    await held();
+    expect((await sending()).sent).toEqual([]);
+  });
+
+  it("waits where no visit of theirs is booked, and goes once the call is read", async () => {
+    await queued(await sayingNoDay());
+    await held();
+    expect(await sending()).toMatchObject({ state: "queued" });
+    await run("UPDATE calls SET result = 'done'");
+    expect(await sending({ now: new Date(NOW.getTime() + 60 * 60_000) })).toMatchObject({ state: "sent" });
   });
 });

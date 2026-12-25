@@ -3342,7 +3342,7 @@ Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand
 | `template_version` | TEXT | yes |  |  | NULL where it went as a message with buttons in the chat, or before versions were kept. No foreign key: a message already sent must be marked so even where its template's row is missing, or it would go again. |
 | `flow_run_id` | TEXT | yes |  | → `flow_runs.id` | The run and step a message was sent by; NULL for one sent by the write it tells of. |
 | `flow_step` | TEXT | yes |  |  |  |
-| `held_since` | TEXT | yes |  |  | When a call nobody had read first held the message (src/domain/flows/late-messages.ts); NULL for one no call held. |
+| `late_from` | TEXT | yes |  |  | When the hours for promotions next opened after a call nobody had read first held the message: until then it may go however late, and after by its step's own times (src/domain/flows/late-messages.ts); NULL for one no call held. |
 
 Indexes:
 

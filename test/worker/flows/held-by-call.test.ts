@@ -6,9 +6,11 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
+import { ENGINE } from "../../../src/policy/flows.ts";
 import { markDatabase } from "../basics.ts";
 import { aCallTo, MAY_HOLD_A_WISH, run, type Rung } from "../calls/someone-to-call.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aboutTheirVisit, added, passAll } from "../messages/own-message-fixtures.ts";
 import { nudgeOwnPatch, remindOfCredits, remindOfDemosSoon, remindOfTomorrow } from "./timed-pass.ts";
 
 const PERSON = "99999999-9999-4999-8999-999999999993";
@@ -28,6 +30,20 @@ const reached = (at: Date) =>
     PERSON,
     at.toISOString(),
   );
+/** Another brand's patch of theirs, and our welcome of three days ago. */
+async function wornAndWelcomed() {
+  await run(
+    "INSERT INTO current_patches (id, person_id, kind, recorded_at) VALUES (?1, ?1, 'mono', ?2)",
+    PERSON,
+    LONG_AGO,
+  );
+  await run(
+    `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
+     VALUES ('w', ?1, ?2, 'own_patch_welcome', 'person', ?2, 'sent', ?1)`,
+    before(3 * DAY).toISOString(),
+    PERSON,
+  );
+}
 beforeEach(async () => {
   await markDatabase();
   await aTechnician({ id: "t1" });
@@ -40,17 +56,7 @@ describe("what promotes", () => {
   const goes = async (at = EVENING) => (await nudgeOwnPatch(at, 3, 18)).length === 1;
   beforeEach(async () => {
     await aConsent(PERSON, { purpose: "whatsapp_launches", created_at: LONG_AGO });
-    await run(
-      "INSERT INTO current_patches (id, person_id, kind, recorded_at) VALUES (?1, ?1, 'mono', ?2)",
-      PERSON,
-      LONG_AGO,
-    );
-    await run(
-      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
-       VALUES ('w', ?1, ?2, 'own_patch_welcome', 'person', ?2, 'sent', ?1)`,
-      before(3 * DAY).toISOString(),
-      PERSON,
-    );
+    await wornAndWelcomed();
   });
 
   describe.each(MAY_HOLD_A_WISH)("where %s", (_what, call) => {
@@ -134,4 +140,42 @@ it("a wish told to staff, once on record, stops what tells of their visits too",
   await remindOfTomorrow(EVENING);
   const step = await env.DB.prepare("SELECT result FROM flow_steps_done WHERE kind = 'message'").first("result");
   expect(step).toBe("not_sent");
+});
+
+/** The words of a message of the code's, in every flow that sends it, changed to ops' own about a visit. */
+async function inOpsWords(template: string) {
+  const id = await added(aboutTheirVisit());
+  await run("UPDATE message_wordings SET name = 'words_w1' WHERE message = ?1", id);
+  await passAll(id);
+  await run(
+    `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition)
+     SELECT v.flow_id, v.version + 1, v.live_at, ?1, replace(v.definition, ?2, ?3) FROM flow_versions v
+     WHERE instr(v.definition, ?2) > 0
+       AND v.version = (SELECT MAX(last.version) FROM flow_versions last WHERE last.flow_id = v.flow_id)`,
+    ...[ENGINE, `"${template}"`, `"${id}"`],
+  );
+}
+
+describe.each(MAY_HOLD_A_WISH)("ops' own words about a visit, where %s", (_what, call) => {
+  beforeEach(async () => {
+    await aCallTo(PERSON, call, before(20));
+  });
+
+  it("go while theirs is ahead", async () => {
+    await inOpsWords("visit_reminder_v1");
+    await aVisit({
+      ...{ person_id: PERSON, technician_id: "t1", type: "service", status: "scheduled" },
+      ...{ window_start: later(DAY).toISOString(), first_seen_at: LONG_AGO },
+    });
+    expect(await remindOfTomorrow(EVENING)).toHaveLength(1);
+  });
+
+  it("wait where their flow is about none, and go once Care have reached them", async () => {
+    await aConsent(PERSON, { purpose: "whatsapp_launches", created_at: LONG_AGO });
+    await wornAndWelcomed();
+    await inOpsWords("own_patch_nudge_v1");
+    expect(await nudgeOwnPatch(EVENING, 3, 18)).toEqual([]);
+    await reached(later(2));
+    expect(await nudgeOwnPatch(later(3), 3, 18)).toHaveLength(1);
+  });
 });
