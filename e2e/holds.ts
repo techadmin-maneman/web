@@ -1,7 +1,8 @@
 // A screen held at a size (./app/text-sizes.ts for the client app's, ./site-sizes.e2e.ts for the site's): nothing
 // spills out of its box, as a name running into the next, and nothing scrolls sideways, the page itself included, but a
 // row made to, which hides its bar. Larger text is drawn as the browser's zoom draws it, which grows the page's type and
-// its boxes alike: the stricter of the two ways a phone enlarges text.
+// its boxes alike: the stricter of the two ways a phone enlarges text. The other way, a browser's own text size, grows
+// the words and leaves the boxes (`growsWith`).
 
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./support.ts";
@@ -105,4 +106,56 @@ export async function holds(page: Page, size: Size, what: string) {
   await zoom(size.zoom);
   expect(await spills(page), what).toEqual({ spilled: [], sideways: false });
   await zoom(1);
+}
+
+/** A width, and a browser's own text size: 1.3 for 130%. */
+export interface TextSize {
+  readonly width: number;
+  readonly text: number;
+}
+
+/** The boxes that hide words, or that words run out of the foot of, each by its place and what it says. */
+const short = (page: Page) =>
+  page.evaluate(() => {
+    const unseen = (node: Element | null): boolean =>
+      node !== null && (getComputedStyle(node).clipPath === "inset(50%)" || unseen(node.parentElement));
+    const place = (node: Element): string =>
+      node.parentElement === null
+        ? ""
+        : `${place(node.parentElement)}/${String([...node.parentElement.children].indexOf(node))}`;
+    return [...document.querySelectorAll<HTMLElement>("body *")].flatMap((box) => {
+      const words = box.textContent.trim();
+      if (words === "" || box.clientHeight === 0 || box.closest("svg, select, textarea") !== null || unseen(box))
+        return [];
+      const style = getComputedStyle(box);
+      const scrolls = (way: string) => way === "auto" || way === "scroll";
+      // A tight line's letters stand a little past it at any size.
+      const slack = Math.max(2, parseFloat(style.fontSize) * 0.3);
+      const down = !scrolls(style.overflowY) && box.scrollHeight > box.clientHeight + slack;
+      const hides = ["hidden", "clip"].includes(style.overflowX);
+      const across = hides && box.scrollWidth > box.clientWidth + 1;
+      return down || across ? [{ at: place(box), says: `${box.tagName.toLowerCase()} "${words.slice(0, 40)}"` }] : [];
+    });
+  });
+
+/**
+ * The screen with a browser's text size set to `size.text`: nothing spills, nothing scrolls sideways, and no box cuts or
+ * lets fall words it holds at the ordinary size. A line cut short on purpose is cut at both.
+ */
+export async function growsWith(page: Page, size: TextSize, what: string) {
+  // Two frames, so what the page draws again for its new size is what is measured.
+  const text = (by: number) =>
+    page.evaluate(async (value) => {
+      document.documentElement.style.fontSize = value === 1 ? "" : `${String(value * 100)}%`;
+      const frame = () => new Promise((drawn) => requestAnimationFrame(drawn));
+      await frame();
+      await frame();
+    }, by);
+  await page.setViewportSize({ width: size.width, height: 760 });
+  await text(1);
+  const before = new Set((await short(page)).map(({ at }) => at));
+  await text(size.text);
+  const cut = (await short(page)).filter(({ at }) => !before.has(at)).map(({ says }) => says);
+  expect({ ...(await spills(page)), cut }, what).toEqual({ spilled: [], sideways: false, cut: [] });
+  await text(1);
 }
