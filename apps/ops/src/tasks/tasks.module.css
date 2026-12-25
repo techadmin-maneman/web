@@ -39,7 +39,7 @@
 .cardActions {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--sp-8);
 }
 
