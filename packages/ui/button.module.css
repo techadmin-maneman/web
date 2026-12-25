@@ -174,12 +174,20 @@
     padding-inline-start: calc(var(--icon-sm) + var(--sp-8));
   }
 
+  /* Half a row is little room on a narrow phone, so its words have it nearly to the edges. */
+  .ofPair {
+    padding-inline: calc(var(--sp-8) - var(--hairline));
+  }
+
   /* The row sets its width: its words have all of it, the spinner's room not counted before it is needed. */
   .inPair {
     width: 100%;
   }
 
   .inPair > .shown {
+    /* The spinner goes above a word it leaves too little room, which would break inside. */
+    flex-wrap: wrap;
+    row-gap: 0;
     justify-content: center;
     width: 0;
     min-width: 100%;

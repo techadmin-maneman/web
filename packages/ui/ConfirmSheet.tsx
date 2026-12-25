@@ -220,7 +220,15 @@ export function ConfirmSheet({
       onNo={onNo}
       answers={(size) => (
         <>
-          <Button ref={safe} variant="secondary" words size={size} settling={held} onClick={onNo}>
+          <Button
+            ref={safe}
+            variant="secondary"
+            words
+            size={size}
+            inPair={size === "action"}
+            settling={held}
+            onClick={onNo}
+          >
             {no}
           </Button>
           <Button

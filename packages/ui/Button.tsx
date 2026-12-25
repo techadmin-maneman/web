@@ -212,7 +212,10 @@ export function Button({
       {...rest}
       type={type}
       disabled={waiting ? undefined : rest.disabled}
-      className={buttonLook({ variant, size, tone, chosen, iconOnly: drawn.iconOnly, inRow, className })}
+      className={classes(
+        buttonLook({ variant, size, tone, chosen, iconOnly: drawn.iconOnly, inRow, className }),
+        inPair && styles.ofPair,
+      )}
       aria-busy={busy === true ? true : undefined}
       data-tip={tip}
       {...(waiting ? { "aria-disabled": true } : {})}

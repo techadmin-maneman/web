@@ -10,6 +10,7 @@ import { fakeServiceInstead, type Instead } from "./fake-service-instead.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { JOB_ID, type Step } from "./fixtures.ts";
 import { ago, startedThrough, stepAction, writesTo } from "./steps-fixtures.ts";
+import { wrappedButtons } from "../wrapped-buttons.ts";
 
 const copy = steps.serviceInstead;
 const PRICE = 120_000;
@@ -91,6 +92,22 @@ test.describe("changing it", () => {
     await stepAction(page).click();
     await expect(page.getByText(visit.task(2, 3))).toBeVisible();
     await expect(page.getByText(ownPatch.agreed)).toHaveCount(0);
+  });
+
+  test("keeps the word whole while it is sent, on the narrowest phone and in larger text", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 760 });
+    await atTheDemo(page);
+    await page.route("**/service-instead", (route) =>
+      route.request().method() === "POST" ? new Promise<never>(() => undefined) : route.fallback(),
+    );
+    await sayYes(page);
+    await expect(sureOf(page).getByRole("button", { name: copy.changing })).toBeVisible();
+    const broken = async () => (await wrappedButtons(page)).filter((each) => each.includes(copy.changing));
+    expect(await broken()).toEqual([]);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "130%";
+    });
+    expect(await broken()).toEqual([]);
   });
 
   test("is offered on the first task alone, and under All steps until the visit closes", async ({ page }) => {
