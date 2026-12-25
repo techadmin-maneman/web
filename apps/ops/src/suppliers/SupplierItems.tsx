@@ -231,16 +231,16 @@ function AddItems(props: {
         <>
           <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={[]} />
           <FormActions>
-            <CancelButton onClick={onClose} />
-            <Button variant="primary" busy={busy} disabled={chosen.length === 0 || tooMany} onClick={() => void add()}>
-              {chosen.length === 0 ? words.addItems : words.addCount(chosen.length)}
-            </Button>
             {chosen.length > 0 && (
               <Note>
                 {tables.chosen(chosen.length)}
                 {tooMany && ` · ${words.atOnce}`}
               </Note>
             )}
+            <CancelButton onClick={onClose} />
+            <Button variant="primary" busy={busy} disabled={chosen.length === 0 || tooMany} onClick={() => void add()}>
+              {chosen.length === 0 ? words.addItems : words.addCount(chosen.length)}
+            </Button>
           </FormActions>
         </>
       }
