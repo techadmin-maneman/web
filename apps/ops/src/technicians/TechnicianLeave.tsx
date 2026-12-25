@@ -117,7 +117,7 @@ function Period({
       <div className={shared.leaveRow}>
         <span className={typeLook("body", styles.leavePeriod)}>{period}</span>
         {leave.note !== null && <span className={typeLook("secondary", styles.leaveNote)}>{leave.note}</span>}
-        {mayTakeBack && step === "listed" && (
+        {mayTakeBack && (
           <Button
             words
             variant="secondary"
@@ -136,6 +136,7 @@ function Period({
         <CheckPanel
           question={copy.check.title(period)}
           busy={step === "sending"}
+          refused={failed}
           onSend={() => void takeBack()}
           onBack={() => {
             setStep("listed");
@@ -144,7 +145,6 @@ function Period({
         />
       )}
       {leave.jobs.length > 0 && <Stranded jobs={leave.jobs} technician={technician} />}
-      {failed !== null && <Refusal className={shared.error} said={failed} />}
     </li>
   );
 }

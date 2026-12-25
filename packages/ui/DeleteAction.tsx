@@ -1,21 +1,16 @@
-// A Delete button for something added by mistake: pressed, it asks once, and only the second press deletes, a refusal
-// said in the caller's words. The question opens on its Cancel, and the keyboard goes back to the button where it is
-// kept. In the danger tone it asks before what can be put back, as retiring a package; in the primary tone, before a
-// page's main switch. Anything but the primary tone looks dangerous before it is pressed, and a switch that reaches
-// everyone can ask for a word typed first.
+// A Delete button for something added by mistake: pressed, it asks (./ConfirmSheet.tsx), and only the answer deletes, a
+// refusal said in the question in the caller's words. Destructive is for what cannot be undone, and its answer is red; the
+// danger tone asks before what can be put back, as retiring a package, and the primary one before a page's main switch.
+// All but the primary look dangerous before they are pressed, and a switch that reaches everyone can ask for a word typed
+// first.
 
 import { VERBS } from "@maneman/brand/action-icons";
-import { useAskFocus } from "./useAskFocus.ts";
-import { useOneAtATime } from "./useOneAtATime.ts";
+import { useState } from "react";
 import { Button } from "./Button.tsx";
 import { classes } from "./classes.ts";
-import { CancelButton } from "./CancelButton.tsx";
-import { Field, TextInput } from "./Field.tsx";
-import { useState } from "react";
-import { deleting } from "./words.ts";
-import { typeLook } from "./type.ts";
+import { ConfirmSheet } from "./ConfirmSheet.tsx";
+import { deleting, DISMISS } from "./words.ts";
 import styles from "./delete-action.module.css";
-import { Refusal } from "./Refusal.tsx";
 
 /** What the button, its question and its confirmation say. */
 interface DeleteWords {
@@ -34,65 +29,13 @@ type Answer<Body> =
   | { readonly ok: true; readonly body: Body }
   | { readonly ok: false; readonly code: string; readonly fields?: readonly string[] };
 
-/** The question, and the second press that answers it, held back until the word asked for is typed. */
-function Asking(props: {
-  name: string;
-  tone: Tone;
-  words: DeleteWords;
-  typed: string | undefined;
-  sending: boolean;
-  disabled: boolean;
-  focus: ReturnType<typeof useAskFocus<HTMLButtonElement>>;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  const [word, setWord] = useState("");
-  const waiting = props.typed !== undefined && word.trim().toLowerCase() !== props.typed.toLowerCase();
-  const warning = props.words.warning(props.name);
-  return (
-    <div className={styles.asking} ref={props.focus.question} role="group" aria-label={warning}>
-      <p className={typeLook("body", styles.warning)}>{warning}</p>
-      {props.typed !== undefined && (
-        <Field label={deleting.typeToConfirm(props.typed)} className={styles.typed}>
-          {(control) => (
-            <TextInput
-              {...control}
-              compact
-              width="figure"
-              autoComplete="off"
-              value={word}
-              onChange={(event) => {
-                setWord(event.target.value);
-              }}
-            />
-          )}
-        </Field>
-      )}
-      <div className={styles.actions}>
-        <CancelButton
-          ref={props.focus.safe}
-          keep={props.words.keep === true}
-          disabled={props.sending}
-          onClick={props.onCancel}
-        />
-        <Button
-          variant={props.tone === "danger" ? "secondary" : props.tone}
-          tone={props.tone === "danger" ? "danger" : undefined}
-          className={styles.quiet}
-          words
-          busy={props.sending}
-          busyLabel={props.words.sending}
-          disabled={props.disabled || waiting}
-          onClick={props.onConfirm}
-        >
-          {props.words.confirm}
-        </Button>
-      </div>
-    </div>
-  );
+/** A warning's question, and what it says after it: "Delete Bandra?", "This can't be undone." */
+function askedIn(warning: string): readonly [title: string, body: string | undefined] {
+  const [, title, body] = /^(.*?\?)\s+(.+)$/s.exec(warning) ?? [];
+  return title === undefined ? [warning, undefined] : [title, body];
 }
 
-/** Closed: its button on a line of its own, or in a table row's line of buttons, sized as theirs are. */
+/** Its button on a line of its own, or in a table row's line of buttons, sized as theirs are. */
 function Opener(props: {
   readonly tone: Tone;
   readonly icon: string | null;
@@ -100,12 +43,10 @@ function Opener(props: {
   readonly open: string;
   readonly beside: boolean;
   readonly disabled: boolean;
-  readonly focus: ReturnType<typeof useAskFocus<HTMLButtonElement>>;
   readonly onOpen: () => void;
 }) {
   const button = (
     <Button
-      ref={props.focus.opener}
       disabled={props.disabled}
       variant="secondary"
       tone={props.tone === "primary" ? undefined : "danger"}
@@ -165,53 +106,48 @@ export function DeleteAction<Body>({
     setAskingOnly(next);
     onAsking?.(next);
   };
-  const [sending, once] = useOneAtATime();
-  const [failed, setFailed] = useState<string | null>(null);
-  const focus = useAskFocus(asking);
-  const press = { tone, disabled, focus };
+  const [title, body] = askedIn(copy.warning(name));
 
-  const remove = () =>
-    once(async () => {
-      setFailed(null);
-      const answer = await send();
-      if (!answer.ok) {
-        // A row's own Delete keeps its panel, with the reason and its Cancel; the page's goes back to its button.
-        if (onCancel === undefined) setAsking(false);
-        setFailed(refusal(answer.code, answer.fields ?? []));
-        return;
-      }
-      await onDeleted(answer.body);
-    });
+  const remove = async () => {
+    const answer = await send();
+    if (!answer.ok) return refusal(answer.code, answer.fields ?? []);
+    await onDeleted(answer.body);
+    setAsking(false);
+    return null;
+  };
 
   return (
     <>
-      {asking ? (
-        <Asking
-          {...press}
-          name={name}
-          words={copy}
-          typed={typed}
-          sending={sending}
-          onConfirm={() => void remove()}
-          onCancel={() => {
-            setAsking(false);
-            onCancel?.();
-          }}
-        />
-      ) : (
+      {onCancel === undefined && (
         <Opener
-          {...press}
+          tone={tone}
+          disabled={disabled}
           icon={icon}
           label={copy.label(name)}
           open={copy.open}
           beside={beside}
           onOpen={() => {
-            setFailed(null);
             setAsking(true);
           }}
         />
       )}
-      {failed !== null && <Refusal className={styles.error} said={failed} />}
+      {asking && (
+        <ConfirmSheet
+          title={title}
+          body={body}
+          yes={copy.confirm}
+          sending={copy.sending}
+          no={copy.keep === true ? DISMISS.keep : DISMISS.cancel}
+          typed={typed}
+          tone={tone === "destructive" ? "danger" : "plain"}
+          ready={!disabled}
+          onYes={remove}
+          onNo={() => {
+            setAsking(false);
+            onCancel?.();
+          }}
+        />
+      )}
     </>
   );
 }

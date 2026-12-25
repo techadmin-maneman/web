@@ -1,0 +1,158 @@
+// Where the console asks its one question (./ConfirmSheet.tsx, whose QuestionPlace names this). In a drawer already open
+// the question stands at the end of its body, and its two answers take the foot's place until it is answered; with none
+// open it opens one, titled by the question.
+
+import { useContext, useEffect, useId, useLayoutEffect, useRef, type ContextType } from "react";
+import { createPortal } from "react-dom";
+import type { PlacedQuestion } from "./ConfirmSheet.tsx";
+import { Drawer, DrawerFoot } from "./Drawer.tsx";
+import { DrawerChanged } from "./hold-open.ts";
+import { useIsPhone } from "./media.ts";
+import { enterSheet } from "./sheetHistory.ts";
+import { typeLook } from "./type.ts";
+import { topmost } from "./useModal.ts";
+import styles from "./question-drawer.module.css";
+
+/** Its answers in a drawer's foot, read with the question they answer. */
+const Answers = ({ asked, titleId, wordsId }: { asked: PlacedQuestion; titleId?: string; wordsId?: string }) => (
+  <div className={styles.answers} role="group" aria-labelledby={titleId} aria-describedby={wordsId}>
+    {asked.answers("control")}
+  </div>
+);
+
+/** What a press on the drawer around the question would do: close it, by its cross, its Back or the page outside it. */
+function wouldLeave(at: EventTarget | null, dialog: Element): boolean {
+  if (at === dialog) return true;
+  return at instanceof Element && dialog.contains(at) && at.closest("[data-panel-head] button") !== null;
+}
+
+/** Whether a finger is put down on what the drawer is dragged shut by. */
+function wouldDrag(at: EventTarget | null, dialog: Element): boolean {
+  const grip = dialog.querySelector("[data-panel-head]")?.parentElement;
+  return at instanceof Element && grip?.contains(at) === true && at.closest("button") === null;
+}
+
+/**
+ * While a question stands in an open drawer the ways out of the drawer answer it with No, and the drawer stays; a press
+ * outside and a drag do nothing, and its form is not sent. Heard before the drawer hears them.
+ */
+function useWaysAreNo(foot: HTMLElement | null, { held, onNo }: PlacedQuestion): void {
+  const now = useRef({ held, onNo });
+  useLayoutEffect(() => {
+    now.current = { held, onNo };
+  });
+  const isPhone = useIsPhone();
+  useEffect(() => {
+    const dialog = foot?.closest("dialog");
+    if (dialog === null || dialog === undefined) return undefined;
+    const answer = () => {
+      if (!now.current.held) now.current.onNo();
+    };
+    const kept = (is: (event: Event) => boolean, then?: () => void) => (event: Event) => {
+      if (topmost() !== dialog || !is(event)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      then?.();
+    };
+    const listens = {
+      cancel: kept(({ target }) => target === dialog, answer),
+      click: (event: Event) => {
+        kept(({ target }) => wouldLeave(target, dialog), event.target === dialog ? undefined : answer)(event);
+      },
+      pointerdown: (event: Event) => {
+        if (topmost() === dialog && wouldDrag(event.target, dialog)) event.stopImmediatePropagation();
+      },
+      submit: kept(({ target }) => target instanceof Node && dialog.contains(target)),
+    };
+    for (const [type, listener] of Object.entries(listens)) window.addEventListener(type, listener, { capture: true });
+    const leaves = isPhone ? enterSheet(answer, () => now.current.held) : undefined;
+    return () => {
+      for (const [type, listener] of Object.entries(listens)) {
+        window.removeEventListener(type, listener, { capture: true });
+      }
+      leaves?.();
+    };
+  }, [foot, isPhone]);
+}
+
+/** The keyboard back to what asked, once the foot's own buttons are there again. */
+function giveBack(to: Element | null, dialog: Element | null): void {
+  requestAnimationFrame(() => {
+    if (dialog?.isConnected !== true || topmost() !== dialog) return;
+    const { activeElement: at, body } = document;
+    if (at !== null && at !== body) return;
+    if (to instanceof HTMLElement && to.isConnected) to.focus({ preventScroll: true });
+    if (document.activeElement === body && dialog instanceof HTMLElement) dialog.focus({ preventScroll: true });
+  });
+}
+
+type Foot = NonNullable<ContextType<typeof DrawerFoot>>;
+
+function InOpenDrawer({ foot, ...asked }: PlacedQuestion & { readonly foot: Foot }) {
+  const { element, stand } = foot;
+  const { safe } = asked;
+  const id = useId();
+  const block = useRef<HTMLDivElement>(null);
+  useWaysAreNo(element, asked);
+  useLayoutEffect(() => {
+    if (element === null) return undefined;
+    const was = document.activeElement;
+    // Its answers are drawn in the foot from here, so they are as current as it is; the foot's own only step aside.
+    const back = stand("");
+    block.current?.scrollIntoView({ block: "nearest" });
+    safe.current?.focus({ preventScroll: true });
+    return () => {
+      back();
+      giveBack(was, element.closest("dialog"));
+    };
+  }, [element, stand, safe]);
+  const body = element?.closest("dialog")?.querySelector("[data-drawer-body]") ?? null;
+  if (element === null || body === null) return null;
+  const titleId = `${id}title`;
+  const wordsId = `${id}words`;
+  return (
+    <>
+      {createPortal(
+        <div ref={block} className={styles.question} data-question="">
+          <h3 className={typeLook("card", styles.title)} id={titleId}>
+            {asked.title}
+          </h3>
+          {asked.words !== null && <div id={wordsId}>{asked.words}</div>}
+        </div>,
+        body,
+      )}
+      {createPortal(
+        <Answers asked={asked} titleId={titleId} wordsId={asked.words === null ? undefined : wordsId} />,
+        element,
+      )}
+    </>
+  );
+}
+
+/** Tells its drawer that a press outside it, or a drag, is no answer. */
+function WantsAnswer() {
+  const changed = useContext(DrawerChanged);
+  useEffect(() => {
+    changed();
+  }, [changed]);
+  return null;
+}
+
+function InOwnDrawer(asked: PlacedQuestion) {
+  const { safe } = asked;
+  // After the drawer has opened, which takes the keyboard itself.
+  useLayoutEffect(() => {
+    safe.current?.focus();
+  }, [safe]);
+  return (
+    <Drawer title={asked.title} busy={asked.held} onClose={asked.onNo} foot={<Answers asked={asked} />}>
+      <WantsAnswer />
+      {asked.words}
+    </Drawer>
+  );
+}
+
+export function QuestionDrawer(asked: PlacedQuestion) {
+  const foot = useContext(DrawerFoot);
+  return foot === null ? <InOwnDrawer {...asked} /> : <InOpenDrawer {...asked} foot={foot} />;
+}

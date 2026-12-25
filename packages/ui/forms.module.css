@@ -114,7 +114,6 @@
   }
 
   .inDrawer .actions,
-  .inDrawer .check,
   .inDrawer .saved,
   .inDrawer .error {
     margin-left: 0;
@@ -235,15 +234,9 @@
     margin: var(--sp-12) var(--form-inset) 0;
   }
 
-  /* Where the check before a change stands on a form (./CheckPanel.tsx draws it). */
-  .check {
-    margin: var(--sp-16) var(--form-inset) 0;
-  }
-
   /* In a table's cell the cell's own padding is the inset. */
   .rule .actions,
   .group .actions,
-  .check .actions,
   .actions .actions,
   td .actions:not(dialog *) {
     margin-left: 0;
@@ -269,12 +262,6 @@
   .rule .error,
   .group .saved,
   .group .error {
-    margin-left: 0;
-    margin-right: 0;
-  }
-
-  .group .check,
-  .rule .check {
     margin-left: 0;
     margin-right: 0;
   }

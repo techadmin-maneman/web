@@ -219,11 +219,12 @@ test("Remove asks once, saying what goes back, and Keep it sends nothing", async
   });
   await page.getByRole("button", { name: copy.removeOne(DYE.name) }).click();
   await sureOf(page).getByRole("button", { name: copy.sure.yes }).click();
-  // Named as it reads while its tap is on its way.
-  const removing = page.getByRole("button", { name: copy.removingOne(DYE.name), exact: true });
-  await expect(removing).toHaveText(copy.removing);
-  await expect(removing).toHaveAttribute("aria-busy", "true");
+  // The question waits for its answer, and No with it.
+  const removing = sureOf(page).locator("[aria-busy=true]");
+  await expect(removing).toContainText(copy.removing);
+  await expect(sureOf(page).getByRole("button", { name: copy.sure.no })).toBeDisabled();
   letGo();
+  await expect(sureOf(page)).toHaveCount(0);
   await expect(page.getByRole("status").filter({ hasText: copy.takenOff(DYE.name) })).toBeVisible();
   await expect(page.getByRole("button", { name: copy.removeOne(DYE.name) })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();

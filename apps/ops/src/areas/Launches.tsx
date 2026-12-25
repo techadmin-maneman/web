@@ -94,9 +94,12 @@ export function LaunchList() {
     once(async () => {
       setCode(null);
       const answer = await areasApi.cancelLaunch(launch.id);
+      if (!answer.ok) {
+        setCode(answer.code);
+        return;
+      }
       setAsking(null);
-      if (answer.ok) say(copy.cancelled);
-      else setCode(answer.code);
+      say(copy.cancelled);
     });
 
   return (
@@ -106,9 +109,11 @@ export function LaunchList() {
         <CheckPanel
           question={copy.cancelCheck(asking.city, plainDay(asking.go_live_on))}
           busy={busy}
+          refused={code === null ? null : errorText(copy.errors, { code })}
           onSend={() => void cancel(asking)}
           onBack={() => {
             setAsking(null);
+            setCode(null);
           }}
         />
       )}
@@ -128,7 +133,6 @@ export function LaunchList() {
         ))}
       </ul>
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
     </AreaSection>
   );
 }

@@ -12,6 +12,9 @@ import { review } from "../../apps/ops/src/content.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
+
+openDialogsAsJsdomCan();
 
 // The year its days are in, so that none of them is said with it.
 beforeEach(() => {

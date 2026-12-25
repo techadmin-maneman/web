@@ -10,8 +10,6 @@ import { useState } from "react";
 import { type WordsPublish } from "../api.ts";
 import { CheckPanel } from "@maneman/ui/CheckPanel";
 import { words as copy } from "../content/words.ts";
-import form from "@maneman/ui/forms.module.css";
-import { Refusal } from "@maneman/ui/Refusal";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { wordsApi } from "./words-api.ts";
 
@@ -59,11 +57,11 @@ export function PublishCheck(props: {
         question={publish.title}
         lines={props.unpublished === 0 ? [publish.none] : [publish.changed(props.unpublished), when]}
         busy={step === "sending"}
+        refused={typeof step === "object" ? errorText(copy.errors, step) : null}
         ready={props.unpublished > 0}
         onSend={() => void send()}
         onBack={props.onBack}
       />
-      {typeof step === "object" && <Refusal className={form.error} said={errorText(copy.errors, step)} />}
     </>
   );
 }

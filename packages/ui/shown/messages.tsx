@@ -57,6 +57,18 @@ const book = (
 
 const remove = <DeleteAction name={PEOPLE.rohan} send={taken} refusal={() => SAID.wrong} onDeleted={nothing} />;
 
+/** The check before a refund, or as a sample changes it. */
+const check = (props: Partial<Parameters<typeof CheckPanel>[0]>) => (
+  <CheckPanel
+    question={SAID.refund}
+    lines={SAID.refundLines}
+    busy={false}
+    onSend={nothing}
+    onBack={nothing}
+    {...props}
+  />
+);
+
 const failed = (ground: Ground) => (
   <Failed
     message={SAID.failed}
@@ -203,38 +215,9 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
       ),
     ],
   ]),
-  ...shown("CheckPanel", [
-    [
-      STATES.rest,
-      () => (
-        <CheckPanel
-          question={SAID.refund}
-          lines={SAID.refundLines}
-          warnings={[SAID.refundWarning]}
-          busy={false}
-          onSend={nothing}
-          onBack={nothing}
-        />
-      ),
-    ],
-    [
-      STATES.busy,
-      () => <CheckPanel busy question={SAID.refund} lines={SAID.refundLines} onSend={nothing} onBack={nothing} />,
-    ],
-    [
-      STATES.off,
-      () => (
-        <CheckPanel
-          busy={false}
-          ready={false}
-          question={SAID.refund}
-          lines={[SAID.noneToRefund]}
-          onSend={nothing}
-          onBack={nothing}
-        />
-      ),
-    ],
-  ]),
+  opening("CheckPanel", STATES.open, "check", () => check({ warnings: [SAID.refundWarning] })),
+  opening("CheckPanel", STATES.busy, "check-busy", () => check({ busy: true })),
+  opening("CheckPanel", STATES.off, "check-off", () => check({ ready: false, lines: [SAID.noneToRefund] })),
   ...shown("CheckLine", [[STATES.rest, () => <CheckLine>{SAID.refundLines[0]}</CheckLine>]]),
   ...shown("CheckWarning", [[STATES.rest, () => <CheckWarning>{SAID.refundWarning}</CheckWarning>]]),
   ...shown("DeleteAction", [

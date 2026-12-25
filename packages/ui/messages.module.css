@@ -114,8 +114,6 @@
     margin-left: auto;
     padding-inline: calc(var(--sp-12) + var(--sp-2) - var(--hairline));
     border-color: transparent;
-    font-size: inherit;
-    font-weight: var(--weight-semibold);
   }
 
   @media (min-width: 601px) {

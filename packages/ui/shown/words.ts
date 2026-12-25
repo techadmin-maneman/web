@@ -254,6 +254,11 @@ export const SAID = {
   refundBody: "It reaches their card in 5 to 7 working days.",
   refundLines: ["Service visit, Sat 26 Dec", "Rs. 2,000 back to the card"],
   refundWarning: "This can’t be undone.",
+  refundRefused: "The refund didn’t go through.",
+  moved: {
+    now: `Sat 26 Dec, ${keptWhole("10:00 am")}`,
+    next: `Sun 27 Dec, ${keptWhole("12:30 pm")}`,
+  },
   noneToRefund: "Nothing to refund",
   loading: "Loading payments…",
   failed: "Payments didn’t load.",

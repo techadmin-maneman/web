@@ -5,7 +5,6 @@
 @layer ui {
   .whole {
     min-width: 0;
-    letter-spacing: var(--tracking-number);
     overflow-wrap: anywhere;
     user-select: all;
   }

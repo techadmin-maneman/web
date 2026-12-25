@@ -182,11 +182,10 @@ function sureBody(addOn: AddedAddOn): string {
 function AddedRow(props: {
   readonly addOn: AddedAddOn;
   readonly busy: boolean;
-  readonly removing: boolean;
   readonly onResend: () => void;
   readonly onRemove: () => void;
 }) {
-  const { addOn, busy, removing } = props;
+  const { addOn, busy } = props;
   const pressed = usePressed(busy);
   return (
     <ListRow
@@ -210,10 +209,8 @@ function AddedRow(props: {
             variant="secondary"
             size="small"
             inRow
-            aria-label={removing ? copy.removingOne(addOn.name) : copy.removeOne(addOn.name)}
-            busy={removing}
-            busyLabel={copy.removing}
-            settling={busy && !removing}
+            aria-label={copy.removeOne(addOn.name)}
+            settling={busy}
             onClick={props.onRemove}
           >
             {copy.remove}
@@ -230,8 +227,6 @@ function useCalls(jobId: string, readAgain: () => void) {
   const [said, setSaid] = useState<{ readonly words: string; readonly time: number; readonly wrong: boolean } | null>(
     null,
   );
-  // The one being taken off, whose Remove says so until the answer comes.
-  const [removing, setRemoving] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   const say = (words: string, wrong: boolean) => {
     setSaid((last) => ({ words, wrong, time: (last?.time ?? 0) + 1 }));
@@ -249,15 +244,17 @@ function useCalls(jobId: string, readAgain: () => void) {
       added();
       readAgain();
     });
-  const takeOff = (addOn: AddedAddOn) =>
-    once(async () => {
-      setRemoving(addOn.code);
+  /** Null once it is off, or why it is not. */
+  const takeOff = async (addOn: AddedAddOn): Promise<string | null> => {
+    const came: { refused: string | null } = { refused: null };
+    await once(async () => {
       const answer = await api.removeAddOn(jobId, addOn.code);
-      setRemoving(null);
       if (answer.ok) say(copy.takenOff(addOn.name), false);
-      else say(copy.failed[failedOf(answer) === "offline" ? "offline" : "unknown"], true);
+      else came.refused = copy.failed[failedOf(answer) === "offline" ? "offline" : "unknown"];
       readAgain();
     });
+    return came.refused;
+  };
   const resend = (addOn: AddedAddOn) =>
     once(async () => {
       const answer = await api.resendAddOnLink(jobId, addOn.code);
@@ -270,21 +267,30 @@ function useCalls(jobId: string, readAgain: () => void) {
       } else if (answer.code === "rate_limited") say(payment.failed.rate_limited, true);
       else say(answer.code === "offline" ? payment.failed.offline : payment.failed.unknown, true);
     });
-  return { busy, removing, problem, setProblem, said, add, takeOff, resend };
+  return { busy, problem, setProblem, said, add, takeOff, resend };
 }
 
 /** Remove, asked once as the change of a demo is: for good, and what goes back or closes. */
-function TakeOff(props: { readonly addOn: AddedAddOn; readonly onYes: () => void; readonly onNo: () => void }) {
+function TakeOff(props: {
+  readonly addOn: AddedAddOn;
+  readonly onTake: () => Promise<string | null>;
+  readonly onClose: () => void;
+}) {
+  const take = async () => {
+    const refused = await props.onTake();
+    if (refused === null) props.onClose();
+    return refused;
+  };
   return (
     <ConfirmSheet
-      onPaper
-      safeLast
+      tone="danger"
       title={copy.sure.title(props.addOn.name)}
       body={sureBody(props.addOn)}
       yes={copy.sure.yes}
+      sending={copy.removing}
       no={copy.sure.no}
-      onYes={props.onYes}
-      onNo={props.onNo}
+      onYes={take}
+      onNo={props.onClose}
     />
   );
 }
@@ -326,7 +332,6 @@ function OnTheVisit({ job }: { readonly job: Job }) {
             key={addOn.code}
             addOn={addOn}
             busy={calls.busy}
-            removing={calls.removing === addOn.code}
             onResend={() => void calls.resend(addOn)}
             onRemove={() => {
               setTaking(addOn);
@@ -366,11 +371,8 @@ function OnTheVisit({ job }: { readonly job: Job }) {
       {taking !== null && (
         <TakeOff
           addOn={taking}
-          onYes={() => {
-            setTaking(null);
-            void calls.takeOff(taking);
-          }}
-          onNo={() => {
+          onTake={() => calls.takeOff(taking)}
+          onClose={() => {
             setTaking(null);
           }}
         />

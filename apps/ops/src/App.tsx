@@ -29,7 +29,9 @@ import {
   type Route,
 } from "./route.ts";
 import { PageBoundary } from "./frame/ErrorBoundary.tsx";
+import { QuestionPlace } from "@maneman/ui/ConfirmSheet";
 import { Messages } from "@maneman/ui/Messages";
+import { QuestionDrawer } from "@maneman/ui/QuestionDrawer";
 import { PanelLoading } from "@maneman/ui/States";
 
 const DispatchScreen = lazyScreen(() =>
@@ -210,17 +212,19 @@ export function App() {
   // data, and a page that failed to draw is left behind with it.
   return (
     <MessageAlertsRead>
-      <Shell route={route} flush={flushOf(route, mayCall)} note={shown.note} round={shown.round}>
-        <PageRefresh value={refresh}>
-          <Fragment key={`${keyOf(route)} ${String(shown.round)}`}>
-            <PageBoundary>
-              <Suspense fallback={<PanelLoading />}>
-                <Page route={route} />
-              </Suspense>
-            </PageBoundary>
-          </Fragment>
-        </PageRefresh>
-      </Shell>
+      <QuestionPlace value={QuestionDrawer}>
+        <Shell route={route} flush={flushOf(route, mayCall)} note={shown.note} round={shown.round}>
+          <PageRefresh value={refresh}>
+            <Fragment key={`${keyOf(route)} ${String(shown.round)}`}>
+              <PageBoundary>
+                <Suspense fallback={<PanelLoading />}>
+                  <Page route={route} />
+                </Suspense>
+              </PageBoundary>
+            </Fragment>
+          </PageRefresh>
+        </Shell>
+      </QuestionPlace>
       <Messages />
     </MessageAlertsRead>
   );

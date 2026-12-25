@@ -247,8 +247,7 @@ function CloseNoShow({ job, who, ready, helper }: { job: Job; who: string; ready
       </div>
       {confirming && (
         <ConfirmSheet
-          onPaper
-          safeLast
+          tone="danger"
           title={copy.confirm.title}
           body={prepaid ? copy.confirm.prepaid(who) : undefined}
           yes={copy.confirm.yes}

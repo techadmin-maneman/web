@@ -3,7 +3,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "../Button.tsx";
 import { CancelButton } from "../CancelButton.tsx";
-import { ConfirmSheet } from "../ConfirmSheet.tsx";
+import { ConfirmSheet, QuestionPlace, type QuestionProps } from "../ConfirmSheet.tsx";
 import { DescriptionList } from "../DescriptionList.tsx";
 import { Dialog } from "../Dialog.tsx";
 import { Drawer } from "../Drawer.tsx";
@@ -20,6 +20,7 @@ import {
   PopoverNote,
 } from "../Popover.tsx";
 import { PickList } from "../PickList.tsx";
+import { QuestionDrawer } from "../QuestionDrawer.tsx";
 import { SearchMenu } from "../SearchMenu.tsx";
 import { Sheet, SheetPanel } from "../Sheet.tsx";
 import { ToggleButton } from "../ToggleButton.tsx";
@@ -172,6 +173,11 @@ const sheet = (props: Partial<Omit<Parameters<typeof Sheet>[0], "labelledBy" | "
   </Sheet>
 );
 
+/** The question before a refund, or as a sample changes it. */
+const question = (props: Partial<QuestionProps>) => (
+  <ConfirmSheet title={SAID.refund} yes={ACTS.yes} onYes={nothing} onNo={nothing} {...props} />
+);
+
 /** What a menu's panel holds. */
 const IN_MENUS = ["PickList", "PopoverGroup", "PopoverHeading", "PopoverNote", "PopoverItem", "PopoverLink"];
 
@@ -207,26 +213,20 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
       ),
     ],
   ]),
-  opening("ConfirmSheet", "On navy", "question", () => (
-    <ConfirmSheet
-      title={SAID.refund}
-      body={SAID.refundBody}
-      yes={ACTS.yes}
-      no={ACTS.no}
-      onYes={nothing}
-      onNo={nothing}
-    />
+  opening("ConfirmSheet", STATES.open, "question", () => question({ body: SAID.refundBody })),
+  opening("ConfirmSheet", "For good", "question-danger", () => question({ body: SAID.refundBody, tone: "danger" })),
+  opening("ConfirmSheet", "A change", "question-change", () => question({ change: [SAID.moved] })),
+  opening("ConfirmSheet", "A word to type", "question-typed", () => question({ typed: ACTS.yes })),
+  opening("ConfirmSheet", STATES.busy, "question-busy", () => question({ body: SAID.refundBody, busy: true })),
+  opening("ConfirmSheet", STATES.wrong, "question-refused", () => question({ refused: SAID.refundRefused })),
+  opening("ConfirmSheet", "Long words", "question-long", () => question({ title: LONG_LINE, yes: LONG_LINE })),
+  opening("QuestionDrawer", "None open", "question-drawer", () => (
+    <QuestionPlace value={QuestionDrawer}>{question({ body: SAID.refundBody })}</QuestionPlace>
   )),
-  opening("ConfirmSheet", "On paper", "question-paper", () => (
-    <ConfirmSheet
-      onPaper
-      title={SAID.refund}
-      body={SAID.refundBody}
-      yes={ACTS.yes}
-      no={ACTS.no}
-      onYes={nothing}
-      onNo={nothing}
-    />
+  opening("QuestionDrawer", "In an open drawer", "question-in-drawer", () => (
+    <QuestionPlace value={QuestionDrawer}>
+      {drawer({ children: question({ body: SAID.refundBody, tone: "danger" }) })}
+    </QuestionPlace>
   )),
   opening("Dialog", STATES.open, "dialog", () => (
     <Dialog labelledBy="library-dialog" className={styles.dialog ?? ""} canClose onDismiss={nothing}>

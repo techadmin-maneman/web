@@ -57,7 +57,7 @@ function Stopped(props: {
     <div className={styles.stopped} role="alert">
       <p className={typeLook("body", styles.stoppedLine)}>{whatStopped(stopped, apiDate(), props.startsAt)}</p>
       {stopped.requestId !== null && (
-        <ErrorRef requestId={stopped.requestId} words={reference} className={typeLook("secondary", styles.reference)} />
+        <ErrorRef requestId={stopped.requestId} words={reference} className={styles.reference} />
       )}
       {!props.lost && (
         <div className={styles.buttons}>
@@ -269,8 +269,7 @@ export function WaitingScreen() {
 
       {forgetting !== null && (
         <ConfirmSheet
-          onPaper
-          safeLast
+          tone="danger"
           title={copy.forget.title}
           body={copy.forget.what(photosOf(forgetting), actionsOf(forgetting))}
           yes={copy.forget.delete}

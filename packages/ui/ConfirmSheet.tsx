@@ -1,88 +1,253 @@
-// A question asked before a tap that cannot be taken back: closing a job as a
-// no-show, which can bring the client a charge, and deleting work the phone
-// has not sent. A sheet, so the rest of the screen cannot be reached until it
-// is answered, and the way back is at the foot, where a thumb is. Escape or a
-// phone's back gesture says no; a tap beside it says nothing. It opens on the
-// safe answer, so a stray Enter or a tap already on its way keeps the work.
+// The one question, asked before money, stock, a message to someone or what cannot be put back. Its act is named in full
+// on its button, No is at the left, and it opens on No, so a stray Enter or a tap already on its way changes nothing.
+// Escape, Back and the cross say No too; a tap outside says nothing.
 //
-// Neither answer is gold: the screen's one primary action is behind it. It is drawn on the ink-night ground, or on paper
-// (`onPaper`), as the technician app asks every question, where the safe answer is the filled one: first, or last where
-// the design puts it nearest the thumb (`safeLast`).
+//   <ConfirmSheet yes="Refund Rs. 2,000" body={copy.days} onYes={refund} onNo={close} />
+//
+// `onYes` may give a promise. The question then waits for it, its act busy and no way out of it, and stays with the
+// words of a refusal above its buttons; its caller takes it away once it is done.
+//
+// In the apps it is a sheet. An app that asks elsewhere says where in QuestionPlace: the console, in its right drawer
+// (./QuestionDrawer.tsx).
 
-import { useId, useLayoutEffect, useRef } from "react";
-import { Button } from "./Button.tsx";
-import { classes } from "./classes.ts";
-import { Sheet } from "./Sheet.tsx";
-import { typeLook } from "./type.ts";
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import {
+  createContext,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { Button, type ButtonSize } from "./Button.tsx";
+import { Field, TextInput } from "./Field.tsx";
+import { Icon } from "./Icon.tsx";
+import { Refusal } from "./Refusal.tsx";
+import { Sheet, SheetPanel } from "./Sheet.tsx";
+import { strong, typeLook } from "./type.ts";
+import { useOneAtATime } from "./useOneAtATime.ts";
+import { VisuallyHidden } from "./VisuallyHidden.tsx";
+import { deleting, DISMISS } from "./words.ts";
 import styles from "./confirm-sheet.module.css";
 
-type Ground =
-  | { readonly onPaper?: false; readonly body: string; readonly safeLast?: never }
-  | {
-      readonly onPaper: true;
-      /** What the tap does, where the title and the answers do not say it. */
-      readonly body?: string | undefined;
-      /** The risky answer first and the safe one last, filled. */
-      readonly safeLast?: boolean;
-    };
+/** What a value is now, and what it would be. */
+export interface Change {
+  readonly now: string;
+  readonly next: string;
+}
 
-export function ConfirmSheet({
-  title,
-  body,
-  yes,
-  no,
-  onYes,
-  onNo,
-  onPaper = false,
-  safeLast = false,
-}: {
-  readonly title: string;
+export interface QuestionProps {
+  /** The act and its object: "Refund Rs. 2,000". */
   readonly yes: string;
-  readonly no: string;
-  readonly onYes: () => void;
+  /** The act with a question mark, where none is given. */
+  readonly title?: string | undefined;
+  readonly body?: ReactNode;
+  readonly change?: readonly Change[] | undefined;
+  readonly children?: ReactNode;
+  readonly no?: string | undefined;
+  /** A word to type first, for what reaches everyone. */
+  readonly typed?: string | undefined;
+  /** Danger for what cannot be put back. */
+  readonly tone?: "plain" | "danger" | undefined;
+  /** Its act's words while it is on its way; its own where none are given. */
+  readonly sending?: string | undefined;
+  /** Null once done, or why it was refused. One that gives nothing back is over as it is pressed. */
+  readonly onYes: (() => Promise<string | null>) | (() => void);
   readonly onNo: () => void;
-} & Ground) {
-  const titleId = useId();
-  const safe = useRef<HTMLButtonElement>(null);
+  /** Where its caller sends it instead: whether it is on its way, why it was refused, and whether there is anything to send. */
+  readonly busy?: boolean | undefined;
+  readonly refused?: string | null | undefined;
+  readonly ready?: boolean | undefined;
+}
 
-  // After the sheet has opened, which puts the focus on its first button.
+/** A question as the place it stands in draws it. */
+export interface PlacedQuestion {
+  readonly title: string;
+  /** All it says beneath its title; null where the title says it all. */
+  readonly words: ReactNode;
+  readonly answers: (size: ButtonSize) => ReactNode;
+  readonly safe: RefObject<HTMLButtonElement | null>;
+  /** On its way: it stays until that is done. */
+  readonly held: boolean;
+  readonly onNo: () => void;
+}
+
+/** What draws an app's questions; null for a sheet. */
+export const QuestionPlace = createContext<ComponentType<PlacedQuestion> | null>(null);
+
+/** More lines than a button of a pair may take before the two stand one under the other. */
+const LINES_MOST = 2.5;
+
+const linesOf = (button: Element): number => {
+  const { paddingTop, paddingBottom, lineHeight } = getComputedStyle(button);
+  return (button.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)) / parseFloat(lineHeight);
+};
+
+/** Side by side, or one under the other where either's words would take more than two lines. */
+function usePair() {
+  const row = useRef<HTMLDivElement>(null);
+  const measure = () => {
+    const at = row.current;
+    if (at === null) return;
+    delete at.dataset.stacked;
+    if ([...at.querySelectorAll("button")].some((each) => linesOf(each) > LINES_MOST)) at.dataset.stacked = "";
+  };
+  useLayoutEffect(measure);
+  useLayoutEffect(() => {
+    window.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+  return row;
+}
+
+function InSheet({ title, words, answers, safe, held, onNo }: PlacedQuestion) {
+  const titleId = useId();
+  const row = usePair();
+  // After the sheet has opened, which takes the keyboard itself.
   useLayoutEffect(() => {
     safe.current?.focus();
-  }, []);
-
-  // The safe answer, filled, on paper: first, or last where `safeLast` puts it nearest the thumb.
-  const keep = (
-    <Button ref={safe} variant="primary" size="action" className={styles.no} onClick={onNo}>
-      {no}
-    </Button>
-  );
-
+  }, [safe]);
   return (
-    <Sheet labelledBy={titleId} outsideTapCloses={false} onCancel={onNo}>
-      <div className={classes(styles.sheet, onPaper && styles.paper)} data-ground={onPaper ? "card" : "ink"}>
+    <Sheet labelledBy={titleId} held={held} outsideTapCloses={false} onCancel={onNo}>
+      <SheetPanel>
         <h2 className={typeLook("section", styles.title)} id={titleId}>
           {title}
         </h2>
-        {body !== undefined && <p className={typeLook("body", styles.body)}>{body}</p>}
-        {onPaper ? (
-          <div className={styles.answers}>
-            {!safeLast && keep}
-            <Button variant="secondary" tone="danger" size="action" className={styles.yes} onClick={onYes}>
-              {yes}
-            </Button>
-            {safeLast && keep}
-          </div>
-        ) : (
-          <>
-            <Button variant="onNavy" size="action" className={styles.yes} onClick={onYes}>
-              {yes}
-            </Button>
-            <Button ref={safe} variant="onNavy" size="action" className={styles.no} onClick={onNo}>
-              {no}
-            </Button>
-          </>
-        )}
-      </div>
+        {words}
+        <div ref={row} className={styles.answers}>
+          {answers("action")}
+        </div>
+      </SheetPanel>
     </Sheet>
+  );
+}
+
+const Changes = ({ change }: { readonly change: readonly Change[] }) =>
+  change.map(({ now, next }) => (
+    <p key={`${now} ${next}`} className={typeLook("body", styles.change)}>
+      <span className={styles.now}>{now}</span>
+      <Icon d={ACTION_ICONS.arrowRight} size="sm" />
+      <VisuallyHidden> → </VisuallyHidden>
+      <span className={strong}>{next}</span>
+    </p>
+  ));
+
+/** Whether the word asked for is typed, its box, and what marks the box where it is not. */
+function useTyped(word: string | undefined) {
+  const [text, setText] = useState("");
+  const [isWrong, setIsWrong] = useState(false);
+  const box = useRef<HTMLInputElement>(null);
+  const matches = word === undefined || text.trim().toLowerCase() === word.toLowerCase();
+  const mark = () => {
+    setIsWrong(true);
+    box.current?.focus();
+  };
+  const field = word !== undefined && (
+    <Field label={deleting.typeToConfirm(word)} className={styles.typed}>
+      {(control) => (
+        <TextInput
+          {...control}
+          ref={box}
+          compact
+          width="figure"
+          autoComplete="off"
+          aria-invalid={isWrong && !matches ? true : undefined}
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+          }}
+          onKeyDown={(event) => {
+            // The form it may stand in is not what is being answered.
+            if (event.key === "Enter") event.preventDefault();
+          }}
+        />
+      )}
+    </Field>
+  );
+  return { matches, mark, field };
+}
+
+const isSomething = (part: ReactNode) => part !== undefined && part !== null && part !== false;
+
+export function ConfirmSheet({
+  yes,
+  title = `${yes}?`,
+  body,
+  change = [],
+  children,
+  no = DISMISS.cancel,
+  typed,
+  tone = "plain",
+  sending,
+  onYes,
+  onNo,
+  busy = false,
+  refused = null,
+  ready = true,
+}: QuestionProps) {
+  const place = useContext(QuestionPlace);
+  const Place = place ?? InSheet;
+  const safe = useRef<HTMLButtonElement>(null);
+  const [isGoing, once] = useOneAtATime();
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const word = useTyped(typed);
+  const held = busy || isGoing;
+  const said = refusal ?? refused;
+
+  const act = () => {
+    if (!word.matches) {
+      word.mark();
+      return;
+    }
+    void once(async () => {
+      setRefusal(null);
+      const answer: unknown = onYes();
+      const why: unknown = answer instanceof Promise ? await answer : null;
+      if (typeof why === "string") setRefusal(why);
+    });
+  };
+
+  const hasWords = [body, children].some(isSomething) || change.length > 0 || typed !== undefined || said !== null;
+  const words = hasWords ? (
+    <div className={styles.words}>
+      {isSomething(body) && <div className={typeLook(place === null ? "body" : "secondary", styles.body)}>{body}</div>}
+      <Changes change={change} />
+      {children}
+      {word.field}
+      {said !== null && <Refusal said={said} />}
+    </div>
+  ) : null;
+
+  return (
+    <Place
+      title={title}
+      words={words}
+      safe={safe}
+      held={held}
+      onNo={onNo}
+      answers={(size) => (
+        <>
+          <Button ref={safe} variant="secondary" words size={size} settling={held} onClick={onNo}>
+            {no}
+          </Button>
+          <Button
+            variant={tone === "danger" ? "destructive" : "primary"}
+            size={size}
+            inPair
+            busy={held}
+            busyLabel={sending}
+            disabled={!ready}
+            onClick={act}
+          >
+            {yes}
+          </Button>
+        </>
+      )}
+    />
   );
 }
