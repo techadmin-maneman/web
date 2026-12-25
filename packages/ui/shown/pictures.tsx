@@ -15,7 +15,7 @@ import { TimelineDays, TimelineKinds } from "../TimelineDays.tsx";
 import { faceWithHair, faceWithout } from "./faces.tsx";
 import styles from "./library-page.module.css";
 import { PICTURES } from "./page-words.ts";
-import { Kept, nothing, onCards, opening, shown, touched, type Sample } from "./sample.tsx";
+import { focused, Kept, nothing, onCards, opening, over, reached, shown, type Sample } from "./sample.tsx";
 import { DAYS, FIELDS, LONG_LINE, PEOPLE, STATES } from "./words.ts";
 
 const gone = (what: string) => ({ icon: ACTION_ICONS.eyeOff, gone: what });
@@ -41,6 +41,61 @@ const pair = (opens: boolean) => (
       />
     )}
   </Faces>
+);
+
+const compared = () => (
+  <Faces>
+    {(before, after) => (
+      <Compare label={PICTURES.label} valueText={PICTURES.at} start={30}>
+        <img className={styles.picture} src={after.src} alt={after.alt} />
+        <img className={classes(styles.picture, styles.over, COMPARE_BEFORE)} src={before.src} alt={before.alt} />
+      </Compare>
+    )}
+  </Faces>
+);
+
+const talk = () => (
+  <TimelineDays
+    days={[
+      {
+        key: "today",
+        heading: PICTURES.today,
+        lines: [
+          {
+            key: "visit",
+            icon: ACTION_ICONS.calendar,
+            what: PICTURES.finished,
+            to: "#library",
+            by: PEOPLE.karan,
+            time: PICTURES.talk[3].when,
+            tone: "done",
+          },
+          {
+            key: "note",
+            icon: ACTION_ICONS.stickyNote,
+            what: PICTURES.note,
+            onOpen: nothing,
+            text: PICTURES.noteText,
+            time: PICTURES.talk[0].when,
+            tone: "ours",
+          },
+        ],
+      },
+      {
+        key: "yesterday",
+        heading: PICTURES.yesterday,
+        lines: [
+          {
+            key: "booked",
+            icon: ACTION_ICONS.calendar,
+            what: PICTURES.booked,
+            time: PICTURES.talk[1].when,
+            tone: "theirs",
+          },
+        ],
+      },
+    ]}
+  />
 );
 
 const camera = (still: string | null, note: string | null) => (
@@ -96,13 +151,44 @@ const board = (
 
 const HOUR = 60;
 
+const column = () => (
+  <DayColumn
+    label={PICTURES.day}
+    from={9 * HOUR}
+    to={12 * HOUR}
+    hour={(minute) => PICTURES.hours[minute / HOUR - 9] ?? ""}
+    now={10 * HOUR}
+    nowLabel={PICTURES.now}
+    blocks={[
+      {
+        key: "fit",
+        start: 9 * HOUR,
+        minutes: 45,
+        look: "done",
+        title: PEOPLE.karan,
+        meta: PICTURES.kindNames.fit,
+      },
+      { key: "drive", start: 10 * HOUR + 8, minutes: 20, look: "drive", title: PICTURES.drive },
+      {
+        key: "visit",
+        start: 10.5 * HOUR,
+        minutes: 90,
+        look: "visit",
+        title: PEOPLE.rohan,
+        meta: DAYS.service,
+        to: "#library",
+      },
+    ]}
+  />
+);
+
 /** What a panel holds. */
 const IN_PANELS = ["TimelineDays", "TimelineKinds", "BarChart"];
 
 export const pictures: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("ComparePair", [
     [STATES.rest, () => pair(false)],
-    ...touched(() => pair(true)).map(([state, draw]) => [`Opens: ${state}`, draw] as const),
+    ...focused(() => pair(true)).map(([state, draw]) => [`Opens: ${state}`, draw] as const),
     [
       "One picture deleted",
       () => (
@@ -134,21 +220,7 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
       ),
     ],
   ]),
-  ...shown("Compare", [
-    [
-      "A third of the way",
-      () => (
-        <Faces>
-          {(before, after) => (
-            <Compare label={PICTURES.label} valueText={PICTURES.at} start={30}>
-              <img className={styles.picture} src={after.src} alt={after.alt} />
-              <img className={classes(styles.picture, styles.over, COMPARE_BEFORE)} src={before.src} alt={before.alt} />
-            </Compare>
-          )}
-        </Faces>
-      ),
-    ],
-  ]),
+  ...shown("Compare", [["A third of the way", compared], reached(compared)]),
   opening("PhotoCapture", "The photo taken", "photo", () => <Faces>{(before) => camera(before.src, null)}</Faces>),
   opening("PhotoCapture", "Too dark", "photo-dark", () => (
     <Faces>{(before) => camera(before.src, PICTURES.dark)}</Faces>
@@ -163,54 +235,7 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
     [STATES.rest, () => <Timeline items={PICTURES.talk} />],
     [STATES.lines, () => <Timeline items={[{ key: "long", who: PEOPLE.rohan, text: LONG_LINE, tone: "theirs" }]} />],
   ]),
-  ...shown("TimelineDays", [
-    [
-      STATES.rest,
-      () => (
-        <TimelineDays
-          days={[
-            {
-              key: "today",
-              heading: PICTURES.today,
-              lines: [
-                {
-                  key: "visit",
-                  icon: ACTION_ICONS.calendar,
-                  what: PICTURES.finished,
-                  to: "#library",
-                  by: PEOPLE.karan,
-                  time: PICTURES.talk[3].when,
-                  tone: "done",
-                },
-                {
-                  key: "note",
-                  icon: ACTION_ICONS.stickyNote,
-                  what: PICTURES.note,
-                  onOpen: nothing,
-                  text: PICTURES.noteText,
-                  time: PICTURES.talk[0].when,
-                  tone: "ours",
-                },
-              ],
-            },
-            {
-              key: "yesterday",
-              heading: PICTURES.yesterday,
-              lines: [
-                {
-                  key: "booked",
-                  icon: ACTION_ICONS.calendar,
-                  what: PICTURES.booked,
-                  time: PICTURES.talk[1].when,
-                  tone: "theirs",
-                },
-              ],
-            },
-          ]}
-        />
-      ),
-    ],
-  ]),
+  ...shown("TimelineDays", [[STATES.rest, talk], over(talk), reached(talk)]),
   ...shown("TimelineKinds", [
     [
       STATES.chosen,
@@ -238,41 +263,7 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
     ],
   ]),
   ...shown("DriveSwatch", [[STATES.rest, () => <DriveSwatch />]]),
-  ...shown("DayColumn", [
-    [
-      STATES.rest,
-      () => (
-        <DayColumn
-          label={PICTURES.day}
-          from={9 * HOUR}
-          to={12 * HOUR}
-          hour={(minute) => PICTURES.hours[minute / HOUR - 9] ?? ""}
-          now={10 * HOUR}
-          nowLabel={PICTURES.now}
-          blocks={[
-            {
-              key: "fit",
-              start: 9 * HOUR,
-              minutes: 45,
-              look: "done",
-              title: PEOPLE.karan,
-              meta: PICTURES.kindNames.fit,
-            },
-            { key: "drive", start: 9.75 * HOUR, minutes: 20, look: "drive", title: PICTURES.drive },
-            {
-              key: "visit",
-              start: 10.5 * HOUR,
-              minutes: 90,
-              look: "visit",
-              title: PEOPLE.rohan,
-              meta: DAYS.service,
-              to: "#library",
-            },
-          ]}
-        />
-      ),
-    ],
-  ]),
+  ...shown("DayColumn", [[STATES.rest, column], reached(column)]),
   ...shown("BarChart", [
     [STATES.rest, () => <BarChart label={PICTURES.sources} bars={PICTURES.bars} />],
     ["Out of a whole", () => <BarChart label={PICTURES.sources} bars={PICTURES.bars} outOf={100} />],

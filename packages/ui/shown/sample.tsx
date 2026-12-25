@@ -52,11 +52,21 @@ type Forced = "hover" | "active" | "focus-visible";
 
 const CONTROLS = "button, a, input, select, textarea, summary, [tabindex]";
 
-/** Marks the control in `children` for the picture run (e2e/kit/pictures.kit.ts), at `at` among them. */
+/**
+ * Marks the control in `children` for the picture run (e2e/kit/pictures.kit.ts), at `at` among them. A pointer over a
+ * control is over the row and the card that hold it, too: they are marked with it.
+ */
 export function Force({ as, at = 0, children }: { as: Forced; at?: number; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    box.current?.querySelectorAll<HTMLElement>(CONTROLS)[at]?.setAttribute("data-force", as);
+    const control = box.current?.querySelectorAll<HTMLElement>(CONTROLS)[at];
+    // One that cannot be used is never pressed or reached.
+    if (control?.matches(":not(:disabled)") !== true) throw new Error(`no control ${String(at)} to mark ${as}`);
+    control.dataset.force = as;
+    if (as === "focus-visible") return;
+    for (let held = control.parentElement; held !== null && held !== box.current; held = held.parentElement) {
+      held.dataset.force = as;
+    }
   }, [as, at]);
   return (
     <div className={styles.within} ref={box}>
@@ -65,13 +75,34 @@ export function Force({ as, at = 0, children }: { as: Forced; at?: number; child
   );
 }
 
-/** A control at rest, then with the pointer over it, pressed, and reached with the keyboard. */
-export const touched = (draw: Drawn): readonly (readonly [string, Drawn])[] => [
+type State = readonly [state: string, draw: Drawn];
+
+const made =
+  (state: string, as: Forced) =>
+  (draw: Drawn, at = 0): State => [
+    state,
+    (ground) => (
+      <Force as={as} at={at}>
+        {draw(ground)}
+      </Force>
+    ),
+  ];
+
+/** One state of the control at `at` among the part's own: the pointer over it, pressed, or reached with the keyboard. */
+export const over = made(STATES.hover, "hover");
+export const pressed = made(STATES.pressed, "active");
+export const reached = made(STATES.focus, "focus-visible");
+
+/** A control at rest, then in each of the three. */
+export const touched = (draw: Drawn): readonly State[] => [
   [STATES.rest, draw],
-  [STATES.hover, (ground) => <Force as="hover">{draw(ground)}</Force>],
-  [STATES.pressed, (ground) => <Force as="active">{draw(ground)}</Force>],
-  [STATES.focus, (ground) => <Force as="focus-visible">{draw(ground)}</Force>],
+  over(draw),
+  pressed(draw),
+  reached(draw),
 ];
+
+/** A control with no look of its own under a pointer: at rest, and reached with the keyboard. */
+export const focused = (draw: Drawn): readonly State[] => [[STATES.rest, draw], reached(draw)];
 
 /** A value the sample keeps, so its control works on the page as it does on a screen. */
 export function Kept<T>({

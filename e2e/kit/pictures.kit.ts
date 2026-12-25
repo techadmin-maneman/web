@@ -4,6 +4,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { STILL } from "../../scripts/lib/still.ts";
 import { holds } from "../holds.ts";
+import { spilt, unshown, widths } from "./judge.ts";
+import { KNOWN } from "./known.ts";
 import { KIT_LOOKS } from "./looks.ts";
 
 const GROUPS = ["buttons", "sheets", "boxes", "days", "messages", "lists", "facts", "page", "pictures"] as const;
@@ -20,6 +22,7 @@ const TOO_WIDE = [
   ["Button", "A long name"],
   ["DateStrip", "Chosen"],
   ["DateStrip", "Empty"],
+  ["DateStrip", "Keyboard focus"],
   ["Chip", "A long name"],
   ["Table", "Chosen"],
   ["ChooseHead", "At rest"],
@@ -44,33 +47,41 @@ const lookOf = (name: string) => {
   return look;
 };
 
-/**
- * Turns on the state each sample marks, through the browser's own tools: a mouse can be over one thing at a time. Gives
- * how many it turned on.
- */
-async function force(page: Page): Promise<number> {
-  const session = await page.context().newCDPSession(page);
-  await session.send("DOM.enable");
-  await session.send("CSS.enable");
-  const { root } = await session.send("DOM.getDocument");
-  let forced = 0;
-  for (const [state, forcedPseudoClasses] of Object.entries(PSEUDO)) {
-    const { nodeIds } = await session.send("DOM.querySelectorAll", {
-      nodeId: root.nodeId,
-      selector: `[data-force="${state}"]`,
-    });
-    forced += nodeIds.length;
-    for (const nodeId of nodeIds) {
-      await session.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [...forcedPseudoClasses] });
-    }
-  }
-  // Drawn afresh: a box that takes its look from the control in it (`:has`) is not told of a state that is forced.
+/** A box that takes its look from the control in it (`:has`) is not told of a state that is forced, or no longer. */
+async function drawnAfresh(page: Page): Promise<void> {
   await page.locator("[data-library]").evaluate((library: HTMLElement) => {
     library.style.display = "none";
     library.getBoundingClientRect();
     library.style.display = "";
   });
-  return forced;
+}
+
+/**
+ * Turns on the state each sample marks, through the browser's own tools: a mouse can be over one thing at a time. Gives
+ * how many it turned on, and the way to turn them all off.
+ */
+async function force(page: Page): Promise<Readonly<{ forced: number; still: () => Promise<void> }>> {
+  const session = await page.context().newCDPSession(page);
+  await session.send("DOM.enable");
+  await session.send("CSS.enable");
+  const { root } = await session.send("DOM.getDocument");
+  const marked: number[] = [];
+  for (const [state, forcedPseudoClasses] of Object.entries(PSEUDO)) {
+    const { nodeIds } = await session.send("DOM.querySelectorAll", {
+      nodeId: root.nodeId,
+      selector: `[data-force="${state}"]`,
+    });
+    marked.push(...nodeIds);
+    for (const nodeId of nodeIds) {
+      await session.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [...forcedPseudoClasses] });
+    }
+  }
+  await drawnAfresh(page);
+  const still = async () => {
+    for (const nodeId of marked) await session.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] });
+    await drawnAfresh(page);
+  };
+  return { forced: marked.length, still };
 }
 
 /** The page at `asked`, drawn and still. */
@@ -138,7 +149,7 @@ test.describe("under the build's own policy", () => {
 for (const group of GROUPS) {
   test(group, async ({ page }, { project }) => {
     await open(page, project.name, { group });
-    const forced = await force(page);
+    const { forced } = await force(page);
     // What opens over the page would cover every sample beneath it: it has a picture of its own.
     await expect(page.locator("dialog:modal, :popover-open")).toHaveCount(0);
     await expect(page.locator("[data-group]")).toHaveCount(1);
@@ -151,15 +162,40 @@ for (const group of GROUPS) {
   });
 }
 
+for (const group of GROUPS) {
+  test(`${group}, each state shown`, async ({ page }, { project }) => {
+    await open(page, project.name, { group });
+    const { still } = await force(page);
+    const found = [...(await spilt(page, "[data-state] > div")), ...(await unshown(page, still))];
+    const parts = await page
+      .locator("[data-part]")
+      .evaluateAll((all: HTMLElement[]) => all.map((part) => part.dataset.part ?? ""));
+    const known = KNOWN.filter(
+      ({ line, looks }) =>
+        looks.some((look) => look === project.name) && parts.some((part) => line.startsWith(`${part}:`)),
+    );
+    const unknown = found.filter((line) => !known.some((each) => line.startsWith(each.line)));
+    expect.soft(unknown, "a state that looks as at rest, or a sample that is cut").toEqual([]);
+    const mended = known.filter(({ line }) => !found.some((each) => each.startsWith(line)));
+    expect.soft(mended, "mended: take it off the list").toEqual([]);
+  });
+}
+
 test("what opens", async ({ page }, { project }) => {
   await open(page, project.name, {});
   const names = await page
     .locator("[data-opens]")
     .evaluateAll((links) => links.map((link) => link.getAttribute("data-opens") ?? ""));
   expect(names.length).toBeGreaterThan(0);
+  const closed = await widths(page);
   for (const name of names) {
     await open(page, project.name, { open: name });
     await opened(page, name);
+    for (const [control, [width = 0]] of await widths(page)) {
+      expect.soft(closed.get(control) ?? [], `${name}: "${control}" is as wide open as closed`).toContain(width);
+    }
+    const panel = 'dialog[open], :popover-open, [role="listbox"]';
+    expect.soft(await spilt(page, panel), `${name}: cut, or past what holds it`).toEqual([]);
     await expect.soft(page).toHaveScreenshot(`open-${name}.png`);
   }
 });

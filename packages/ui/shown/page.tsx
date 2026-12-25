@@ -24,7 +24,7 @@ import { typeLook, type TextStyle } from "../type.ts";
 import { FACTS, FRAME, LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
 import { marks } from "./marks.tsx";
-import { EVERY_GROUND, Kept, nothing, shown, Stage, touched, type Sample } from "./sample.tsx";
+import { EVERY_GROUND, focused, Kept, nothing, over, reached, shown, Stage, touched, type Sample } from "./sample.tsx";
 import { ACTS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
 const here = "#library";
@@ -127,6 +127,12 @@ const changes = (
   </ChangeBar>
 );
 
+const apart = (id: string) => (
+  <Apart id={id} title={FRAME.older} count={12} line={FRAME.olderLine}>
+    <p>{FRAME.hairLine}</p>
+  </Apart>
+);
+
 const texts = (
   <>
     {TEXT.map((style) => (
@@ -157,7 +163,7 @@ export const page: readonly Sample[] = [
     ["With a mark", () => <PageHeader title={PEOPLE.rohan} mark={<Initials name={PEOPLE.rohan} />} />],
     [STATES.long, () => <PageHeader title={LONG_NAME} smallTitle="long" />],
   ]),
-  ...shown("Breadcrumbs", [[STATES.rest, () => crumbs]]),
+  ...shown("Breadcrumbs", [[STATES.rest, () => crumbs], over(() => crumbs), reached(() => crumbs)]),
   ...shown("SectionHead", [
     [STATES.rest, () => <SectionHead title={LISTS.visits} />],
     ["With an action", () => <SectionHead title={LISTS.visits} end={<TextButton>{ACTS.all}</TextButton>} />],
@@ -182,18 +188,13 @@ export const page: readonly Sample[] = [
     ],
   ]),
   ...shown("Apart", [
-    [
-      STATES.rest,
-      () => (
-        <Apart id="library-apart" title={FRAME.older} count={12} line={FRAME.olderLine}>
-          <p>{FRAME.hairLine}</p>
-        </Apart>
-      ),
-    ],
+    [STATES.rest, () => apart("library-apart")],
+    over(() => apart("library-apart-over")),
+    reached(() => apart("library-apart-reached")),
   ]),
   ...shown("Tabs", [[STATES.chosen, () => tabs]]),
   ...shown("TabButton", [
-    ...touched(() => <TabButton current={false}>{FRAME.tabNames[1]}</TabButton>),
+    ...focused(() => <TabButton current={false}>{FRAME.tabNames[1]}</TabButton>),
     [STATES.chosen, () => <TabButton current>{FRAME.tabNames[1]}</TabButton>],
   ]),
   ...shown("TabBar", [
@@ -219,16 +220,13 @@ export const page: readonly Sample[] = [
     ],
   ]),
   ...shown("TabBarItem", [
-    [
-      STATES.rest,
-      () => (
-        <Stage>
-          <TabBar label={FRAME.nav}>
-            <TabBarItem to={here} icon={ACTION_ICONS.house} name={FRAME.items[0].name} current={false} />
-          </TabBar>
-        </Stage>
-      ),
-    ],
+    ...focused(() => (
+      <Stage>
+        <TabBar label={FRAME.nav}>
+          <TabBarItem to={here} icon={ACTION_ICONS.house} name={FRAME.items[0].name} current={false} />
+        </TabBar>
+      </Stage>
+    )),
   ]),
   ...shown("ActionBar", [
     [
@@ -291,7 +289,7 @@ export const page: readonly Sample[] = [
   ...shown(
     "NavSubItem",
     [
-      [STATES.rest, () => <NavSubItem to={here} name={FRAME.people[0]} current={false} />],
+      ...touched(() => <NavSubItem to={here} name={FRAME.people[0]} current={false} />),
       [STATES.chosen, () => <NavSubItem current to={here} name={FRAME.people[0]} />],
     ],
     ON_INK,
@@ -327,7 +325,7 @@ export const page: readonly Sample[] = [
       ),
     ],
   ]),
-  ...shown("SubNav", [[STATES.chosen, () => settingsMenu]]),
+  ...shown("SubNav", [[STATES.chosen, () => settingsMenu], over(() => settingsMenu, 2), reached(() => settingsMenu)]),
   ...shown("ChangeBar", [[STATES.rest, () => changes]]),
   ...shown("Disclosure", [
     ...touched(() => <Disclosure summary={FRAME.hair}>{FRAME.hairLine}</Disclosure>),

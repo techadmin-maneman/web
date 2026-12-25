@@ -146,9 +146,12 @@ export function LibraryPage({ look }: { readonly look: Look }) {
   return (
     <Frame ref={frame} className={styles.page} data-look={look === "tech" ? "light" : undefined} data-library={look}>
       <h1 className={typeLook("page", styles.head)}>{LIBRARY.title}</h1>
-      {open !== undefined
-        ? open.draw("page")
-        : (isGroup(group) ? [group] : LIBRARY_GROUPS).map((name) => <Group key={name} name={name} />)}
+      {open !== undefined ? (
+        // In a plain box, as each sample stands beneath its name: the page's own columns would stretch it.
+        <div>{open.draw("page")}</div>
+      ) : (
+        (isGroup(group) ? [group] : LIBRARY_GROUPS).map((name) => <Group key={name} name={name} />)
+      )}
     </Frame>
   );
 }

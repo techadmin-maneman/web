@@ -103,6 +103,12 @@
   max-inline-size: var(--measure-column);
 }
 
+/* A plain table's layout is its screen's. */
+.plainTable :is(th, td) {
+  padding: var(--sp-4) var(--sp-24) var(--sp-4) 0;
+  text-align: start;
+}
+
 /* A part that fills the window, held to a phone's width so that all of it is in the window. */
 .phone {
   max-inline-size: var(--measure-form);
@@ -131,7 +137,7 @@
 }
 
 .stageTall {
-  min-height: calc(var(--sp-64) * 6);
+  min-height: calc(var(--sp-64) * 11);
 }
 
 .picture {

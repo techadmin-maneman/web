@@ -5,6 +5,7 @@ import { act, createElement, Fragment } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LIBRARY_SAMPLES } from "../../packages/ui/shown/LibraryPage.tsx";
+import type { Ground, Sample } from "../../packages/ui/shown/sample.tsx";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 /** The samples whose part has nothing to say in that state. It may only get shorter. */
@@ -30,45 +31,52 @@ const WINDOW = {
 /** What React says of an element standing where HTML does not allow it, or of two rows that share a key. */
 const MISPLACED = /cannot (?:be a child|contain)|same key|unique "key"|validateDOMNesting/;
 
-const drawn = new Map<string, Readonly<{ html: string; said: readonly string[] }>>();
+/** What opens over the page is alone on it. */
+const OPENS = new Set(
+  LIBRARY_SAMPLES.flatMap(({ part, state, opens }) => (opens === undefined ? [] : `${part}: ${state}`)),
+);
 
-/** Draws a sample as the page does, and what React says of it. */
-function draw(name: string): Readonly<{ html: string; said: readonly string[] }> {
-  const kept = drawn.get(name);
-  if (kept !== undefined) return kept;
-  const sample = LIBRARY_SAMPLES.find(({ part, state }) => `${part}: ${state}` === name);
-  if (sample === undefined) throw new Error(`no sample is named ${name}`);
+type Drawn = Readonly<{ name: string; html: string; said: readonly string[]; ids: readonly string[] }>;
+
+/** Each sample on each ground it stands on. */
+const STANDING = LIBRARY_SAMPLES.flatMap((sample) =>
+  (sample.grounds ?? (["page"] as const)).map((ground) => ({ sample, ground })),
+);
+
+/** Draws a sample as the page does, and gives what React says of it. */
+function draw(sample: Sample, ground: Ground): Drawn {
+  const name = `${sample.part}: ${sample.state}${ground === "page" ? "" : ` (${ground})`}`;
   const said: string[] = [];
   const heard = vi.spyOn(console, "error").mockImplementation((...words: unknown[]) => {
     said.push(words.map(String).join(" "));
   });
   const box = document.body.appendChild(document.createElement("div"));
-  const root = createRoot(box);
+  // React's own ids, which count from one in each root, are told apart by the sample's name.
+  const root = createRoot(box, { identifierPrefix: name });
   act(() => {
-    root.render(createElement(Fragment, null, sample.draw((sample.grounds ?? ["page"])[0] ?? "page")));
+    root.render(createElement(Fragment, null, sample.draw(ground)));
   });
   // The whole page, as a message or a drawer is drawn beside the box; boxes with nothing in them draw nothing.
   const inside = [...document.body.querySelectorAll("*")];
   const html = inside.some((each) => each.tagName !== "DIV" || each.textContent !== "") ? document.body.innerHTML : "";
+  const ids = inside.map(({ id }) => id).filter((id) => id !== "");
   act(() => {
     root.unmount();
   });
   box.remove();
   heard.mockRestore();
-  const result = { html, said: said.filter((words) => MISPLACED.test(words)) };
-  drawn.set(name, result);
-  return result;
+  return { name, html, said: said.filter((words) => MISPLACED.test(words)), ids };
 }
 
-const NAMES = LIBRARY_SAMPLES.map(({ part, state }) => `${part}: ${state}`);
-
 describe("the library page's samples", () => {
+  let all: readonly Drawn[] = [];
   beforeEach(() => {
     for (const [name, value] of Object.entries(WINDOW)) vi.stubGlobal(name, value);
     openDialogsAsJsdomCan();
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:drawn");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(nothing);
     Object.assign(HTMLElement.prototype, { showPopover: nothing, hidePopover: nothing });
+    if (all.length === 0) all = STANDING.map(({ sample, ground }) => draw(sample, ground));
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -76,14 +84,21 @@ describe("the library page's samples", () => {
   });
 
   it("each draw something, but for those with nothing to say", () => {
-    expect(NAMES.filter((name) => draw(name).html === "")).toEqual(BLANK);
+    expect(all.filter(({ html }) => html === "").map(({ name }) => name)).toEqual(BLANK);
   });
 
   it("each stand where HTML lets them, no two rows under one key", () => {
-    expect(NAMES.flatMap((name) => draw(name).said.map((words) => `${name}: ${words.slice(0, 160)}`))).toEqual([]);
+    expect(all.flatMap(({ name, said }) => said.map((words) => `${name}: ${words.slice(0, 160)}`))).toEqual([]);
+  });
+
+  it("share no id, which would name one control by another's words", () => {
+    const inline = all.filter(({ name }) => !OPENS.has(name)).flatMap(({ ids }) => ids);
+    expect(inline.filter((id, at) => inline.indexOf(id) !== at)).toEqual([]);
   });
 
   it("show the list tools' search and pages, which a short list has none of", () => {
-    expect(draw("ListTools: At rest").html).toMatch(/type="search"|role="searchbox"|<input/);
+    expect(all.find(({ name }) => name === "ListTools: At rest (card)")?.html).toMatch(
+      /type="search"|role="searchbox"|<input/,
+    );
   });
 });

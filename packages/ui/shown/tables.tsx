@@ -166,21 +166,21 @@ export const choosingTable = (choosing: Choosing<Payment>) => (
   </>
 );
 
-/** Two orders, the second unfolded to its pieces. */
-export function OrdersTable() {
+/** Two orders, the second unfolded to its pieces; or the first alone, folded. */
+export function OrdersTable({ first = false }: { first?: boolean }) {
   const opened = useOpened([LISTS.orders[1].name]);
   return (
     <Table>
       <thead>
         <tr>
-          <th scope="col">{LISTS.visits}</th>
+          <th scope="col">{LISTS.order}</th>
           <th scope="col">{FIELDS.strips}</th>
           <th scope="col" className={FIGURE}>
             {LISTS.amount}
           </th>
         </tr>
       </thead>
-      {LISTS.orders.map((order) => (
+      {LISTS.orders.slice(0, first ? 1 : 2).map((order) => (
         <ExpandRows
           key={order.name}
           {...opened(order.name)}

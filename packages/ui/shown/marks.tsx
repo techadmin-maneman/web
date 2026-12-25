@@ -10,11 +10,13 @@ import { StepMark } from "../StepMark.tsx";
 import { Tile, TileLink } from "../Tile.tsx";
 import { FRAME, LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
-import { EVERY_GROUND, shown, touched, type Sample } from "./sample.tsx";
+import { EVERY_GROUND, focused, over, reached, shown, type Sample } from "./sample.tsx";
 import { DAYS, LONG_NAME, PEOPLE, STATES } from "./words.ts";
 
 const here = "#library";
 const TONES: readonly BadgeTone[] = ["neutral", "done", "attention", "warning", "error"];
+
+const tile = () => <StatTile to={here} label={FRAME.tiles[0].label} value={FRAME.tiles[0].value} />;
 
 export const marks: readonly Sample[] = [
   ...shown("StatTile", [
@@ -27,6 +29,8 @@ export const marks: readonly Sample[] = [
           ),
         ] as const,
     ),
+    over(tile),
+    reached(tile),
     [STATES.empty, () => <StatTile label={LISTS.payments} value={null} />],
   ]),
   ...shown("StatTiles", [
@@ -43,7 +47,7 @@ export const marks: readonly Sample[] = [
   ]),
   ...shown(
     "Tile",
-    touched(() => <Tile>{DAYS.service}</Tile>),
+    focused(() => <Tile>{DAYS.service}</Tile>),
   ),
   ...shown("TileLink", [[STATES.rest, () => <TileLink href={here}>{DAYS.service}</TileLink>]]),
   ...shown("Badge", [

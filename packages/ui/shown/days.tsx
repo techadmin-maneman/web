@@ -18,7 +18,21 @@ import { ToggleButton } from "../ToggleButton.tsx";
 import { typeLook } from "../type.ts";
 import { FacesDrawn } from "./faces.tsx";
 import styles from "./library-page.module.css";
-import { EVERY_GROUND, Force, Kept, nothing, opening, PressedOpen, shown, touched, type Sample } from "./sample.tsx";
+import {
+  EVERY_GROUND,
+  Force,
+  Kept,
+  nothing,
+  opening,
+  over,
+  pressed,
+  PressedOpen,
+  reached,
+  shown,
+  touched,
+  type Ground,
+  type Sample,
+} from "./sample.tsx";
 import { DAYS, FIELDS, LONG_LINE, LONG_NAME, SAID, STATES } from "./words.ts";
 
 const CHOSEN: DayRange = { from: "2026-12-01", to: "2026-12-23" };
@@ -55,6 +69,54 @@ const time = (props: { start: string; error?: string; off?: boolean }) => (
     )}
   </Kept>
 );
+
+const strip = (name: string, start: string | null) => (
+  <Kept<string | null> start={start}>
+    {(day, keep) => <DateStrip name={name} days={DAYS.strip} chosen={day} onChoose={keep} />}
+  </Kept>
+);
+
+const times = (name: string) => (
+  <Kept<string | null> start="1000">
+    {(chosen, keep) => (
+      <TimeChoice
+        name={name}
+        periods={[
+          { name: DAYS.morning, times: DAYS.times },
+          { name: DAYS.afternoon, times: DAYS.laterTimes },
+        ]}
+        chosen={chosen}
+        fullWord={DAYS.full}
+        takenWord={DAYS.taken}
+        onChoose={keep}
+      />
+    )}
+  </Kept>
+);
+
+/** The day's views, the first chosen. */
+const segments = () => (
+  <Kept<"day" | "week" | "month" | null> start="day">
+    {(view, keep) => <Segmented label={DAYS.views} options={views} value={view} onChange={keep} />}
+  </Kept>
+);
+
+const shades = (ground: Ground) => (
+  <Kept<string> start="1b">
+    {(shade, keep) => (
+      <SelectCard
+        onInk={ground === "ink"}
+        label={DAYS.shade}
+        shown={DAYS.shades.find(({ value }) => value === shade)?.label}
+        value={shade}
+        options={DAYS.shades}
+        onChange={keep}
+      />
+    )}
+  </Kept>
+);
+
+const unrated = () => <StarRating label={DAYS.stars} starLabel={DAYS.star} value={null} onRate={nothing} />;
 
 const LOOKS = ["filled", "ticked", "round"] as const;
 
@@ -113,58 +175,43 @@ export const days: readonly Sample[] = [
   opening("DateRange", "Open in a sheet", "period-sheet", () => <PressedOpen>{period(CHOSEN, true)}</PressedOpen>),
   ...shown("DateRangeField", [
     [STATES.rest, () => periodField({ start: CHOSEN })],
+    over(() => periodField({ start: CHOSEN })),
+    reached(() => periodField({ start: CHOSEN })),
     [STATES.empty, () => periodField({ start: NONE })],
     [STATES.wrong, () => periodField({ start: NONE, error: DAYS.missed })],
     [STATES.off, () => periodField({ start: CHOSEN, off: true })],
   ]),
   ...shown("DateStrip", [
-    [
-      STATES.chosen,
-      () => (
-        <Kept<string | null> start="2026-12-26">
-          {(day, keep) => <DateStrip name="library-days" days={DAYS.strip} chosen={day} onChoose={keep} />}
-        </Kept>
-      ),
-    ],
-    [STATES.empty, () => <DateStrip name="library-days-none" days={DAYS.strip} chosen={null} onChoose={nothing} />],
+    [STATES.chosen, () => strip("library-days", "2026-12-26")],
+    [STATES.empty, () => strip("library-days-none", null)],
+    // The first day is full.
+    reached(() => strip("library-days-reached", null), 1),
   ]),
   ...shown("TimeChoice", [
-    [
-      STATES.chosen,
-      () => (
-        <Kept<string | null> start="1000">
-          {(chosen, keep) => (
-            <TimeChoice
-              name="library-times"
-              periods={[
-                { name: DAYS.morning, times: DAYS.times },
-                { name: DAYS.afternoon, times: DAYS.laterTimes },
-              ]}
-              chosen={chosen}
-              fullWord={DAYS.full}
-              takenWord={DAYS.taken}
-              onChoose={keep}
-            />
-          )}
-        </Kept>
-      ),
-    ],
+    [STATES.chosen, () => times("library-times")],
+    reached(() => times("library-times-reached")),
   ]),
   ...shown("TimePicker", [
     [STATES.rest, () => time({ start: "10:30" })],
+    over(() => time({ start: "10:30" })),
+    reached(() => time({ start: "10:30" })),
     [STATES.empty, () => time({ start: "" })],
     [STATES.wrong, () => time({ start: "", error: SAID.choose })],
     [STATES.off, () => time({ start: "10:30", off: true })],
   ]),
   opening("TimePicker", STATES.open, "time", () => <PressedOpen>{time({ start: "10:30" })}</PressedOpen>),
-  ...shown("Segmented", [
-    ...touched(() => (
-      <Kept<"day" | "week" | "month" | null> start="day">
-        {(view, keep) => <Segmented label={DAYS.views} options={views} value={view} onChange={keep} />}
-      </Kept>
-    )),
-    [STATES.off, () => <Segmented disabled label={DAYS.views} options={views} value="week" onChange={nothing} />],
-  ]),
+  ...shown(
+    "Segmented",
+    [
+      [STATES.rest, segments],
+      // One not chosen: the chosen one keeps its look under a pointer.
+      over(segments, 1),
+      pressed(segments, 1),
+      reached(segments),
+      [STATES.off, () => <Segmented disabled label={DAYS.views} options={views} value="week" onChange={nothing} />],
+    ],
+    ["page", "card"],
+  ),
   ...shown(
     "ToggleButton",
     [
@@ -195,7 +242,7 @@ export const days: readonly Sample[] = [
     "ChoiceCard",
     LOOKS.flatMap((look) => [
       [`${look}, at rest`, () => card(look, false)] as const,
-      [`${look}, pointer over`, () => <Force as="hover">{card(look, false)}</Force>] as const,
+      [`${look}, keyboard focus`, () => <Force as="focus-visible">{card(look, false)}</Force>] as const,
       [`${look}, chosen`, () => card(look, true)] as const,
       [`${look}, not usable`, () => card(look, false, true)] as const,
     ]),
@@ -233,39 +280,11 @@ export const days: readonly Sample[] = [
       ),
     ],
   ]),
-  ...shown(
-    "SelectCard",
-    [
-      [
-        STATES.rest,
-        (ground) => (
-          <Kept<string> start="1b">
-            {(shade, keep) => (
-              <SelectCard
-                onInk={ground === "ink"}
-                label={DAYS.shade}
-                shown={DAYS.shades.find(({ value }) => value === shade)?.label}
-                value={shade}
-                options={DAYS.shades}
-                onChange={keep}
-              />
-            )}
-          </Kept>
-        ),
-      ],
-    ],
-    EVERY_GROUND,
-  ),
+  ...shown("SelectCard", [[STATES.rest, shades], reached(shades)], EVERY_GROUND),
   ...shown("StarRating", [
-    [STATES.empty, () => <StarRating label={DAYS.stars} starLabel={DAYS.star} value={null} onRate={nothing} />],
-    [
-      STATES.hover,
-      () => (
-        <Force as="hover" at={3}>
-          <StarRating label={DAYS.stars} starLabel={DAYS.star} value={null} onRate={nothing} />
-        </Force>
-      ),
-    ],
+    [STATES.empty, unrated],
+    over(unrated, 3),
+    reached(unrated),
     [
       "Rated, still open to change",
       () => <StarRating label={DAYS.stars} starLabel={DAYS.star} value={4} onRate={nothing} />,

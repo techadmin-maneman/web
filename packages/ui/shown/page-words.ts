@@ -17,6 +17,7 @@ export const LISTS = {
   find: "Name or number",
   payments: "Payments",
   nothing: "No payments yet",
+  order: "Order",
   orders: [
     { name: "Order PO-118", meta: keptWhole("20 strips"), amount: 84_000 },
     { name: "Order PO-117", meta: keptWhole("12 strips"), amount: 62_000 },

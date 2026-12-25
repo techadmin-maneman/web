@@ -21,7 +21,7 @@ import { WholeWords } from "../WholeWords.tsx";
 import { choosing } from "./choosing.tsx";
 import { LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
-import { Kept, nothing, onCards, shown, touched, type Sample } from "./sample.tsx";
+import { Kept, nothing, onCards, over, reached, shown, touched, type Sample } from "./sample.tsx";
 import {
   GIVING_WAY,
   MANY_PAYMENTS,
@@ -31,7 +31,9 @@ import {
   paymentsTable,
   WithChoosing,
   WithView,
+  type Payment,
 } from "./tables.tsx";
+import type { TableView } from "../useTableView.ts";
 import { ACTS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
 /** One row of a list, as a list draws it. */
@@ -62,6 +64,49 @@ const headed = (head: React.ReactNode) => (
         <td>{LISTS.first.end}</td>
       </tr>
     </tbody>
+  </Table>
+);
+
+/** What waits to be decided; `kind` begins each row's id. */
+const deciding = (kind: string, items: readonly Payment[] = PAYMENTS) => (
+  <DecisionQueue titleId={`library-${kind}`} title={LISTS.decisions} items={items} rowKind={kind} empty={LISTS.decided}>
+    {(item) => (
+      <section>
+        <p>{item.client}</p>
+        <RowButton>{LISTS.charge}</RowButton>
+      </section>
+    )}
+  </DecisionQueue>
+);
+
+const sortOnce = () => (
+  <div className={styles.narrowTable}>
+    <WithView columns={GIVING_WAY}>{(view) => <SortOnce view={view} />}</WithView>
+  </div>
+);
+
+const narrowing = (view: TableView<Payment>) => (
+  <Narrowing view={view} sorting={view} label={LISTS.payments} search={LISTS.find} />
+);
+
+const tight = () => (
+  <div className={styles.narrowTable}>
+    <WithView columns={GIVING_WAY}>{narrowing}</WithView>
+  </div>
+);
+
+/** A head that sorts its column. */
+const sorted = (direction: "ascending" | "descending") => (
+  <Table>
+    <thead>
+      <tr>
+        <th scope="col" aria-sort={direction} className={columnWidth("amount")}>
+          <SortButton direction={direction} onSort={nothing}>
+            {LISTS.amount}
+          </SortButton>
+        </th>
+      </tr>
+    </thead>
   </Table>
 );
 
@@ -159,9 +204,13 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
     [
       "Plain",
       () => (
-        <Table plain>
+        <Table plain className={styles.plainTable}>
           <tbody>
-            <tr className={rowRule("error")}>
+            <tr>
+              <th scope="row">{PEOPLE.rohan}</th>
+              <td>{LISTS.first.end}</td>
+            </tr>
+            <tr>
               <th scope="row">{PEOPLE.karan}</th>
               <td>
                 <NoValue />
@@ -171,6 +220,7 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
         </Table>
       ),
     ],
+    ["A row with a rule", () => oneRow(PEOPLE.karan, LISTS.second.end, rowRule("error"))],
     [STATES.chosen, () => <WithChoosing>{choosingTable}</WithChoosing>],
     [STATES.long, () => oneRow(LONG_NAME, LONG_LINE)],
   ]),
@@ -185,7 +235,11 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
       ),
     ],
   ]),
-  ...shown("ExpandRows", [["One open, one folded", () => <OrdersTable />]]),
+  ...shown("ExpandRows", [
+    ["One open, one folded", () => <OrdersTable />],
+    over(() => <OrdersTable first />),
+    reached(() => <OrdersTable first />),
+  ]),
   ...shown("ExpandedRow", [[STATES.open, () => <OrdersTable />]]),
   ...shown(
     "RowOpener",
@@ -227,45 +281,20 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
     [STATES.rest, () => oneRow(PEOPLE.rohan, <CellDetail name={LISTS.city}>{PEOPLE.area}</CellDetail>)],
   ]),
   ...shown("NoValue", [[STATES.empty, () => <NoValue />]]),
-  ...shown(
-    "SortButton",
-    (["ascending", "descending"] as const).map((direction) => [
-      direction === "ascending" ? "Smallest first" : "Largest first",
-      () => (
-        <Table>
-          <thead>
-            <tr>
-              <th scope="col" aria-sort={direction} className={columnWidth("amount")}>
-                <SortButton direction={direction} onSort={nothing}>
-                  {LISTS.amount}
-                </SortButton>
-              </th>
-            </tr>
-          </thead>
-        </Table>
-      ),
-    ]),
-  ),
-  ...shown("SortHeads", [[STATES.rest, () => <WithView>{paymentsTable}</WithView>]]),
-  ...shown("SortOnce", [
-    [
-      "Once a head gives way",
-      () => (
-        <div className={styles.narrowTable}>
-          <WithView columns={GIVING_WAY}>{(view) => <SortOnce view={view} />}</WithView>
-        </div>
-      ),
-    ],
+  ...shown("SortButton", [
+    ["Smallest first", () => sorted("ascending")],
+    ["Largest first", () => sorted("descending")],
+    over(() => sorted("ascending")),
+    reached(() => sorted("ascending")),
   ]),
+  ...shown("SortHeads", [[STATES.rest, () => <WithView rows={PAYMENTS.slice(0, 1)}>{paymentsTable}</WithView>]]),
+  ...shown("SortOnce", [["Once a head gives way", sortOnce], reached(sortOnce)]),
   ...shown("Narrowing", [
-    [
-      STATES.rest,
-      () => (
-        <WithView>
-          {(view) => <Narrowing view={view} sorting={view} label={LISTS.payments} search={LISTS.find} />}
-        </WithView>
-      ),
-    ],
+    [STATES.rest, () => <WithView>{narrowing}</WithView>],
+    ["Once a head gives way", tight],
+    // The sort's icon, after the search and the one choice.
+    over(tight, 2),
+    reached(tight, 2),
   ]),
   ...shown("PeriodRange", [
     [
@@ -277,7 +306,7 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
       ),
     ],
   ]),
-  ...shown("TableTotal", [[STATES.rest, () => <WithView>{paymentsTable}</WithView>]]),
+  ...shown("TableTotal", [[STATES.rest, () => <WithView rows={PAYMENTS.slice(0, 1)}>{paymentsTable}</WithView>]]),
   ...shown("ListTotal", [[STATES.rest, () => <WithView>{(view) => <ListTotal view={view} />}</WithView>]]),
   ...shown("TableEnd", [
     ["More to show", () => <WithView page={1}>{(view) => <TableEnd view={view} />}</WithView>],
@@ -314,25 +343,9 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
     ],
   ]),
   ...shown("DecisionQueue", [
-    [
-      "Three to decide",
-      () => (
-        <DecisionQueue
-          titleId="library-decisions"
-          title={LISTS.decisions}
-          items={PAYMENTS}
-          rowKind={LISTS.kind}
-          empty={LISTS.decided}
-        >
-          {(item) => (
-            <section>
-              <p>{item.client}</p>
-              <RowButton>{LISTS.charge}</RowButton>
-            </section>
-          )}
-        </DecisionQueue>
-      ),
-    ],
+    ["Three to decide", () => deciding("no-show")],
+    // Its row: a link from a task leads there.
+    reached(() => deciding("no-show-reached", PAYMENTS.slice(0, 1)), 1),
     [
       STATES.empty,
       () => (
