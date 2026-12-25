@@ -111,7 +111,7 @@ function CodeRow(props: {
       <CodeHead code={code} onOpen={props.onOpen} />
       <td className={classes(styles.figure, styles.discount)}>{discountOf(code)}</td>
       <td className={givesWay(COVERS)}>{coversOf(code)}</td>
-      <td className={givesWay(ENDS)}>{endsOf(code, today)}</td>
+      <td className={classes(styles.day, givesWay(ENDS))}>{endsOf(code, today)}</td>
       <StateCell code={code} today={today} />
       <td className={styles.figure}>
         {usesOf(code)}
@@ -127,7 +127,7 @@ function CodeRow(props: {
         </CellDetail>
       </td>
       <td className={classes(styles.figure, givesWay(REVENUE))}>{sumOrNone(code.paid)}</td>
-      <td className={givesWay(LAST_USED)}>{dayOf(code.last_used)}</td>
+      <td className={classes(styles.day, givesWay(LAST_USED))}>{dayOf(code.last_used)}</td>
     </tr>
   );
 }
