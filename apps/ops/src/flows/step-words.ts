@@ -5,6 +5,7 @@ import { rungBetween, type CallTimes } from "@rules/policy/calls.ts";
 import { textOf } from "@rules/policy/flow-edits.ts";
 import type { FlowDefinition, FlowStep, Length } from "@rules/policy/flows.ts";
 import { dayClock } from "@maneman/web-kit/dates";
+import type { components } from "../api-schema.ts";
 import {
   ASKS,
   ASKS_WITHIN,
@@ -40,6 +41,8 @@ export interface FlowRead {
   readonly definition: FlowDefinition;
   readonly links: readonly { readonly setting: string; readonly key?: string; readonly value: number | null }[];
   readonly reminder_hour: number | null;
+  /** The kinds a call may be of; none where they were not read. */
+  readonly call_kinds?: components["schemas"]["Flow"]["call_kinds"];
   /** The times in Settings, which every call's own hours are cut to. */
   readonly call_hours: CallTimes;
   /** As a release last brought it, which the page's own names for its branches were written for. */
@@ -143,7 +146,7 @@ function conditionWords(flow: FlowRead, asked: Condition): string {
     if (asked.result === "not_sent" && message !== undefined) return copy.didntGo(upper(message));
     return RESULTS[asked.result] ?? asked.result;
   }
-  const name = askedName(flow.definition, asked) ?? "";
+  const name = askedName(flow, asked) ?? "";
   // What was asked says a yes by itself: "Ready to book".
   return "is" in asked && asked.is === true ? name : copy.answered(name, answerWords(asked));
 }
@@ -189,7 +192,7 @@ export function asksAsBrought({ brought }: FlowRead, step: Of<"branch">): boolea
 export function namedReads(flow: FlowRead, step: Of<"branch">): Reads | null {
   const key = `${flow.id}.${step.id}`;
   const isNamed = asksAsBrought(flow, step) && (ASKS[key] ?? ASKS_WITHIN[key]) !== undefined;
-  return isNamed ? null : readsOf(flow.definition, step);
+  return isNamed ? null : readsOf(flow, step);
 }
 
 /** A path's conditions under its branch: of one that asks a single answer, the answer alone. */

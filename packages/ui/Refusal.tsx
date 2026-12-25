@@ -4,7 +4,7 @@
 
 import { InlineMessage } from "./InlineMessage.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
-import { errorText, formError, type Failure } from "@maneman/web-kit/refusal";
+import { boxError, errorText, formError, type Failure } from "@maneman/web-kit/refusal";
 import { useEffect, useId, type ReactNode } from "react";
 import { isChanged } from "./words.ts";
 import { useRefreshPage } from "./refresh.ts";
@@ -60,8 +60,11 @@ export function FormRefusal(props: {
 }) {
   const { errors, failure, boxes } = props;
   const id = useId();
-  const said = failure === null ? null : errorText(errors, failure);
+  const first = failure === null ? null : errorText(errors, failure);
   const atBox = failure !== null && formError(errors, failure, boxes) === null;
+  // Every box's own, in the order they stand.
+  const each = atBox ? boxes.flatMap((box) => boxError(errors, failure, box) ?? []) : [];
+  const said = each.length > 1 ? [...new Set(each)].join(" ") : first;
   useRereadOnChange(said);
   useEffect(() => {
     if (failure === null) return;

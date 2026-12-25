@@ -7,6 +7,7 @@ import { serveCalls } from "../../../src/domain/calls/placing-calls.ts";
 import { callStep, messageStep } from "../../../src/domain/flows/step-kinds.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
+import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
 import { request } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 import { limits, MOBILE, NOW, PERSON, run, someoneNotProved, SOURCE } from "./someone-to-call.ts";
@@ -30,6 +31,7 @@ beforeEach(async () => {
         log: createLogger(),
         hours: 18,
         valueOf: () => null,
+        promotionTimes: PROMOTION_TIMES,
         kinds: { message: messageStep(env.DB, { awaiting: new Set() }), call: callStep },
       }),
     [SOURCE],

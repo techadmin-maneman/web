@@ -4,6 +4,7 @@
 // no time. In a flow a release brought, a visit moved enters another run.
 
 import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
+import { UNREACHED_RESULTS } from "../../policy/calls.ts";
 import { aheadOf } from "../../policy/flow-place-by.ts";
 import { holdsPlace } from "../../policy/flow-place.ts";
 import type { OpenRun } from "./open-runs.ts";
@@ -119,13 +120,19 @@ interface Uncalled {
   readonly ended: string | null;
 }
 
+/** That call `c` is not to ring again: somebody took it or may have, as nobody knows yet, or it had all its tries. */
+const isRungOutSql = (c: string): string =>
+  `(${c}.tries > 0 AND (${c}.result IS NULL OR ${c}.state IN ('placing', 'placed')
+     OR NOT (${c}.tries < ${c}.tries_most AND ${statusIn(`${c}.result`, UNREACHED_RESULTS)}
+       AND (${c}.result <> 'failed' OR COALESCE(${c}.seconds, 0) = 0))))`;
+
 /** The time of the visit `a`, as a step's `ahead_of` keeps it. */
 const VISIT_TIME = "strftime('%Y-%m-%dT%H:%M:%fZ', a.window_start)";
 
 /**
- * The calls these people never had, as a visit since moved left them no time, in runs that are open or came to their end:
- * not one they were taken out of, or one whose flow is off. A call something else stopped, such as a reply, ended before
- * its last moment.
+ * The calls these people never had, or that rang nobody with a try still to come, as a visit since moved left them no time,
+ * in runs that are open or came to their end: not one they were taken out of, or one whose flow is off. A call something
+ * else stopped, such as a reply, ended before its last moment.
  */
 async function uncalled(db: D1Database, people: readonly string[]): Promise<Uncalled[]> {
   const { results } = await db
@@ -138,7 +145,7 @@ async function uncalled(db: D1Database, people: readonly string[]): Promise<Unca
          JOIN appointments a ON a.id = r.subject_id AND a.deleted_at IS NULL AND ${statusIn("a.status", VISIT_NOT_BEGUN)}
        WHERE (r.ended_at IS NULL OR (f.is_on = 1 AND r.outcome NOT IN ('left', 'superseded')))
          AND d.ahead_of <> ${VISIT_TIME} AND d.at >= d.place_by
-         AND NOT EXISTS (SELECT 1 FROM calls c WHERE c.id = d.made_id AND c.tries > 0)`,
+         AND NOT EXISTS (SELECT 1 FROM calls c WHERE c.id = d.made_id AND ${isRungOutSql("c")})`,
     )
     .bind(JSON.stringify(people))
     .all<Uncalled>();
@@ -184,12 +191,13 @@ export async function bringBack(
     db
       .prepare(
         `DELETE FROM flow_steps_done WHERE (run_id, step) IN (${AS_READ}) AND state = 'done'
-           AND NOT EXISTS (SELECT 1 FROM calls c WHERE c.id = flow_steps_done.made_id AND c.tries > 0)`,
+           AND NOT EXISTS (SELECT 1 FROM calls c WHERE c.id = flow_steps_done.made_id AND ${isRungOutSql("c")})`,
       )
       .bind(given),
     db
       .prepare(
-        `UPDATE calls SET flow_run_id = NULL WHERE (flow_run_id, flow_step) IN (${AS_READ}) AND state = 'dropped'`,
+        `UPDATE calls SET flow_run_id = NULL WHERE (flow_run_id, flow_step) IN (${AS_READ})
+           AND state IN ('dropped', 'ended') AND NOT ${isRungOutSql("calls")}`,
       )
       .bind(given),
     db

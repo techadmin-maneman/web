@@ -8,7 +8,7 @@
 import { leadGroupNameSql } from "../../policy/lead-groups.ts";
 import { numbersOfSql, recordsOfSql } from "../../lib/second-numbers.ts";
 import { WORTH_BEFORE_GST } from "../attribution/conversion-upkeep.ts";
-import { stepSql } from "../calls/calls.ts";
+import { askedSql } from "../calls/calls.ts";
 import { archivedMessages } from "../care/chat-archive.ts";
 import { exportedProfiles } from "../clients/hair-profiles.ts";
 import { allViews } from "../field/photo-views.ts";
@@ -222,7 +222,7 @@ export const EXPORT_QUERIES = {
 /** The answers and the words of each call in `calls`, in its order, as their person reads them. */
 const CALLS_IN_WORDS = `SELECT
     (SELECT group_concat((a.value ->> '$.name') || ': ' || CASE g.type WHEN 'true' THEN 'Yes' WHEN 'false' THEN 'No' ELSE g.value END, char(10))
-      FROM json_each(${stepSql("c")}, '$.asks') a CROSS JOIN json_each(c.answers) g ON g.key = a.value ->> '$.key') AS answers,
+      FROM json_each(${askedSql("c")}) a CROSS JOIN json_each(c.answers) g ON g.key = a.value ->> '$.key') AS answers,
     (SELECT group_concat(IIF(t.value ->> '$.who' = 'assistant', 'Assistant: ', 'You: ') || (t.value ->> '$.said'), char(10))
       FROM json_each(c.transcript) t) AS transcript
   FROM calls c WHERE c.person_id = ?1 ORDER BY c.created_at, c.id`;

@@ -12,6 +12,8 @@ import {
   shownOf,
   type CallStanding,
 } from "../../../../apps/ops/src/flows/call-said.ts";
+import { kindsNamed } from "../../../../apps/ops/src/flows/finds.ts";
+import { CALL_KINDS } from "./flow-reads.ts";
 
 const saying = (en: string, hi = "नमस्ते {{1}}।", tries = 3) => ({
   script: { en, hi },
@@ -32,7 +34,6 @@ const standing = (more: Partial<CallStanding> = {}): CallStanding => ({
   history: [ONE],
   revision: "one",
   longest: { script: 2000, name: 80 },
-  used_asks: [],
   calls_on: true,
   ...more,
 });
@@ -86,14 +87,14 @@ describe("a call's words in its drawer", () => {
   });
 
   it("have the ones before as they are typed", () => {
-    expect(pastOf(standing(), "en")).toEqual([{ approved: BY, text: "Hello {first name}.", shared: [] }]);
+    expect(pastOf(standing(), "en", CALL_KINDS)).toEqual([{ approved: BY, text: "Hello {first name}.", shared: [] }]);
   });
 
   it("have under them what both languages share, only where the versions differ in it", () => {
     const [now, before] = [saying("Hello {{1}}."), saying("Hello {{1}}.", undefined, 2)];
     const history = (older: Partial<typeof before>) => [ONE, { ...ONE, words: { ...before, ...older } }];
     const shared = (older: Partial<typeof before>) =>
-      pastOf(standing({ history: history(older) }), "hi").map((past) => past.shared);
+      pastOf(standing({ history: history(older) }), "hi", CALL_KINDS).map((past) => past.shared);
     expect(shared({})).toEqual([["Tries: 3 at most, 2 hours apart"], ["Tries: 2 at most, 2 hours apart"]]);
     expect(shared({ tries: now.tries, longest: { days: 2 } })).toEqual([
       ["How late: Up to a day later"],
@@ -103,9 +104,30 @@ describe("a call's words in its drawer", () => {
       { key: "demo", name: "Wants a demo", type: "yes_no" },
       { key: "day", name: "Day that suits", type: "day" },
     ];
-    expect(pastOf(standing({ history: [{ ...ONE, words: { ...now, asks } }, ONE] }), "en")).toMatchObject([
+    expect(pastOf(standing({ history: [{ ...ONE, words: { ...now, asks } }, ONE] }), "en", CALL_KINDS)).toMatchObject([
       { shared: ["To find out:\nWants a demo: Yes or no\nDay that suits: A day"] },
       { shared: ["To find out: Nothing"] },
+    ]);
+  });
+
+  it("have the kind each was of, where that differs, and that one had none", () => {
+    const of = (call_kind?: string) => ({ ...ONE, words: { ...ONE.words, ...(call_kind && { call_kind }) } });
+    const kinds = pastOf(standing({ history: [of("service"), of("demo"), of()] }), "en", CALL_KINDS);
+    expect(kinds.map(({ shared }) => shared)).toEqual([
+      ["Kind of call: Service due"],
+      ["Kind of call: Demo booking"],
+      ["Kind of call: Not chosen"],
+    ]);
+  });
+
+  it("have a kind retired since by its name, and as retired", () => {
+    const of = (call_kind?: string) => ({ ...ONE, words: { ...ONE.words, ...(call_kind && { call_kind }) } });
+    const named = kindsNamed({ call_kinds: CALL_KINDS, retired_kinds: [{ id: "old", name: "First hello" }] });
+    const past = pastOf(standing({ history: [of("demo"), of("old"), of()] }), "en", named);
+    expect(past.map(({ shared }) => shared)).toEqual([
+      ["Kind of call: Demo booking"],
+      ["Kind of call: First hello, retired"],
+      ["Kind of call: Not chosen"],
     ]);
   });
 
@@ -114,7 +136,7 @@ describe("a call's words in its drawer", () => {
     const asks: CallStanding["history"][number]["words"]["asks"] = [
       { key: "demo", name: "Wants a demo", type: "yes_no" },
     ];
-    const [now, before] = pastOf(standing({ history: [{ ...ONE, words: { ...words, asks } }, ONE] }), "en");
+    const [now, before] = pastOf(standing({ history: [{ ...ONE, words: { ...words, asks } }, ONE] }), "en", CALL_KINDS);
     expect(now?.shared?.join("\n")).toBe("To find out:\nWants a demo: Yes or no\n\nTries: 2 at most, 2 hours apart");
     expect(before?.shared?.join("\n")).toBe("To find out: Nothing\nTries: 3 at most, 2 hours apart");
   });

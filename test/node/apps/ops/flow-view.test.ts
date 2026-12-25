@@ -1,8 +1,10 @@
 // Which version of a flow its page draws (apps/ops/src/flows/flow-view.ts).
 
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { viewOf, type Flow } from "../../../../apps/ops/src/flows/flow-view.ts";
-import { flowRead } from "./flow-reads.ts";
+import { askWords } from "../../../../apps/ops/src/flows/step-words.ts";
+import type { Ask } from "../../../../src/policy/flow-asks.ts";
+import { CALL_KINDS, flowRead } from "./flow-reads.ts";
 
 const { definition } = flowRead("after");
 const version = (number: number, steps: number) => ({
@@ -14,7 +16,7 @@ const version = (number: number, steps: number) => ({
   swapped: [],
 });
 const flowWith = (inForce: number | null, versions: ReturnType<typeof version>[]): Flow =>
-  ({ id: "after", problems: [], links: [], version: inForce, versions }) as unknown as Flow;
+  ({ id: "after", problems: [], links: [], version: inForce, versions, call_kinds: [] }) as unknown as Flow;
 const drawn = (flow: Flow, shown: "draft" | "live") => viewOf(flow, shown)?.definition.steps.length;
 
 it("draws the draft or the version in force, as asked", () => {
@@ -68,4 +70,33 @@ it("marks each part the draft changes where it still stands, and nothing on the 
     "fall:fall_1",
   ]);
   expect(viewOf(flow, "live")?.changed.size).toBe(0);
+});
+
+describe("a call's kind in the flow drawn", () => {
+  const of = (call_kind: string, finds: readonly Ask[]) => {
+    const steps = [
+      { id: "ring", kind: "call", call_kind, asks: finds, next: "asked", if_none: "end" },
+      {
+        ...{ id: "asked", kind: "branch", otherwise: "end" },
+        paths: [{ when: [{ step: "ring", answer: "wants_demo", is: true }], next: "end" }],
+      },
+      { id: "end", kind: "end", outcome: "done" },
+    ];
+    const drawn = { ...version(2, 0), definition: { ...definition, steps } } as unknown as ReturnType<typeof version>;
+    return { ...flowWith(2, [drawn]), call_kinds: CALL_KINDS };
+  };
+  const [demo] = CALL_KINDS;
+
+  it("brings what it finds out now, for a branch to ask", () => {
+    const view = viewOf(of("demo", demo?.finds.slice(0, 1) ?? []), "live");
+    expect(view?.definition.steps[0]).toMatchObject({ asks: demo?.finds });
+    expect(view?.lost).toEqual([]);
+  });
+
+  it("leaves a branch asking what it does not find out, still called what it was", () => {
+    const view = viewOf(of("service", []), "live");
+    if (view === null) throw new Error("not drawn");
+    expect(view.lost).toMatchObject([{ step: "asked", call: "ring", answer: "wants_demo" }]);
+    expect(askWords(view, "asked")).toBe("Wants a demo?");
+  });
 });

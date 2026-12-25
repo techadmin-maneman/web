@@ -13,8 +13,10 @@ import { flowChanges } from "../../policy/flow-diff.ts";
 import { isPromotionTime, PROMOTION_TIMES, type PromotionTimes } from "../../policy/promotion-times.ts";
 import { settingStates } from "../platform/ops-settings.ts";
 import { callsToApprove } from "./call-wordings.ts";
+import { kindsOfFlow, type FlowKinds } from "./kinds-now.ts";
 import { comingInto, type Coming, type ComingReads } from "./coming.ts";
 import { draftState, faultsNow, markOf, type DraftState } from "./draft-state.ts";
+import { hoursNow } from "./promotion-hours.ts";
 import { stepOf, versionOf as runVersionOf } from "./runs.ts";
 import { TIMED_SOURCES } from "./sources.ts";
 import type { WordingStanding } from "../../policy/wording-standings.ts";
@@ -87,6 +89,12 @@ export async function settingValues(db: D1Database): Promise<ValueOf> {
     const value = typeof held === "object" && key !== undefined ? held[key] : held;
     return typeof value === "number" ? value : null;
   };
+}
+
+/** What flows are read, and people entered, with: the figures and the hours, as they stand now. */
+export async function readsNow(db: D1Database, now: Date, log: Logger): Promise<ComingReads> {
+  const [valueOf, hours] = await Promise.all([settingValues(db), hoursNow({ db, now, log })]);
+  return { db, now, log, valueOf, ...hours };
 }
 
 function versionOf(row: FlowRow, locks: StepLocks | null, valueOf: ValueOf, log: Logger): FlowVersion[] {
@@ -173,9 +181,8 @@ export async function listFlows(db: D1Database, now: Date, log: Logger): Promise
   const open = db
     .prepare("SELECT DISTINCT flow_id, person_id FROM flow_runs WHERE ended_at IS NULL")
     .all<InIt & { readonly flow_id: string }>();
-  const [{ results }, valueOf, runs] = await Promise.all([rows, settingValues(db), open]);
+  const [{ results }, reads, runs] = await Promise.all([rows, readsNow(db, now, log), open]);
   const inThem = Map.groupBy(runs.results, ({ flow_id }) => flow_id);
-  const reads = { db, now, log, valueOf };
   const listed = [...Map.groupBy(results, (row) => row.id).values()].flatMap((rows) =>
     rows.slice(0, 1).map(async (first) => {
       const { versions: _, ...flow } = flowOf(first, rows, reads);
@@ -216,7 +223,7 @@ async function linksNamed(db: D1Database, versions: readonly FlowVersion[]): Pro
   return results;
 }
 
-export interface FlowInFull extends Flow {
+export interface FlowInFull extends Flow, FlowKinds {
   /** Newest first. */
   readonly versions: FlowVersion[];
   readonly links: LinkNow[];
@@ -278,10 +285,10 @@ export async function flowInFull(
     )
     .bind(id)
     .all<OpenRun>();
-  const [{ results }, valueOf, runs] = await Promise.all([rows, settingValues(db), open]);
+  const [{ results }, reads, runs] = await Promise.all([rows, readsNow(db, now, log), open]);
   const [first] = results;
   if (first === undefined) return null;
-  const reads = { db, now, log, valueOf };
+  const { valueOf } = reads;
   const flow = flowOf(first, results, reads);
   const coming = await comingOf(reads, flow);
   // A visit moved starts again: where its old time had it stand is over.
@@ -291,12 +298,11 @@ export async function flowInFull(
     version === flow.in_force?.version ? "here" : "older",
   );
   const versions = [flow.in_force, flow.draft].flatMap((version) => version?.definition ?? []);
-  const [said, standings, waitingCalls] = await Promise.all([
+  const [said, standings, calls] = await Promise.all([
     stepMessages(db, versions),
     wordingStandings(db),
-    callsToApprove(db),
+    callsToApprove(db).then((waiting) => waiting.get(id) ?? new Set<string>()),
   ]);
-  const calls = waitingCalls.get(id) ?? new Set();
   const [was, draft] = [flow.in_force?.definition ?? null, flow.draft?.definition ?? null];
   const edited = results.find((row) => row.version === (flow.draft ?? flow.in_force)?.version)?.definition ?? null;
   const byStep = (at: readonly (InIt & { readonly step: string | null })[]) =>
@@ -321,6 +327,7 @@ export async function flowInFull(
     call_hours: callTimesNow(valueOf),
     messages: said.messages.map((each) => ({ ...each, new_words: standings.get(each.template) ?? null })),
     calls_to_approve: [...calls],
+    ...(await kindsOfFlow(db)),
     campaign_links: await linksNamed(db, flow.versions),
     mark: edited === null ? null : await markOf(edited),
     draft_state: await draftState(db, id, {

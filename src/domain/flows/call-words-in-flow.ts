@@ -6,10 +6,19 @@ import type { CallWordRefusal } from "../../policy/call-words.ts";
 import { callWordsOf, sameCallWords } from "../../policy/flow-words.ts";
 import { misreadIn, type CallWords, type FlowDefinition } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
-import { callHeard, callIn, inFlow, pastFrom, type InFlow } from "./call-standing.ts";
-import { allCallWordings, callWordings, setCallWords, type CallAt, type CallWordsGiven } from "./call-wordings.ts";
+import { callHeard, callIn, inFlow, pastFrom, wordsBeneath, type InFlow } from "./call-standing.ts";
+import {
+  allCallWordings,
+  callWordings,
+  setCallWords,
+  type CallAt,
+  type CallWordsGiven,
+  type Only,
+  type WithWords,
+} from "./call-wordings.ts";
 import { markOf } from "./draft-state.ts";
-import { draftWrites, ITS_OWN, type Only } from "./drafts.ts";
+import { both, draftWrites, ITS_OWN, kindsStand } from "./drafts.ts";
+import { kindsNow } from "./kinds-now.ts";
 
 export type CallWordsMoved =
   /** `nothing` where there is none to approve, let go or go back to; `locked` where no one may change the flow. */
@@ -26,18 +35,10 @@ type Move = CallAt & { readonly revision: string };
 const saying = (definition: FlowDefinition, id: string, words: CallWords): FlowDefinition => ({
   ...definition,
   steps: definition.steps.map((step) =>
-    step.kind === "call" && step.id === id ? { ...step, ...callWordsOf(words) } : step,
+    // Words with no kind of their own, from before there were any, leave the step with none.
+    step.kind === "call" && step.id === id ? { ...step, call_kind: undefined, ...callWordsOf(words) } : step,
   ),
 });
-
-/** Two conditions as one. */
-const both =
-  (one: Only, other: Only): Only =>
-  (from) => {
-    const first = one(from);
-    const second = other(from + first.binds.length);
-    return { sql: `${first.sql} AND ${second.sql}`, binds: [...first.binds, ...second.binds] };
-  };
 
 /**
  * That the flow stands as it was read: the same version in force, and the same draft or still none. A publish leaves a
@@ -83,15 +84,17 @@ async function put(db: D1Database, at: CallAt, given: Put, written: Written): Pr
   let writes: readonly D1PreparedStatement[] = [];
   if (words !== null && step !== undefined && !sameCallWords(step, words)) {
     const definition = saying(flow.newest, at.step, words);
-    // A branch these would break is told of here: publishing would refuse the whole flow, naming nothing.
+    // A branch these would break is told of here: publishing would refuse the whole flow, naming nothing. What a kind
+    // does not find out is told on the branch, which may be changed after it.
     const before = new Set(misreadIn(flow.newest));
-    const broken = misreadIn(definition).filter((problem) => !before.has(problem));
+    const broken = words.call_kind === undefined ? misreadIn(definition).filter((problem) => !before.has(problem)) : [];
     if (broken.length > 0) return { outcome: "refused", why: "asks", problems: broken };
     const edit = {
       ...written,
       id: at.flow,
       based_on: await markOf(flow.text),
       definition,
+      words: at.step,
       ...(isApproval ? { approves: { step: at.step, words } } : {}),
     };
     const made = await draftWrites(db, edit, then);
@@ -162,7 +165,9 @@ function putBack(db: D1Database, move: Move, given: Back, written: Written): Pro
  * with none of those, the draft says the words in force again.
  */
 export async function discardCallWords(db: D1Database, move: Move, written: Written): Promise<CallWordsMoved> {
-  const [{ draft, approved }, flow] = await Promise.all([callWordings(db, move), inFlow(db, move.flow)]);
+  const [wordings, flow] = await Promise.all([allCallWordings(db, move), inFlow(db, move.flow)]);
+  const all = wordings.filter((each) => each.approved !== null);
+  const [approved, draft] = [all.at(-1) ?? null, wordings.find((each) => each.approved === null) ?? null];
   if (approved === null) return { outcome: "nothing" };
   if ((draft ?? approved).revision !== move.revision) return { outcome: "conflict" };
   if (flow === null) return { outcome: "locked" };
@@ -173,7 +178,7 @@ export async function discardCallWords(db: D1Database, move: Move, written: Writ
   const given = {
     flow,
     hasNew: draft !== null,
-    words: draft === null ? (live ?? null) : null,
+    words: draft === null ? (live ?? null) : wordsBeneath(all, { live, drafted }),
     action: "call_words.discard",
   } as const;
   return putBack(db, move, given, written);
@@ -206,6 +211,33 @@ export async function goBackCallWords(
 }
 
 /**
+ * The flow's draft with a call of another kind, which it has at once: the branches after it ask what that kind finds out.
+ * What it says stays as it was until the words are approved for the kind.
+ */
+async function kindInDraft(
+  db: D1Database,
+  { flow, kind, ...at }: { readonly id: string; readonly step: string; readonly flow: InFlow; readonly kind: string },
+  written: Written,
+): Promise<WithWords | CallWordsMoved> {
+  const revision = crypto.randomUUID();
+  const areKept: Only = (from) => ({
+    sql: `EXISTS (SELECT 1 FROM call_wordings WHERE revision = ?${String(from)})`,
+    binds: [revision],
+  });
+  const steps = flow.newest.steps.map((step) => (step.id === at.step ? { ...step, call_kind: kind } : step));
+  const definition = { ...flow.newest, steps };
+  const edit = { ...written, id: at.id, based_on: await markOf(flow.text), definition, words: at.step };
+  const made = await draftWrites(db, edit, areKept);
+  if (made.kind === "refused") return { outcome: "refused", why: "held", problems: made.problems };
+  if (made.kind !== "writes") return { outcome: made.kind === "moved" ? "conflict" : "locked" };
+  return {
+    revision,
+    only: both(stillStands({ flow: at.id, step: at.step }, flow), kindsStand(definition)),
+    writes: made.writes,
+  };
+}
+
+/**
  * Gives a call new words, to approve. Words back at any approved before need no second approval: the flow's draft says
  * them, and what was written after them goes.
  */
@@ -215,8 +247,10 @@ export async function changeCallWords(
   written: Written,
 ): Promise<CallWordsMoved | { readonly outcome: "wrong"; readonly why: CallWordRefusal }> {
   const { revision, words } = given;
-  const [wordings, flow] = await Promise.all([allCallWordings(db, given), inFlow(db, given.flow)]);
+  const [wordings, flow, kinds] = await Promise.all([allCallWordings(db, given), inFlow(db, given.flow), kindsNow(db)]);
   const newest = wordings.at(-1);
+  const { call_kind: kind } = words;
+  if (kind !== undefined && !kinds.has(kind)) return { outcome: "wrong", why: { at: "call_kind", why: "gone" } };
   const inDraft = callIn(flow?.newest, given.step);
   const wasApproved = wordings.some((each) => each.approved !== null && sameCallWords(each.words, words));
   if (flow !== null && inDraft !== undefined && wasApproved && revision !== null) {
@@ -225,7 +259,10 @@ export async function changeCallWords(
     if (!hasNew && sameCallWords(inDraft, words)) return { outcome: "done" };
     return putBack(db, { ...given, revision }, { flow, hasNew, words, action: "call_words.set" }, written);
   }
-  const set = await setCallWords(db, given, written);
+  const moves = flow !== null && inDraft !== undefined && kind !== undefined && kind !== inDraft.call_kind;
+  const its = moves ? await kindInDraft(db, { id: given.flow, step: given.step, flow, kind }, written) : undefined;
+  if (its !== undefined && "outcome" in its) return its;
+  const set = await setCallWords(db, given, written, its);
   if (set.outcome === "refused") return { outcome: "wrong", why: set.why };
   return { outcome: set.outcome === "set" ? "done" : "conflict" };
 }

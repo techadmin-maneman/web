@@ -16,6 +16,7 @@ import { partsOpen } from "./adding.ts";
 import { dropOf, pathOf } from "./flow-tree.ts";
 import { lockOf, messageOf, type Chosen, type FlowPage, type FlowView } from "./flow-view.ts";
 import { BranchRows } from "./BranchRows.tsx";
+import { lostNote } from "./call-kind.ts";
 import { Remove, removing } from "./Remove.tsx";
 import { CallDrawer } from "./CallDrawer.tsx";
 import { MessageDrawer } from "./MessageDrawer.tsx";
@@ -74,7 +75,7 @@ function openedOf(page: FlowPage, chosen: Chosen): Opened | null {
   return {
     title: step.kind === "wait" || step.kind === "branch" ? titles[step.kind] : nameWords(flow, step),
     note: lockNote(flow, step),
-    warning: page.editing === null ? null : untrueNote(flow, step.id),
+    warning: page.editing === null ? null : (untrueNote(flow, step.id) ?? lostNote(flow, step.id)),
     // A call's rows are its drawer's own (./CallDrawer.tsx).
     rows: step.kind === "call" ? null : <StepRows page={page} step={step} />,
   };

@@ -9,11 +9,12 @@ import { callStep, messageStep } from "../../../src/domain/flows/step-kinds.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
+import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
 import { after, FLOW, limits, PERSON, run, someoneToCall, SOURCE, theCall, theStep } from "./someone-to-call.ts";
 import { LINES, type Line } from "./two-providers.ts";
 
 const passAt = (now: Date): Pass => ({
-  ...{ db: env.DB, now, log: createLogger(), hours: 18, valueOf: () => null },
+  ...{ db: env.DB, now, log: createLogger(), hours: 18, valueOf: () => null, promotionTimes: PROMOTION_TIMES },
   kinds: { message: messageStep(env.DB, { awaiting: new Set() }), call: callStep },
 });
 
@@ -45,7 +46,7 @@ describe.each([
     await minute(0, 0);
     expect(await theCall()).toMatchObject({ state: "due", tries: 0 });
     await minute(over);
-    expect([line.asked.length, await theStep()]).toEqual([0, { state: "done", result: "nothing_came" }]);
+    expect([line.asked.length, await theStep()]).toEqual([0, { state: "done", result: "not_called" }]);
   });
 
   it("rings until then", async () => {
@@ -98,7 +99,7 @@ describe("a call that can ring nobody any more ends then, not at its longest", (
     await stepIs({ longest });
     await minute(begun);
     await minute(begun + 1);
-    expect([line.asked.length, await itsEnd()]).toEqual([0, endedAt(begun)]);
+    expect([line.asked.length, await itsEnd()]).toEqual([0, endedAt(begun, "not_called")]);
   });
 
   it.each([
@@ -117,7 +118,7 @@ describe("a call that can ring nobody any more ends then, not at its longest", (
     for (const when of [at("16:00"), at("18:59")]) await minute(when, false);
     expect(await theStep()).toEqual({ state: "waiting", result: null });
     await minute(at("19:00"), false);
-    expect(await itsEnd()).toEqual(endedAt(at("19:00")));
+    expect(await itsEnd()).toEqual(endedAt(at("19:00"), "not_called"));
   });
 
   it("at nine, whatever hours its stored step has", async () => {
@@ -127,7 +128,7 @@ describe("a call that can ring nobody any more ends then, not at its longest", (
     await minute(at("20:59"), false);
     expect(await theStep()).toEqual({ state: "waiting", result: null });
     await minute(at("21:00"));
-    expect([line.asked.length, await itsEnd()]).toEqual([0, endedAt(at("21:00"))]);
+    expect([line.asked.length, await itsEnd()]).toEqual([0, endedAt(at("21:00"), "not_called")]);
   });
 
   it.each([
@@ -153,7 +154,7 @@ describe("a call that can ring nobody any more ends then, not at its longest", (
   });
 });
 
-it("goes by its longest where a STOP came in its step's last minute, as nobody was asked about it", async () => {
+it("was not called where a STOP came in its step's last minute", async () => {
   const by = { provider: LINES[0][1]().provider, settings: { allowlist: [] }, requestId: "calls", limits };
   const minute = (at: number, calls = 40) =>
     serveCalls(env.DB, () => Promise.resolve(passAt(after(at))), [SOURCE], { ...by, budget: createCallBudget(calls) });
@@ -163,5 +164,5 @@ it("goes by its longest where a STOP came in its step's last minute, as nobody w
   await run("UPDATE flow_steps_done SET due_at = ?1 WHERE step = 'first'", after(1.5).toISOString());
   await minute(2);
   expect(await theCall()).toMatchObject({ state: "dropped", tries: 0 });
-  expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
+  expect(await theStep()).toEqual({ state: "done", result: "not_called" });
 });

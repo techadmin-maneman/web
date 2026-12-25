@@ -1,8 +1,27 @@
-// What a call's drawer says that a message's does not (./said.ts has what they share): what it finds out, its tries, and
-// what a test of it came to.
+// What a call's drawer says that a message's does not (./said.ts has what they share): its kind, its tries, and what a
+// test of it came to.
 
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { said } from "./said.ts";
+
+/** An answer by its name, and the choice of it that is missing; null where the whole answer is. */
+export interface Lost {
+  readonly answer: string;
+  readonly choice: string | null;
+}
+const quoted = (names: readonly string[]): string => [...new Set(names)].map((name) => `“${name}”`).join(" or ");
+/** What a kind has not of what is asked: an answer, or a choice of one. */
+function doesntFind(kind: string, lost: readonly Lost[]): string {
+  const answers = lost.flatMap(({ answer, choice }) => (choice === null ? [answer] : []));
+  const choices = Map.groupBy(
+    lost.filter(({ choice }) => choice !== null),
+    ({ answer }) => answer,
+  );
+  const said = [...choices].map(
+    ([answer, all]) => `has no choice ${quoted(all.map(({ choice }) => choice ?? ""))} in “${answer}”`,
+  );
+  return `${kind} ${[...(answers.length > 0 ? [`doesn’t find out ${quoted(answers)}`] : []), ...said].join(", and ")}.`;
+}
 
 export const callSaid = {
   off: "Calls are off, so nobody is called.",
@@ -27,25 +46,29 @@ export const callSaid = {
   /** What a version found out, its tries or how late it went, under its words in History: answers on lines of their own. */
   past: (part: string, says: readonly string[], areAnswers: boolean) =>
     `${part}:${areAnswers ? "\n" : " "}${says.join("\n")}`,
-  finds: {
-    title: "To find out",
-    nothing: "Nothing",
-    answer: (place: number) => `Answer ${String(place)}`,
-    name: "Answer",
-    type: "Type",
-    types: [
-      ["yes_no", "Yes or no"],
-      ["one_of", "One of a list"],
-      ["day", "A day"],
-      ["number", "A number"],
-      ["words", "Words"],
-    ],
-    choices: "Choices",
-    add: "Add answer",
-    remove: (name: string) => `Remove: ${name}`,
-    /** One added as somebody else changed the words. */
-    moved: "Someone changed these words first. Add it again to put it with theirs.",
+  /** Its kind, which has what it finds out and what it is told (./call-kinds.ts). */
+  kind: {
+    label: "Kind of call",
+    none: "Not chosen",
+    /** Where there is none to choose, with the way to where one is approved. */
+    unapproved: "No kind of call is approved yet",
+    notes: {
+      none: "Choose the kind of call. The flow can’t be published until then.",
+      /** `upTo` is how long; null for a length that is a setting's. */
+      waits: (kind: string, upTo: string | null) =>
+        `${kind} is getting ready. Calls wait for it${upTo === null ? "" : `, up to ${upTo}`}.`,
+      /** `before` is the kind to go back to, where the call had one that finds them all out. */
+      lost: (kind: string, answers: readonly Lost[], branches: number, before: string | null) =>
+        `${doesntFind(kind, answers)} Change the ${branches === 1 ? "branch that asks" : "branches that ask"} ${
+          answers.length === 1 ? "it" : "them"
+        }${before === null ? "." : `, or go back to ${before}.`}`,
+      /** The same in the branch's own drawer. */
+      lostHere: (kind: string, answers: readonly Lost[]) =>
+        `${doesntFind(kind, answers)} Change this branch, or the call’s kind.`,
+    },
   },
+  finds: { title: "To find out", nothing: "Nothing", isNew: "New" },
+  told: "What it is told",
   tries: {
     label: "Tries",
     atMost: "at most",
@@ -59,7 +82,7 @@ export const callSaid = {
   /** How long after it is due the call may still go. */
   late: {
     label: "How late",
-    day: "Up to a day later",
+    day: "a day",
     value: (amount: string) => `Up to ${amount} later`,
     /** For a length that is a setting's. */
     set: "As set in Settings",
@@ -81,8 +104,8 @@ export const callSaid = {
     }),
   },
   errors: {
-    name: "Name the answer.",
-    choices: "Give two choices or more, with commas between.",
+    kind: "Choose the kind of call.",
+    gone: "That kind isn’t there now. Choose another.",
     empty: "Enter the words.",
     holes: "Say only {first name}, and nothing else in braces.",
     price: "Take the price out.",
@@ -93,10 +116,6 @@ export const callSaid = {
     link: "Take the link, number or address out.",
     language: "Keep the English in English and the Hindi in Hindi.",
     line_break: "Keep it on one line.",
-    asked_twice: "This call already finds that out.",
-    choice_twice: "That choice is there twice.",
-    too_many_choices: "Too many choices for one answer.",
-    too_many: "That’s more than one call can find out.",
     hi: "Write the Hindi before these can be approved.",
     flow: "The flow asks after an answer these don’t find out. Change the flow first.",
     held: "The flow can’t take these: part of it is locked, or it’s too long.",

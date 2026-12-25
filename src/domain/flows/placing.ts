@@ -181,7 +181,8 @@ export async function placePeople(
   ]);
   const flow = loaded?.on === true ? loaded.flow : null;
   const steps = flow?.versions.get(flow.version)?.steps;
-  const pass: Pass = { db, now, log: createLogger(), hours, valueOf: figuresOf(inputs), kinds: {} };
+  const { promotionTimes } = inputs;
+  const pass: Pass = { db, now, log: createLogger(), hours, valueOf: figuresOf(inputs), kinds: {}, promotionTimes };
   const sources = TIMED_SOURCES.filter((each) => each.flow === given.flow);
   const source = sources.find((each) =>
     flow === null ? each.waits.includes(given.wait) : waitsOf(pass, flow, each).includes(given.wait),

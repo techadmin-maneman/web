@@ -43,7 +43,7 @@ const saying = (en: string) => ({
   ...{ script: { en, hi: "नमस्ते {{1}}।" }, asks: [], tries: 3, hours_apart: 2, longest: { days: 1 } },
 });
 const callOf = (en: string, revision: string | undefined): CallStanding => ({
-  ...{ locked: false, going: null, history: [], longest: { script: 2000, name: 80 }, used_asks: [], calls_on: true },
+  ...{ locked: false, going: null, history: [], longest: { script: 2000, name: 80 }, calls_on: true },
   ...{ standing: "draft", leaves: null, revision: revision ?? null },
   new: { words: saying(en), set: null, approved: null, revision: revision ?? null },
 });
@@ -115,7 +115,13 @@ beforeEach(async () => {
 });
 const open = (steps: readonly ToApprove[] = STEPS) =>
   act(async () => {
-    const flow = { name: "After the demo", version: 1, versions: [] } as unknown as FlowView;
+    const flow = {
+      name: "After the demo",
+      version: 1,
+      versions: [],
+      call_kinds: [],
+      retired_kinds: [],
+    } as unknown as FlowView;
     root.render(createElement(ApproveAll, { flow, steps, reread, onClose }));
     await answered();
   });

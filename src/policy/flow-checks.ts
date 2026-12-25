@@ -2,8 +2,9 @@
 // the page to say in words: the waits in order, every way leading somewhere, launch messages only to those who said yes,
 // every message approved, none with new words WhatsApp has yet to pass, and none at a time its words deny.
 
+import { kindlessIn, lostAnswersIn, type KindsNow } from "./flow-kinds.ts";
 import { swappedWaits, type SettingLink } from "./flow-lengths.ts";
-import { daylessIn } from "./flow-moments.ts";
+import { daylessIn, endlessIn } from "./flow-moments.ts";
 import { callTimesNow, neverRungIn } from "./flow-place-by.ts";
 import { untrueIn, type Untrue } from "./flow-timing.ts";
 import type { WordProblem } from "./flow-words.ts";
@@ -18,12 +19,22 @@ export type PublishFault =
   | { readonly check: "unreached"; readonly step: string }
   | { readonly check: "launches"; readonly step: string }
   | { readonly check: "approved"; readonly step: string }
-  /** A wait that counts from a day not everyone who comes to it has. */
+  /** A wait that counts from a day not everyone who comes to it has, or a message that may go until one. */
   | { readonly check: "day"; readonly step: string }
   /** It has no message and no call. */
   | { readonly check: "empty" }
   /** It has new words: the ones going out go on until WhatsApp passes these, or they are given up. */
   | { readonly check: "new_words"; readonly step: string; readonly standing: WordingStanding }
+  /** A call with no kind to go by: none was chosen, or it is not there. */
+  | { readonly check: "no_kind"; readonly step: string }
+  /** A step asks after an answer, or a choice, that its call's kind does not find out. */
+  | {
+      readonly check: "answer_gone";
+      readonly step: string;
+      readonly call: string;
+      readonly answer: string;
+      readonly choice: string | null;
+    }
   /** It has a call, and none is placed here yet: whoever came to it would wait for nothing. */
   | { readonly check: "calls_off" }
   | ({ readonly check: "untrue" } & Untrue)
@@ -46,6 +57,7 @@ interface CheckedAgainst {
   readonly callsToApprove: ReadonlySet<string>;
   /** Whether calls are placed at all. */
   readonly callsOn: boolean;
+  readonly kinds: KindsNow;
   /** The times the words going out name, in either language, by template. */
   readonly times: ReadonlyMap<string, readonly TimeSaid[]>;
   /** The version in force; null where there is none, or it cannot be read. */
@@ -104,7 +116,7 @@ const isEmpty = ({ steps }: FlowDefinition): boolean =>
 
 /** Why a draft may not be published; empty where it may. A message switched off is asked for no consent, approval or new words. */
 export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): PublishFault[] {
-  const { locks, made, valueOf, approved, launches, standings, callsToApprove, callsOn, times, was } = against;
+  const { locks, made, valueOf, approved, launches, standings, callsToApprove, callsOn, kinds, times, was } = against;
   const unasked = reachedUnasked(flow);
   const sent = flow.steps.filter((step) => step.kind === "message" && step.off !== true);
   const told = (has: (template: string, id: string) => boolean): string[] =>
@@ -114,9 +126,12 @@ export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): Pu
   const unreached = unreachedIn(flow);
   // What a step out of reach reads is not before it: that is told of once every step is reached.
   const whole = nowhere.length + unreached.length > 0 ? [] : publishProblems(flow, locks);
+  const kindless = new Set(kindlessIn({ steps: calls }, kinds));
+  const lost = lostAnswersIn(flow);
+  const isToldElse = new Set(lost.map(({ problem }) => problem));
   return [
     ...(made && isEmpty(flow) ? [{ check: "empty" as const }] : []),
-    ...(made ? daylessIn(flow) : []).map((step) => ({ check: "day" as const, step })),
+    ...[...(made ? daylessIn(flow) : []), ...endlessIn(flow, made)].map((step) => ({ check: "day" as const, step })),
     ...swappedWaits(flow, valueOf).map((swapped) => ({ check: "waits" as const, ...swapped })),
     ...nowhere.map(({ of, id }) => ({ check: "nowhere" as const, of, id })),
     ...unreached.map((step) => ({ check: "unreached" as const, step })),
@@ -132,9 +147,14 @@ export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): Pu
     ...calls
       .filter(({ id }) => callsToApprove.has(id))
       .map(({ id }) => ({ check: "new_words" as const, step: id, standing: "draft" as const })),
+    ...[...kindless].map((step) => ({ check: "no_kind" as const, step })),
+    // Once it has a kind, that says what may be asked after it.
+    ...lost
+      .filter(({ call }) => !kindless.has(call))
+      .map(({ problem: _, ...gone }) => ({ check: "answer_gone" as const, ...gone })),
     ...(calls.length > 0 && !callsOn ? [{ check: "calls_off" as const }] : []),
     ...untrueIn(was, flow, times).map((untrue) => ({ check: "untrue" as const, ...untrue })),
-    ...whole.map((problem) => ({ check: "whole" as const, problem })),
+    ...whole.filter((problem) => !isToldElse.has(problem)).map((problem) => ({ check: "whole" as const, problem })),
     ...neverRungIn(flow, callTimesNow(valueOf), valueOf).map((id) => ({
       check: "whole" as const,
       problem: `${id} is never within the call hours`,

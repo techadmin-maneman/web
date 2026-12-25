@@ -11,12 +11,14 @@ import { opsPublish } from "../flows/edits.ts";
 import { appFor, fakeDependencies, markDatabase, request } from "../helpers.ts";
 import { beatenBy } from "../messages/own-message-fixtures.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
+import { approve as approveKind } from "./made-up-agents.ts";
 
 const PATH = "/api/flows/after/calls/ring";
 const NEHA = "neha.kapoor@maneman.test";
 const HI = "नमस्ते {{1}}, क्या अभी बात हो सकती है?";
 const saying = (en: string, hi = HI) => ({
   script: { en, hi },
+  call_kind: "demo_booking",
   asks: [{ key: "wants", name: "Wants a demo", type: "yes_no" as const }],
   tries: 3,
   hours_apart: 2,
@@ -104,6 +106,7 @@ const test = async (changes: object = {}) => {
 
 beforeEach(async () => {
   await markDatabase();
+  await approveKind("demo_booking", { finds: ONE.asks });
   now = null;
   placedAs = "call-1";
   reference = null;

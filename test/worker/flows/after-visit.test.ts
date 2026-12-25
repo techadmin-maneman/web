@@ -62,13 +62,15 @@ describe("a pass that comes late", () => {
     expect(await kinds()).toEqual(["consultation_follow_up"]);
   });
 
-  it("sends a day's promotional message until 9 pm of that day alone", async () => {
+  it.each([
+    ["just before it", [evening(0, 2.9)], ["fit_nudge", "review_request"]],
+    ["at 9 pm, and the evening after", [evening(0, 3), evening(1)], []],
+    ["the evening after alone", [evening(1)], []],
+  ])("sends a day's promotional message until 9 pm of that day alone: %s", async (_when, passes, sent) => {
     await done("consultation", "2026-09-19T04:30:00.000Z");
     await done("first_fit", "2026-09-14T04:30:00.000Z", await another());
-    expect(await nudge(evening(1), 18, HELD)).toEqual([]);
-    expect(await nudge(evening(0, 3), 18, HELD)).toEqual([]);
-    expect(await nudge(evening(0, 2.9), 18, HELD)).toHaveLength(2);
-    expect(await kinds()).toEqual(["fit_nudge", "review_request"]);
+    for (const at of passes) await nudge(at, 18, HELD);
+    expect(await kinds()).toEqual(sent);
   });
 });
 

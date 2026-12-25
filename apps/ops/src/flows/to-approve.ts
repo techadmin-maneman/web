@@ -7,6 +7,7 @@ import { said as copy } from "../content/said.ts";
 import { saidOf as callSays } from "./CallDrawer.tsx";
 import { movedWords as movedCall, overWords as overCall, type CallStanding } from "./call-said.ts";
 import { callWordsApi, type CallAt } from "./call-words-api.ts";
+import { kindsNamed } from "./finds.ts";
 import type { FlowView } from "./flow-view.ts";
 import { saidOf as messageSays } from "./MessageDrawer.tsx";
 import { isToApprove, type MessageWords } from "./message-said.ts";
@@ -46,8 +47,8 @@ export async function wordsOfAll(steps: readonly ToApprove[]) {
 export const isOpen = (words: ReadWords): boolean =>
   "message" in words ? isToApprove(words.message) : words.call.standing === "draft";
 
-export const saidIn = (words: ReadWords): StepSaid =>
-  "message" in words ? messageSays(words.message, null) : callSays(words.call, null);
+export const saidIn = (words: ReadWords, flow: FlowView): StepSaid =>
+  "message" in words ? messageSays(words.message, null) : callSays(words.call, { kinds: kindsNamed(flow), keep: null });
 
 export const approveWords = (words: ReadWords) =>
   "message" in words

@@ -23,8 +23,8 @@ export function textOf(value: unknown): string {
   );
 }
 
-/** What a call says and finds out, which only approved words change (`isUnheard`), and how it is tried, approved with them. */
-const SAID_BY_CALL: ReadonlySet<string> = new Set(["script", "asks"]);
+/** What a call says, its kind and what it finds out, which only its words change, and how it is tried, approved with them. */
+const SAID_BY_CALL: ReadonlySet<string> = new Set(["script", "asks", "call_kind"]);
 const WORDS_OF_CALL: ReadonlySet<string> = new Set([...SAID_BY_CALL, "tries", "hours_apart", "longest"]);
 
 const without = (step: FlowStep, open: ReadonlySet<string>, ofCall: ReadonlySet<string>): object =>
@@ -52,14 +52,19 @@ function wayTo(flow: FlowDefinition, id: string): string {
   return textOf([Object.fromEntries(way), falls, asides.filter(({ next }) => leads(next)).map((aside) => aside.id)]);
 }
 
+type Says = Pick<Extract<FlowStep, { kind: "call" }>, "script" | "asks">;
+/** What a call says, and asks where it has no kind to say that. */
+const callSays = ({ script, asks }: Says, { call_kind: kind }: { readonly call_kind?: string | undefined }): string =>
+  textOf(kind === undefined ? [script, asks] : [script]);
+
 /** The words a step sends or says; null for one that reaches nobody. */
 function saysOf(step: FlowStep): string | null {
   if (step.kind === "message") return step.template;
-  return step.kind === "call" ? textOf([step.script, step.asks]) : null;
+  return step.kind === "call" ? callSays(step, step) : null;
 }
 
 /** What each call may newly say and ask, by its step: the words approved for it. */
-export type CallsMaySay = ReadonlyMap<string, readonly Pick<Extract<FlowStep, { kind: "call" }>, "script" | "asks">[]>;
+export type CallsMaySay = ReadonlyMap<string, readonly Says[]>;
 const NONE_NEW: CallsMaySay = new Map();
 
 /**
@@ -69,15 +74,22 @@ const NONE_NEW: CallsMaySay = new Map();
 const mayWait = (step: FlowStep): boolean =>
   step.kind === "message"
     ? isOwnMessage(step.template)
-    : step.kind === "call" && step.script.en === "" && step.script.hi === "" && step.asks.length === 0;
+    : step.kind === "call" &&
+      step.script.en === "" &&
+      step.script.hi === "" &&
+      (step.call_kind !== undefined || step.asks.length === 0);
 
 /** Whether a step says what the flow did not, and what no one has approved for it. */
-function isUnheard(step: FlowStep, was: string | null | undefined, calls: CallsMaySay): boolean {
-  const says = saysOf(step);
-  if (says === null || says === was || (was === undefined && mayWait(step))) return false;
-  const approved = step.kind === "call" ? (calls.get(step.id) ?? []) : [];
-  return !approved.some(({ script, asks }) => textOf([script, asks]) === says);
+function isUnheard(step: FlowStep, was: FlowStep | undefined, calls: CallsMaySay): boolean {
+  if (step.kind === "message") return step.template !== (was && saysOf(was)) && !(was === undefined && mayWait(step));
+  if (step.kind !== "call" || (was === undefined && mayWait(step))) return false;
+  const heard = [...(was?.kind === "call" ? [was] : []), ...(calls.get(step.id) ?? [])];
+  return !heard.some((said) => callSays(said, step) === callSays(step, step));
 }
+
+/** All a step is of its own: what a call of a kind finds out is its kind's, which is no change to the step. */
+const ofItsOwn = (step: FlowStep): FlowStep =>
+  step.kind === "call" && step.call_kind !== undefined ? { ...step, asks: [] } : step;
 
 function lockedProblems(was: FlowDefinition, now: FlowDefinition, locks: StepLocks): string[] {
   return Object.entries(locks).flatMap(([id, lock]) => {
@@ -85,7 +97,8 @@ function lockedProblems(was: FlowDefinition, now: FlowDefinition, locks: StepLoc
     const kept = now.steps.find((step) => step.id === id);
     if (old === undefined) return [];
     if (kept === undefined) return [`${id} is locked and missing`];
-    const same = lock === "all" ? textOf(old) === textOf(kept) : textOf(inPlace(old)) === textOf(inPlace(kept));
+    const its = lock === "all" ? ofItsOwn : inPlace;
+    const same = textOf(its(old)) === textOf(its(kept));
     const moved = wayTo(was, id) !== wayTo(now, id);
     return [...(same ? [] : [`${id} is locked and changed`]), ...(moved ? [`${id} is locked and moved`] : [])];
   });
@@ -233,8 +246,8 @@ export function madeEditProblems(
 ): string[] {
   if (isTooLarge(now)) return ["it is too large"];
   const links = linkedIn(now).filter(({ setting }) => !isLinkedSetting(setting));
-  const says = new Map((was?.steps ?? []).map((step) => [step.id, saysOf(step)]));
-  const spoken = now.steps.filter((step) => step.kind === "call" && isUnheard(step, says.get(step.id), calls));
+  const before = new Map(was?.steps.map((step) => [step.id, step]));
+  const spoken = now.steps.filter((step) => step.kind === "call" && isUnheard(step, before.get(step.id), calls));
   return [
     ...shapeProblems(now),
     ...namedLong(now),
@@ -259,8 +272,8 @@ export function editProblems(
   const linked = new Set(linkedIn(was).map(textOf));
   const links = linkedIn(now).filter((link) => !linked.has(textOf(link)));
   const asked = (["starts", "only_for", "leaves"] as const).filter((part) => textOf(was[part]) !== textOf(now[part]));
-  const says = new Map(was.steps.map((step) => [step.id, saysOf(step)]));
-  const spoken = now.steps.filter((step) => isUnheard(step, says.get(step.id), calls));
+  const before = new Map(was.steps.map((step) => [step.id, step]));
+  const spoken = now.steps.filter((step) => isUnheard(step, before.get(step.id), calls));
   return [
     ...shapeProblems(now),
     ...namedLong(now),

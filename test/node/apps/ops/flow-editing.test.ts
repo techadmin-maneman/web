@@ -11,7 +11,7 @@ import { openingAt } from "../../../../apps/ops/src/flows/flow-ways.ts";
 import type { FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
 import { countsFrom, lengthSet } from "../../../../apps/ops/src/flows/wait-length.ts";
 import type { FlowDefinition, FlowStep, StepLocks } from "../../../../src/policy/flows.ts";
-import { FLOW_READS, flowRead } from "./flow-reads.ts";
+import { CALL_KINDS, FLOW_READS, flowRead } from "./flow-reads.ts";
 
 const AFTER = flowRead("after");
 
@@ -199,5 +199,41 @@ describe("a step taken out", () => {
         kind === "branch" && removed(AFTER.definition, id).steps.length < AFTER.definition.steps.length - 1,
     );
     expect(says(branch?.id ?? "")).toMatch(/^\d+ more steps? goe?s? with it\. All stay live until you publish\.$/);
+  });
+});
+
+describe("a branch that asks what its call no longer finds out", () => {
+  type Paths = Extract<FlowStep, { kind: "branch" }>["paths"];
+  const [first] = AFTER.definition.steps;
+  if (first === undefined) throw new Error("After the demo has no steps");
+  const lost: Paths[number] = { when: [{ step: "ring", answer: "wants_demo", is: true }], next: first.id };
+  const day: Paths[number] = { when: [{ step: "ring", answer: "day", known: true }], next: first.id };
+  const of = (call_kind: string, paths: Paths): FlowDefinition => ({
+    ...AFTER.definition,
+    steps: [
+      {
+        ...{ id: "ring", kind: "call", call_kind, script: { en: "Hello", hi: "नमस्ते" }, tries: 2, hours_apart: 2 },
+        asks: [...(CALL_KINDS.find(({ id }) => id === call_kind)?.finds ?? [])],
+        ...{ hours: { from: 10, to: 19 }, longest: { days: 1 }, if_none: first.id, next: "asked" },
+      },
+      { id: "asked", kind: "branch", paths, otherwise: first.id },
+      ...AFTER.definition.steps,
+    ],
+  });
+  const live = { ...AFTER, definition: of("demo", [lost, day]) };
+  const draft = editingOf(
+    { made: false, mark: "m", locked: false, step_locks: {}, version: 1, versions: [versionOf(live, 1, {})] },
+    of("service", [lost, day]),
+    send,
+  );
+
+  it("is put right a path at a time", () => {
+    expect(draft?.allows(of("service", [day]))).toBe(true);
+    expect(draft?.allows(of("service", [lost]))).toBe(true);
+  });
+
+  it("is given nothing else its call does not find out", () => {
+    const holds: Paths[number] = { when: [{ step: "ring", answer: "holds", is: "Time" }], next: first.id };
+    expect(draft?.allows(of("service", [holds, day]))).toBe(false);
   });
 });
