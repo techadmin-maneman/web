@@ -6439,6 +6439,19 @@
    "automate": "test"
   },
   {
+   "id": "M573",
+   "class": "tests",
+   "triggers": [
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a DOM test that counts a page's reads after tests that write: a write is read again 250 ms later (packages/ui/useLoad.ts), and its timer outlives its test; the test that counts waits it out before it draws, never the test before it. Prove it with ten copies of the file run at once, not with one gap",
+   "source": "PR 48, logic FAIL, round 6",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-messages.test.ts",
+   "automate": "test"
+  },
+  {
    "id": "M571",
    "class": "access",
    "triggers": [
@@ -6468,7 +6481,7 @@
    "automate": "test"
   },
   {
-   "id": "M573",
+   "id": "M580",
    "class": "replay",
    "triggers": [
     "write",
