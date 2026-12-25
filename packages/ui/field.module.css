@@ -542,6 +542,17 @@
     border-color: var(--error-on-ink);
   }
 
+  /* Typed in while it is wrong, it stays the red its words are, as a code's boxes do (./code-field.module.css). */
+  .box[aria-invalid="true"]:focus-visible,
+  .holder:has([aria-invalid="true"]):focus-within {
+    outline-color: var(--ui-error);
+  }
+
+  .onInk[aria-invalid="true"]:focus-visible,
+  .onInk:has([aria-invalid="true"]):focus-within {
+    outline-color: var(--error-on-ink);
+  }
+
   /* ---- A choice drawn as a card, and the long list beside any (./select-box.tsx, ./long-list.tsx) ---- */
 
   .choiceCard {
