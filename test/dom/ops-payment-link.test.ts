@@ -83,6 +83,8 @@ describe("a payment link sent again", () => {
   it("shows the address in the row where the browser would not copy it", async () => {
     vi.stubGlobal("navigator", { clipboard: { writeText: () => Promise.reject(new Error("no")) } });
     await press(copy.copy);
-    expect(page.textContent).toContain(URL_SENT);
+    const line = [...page.children].find((each) => each.textContent.includes(URL_SENT));
+    expect(line?.className).toMatch(/byHand/);
+    expect(line?.querySelector("button") === null).toBe(true);
   });
 });

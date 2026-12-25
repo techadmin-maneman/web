@@ -91,7 +91,11 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
           />
         )}
       </span>
-      {byHand !== null && <Refusal inline said={byHand} />}
+      {byHand !== null && (
+        <span className={shared.byHand}>
+          <Refusal inline said={byHand} />
+        </span>
+      )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       <RefusedPress row={subject} said={unsent} />
       <RefusedPress row={subject} said={failed} again={() => void resend()} />
