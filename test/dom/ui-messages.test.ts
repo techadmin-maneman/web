@@ -299,19 +299,34 @@ describe("where it stands", () => {
     expect(shown() === said).toBe(true);
   });
 
-  it("stands clear of the panel's own buttons where they would be beneath it", () => {
+  /** A window with a sheet whose top comes to rest `rests` px from its foot, now `slid` px lower, its buttons 60 px high. */
+  const laid = (rests: number, slid = 0) => {
+    const { innerHeight } = window;
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockReturnValue(innerHeight - rests);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      const top = this.localName === "dialog" ? 0 : window.innerHeight - 60;
-      return { top, left: 0, right: 400, height: 60 } as DOMRect;
+      if (this.closest("[data-messages]") !== null)
+        return { top: innerHeight - 100, bottom: innerHeight - 40, left: 0, right: 400, height: 60 } as DOMRect;
+      const height = this.localName === "dialog" ? rests : 60;
+      const top = innerHeight - height + slid;
+      return { top, bottom: top + height, left: 0, right: 400, height } as DOMRect;
     });
-    const foot = createElement("div", { "data-panel-foot": "" });
-    draw(createElement(Sheet, { title: "Order", closeLabel: "Close", onClose: () => undefined, children: foot }));
+  };
+  const sheetOf = (children: ReactNode) =>
+    createElement(Sheet, { title: "Order", closeLabel: "Close", onClose: () => undefined, children });
+  const lift = () => host()?.style.getPropertyValue("--local-foot");
+
+  it.each([
+    ["in its foot", createElement("div", { "data-panel-foot": "" }, createElement("button"))],
+    ["in its form", createElement("form", null, createElement("button", { type: "submit" }))],
+  ])("stands clear of the panel's own buttons, %s, where the panel leaves no room above", (_, acts) => {
+    laid(window.innerHeight - 24);
+    draw(sheetOf(acts));
     tell(() => {
       say({ words: "Copied" });
     });
-    expect(host()?.style.getPropertyValue("--local-foot")).toBe("60px");
+    expect(lift()).toBe("60px");
     draw(null);
-    expect(host()?.style.getPropertyValue("--local-foot")).toBe("");
+    expect(lift()).toBe("");
     vi.restoreAllMocks();
   });
 
@@ -346,35 +361,26 @@ describe("where it stands", () => {
     draw(panel(foot));
     pressed();
     expect(saidNow()?.words).toBe("Not added");
+    // A form's own button, in the panel's body, as most of the console's are.
+    const inForm = createElement("button", { id: "add", type: "submit", onClick: press });
+    draw(panel(createElement("div", null, inForm)));
+    tell(() => {
+      say({ words: "Not removed", tone: "failed" });
+    });
+    pressed();
+    expect(saidNow()?.words).toBe("Not added");
   });
 
-  it("stands above the whole of a sheet that leaves it room, whose buttons are anywhere in it", () => {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      const isSheet = this.parentElement?.localName === "dialog" && this.dataset.messages === undefined;
-      const top = window.innerHeight - (isSheet ? 300 : 60);
-      const height = isSheet ? 300 : 60;
-      return { top: this.localName === "dialog" ? 0 : top, left: 0, right: 400, height } as DOMRect;
-    });
-    const foot = createElement("div", { "data-panel-foot": "" });
-    draw(createElement(Sheet, { title: "Safety", closeLabel: "Close", onClose: () => undefined, children: foot }));
+  it.each([
+    ["at rest", 0],
+    ["as it slides in", 300],
+  ])("stands above the whole of a sheet that leaves it room, %s", (_, slid) => {
+    laid(300, slid);
+    draw(sheetOf(createElement("div", { "data-panel-foot": "" }, createElement("button"))));
     tell(() => {
       say({ words: "Copied" });
     });
-    expect(host()?.style.getPropertyValue("--local-foot")).toBe("300px");
-    vi.restoreAllMocks();
-  });
-
-  it("stands above where the sheet comes to rest, not where it is as it slides in", () => {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      const isMessage = this.closest("[data-messages]") !== null;
-      return { top: window.innerHeight, left: 0, right: 400, height: isMessage ? 60 : 300 } as DOMRect;
-    });
-    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockReturnValue(window.innerHeight - 300);
-    draw(createElement(Sheet, { title: "Safety", closeLabel: "Close", onClose: () => undefined, children: null }));
-    tell(() => {
-      say({ words: "Copied" });
-    });
-    expect(host()?.style.getPropertyValue("--local-foot")).toBe("300px");
+    expect(lift()).toBe("300px");
     vi.restoreAllMocks();
   });
 

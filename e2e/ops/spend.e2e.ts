@@ -221,6 +221,30 @@ test("takes an entry off the figures", async ({ page }) => {
   await expect(page.getByText(copy.none)).toBeVisible();
 });
 
+for (const height of [844, 664]) {
+  test.describe(`on a phone ${String(height)} px high`, () => {
+    test.use({ viewport: { width: 390, height }, reducedMotion: "no-preference" });
+
+    test("a refused Remove is clear of the form's own buttons, and gives way as Add is pressed", async ({ page }) => {
+      await open(page, { "POST /api/spend/{id}/remove": fails(503, "unavailable") });
+      const label = copy.removeLabel(fullDate("2026-08-14"), "Gurgaon", "Rs. 25,000");
+      await page.getByRole("button", { name: label }).click();
+      const refused = page.locator("[data-messages]").getByRole("alert");
+      await expect(refused).toBeVisible();
+      await page.getByRole("button", { name: copy.addOne }).click();
+      const form = page.getByRole("dialog", { name: copy.addOne });
+      await form.evaluate((sheet) => Promise.all(sheet.getAnimations().map((moving) => moving.finished)));
+      const add = form.getByRole("button", { name: copy.add });
+      await expect(refused).toBeVisible();
+      const said = await refused.boundingBox();
+      const acts = await add.boundingBox();
+      expect((said?.y ?? 0) + (said?.height ?? 0)).toBeLessThanOrEqual(acts?.y ?? 0);
+      await add.click();
+      await expect(refused).toHaveCount(0);
+    });
+  });
+}
+
 const ADDED = {
   ...FLYERS,
   id: "6d2e3f4a-5b6c-4d7e-8f9a-0b1c2d3e4f5a",

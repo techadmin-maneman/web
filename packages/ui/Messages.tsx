@@ -38,8 +38,9 @@ const GOES_MS = 160;
 /** A message moved to another dialog this soon after it was said may not have been read out yet, so it is read there. */
 const HEARD_MS = 1000;
 
-/** A drawer's or a sheet's own buttons, which the message stands clear of (./Drawer.tsx, ./Sheet.tsx). */
+/** A drawer's or a sheet's own buttons, which the message stands clear of: its foot's, or a form's in its body. */
 const FOOT = "[data-panel-foot]";
+const ACTS = `${FOOT} :is(a, button), dialog [type="submit"]`;
 
 /** The message's own gap from a sheet beneath it, and from the window's top. */
 const ROOM_PX = 24;
@@ -73,8 +74,8 @@ function lower(host: HTMLElement): void {
 
 /**
  * Clear of what is beneath the message in the dialog it is in: the whole of a sheet with room for it above, whose buttons
- * are anywhere in it, as the SOS and a question's answers are; else the buttons at the panel's foot. Each is taken where
- * it comes to rest, not where it is on its way in.
+ * are anywhere in it, as the SOS and a question's answers are; else the panel's own buttons. Each is taken where it comes
+ * to rest, not where it is on its way in.
  */
 function clearOfPanel(host: HTMLElement): void {
   host.style.removeProperty("--local-foot");
@@ -84,11 +85,11 @@ function clearOfPanel(host: HTMLElement): void {
   const now = dialog.getBoundingClientRect();
   const aside = dialog.offsetLeft - now.left;
   const down = dialog.offsetTop - now.top;
-  const sheet = dialog.firstElementChild?.getBoundingClientRect();
-  const isRoom = sheet !== undefined && sheet.height > 0 && sheet.top + down > box.height + ROOM_PX;
-  const under = isRoom ? sheet : dialog.querySelector(FOOT)?.getBoundingClientRect();
+  const act = dialog.querySelector(ACTS);
+  const under = dialog.offsetTop > box.height + ROOM_PX ? now : (act?.closest(FOOT) ?? act)?.getBoundingClientRect();
   if (under === undefined || under.height === 0) return;
-  if (box.right > under.left + aside && box.left < under.right + aside)
+  const beside = box.right <= under.left + aside || box.left >= under.right + aside;
+  if (!beside && box.top < under.bottom + down)
     host.style.setProperty("--local-foot", `${String(window.innerHeight - under.top - down)}px`);
 }
 
@@ -267,7 +268,7 @@ function Message(props: {
   useEffect(() => {
     if (!gives) return undefined;
     const give = ({ target }: Event) => {
-      if (target instanceof Element && target.closest(`${FOOT} button`) !== null) hush(said);
+      if (target instanceof Element && target.closest(ACTS) !== null) hush(said);
     };
     window.addEventListener("click", give, { capture: true });
     return () => {
@@ -341,15 +342,15 @@ export function Messages({ words = OWN_WORDS }: { readonly words?: MessagesWords
   useLayoutEffect(() => {
     if (host === null) return undefined;
     raise(host);
-    const panel = host.parentElement?.firstElementChild;
-    if (now === null || !panel) return undefined;
+    const on = host.parentElement;
+    if (now === null || on === null) return undefined;
     const place = () => {
       clearOfPanel(host);
     };
     place();
     // A sheet grows as what it holds is read, or a refusal is said in it.
     const sized = typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
-    sized?.observe(panel);
+    sized?.observe(on);
     return () => sized?.disconnect();
   }, [host, now, shown, moved]);
   if (host === null || shown === null) return null;
