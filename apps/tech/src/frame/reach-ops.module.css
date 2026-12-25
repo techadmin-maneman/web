@@ -4,13 +4,7 @@
 .reach {
   --action-pad: var(--sp-8);
 
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tech-reach-ops)), 1fr));
   gap: var(--sp-12);
-}
-
-/* Alike in width where both labels fit so; else the longer takes what its words need. */
-.reach > * {
-  flex: 1;
-  min-width: fit-content;
 }
