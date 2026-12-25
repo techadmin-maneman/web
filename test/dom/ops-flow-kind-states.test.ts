@@ -79,7 +79,7 @@ function readings(state: State) {
     kinds.find(({ id }) => id === kind)?.finds ?? kept.steps.flatMap((s) => (s.kind === "call" ? s.asks : []));
   const given: Answers = asked.some(({ key }) => key === "wants_demo") ? { wants_demo: true } : {};
   const run = {
-    ...{ event: "number_left", moments: {}, since: null, facts: new Set<never>(), waiting: new Set<string>() },
+    ...{ event: "number_left" as const, moments: {}, since: null, facts: new Set<never>(), waiting: new Set<string>() },
     ...{ done: new Map([["ring", { result: "done", at: NOW }]]), answers: new Map([["ring", given]]) },
     ...{ sentAt: () => null, gone: () => false, enteredAt: NOW },
   } as const;

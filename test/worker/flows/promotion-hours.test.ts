@@ -99,7 +99,7 @@ it.each([
   const due = (letGo: ReadonlyMap<string, string>) =>
     [check, behind].filter(({ id }) => !letGo.has(id)).map((step) => ({ step, came: null }));
   const none = { moments: {}, since: null, facts: new Set<never>(), waiting: new Set<string>() };
-  const now = { event: "lead_created", ...none, done: new Map(), answers: new Map() } as const;
+  const now = { event: "number_left", ...none, done: new Map(), answers: new Map() } as const;
   const behindIt = { without: due, version: { leaves: [], steps: [check, behind] } };
   const flow = { ...pass, valueOf: () => null };
   expect(await answerOf({ step: check, came: null }, { reach, now }, flow, behindIt)).toBe(answer);
