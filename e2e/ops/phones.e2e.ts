@@ -146,32 +146,28 @@ test("names the account's button from the initials it shows", async ({ page }) =
   await expect(account).toHaveAccessibleName(opsCopy.shell.account.label(initials));
 });
 
+const ANIL = json({
+  signed_in_as: "anil.verma@maneman.in",
+  sign_out: "/cdn-cgi/access/logout",
+  staff: { enforced: false, listed: false, roles: [], may_call: Object.keys(ROUTE_NEEDS) },
+  cities: ["Gurgaon"],
+  every_city: true,
+});
+
 test("heads the account's sheet by the person's name, their e-mail once beneath", async ({ page }) => {
   await page.setViewportSize(PHONE);
+  await answer(page, { "GET /api/whoami": ANIL });
   await page.goto("/");
   await page.getByRole("button", { name: /, your account$/ }).click();
-  const sheet = page.getByRole("dialog", { name: "Ops", exact: true });
-  await expect(sheet.getByRole("heading", { name: "Ops", exact: true })).toBeVisible();
-  await expect(sheet.getByText("ops@localhost")).toHaveCount(1);
+  const sheet = page.getByRole("dialog", { name: "Anil Verma", exact: true });
+  await expect(sheet.getByRole("heading", { name: "Anil Verma", exact: true })).toBeVisible();
+  await expect(sheet.getByText("anil.verma@maneman.in")).toHaveCount(1);
 });
 
 // More stopped at Settings: the person signed in, the theme and the way out were only behind the initials at the top.
 test("ends More with the person signed in, every theme in sight, and the way out", async ({ page }) => {
   await page.setViewportSize(PHONE);
-  await answer(page, {
-    "GET /api/whoami": json({
-      signed_in_as: "anil.verma@maneman.in",
-      sign_out: "/cdn-cgi/access/logout",
-      staff: {
-        enforced: false,
-        listed: false,
-        roles: [],
-        may_call: Object.keys(ROUTE_NEEDS),
-      },
-      cities: ["Gurgaon"],
-      every_city: true,
-    }),
-  });
+  await answer(page, { "GET /api/whoami": ANIL });
   let signedOut = false;
   await page.route("**/cdn-cgi/access/logout", (route) => {
     signedOut = true;
