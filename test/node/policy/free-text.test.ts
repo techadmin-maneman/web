@@ -322,16 +322,82 @@ describe("a part somebody typed of their address", () => {
     },
   );
   const PINCODE = "122018";
+  /** Each word of a way in: run together, with spaces, with dots, with a stroke, and in Hindi letters. */
+  const SPELT: Record<string, readonly string[]> = {
+    code: ["Gatecode 44", "c o d e 44", "c.o.d.e. 44", "gate/code 44", "गेटकोड 44", "को ड 44", "kod 44"],
+    pincode: ["pincode 4417", "pin code 4417", "p.i.n. code 4417", "pin/code 4417", "पिनकोड 4417", "पिन कोड 4417"],
+    pin: [
+      "gatepin 4417",
+      "p i n 4417",
+      "P.I.N. 4417",
+      "p/i/n 4417",
+      "पिन 4417",
+      "पि.न 4417",
+      "पीआईएन 4417",
+      "पी आई एन 4417",
+    ],
+    otp: ["cardotp 44", "o t p 44", "O.T.P. 44", "o/t/p 44", "ओटीपी 44", "ओ टी पी 44", "ओ.टी.पी. 44"],
+    password: [
+      "wifipassword lotus",
+      "pass word lotus",
+      "pass.word lotus",
+      "pass/word lotus",
+      "पासवर्ड lotus",
+      "पास वर्ड",
+    ],
+    passcode: ["passcode 44", "pass code 44", "pass.code 44", "pass/code 44", "पासकोड 44", "पास कोड 44"],
+    pass: ["Pass 4417", "pass no. 4417", "pass: 4417", "pass/4417", "pwd 4417"],
+    key: ["flatkey in the pot", "k e y in the pot", "k.e.y in the pot", "door/key in the pot", "Flatkeys in the pot"],
+    lock: ["Doorlock 44", "pad lock 44", "l.o.c.k 44", "door/lock 44", "डोरलॉक 44", "लाॅक 44", "लॉ क 44"],
+    latch: ["doorlatch is open", "door latch is open", "door.latch is open", "door/latch is open"],
+    account: ["bankaccount 44", "a c c o u n t 44", "a.c.c.o.u.n.t 44", "bank/account 44", "अकाउंट 44", "एकाउन्ट 44"],
+    "a/c": ["ac 4417", "a c 4417", "a.c. 44", "a/c 44", "A/C no 44", "a / c 44", "ए/सी 44", "ए सी 4417", "ए.सी. 44"],
+    acct: ["acct 44", "acc no 44", "acct. 44", "bank/acct 44", "accnt 44", "a c c t 44"],
+    chaabi: ["gatechaabi neeche", "chabi neeche", "c.h.a.b.i neeche", "gate/chaabi neeche", "चाभी नीचे", "चा बी नीचे"],
+    kunji: ["gharkunji neeche", "kunji neeche", "k.u.n.j.i neeche", "ghar/kunji neeche", "कुन्जी नीचे", "घरकुंजी नीचे"],
+    taala: [
+      "gatetala khula",
+      "taala khula",
+      "t.a.l.a khula",
+      "gate/tala khula",
+      "ताला खुला",
+      "गेटताला खुला",
+      "ता ला खुला",
+    ],
+    khata: ["bankkhata 44", "khaata 44", "k.h.a.t.a 44", "bank/khata 44", "खाता 44", "बैंकखाता 44", "खा ता 44"],
+  };
+  it.each(Object.entries(SPELT).flatMap(([word, spelt]) => spelt.map((typed) => [word, typed] as const)))(
+    "a word for a way in, %s, does not go as %s",
+    (_word, typed) => {
+      expect(saysOnlyWhere(typed, PINCODE)).toBe(false);
+    },
+  );
   it.each([
     ...[
-      "4 Lotus Court",
-      "Flat 1204",
-      "C-14/2, Second Lane",
-      "लोटस कोर्ट",
-      "H.No. 118-A",
-      "8-2-293/82/A",
-      "Opposite the bank",
+      "pincode 122018",
+      "PWD Colony",
+      "Pinnacle Tower",
+      "Agartala Road",
+      "Chautala Marg",
+      "Tower A, C-12",
+      "Khyber Pass",
     ],
+    ...[
+      "AC Market",
+      "AC-204",
+      "Tower A C-1204",
+      "Keystone Tower",
+      "Monkey Temple",
+      "विपिन मार्ग",
+      "निकुंज",
+      "मंदिर के पास 4",
+      "Flat 12, 3rd floor, 45/6",
+    ],
+  ])("%s, a place, goes", (typed) => {
+    expect(saysOnlyWhere(typed, PINCODE)).toBe(true);
+  });
+  it.each([
+    ...["4 Lotus Court", "Flat 1204", "C-14/2, Second Lane", "लोटस कोर्ट", "H.No. 118-A", "Opposite the bank"],
     ...[
       "Gate 2, next to the guard room",
       "Sector 65, 122018",
@@ -345,6 +411,7 @@ describe("a part somebody typed of their address", () => {
   });
   it.each([
     ...["call 98100 00062", "९८१०००००६२", "9-8-1-0-0-0-0-0-6-2", "98 10 00 00 62", "house 44170", "Sector 65, 1220181"],
+    ...["2345 6789", "234-5678", "२३४५ ६७८९", "23 / 45 / 678", "8-2-293/82/A"],
     ...[
       "gate code 44",
       "PIN 4417",

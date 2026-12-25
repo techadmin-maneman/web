@@ -33,24 +33,39 @@ export function mayBeTold(text: string, others: Names, own: Names): boolean {
   });
 }
 
+const STARTS = String.raw`(?<![\p{L}\p{M}])`;
+const ENDS = String.raw`(?![\p{L}\p{M}])`;
+/** What one of these words is run together with, where it is too short to look for within any word. */
+const OF_WHAT = "(?:gate|door|main|home|house|ghar|flat|card|atm|upi|wifi|bank|गेट|डोर|मेन|घर|फ्लैट|कार्ड|एटीएम|बैंक)?";
+/** Words of a way in that are also typed a letter at a time, "p.i.n." or "c o d e", in Hindi a syllable at a time. */
+const LETTER_BY_LETTER = [
+  ...["code", "key", "keys", "lock", "latch", "pin", "otp", "password", "passcode", "account", "acct"],
+  ...["chabi", "chaabi", "kunji", "tala", "taala", "khata"],
+  ...["कोड", "लॉक", "पिन", "ओटीपी", "पासवर्ड", "पासकोड", "अकाउंट", "चाबी", "चाभी", "कुंजी", "ताला", "खाता"],
+].map((word) => (word.normalize("NFC").match(/\p{L}\p{M}*/gu) ?? []).join(String.raw`[\s\p{P}\p{S}]{1,3}`));
+
 /**
- * A code, a key, a lock, a password or an account, in English and in Hindi in either script: within a longer word too, as
- * "gatecode" or "padlock" is, but for the lock of a block, a clock and a flock.
+ * A code, a key, a lock, a password or an account, in English and in Hindi in either script, however it is run together or
+ * set apart: "gatecode", "pass-word", "p.i.n." and "a/c", but not the lock of a block, a clock and a flock.
  */
 const WAY_IN = new RegExp(
   [
-    String.raw`code|(?<![bcf])lock|pass ?(?:word|phrase)|account`,
-    String.raw`(?<!\p{L})(?:pass|door|gate|latch|house|home|main|master|spare|card)?[ -]?key(?!\p{L}*(?:nes|stone))`,
-    String.raw`(?<!\p{L})(?:otp|pin|pass(?=[ :=-]*\p{Nd})|acct|a/c|latch|taa?l[ae]|chaa?bh?i|kunji|khaa?ta)(?!\p{L})`,
-    String.raw`कोड|पासवर्ड|(?<!\p{M})लॉक|चाबी|चाभी|कुंजी|अकाउंट`,
-    String.raw`(?<![\p{L}\p{M}])(?:पिन|ओटीपी|ताला|ताले|खाता)(?![\p{L}\p{M}])`,
+    String.raw`code|(?<![bcf])lock|latch|pass[\s\p{P}]{0,2}(?:wor?d|phrase)|pswd|account`,
+    String.raw`${STARTS}key(?!\p{L}*(?:nes|stone))|(?<!tur|mon|don|hoc|joc|mic|whis|smo)keys?${ENDS}`,
+    String.raw`${STARTS}${OF_WHAT}(?:kod|otp|[mt]?pin|chh?a+[bv]h?(?:i+|ee|y)|k(?:u|oo)nj(?:i+|ee)|ta+l(?:a+|e)|kha+t(?:a+|e))s?${ENDS}`,
+    String.raw`${STARTS}(?:acc|acc?n?ts?|a ?[/.\\] ?c|ए ?[/.\\] ?सी)${ENDS}`,
+    String.raw`${STARTS}(?:pass|pwd)[\s\p{P}\p{S}]*(?:(?:no|number|is)[\s\p{P}\p{S}]*)?\p{Nd}`,
+    String.raw`${STARTS}(?:a ?c|ए ?सी)[ .:#]*(?:(?:no|number|नंबर)[ .:#]*)?\p{Nd}{4}`,
+    String.raw`कोड|पास[\s\p{P}]{0,2}वर्ड|(?<!्)ल(?:ॉ|ाॅ)क|चा[बभव][ीि]|कु(?:ं|न्|ञ्)ज[ीि]|[अए]का(?:उ|ऊ)(?:ं|न्)ट`,
+    String.raw`${STARTS}${OF_WHAT}(?:पिन|पी[\s\p{P}]*आई[\s\p{P}]*एन|ओटीपी|ताल[ाेी]|तालों|खात[ाे]|खातों)${ENDS}`,
+    `${STARTS}(?:${LETTER_BY_LETTER.join("|")})${ENDS}`,
   ]
     .join("|")
     .normalize("NFC"),
   "iu",
 );
-/** More than four figures together, or as many as a phone number has with no more than marks and spaces between. */
-const LONG_NUMBER = /\p{Nd}{5}|\p{Nd}(?:[^\p{L}\p{Nd}]{0,3}\p{Nd}){9}/u;
+/** More than four figures together, or seven, as few as a number to ring has, with no more than marks and spaces between. */
+const LONG_NUMBER = /\p{Nd}{5}|\p{Nd}(?:[^\p{L}\p{Nd}]*\p{Nd}){6}/u;
 
 /** Whether a part somebody typed of their address says where it is, and holds no way in, no number to ring or to write to. */
 export function saysOnlyWhere(typed: string, pincode: string): boolean {

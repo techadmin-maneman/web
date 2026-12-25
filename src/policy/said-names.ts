@@ -103,30 +103,39 @@ interface Turn {
 const YOUR_NAME = String.raw`your (?:(?:good|full|first|own) )*name\b`;
 const AAPKA_NAAM = String.raw`\b(?:aap ?ka|apna) (?:(?:shubh|pura|poora|pehla) )*(?:naam|name)`;
 const AAPKA_NAAM_HI = "(?:आपका|अपना) (?:(?:शुभ|पूरा|पहला) )*नाम";
+/** What makes an asking of the bare words: a question mark, or a "please". */
+const ASKED = String.raw`,?(?: (?:please|pleej|plz|प्लीज़|प्लीज)[ .!।]*$|\?)`;
 const ASKS_NAME = new RegExp(
   [
     String.raw`\bwhat(?:['’]s| is) ${YOUR_NAME}`,
     String.raw`\b(?:may|can|could|might) i (?:please |just |also )*(?:know|have|get|ask|take|ask for) ${YOUR_NAME}`,
     String.raw`\b(?:tell|give) (?:me|us) ${YOUR_NAME}`,
-    String.raw`(?:^|[.?!,] |\band )${YOUR_NAME},?(?: please)?\?`,
+    String.raw`(?:^|, |\band )${YOUR_NAME}${ASKED}`,
     String.raw`\bwhom? am i (?:speaking|talking)\b`,
-    String.raw`${AAPKA_NAAM}(?: (?:kya|bata\w*|jaan)\b|,?\?)`,
-    String.raw`\bshubh naam(?: kya\b|,?\?)`,
+    String.raw`${AAPKA_NAAM}(?: (?:kya|bata\w*|jaan)\b|${ASKED})`,
+    String.raw`\bshubh naam(?: kya\b|${ASKED})`,
     String.raw`\bkaun (?:bol|baat kar) rah[aei]\b`,
-    `${AAPKA_NAAM_HI}(?: (?:क्या|बता|जान)|,?\\?)`,
-    "शुभ नाम(?: क्या|,?\\?)",
+    `${AAPKA_NAAM_HI}(?: (?:क्या|बता|जान)|${ASKED})`,
+    `शुभ नाम(?: क्या|${ASKED})`,
     "कौन (?:बोल|बात कर) रह",
   ]
     .join("|")
     .normalize("NFC"),
   "giu",
 );
-/** Whether we ended on asking for their name: not where we went on to ask something else. */
+/** Something else asked in the same breath, "and who came last time": the answer may be to that. */
+const ASKS_MORE =
+  /(?<![\p{L}\p{M}])(?:and|or|who|whose|when|where|which|aur|ya|kaun|kab|और|या|कौन|कब)(?![\p{L}\p{M}])/iu;
+/** Whether the last sentence of what we said asks for their name, and for nothing else. */
 function isAsking(said: string): boolean {
-  const asked = [...said.normalize("NFC").matchAll(ASKS_NAME)].at(-1);
-  if (asked === undefined) return false;
-  const after = asked.input.slice(asked.index + asked[0].length);
-  return !(asked[0].endsWith("?") ? after : after.replace(/^[^.?!।]*[.?!।]?/u, "")).includes("?");
+  const sentences = said.normalize("NFC").match(/[^.?!।…\n]+[.?!।…]*/gu) ?? [];
+  const last =
+    sentences
+      .filter((sentence) => /\p{L}/u.test(sentence))
+      .at(-1)
+      ?.trim() ?? "";
+  const asked = [...last.matchAll(ASKS_NAME)].at(-1);
+  return asked !== undefined && !ASKS_MORE.test(last.slice(asked.index + asked[0].length));
 }
 
 const BEFORE = "(?:(?:yes|yeah|haan|ji|sure|okay|ok|hello|hi|हाँ|हां|जी|हैलो|हेलो) )*";
