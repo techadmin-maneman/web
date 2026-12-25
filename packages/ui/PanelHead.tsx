@@ -34,8 +34,10 @@ export function useStep(body: RefObject<HTMLElement | null>, titleId: string, st
     last.current = { step, isIn };
     if (was.step === step && was.isIn === isIn) return;
     const title = document.getElementById(titleId);
-    // On the panel itself, as it opened, the focus has yet to be anywhere: a step that arrives then is read out too.
-    if (document.activeElement?.tagName === "DIALOG") (document.activeElement as HTMLElement).blur();
+    // On the panel itself, as it opened, the focus has yet to be anywhere; at its foot it is on what was pressed, which
+    // may stand on as the next step's own button. Either way the step that comes is read out.
+    const on = document.activeElement;
+    if (on instanceof HTMLElement && on.matches("dialog, [data-panel-foot] *")) on.blur();
     focusIfLost(title);
     if (body.current === null || !(was.isIn || isIn)) return;
     body.current.scrollTop = 0;

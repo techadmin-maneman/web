@@ -96,7 +96,11 @@ function Framed(props: {
       >
         {props.children}
       </div>
-      {props.foot !== undefined && props.foot !== null && <div className={styles.foot}>{props.foot}</div>}
+      {props.foot !== undefined && props.foot !== null && (
+        <div className={styles.foot} data-panel-foot="">
+          {props.foot}
+        </div>
+      )}
     </div>
   );
 }

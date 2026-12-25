@@ -99,7 +99,7 @@ function Body(props: {
       >
         {props.children}
       </div>
-      <div ref={setElement} className={styles.foot}>
+      <div ref={setElement} className={styles.foot} data-panel-foot="">
         <div className={styles.acts} hidden={asked !== null}>
           {props.foot}
         </div>

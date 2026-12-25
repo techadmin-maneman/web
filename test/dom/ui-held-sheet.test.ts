@@ -168,6 +168,21 @@ describe("a sheet with its answer on its way", () => {
     expect(document.activeElement?.textContent).toBe("The next step");
   });
 
+  it("gives the focus to the title of the step a press at its foot brings, though the button pressed stands on as the next", () => {
+    const step = (title: string, label: string) => {
+      act(() => {
+        const foot = createElement("button", { type: "button" }, label);
+        root.render(createElement(Sheet, { title, closeLabel: "Close", onClose, foot, children: "x" }));
+      });
+    };
+    step("Cancel it?", "Cancel the visit");
+    const pressed = [...document.querySelectorAll("button")].find((each) => each.textContent === "Cancel the visit");
+    pressed?.focus();
+    step("It is cancelled", "Done");
+    expect(pressed?.textContent).toBe("Done");
+    expect(document.activeElement?.textContent).toBe("It is cancelled");
+  });
+
   it("keeps its Escape from what it stands in", () => {
     const heard: string[] = [];
     const stop = (event: KeyboardEvent) => {
