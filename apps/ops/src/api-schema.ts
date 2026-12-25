@@ -48165,11 +48165,12 @@ export interface components {
                 changed: boolean;
                 /** @description What its draft cannot be approved without. */
                 missing: ("brief" | "opening_en" | "opening_hi" | "scorecard" | "model" | "voice")[];
-                /** @description How its agent stands, and why its last try failed; null while it has none. */
+                /** @description How its agent stands, why its last try failed, and whether somebody changed our words of it at the call provider, for its page to show; null while it has none. */
                 agent: {
                     /** @enum {string} */
                     state: "up_to_date" | "updating" | "getting_ready" | "not_updated";
                     why: ("unreachable" | "refused" | "too_long") | null;
+                    changed_outside: boolean;
                 } | null;
             }[];
             /** @description The teams whose kinds the caller may add and change. */
@@ -48317,6 +48318,8 @@ export interface components {
                 why: "unreachable" | "refused" | "too_long";
                 /** @description How many characters too long its words are, for too_long. */
                 over: number | null;
+                /** @description Whether it was refused, sent again as it was by somebody, and refused once more. */
+                again: boolean;
                 /** Format: date-time */
                 since: string;
             } | null;

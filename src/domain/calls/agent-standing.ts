@@ -23,10 +23,11 @@ export interface AgentStanding {
   readonly waits: boolean;
   /** When it was last brought in step; null until it was. */
   readonly synced: string | null;
-  /** `over` is how many characters too long its words are. */
+  /** `over` is how many characters too long its words are; `again` whether it was refused, sent again and refused. */
   readonly fault: {
     readonly why: (typeof FAULTS)[number];
     readonly over: number | null;
+    readonly again: boolean;
     readonly since: string;
   } | null;
 }
@@ -45,7 +46,12 @@ function standingOf(row: AgentRow | undefined, made: Wanted["made"], hash: strin
   const fault =
     why === undefined || since === null || !isOfNow(row, made, hash)
       ? null
-      : { why, over: why === "too_long" ? Number(row.fault_detail) : null, since };
+      : {
+          why,
+          over: why === "too_long" ? Number(row.fault_detail) : null,
+          again: why === "refused" && row.again_hash === hash,
+          since,
+        };
   const waits = row.live_version === null;
   if (fault !== null && fault.why !== "unreachable") return { state: "not_updated", waits, synced, fault };
   if (waits) return { state: "getting_ready", waits, synced, fault };
@@ -75,27 +81,36 @@ export interface ChangedOutside {
   readonly parts: z.infer<typeof Parts>;
 }
 
-/** What was last changed of a kind's agent at the provider: for a week, or until somebody changes the kind. */
+/**
+ * What was last changed of each kind's agent at the provider, by the kind's ID: for a week, or until somebody changes
+ * the kind.
+ */
 export async function changedOutside(
   db: D1Database,
-  { provider, kind, now }: { readonly provider: string; readonly kind: CallKind; readonly now: Date },
-): Promise<ChangedOutside | null> {
-  const row = await db
+  { provider, kinds, now }: { readonly provider: string; readonly kinds: readonly CallKind[]; readonly now: Date },
+): Promise<ReadonlyMap<string, ChangedOutside>> {
+  const { results } = await db
     .prepare(
-      `SELECT parts, found_at, put_back_at FROM call_agent_edits
-       WHERE kind_id = ?1 AND provider = ?2 ORDER BY found_at DESC LIMIT 1`,
+      `SELECT kind_id, parts, found_at, put_back_at FROM call_agent_edits
+       WHERE kind_id IN (SELECT value FROM json_each(?1)) AND found_at > ?2 AND provider = ?3 ORDER BY found_at`,
     )
-    .bind(kind.id, provider)
-    .first<Pick<Rows["call_agent_edits"], "parts" | "found_at" | "put_back_at">>();
-  if (row === null || now.getTime() - Date.parse(row.found_at) >= TOLD_FOR_MS) return null;
-  const lastChanged = [kind.draft?.set?.at, kind.live?.approved?.at];
-  if (lastChanged.some((at) => at !== undefined && at > row.found_at)) return null;
-  return {
-    found: row.found_at,
-    put_back: row.put_back_at,
-    parts: storedJson(Parts, row.parts, "call_agent_edits.parts"),
-  };
+    .bind(JSON.stringify(kinds.map(({ id }) => id)), new Date(now.getTime() - TOLD_FOR_MS).toISOString(), provider)
+    .all<Pick<Rows["call_agent_edits"], "kind_id" | "parts" | "found_at" | "put_back_at">>();
+  const last = new Map(results.map((row) => [row.kind_id, row]));
+  return new Map(
+    kinds.flatMap(({ id, draft, live }) => {
+      const row = last.get(id);
+      if (row === undefined) return [];
+      if ([draft?.set?.at, live?.approved?.at].some((at) => at !== undefined && at > row.found_at)) return [];
+      const parts = storedJson(Parts, row.parts, "call_agent_edits.parts");
+      return [[id, { found: row.found_at, put_back: row.put_back_at, parts }] as const];
+    }),
+  );
 }
+
+/** Whether it has words of ours to read, and to use as a draft, and not only what the console has no words for. */
+export const hasOurWords = (changed: ChangedOutside | undefined): boolean =>
+  changed?.parts.some(({ part }) => part !== "other") ?? false;
 
 /** Has what the provider refused sent again as it is; `conflict` where nothing is refused any more. */
 export async function tryAgentAgain(
@@ -106,7 +121,8 @@ export async function tryAgentAgain(
   const [cleared] = await db.batch([
     db
       .prepare(
-        `UPDATE call_agents SET fault = NULL, fault_detail = NULL, fault_since = NULL, try_at = NULL
+        `UPDATE call_agents SET fault = NULL, fault_detail = NULL, fault_since = NULL, try_at = NULL,
+           again_hash = next_hash
          WHERE kind_id = ?1 AND provider = ?2 AND fault = 'refused'
            AND EXISTS (SELECT 1 FROM call_kinds WHERE id = ?1 AND team = ?3 AND retired_at IS NULL)`,
       )

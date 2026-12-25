@@ -4,7 +4,7 @@
 
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { agentStandings, changedOutside, type AgentStanding } from "../../domain/calls/agent-standing.ts";
+import { agentStandings, changedOutside, hasOurWords, type AgentStanding } from "../../domain/calls/agent-standing.ts";
 import { addCallKind } from "../../domain/calls/call-kind-record.ts";
 import { callKind, listCallKinds, newestOf, type CallKind, type KindVersion } from "../../domain/calls/call-kinds.ts";
 import { FAULTS } from "../../domain/calls/keeping-agents.ts";
@@ -80,6 +80,9 @@ const AgentSchema = z
             why: z.enum(FAULTS),
             over: z.union([z.number().int(), z.null()]).openapi({
               description: "How many characters too long its words are, for too_long.",
+            }),
+            again: z.boolean().openapi({
+              description: "Whether it was refused, sent again as it was by somebody, and refused once more.",
             }),
             since: z.iso.datetime(),
           })
@@ -202,11 +205,19 @@ const listRoute = opsRoute({
                     .openapi({ description: "What its draft cannot be approved without." }),
                   agent: z
                     .union([
-                      z.object({ state: z.enum(STATES), why: z.union([z.enum(FAULTS), z.null()]) }).strict(),
+                      z
+                        .object({
+                          state: z.enum(STATES),
+                          why: z.union([z.enum(FAULTS), z.null()]),
+                          changed_outside: z.boolean(),
+                        })
+                        .strict(),
                       z.null(),
                     ])
                     .openapi({
-                      description: "How its agent stands, and why its last try failed; null while it has none.",
+                      description:
+                        "How its agent stands, why its last try failed, and whether somebody changed our words of it " +
+                        "at the call provider, for its page to show; null while it has none.",
                     }),
                 })
                 .strict(),
@@ -270,10 +281,10 @@ async function agentShown(c: Ops, kind: CallKind) {
   const { callAgents, now } = c.var.deps;
   const standing = (await standingsFor(c)).get(kind.id);
   if (callAgents === null || standing === undefined) return null;
-  const changed = await changedOutside(c.env.DB, { provider: callAgents.name, kind, now: now() });
+  const changed = await changedOutside(c.env.DB, { provider: callAgents.name, kinds: [kind], now: now() });
   return {
     ...{ state: standing.state, waits: standing.waits, synced: standing.synced, fault: standing.fault },
-    changed_outside: changed,
+    changed_outside: changed.get(kind.id) ?? null,
   };
 }
 
@@ -331,7 +342,11 @@ export async function asItStands(c: Ops, id: string) {
 export function registerOpsCallKinds(app: App): void {
   app.openapi(listRoute, async (c) => {
     const kinds = await listCallKinds(c.env.DB);
-    const agents = await standingsFor(c);
+    const { callAgents, now } = c.var.deps;
+    const [agents, changed] = await Promise.all([
+      standingsFor(c),
+      callAgents === null ? null : changedOutside(c.env.DB, { provider: callAgents.name, kinds, now: now() }),
+    ]);
     const mayChange = await Promise.all(TEAMS.map((team) => wouldPermit(c, managingKindsOf(team))));
     return c.json(
       {
@@ -345,7 +360,14 @@ export function registerOpsCallKinds(app: App): void {
             approved: live !== null,
             changed: draft !== null,
             missing: draft === null ? [] : missingFrom(draft.shape),
-            agent: agent === undefined ? null : { state: agent.state, why: agent.fault?.why ?? null },
+            agent:
+              agent === undefined
+                ? null
+                : {
+                    state: agent.state,
+                    why: agent.fault?.why ?? null,
+                    changed_outside: hasOurWords(changed?.get(id)),
+                  },
           };
         }),
         teams: TEAMS.filter((_, at) => mayChange[at]),

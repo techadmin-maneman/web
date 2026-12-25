@@ -22,6 +22,8 @@ CREATE TABLE call_agents (
   fault_since TEXT,
   -- Not tried again before this.
   try_at TEXT,
+  -- What was refused and somebody had sent again, as next_hash names it: refused once more, it is told so.
+  again_hash TEXT,
   -- The job that has it, and until when no other may take it.
   held_by TEXT,
   held_until TEXT,

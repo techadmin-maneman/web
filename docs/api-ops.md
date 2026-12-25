@@ -88703,11 +88703,15 @@ Request body:
                         "type": "null"
                       }
                     ]
+                  },
+                  "changed_outside": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
                   "state",
-                  "why"
+                  "why",
+                  "changed_outside"
                 ],
                 "additionalProperties": false
               },
@@ -88715,7 +88719,7 @@ Request body:
                 "type": "null"
               }
             ],
-            "description": "How its agent stands, and why its last try failed; null while it has none."
+            "description": "How its agent stands, why its last try failed, and whether somebody changed our words of it at the call provider, for its page to show; null while it has none."
           }
         },
         "required": [
@@ -89430,6 +89434,10 @@ Request body:
               ],
               "description": "How many characters too long its words are, for too_long."
             },
+            "again": {
+              "type": "boolean",
+              "description": "Whether it was refused, sent again as it was by somebody, and refused once more."
+            },
             "since": {
               "type": "string",
               "format": "date-time"
@@ -89438,6 +89446,7 @@ Request body:
           "required": [
             "why",
             "over",
+            "again",
             "since"
           ],
           "additionalProperties": false

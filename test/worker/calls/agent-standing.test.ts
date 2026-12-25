@@ -23,7 +23,7 @@ interface Agent {
   readonly state: string;
   readonly waits: boolean;
   readonly synced: string | null;
-  readonly fault: { why: string; over: number | null; since: string } | null;
+  readonly fault: { why: string; over: number | null; again: boolean; since: string } | null;
   readonly changed_outside: { found: string; put_back: string | null; parts: object[] } | null;
 }
 
@@ -93,7 +93,7 @@ describe("how a kind's agent stands", () => {
     expect(await agent()).toMatchObject(upToDate);
     await approve(DEMO, { brief: "Another." });
     expect(await agent()).toMatchObject({ state: "updating", waits: false });
-    expect(await inTheList()).toEqual({ state: "updating", why: null });
+    expect(await inTheList()).toEqual({ state: "updating", why: null, changed_outside: false });
   });
 
   it("is updating as soon as a file of ours it uses changes", async () => {
@@ -148,14 +148,14 @@ describe("one the provider refused", () => {
   });
 
   it("stays not updated until somebody tries again, and says when it was refused last", async () => {
-    const refusedAt = (at: Date) => ({ why: "refused", over: null, since: at.toISOString() });
-    expect(await agent()).toMatchObject({ state: "not_updated", waits: false, fault: refusedAt(later(5)) });
-    expect(await inTheList()).toEqual({ state: "not_updated", why: "refused" });
+    const refusedAt = (at: Date, again: boolean) => ({ why: "refused", over: null, again, since: at.toISOString() });
+    expect(await agent()).toMatchObject({ state: "not_updated", waits: false, fault: refusedAt(later(5), false) });
+    expect(await inTheList()).toEqual({ state: "not_updated", why: "refused", changed_outside: false });
     expect(await keep(later(60))).toBeNull();
     expect((await tryAgain(NEHA)).status).toBe(200);
     expect(await agent()).toMatchObject({ state: "updating", fault: null });
     await keep(later(65));
-    expect(await agent()).toMatchObject({ state: "not_updated", fault: refusedAt(later(65)) });
+    expect(await agent()).toMatchObject({ state: "not_updated", fault: refusedAt(later(65), true) });
     line.fails = () => null;
     await tryAgain(NEHA);
     await keep(later(70));
@@ -166,7 +166,10 @@ describe("one the provider refused", () => {
     await approve(DEMO, { brief: "Changed." });
     expect(await agent()).toMatchObject({ state: "updating", fault: null });
     await keep(later(20));
-    expect(await agent()).toMatchObject({ state: "not_updated", fault: { since: later(20).toISOString() } });
+    expect(await agent()).toMatchObject({
+      state: "not_updated",
+      fault: { again: false, since: later(20).toISOString() },
+    });
   });
 
   it("is tried again by its own team alone, once, and written down", async () => {
@@ -211,11 +214,19 @@ describe("one changed at the provider", () => {
   });
 
   it("is told of for a week, or until somebody changes the kind", async () => {
-    await change([{ part: "d", now: "9" }]);
+    await change([{ part: "b", now: "-", ours: { part: "words", text: words("Ask nothing.") } }]);
+    expect(await inTheList()).toMatchObject({ changed_outside: true });
     const week = 7 * 24 * 60;
     expect((await agent(later(60 + week - 1)))?.changed_outside).not.toBeNull();
     expect((await agent(later(60 + week)))?.changed_outside).toBeNull();
     await approve(DEMO, {}, later(61));
     expect((await agent(later(62)))?.changed_outside).toBeNull();
+    expect(await inTheList()).toMatchObject({ changed_outside: false });
+  });
+
+  it("is not one to look at in the list where none of our words were changed", async () => {
+    await change([{ part: "d", now: "9" }]);
+    expect((await agent(found))?.changed_outside).toMatchObject({ parts: [{ part: "other", now: "" }] });
+    expect(await inTheList()).toMatchObject({ changed_outside: false });
   });
 });

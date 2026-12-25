@@ -734,6 +734,7 @@ Made by `0334_call_agents.sql`.
 | `fault_detail` | TEXT | yes |  |  | The provider's code, or how many characters too long. |
 | `fault_since` | TEXT | yes |  |  |  |
 | `try_at` | TEXT | yes |  |  | Not tried again before this. |
+| `again_hash` | TEXT | yes |  |  | What was refused and somebody had sent again, as next_hash names it: refused once more, it is told so. |
 | `held_by` | TEXT | yes |  |  | The job that has it, and until when no other may take it. |
 | `held_until` | TEXT | yes |  |  |  |
 
