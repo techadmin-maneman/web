@@ -14,6 +14,8 @@ import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Refused } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./clients.module.css";
@@ -86,8 +88,10 @@ export function LostReason({
     once(async () => {
       setFailure(null);
       const answer = await clientsApi.setLostReason(visit.id, { lost_reason: code === "" ? null : code });
-      if (answer.ok) onChanged();
-      else setFailure({ code: answer.code, fields: answer.fields });
+      if (answer.ok) {
+        say({ words: SAID.saved });
+        onChanged();
+      } else setFailure({ code: answer.code, fields: answer.fields });
     });
   return (
     <Drawer title={copy.label} busy={busy} onClose={onClose}>

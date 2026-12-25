@@ -13,6 +13,8 @@ import { EditableRow } from "@maneman/ui/EditableRow";
 import { Note } from "@maneman/ui/Note";
 import { TableScroll } from "@maneman/ui/Table";
 import { usePressed } from "@maneman/ui/usePressed";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useWrite } from "../lib/write.ts";
 import { clockOf } from "@maneman/web-kit/dates";
@@ -275,7 +277,9 @@ function MemberRecord(props: {
           member={member}
           onDone={async (added) => {
             setAdding(false);
-            if (added) await reread();
+            if (!added) return;
+            say({ words: SAID.added });
+            await reread();
           }}
         />
       )}
