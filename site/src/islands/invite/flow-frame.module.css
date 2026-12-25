@@ -32,8 +32,6 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: var(--fs-17);
-  font-weight: var(--weight-semibold);
   color: var(--site-text);
 }
 

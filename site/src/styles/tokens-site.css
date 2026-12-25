@@ -45,8 +45,6 @@
     var(--fs-34)
   ); /* What it is's line, and the guarantee */
   --site-fs-lead: clamp(var(--fs-16), calc(var(--fs-16) * 0.95375 + 0.19vw), var(--fs-18));
-  --site-fs-body: var(--fs-16);
-  --site-fs-label: var(--fs-14);
   --site-fs-button: var(--fs-16);
 
   /* ---- Space ----------------------------------------------------------------------------- */
@@ -71,7 +69,6 @@
     calc(var(--fs-16) * 1.499375 + 1.848vw),
     calc(var(--fs-16) * 3.1625)
   ); /* 1.2 of 26, then 1.15 of 44 */
-  --site-tracking-section: clamp(-0.5px, calc(-0.0886px - 0.02857vw), -0.2px);
   --site-tracking-statement: clamp(-0.4px, calc(0.149px - 0.0381vw), 0px);
   --site-fs-statement-how: clamp(
     var(--fs-22),
@@ -84,7 +81,6 @@
     calc(var(--fs-16) * 1.15688 + 0.381vw),
     var(--fs-24)
   ); /* a result's caption, a step's title */
-  --site-fs-pager: clamp(var(--fs-14), calc(var(--fs-16) * 0.82875 + 0.19vw), var(--fs-16));
   --site-gap-lede: clamp(8px, calc(6.51px + 0.381vw), 12px); /* a title to its lede */
   --site-gap-block: clamp(16px, calc(14.51px + 0.381vw), 20px); /* a rule to its words */
   --site-gap-list: clamp(18px, calc(9.83px + 2.095vw), 40px); /* a section's head to its toggle, table or tiles */
@@ -124,7 +120,6 @@
   /* ---- The pages of text: the guides, the cities, the policies, the notices, /stop and the 404 ---- */
   --site-fs-page-title: clamp(var(--fs-30), calc(var(--fs-16) * 1.55 + 1.333vw), calc(var(--fs-22) * 2));
   --site-lh-page-title: 1.12;
-  --site-tracking-page-title: -0.5px;
   --site-fs-page-lede: clamp(var(--fs-17), calc(var(--fs-16) * 1.01625 + 0.19vw), calc(var(--fs-16) * 1.1875));
   --site-fs-article: clamp(
     var(--fs-16),
@@ -213,6 +208,9 @@
  * three start times to a row in Plex's semibold. Site.astro marks their body.
  */
 .app-look {
+  /* A step's panels are titled at the app's size: its own title above them is the fluid one (--flow-title). */
+  --type-section-size: var(--fs-20);
+  --type-section-line: calc(26 / 20);
   --radio-size: var(--sp-20);
   --check-row-height: var(--tap);
   --check-box-size: var(--sp-24);

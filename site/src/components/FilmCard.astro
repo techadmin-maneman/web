@@ -36,7 +36,7 @@ const poster = await getImage({ src: image, format: "webp", widths: [360, 720] }
   <button type="button" class={buttonLook({ variant: "goldOnNavy", size: "small", className: "play" })} data-film-start>
     {film.play}
   </button>
-  {film.caption !== undefined && <figcaption>{film.caption}</figcaption>}
+  {film.caption !== undefined && <figcaption class={typeLook("body")}>{film.caption}</figcaption>}
 </figure>
 
 <script>
@@ -105,8 +105,6 @@ const poster = await getImage({ src: image, format: "webp", widths: [360, 720] }
   }
   figcaption {
     margin-top: var(--sp-12);
-    font-size: var(--site-fs-body);
-    line-height: var(--lh-155);
     /* Muted on white, mist on navy, as the ground sets it. */
     color: var(--on-surface-muted);
   }

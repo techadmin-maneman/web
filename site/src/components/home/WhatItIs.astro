@@ -1,14 +1,15 @@
 ---
 // "What it is", on the cool ground: its words, and its line under a navy rule beneath them on a phone, beside them on a
 // laptop (ADR 0263).
+import { typeLook } from "@maneman/ui/type";
 import { whatItIs } from "../../content/site.ts";
 ---
 
 <section id="what" class="band ground-cool" data-section="what">
   <div class="container what">
     <div>
-      <h2 class="section-title">{whatItIs.title}</h2>
-      <p class="body-text body">{whatItIs.body}</p>
+      <h2 class={typeLook("section", "section-title")}>{whatItIs.title}</h2>
+      <p class={typeLook("body", "body-text body")}>{whatItIs.body}</p>
     </div>
     <p class="statement line">{whatItIs.statement}</p>
   </div>

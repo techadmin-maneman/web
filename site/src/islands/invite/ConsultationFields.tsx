@@ -19,6 +19,7 @@ import { formLine, keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { keptLink } from "./history.ts";
 import { NONE_OPEN } from "./useOpenWindows.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./Invite.module.css";
 import styles from "./consultation-fields.module.css";
 
@@ -59,14 +60,16 @@ function OwnPatchNote({
   const asking = linkWaits === null && keptLink() !== null;
   return (
     <>
-      <p class={shared.planNote}>
+      <p class={typeLook("secondary", shared.planNote)}>
         {addedMinutes === 0 ? ownPatchNote : ownPatchNoteWithAddOns(addedMinutes)}{" "}
         <span class={price === null ? styles.toCome : undefined}>
           {keptWhole(ownPatchPrice(rupees(price ?? PRICE_TO_COME)))}
         </span>
       </p>
       {(linkWaits === true || asking) && (
-        <p class={`${shared.planNote ?? ""} ${styles.linkNote ?? ""} ${asking ? (styles.toCome ?? "") : ""}`}>
+        <p
+          class={`${typeLook("secondary", shared.planNote)} ${styles.linkNote ?? ""} ${asking ? (styles.toCome ?? "") : ""}`}
+        >
           {ownPatchLink}
         </p>
       )}
@@ -91,8 +94,8 @@ function AddOnChoice({ offered, ticked, onChange }: AddOnTicks) {
               }}
               label={
                 <span class={styles.addOnWords}>
-                  <span class={shared.windowLabel}>{formLine(consultation.plan.addOn(addOn.name, addOn.minutes))}</span>
-                  <span class={`${shared.windowLabel ?? ""} ${styles.addOnPrice ?? ""}`}>
+                  <span class={typeLook("body")}>{formLine(consultation.plan.addOn(addOn.name, addOn.minutes))}</span>
+                  <span class={`${typeLook("body")} ${styles.addOnPrice ?? ""}`}>
                     {keptWhole(rupees(addOn.price.amount))}
                   </span>
                 </span>
@@ -143,12 +146,12 @@ export function PlanChoice(props: {
               onPlanChange(option.id);
             }}
           >
-            <span class={shared.windowLabel}>{formLine(option.label)}</span>
+            <span class={typeLook("body")}>{formLine(option.label)}</span>
           </ChoiceCard>
         ))}
       </div>
       {plan === "one_visit" && (
-        <p class={shared.planNote}>
+        <p class={typeLook("secondary", shared.planNote)}>
           <span class={shared.planWhen}>{choices.note} </span>
           {props.paysInApp ? choices.oneVisitInAppNote : choices.oneVisitNote}
         </p>
@@ -197,7 +200,7 @@ export function DiscountCode({
           {referral.errors.codeNotApplicable}
         </div>
       )}
-      <p id="invite-consultation-code-hint" class={`${shared.hint ?? ""} ${hiddenOnPhoneLook ?? ""}`}>
+      <p id="invite-consultation-code-hint" class={`${typeLook("caption", shared.hint)} ${hiddenOnPhoneLook ?? ""}`}>
         {consultation.code.hint}
       </p>
     </div>
@@ -223,7 +226,7 @@ export function DayStrip({
   return (
     <Fieldset legend={consultation.date}>
       {nothingOpen && (
-        <p id={NONE_OPEN} tabIndex={-1} data-says-where class={shared.noneOpen}>
+        <p id={NONE_OPEN} tabIndex={-1} data-says-where class={typeLook("secondary", shared.noneOpen)}>
           {consultation.noneOpen}{" "}
           <TextLink href={whatsappChat(whatsapp.number)} newTab inline>
             {consultation.noneOpenAction}
@@ -235,7 +238,7 @@ export function DayStrip({
           {consultation.noneOpenEnd}
         </p>
       )}
-      <p class={shared.months}>{stripMonths(days)}</p>
+      <p class={typeLook("secondary", shared.months)}>{stripMonths(days)}</p>
       <DateStrip
         name="date"
         days={days.map((day) => ({ ...day, open: dayOpen(open, day.date, windowIds) }))}

@@ -14,8 +14,6 @@
 }
 .head {
   border-bottom: var(--rule-strong) solid var(--site-navy);
-  font-size: var(--site-fs-label);
-  font-weight: var(--weight-semibold);
   color: var(--site-navy);
 }
 .head > span {
@@ -28,13 +26,7 @@
 .key {
   margin: 0;
   padding: 0 var(--sp-12) var(--sp-4);
-  font-size: var(--site-fs-label);
-  font-weight: var(--weight-semibold);
   color: var(--site-text-muted);
-}
-.cells {
-  font-size: var(--site-fs-body);
-  line-height: var(--lh-145);
 }
 .them,
 .us {
@@ -71,8 +63,6 @@
 /* An option's name over its rows, where the toggles are not drawn. */
 .option {
   margin: var(--sp-16) 0 0;
-  font-size: var(--site-fs-label);
-  font-weight: var(--weight-semibold);
   color: var(--site-navy);
 }
 
@@ -86,7 +76,6 @@
   gap: var(--sp-16);
   padding: var(--sp-12) 0;
   border-bottom: var(--hairline) solid var(--site-line);
-  font-size: var(--site-fs-body);
 }
 .row dt {
   color: var(--site-text-muted);

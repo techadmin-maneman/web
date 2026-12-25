@@ -2,6 +2,8 @@
 // A city's own clients' films on its page, on navy (docs/decisions/0321-the-gurgaon-page.md): Gurgaon's are Nitin's
 // fit, before and after, then in his own words, each playing when it is tapped. Side by side across the page's column
 // on a laptop, one after the other on a phone.
+import { classes } from "@maneman/ui/classes";
+import { strong, typeLook } from "@maneman/ui/type";
 import FilmCard from "../FilmCard.astro";
 import type { CityFilms } from "../../content/site.ts";
 import { isShown } from "../../lib/build.ts";
@@ -19,8 +21,8 @@ const sizes = "(min-width: 761px) 50vw, 100vw";
 {isShown(films) && (
   <section class="band ground-navy" data-section="films" data-ground="ink" aria-labelledby="films-title">
     <div class="container">
-      <p class="eyebrow">{films.eyebrow}</p>
-      <h2 class="section-title" id="films-title">
+      <p class={typeLook("secondary", classes(strong, "eyebrow"))}>{films.eyebrow}</p>
+      <h2 class={typeLook("section", "section-title")} id="films-title">
         {films.title}
       </h2>
       <div class="films">

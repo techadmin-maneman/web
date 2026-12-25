@@ -2,8 +2,9 @@
 // A long-form page of text in the site layout: the design's "Placeholder" tag while its wording waits, the way back to
 // the list it belongs to, the title and its lead, then the page's own sections. The guides, the cities, the policies
 // and the notices are drawn in it.
-import { capsLook } from "@maneman/ui/Caps";
+import { classes } from "@maneman/ui/classes";
 import { textLinkLook } from "@maneman/ui/TextLink";
+import { strong, typeLook } from "@maneman/ui/type";
 import Icon from "../components/Icon.astro";
 import { placeholderTag } from "../content/site.ts";
 import { SHOW_PLACEHOLDER_TAGS } from "../lib/build.ts";
@@ -41,14 +42,19 @@ const {
 
 <Site title={pageTitle} description={description} structuredData={structuredData} ogType={ogType}>
   <article class:list={["text-page", short && "short"]}>
-    {SHOW_PLACEHOLDER_TAGS && !publish && <div class={capsLook("label tag")}>{placeholderTag}</div>}
+    {SHOW_PLACEHOLDER_TAGS && !publish && (
+      <div class={typeLook("caption", classes(strong, "label tag"))}>{placeholderTag}</div>
+    )}
     {back !== undefined && (
-      <a class={textLinkLook({ tone: "strong", quiet: true, className: "back" })} href={back.href}>
+      <a
+        class={textLinkLook({ tone: "strong", quiet: true, className: typeLook("secondary", "back") })}
+        href={back.href}
+      >
         <Icon name="back" size="sm" />
         {back.label}
       </a>
     )}
-    <h1 class="page-title">{title}</h1>
+    <h1 class={typeLook("page", "page-title")}>{title}</h1>
     <slot name="lead">{lead !== undefined && <p class="page-lede">{lead}</p>}</slot>
     <slot />
   </article>
@@ -71,13 +77,11 @@ const {
     width: fit-content;
     gap: var(--sp-4);
     margin: calc((var(--sp-24) - var(--tap)) / 2) 0 calc(var(--site-gap-near) + (var(--sp-24) - var(--tap)) / 2);
-    font-size: var(--fs-15);
   }
   /* The page's prose, at no weight of its own: a page's own heading or paragraph, the lede and a list's heading keep
      the look their own rules give them. */
   :global(:where(.text-page) :where(h2)) {
     margin: var(--sp-32) 0 var(--sp-12);
-    font-family: var(--site-font);
     font-size: var(--site-fs-article-head);
     font-weight: var(--weight-semibold);
     color: var(--site-navy);

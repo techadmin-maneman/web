@@ -17,6 +17,7 @@ import { NumberCodeField, type CodeFieldClasses } from "../NumberCodeField.tsx";
 import { PersonFieldset, Send, StepLine } from "./fields.tsx";
 import { HowItWorks } from "./HowItWorks.tsx";
 import { PincodePanel } from "./PincodePanel.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./Invite.module.css";
 import { useFirstStep, type FirstStepProps } from "./useFirstStep.ts";
 import type { PersonFields } from "./useTurnstileForm.ts";
@@ -42,7 +43,7 @@ function ProvedPerson(props: { fields: PersonFields; onChange: () => void }) {
             <>
               <span class={`${NOT_RECORDED} ${styles.number}`}>{`+91 ${props.fields.mobile}`}</span>
               <Icon d={ICONS.tick} size="md" />
-              <span class={styles.confirmed}>{`${booking.confirmed} ·`}</span>
+              <span class={typeLook("secondary", styles.confirmed)}>{`${booking.confirmed} ·`}</span>
               <TextButton aria-label={booking.changeYouLabel} onClick={props.onChange}>
                 {booking.changeYou}
               </TextButton>
@@ -102,7 +103,7 @@ function PersonSend(props: { step: FirstStep }) {
         label={codeWaiting ? booking.confirmNumber : booking.next}
         sendingLabel={numberCode.checking ? codeWords.checking : booking.saving}
       />
-      <p class={styles.adNotice}>
+      <p class={typeLook("caption", styles.adNotice)}>
         {AD_NOTICE.says}{" "}
         <TextLink inline newTab className={styles.adNoticeLink} href="/privacy#measuring-our-advertising">
           {AD_NOTICE.link}

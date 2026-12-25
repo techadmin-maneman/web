@@ -32,6 +32,7 @@ import { AddressFieldset } from "./AddressFieldset.tsx";
 import { type AddOnTicks, DayStarts, DayStrip, DiscountCode, PlanChoice } from "./ConsultationFields.tsx";
 import type { Booking } from "./outcomes.ts";
 import { ForPincode, PersonFieldset, RememberedInvite, Send, StepLine, type FormProps } from "./fields.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./Invite.module.css";
 import { codeInPath } from "./page.ts";
 import { PERSON_START } from "./person.ts";
@@ -42,6 +43,8 @@ import { mobileToSend, PERSON_FIELDS, useTurnstileForm, type PersonFields } from
 import { isOneOf } from "@rules/lib/one-of.ts";
 import { BOOKING_DAYS } from "@rules/config/scheduling.ts";
 import type { Plan } from "./flow.ts";
+
+const TITLE = typeLook("section", styles.formTitle);
 
 type BookingWindow = ReferralConsultation["window"];
 
@@ -217,8 +220,8 @@ function VisitPart(
         {/* The site's own page is already headed and introduced; the invite's is not. */}
         {props.invited && (
           <>
-            <h2 class={styles.formTitle}>{plan === "one_visit" ? consultation.titleOneVisit : consultation.title}</h2>
-            <p class={styles.formBody}>{consultation.body}</p>
+            <h2 class={TITLE}>{plan === "one_visit" ? consultation.titleOneVisit : consultation.title}</h2>
+            <p class={typeLook("secondary", styles.formBody)}>{consultation.body}</p>
           </>
         )}
         <ForPincode
@@ -473,7 +476,9 @@ export function Consultation(props: ConsultationProps) {
           sendingLabel={workingLabel(times.waiting || plan === "own_patch", numberCode.checking)}
         />
       )}
-      {props.credits && <p class={styles.told}>{keptWhole(consultation.told(props.name, props.reward))}</p>}
+      {props.credits && (
+        <p class={typeLook("secondary", styles.told)}>{keptWhole(consultation.told(props.name, props.reward))}</p>
+      )}
     </form>
   );
 }

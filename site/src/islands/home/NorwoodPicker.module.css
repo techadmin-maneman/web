@@ -59,7 +59,6 @@
   left: 0;
   padding: var(--sp-8) var(--site-tag-pad-x);
   background: var(--site-navy-veil);
-  font-size: var(--site-fs-label);
   font-weight: var(--weight-medium);
   color: var(--site-on-navy);
 }
@@ -69,11 +68,8 @@
   padding-top: var(--sp-8);
 }
 .name {
-  font-size: var(--site-fs-body);
-  font-weight: var(--weight-semibold);
   color: var(--site-navy);
 }
 .sub {
-  font-size: var(--site-fs-label);
   color: var(--site-text-muted);
 }

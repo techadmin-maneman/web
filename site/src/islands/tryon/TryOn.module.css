@@ -26,8 +26,6 @@
 /* "Step 2 of 3", or what the sent and error screens are, over the step's title. */
 .stepLabel {
   margin: 0 0 calc(var(--sp-4) + var(--sp-2));
-  font-size: var(--fs-14);
-  font-weight: var(--weight-semibold);
   color: var(--site-text-muted);
 }
 
@@ -65,8 +63,7 @@
   padding: var(--sp-16);
   border-radius: var(--radius-card);
   background: var(--site-band);
-  font-size: var(--fs-14);
-  line-height: var(--lh-150);
+  color: inherit;
 }
 
 .next {

@@ -19,7 +19,6 @@
 
 .from {
   order: 1;
-  font-size: var(--fs-15);
   color: var(--site-text-muted);
 }
 
@@ -90,14 +89,11 @@
 
 .unknownBody {
   margin-top: var(--sp-4);
-  font-size: var(--fs-16);
 }
 
 /* /book's "Step 2 · Your area": a laptop's line over the step, which a phone's step bar draws instead. */
 .stepLine {
   margin: 0 0 calc(var(--sp-4) + var(--sp-2));
-  font-size: var(--fs-14);
-  font-weight: var(--weight-semibold);
   color: var(--site-text-muted);
   scroll-margin-top: var(--sp-24);
 }
@@ -111,8 +107,6 @@
 
 .stepsTitle {
   margin: 0 0 var(--sp-4);
-  font-size: var(--fs-14);
-  font-weight: var(--weight-semibold);
   color: var(--site-text-muted);
 }
 
@@ -135,28 +129,19 @@
 
 /* The title's size and line, as the board's numeral inherits them, so the two share a baseline. */
 .stepNumber {
-  font-size: var(--fs-16);
-  line-height: var(--lh-150);
   color: var(--site-text-muted);
 }
 
 .stepTitle {
   margin: 0;
-  font-size: var(--fs-16);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-150);
 }
 
 .stepLead {
   margin: 0;
-  font-size: var(--fs-16);
-  line-height: var(--lh-150);
 }
 
 .stepBody {
   margin: 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--site-text-muted);
 }
 
@@ -168,8 +153,6 @@
 .howSummary {
   min-height: var(--btn-client);
   padding-block: 0;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
   color: var(--site-navy);
 }
 
@@ -186,9 +169,6 @@
 
 .panelTitle {
   margin: 0 0 calc(var(--sp-8) + var(--sp-2));
-  font-size: var(--fs-20);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-130);
   color: var(--site-navy);
 }
 
@@ -251,9 +231,6 @@
   align-items: center;
   gap: var(--sp-12);
   margin: 0;
-  font-size: var(--fs-16);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-145);
 }
 
 .answer svg {
@@ -263,8 +240,6 @@
 
 .answerBody {
   margin: 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--site-on-navy-muted);
 }
 
@@ -323,7 +298,6 @@
 }
 
 .proved dt {
-  font-size: var(--fs-14);
   font-weight: var(--weight-semibold);
   color: var(--ui-text);
 }
@@ -334,7 +308,6 @@
   align-items: center;
   gap: var(--sp-8);
   min-height: var(--site-button-h);
-  font-size: var(--fs-16);
 }
 
 /* The number whole, its words after it running on to the next line where they must. */
@@ -343,7 +316,6 @@
 }
 
 .confirmed {
-  font-size: var(--fs-14);
   color: var(--site-text-muted);
 }
 
@@ -353,8 +325,6 @@
 
 /* What the first step's details are used for, under its button, with the privacy policy linked (ADR 0288). */
 .adNotice {
-  font-size: var(--fs-13);
-  line-height: var(--lh-145);
   color: var(--site-text-muted);
 }
 
@@ -376,17 +346,12 @@
 .formTitle,
 .waitlistTitle {
   margin: 0;
-  font-size: var(--fs-20);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-130);
   color: var(--site-navy);
 }
 
 .formBody,
 .forPincode {
   margin: calc(var(--sp-4) + var(--sp-2)) 0 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-150);
 }
 
 .formBody {
@@ -402,19 +367,13 @@
 /* The month or months the dates fall in, above them: the tiles name only the weekday and the day. */
 .months {
   margin: 0 0 var(--sp-8);
-  font-size: var(--fs-15);
   color: var(--site-text-muted);
-}
-
-.windowLabel {
-  font-size: var(--fs-16);
 }
 
 /* Beneath what to book: when the one visit starts, and how it is paid (ADR 0105, ADR 0257). */
 .planNote {
   margin: var(--sp-12) 0 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-150);
+  color: inherit;
 }
 
 .planWhen {
@@ -424,8 +383,7 @@
 /* A fortnight with nothing open, said at the top of the dates, with the month's room beneath it. */
 .noneOpen {
   margin: 0 0 var(--sp-12);
-  font-size: var(--fs-15);
-  line-height: var(--lh-150);
+  color: inherit;
 }
 
 /* One column as wide as the form, never as wide as its widest field's content: a 320 px screen scrolls nothing. */
@@ -457,12 +415,10 @@
 }
 
 .consentText {
-  font-size: var(--fs-15);
-  line-height: var(--lh-150);
+  color: inherit;
 }
 
 .consentNote {
-  font-size: var(--fs-13);
   color: var(--site-text-muted);
 }
 
@@ -483,14 +439,10 @@
 
 .hint {
   margin: var(--sp-8) 0 0;
-  font-size: var(--fs-13);
-  line-height: var(--lh-145);
   color: var(--site-text-muted);
 }
 
 .told {
-  font-size: var(--fs-15);
-  line-height: var(--lh-150);
   color: var(--site-text-muted);
 }
 
@@ -582,10 +534,6 @@
     display: none;
   }
 
-  .stepNumber {
-    font-size: var(--fs-15);
-  }
-
   /* The step's button under a hairline at the form's foot, as wide as its words and no narrower than the board's. */
   .send {
     position: static;
@@ -624,10 +572,6 @@
     min-width: 0;
   }
 
-  .from {
-    font-size: var(--fs-16);
-  }
-
   .inviteCard {
     margin-top: 0;
     margin-bottom: 0;
@@ -645,4 +589,8 @@
   .inviteCard + .steps {
     margin-top: var(--sp-36);
   }
+}
+
+.forPincode {
+  color: inherit;
 }

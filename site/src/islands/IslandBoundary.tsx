@@ -9,6 +9,7 @@ import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import type { ReactNode } from "react";
 import { call, islandFailed as words, whatsapp } from "../content/site.ts";
 import { isShown } from "../lib/build.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./IslandBoundary.module.css";
 
 export function IslandBoundary({ children, top }: { readonly children: ReactNode; readonly top?: ReactNode }) {
@@ -16,7 +17,7 @@ export function IslandBoundary({ children, top }: { readonly children: ReactNode
     <>
       {top}
       <div class={styles.failed} role="alert">
-        <p class={styles.message}>{words.message}</p>
+        <p class={typeLook("body", styles.message)}>{words.message}</p>
         <div class={styles.ways}>
           <ButtonLink variant="primary" size="action" href={whatsappChat(whatsapp.number)}>
             {words.action}

@@ -8,6 +8,8 @@ import { Segmented } from "@maneman/ui/Segmented";
 import { useEffect, useState } from "preact/hooks";
 import { illustrationTag, norwood, results } from "../../content/site.ts";
 import { fill } from "../../lib/text.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./NorwoodPicker.module.css";
 
 export interface PickerPicture {
@@ -53,12 +55,12 @@ function StageTile({
     <figure class={styles.tile} data-chosen={String(chosen)} hidden={running && !chosen}>
       <div class={styles.frame}>
         <Picture picture={stage.picture} />
-        <span class={`label ${styles.numeral ?? ""}`}>{stage.numeral}</span>
-        {placeholder !== null && <span class={styles.band}>{placeholder}</span>}
+        <span class={typeLook("caption", classes(strong, "label", styles.numeral))}>{stage.numeral}</span>
+        {placeholder !== null && <span class={typeLook("secondary", styles.band)}>{placeholder}</span>}
       </div>
       <figcaption class={styles.caption}>
-        <span class={styles.name}>{stage.name}</span>
-        <span class={styles.sub}>{stage.tag}</span>
+        <span class={typeLook("body", classes(strong, styles.name))}>{stage.name}</span>
+        <span class={typeLook("secondary", styles.sub)}>{stage.tag}</span>
       </figcaption>
     </figure>
   );
@@ -112,10 +114,12 @@ export default function NorwoodPicker(props: {
           <figure class={styles.tile}>
             <div class={`${styles.frame ?? ""} ${styles.restored ?? ""}`}>
               <Picture picture={props.restored} />
-              <span class={`label ${styles.numeral ?? ""}`}>{results.after}</span>
-              {props.illustration && <span class={styles.band}>{illustrationTag}</span>}
+              <span class={typeLook("caption", classes(strong, "label", styles.numeral))}>{results.after}</span>
+              {props.illustration && <span class={typeLook("secondary", styles.band)}>{illustrationTag}</span>}
             </div>
-            <figcaption class={`${styles.caption ?? ""} ${styles.name ?? ""}`}>{norwood.restored}</figcaption>
+            <figcaption class={`${styles.caption ?? ""} ${typeLook("body", classes(strong, styles.name))}`}>
+              {norwood.restored}
+            </figcaption>
           </figure>
         )}
       </div>

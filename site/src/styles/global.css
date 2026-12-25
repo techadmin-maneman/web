@@ -145,18 +145,8 @@
 
 /* ---- Type ----------------------------------------------------------------- */
 
-.serif {
-  font-family: var(--site-font);
-}
-
 .section-title {
   margin: 0;
-  font-family: var(--site-font);
-  font-weight: var(--weight-semibold);
-  font-size: var(--site-fs-section);
-  line-height: var(--site-lh-section);
-  letter-spacing: var(--site-tracking-section);
-  color: var(--site-navy);
 }
 .ground-navy .section-title {
   color: var(--site-on-navy);
@@ -184,12 +174,6 @@
 }
 .page-title {
   margin: 0;
-  font-family: var(--site-font);
-  font-weight: var(--weight-semibold);
-  font-size: var(--site-fs-page-title);
-  line-height: var(--site-lh-page-title);
-  letter-spacing: var(--site-tracking-page-title);
-  color: var(--site-navy);
 }
 .page-lede {
   margin: var(--site-gap-page-lede) 0 0;
@@ -202,18 +186,12 @@
   margin: var(--sp-40) 0 0;
   padding-bottom: var(--site-space-6);
   border-bottom: var(--rule-strong) solid var(--site-navy);
-  font-family: var(--site-font);
-  font-size: var(--fs-17);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-155);
   color: var(--site-navy);
 }
 
 /* A section's small heading: "The guarantee", "Try-on". */
 .eyebrow {
   margin: 0;
-  font-size: var(--site-fs-label);
-  font-weight: var(--weight-semibold);
   color: var(--site-text-muted);
 }
 .ground-navy .eyebrow {
@@ -222,8 +200,6 @@
 
 .body-text {
   margin: 0;
-  font-size: var(--site-fs-body);
-  line-height: var(--lh-155);
 }
 
 /* A section's closing statement under a navy rule. */
@@ -239,8 +215,6 @@
 .label {
   background: var(--site-navy);
   padding: var(--site-tag-pad-y) var(--site-tag-pad-x);
-  font-size: var(--site-fs-label);
-  font-weight: var(--weight-semibold);
   line-height: var(--lh-100);
   color: var(--site-on-navy);
   white-space: nowrap;
