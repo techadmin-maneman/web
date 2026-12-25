@@ -12,7 +12,7 @@ import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, Table, TableScroll 
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { roundRupees } from "@maneman/web-kit/money";
+import { roundRupees, rupees } from "@maneman/web-kit/money";
 import { fullDate, fullMonth } from "@maneman/web-kit/dates";
 import { sumOf } from "@maneman/web-kit/figures";
 import { dotsKept } from "@maneman/web-kit/kept-whole";
@@ -42,8 +42,7 @@ const daysOf = (entry: SpendEntry): string | readonly [string, string] =>
 const totalOf = (entries: readonly SpendEntry[]) => roundRupees(sumOf(entries, (entry) => entry.amount));
 
 /** An entry as its buttons name it: its day, its city and its amount. */
-const nameOf = (entry: SpendEntry) =>
-  [dayWords(entry), entry.city ?? copy.national, roundRupees(entry.amount)] as const;
+const nameOf = (entry: SpendEntry) => [dayWords(entry), entry.city ?? copy.national, rupees(entry.amount)] as const;
 
 /** As the table narrows: the campaign beneath its channel and who added it beneath its note, then the city beneath the
  * day, then where it came from beneath the note. */
@@ -116,7 +115,7 @@ function EntryCells({ entry }: { entry: SpendEntry }) {
         </span>
         {entry.campaign !== null && <CellDetail once={CAMPAIGN}>{entry.campaign}</CellDetail>}
       </td>
-      <td className={FIGURE}>{roundRupees(entry.amount)}</td>
+      <td className={FIGURE}>{rupees(entry.amount)}</td>
       <td className={givesWay(FROM)}>{copy.from[entry.source]}</td>
       <td>
         {entry.note ?? <NoValue />}
