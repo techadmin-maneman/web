@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { focusHead } from "../../apps/ops/src/flows/focus-head.ts";
+import { focusHead } from "../../apps/ops/src/lib/focus-head.ts";
 
 const frame = () => new Promise((done) => requestAnimationFrame(done));
 const drawnAgain = () => new Promise((done) => setTimeout(done));

@@ -39,7 +39,7 @@ import {
   type TriesTyped,
 } from "./finds.ts";
 import { KeySelect } from "./KeySelect.tsx";
-import { useTyped } from "./Unsaved.tsx";
+import { useTyped } from "../lib/Unsaved.tsx";
 import styles from "./step-drawer.module.css";
 
 type Call = Extract<FlowStep, { kind: "call" }>;

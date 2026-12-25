@@ -2,4 +2,4 @@
 // account buttons, is not drawn at all on a desk. And whether it is short of a laptop, where the bar has no room for the
 // search's box beside where the page sits.
 
-export { useIsBelowWide, useIsPhone } from "@maneman/ui/media";
+export { useIsBelowDesk, useIsBelowWide, useIsPhone } from "@maneman/ui/media";

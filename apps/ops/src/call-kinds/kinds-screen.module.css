@@ -1,0 +1,14 @@
+/* A kind's name with its state beside it, and its team beneath. */
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.team {
+  color: var(--ui-text-muted);
+  font-size: var(--fs-13);
+  font-weight: var(--weight-regular);
+}
