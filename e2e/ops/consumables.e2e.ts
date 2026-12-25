@@ -159,7 +159,7 @@ test.describe("a consumable's record", () => {
 
     await change(record, copy.rows.cost).click();
     const cost = record.getByRole("textbox", { name: copy.rows.cost });
-    await expect(cost).toHaveValue("12.5");
+    await expect(cost).toHaveValue("12.50");
     await cost.fill("15");
     sent = posted(page, "/api/consumables/tape_strips");
     await cost.press("Enter");

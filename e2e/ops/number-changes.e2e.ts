@@ -73,7 +73,7 @@ test("lists each change a row: both numbers, when it was asked, its check; says 
 
   const drawer = await opened(page);
   await expect(drawer).toContainText("+91 98100 04417 → +91 98100 04421");
-  await expect(drawer).toContainText("Requested 21 Sep 2027");
+  await expect(drawer).toContainText("Requested Tue 21 Sep");
   await expect(drawer).toContainText(words.proven);
 });
 
