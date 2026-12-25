@@ -4,6 +4,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { OWN_SIZES, TYPE_DECLARATIONS } from "../architecture/one-look-baseline.ts";
 
 const read = (path: string) => readFileSync(path, "utf8");
 
@@ -83,6 +84,41 @@ describe("the type scale", () => {
     expect(body).toContain("line-height: var(--type-body-line);");
     expect(body).toContain("font-variant-numeric: tabular-nums;");
     expect(read("packages/ui/base.css")).toMatch(/strong,\s*b \{\s*font-weight: var\(--weight-semibold\)/);
+  });
+});
+
+/** A stylesheet whole, and of a page's own file its style blocks, with no comments. */
+function cssOf(path: string): string {
+  const text = read(path);
+  const css = path.endsWith(".css")
+    ? text
+    : [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(([, block = ""]) => block).join("\n");
+  return css.replace(/\/\*[\s\S]*?\*\//g, "");
+}
+
+describe("type set by hand", () => {
+  it("is no more than its folder's count, the library's included", () => {
+    const found: Record<string, number> = {};
+    for (const path of STYLESHEETS.filter((each) => each !== "packages/ui/type.module.css")) {
+      const [folder = ""] = /^(?:packages\/ui|site\/src|apps\/\w+\/src)(?:\/[^/]+(?=\/))?/.exec(path) ?? [];
+      const set = cssOf(path).match(/(?<=[{;]\s*)(?:font-size|line-height|font-weight|letter-spacing)\s*:/g) ?? [];
+      if (set.length > 0) found[folder] = (found[folder] ?? 0) + set.length;
+    }
+    expect(
+      found,
+      "More than its count: take a text style (typeLook, packages/ui/type.ts). Fewer: write the number found in test/node/architecture/one-look-baseline.ts.",
+    ).toEqual(TYPE_DECLARATIONS);
+  });
+
+  it("has a size no text style has only where it is listed", () => {
+    const own = STYLESHEETS.filter((path) => !path.startsWith("site/") && !path.includes("/styles/")).flatMap(
+      (path) => {
+        const sizes = [...cssOf(path).matchAll(/font-size:\s*[^;]*?(--fs-(\d+))/g)];
+        const beyond = sizes.filter(([, , px]) => Number(px) < 12 || Number(px) > 17).map(([, step = ""]) => step);
+        return beyond.length === 0 ? [] : [[path, beyond] as const];
+      },
+    );
+    expect(Object.fromEntries(own)).toEqual(OWN_SIZES);
   });
 });
 
