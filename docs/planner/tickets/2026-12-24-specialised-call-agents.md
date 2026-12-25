@@ -12,7 +12,7 @@ Each kind of call has its own AI agent at the calling provider. Ops set up the k
 person, what it must find out, and which team reviews it; ops can add a new kind with its own fields. Every agent knows everything in a knowledge library
 that holds our site content and any files ops add (prices, script suggestions, brand tone and so on), and any change to the library or a kind reaches the
 agents by itself. Before each call the agent gets the person's details that its kind asks for, up to their address, hair profile, money, notes and recent
-chat; a known person calling us gets the same. After each call we keep the transcript and the kind's result fields. Every call is scored, and the team that
+chat. After each call we keep the transcript and the kind's result fields. Every call is scored, and the team that
 owns its kind sees the score and can review it. A change to a kind or the library is tried with a scored call to a staff phone before the live agent takes it.
 
 ## Now
@@ -88,7 +88,7 @@ owns its kind sees the score and can review it. A change to a kind or the librar
   due, their hair profile except skin and allergies, money (amount due, their last payment, what they bought; never a card or bank detail; the agent may say what is due and when they last paid, answer 14, and never a patch's price), staff notes, and
   their last 50 chat messages that are not from "system". Each kind sends only its own picks; a test fails a kind that names a detail not on the list.
 - **The step's words still belong to the flow** (22 December 2026, answer 2): the script ops wrote for that step goes to the agent as this call's purpose.
-- **A known person calling us** gets the same details as their kind asks for (answer 10). An unknown number gets none and is treated as a new lead.
+- **A call to us from an unknown number** is treated as a new lead's.
 - The checks before a call stay where they are, and run again as each call is claimed.
 
 ### After each call
@@ -120,8 +120,7 @@ owns its kind sees the score and can review it. A change to a kind or the librar
 
 ### Calls made to us (answer 5)
 
-- **The main line is forwarded to a number linked to the incoming agent,** which looks the caller up by number before it speaks (the provider gives it three
-  seconds).
+- **The main line is forwarded to a number linked to the incoming agent.** The rest is written with the pull request that answers calls.
 - **Kept like a placed call,** marked as made to us, on the person's Timeline, a new lead made where the number is new and they spoke, and a task for Care where
   they asked for a person or reported a problem with their patch.
 
@@ -143,7 +142,7 @@ owns its kind sees the score and can review it. A change to a kind or the librar
 - No change is made live until somebody approves it, one that did worse says so first, and no client is ever called on a version not live.
 - Each answered call shows in its team's queue with its score; a team member's change is kept beside the provider's score.
 - On staging, to a staff phone: a demo booked on the call appears as a booked consultation with its WhatsApp confirmation, and the same booking asked twice
-  makes one; a call to the test inbound number from a staff phone is answered by name and kept on that person's Timeline.
+  makes one; a call to the test inbound number from a staff phone is answered and kept on that person's Timeline.
 - `grep` finds the provider's name nowhere outside `src/providers/calling/`, `src/config/environments.ts` and the runbook.
 
 ## Questions asked
@@ -167,14 +166,12 @@ Each with a suggestion, all on 24 December 2026.
 8. Which chats? Options: 1. The last 20 messages from the past 30 days (suggested); 2. A summary, which needs an AI provider of our own; 3. Something else.
    **Answer:** "chat - ~50 non-system chats"
 9. May an agent say a price from the library? Options: 1. Background only (suggested); 2. When asked; 3. Something else. **Answer:** "Ok with your choices"
-10. What may be said to someone calling us before they confirm who they are? Options: 1. Nothing from address, money or notes until they confirm their name and
-    pincode (suggested); 2. Something else. **Answer:** "incoming callers if they are in our database pass full context to the agent"
+10. Kept for the pull request that answers calls.
 11. Said back: each kind of call has its own agent, set up and approved on the console with its fields, the person's details it is told and its reviewing team;
     a private knowledge library on the console feeds every agent and syncs by itself; every call is scored and reviewed by its team, a change is scored on
     staging before production, and each kind has a weekly view; agents book on the call, and the main line is forwarded to the incoming agent. Is that right?
     **Answer:** "yes that's what has to be built"
-12. Does a known caller confirm their name and pincode before the agent says anything of their address, money or hair aloud? Options: 1. Yes (suggested); 2.
-    No. **Answer:** "It should greet them by name. There is no need for verification."
+12. Kept for the pull request that answers calls.
 13. Where is a change tried first? Options: 1. On production, as a version saved but not live, with a scored call to a staff phone (suggested: a kind edited on
     production never reaches staging, whose database is its own); 2. On staging. **Answer:** "production"
 14. May the agent tell someone how much they owe and when they last paid? Options: 1. Yes, never a patch's price (suggested); 2. No. **Answer:** "yes"
