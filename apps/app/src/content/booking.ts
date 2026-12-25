@@ -1,5 +1,6 @@
 // Booking and changing a visit: the sheet's steps, a note to the technician, a dispute.
 
+import { counted } from "@maneman/web-kit/figures";
 import { lengthWords } from "@maneman/web-kit/visit-length";
 import { GUARANTEE } from "@maneman/web-kit/guarantee";
 import { visitAndAddOns, visitLength } from "./common.ts";
@@ -148,7 +149,7 @@ export const booking = {
     /** Above Continue, once a time is picked, as a sentence: "Tue 18 Nov, arrives 9:30–10 am." */
     chosen: (day: string, hours: string) => keptWhole(`${day}, arrives ${hours}.`),
     // A time already inside the notice.
-    within: (hours: number) => keptWhole(`Under ${String(hours)} hours away, changes are charged.`),
+    within: (hours: number) => keptWhole(`Under ${counted(hours, "hour", "hours")} away, changes are charged.`),
     continue: "Continue",
     // Taken by another booking, or no longer fitting the technician's day once the drives are checked.
     gone: "That time’s gone. Pick another.",
@@ -188,10 +189,12 @@ export const booking = {
     /** A visit sold already inside its notice says what a change costs at once. */
     insideNotice: {
       /** Followed by the fee's GST split, where there is one, and a full stop. */
-      lateFee: (hours: number, amount: string) => keptWhole(`Under ${String(hours)} hours away, it costs ${amount}`),
+      lateFee: (hours: number, amount: string) =>
+        keptWhole(`Under ${counted(hours, "hour", "hours")} away, it costs ${amount}`),
       payment: (hours: number, amount: string) =>
-        keptWhole(`Under ${String(hours)} hours away, the ${amount} isn’t refunded.`),
-      credit: (hours: number) => keptWhole(`Under ${String(hours)} hours away, the free service visit isn’t returned.`),
+        keptWhole(`Under ${counted(hours, "hour", "hours")} away, the ${amount} isn’t refunded.`),
+      credit: (hours: number) =>
+        keptWhole(`Under ${counted(hours, "hour", "hours")} away, the free service visit isn’t returned.`),
     },
     // A booking ops set to cost nothing when changed late (docs/decisions/0088-every-policy-in-the-console.md).
     freeAnyTime: "Free at any time.",
@@ -208,7 +211,8 @@ export const booking = {
       used: "1 free service visit used",
       remaining: (left: number) => keptWhole(`${String(left)} remaining`),
       /** The notice the hold is sold under, which ops set: 24 hours to begin with. */
-      note: (hours: number) => keptWhole(`Free service visit lost if cancelled under ${String(hours)} hours before.`),
+      note: (hours: number) =>
+        keptWhole(`Free service visit lost if cancelled under ${counted(hours, "hour", "hours")} before.`),
     },
     /**
      * Ticked, it records the client's yes to WhatsApp about their
@@ -262,7 +266,7 @@ export const booking = {
   lateFee: {
     /** The notice is the one the visit is sold under, which ops set: 24 hours to begin with. */
     costs: (amount: string, hours: number) =>
-      keptWhole(`Moving or cancelling inside ${String(hours)} hours costs ${amount}`),
+      keptWhole(`Moving or cancelling inside ${counted(hours, "hour", "hours")} costs ${amount}`),
     split: (split: string) => keptWhole(` (${split})`),
     rest: ". The rest is moved or refunded.",
   },

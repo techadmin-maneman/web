@@ -2,7 +2,7 @@
 
 import { daysFromTo } from "../lib/written.ts";
 import { lengthShort } from "@maneman/web-kit/visit-length";
-import { distance, driveWords, percent } from "@maneman/web-kit/figures";
+import { counted, distance, driveWords, percent } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { areaWhole, keptWhole } from "@maneman/web-kit/kept-whole";
 
@@ -370,7 +370,7 @@ export const dispatch = {
      * The board's extra line inside the notice the visit was sold under, which the board writes as 24 hours. The
      * client keeps the free change they had: their own change counts from the time before we moved it (ADR 0096).
      */
-    soon: (hours: number) => keptWhole(`Less than ${String(hours)} hours away. No charge to the client.`),
+    soon: (hours: number) => keptWhole(`Less than ${counted(hours, "hour", "hours")} away. No charge to the client.`),
     /** A move of a visit the technician had checked in at, chosen after the drawer's warning. */
     checkInCleared: "This clears the check-in.",
     /** A move onto a day ops blacked out goes only with a reason, kept with the move. */
