@@ -19,7 +19,7 @@
   /* In sight while the list scrolls under it, over the panel's own edge. */
   .search {
     position: sticky;
-    top: 0;
+    top: calc(-1 * var(--pick-edge));
     z-index: 1;
     margin-top: calc(-1 * var(--pick-edge));
     padding: calc(var(--pick-edge) + var(--sp-4)) 0 var(--sp-8);
@@ -28,10 +28,19 @@
 
   .search .box {
     margin: 0;
+    padding-inline: var(--sp-12);
   }
 
-  .list {
+  /* With no box the list itself has the keyboard, and the row marked shows it, as a menu's does. */
+  .list:focus-visible {
+    --focus-ring: var(--no-ring);
+
     outline: none;
+  }
+
+  .list:focus-visible .option[data-marked="true"] {
+    outline: var(--focus-width) solid var(--focus-colour);
+    outline-offset: var(--focus-inset);
   }
 
   .option {
