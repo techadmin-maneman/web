@@ -239,8 +239,10 @@ test("logs a call unanswered, and offers to mark lost once ops’ number of trie
   await logButton(page, KARAN.name).click();
   const contact = form(page, KARAN.name);
   const save = contact.getByRole("button", { name: copy.log.save, exact: true });
-  // Nothing is picked for them.
-  await expect(save).toBeDisabled();
+  // Nothing is picked for them: saved so, it goes to what happened and sends nothing.
+  await save.click();
+  await expect(happened(page, "spoke")).toBeFocused();
+  expect(sent).toEqual([]);
   await happened(page, "later").click();
   await expect(contact.getByLabel(copy.lost.open)).toHaveCount(0);
   await happened(page, "no_answer").click();
@@ -303,7 +305,9 @@ test("asks why of one not interested, and marks the box the API refuses", async 
   const save = contact.getByRole("button", { name: copy.log.save, exact: true });
   await happened(page, "not_interested").click();
   await expect(contact.getByLabel(copy.log.followUp)).toHaveCount(0);
-  await expect(save).toBeDisabled();
+  await save.click();
+  await expect(contact.getByLabel(copy.lost.reason)).toBeFocused();
+  await expect(contact.getByLabel(copy.lost.reason)).toHaveAttribute("aria-invalid", "true");
   await contact.getByLabel(copy.lost.reason).selectOption("price");
   await contact.getByLabel(copy.lost.objection).fill("Waiting for my bonus");
   await contact.getByLabel(copy.lost.again).fill("2027-03-15");
@@ -345,7 +349,9 @@ test("reopens one lost, and says why one could not be", async ({ page }) => {
   expect(await axeViolations(page)).toEqual([]);
   const reopen = row(page, GAURAV.name).getByRole("button", { name: copy.lost.reopenLabel(GAURAV.name) });
   await reopen.click();
-  await expect(row(page, GAURAV.name).getByText(copy.lost.errors.unknown)).toBeVisible();
+  await expect(
+    page.getByRole("alert").filter({ hasText: `${GAURAV.name}: ${copy.lost.errors.unknown}` }),
+  ).toBeVisible();
   taken = true;
   await reopen.click();
   await expect(page.getByText(copy.lost.reopened)).toBeVisible();
