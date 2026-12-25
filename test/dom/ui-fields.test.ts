@@ -128,7 +128,7 @@ function onPage(draw: (value: string, told: (value: string) => void) => ReactEle
 }
 
 describe("a figure's box", () => {
-  const figure = (value: string, extra: Record<string, string> = {}) =>
+  const figure = (value: string, extra: Partial<Parameters<typeof NumberInput>[0]> = {}) =>
     renderToStaticMarkup(
       createElement(Field, {
         label: "Price",
