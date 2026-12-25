@@ -32,6 +32,7 @@ import { Charges } from "./Charges.tsx";
 import { Disputes } from "./Disputes.tsx";
 import { Distance } from "./Distance.tsx";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import styles from "./no-shows.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { say } from "@maneman/ui/say";
@@ -350,8 +351,13 @@ function NoShowQueue({ onDecided, onCount }: { onDecided: () => void; onCount: (
   useEffect(() => {
     onCount(waiting);
   }, [onCount, waiting]);
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="no-shows" title={copy.title}>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
 
   const now = new Date(apiNow());
   const charge = access.mayCall("POST /api/no-shows/{id}/decision");

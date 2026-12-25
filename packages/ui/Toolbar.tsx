@@ -18,6 +18,7 @@ export function Toolbar({
   end,
   onClear,
   className,
+  waiting = false,
   children,
 }: {
   /** What the row does, read to a screen reader: "Narrow the list". */
@@ -27,10 +28,12 @@ export function Toolbar({
   /** Takes off what the row narrows its list to, at its very end; given only while something is narrowed. */
   readonly onClear?: (() => void) | undefined;
   readonly className?: string | undefined;
+  /** Drawn before what it narrows has come, and not yet usable. */
+  readonly waiting?: boolean;
   readonly children: ReactNode;
 }) {
   return (
-    <div className={classes(styles.toolbar, className)} role="search" aria-label={label}>
+    <div className={classes(styles.toolbar, className)} inert={waiting} role="search" aria-label={label}>
       {children}
       {(end !== undefined || onClear !== undefined) && (
         <div className={typeLook("secondary", styles.end)}>

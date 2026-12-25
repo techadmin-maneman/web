@@ -18,7 +18,8 @@ import { noShows } from "../content.ts";
 import { REFUNDING_A_DISPUTE, useAccess } from "../lib/access.ts";
 import { Left } from "../lib/Left.tsx";
 import { clientPath } from "../route.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { Panel } from "@maneman/ui/Panel";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { Distance } from "./Distance.tsx";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./no-shows.module.css";
@@ -193,8 +194,13 @@ export function Disputes({ onRuled, onCount }: { onRuled: () => void; onCount: (
   useEffect(() => {
     onCount(waiting);
   }, [onCount, waiting]);
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="disputes" title={copy.queueTitle}>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
 
   const now = new Date(apiNow());
   const uphold = access.mayCall("POST /api/no-shows/disputes/{id}/ruling");

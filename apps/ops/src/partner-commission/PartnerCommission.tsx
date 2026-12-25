@@ -28,7 +28,7 @@ import { partnerCommission } from "../content/partner-commission.ts";
 import { useAccess } from "../lib/access.ts";
 import { saveFile } from "../lib/save-file.ts";
 import { useSaid } from "../lib/said.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits, WaitingFilters } from "../lib/PanelWaits.tsx";
 import { monthCsv, statementCsv } from "./partner-commission-csv.ts";
 import { PayoutForm } from "./PayoutForm.tsx";
 import styles from "./partner-commission.module.css";
@@ -324,8 +324,14 @@ export function PartnerCommission() {
   // Beside the page's title, the month shown, as the redesign says it: "November 2026, so far" while it runs.
   const shown = loaded.state === "loaded" ? loaded.value : null;
   useHeaderSub(shown === null ? undefined : monthWords(shown));
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="partner-commission" title={copy.monthTitle}>
+        <WaitingFilters columns={COLUMNS} label={copy.find} searches />
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   const statements = loaded.value;
   const row: RowProps = {
     statements,

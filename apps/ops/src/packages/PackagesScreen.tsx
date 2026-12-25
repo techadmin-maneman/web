@@ -21,7 +21,7 @@ import { RowHead } from "@maneman/ui/RowHead";
 import { priceText } from "../prices/index.ts";
 import { packagesCopy as copy } from "../content/packages.ts";
 import { useAccess } from "../lib/access.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import form from "@maneman/ui/forms.module.css";
 import { AddHairSystem } from "./AddHairSystem.tsx";
 import { AddPackage, type AddedPackage, type PackageBounds } from "./AddPackage.tsx";
@@ -312,8 +312,13 @@ export function PackagesScreen() {
   const current = loaded.state === "loaded" ? loaded.value : null;
   const costs = useCosts();
 
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="packages-title" title={copy.title}>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   if (current === null) return null;
   const opened = current.packages.find((each) => each.code === open);
   return (

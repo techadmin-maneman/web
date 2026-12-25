@@ -1,0 +1,37 @@
+// A page's panel before its list comes: its title and what narrows it stand where they will, so nothing moves as the
+// rows arrive. A screen draws its own Panel about these, in place of the whole page's shape.
+
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { Narrowing } from "@maneman/ui/TableTools";
+import type { Loaded } from "@maneman/ui/useLoad";
+import { useTableView, type Column } from "@maneman/ui/useTableView";
+
+/** The shape of the rows being read, or why they did not come. */
+export function PanelWaits({
+  loaded,
+  onRetry,
+  people,
+}: {
+  readonly loaded: Exclude<Loaded<unknown>, { readonly state: "loaded" }>;
+  readonly onRetry: () => void;
+  /** Rows of people, each with a face. */
+  readonly people?: boolean;
+}) {
+  if (loaded.state === "loading") return <PanelLoading people={people} />;
+  return <PanelFailed onRetry={onRetry} requestId={loaded.requestId} />;
+}
+
+/** A table's own search and lists with no rows yet: drawn, and not yet usable. */
+export function WaitingFilters<Row>({
+  columns,
+  label,
+  searches = false,
+}: {
+  readonly columns: readonly Column<Row>[];
+  readonly label: string;
+  /** Whether the table is searched, as well as narrowed by its columns. */
+  readonly searches?: boolean;
+}) {
+  const view = useTableView<Row>([], columns, searches ? { search: () => "" } : {});
+  return <Narrowing view={view} label={label} waiting />;
+}

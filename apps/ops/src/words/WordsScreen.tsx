@@ -18,7 +18,7 @@ import { useTableView, type Column, type TableView } from "@maneman/ui/useTableV
 import { words as copy } from "../content/words.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { placeOf, WordRecord } from "./WordForm.tsx";
 import { LastPublished, PublishCheck } from "./WordsPublish.tsx";
 import { typeLook } from "@maneman/ui/type";
@@ -111,8 +111,14 @@ function Words() {
   const access = useAccess();
   const rows = latest?.words ?? [];
   const view = useTableView(rows, TABLE_COLUMNS, { search: searchedFor });
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="words" title={copy.title}>
+        <Narrowing view={view} label={copy.narrow} waiting className={styles.narrow} />
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   const opened = rows.find((word) => word.key === open);
   const keep = (word: Word) => {
     setLatest((now) => ({ ...now, words: now.words.map((each) => (each.key === word.key ? word : each)) }));

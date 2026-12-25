@@ -15,7 +15,7 @@ import { type DiscountCode, type DiscountCodes as DiscountCodeList } from "../ap
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { Drawer } from "@maneman/ui/Drawer";
 import { CodeRecord } from "./CodeRecord.tsx";
 import { CodesTable, coversOf, dayOf, discountOf, endsOf, stateOf, usesOf } from "./CodesTable.tsx";
@@ -155,8 +155,13 @@ export function DiscountCodes() {
     setOpen(id);
   };
 
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="discount-codes" title={copy.title}>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   const codes = loaded.value;
   const none = codes.codes.length === 0;
   const why = finding === null ? copy.none : copy.noneFound;

@@ -25,7 +25,7 @@ import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { whoWords } from "../lib/who.ts";
 import { dispatchPath } from "../route.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { AddForm } from "@maneman/ui/AddForm";
@@ -329,8 +329,13 @@ export function Blackouts() {
   const mayRemove = access.mayCall("POST /api/blackouts/remove");
   const mayShow = access.mayCall("GET /api/dispatch");
 
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  if (closed === null) return <PanelLoading />;
+  if (closed === null) {
+    return (
+      <Panel titleId="blackouts" title={copy.title}>
+        {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={retry} />}
+      </Panel>
+    );
+  }
   const changed = (blackouts: readonly Blackout[]) => {
     setClosed((now) => ({ ...now, blackouts: [...blackouts] }));
   };

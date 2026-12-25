@@ -19,7 +19,7 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { Panel } from "@maneman/ui/Panel";
 import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
 import { RowHead } from "@maneman/ui/RowHead";
-import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { columnWidth, RowOpener, Table } from "@maneman/ui/Table";
 import { Toast } from "@maneman/ui/Toast";
 import { useLiveLoad } from "@maneman/ui/useLoad";
@@ -193,8 +193,13 @@ export function QcPoints() {
   const access = useAccess();
   const [opened, setOpened] = useState<string | null>(null);
   const [said, say] = useSaid();
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="qc-points" title={copy.panel}>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   const points = loaded.value.points;
   const open = points.find((point) => point.id === opened);
   return (

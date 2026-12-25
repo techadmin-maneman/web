@@ -33,7 +33,7 @@ import { Left } from "../lib/Left.tsx";
 import { useHeadingAfter } from "../lib/heading-after.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./grievances.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -194,8 +194,14 @@ export function GrievancesScreen() {
   const view = useTableView(items, [{ label: copy.columns[2], day: (each) => indiaDate(each.raised_at) }], {
     page: Infinity,
   });
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="grievances" title={grievances.title} headingRef={heading}>
+        <Narrowing view={view} label={copy.narrow} waiting />
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
 
   const now = new Date(apiNow());
   const opened = items.find((each) => each.id === open) ?? null;

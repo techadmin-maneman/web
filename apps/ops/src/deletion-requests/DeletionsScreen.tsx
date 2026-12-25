@@ -32,7 +32,7 @@ import { Left } from "../lib/Left.tsx";
 import { phoneWords } from "../lib/phone.ts";
 import { forgetClient } from "../lib/client-search.ts";
 import { clientPath } from "../route.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./erasure.module.css";
 import styles from "./deletions-screen.module.css";
@@ -292,8 +292,14 @@ export function DeletionsScreen() {
   const view = useTableView(requests, [{ label: copy.columns[1], day: (each) => indiaDate(each.requested_at) }], {
     page: Infinity,
   });
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="deletions" title={deletions.title} headingRef={heading}>
+        <Narrowing view={view} label={copy.narrow} waiting />
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
 
   const now = new Date(apiNow());
   const opened = requests.find((each) => each.id === open?.id) ?? null;

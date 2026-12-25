@@ -24,6 +24,7 @@ import { rowId, useTargetRow } from "@maneman/ui/target";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { PanelLoading, PanelFailed, PanelMissing } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { useAccess } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { useIsPhone } from "../lib/media.ts";
@@ -310,8 +311,13 @@ export function Claims(props: {
     // Followed once: the page read again, as when the claim has moved on, says so rather than opening it over the words.
     keepAddress(showPath("claims"));
   }, [loadedClaims, target, setOpen]);
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={props.onRetry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="claims" title={copy.claims.title}>
+        <PanelWaits loaded={loaded} onRetry={props.onRetry} />
+      </Panel>
+    );
+  }
   if (current === null) return null;
   // Back to the claim's row as its drawer closes; to the list's title for one the list leaves out.
   const close = () => {

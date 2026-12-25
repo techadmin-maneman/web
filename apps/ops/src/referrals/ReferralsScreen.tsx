@@ -24,7 +24,8 @@ import { useAccess } from "../lib/access.ts";
 import { daysUntil } from "../lib/due.ts";
 import { useLog } from "../lib/older-pages.ts";
 import { clientPath } from "../route.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { typeLook } from "@maneman/ui/type";
@@ -210,8 +211,13 @@ function ReviewQueue() {
   // Read again once a decision lands, so the count follows the queue.
   const held = loaded.state === "loaded" ? loaded.value.held.length : 0;
   useHeaderSub(held === 0 ? undefined : copy.heldCount(held));
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="held" title={copy.title}>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
 
   const now = new Date(apiNow());
   return (
@@ -290,8 +296,14 @@ function ReferrersTable() {
     page: Number.POSITIVE_INFINITY,
   });
 
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="referrers" title={copy.title}>
+        <Narrowing view={view} label={copy.narrow} waiting />
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   const { rows: referrers, next } = loaded.value;
 
   return (

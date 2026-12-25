@@ -29,7 +29,7 @@ import { purchasing } from "../content/purchasing.ts";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { countryName } from "./country.ts";
 import { AddSupplier } from "./SupplierForm.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -291,8 +291,13 @@ export function Suppliers() {
   const [said, say] = useSaid();
   const mayAdd = useAccess().mayCall("POST /api/suppliers");
 
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="suppliers" title={copy.title}>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   const active = loaded.value.suppliers.filter((each) => each.retired_at === null);
   const retired = loaded.value.suppliers.filter((each) => each.retired_at !== null);
 

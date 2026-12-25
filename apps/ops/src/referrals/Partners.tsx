@@ -26,7 +26,7 @@ import { BOOKING_URL } from "../content/common.ts";
 import { partners as copy } from "../content/partners.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits, WaitingFilters } from "../lib/PanelWaits.tsx";
 import { AddPartner } from "./PartnerForm.tsx";
 import { PartnerRecord } from "./PartnerRecord.tsx";
 import styles from "./partners.module.css";
@@ -194,8 +194,14 @@ export function Partners() {
   const [open, setOpen] = useState<string | null>(null);
   const [said, say] = useSaid();
   const mayAdd = useAccess().mayCall("POST /api/referral-channels");
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="partners" title={copy.title}>
+        <WaitingFilters columns={COLUMNS} label={copy.find} searches />
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   const list = loaded.value;
   const opened = list.channels.find((each) => each.id === open);
   return (

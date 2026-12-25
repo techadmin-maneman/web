@@ -7,7 +7,7 @@ import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
-import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { PanelWaits, WaitingFilters } from "../lib/PanelWaits.tsx";
 import { Table } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { TextButton } from "@maneman/ui/TextLink";
@@ -208,8 +208,14 @@ function RolesPanel(props: { readonly book: RolesBook; readonly onChanged: (book
 
 export function Roles() {
   const [loaded, retry, changed] = useLoad(rolesApi.roles);
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="roles" title={copy.title}>
+        <WaitingFilters columns={COLUMNS} label={copy.find} searches />
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   return (
     <div className={form.screen}>
       <RolesPanel book={loaded.value} onChanged={changed} />

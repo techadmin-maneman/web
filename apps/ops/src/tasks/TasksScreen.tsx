@@ -8,7 +8,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { keepAddress } from "@maneman/ui/page-address";
 import { Panel } from "@maneman/ui/Panel";
-import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { useRowSelection } from "@maneman/ui/useRowSelection";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import { IconButton } from "@maneman/ui/IconButton";
@@ -286,8 +286,13 @@ function TaskQueue({ view, heading, alerts, onOpen, onSnoozed, filter, onFilter 
   const [rows, askedOf] = useAsked(rowsOf(board));
   useCounts({ board, alerts, me, now, onOpen, onSnoozed });
 
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  if (board === null) return <PanelLoading />;
+  if (board === null || loaded.state !== "loaded") {
+    return (
+      <Panel titleId="tasks" title={tasks.title} headingRef={heading}>
+        {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={retry} people />}
+      </Panel>
+    );
+  }
   const openRow = rows.find((row) => keyOf(row) === opened);
   const closeRow = (row: Row) => {
     change((was) => without(was, row, { me, now }));

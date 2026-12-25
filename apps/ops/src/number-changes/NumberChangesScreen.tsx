@@ -29,7 +29,7 @@ import { useAccess } from "../lib/access.ts";
 import { Left } from "../lib/Left.tsx";
 import { phoneWords } from "../lib/phone.ts";
 import { personPath } from "../route.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./number-changes.module.css";
 import { RefusedPress } from "@maneman/ui/Refusal";
@@ -233,8 +233,6 @@ export function NumberChangesScreen() {
       setOpen({ id: target.slice(ROW.length + 1), asking: false });
     }
   }, [loaded.state, target]);
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
 
   const now = new Date(apiNow());
   const leave = (change: NumberChange, choice: Choice) => {
@@ -257,9 +255,9 @@ export function NumberChangesScreen() {
   return (
     // Titled as its page, so its heading is read, not shown again, and its count stands beside the page's title.
     <Panel titleId="number-changes" title={numberChanges.title} count={changes.length} headingRef={heading}>
-      {changes.length === 0 ? (
-        <EmptyState look="panel" done line={copy.empty} />
-      ) : (
+      {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={retry} />}
+      {loaded.state === "loaded" && changes.length === 0 && <EmptyState look="panel" done line={copy.empty} />}
+      {changes.length > 0 && (
         <Changes
           changes={changes}
           now={now}

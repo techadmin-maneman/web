@@ -28,7 +28,8 @@ import { useAccess, whoami } from "../lib/access.ts";
 import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { whoWords } from "../lib/who.ts";
-import { Failed, PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { Failed, PanelLoading } from "@maneman/ui/States";
+import { PanelWaits, WaitingFilters } from "../lib/PanelWaits.tsx";
 import { AddPerson } from "./StaffForm.tsx";
 import { StaffRecord } from "./StaffRecord.tsx";
 import { rolesLine, StaffRoles } from "./StaffRoles.tsx";
@@ -415,8 +416,14 @@ export function Staff() {
   const book = rolesLoaded.state === "loaded" ? rolesLoaded.value : null;
   const rolesFailed = book === null && rolesLoaded.state === "failed" ? retryRoles : null;
 
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="staff-people" title={copy.title}>
+        <WaitingFilters columns={COLUMNS} label={copy.find} searches />
+        <PanelWaits loaded={loaded} onRetry={retry} people />
+      </Panel>
+    );
+  }
   const staff = loaded.value;
 
   return (

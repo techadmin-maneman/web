@@ -392,16 +392,22 @@ function Roster() {
   const mayAdd = useAccess().mayCall("POST /api/technicians");
   const { city } = useCity();
 
-  if (loaded.state === "loading" || work.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed" || work.state === "failed") {
+  if (loaded.state !== "loaded" || work.state !== "loaded") {
+    const failed = loaded.state === "failed" || work.state === "failed";
     return (
-      <PanelFailed
-        onRetry={() => {
-          retry();
-          retryWork();
-        }}
-        requestId={failedRequestId(loaded) ?? failedRequestId(work)}
-      />
+      <Panel titleId="roster" title={technicians.title}>
+        {failed ? (
+          <PanelFailed
+            onRetry={() => {
+              retry();
+              retryWork();
+            }}
+            requestId={failedRequestId(loaded) ?? failedRequestId(work)}
+          />
+        ) : (
+          <PanelLoading people />
+        )}
+      </Panel>
     );
   }
 

@@ -29,6 +29,13 @@ function around(shape: Element): readonly (readonly [Element, ReadonlySet<Elemen
   return parent === null ? [] : [[parent, new Set(parent.children)], ...around(parent)];
 }
 
+/** What of it fades in: a console panel's title stood through the wait, so only what it holds does. */
+function fadesIn(came: Element): readonly Element[] {
+  const panels = came.matches("[data-panel]") ? [came] : [...came.querySelectorAll("[data-panel]")];
+  if (panels.length === 0) return [came];
+  return panels.flatMap((panel) => [...panel.children].filter((part) => !part.matches("[data-panel-head]")));
+}
+
 /** What comes in the shape's place fades in over it, where the shape was up long enough to be seen. */
 function useGivesWay(shape: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
@@ -41,8 +48,9 @@ function useGivesWay(shape: RefObject<HTMLElement | null>): void {
       queueMicrotask(() => {
         const [place, held] = stood.find(([element]) => element.isConnected) ?? [];
         for (const came of place?.children ?? []) {
-          if (held?.has(came) === false && typeof came.animate === "function") {
-            came.animate({ opacity: [0, 1] }, { duration: FADES_MS, easing: "ease-out" });
+          if (held?.has(came) !== false || typeof came.animate !== "function") continue;
+          for (const part of fadesIn(came)) {
+            part.animate({ opacity: [0, 1] }, { duration: FADES_MS, easing: "ease-out" });
           }
         }
       });
