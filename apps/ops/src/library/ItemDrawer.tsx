@@ -8,7 +8,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { HANDED_ON } from "@maneman/ui/EditableRow";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { ChoiceRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
 import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
@@ -285,7 +285,7 @@ function OpenedItem(props: Opened & { readonly item: Item; readonly onItem: (ite
   }
   return (
     <>
-      <FormDrawer
+      <Drawer
         title={item.name}
         sub={copy.roles[item.role]}
         busy={acts.busy}
@@ -320,7 +320,7 @@ function OpenedItem(props: Opened & { readonly item: Item; readonly onItem: (ite
         {!item.own && !item.hidden && (
           <History item={item} onAsk={item.mine && item.retired === null ? setAsked : null} />
         )}
-      </FormDrawer>
+      </Drawer>
       {asked !== null && (
         <Question
           asked={asked}
@@ -358,8 +358,8 @@ export function ItemDrawer({ listed, ...props }: Opened & { readonly listed: Lis
     return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   };
   return (
-    <FormDrawer title={listed.name} sub={copy.roles[listed.role]} onClose={props.onClose}>
+    <Drawer title={listed.name} sub={copy.roles[listed.role]} onClose={props.onClose}>
       {failed()}
-    </FormDrawer>
+    </Drawer>
   );
 }

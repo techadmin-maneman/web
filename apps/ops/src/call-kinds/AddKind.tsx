@@ -3,7 +3,7 @@
 
 import { AddForm } from "@maneman/ui/AddForm";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { LONGEST } from "@rules/policy/call-kind-words.ts";
 import { useState } from "react";
@@ -87,7 +87,7 @@ export function AddKind(props: {
   const { close, within, question } = useUnsaved(onClose);
   const { name, team, from } = typed;
   return (
-    <FormDrawer title={copy.add} onClose={close}>
+    <Drawer title={copy.add} onClose={close}>
       <AddForm
         title={copy.add}
         words={{ add: copy.add }}
@@ -102,6 +102,6 @@ export function AddKind(props: {
         {within(<Boxes list={list} typed={typed} type={type} />)}
       </AddForm>
       {question}
-    </FormDrawer>
+    </Drawer>
   );
 }
