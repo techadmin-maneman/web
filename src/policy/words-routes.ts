@@ -21,6 +21,7 @@ export const WORDS_ROUTES = {
   "POST /api/call-kinds/{kind}/go-back": CHANGING_KINDS,
   "POST /api/call-kinds/{kind}/retire": CHANGING_KINDS,
   "POST /api/call-kinds/{kind}/restore": CHANGING_KINDS,
+  "POST /api/call-kinds/{kind}/try-again": CHANGING_KINDS,
   "GET /api/library": READING_FLOWS,
   "GET /api/library/{item}": READING_FLOWS,
   "GET /api/library/{item}/versions/{version}/file": READING_FLOWS,

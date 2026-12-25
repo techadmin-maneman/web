@@ -4,7 +4,8 @@ import type { CallingProvider } from "./index.ts";
 
 export const createStubCalling = (): CallingProvider => ({
   name: "stub",
-  place: ({ reference }) => Promise.resolve({ state: "placed", id: `stub-${reference}` }),
+  kindsReady: () => Promise.resolve(null),
+  place: ({ reference }) => Promise.resolve({ state: "placed", id: `stub-${reference}`, kindVersion: null }),
   stop: () => Promise.resolve(false),
   read: (id) =>
     Promise.resolve({
@@ -15,6 +16,7 @@ export const createStubCalling = (): CallingProvider => ({
       transcript: [],
       note: null,
       answers: {},
+      scored: { lines: {}, broken: [] },
     }),
   newsOf: () => null,
 });

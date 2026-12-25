@@ -210,6 +210,35 @@ export interface Rows {
     readonly id: number;
     readonly version: number;
   };
+  readonly call_agent_edits: {
+    readonly id: string;
+    readonly kind_id: string;
+    readonly provider: string;
+    readonly edits: string;
+    readonly parts: string;
+    readonly found_at: string;
+    readonly put_back_at: string | null;
+  };
+  readonly call_agents: {
+    readonly kind_id: string;
+    readonly provider: string;
+    readonly agent_id: string | null;
+    readonly live_version: string | null;
+    readonly live_hash: string | null;
+    readonly kind_version: number | null;
+    readonly synced_at: string | null;
+    readonly next_hash: string | null;
+    readonly next_version: string | null;
+    readonly fault: string | null;
+    readonly fault_detail: string | null;
+    readonly fault_since: string | null;
+    readonly try_at: string | null;
+    readonly again_hash: string | null;
+    readonly asks_old: number;
+    readonly looked_at: string | null;
+    readonly held_by: string | null;
+    readonly held_until: string | null;
+  };
   readonly call_asks: {
     readonly id: string;
     readonly call_id: string;
@@ -286,6 +315,8 @@ export interface Rows {
     readonly number_left_at: string | null;
     readonly missed: number;
     readonly missed_on: string | null;
+    readonly kind_id: string | null;
+    readonly kind_version: number | null;
   };
   readonly campaign_links: {
     readonly id: string;

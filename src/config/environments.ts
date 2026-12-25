@@ -127,6 +127,7 @@ export const PROVIDER_VARS = {
   MESSAGING_PROVIDER: ["evolution", "msg91", "stub"],
   // Whoever places the AI calls of a flow (docs/decisions/0441-calls-in-the-flows.md). "none" until they are switched on.
   CALLING_PROVIDER: ["bolna", "stub", "none"],
+  CALL_AGENTS_PROVIDER: ["bolna", "none"],
   // Verifies the Cloudflare Access token on the ops surface.
   ACCESS_PROVIDER: ["cloudflare", "stub"],
   // Login codes by SMS need a template DLT has approved. Until it is, "none": the app offers WhatsApp only, and a

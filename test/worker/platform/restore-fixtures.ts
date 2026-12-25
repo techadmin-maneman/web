@@ -476,6 +476,10 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('lf1', 'care.txt', 'text', 40, 'care@example.com', '${AT}', '${AT}')`,
   `INSERT INTO library_items (id, name, name_key, role, revision, added_by, added_at, checked_by, checked_at)
      VALUES ('li1', 'Care', 'care', 'knowledge', 'lr1', 'care@example.com', '${AT}', 'care@example.com', '${AT}')`,
+  `INSERT INTO call_agents (kind_id, provider, agent_id, live_version, live_hash, kind_version)
+   VALUES ('demo_booking', 'sparrow', 'agent-1', 'version-1', 'made-up', 1)`,
+  `INSERT INTO call_agent_edits (id, kind_id, provider, edits, parts, found_at)
+   VALUES ('cae1', 'demo_booking', 'sparrow', '[]', '[]', '2026-10-01T00:00:00.000Z')`,
   `INSERT INTO library_versions (id, item_id, version, role, text, text_hash, file_id, set_by, set_at)
      VALUES ('lv1', 'li1', 1, 'knowledge', 'Wash it with cool water.', 'lh1', 'lf1', 'care@example.com', '${AT}')`,
 ];

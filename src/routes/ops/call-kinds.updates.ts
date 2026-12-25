@@ -2,6 +2,7 @@
 // the kind retired or brought back, each for whoever manages the team it has.
 
 import { z } from "@hono/zod-openapi";
+import { tryAgentAgain } from "../../domain/calls/agent-standing.ts";
 import {
   approveCallKind,
   changeCallKind,
@@ -135,6 +136,19 @@ const restoreRoute = opsRoute({
   },
 });
 
+const againRoute = opsRoute({
+  method: "post",
+  path: `${PATH}/try-again`,
+  summary: "Send a kind's agent to the call provider again, where it was refused",
+  request: { params },
+  responses: {
+    200: answer,
+    403: NOT_THEIRS,
+    404: NO_KIND,
+    409: errorResponse("superseded: nothing of it is refused any more, it is retired, or it went to another team"),
+  },
+});
+
 /** The kind a route changes, with its team, where the caller manages that team; else why not. */
 async function theirs(c: Ops, id: string): Promise<{ id: string; team: Team } | "not_found" | "not_permitted"> {
   const kind = await callKind(c.env.DB, id);
@@ -230,6 +244,19 @@ export function registerOpsCallKindUpdates(app: App): void {
   );
   app.openapi(retireRoute, (c) =>
     moving(c, c.req.valid("param").kind, (kind) => retireCallKind(c.env.DB, kind, written(c)), gaveNothing),
+  );
+  app.openapi(againRoute, (c) =>
+    moving(
+      c,
+      c.req.valid("param").kind,
+      (kind) => {
+        const { callAgents } = c.var.deps;
+        return callAgents === null
+          ? Promise.resolve({ outcome: "conflict" })
+          : tryAgentAgain(c.env.DB, { ...kind, provider: callAgents.name }, written(c));
+      },
+      gaveNothing,
+    ),
   );
   app.openapi(restoreRoute, (c) =>
     moving(
