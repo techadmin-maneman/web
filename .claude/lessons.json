@@ -7364,6 +7364,20 @@
    "added": "2026-12-25",
    "ref": "test/worker/messages/let-go-by-kind.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M641",
+   "class": "state",
+   "triggers": [
+    "person",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "two facts one write changes together, a hold ended and a consent withdrawn: the one that lets something go is read first, tried with that write before each read in turn",
+   "source": "PR 50, sixth review: failed by security",
+   "added": "2026-12-25",
+   "ref": "test/worker/messages/held-by-call-sends.test.ts",
+   "automate": "test"
   }
  ]
 }
