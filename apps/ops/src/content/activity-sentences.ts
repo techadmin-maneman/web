@@ -176,6 +176,7 @@ export const CONSOLE_CALLS: Readonly<Record<string, string>> = {
   "POST /api/call-kinds/{kind}/go-back": "brought back an older version of a kind of call",
   "POST /api/call-kinds/{kind}/retire": "retired a kind of call",
   "POST /api/call-kinds/{kind}/restore": "brought back a kind of call",
+  "POST /api/call-kinds/{kind}/try-again": "tried a kind of call again",
   "POST /api/purchase-orders/{id}/approve": "approved a purchase order",
   "POST /api/purchase-orders/{id}/cancel": "cancelled a purchase order",
   "POST /api/purchase-orders/{id}/close": "closed a purchase order",

@@ -1,4 +1,4 @@
-// The provider as its public documentation described it on 25 December 2026, answering over HTTP, so that our real
+// The provider as its public documentation describes it, answering over HTTP, so that our real
 // adapter is what is tried (https://www.bolna.ai/docs/api-reference/agent/v3/overview.md and the pages beside it). Each
 // status is the one documented. Any call may be made to fail, before it did what was asked or after. Everything said is
 // made up.
