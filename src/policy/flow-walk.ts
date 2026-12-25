@@ -178,9 +178,19 @@ interface Placed {
   readonly following: Step | undefined;
 }
 
+/**
+ * Whether the run's own day, such as its visit, has begun for a message that may go until then after a wait that counts
+ * from something else; null where the run has no such day. False for any other, as its wait's span says how late it is.
+ */
+export function hasDayGone({ late }: Action, { until }: Wait, { moments }: RunNow, now: Date): boolean | null {
+  if (late !== "until_moment" || "before" in until) return false;
+  const day = moments.visit ?? moments.service_due ?? moments.credits_end;
+  return day === undefined ? null : day <= now;
+}
+
 /** Whether a step may be done now: its wait has come, it is not late, and nothing holds it back. */
 function mayGo({ step, wait, moment, following }: Placed, run: RunNow, at: Clock): boolean {
-  if (run.waiting.has(step.id)) return false;
+  if (run.waiting.has(step.id) || hasDayGone(step, wait, run, at.now) !== false) return false;
   const next = following !== undefined && isWait(following) ? following : undefined;
   const span = openSpan({ wait, late: step.late ?? "any", next }, at.now, at.valueOf);
   if (span === null) return false;

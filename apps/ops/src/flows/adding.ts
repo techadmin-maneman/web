@@ -136,7 +136,7 @@ export const goesOpen = (to: Omit<AddTo, "tree">, place: string): NewMessage["go
 /** How late a new message at a place may still go. */
 export function latesOpen(to: Omit<AddTo, "tree">, place: string): ReturnType<typeof latesOf> {
   const blank = blankMessage(to, place, "from_reminder_hour");
-  return blank === null ? [] : latesOf(blank.now, blank.id);
+  return blank === null ? [] : latesOf(blank.now, blank.id, to.flow.made);
 }
 
 /** Whether a new call may stand at a place, whatever it is to say. */

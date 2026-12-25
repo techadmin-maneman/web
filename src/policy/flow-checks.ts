@@ -3,7 +3,7 @@
 // every message approved, none with new words WhatsApp has yet to pass, and none at a time its words deny.
 
 import { swappedWaits, type SettingLink } from "./flow-lengths.ts";
-import { daylessIn } from "./flow-moments.ts";
+import { daylessIn, endlessIn } from "./flow-moments.ts";
 import { callTimesNow, neverRungIn } from "./flow-place-by.ts";
 import { untrueIn, type Untrue } from "./flow-timing.ts";
 import type { WordProblem } from "./flow-words.ts";
@@ -18,7 +18,7 @@ export type PublishFault =
   | { readonly check: "unreached"; readonly step: string }
   | { readonly check: "launches"; readonly step: string }
   | { readonly check: "approved"; readonly step: string }
-  /** A wait that counts from a day not everyone who comes to it has. */
+  /** A wait that counts from a day not everyone who comes to it has, or a message that may go until one. */
   | { readonly check: "day"; readonly step: string }
   /** It has no message and no call. */
   | { readonly check: "empty" }
@@ -116,7 +116,7 @@ export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): Pu
   const whole = nowhere.length + unreached.length > 0 ? [] : publishProblems(flow, locks);
   return [
     ...(made && isEmpty(flow) ? [{ check: "empty" as const }] : []),
-    ...(made ? daylessIn(flow) : []).map((step) => ({ check: "day" as const, step })),
+    ...[...(made ? daylessIn(flow) : []), ...endlessIn(flow, made)].map((step) => ({ check: "day" as const, step })),
     ...swappedWaits(flow, valueOf).map((swapped) => ({ check: "waits" as const, ...swapped })),
     ...nowhere.map(({ of, id }) => ({ check: "nowhere" as const, of, id })),
     ...unreached.map((step) => ({ check: "unreached" as const, step })),

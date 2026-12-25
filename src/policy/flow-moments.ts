@@ -105,6 +105,21 @@ export function daylessIn(flow: FlowDefinition): string[] {
   return [...new Set(without.map(({ id }) => id))];
 }
 
+/** Whether everyone who may come to a place has a day of their own there, such as their visit's. */
+export const haveDayAt = (flow: FlowDefinition, place: string, isMade = false): boolean =>
+  flow.starts.every(({ event }) => {
+    const places = placesOf(flow, event, isMade);
+    const had = isMade ? broughtBy(event) : knownIn(flow, places);
+    return !places.has(place) || [...had].some((moment) => moment !== "trigger");
+  });
+
+/** The messages on that may go until a day which not everyone who comes to them has. */
+export const endlessIn = (flow: FlowDefinition, isMade: boolean): string[] =>
+  flow.steps.flatMap((step) => {
+    const goesUntilDay = step.kind === "message" && step.late === "until_moment" && step.off !== true;
+    return goesUntilDay && !haveDayAt(flow, step.id, isMade) ? [step.id] : [];
+  });
+
 /** The waits an edit leaves counting from a moment someone who comes to them has not. */
 export function momentless(was: FlowDefinition, now: FlowDefinition): string[] {
   const without = now.starts.flatMap(({ event }) => {

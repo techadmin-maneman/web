@@ -215,6 +215,7 @@ export const editing = {
     launchesOn: (message: string, path: string) => `“${message}” is about launches. Take it off the path “${path}”.`,
     empty: "Nothing is sent yet. Add a message or a call.",
     day: (wait: string) => `“${wait}” counts from a day not everyone here has.`,
+    until: (message: string) => `“${message}” may go until a visit not everyone here has.`,
     nowhere: (what: string) => `“${what}” leads nowhere. Choose where they go.`,
     fall: (on: string, change: string) => `On “${on}”, the fall-off “${change}” leads nowhere. Choose where they go.`,
     unreached: (step: string) => `Nothing leads to “${step}”. Remove it.`,

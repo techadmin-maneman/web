@@ -4,7 +4,7 @@
 import { CALL_HOURS } from "@rules/policy/calls.ts";
 import { textOf } from "@rules/policy/flow-edits.ts";
 import { amountNow } from "@rules/policy/flow-lengths.ts";
-import { momentsAt } from "@rules/policy/flow-moments.ts";
+import { haveDayAt, momentsAt } from "@rules/policy/flow-moments.ts";
 import {
   reachedFrom,
   type Fall,
@@ -67,8 +67,12 @@ export const messageLate = (flow: FlowDefinition, id: string, late: Of<"message"
   withStep(flow, id, (step) => (step.kind === "message" ? { ...step, late } : step));
 
 type Late = Extract<Of<"message">["late"], string>;
-/** How late a message may be let go where it stands: until a wait only where there is one to end. */
-export function latesOf({ steps }: FlowDefinition, id: string): Late[] {
+/**
+ * How late a message may be let go where it stands: until a wait only where there is one to end, and until the visit only
+ * where everyone who comes there has one.
+ */
+export function latesOf(definition: FlowDefinition, id: string, isMade = false): Late[] {
+  const { steps } = definition;
   const byId = new Map(steps.map((step) => [step.id, step]));
   const after = reachedFrom(byId, id);
   const waits = steps.filter((step) => step.kind === "wait");
@@ -77,7 +81,7 @@ export function latesOf({ steps }: FlowDefinition, id: string): Late[] {
     "any",
     "same_day",
     ...(waits.some((wait) => after.has(wait.id)) ? (["until_next_wait"] as const) : []),
-    ...(comesDown ? (["until_moment"] as const) : []),
+    ...(comesDown && haveDayAt(definition, id, isMade) ? (["until_moment"] as const) : []),
   ];
 }
 

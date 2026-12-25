@@ -35,7 +35,7 @@ function TimeRows({ page, step }: { page: FlowPage; step: Message }) {
     until_next_wait: words.untilNextWait,
     until_moment: words.untilMoment,
   };
-  const lates = latesOf(definition, step.id).map((late): Pick => [
+  const lates = latesOf(definition, step.id, flow.made).map((late): Pick => [
     late,
     saysLate[late],
     messageLate(definition, step.id, late),

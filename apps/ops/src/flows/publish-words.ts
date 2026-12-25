@@ -292,7 +292,10 @@ function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFa
       return wrong.empty;
     case "calls_off":
       return wrong.callsOff;
-    case "day":
+    case "day": {
+      const isMessage = flow.definition.steps.some(({ id, kind }) => id === fault.step && kind === "message");
+      return (isMessage ? wrong.until : wrong.day)(named(flow, fault.step));
+    }
     case "unreached":
     case "approved":
     case "words":
