@@ -247,6 +247,19 @@ async function namesOfOthers({ db, personId }: ToTell): Promise<string[]> {
   return results.map(({ name }) => name);
 }
 
+/** What may change by the minute, a visit's day, time and technician and the visit a payment is of among it. */
+const MAY_MOVE: readonly Detail[] = ["visit_day", "visit_time", "technician_first_name", "amount_due"];
+
+/** Whether what `about` says of their visits and what they owe is so still, asked just before a call is placed. */
+export async function isStillSo(to: ToTell, told: readonly Detail[], about: string): Promise<boolean> {
+  const now = await whatItIsTold(
+    to,
+    MAY_MOVE.filter((detail) => told.includes(detail)),
+  );
+  const said = new Set(about.split("\n"));
+  return now === "" || now.split("\n").every((line) => said.has(line));
+}
+
 /** What the agent is told of them, by the details `told` picks and no other. */
 export async function whatItIsTold(to: ToTell, told: readonly Detail[]): Promise<string> {
   const picks = (details: readonly Detail[]) => details.some((detail) => told.includes(detail));

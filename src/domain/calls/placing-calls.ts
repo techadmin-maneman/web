@@ -48,7 +48,7 @@ import {
   type Served,
   type Try,
 } from "./calls.ts";
-import { whatItIsTold } from "./what-is-known.ts";
+import { isStillSo, whatItIsTold } from "./what-is-known.ts";
 import { kindsHeard } from "./hearing-stops.ts";
 import { neverRung, type FlowHours } from "./calls-never-rung.ts";
 import { endPastTries } from "./ending-calls.ts";
@@ -173,10 +173,11 @@ async function place(
   }
   const { person_id: personId, name } = call;
   const to = { db, now, log, personId, name, callId: call.id };
-  const told = version === null ? "" : await whatItIsTold(to, version.told);
+  const picks = version?.told ?? [];
+  const told = await whatItIsTold(to, picks);
   const about = withTheirName(told, { isHeld: held !== "", isGiven: firstName !== null });
   // Erased or merged as that was read, or their visit moved: it is true of nobody any more, and the next minute looks again.
-  if (!(await isStillTheirs(db, call))) {
+  if (!(await isStillTheirs(db, call)) || !(await isStillSo(to, picks, told))) {
     await giveBack(db, call).run();
     return null;
   }

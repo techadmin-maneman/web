@@ -151,7 +151,13 @@ describe("each detail", () => {
 
   it.each([
     ["still to come", "scheduled", 2, false, "Rs. 9,000 to be paid at their visit on Wed 7 Oct"],
-    ["done, with nothing paid yet", "completed", -2, false, "nothing; their visit of Sat 3 Oct was paid by UPI, not yet recorded by us"],
+    [
+      "done, with nothing paid yet",
+      "completed",
+      -2,
+      false,
+      "nothing; their visit of Sat 3 Oct was paid by UPI, not yet recorded by us",
+    ],
     ["done, and asked for by a link too", "completed", -2, true, "Rs. 9,000 for their visit of Sat 3 Oct"],
     ["cancelled", "cancelled", 2, false, "nothing"],
   ])("tells what a visit paid by UPI owes once: %s", async (_, status, days, linked, due) => {
@@ -277,8 +283,40 @@ describe("a call as it is claimed", () => {
     expect(await stands()).toMatchObject({ state: "due", tries: 0 });
   });
 
-  it("rings nobody where their visit moves while it is briefed", async () => {
-    const line = await aCallOfAKind({ told: ["visit_day", "last_payment"] });
+  /** What changes of a visit between the read of it and the call, for a kind told of it that goes ahead of none. */
+  it.each([
+    ["visit_day", "moves", "window_start = '2026-10-11T06:00:00.000Z'"],
+    ["visit_time", "moves by an hour", "window_start = strftime('%Y-%m-%dT%H:%M:%fZ', window_start, '+60 minutes')"],
+    ["technician_first_name", "has its technician taken off", "technician_draft = 1"],
+    ["visit_day", "is cancelled", "status = 'cancelled'"],
+    ["amount_due", "is taken out", "deleted_at = 'x'"],
+  ] as const)("is told %s again where their visit %s after it was read", async (detail, _what, change) => {
+    const line = await aCallOfAKind({ told: [detail, "last_payment"] });
+    const { id: technician } = await aTechnician({ name: "Vikram Sethi" });
+    const technician_id = technician ?? "";
+    const window_start = after(3 * 24 * 60).toISOString();
+    await aVisit({ id: "the-visit", person_id: PERSON, technician_id, window_start });
+    const owes = { state: "booked", pay_at_visit: 1, amount: 900_000, amount_ex_gst: 900_000 };
+    await aHold({ person_id: PERSON, technician_id, appointment_id: "the-visit", ...owes });
+    const before = await told([detail]);
+    await run("DELETE FROM flow_events");
+    // Every detail has been read by the time the call is looked at again.
+    const lookedAt = "c.kind_version IS (SELECT a.kind_version";
+    await line.minute(
+      0,
+      onceItReads(lookedAt, () => run(`UPDATE appointments SET ${change}`)),
+    );
+    expect(line.asked).toEqual([]);
+    expect(await stands()).toMatchObject({ state: "due", tries: 0 });
+    await run("DELETE FROM flow_events");
+    await line.minute(1);
+    expect(line.asked).toHaveLength(1);
+    expect(line.asked[0]?.about).toContain(await told([detail]));
+    expect(await told([detail])).not.toBe(before);
+  });
+
+  it("rings nobody where the visit it is ahead of moves while it is briefed", async () => {
+    const line = await aCallOfAKind({ told: ["last_payment"] });
     const { id: technician } = await aTechnician({ name: "Vikram Sethi" });
     const window_start = after(24 * 60).toISOString();
     await aVisit({ id: "the-visit", person_id: PERSON, technician_id: technician ?? "", window_start });
@@ -287,7 +325,11 @@ describe("a call as it is claimed", () => {
       await run("UPDATE flow_steps_done SET ahead_of = ?1 WHERE step = 'first'", window_start);
       await run("UPDATE appointments SET window_start = ?1 WHERE id = 'the-visit'", after(48 * 60).toISOString());
     };
+    await run("DELETE FROM flow_events");
     await line.minute(0, onceItReads("captured_at", moves));
+    expect(await env.DB.prepare("SELECT ahead_of FROM flow_steps_done WHERE step = 'first'").first("ahead_of")).toBe(
+      window_start,
+    );
     expect(line.asked).toEqual([]);
     expect(await stands()).toMatchObject({ state: "due", tries: 0 });
   });
