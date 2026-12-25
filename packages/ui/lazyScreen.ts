@@ -17,6 +17,19 @@ export function lazyScreen<Props extends object>(
   return lazy(async () => ({ default: await loadOrReload(load) }));
 }
 
+/**
+ * A part that a press opens, drawn in that press once its code is here: React keeps a lazy part back for 300 ms after
+ * its first wait, however soon the code comes. `here` is the part, or null until it is fetched, by `fetch` or ahead.
+ */
+export function pressedPart<Props extends object>(load: () => Promise<ComponentType<Props>>) {
+  let part: ComponentType<Props> | null = null;
+  const keep = (loaded: ComponentType<Props>) => {
+    part = loaded;
+  };
+  made.add(() => load().then(keep));
+  return { here: () => part, fetch: () => loadOrReload(load).then(keep) };
+}
+
 /** How many parts are fetched at once. */
 const AT_ONCE = 4;
 /** Rounds of fetching: a part fetched can make parts of its own, as Settings' pages are made by Settings. */

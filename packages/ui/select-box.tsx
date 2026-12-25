@@ -4,9 +4,10 @@
 
 import { ICONS } from "@maneman/brand/icons";
 import {
-  Suspense,
+  useEffect,
   useRef,
   useState,
+  type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
@@ -16,13 +17,13 @@ import {
 import { boxLook, lineOf, type Sized } from "./box-look.ts";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
-import { lazyScreen } from "./lazyScreen.ts";
+import { pressedPart } from "./lazyScreen.ts";
 import { hasFinePointer } from "./media.ts";
 import type { PickItem } from "./PickList.tsx";
 import { typeLook } from "./type.ts";
 import styles from "./field.module.css";
 
-const LongList = lazyScreen(() => import("./long-list.tsx").then((module) => module.LongList));
+const longList = pressedPart(() => import("./long-list.tsx").then((module) => module.LongList));
 
 /** The longest list that is read at a glance. */
 const GLANCE = 10;
@@ -56,6 +57,28 @@ type Attributes = SelectHTMLAttributes<HTMLSelectElement>;
 function useLongList(own: Attributes) {
   const box = useRef<HTMLSelectElement>(null);
   const [items, setItems] = useState<readonly PickItem[] | null>(null);
+  const LongList = longList.here();
+  /** Asked for, and its code not here yet. */
+  const waiting = items !== null && LongList === null;
+  useEffect(() => {
+    if (!waiting) return undefined;
+    let givenUp = false;
+    longList.fetch().then(
+      () => {
+        if (!givenUp) setItems((asked) => asked && [...asked]);
+      },
+      (error: unknown) => {
+        // The screen says so, as it does of any part whose code does not come.
+        if (!givenUp)
+          setItems(() => {
+            throw error;
+          });
+      },
+    );
+    return () => {
+      givenUp = true;
+    };
+  }, [waiting]);
   // As the press began: one that closes the list does not open it again, and a finger has the phone's own.
   const press = useRef({ open: false, finger: false });
   const open = (select: HTMLSelectElement): boolean => {
@@ -63,6 +86,7 @@ function useLongList(own: Attributes) {
     if (found.length <= GLANCE) return false;
     select.focus();
     if (!press.current.open) setItems(found);
+    else if (waiting) setItems(null);
     return true;
   };
   const handlers = {
@@ -76,25 +100,34 @@ function useLongList(own: Attributes) {
     },
     onKeyDown: (event: KeyboardEvent<HTMLSelectElement>) => {
       own.onKeyDown?.(event);
+      if (waiting && event.key !== "Tab" && !event.ctrlKey && !event.metaKey) {
+        // A letter would choose for a person who means to search, and Escape is the list's, not the drawer's.
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.key === "Escape") setItems(null);
+        return;
+      }
       if (event.defaultPrevented || !OPENERS.includes(event.key) || event.ctrlKey || event.metaKey) return;
       press.current = { open: false, finger: false };
       if (open(event.currentTarget)) event.preventDefault();
     },
+    onBlur: (event: FocusEvent<HTMLSelectElement>) => {
+      own.onBlur?.(event);
+      if (waiting) setItems(null);
+    },
   };
-  const list = items !== null && box.current !== null && (
-    <Suspense fallback={null}>
-      <LongList
-        label={nameOf(box.current)}
-        items={items}
-        beside={box}
-        onClose={() => {
-          setItems(null);
-        }}
-        onChoose={(key) => {
-          if (box.current !== null) chooseAt(box.current, Number(key));
-        }}
-      />
-    </Suspense>
+  const list = items !== null && LongList !== null && box.current !== null && (
+    <LongList
+      label={nameOf(box.current)}
+      items={items}
+      beside={box}
+      onClose={() => {
+        setItems(null);
+      }}
+      onChoose={(key) => {
+        if (box.current !== null) chooseAt(box.current, Number(key));
+      }}
+    />
   );
   return { ref: box, handlers, list };
 }
