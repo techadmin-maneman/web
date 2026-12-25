@@ -7047,6 +7047,20 @@
    "added": "2026-12-25",
    "ref": "test/node/apps/ops/ops-refusal-rules.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M618",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a toast that says a thing was sent, drafted or refunded is held to what its answer shows: said only where the answer carries it, and a queued message is on its way, not sent",
+   "source": "PR 64 review round 2: Payment link sent, where Razorpay made no link",
+   "added": "2026-12-25",
+   "ref": "test/dom/ops-custom-orders.test.ts",
+   "automate": "test"
   }
  ]
 }

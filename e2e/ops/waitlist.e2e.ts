@@ -102,7 +102,7 @@ test("launches the pincode on the second press, and says how many went out", asy
   const sent = page.waitForRequest((request) => request.url().includes(LAUNCH) && request.method() === "POST");
   await page.getByRole("button", { name: "Send to 84" }).click();
   expect((await sent).postDataJSON()).toEqual({ confirm: true });
-  await expect(page.getByRole("status").filter({ hasText: "Live." })).toHaveText("Live. 84 messages sent.");
+  await expect(page.getByRole("status").filter({ hasText: "Live." })).toHaveText("Live. 84 messages on their way.");
 });
 
 test("closes the panel on Not now, without sending anything", async ({ page }) => {

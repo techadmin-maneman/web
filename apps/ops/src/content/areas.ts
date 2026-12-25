@@ -69,7 +69,11 @@ export const areas = {
     sending: "Sending…",
     /** The board's note beneath the panel, with the figures filled in. */
     note: (quiet: number) => keptWhole(`${String(quiet)} not opted in.`),
-    done: (alerts: number) => keptWhole(alerts === 0 ? "Live." : `Live. ${String(alerts)} messages sent.`),
+    /** The messages leave in a paced line, so they are on their way, not sent. */
+    done: (alerts: number) => {
+      if (alerts === 0) return "Live.";
+      return keptWhole(alerts === 1 ? "Live. 1 message on its way." : `Live. ${String(alerts)} messages on their way.`);
+    },
     errors: {
       not_permitted: NOT_PERMITTED,
       not_found: "Unknown pincode. Add it first.",
