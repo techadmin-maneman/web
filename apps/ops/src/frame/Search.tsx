@@ -11,7 +11,7 @@ import { SearchMenu, type SearchGroup } from "@maneman/ui/SearchMenu";
 import { hasName } from "@rules/lib/person-name.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
-import { CLOSE, shell } from "../content.ts";
+import { shell } from "../content.ts";
 import { useAccess, useMayCall } from "../lib/access.ts";
 import { recentClients } from "../lib/client-search.ts";
 import { useClientsFound } from "../lib/clients-found.ts";
@@ -180,7 +180,7 @@ function SearchSheet({ onClose }: { readonly onClose: () => void }) {
     box.current?.focus();
   }, []);
   return (
-    <Drawer titleId="search-sheet" title={shell.search} close={CLOSE} onDismiss={onClose}>
+    <Drawer tall titleId="search-sheet" title={shell.search} onClose={onClose}>
       <SearchMenu
         className={styles.sheet}
         label={words.label}

@@ -15,7 +15,7 @@ import { TimePicker } from "@maneman/ui/TimePicker";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useCallback, useEffect, useId, useState } from "react";
 import { type CloseAsks, type HandClose } from "../api.ts";
-import { clients, CLOSE } from "../content.ts";
+import { clients } from "../content.ts";
 import { WAITING_FOR } from "../content/common.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./visit-dialog.module.css";
@@ -311,7 +311,7 @@ export function CloseVisit({
     onClose(closed !== null);
   };
   return (
-    <Drawer titleId="close-visit-title" title={copy.title(name)} close={sending ? null : CLOSE} onDismiss={dismiss}>
+    <Drawer titleId="close-visit-title" title={copy.title(name)} busy={sending} onClose={dismiss}>
       {closed === null ? (
         <Body visitId={visitId} date={date} onClosed={setClosed} onSending={setSending} />
       ) : (

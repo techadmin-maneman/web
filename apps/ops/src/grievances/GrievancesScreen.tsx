@@ -6,7 +6,7 @@
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextArea } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Panel } from "@maneman/ui/Panel";
@@ -217,7 +217,7 @@ export function GrievancesScreen() {
       )}
       {said !== null && <Toast key={said.count}>{said.words}</Toast>}
       {opened !== null && (
-        <FormDrawer title={opened.name} onClose={close}>
+        <Drawer title={opened.name} onClose={close}>
           <Answer
             each={opened}
             now={now}
@@ -229,7 +229,7 @@ export function GrievancesScreen() {
               close();
             }}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </Panel>
   );

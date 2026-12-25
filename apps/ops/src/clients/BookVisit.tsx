@@ -27,7 +27,6 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { clientsApi } from "./clients-api.ts";
 import { WhatIsBooked, WhenAndWho } from "./BookSteps.tsx";
 import { copy, type Choice, kindOf, type Picked, slotOf } from "./book-slot.ts";
-import { CLOSE } from "../content.ts";
 import { calledOf } from "../lib/called.ts";
 import { useNameAsked } from "./BookName.tsx";
 
@@ -337,7 +336,7 @@ function BookingDrawer({ clientId, name, mobile = "", prefill, onBooked, onDismi
   const [busy, once] = useOneAtATime();
   const asked = useNameAsked(name, busy);
   const { loaded, retry, refuse, reading } = useAvailability(clientId, choice, { tier: picked.tier, from, ...ticks });
-  const frame = { titleId: TITLE_ID, title: copy.title(calledOf(name, mobile)), close: busy ? null : CLOSE, onDismiss };
+  const frame = { titleId: TITLE_ID, title: copy.title(calledOf(name, mobile)), busy, onClose: onDismiss };
 
   const choose = (next: Partial<Picked>) => {
     setFailed(null);
@@ -447,8 +446,7 @@ export function BookVisit({
     <Drawer
       titleId="book-visit-title"
       title={copy.title(typed ?? whose.name)}
-      close={CLOSE}
-      onDismiss={() => {
+      onClose={() => {
         onClose(booked);
       }}
     >

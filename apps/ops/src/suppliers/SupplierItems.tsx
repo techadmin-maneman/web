@@ -11,7 +11,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Checkbox } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { FormActions } from "@maneman/ui/FormActions";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { ListTools } from "@maneman/ui/ListTools";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
@@ -223,7 +223,7 @@ function AddItems(props: {
       onAdded(answer.body, chosen.length);
     });
   return (
-    <FormDrawer
+    <Drawer
       title={words.addItemsTo(supplier.name)}
       onClose={onClose}
       busy={busy}
@@ -248,7 +248,7 @@ function AddItems(props: {
       <ListTools rows={unlisted} textOf={(each) => sizedName(each.name, each)} label={words.find}>
         {(shown) => <PickTable shown={shown} busy={busy} choice={choice} />}
       </ListTools>
-    </FormDrawer>
+    </Drawer>
   );
 }
 
@@ -346,7 +346,7 @@ export function SupplierItems(props: Props) {
       )}
       {mayAdd && unlisted.length === 0 && <Note>{words.allListed}</Note>}
       {opened !== undefined && (
-        <FormDrawer
+        <Drawer
           title={nameOf(opened.consumable_code)}
           sub={supplier.name}
           onClose={() => {
@@ -359,7 +359,7 @@ export function SupplierItems(props: Props) {
             name={nameOf(opened.consumable_code)}
             sku={skuOf(opened.consumable_code)}
           />
-        </FormDrawer>
+        </Drawer>
       )}
       {adding && (
         <AddItems

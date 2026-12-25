@@ -5,7 +5,7 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DateInput, Field, Select } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Refused } from "@maneman/ui/Refusal";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -72,7 +72,7 @@ function MarkForm(props: {
       props.onMarked(answer.body);
     });
   return (
-    <FormDrawer title={copy.title(props.piece.piece_code)} busy={busy} onClose={props.onCancel}>
+    <Drawer title={copy.title(props.piece.piece_code)} busy={busy} onClose={props.onCancel}>
       <form
         // The picker keeps to the fit and today; a day typed outside them is the API's to refuse, in our words.
         noValidate
@@ -124,7 +124,7 @@ function MarkForm(props: {
         </FormActions>
         <Refused failed={failure} errors={copy.errors} boxes={BOXES} />
       </form>
-    </FormDrawer>
+    </Drawer>
   );
 }
 

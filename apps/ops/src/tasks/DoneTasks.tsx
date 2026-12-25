@@ -25,7 +25,7 @@ import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { components } from "../api-schema.ts";
 import type { Task } from "../api.ts";
-import { CLOSE, shell, tasks } from "../content.ts";
+import { shell, tasks } from "../content.ts";
 import { activity } from "../content/activity.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { whoami } from "../lib/access.ts";
@@ -272,13 +272,7 @@ function DoneList({ shown, onOpen }: Shown) {
 function DoneDrawer({ done, me, onDismiss }: { done: DoneTask; me: string | null; onDismiss: () => void }) {
   const titleId = useId();
   return createPortal(
-    <Drawer
-      titleId={titleId}
-      title={subjectWords(done) ?? groups[done.group]}
-      sub={subWords(done)}
-      close={CLOSE}
-      onDismiss={onDismiss}
-    >
+    <Drawer titleId={titleId} title={subjectWords(done) ?? groups[done.group]} sub={subWords(done)} onClose={onDismiss}>
       <DescriptionList
         layout="list"
         items={[

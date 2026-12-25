@@ -31,7 +31,7 @@ import { careApi, type CareMember } from "./care-api.ts";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./care.module.css";
 import { FormActions } from "@maneman/ui/FormActions";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { AlertsOf, PhoneAlerts } from "./PhoneAlerts.tsx";
 import { periodOf, TeamTable, todayOf } from "./TeamTable.tsx";
 
@@ -324,14 +324,14 @@ export function CareTeam() {
       {me !== undefined && <ShiftSwitch me={me} onDone={() => void reread()} />}
       <TeamTable team={team} onOpen={setOpen} />
       {opened !== undefined && (
-        <FormDrawer
+        <Drawer
           title={opened.name ?? opened.email}
           onClose={() => {
             setOpen(null);
           }}
         >
           <MemberRecord member={opened} team={team} mayManage={mayManage} reread={reread} />
-        </FormDrawer>
+        </Drawer>
       )}
     </TableScroll>
   );

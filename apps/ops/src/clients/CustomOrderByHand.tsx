@@ -8,7 +8,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { CheckPanel } from "@maneman/ui/CheckPanel";
 import { DateInput, Field, NumberInput, Select, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -303,7 +303,7 @@ export function RecordPayment(props: {
         {copy.pay.open}
       </RowButton>
       {open && (
-        <FormDrawer title={title} onClose={close}>
+        <Drawer title={title} onClose={close}>
           <PaymentForm
             order={props.order}
             supplier={props.supplier}
@@ -313,7 +313,7 @@ export function RecordPayment(props: {
             }}
             onCancel={close}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </>
   );

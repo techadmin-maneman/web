@@ -11,7 +11,7 @@ import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Ta
 import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { useLoad, type Loaded } from "@maneman/ui/useLoad";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { indiaDate } from "@maneman/web-kit/dates";
@@ -268,12 +268,12 @@ function OlderClaim({ id, supplierOf, onClose, onDone }: InDrawer & { readonly i
   const claim = loaded.state === "loaded" ? loaded.value.claims[0] : undefined;
   const head = claim === undefined ? { title: copy.claims.columns[0] } : headOf(claim, supplierOf);
   return (
-    <FormDrawer {...head} onClose={onClose}>
+    <Drawer {...head} onClose={onClose}>
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && claim === undefined && <PanelMissing line={copy.claims.missing} />}
       {claim !== undefined && <ClaimRead claim={claim} onDone={onDone} onClose={onClose} />}
-    </FormDrawer>
+    </Drawer>
   );
 }
 
@@ -365,9 +365,9 @@ const headOf = (claim: Claim, supplierOf: (id: string) => string) => ({
 /** One claim in a drawer beside the list, opened by its row or a link to it; a refusal is said in the drawer. */
 function ClaimDrawer({ claim, supplierOf, onClose, onDone }: InDrawer & { readonly claim: Claim }) {
   return (
-    <FormDrawer {...headOf(claim, supplierOf)} onClose={onClose}>
+    <Drawer {...headOf(claim, supplierOf)} onClose={onClose}>
       <ClaimRead claim={claim} onDone={onDone} onClose={onClose} />
-    </FormDrawer>
+    </Drawer>
   );
 }
 

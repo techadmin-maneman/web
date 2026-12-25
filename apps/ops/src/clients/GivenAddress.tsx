@@ -25,7 +25,7 @@ import { givenAddress } from "../content/given-address.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./address.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
-import { InDrawer } from "@maneman/ui/FormDrawer";
+import { InDrawer } from "@maneman/ui/Drawer";
 import { clientsApi } from "./clients-api.ts";
 
 const copy = givenAddress;

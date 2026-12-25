@@ -6,7 +6,7 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { BackButton } from "@maneman/ui/CancelButton";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toast } from "@maneman/ui/Toast";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
@@ -172,7 +172,7 @@ export function CohortDrawer<Template extends CohortTemplate>(props: Props<Templ
   const count = loaded.state === "loaded" ? people.length : props.count;
   const sub = asked === null ? copy.sub(props.who(count), props.joined) : dotted(props.joined, asked.by);
   return (
-    <FormDrawer
+    <Drawer
       wide
       title={props.title}
       titleId={titleId}
@@ -210,6 +210,6 @@ export function CohortDrawer<Template extends CohortTemplate>(props: Props<Templ
           {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         </>
       )}
-    </FormDrawer>
+    </Drawer>
   );
 }

@@ -7,6 +7,8 @@ import { GLYPHS } from "@maneman/brand/icons";
 
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Dialog } from "@maneman/ui/Dialog";
+import { classes } from "@maneman/ui/classes";
+import { ARRIVE } from "@maneman/ui/motion";
 import { Icon } from "@maneman/ui/Icon";
 import { OPS_NUMBER } from "@maneman/web-kit/whatsapp";
 import { useLoad, type Loaded } from "@maneman/ui/useLoad";
@@ -102,7 +104,12 @@ export function Interrupted() {
     setSaid(said.size);
   };
   return (
-    <Dialog labelledBy="interrupted-title" className={styles.dialog} canClose={false} onDismiss={close}>
+    <Dialog
+      labelledBy="interrupted-title"
+      className={classes(styles.dialog, ARRIVE)}
+      canClose={false}
+      onDismiss={close}
+    >
       {/* The dialog opens above every screen's own look, so it carries the new look itself. */}
       <div className={styles.panel} data-look="light">
         <h2 className={typeLook("section", styles.title)} id="interrupted-title">

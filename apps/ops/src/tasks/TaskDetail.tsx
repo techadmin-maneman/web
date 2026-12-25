@@ -9,7 +9,7 @@ import { Suspense, useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Task, TaskGroup } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
-import { CLOSE, tasks } from "../content.ts";
+import { tasks } from "../content.ts";
 import { Left } from "../lib/Left.tsx";
 import { orderCalled, patchCalled, taskClientPath, technicianOf, visitDayOf } from "../lib/task-links.ts";
 import { nameParts } from "../lib/who.ts";
@@ -170,8 +170,7 @@ export function TaskDrawer({ group, task, subject, now, acting, onDismiss }: Pro
       title={subject}
       sub={headSubOf(task, now)}
       aside={<Left due={task.due} now={now} />}
-      close={CLOSE}
-      onDismiss={onDismiss}
+      onClose={onDismiss}
       foot={
         // Pressed too late, there is nothing left to do with it.
         acting.asked.stands !== null ? undefined : (

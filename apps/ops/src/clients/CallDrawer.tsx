@@ -2,7 +2,7 @@
 // came to, what it found out, and, for those who may read their chats, what was said.
 
 import { Badge } from "@maneman/ui/Badge";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { ReadRow } from "@maneman/ui/RecordRows";
@@ -60,7 +60,7 @@ export function CallDrawer(props: { readonly call: Call; readonly about: About; 
   const mayRead = useAccess().mayCall("GET /api/clients/{id}/calls/{call_id}/transcript");
   const note = noteOf(call);
   return (
-    <FormDrawer title={copy.title} sub={about.name} onClose={props.onClose}>
+    <Drawer title={copy.title} sub={about.name} onClose={props.onClose}>
       <div className={form.record}>
         <ReadRow
           label={copy.rows.result}
@@ -83,6 +83,6 @@ export function CallDrawer(props: { readonly call: Call; readonly about: About; 
         </section>
       )}
       {mayRead && seconds > 0 && <Transcript call={call} about={about} />}
-    </FormDrawer>
+    </Drawer>
   );
 }

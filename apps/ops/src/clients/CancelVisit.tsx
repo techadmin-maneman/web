@@ -17,7 +17,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useEffect, useState } from "react";
 import { type CancelOutcome, type CancelTerms } from "../api.ts";
-import { clients, CLOSE } from "../content.ts";
+import { clients } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./visit-dialog.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -223,7 +223,7 @@ export function CancelVisit({
     onClose(cancelled !== null);
   };
   return (
-    <Drawer titleId="cancel-visit-title" title={copy.title(name)} close={CLOSE} onDismiss={close}>
+    <Drawer titleId="cancel-visit-title" title={copy.title(name)} onClose={close}>
       {cancelled === null ? (
         <Body visitId={visitId} onCancelled={setCancelled} />
       ) : (

@@ -2,18 +2,17 @@
 // sends it, and anything else in it on its way, until the last has been answered; where the focus goes after; and whose
 // Escape it is, with another dialog or a file box in it.
 
-import { act, createElement, useState, type ReactNode } from "react";
+import { act, createElement, useContext, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BackButton, CancelButton } from "../../packages/ui/CancelButton.tsx";
 import { Dialog } from "../../packages/ui/Dialog.tsx";
-import { Drawer } from "../../packages/ui/Drawer.tsx";
+import { Drawer, DrawerFoot, type DrawerProps } from "../../packages/ui/Drawer.tsx";
 import { writeSent } from "../../packages/ui/hold-open.ts";
+import { CLOSE } from "../../packages/ui/words.ts";
 import { useOneAtATime } from "../../packages/ui/useOneAtATime.ts";
 import { twoFrames } from "./render-hook.ts";
-
-const CLOSE = "Close";
 
 let page: HTMLElement;
 let root: Root;
@@ -62,15 +61,15 @@ function Sender({ name }: { readonly name: string }) {
   );
 }
 
-const drawer = (id: string, children: ReactNode) =>
+const drawer = (id: string, children: ReactNode, rest: Partial<DrawerProps> = {}) =>
   createElement(Drawer, {
     titleId: id,
     title: id,
-    close: CLOSE,
-    onDismiss: () => {
+    onClose: () => {
       dismissed.push(id);
     },
     children,
+    ...rest,
   });
 
 function draw(children: ReactNode) {
@@ -263,6 +262,7 @@ describe("a dialog's own Escape", () => {
     );
 
   it("is not passed to the drawer it was opened from, nor kept from the browser by that one, held beneath", () => {
+    draw(drawer("task", [createElement(Sender, { key: 1, name: "Send" })]));
     draw(drawer("task", [createElement(Sender, { key: 1, name: "Send" }), over(true)]));
     askedToClose(dialogOf("over"));
     expect(dismissed).toEqual(["over"]);
@@ -273,11 +273,131 @@ describe("a dialog's own Escape", () => {
     expect(escapeKept(document.body)).toBe(false);
   });
 
+  it("is that of the one opened last, wherever each is drawn in the page", () => {
+    const page = (asks: boolean) => [
+      createElement(
+        "div",
+        { key: 1 },
+        asks &&
+          createElement(Dialog, {
+            labelledBy: "asks",
+            className: undefined,
+            canClose: true,
+            onDismiss: () => undefined,
+            children: "x",
+          }),
+      ),
+      createElement(Drawer, {
+        key: 2,
+        titleId: "task",
+        title: "Task",
+        busy: true,
+        onClose: () => undefined,
+        children: "x",
+      }),
+    ];
+    draw(page(false));
+    expect(escapeKept(document.body)).toBe(true);
+    draw(page(true));
+    expect(escapeKept(document.body)).toBe(false);
+  });
+
   it("is not a file box's, put aside with nothing chosen", () => {
     draw(drawer("upload", createElement("input", { type: "file" })));
     const box = document.querySelector("input");
     if (box === null) throw new Error("No file box");
     askedToClose(box);
     expect(dismissed).toEqual([]);
+  });
+});
+
+/** A press on the page around a drawer. jsdom lays nothing out, so everything but its corner is outside. */
+function pressOutside(at: Element, from: Element = at): void {
+  const where = { bubbles: true, clientX: 5, clientY: 5 };
+  act(() => {
+    from.dispatchEvent(new MouseEvent("pointerdown", where));
+    at.dispatchEvent(new MouseEvent("click", where));
+  });
+}
+
+describe("a press outside a drawer", () => {
+  it("closes one nothing was typed or chosen in, and only where it began outside too", () => {
+    draw(drawer("visit", createElement("p", null, "Words")));
+    pressOutside(dialogOf("visit"), document.querySelector("dialog p") ?? document.body);
+    expect(dismissed).toEqual([]);
+    pressOutside(dialogOf("visit"));
+    expect(dismissed).toEqual(["visit"]);
+  });
+
+  it("leaves one that was typed in, which its cross and Escape still close", () => {
+    draw(drawer("visit", createElement("input")));
+    act(() => {
+      const box = document.querySelector("dialog input");
+      box?.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    });
+    pressOutside(dialogOf("visit"));
+    expect(dismissed).toEqual([]);
+    askedToClose(dialogOf("visit"));
+    expect(dismissed).toEqual(["visit"]);
+  });
+
+  it("leaves one where something was chosen by a press, and one that is held", () => {
+    draw(drawer("visit", createElement("button", { "aria-pressed": false }, "Morning")));
+    press("Morning");
+    pressOutside(dialogOf("visit"));
+    draw(drawer("held", "x", { busy: true }));
+    pressOutside(dialogOf("held"));
+    expect(dismissed).toEqual([]);
+  });
+});
+
+describe("a step further in", () => {
+  const step = (title: string, onBack?: () => void) => drawer("visit", "x", { title, onBack });
+
+  it("is the same drawer with Back, and its title takes the focus", () => {
+    const back: string[] = [];
+    draw(step("Service visit"));
+    const opened = dialogOf("visit");
+    draw(step("Price", () => back.push("back")));
+    expect(dialogOf("visit")).toBe(opened);
+    expect(document.activeElement?.textContent).toBe("Price");
+    expect(document.querySelector<HTMLElement>("[data-drawer-body]")?.dataset.step).toBe("in");
+    act(() => {
+      document.querySelector<HTMLButtonElement>('button[aria-label="Back"]')?.click();
+    });
+    expect(back).toEqual(["back"]);
+    expect(dismissed).toEqual([]);
+    draw(step("Service visit"));
+    expect(document.querySelector<HTMLElement>("[data-drawer-body]")?.dataset.step).toBe("back");
+  });
+});
+
+/** Asks a question in the place of the drawer's foot. */
+function Asker() {
+  const foot = useContext(DrawerFoot);
+  const [back, setBack] = useState<(() => void) | null>(null);
+  return createElement(
+    "button",
+    {
+      onClick: () => {
+        if (back === null) setBack(() => foot?.stand(createElement("button", { id: "sure" }, "Sure")) ?? null);
+        else back();
+      },
+    },
+    "Ask",
+  );
+}
+
+describe("a question in a drawer's foot", () => {
+  it("stands in place of its actions, which are there again once it is answered", () => {
+    draw(drawer("visit", createElement(Asker), { foot: createElement("button", { id: "save" }, "Save") }));
+    const waits = () => document.querySelector("#save")?.closest("[hidden]") !== null;
+    expect(waits()).toBe(false);
+    press("Ask");
+    expect(waits()).toBe(true);
+    expect(document.querySelector("#sure")).not.toBeNull();
+    press("Ask");
+    expect(waits()).toBe(false);
+    expect(document.querySelector("#sure")).toBeNull();
   });
 });

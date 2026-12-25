@@ -5,7 +5,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CompareLarge, ComparePair, type ComparePicture, type NoPicture } from "@maneman/ui/ComparePair";
 import { classes } from "@maneman/ui/classes";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { PanelLoading } from "@maneman/ui/States";
 import { fullDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -76,7 +76,7 @@ export function TryOns(props: { readonly shown: readonly ShownTryOn[] | null; re
         })}
       </div>
       {large !== null && (
-        <FormDrawer
+        <Drawer
           title={copy.titleOf(large.date)}
           onClose={() => {
             setLarge(null);
@@ -89,7 +89,7 @@ export function TryOns(props: { readonly shown: readonly ShownTryOn[] | null; re
             label={copy.compare}
             valueText={copy.at}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </section>
   );

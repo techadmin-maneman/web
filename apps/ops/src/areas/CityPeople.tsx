@@ -10,7 +10,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, listDate, yearInIndia } from "@maneman/web-kit/dates";
 import { useCallback, useId } from "react";
-import { CLOSE, waitlist } from "../content.ts";
+import { waitlist } from "../content.ts";
 import { calledOf } from "../lib/called.ts";
 import { personPath } from "../route.ts";
 import { areasApi } from "./areas-api.ts";
@@ -28,7 +28,7 @@ export function CityPeople(props: {
   const [loaded, retry] = useLoad(useCallback(() => areasApi.waitingIn(city), [city]));
   const thisYear = yearInIndia(apiNow());
   return (
-    <Drawer titleId={titleId} title={place} sub={copy.sub} close={CLOSE} onDismiss={props.onClose}>
+    <Drawer titleId={titleId} title={place} sub={copy.sub} onClose={props.onClose}>
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && loaded.value.people.length === 0 && (

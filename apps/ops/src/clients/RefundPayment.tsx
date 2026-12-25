@@ -7,7 +7,7 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Refusal } from "@maneman/ui/Refusal";
 import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
 import { dataChanged } from "@maneman/ui/useLoad";
@@ -97,7 +97,7 @@ export function RefundPayment(props: { entry: Refundable; titleId: string; inFul
         {copy.refundOpen}
       </RowButton>
       {open && (
-        <FormDrawer title={label} onClose={close}>
+        <Drawer title={label} onClose={close}>
           <RefundForm
             entry={entry}
             left={left}
@@ -108,7 +108,7 @@ export function RefundPayment(props: { entry: Refundable; titleId: string; inFul
             }}
             onCancel={close}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </>
   );

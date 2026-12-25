@@ -247,28 +247,44 @@ describe("a picker", () => {
 });
 
 describe("a drawer's foot", () => {
-  const drawer = (onSubmit?: () => void) =>
-    renderToStaticMarkup(
-      createElement(Drawer, {
-        titleId: "t",
-        title: "Task",
-        close: "Close",
-        onDismiss: () => undefined,
-        onSubmit,
-        foot: createElement("button", { type: "submit" }, "Take it"),
-        children: createElement("p", null, "Facts"),
-      }),
-    );
+  /** The drawer as it is drawn, in the page's body and not where its caller stands. */
+  const drawer = (onSubmit?: () => void): string => {
+    openDialogsAsJsdomCan();
+    Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+    const at = document.createElement("div");
+    const root = createRoot(at);
+    act(() => {
+      root.render(
+        createElement(Drawer, {
+          title: "Task",
+          onClose: () => undefined,
+          onSubmit,
+          foot: createElement("button", { type: "submit" }, "Take it"),
+          children: createElement("p", null, "Facts"),
+        }),
+      );
+    });
+    const drawn = document.querySelector("body > dialog")?.outerHTML ?? "";
+    act(() => {
+      root.unmount();
+    });
+    return drawn;
+  };
 
   it("holds the actions after the body, inside the drawer's form where it is one", () => {
-    expect(drawer(() => undefined)).toMatch(/<form[^>]*><div[^>]*><p>Facts<\/p><\/div><div[^>]*><button[^>]*>Take it/);
+    const ordered = /<p>Facts<\/p><\/div><div[^>]*><div[^>]*><button[^>]*>Take it/;
+    expect(drawer(() => undefined)).toMatch(ordered);
+    expect(drawer(() => undefined)).toMatch(/<form.*Take it.*<\/form>/);
+    expect(drawer()).toMatch(ordered);
     expect(drawer()).not.toContain("<form");
-    expect(drawer()).toMatch(/<p>Facts<\/p><\/div><div[^>]*><button[^>]*>Take it/);
   });
 
-  it("stays at the window's foot and fills the window on a phone", () => {
-    expect(css("drawer.module.css")).toMatch(/\.foot \{[^}]*position: sticky;[^}]*bottom: 0/);
-    expect(css("drawer.module.css")).toMatch(/max-width: 600px\)[\s\S]*\.drawer \{[^}]*height: 100dvh/);
+  it("stays in view as the body alone scrolls, and on a phone rises from the foot with the page in sight above", () => {
+    expect(css("drawer.module.css")).toMatch(/\.body \{[^}]*overflow-y: auto/);
+    expect(css("drawer.module.css")).toMatch(/\.foot \{[^}]*flex-shrink: 0/);
+    expect(css("drawer.module.css")).toMatch(
+      /max-width: 600px\)[\s\S]*\.drawer \{[^}]*translateY\(100%\)[^}]*inset: auto 0 0;[^}]*max-height: calc\(100% - var\(--sp-24\)\)/,
+    );
   });
 });
 

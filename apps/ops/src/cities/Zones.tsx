@@ -8,7 +8,7 @@ import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { TextRow } from "@maneman/ui/RecordRows";
 import { RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -112,7 +112,7 @@ function OpenedZone(props: {
 }) {
   const { cities, zone } = props;
   return (
-    <FormDrawer title={zone} onClose={props.onClose}>
+    <Drawer title={zone} onClose={props.onClose}>
       <ZoneRecord
         zone={zone}
         deletable={cities.deletable_zones.includes(zone)}
@@ -120,7 +120,7 @@ function OpenedZone(props: {
         onRenamed={props.onRenamed}
         onDeleted={props.onDeleted}
       />
-    </FormDrawer>
+    </Drawer>
   );
 }
 

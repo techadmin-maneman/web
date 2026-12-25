@@ -1,5 +1,5 @@
-/* The ops console's drawer (./Drawer.tsx): a panel fixed under the header at the page's right, the window's full
-   height, over a page left in view, headed by its title over a hairline. */
+/* The ops console's drawer (./Drawer.tsx): a panel standing clear of the window's edges at the page's right, over a page
+   left in view; on a phone a sheet at its foot. */
 
 @layer base, ui;
 
@@ -12,36 +12,27 @@
     --box-date: 100%;
     --box-text-max: none;
 
+    --local-edge: var(--sp-12);
+    --local-away: translateX(calc(100% + var(--local-edge)));
+
     position: fixed;
-    inset: var(--header-h) 0 auto auto;
-    width: var(--drawer-width);
-    max-width: 100%;
-    height: calc(100dvh - var(--header-h));
+    inset: var(--local-edge) var(--local-edge) var(--local-edge) auto;
+    width: min(var(--drawer-width), calc(100% - 2 * var(--local-edge)));
+    max-width: none;
+    height: auto;
     max-height: none;
     margin: 0;
     padding: 0;
-    overflow-y: auto;
-    /* What is brought into view stops clear of the head and the foot, which stay over it: the foot's room is a phone's,
-       taller by its buttons and the window's own edge. */
-    scroll-padding-block: var(--sp-72) calc(var(--sp-72) + var(--sp-16) + env(safe-area-inset-bottom));
-    border: var(--hairline) solid var(--border-subtle);
-    border-radius: var(--radius-sheet) 0 0 var(--radius-sheet);
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-sheet);
     background: var(--surface);
     color: var(--on-surface);
-    /* Opened from a table's row, it would take on that cell's type: its size, weight, alignment and unbroken lines.
-       It reads as the page does wherever it is opened from. */
-    text-align: start;
-    white-space: normal;
-    /* It slides in from the page's right edge and back out as it closes (./motion.module.css's spec). */
-    transform: translateX(100%);
-    transition:
-      transform var(--duration-travel) var(--ease-house),
-      overlay var(--duration-travel) var(--ease-house) allow-discrete,
-      display var(--duration-travel) var(--ease-house) allow-discrete;
+    transform: var(--local-away);
+    transition: transform var(--local-move, var(--duration-travel)) var(--ease-house);
   }
 
-  /* The head and what follows it fill the window's height, so a foot stays at its foot. */
-  .drawer[open] {
+  .drawer:is([open], [data-leaving]) {
     --less-motion: var(--fade);
 
     display: flex;
@@ -51,8 +42,51 @@
 
   @starting-style {
     .drawer[open] {
-      transform: translateX(100%);
+      transform: var(--local-away);
     }
+  }
+
+  /* The page stays in view, dimmed a little, so the drawer reads as on top of it. */
+  .drawer::backdrop {
+    background: var(--scrim);
+    opacity: calc(1 - var(--local-dragged, 0));
+  }
+
+  .drawer[open]::backdrop {
+    animation: var(--fade);
+  }
+
+  .drawer[data-dragging] {
+    transition: none;
+  }
+
+  /* Its copy, going (./overlay-leave.ts), the way it came. */
+  .drawer[data-leaving] {
+    --less-motion: var(--fade-out);
+
+    animation: go var(--duration-travel) var(--ease-house) forwards;
+  }
+
+  .drawer[data-leaving]::backdrop {
+    animation: clear var(--duration-travel) var(--ease-house) forwards;
+  }
+
+  @keyframes go {
+    to {
+      transform: var(--local-away);
+    }
+  }
+
+  @keyframes clear {
+    to {
+      opacity: 0;
+    }
+  }
+
+  .drawer:focus {
+    --focus-ring: var(--no-ring);
+
+    outline: none;
   }
 
   /* For a table of many columns: past a phone, where it is a table, as wide as the app gives it. */
@@ -62,64 +96,18 @@
     }
   }
 
-  /* The page stays in view, dimmed a little, so the drawer reads as on top of it. */
-  .drawer::backdrop {
-    background: var(--scrim);
-  }
-
-  .drawer:focus {
-    --focus-ring: var(--no-ring);
-
-    outline: none;
-  }
-
-  /* The head stays in view as the body scrolls, and its cross with it, over a table's held head scrolling under it. */
-  .head {
-    position: sticky;
-    top: 0;
-    z-index: calc(var(--z-sticky-corner) + 1);
-    display: flex;
-    /* The cross and what stands beside it go above the title where larger text leaves the title too little. */
-    flex-wrap: wrap-reverse;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-16);
-    padding: var(--sp-12) var(--sp-20);
-    border-bottom: var(--hairline) solid var(--ui-line);
-    background: var(--surface);
-  }
-
-  .aside {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: var(--sp-8);
-    margin-right: calc(-1 * var(--sp-8));
-    margin-left: auto;
-  }
-
-  .head > :first-child:not(.aside) {
-    flex: 1 1 calc(var(--fs-16) * 7);
-    min-width: 0;
-  }
-
-  /* The cross's room while the drawer must stay open, so its head and what it holds stand where they stood. */
+  /* The cross's room while the drawer must stay open. */
   .crossRoom {
     width: var(--icon-button-md);
     height: var(--icon-button-md);
   }
 
-  /* A title too long for the head wraps, a word too long for it broken, so the cross stays in view. */
-  .title {
-    min-width: 0;
-    margin: 0;
-    color: var(--ui-title);
-    overflow-wrap: anywhere;
-  }
-
-  .sub {
-    margin: var(--sp-4) 0 0;
-    color: var(--on-surface-muted);
+  /* The body and the foot after it fill the drawer, so the foot sits at its foot however short the body. */
+  .footed {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
   }
 
   /* The body sets what it holds in from its edge, so a note, a form's actions, a row or a state add nothing of their own;
@@ -133,54 +121,90 @@
     --heads-top: 0;
     --setting-label-width: 40%;
 
-    padding: var(--sp-16) var(--sp-20) var(--sp-20);
-  }
-
-  /* A body with a foot: the body takes the room, the foot stays in view at the window's foot as the body scrolls. */
-  .footed {
-    display: flex;
     flex: 1;
-    flex-direction: column;
+    min-height: 0;
+    /* The room above is a focus ring's, which the scrolling would cut. */
+    padding: var(--focus-reach) var(--sp-20) var(--sp-20);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--sp-16);
   }
 
-  .footed > .body {
-    flex: 1;
+  /* A step in comes from the side it is on, and the step before from the other (./PanelHead.tsx, useStep). */
+  .body[data-step] {
+    --less-motion: var(--fade);
+    --local-from: var(--sp-24);
+
+    animation: step var(--duration-travel) var(--ease-house);
   }
 
-  .foot {
-    position: sticky;
-    bottom: 0;
-    z-index: calc(var(--z-sticky-corner) + 1);
+  .body[data-step="back"] {
+    --local-from: calc(-1 * var(--sp-24));
+  }
+
+  @keyframes step {
+    from {
+      opacity: 0;
+      transform: translateX(var(--local-from));
+    }
+  }
+
+  .foot,
+  .acts {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--sp-8);
-    padding: var(--sp-12) var(--sp-20);
-    padding-bottom: calc(var(--sp-12) + env(safe-area-inset-bottom));
-    border-top: var(--hairline) solid var(--border-subtle);
-    background: var(--surface);
   }
 
-  /* One whose actions are all held back from who is signed in draws nothing. */
+  .foot {
+    flex-shrink: 0;
+    padding: calc(var(--sp-12) + var(--sp-2)) var(--sp-20);
+    border-top: var(--hairline) solid var(--ui-line);
+  }
+
+  .acts {
+    flex: 1;
+  }
+
+  .acts[hidden] {
+    display: none;
+  }
+
+  /* One with nothing to do in it, or whose actions are all held back from who is signed in, is not drawn. */
   .foot:not(:has(a, button, p)) {
     display: none;
   }
 
-  /* A phone: the drawer is the whole window, risen from its foot as a sheet is. */
+  /* A phone: a sheet, no taller than leaves the page in sight above it. */
   @media (max-width: 600px) {
     .drawer {
-      inset: 0;
+      --local-away: translateY(100%);
+
+      inset: auto 0 0;
       width: 100%;
-      height: 100dvh;
-      border: 0;
-      border-radius: 0;
-      transform: translateY(100%);
+      max-height: calc(100% - var(--sp-24));
+      border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     }
 
-    @starting-style {
-      .drawer[open] {
-        transform: translateY(100%);
-      }
+    .tall {
+      height: calc(100% - var(--sp-24));
+    }
+
+    .foot {
+      padding-bottom: calc(var(--sp-20) + env(safe-area-inset-bottom));
+    }
+
+    .body:has(+ .foot:not(:has(a, button, p))) {
+      padding-bottom: calc(var(--sp-8) + env(safe-area-inset-bottom));
+    }
+  }
+
+  /* At a desk there is nothing to drag. */
+  @media (min-width: 601px) {
+    .head > [aria-hidden] {
+      display: none;
     }
   }
 }
@@ -197,5 +221,5 @@
 }
 
 .body > :first-child:is(dl, [data-roomed], :has(> :is(dl, [data-roomed]):first-child)) {
-  margin-top: calc(-1 * var(--sp-16));
+  margin-top: calc(-1 * var(--focus-reach));
 }

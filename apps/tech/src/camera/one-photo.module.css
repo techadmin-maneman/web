@@ -13,7 +13,7 @@
   background: transparent;
 }
 
-.overlay[open] {
+.overlay:is([open], [data-leaving]) {
   display: flex;
   flex-direction: column;
 }

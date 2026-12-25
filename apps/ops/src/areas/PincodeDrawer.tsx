@@ -15,7 +15,7 @@ import { rowOf, type Row } from "./served-draft.ts";
 import { areasApi } from "./areas-api.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 
 const copy = areas.served;
 
@@ -92,7 +92,7 @@ export function PincodeDrawer({
   const [next, setNext] = useState(row);
   const [refused, setRefused] = useState<string | null>(null);
   return (
-    <FormDrawer title={copy.editTitle(id, row.area)} onClose={onClose}>
+    <Drawer title={copy.editTitle(id, row.area)} onClose={onClose}>
       <PincodeBoxes next={next} onChange={setNext} />
       <FormActions>
         <CancelButton onClick={onClose} />
@@ -116,6 +116,6 @@ export function PincodeDrawer({
           />
         </div>
       )}
-    </FormDrawer>
+    </Drawer>
   );
 }

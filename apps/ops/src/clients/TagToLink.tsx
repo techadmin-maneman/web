@@ -8,7 +8,7 @@ import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Fieldset } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Refused } from "@maneman/ui/Refusal";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
@@ -184,7 +184,7 @@ export function TagToLink(props: Tagging) {
     </div>
   );
   return (
-    <FormDrawer
+    <Drawer
       title={copy.title(name)}
       busy={tagging.busy}
       onClose={props.onClose}
@@ -213,6 +213,6 @@ export function TagToLink(props: Tagging) {
           <Refused failed={tagging.refused} errors={foundUs.errors} />
         </form>
       )}
-    </FormDrawer>
+    </Drawer>
   );
 }

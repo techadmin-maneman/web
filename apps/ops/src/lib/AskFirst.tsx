@@ -4,7 +4,7 @@
 
 import { Button } from "@maneman/ui/Button";
 import { BackButton, CancelButton } from "@maneman/ui/CancelButton";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Refusal } from "@maneman/ui/Refusal";
 import type { ReactNode } from "react";
 import styles from "./ask-first.module.css";
@@ -57,8 +57,8 @@ export function AskFirst({
   readonly children: ReactNode;
 }) {
   return (
-    <FormDrawer title={title} busy={foot.busy} foot={<AskFoot {...foot} />} onClose={foot.onClose}>
+    <Drawer title={title} busy={foot.busy} foot={<AskFoot {...foot} />} onClose={foot.onClose}>
       {children}
-    </FormDrawer>
+    </Drawer>
   );
 }

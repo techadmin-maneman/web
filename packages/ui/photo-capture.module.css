@@ -23,7 +23,7 @@
   }
 
   /* Only while open: a closed dialog stays hidden as the browser hides it. */
-  .frame[open] {
+  .frame:is([open], [data-leaving]) {
     display: flex;
     flex-direction: column;
   }

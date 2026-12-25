@@ -6,9 +6,6 @@
 import { Button, type ButtonProps } from "./Button.tsx";
 import { Drawer } from "./Drawer.tsx";
 import { useId, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { InDrawer } from "./FormDrawer.tsx";
-import { CLOSE } from "./words.ts";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 
 export function DrawerButton({
@@ -41,7 +38,6 @@ export function DrawerButton({
 }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const id = useId();
   const whyId = useId();
   const close = () => {
     setOpen(false);
@@ -66,13 +62,11 @@ export function DrawerButton({
         {label}
       </Button>
       {waitsFor !== null && <VisuallyHidden id={whyId}>{waitsFor}</VisuallyHidden>}
-      {open &&
-        createPortal(
-          <Drawer titleId={id} title={title} close={CLOSE} onDismiss={close}>
-            <InDrawer value>{children(close)}</InDrawer>
-          </Drawer>,
-          document.body,
-        )}
+      {open && (
+        <Drawer title={title} onClose={close}>
+          {children(close)}
+        </Drawer>
+      )}
     </>
   );
 }

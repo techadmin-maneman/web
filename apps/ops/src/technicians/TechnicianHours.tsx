@@ -6,7 +6,7 @@
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { AddressSearch } from "@maneman/ui/AddressSearch";
 import { EditableRow, OpenRow } from "@maneman/ui/EditableRow";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Checkbox, ChoiceGroup, Field, NumberInput, Radio } from "@maneman/ui/Field";
 import { RadioWithFields } from "@maneman/ui/RadioWithFields";
 import { TimePicker } from "@maneman/ui/TimePicker";
@@ -310,7 +310,7 @@ function HomeRow(props: { technician: Technician; mayChange: boolean; onChange: 
         }}
       />
       {open && (
-        <FormDrawer title={copy.home} onClose={close}>
+        <Drawer title={copy.home} onClose={close}>
           <HomeForm
             technician={technician}
             onDone={() => {
@@ -319,7 +319,7 @@ function HomeRow(props: { technician: Technician; mayChange: boolean; onChange: 
             }}
             onCancel={close}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </>
   );

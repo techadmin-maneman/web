@@ -4,7 +4,7 @@
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toast } from "@maneman/ui/Toast";
@@ -50,14 +50,14 @@ function OpenedDrawer(props: {
   const { what, template } = opened;
   if (what === "issue") {
     return (
-      <FormDrawer title={copy.issue.title} onClose={onClose}>
+      <Drawer title={copy.issue.title} onClose={onClose}>
         <IssueKit template={template.id} onIssued={props.onIssued} onCancel={onClose} />
-      </FormDrawer>
+      </Drawer>
     );
   }
   const copying = what === "copy";
   return (
-    <FormDrawer title={copying ? words.add : template.name} onClose={onClose}>
+    <Drawer title={copying ? words.add : template.name} onClose={onClose}>
       <TemplateForm
         kits={kits}
         from={template}
@@ -83,7 +83,7 @@ function OpenedDrawer(props: {
           />
         </div>
       )}
-    </FormDrawer>
+    </Drawer>
   );
 }
 

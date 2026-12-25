@@ -24,7 +24,7 @@ import { LastPublished, PublishCheck } from "./WordsPublish.tsx";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./words-screen.module.css";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Badge } from "@maneman/ui/Badge";
 import { wordsApi } from "./words-api.ts";
 
@@ -159,14 +159,14 @@ function Words() {
           }}
         />
         {opened !== undefined && (
-          <FormDrawer
+          <Drawer
             title={placeOf(opened)}
             onClose={() => {
               setOpen(null);
             }}
           >
             <WordRecord word={opened} onSaved={keep} />
-          </FormDrawer>
+          </Drawer>
         )}
       </Panel>
     </>

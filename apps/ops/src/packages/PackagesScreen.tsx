@@ -4,7 +4,7 @@
 // Every write answers every package as it stands, so the page follows.
 
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Notice } from "@maneman/ui/Notice";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -230,7 +230,7 @@ function OpenPackage(props: {
   readonly onAddHairSystem: () => void;
 }) {
   return (
-    <FormDrawer title={props.chosen.name} onClose={props.onClose}>
+    <Drawer title={props.chosen.name} onClose={props.onClose}>
       <PackageRecord
         key={props.chosen.code}
         packages={props.packages}
@@ -244,7 +244,7 @@ function OpenPackage(props: {
         said={props.said}
         unpriced={props.unpriced}
       />
-    </FormDrawer>
+    </Drawer>
   );
 }
 
@@ -258,7 +258,7 @@ function AddingHairSystem(props: {
   readonly onClose: (refused?: string | null) => void;
 }) {
   return (
-    <FormDrawer
+    <Drawer
       title={copy.hairSystems.addTitle}
       onClose={() => {
         props.onClose();
@@ -276,7 +276,7 @@ function AddingHairSystem(props: {
           props.onClose();
         }}
       />
-    </FormDrawer>
+    </Drawer>
   );
 }
 

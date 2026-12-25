@@ -11,7 +11,7 @@ import { TextLink, textLinkLook } from "@maneman/ui/TextLink";
 import { rowPath } from "@maneman/ui/target";
 import { OpsLink } from "../frame/Shell.tsx";
 import { Button, RowButton } from "@maneman/ui/Button";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -70,7 +70,7 @@ function Refund(props: { order: Order; supplier: string; onAnswer: (answer: Answ
         {copy.refundOpen}
       </RowButton>
       {open && (
-        <FormDrawer title={copy.refundLabel(number)} onClose={close}>
+        <Drawer title={copy.refundLabel(number)} onClose={close}>
           {byHand ? (
             <HandRefundForm
               order={order}
@@ -93,7 +93,7 @@ function Refund(props: { order: Order; supplier: string; onAnswer: (answer: Answ
               onCancel={close}
             />
           )}
-        </FormDrawer>
+        </Drawer>
       )}
     </>
   );
@@ -387,7 +387,7 @@ export function CustomOrders({ clientId }: { clientId: string }) {
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {current !== null && <OrdersTable customOrders={current} onAnswer={answered} />}
       {current !== null && raising && (
-        <FormDrawer
+        <Drawer
           title={copy.raise.title}
           onClose={() => {
             setRaising(false);
@@ -402,7 +402,7 @@ export function CustomOrders({ clientId }: { clientId: string }) {
               setRaising(false);
             }}
           />
-        </FormDrawer>
+        </Drawer>
       )}
       {current !== null && !current.profile_ready && access.mayCall("POST /api/clients/{id}/custom-orders") && (
         <Note>{copy.errors.profile}</Note>

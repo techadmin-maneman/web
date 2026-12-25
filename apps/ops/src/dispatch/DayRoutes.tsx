@@ -6,7 +6,7 @@ import { PanelFailed } from "@maneman/ui/States";
 import { indiaClock, shortDate } from "@maneman/web-kit/dates";
 import { useEffect, useState } from "react";
 import { type DispatchDay } from "../api.ts";
-import { dispatch, CLOSE } from "../content.ts";
+import { dispatch } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./dispatch.module.css";
 import styles from "./day-routes.module.css";
@@ -100,7 +100,7 @@ export function DayRoutes({ date, city, onClose }: { date: string; city: string 
   }, [date, city, attempt]);
 
   return (
-    <Drawer titleId="day-routes-title" title={copy.title(day)} close={CLOSE} onDismiss={onClose}>
+    <Drawer titleId="day-routes-title" title={copy.title(day)} onClose={onClose}>
       {map !== null && <img className={styles.routeMap} src={map} alt={copy.mapAlt(day)} width={640} height={400} />}
       {loaded.state === "loading" && <p className={typeLook("body", shared.untoldLine)}>{copy.loading}</p>}
       {loaded.state === "failed" && (

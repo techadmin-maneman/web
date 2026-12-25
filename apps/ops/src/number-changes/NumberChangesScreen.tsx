@@ -13,7 +13,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { longDate } from "@maneman/web-kit/dates";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Panel } from "@maneman/ui/Panel";
 import { Toast } from "@maneman/ui/Toast";
 import { rowId, useTargetRow } from "@maneman/ui/target";
@@ -268,7 +268,7 @@ export function NumberChangesScreen() {
       )}
       {said !== null && <Toast key={said.count}>{said.words}</Toast>}
       {opened !== null && (
-        <FormDrawer
+        <Drawer
           title={opened.name}
           onClose={() => {
             setOpen(null);
@@ -283,7 +283,7 @@ export function NumberChangesScreen() {
               leave(opened, choice);
             }}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </Panel>
   );

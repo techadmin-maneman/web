@@ -16,7 +16,7 @@ import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { CodeRecord } from "./CodeRecord.tsx";
 import { CodesTable, coversOf, dayOf, discountOf, endsOf, stateOf, usesOf } from "./CodesTable.tsx";
 import { DiscountCodeForm } from "./DiscountCodeForm.tsx";
@@ -92,7 +92,7 @@ function OpenCode(props: {
 }) {
   const { code } = props;
   return (
-    <FormDrawer title={code.code} onClose={props.onClose}>
+    <Drawer title={code.code} onClose={props.onClose}>
       <CodeRecord
         code={code}
         today={props.today}
@@ -106,7 +106,7 @@ function OpenCode(props: {
         }}
         onDone={props.onDone}
       />
-    </FormDrawer>
+    </Drawer>
   );
 }
 

@@ -4,7 +4,7 @@
 
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { ChoiceGroup, DateInput, Checkbox, Field, Radio, TextArea } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Note } from "@maneman/ui/Note";
 import { Refused } from "@maneman/ui/Refusal";
 import { Segmented } from "@maneman/ui/Segmented";
@@ -292,7 +292,7 @@ export function LogContact(props: {
       else setFailed(answer);
     });
   return (
-    <FormDrawer
+    <Drawer
       title={copy.title(calledOf(lead.name, lead.mobile))}
       busy={busy}
       onClose={props.onClose}
@@ -323,6 +323,6 @@ export function LogContact(props: {
         <ContactBoxes lead={lead} choices={choices} contact={contact} busy={busy} refused={refused} />
         <Refused failed={failed} errors={copy.errors} boxes={BOXES} />
       </form>
-    </FormDrawer>
+    </Drawer>
   );
 }

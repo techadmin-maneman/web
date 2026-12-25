@@ -5,7 +5,7 @@
 
 import { Button } from "@maneman/ui/Button";
 import { Note } from "@maneman/ui/Note";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { roundRupees } from "@maneman/web-kit/money";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { purchasing as copy } from "../content/purchasing.ts";
@@ -102,7 +102,7 @@ export function Receiving(props: {
     <>
       <ReceiptList orders={orders} order={order} />
       {props.receiving && (
-        <FormDrawer wide title={copy.receive.open} sub={`${copy.number(order.number)} · ${supplier}`} onClose={onDone}>
+        <Drawer wide title={copy.receive.open} sub={`${copy.number(order.number)} · ${supplier}`} onClose={onDone}>
           <ReceiveForm
             orders={orders}
             order={order}
@@ -113,7 +113,7 @@ export function Receiving(props: {
             onRead={props.onRead}
             onCancel={onDone}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </>
   );

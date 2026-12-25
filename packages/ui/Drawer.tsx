@@ -1,127 +1,207 @@
-// The ops console's drawer: a Dialog fixed under the header at the page's right, its title over a rule,
-// what the head holds beside it, and the body beneath. A drawer that is one form has the form as its body. Every
-// drawer closes the same way: the cross at the head's right, which stays in view as the body scrolls, or Escape.
-// Its foot, where it has one, holds its actions at the window's foot however short the body. On a phone it fills
-// the window. A value in it changes in place (./EditableRow.tsx), never in a dialog over it. While a write,
-// or anything else in it, is on its way it stays open (./hold-open.ts).
+// The ops console's drawer: a panel at the page's right, over a page left in view, headed by its title and one cross
+// (./PanelHead.tsx), its body scrolling between that and its foot. A drawer that is one form has the form as its body.
+// On a phone it is a sheet: it rises from the foot, and is dragged shut. A step further in is the same drawer, with Back.
+//
+// The cross, Escape, a phone's Back and a drag close it, and so does a press outside unless something was typed or chosen
+// in it. While a write, or anything else in it, is on its way none does (./hold-open.ts). It is drawn in the page's body,
+// so a table keeps to its rows and no box stands in one.
 
 import { ICONS } from "@maneman/brand/icons";
-import type { ComponentProps, ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { createPortal } from "react-dom";
 import { Dialog } from "./Dialog.tsx";
 import { ChangeInDialog } from "./change-in-dialog.ts";
 import { classes } from "./classes.ts";
-import { IconButton } from "./IconButton.tsx";
 import { CloseDrawer, Held, HoldOpen, useHolds } from "./hold-open.ts";
-import styles from "./drawer.module.css";
+import { IconButton } from "./IconButton.tsx";
+import { useIsPhone } from "./media.ts";
+import { markScrolled, PanelHead, useStep } from "./PanelHead.tsx";
 import { typeLook } from "./type.ts";
+import { useDragShut } from "./useDragShut.ts";
+import { CLOSE, DISMISS } from "./words.ts";
+import styles from "./drawer.module.css";
 
-/** The drawer's frame alone, for a panel that opens where a drawer does but draws its own inside. */
-export const drawerFrame = typeLook("body", styles.drawer);
+/** Whether a form stands in a drawer, whose title names it already: its own name is read, not shown. */
+export const InDrawer = createContext(false);
 
-/**
- * What the drawer holds beneath its head: the body, a form where it is one, and the foot after it, which with the body
- * fills the drawer, so the foot sits at the window's foot.
- */
-function Body({
-  onSubmit,
-  foot,
-  children,
-}: {
+/** The foot of the drawer this is drawn in. Null outside one. */
+export const DrawerFoot = createContext<{
+  /** Where it is drawn. */
+  readonly element: HTMLElement | null;
+  /** Stands a question in place of the foot's actions, which wait beneath it; what it gives back puts them back. */
+  readonly stand: (question: ReactNode) => () => void;
+} | null>(null);
+
+/** What is chosen by a press, where the browser says nothing of a change. */
+const CHOICES = '[aria-pressed], [aria-checked], [role="option"]';
+
+/** Whether anything was typed or chosen in the drawer since it opened, and what its body listens for to know. */
+function useTouched() {
+  const touched = useRef(false);
+  const touch = () => {
+    touched.current = true;
+  };
+  return {
+    untouched: () => !touched.current,
+    listens: {
+      onInputCapture: touch,
+      onChangeCapture: touch,
+      onClickCapture: (event: MouseEvent) => {
+        if (event.target instanceof Element && event.target.closest(CHOICES) !== null) touch();
+      },
+    },
+  };
+}
+
+function useFoot() {
+  const [element, setElement] = useState<HTMLElement | null>(null);
+  const [asked, setAsked] = useState<ReactNode>(null);
+  const stand = useCallback((question: ReactNode) => {
+    setAsked(question);
+    return () => {
+      setAsked(null);
+    };
+  }, []);
+  const given = useMemo(() => ({ element, stand }), [element, stand]);
+  return { given, setElement, asked };
+}
+
+/** What the drawer holds beneath its head: the body, which alone scrolls, and the foot, in the form where it is one. */
+function Body(props: {
+  readonly body: RefObject<HTMLDivElement | null>;
+  readonly listens: ReturnType<typeof useTouched>["listens"];
   readonly onSubmit: ComponentProps<"form">["onSubmit"] | undefined;
   readonly foot: ReactNode;
   readonly children: ReactNode;
 }) {
-  if (foot === undefined) {
-    if (onSubmit === undefined)
-      return (
-        <div className={styles.body} data-drawer-body="">
-          {children}
-        </div>
-      );
-    return (
-      <form className={styles.body} onSubmit={onSubmit} data-drawer-body="">
-        {children}
-      </form>
-    );
-  }
+  const { given, setElement, asked } = useFoot();
   const inside = (
-    <>
-      <div className={styles.body} data-drawer-body="">
-        {children}
+    <DrawerFoot value={given}>
+      <div
+        ref={props.body}
+        className={styles.body}
+        data-drawer-body=""
+        onScroll={(event) => {
+          markScrolled(event.currentTarget);
+        }}
+        {...props.listens}
+      >
+        {props.children}
       </div>
-      <div className={styles.foot}>{foot}</div>
-    </>
+      <div ref={setElement} className={styles.foot}>
+        <div className={styles.acts} hidden={asked !== null}>
+          {props.foot}
+        </div>
+        {asked}
+      </div>
+    </DrawerFoot>
   );
-  if (onSubmit === undefined) return <div className={styles.footed}>{inside}</div>;
+  if (props.onSubmit === undefined) return <div className={styles.footed}>{inside}</div>;
   return (
-    <form className={styles.footed} onSubmit={onSubmit}>
+    <form className={styles.footed} onSubmit={props.onSubmit}>
       {inside}
     </form>
   );
 }
 
-export function Drawer(props: {
-  readonly titleId: string;
+export interface DrawerProps {
+  /** What it acts on, a row's name, or what it makes. */
   readonly title: ReactNode;
+  /** Its title's id, where something in it is named by the title: a table scrolled sideways (TableScroll). */
+  readonly titleId?: string | undefined;
   /** A line beneath the title: when the visit is, and with whom. */
   readonly sub?: ReactNode;
-  /** Twice as wide at a desk, for a table of many columns; as wide as the window allows short of that. */
-  readonly wide?: boolean;
   /** What the head holds at its right, before the cross: a badge. */
   readonly aside?: ReactNode;
-  /**
-   * What the cross is read as, the app's word for Close; null while the drawer must stay open, as work started above it
-   * runs. A write, or work started in it, holds it by itself.
-   */
-  readonly close: string | null;
-  readonly onDismiss: () => void;
+  /** Twice as wide at a desk, for a table of many columns; as wide as the window allows short of that. */
+  readonly wide?: boolean | undefined;
+  /** Work started above it is on its way: it stays open. A write, or work started in it, holds it by itself. */
+  readonly busy?: boolean | undefined;
+  /** As tall as it goes on a phone whatever it holds, so a search's box stays put as its results come. */
+  readonly tall?: boolean | undefined;
+  readonly onClose: () => void;
   /** Where the body is one form, what its submit does. */
   readonly onSubmit?: ComponentProps<"form">["onSubmit"];
-  /** The drawer's actions, and what they will do, pinned at its foot; within the form, where it is one. */
+  /** Where this is a step in, what Back at its head does. The cross still closes. */
+  readonly onBack?: (() => void) | undefined;
+  /** The drawer's actions, and what they will do, in view at its foot; within the form, where it is one. */
   readonly foot?: ReactNode;
   readonly children: ReactNode;
-}) {
-  const [held, hold] = useHolds();
-  const close = held ? null : props.close;
-  const title = (
-    <h2 className={typeLook("section", styles.title)} id={props.titleId}>
-      {props.title}
-    </h2>
-  );
+}
+
+function Panel(props: DrawerProps) {
+  const own = useId();
+  const titleId = props.titleId ?? own;
+  const { onClose, onBack } = props;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const isPhone = useIsPhone();
+  const [holds, hold] = useHolds();
+  const held = holds || props.busy === true;
+  const { untouched, listens } = useTouched();
+  const drag = useDragShut(dialog, isPhone && !held ? onClose : null);
+  useStep(body, titleId, typeof props.title === "string" ? props.title : titleId, onBack !== undefined);
   return (
     <Dialog
-      className={classes(typeLook("body", styles.drawer), props.wide === true && styles.wide)}
-      labelledBy={props.titleId}
-      canClose={close !== null}
-      onDismiss={props.onDismiss}
+      ref={dialog}
+      className={classes(
+        typeLook("body", styles.drawer),
+        props.wide === true && styles.wide,
+        props.tall === true && styles.tall,
+      )}
+      labelledBy={titleId}
+      canClose={!held}
+      onDismiss={onClose}
+      onBack={onBack}
+      inHistory={isPhone}
+      outside={untouched}
     >
       <HoldOpen value={hold}>
-        <div className={styles.head}>
-          {props.sub === undefined ? (
-            title
-          ) : (
-            <div>
-              {title}
-              <p className={typeLook("secondary", styles.sub)}>{props.sub}</p>
-            </div>
-          )}
-          <div className={styles.aside}>
-            {props.aside}
-            {close === null ? (
+        <PanelHead
+          className={styles.head}
+          titleId={titleId}
+          title={props.title}
+          sub={props.sub}
+          aside={props.aside}
+          back={onBack === undefined ? undefined : { label: DISMISS.back, held, onBack }}
+          // Its room while the drawer must stay open, so the head and what it holds stand where they stood.
+          cross={
+            held ? (
               <span className={styles.crossRoom} />
             ) : (
-              <IconButton d={ICONS.cross} label={close} onClick={props.onDismiss} />
-            )}
-          </div>
-        </div>
-        <Held value={close === null}>
-          <CloseDrawer value={props.onDismiss}>
-            <Body onSubmit={props.onSubmit} foot={props.foot}>
+              <IconButton d={ICONS.cross} label={CLOSE} onClick={onClose} />
+            )
+          }
+          drag={drag}
+        />
+        <Held value={held}>
+          <CloseDrawer value={onClose}>
+            <Body body={body} listens={listens} onSubmit={props.onSubmit} foot={props.foot}>
               <ChangeInDialog.Provider value={false}>{props.children}</ChangeInDialog.Provider>
             </Body>
           </CloseDrawer>
         </Held>
       </HoldOpen>
     </Dialog>
+  );
+}
+
+export function Drawer(props: DrawerProps) {
+  return createPortal(
+    <InDrawer value>
+      <Panel {...props} />
+    </InDrawer>,
+    document.body,
   );
 }

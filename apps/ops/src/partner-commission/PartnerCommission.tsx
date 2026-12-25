@@ -32,7 +32,7 @@ import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { monthCsv, statementCsv } from "./partner-commission-csv.ts";
 import { PayoutForm } from "./PayoutForm.tsx";
 import styles from "./partner-commission.module.css";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { partnerCommissionApi } from "./partner-commission-api.ts";
 import { NoValue } from "@maneman/ui/NoValue";
 
@@ -133,7 +133,7 @@ function StatementActingRow({
     onAct(null);
   };
   return (
-    <FormDrawer title={statement.name} onClose={cancel}>
+    <Drawer title={statement.name} onClose={cancel}>
       {acting.kind === "pay" ? (
         <PayoutForm
           statement={statement}
@@ -157,7 +157,7 @@ function StatementActingRow({
           onCancel={cancel}
         />
       )}
-    </FormDrawer>
+    </Drawer>
   );
 }
 

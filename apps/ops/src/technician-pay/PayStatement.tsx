@@ -8,7 +8,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { NoValue } from "@maneman/ui/NoValue";
 import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
 import { Notice } from "@maneman/ui/Notice";
@@ -238,14 +238,14 @@ function StatementTable({ lines, pay }: { lines: readonly Line[]; pay: Pay }) {
         </Table>
       </TableScroll>
       {opened !== undefined && (
-        <FormDrawer
+        <Drawer
           title={opened.name}
           onClose={() => {
             setOpen(null);
           }}
         >
           <TechnicianLines lines={opened.lines} />
-        </FormDrawer>
+        </Drawer>
       )}
     </>
   );

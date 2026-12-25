@@ -6,6 +6,8 @@
 import { ICONS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
 import { Dialog } from "@maneman/ui/Dialog";
+import { classes } from "@maneman/ui/classes";
+import { ARRIVE } from "@maneman/ui/motion";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Shutter } from "@maneman/ui/Shutter";
 import { useCamera } from "@maneman/ui/useCamera";
@@ -93,7 +95,7 @@ export function OnePhoto({
       }
     });
   return (
-    <Dialog labelledBy={titleId} className={styles.overlay} canClose onDismiss={onCancel}>
+    <Dialog labelledBy={titleId} className={classes(styles.overlay, ARRIVE)} canClose onDismiss={onCancel}>
       {/* Why the photograph is not kept, which the app's own lines say beneath this screen. */}
       <StorageFull />
       <Unsaved />

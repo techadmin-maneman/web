@@ -3,7 +3,7 @@
 // became. The profile itself shows only what is true now (./HairProfile.tsx).
 
 import { VERBS } from "@maneman/brand/action-icons";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Timeline } from "@maneman/ui/Timeline";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
@@ -116,7 +116,7 @@ export function HairHistory({ versions }: { versions: readonly HairProfileVersio
         }}
       />
       {open && (
-        <FormDrawer
+        <Drawer
           title={copy.history.title}
           onClose={() => {
             setOpen(false);
@@ -131,7 +131,7 @@ export function HairHistory({ versions }: { versions: readonly HairProfileVersio
               tone: isTheirs(version) ? ("theirs" as const) : ("ours" as const),
             }))}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </>
   );

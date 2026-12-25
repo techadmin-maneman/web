@@ -84,12 +84,10 @@ const actsMenu = (
 
 const drawer = (wide: boolean) => (
   <Drawer
-    titleId="library-drawer"
     title={DAYS.service}
     sub={PEOPLE.rohan}
     wide={wide}
-    close={ACTS.close}
-    onDismiss={nothing}
+    onClose={nothing}
     foot={
       <>
         <Button variant="secondary" size="control">

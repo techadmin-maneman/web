@@ -21,7 +21,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Tasks } from "../api.ts";
-import { CLOSE, tasks } from "../content.ts";
+import { tasks } from "../content.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { taskNeed, useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
@@ -116,8 +116,7 @@ function SnoozedDrawer(props: Omit<Props, "snoozed"> & { readonly snoozed: Snooz
       titleId={titleId}
       title={subjectOf(snoozed.group, snoozed.task)}
       sub={subOf(snoozed.task, now)}
-      close={CLOSE}
-      onDismiss={onDismiss}
+      onClose={onDismiss}
       foot={
         <div className={styles.snoozedFoot}>
           <Unsnooze snoozed={snoozed} primary waking={waking} />

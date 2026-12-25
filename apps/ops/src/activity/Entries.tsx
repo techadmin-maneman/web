@@ -4,7 +4,7 @@
 
 import { Badge } from "@maneman/ui/Badge";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Initials } from "@maneman/ui/Initials";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
@@ -145,9 +145,9 @@ function Details({ entry, onClose }: { entry: ActivityEntry; onClose: () => void
     ...(entry.detail?.refused === undefined ? [] : [{ term: columns.refused, details: copy.yes }]),
   ];
   return (
-    <FormDrawer title={copy.detailsTitle} onClose={onClose}>
+    <Drawer title={copy.detailsTitle} onClose={onClose}>
       <DescriptionList items={items} layout="list" />
-    </FormDrawer>
+    </Drawer>
   );
 }
 

@@ -37,7 +37,7 @@ import { roles } from "../content/roles.ts";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { staffApi } from "./staff-api.ts";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 
 const copy = settings.staff;
@@ -167,7 +167,7 @@ function PersonDrawer(
     me.state === "loaded" &&
     me.value.signed_in_as.toLowerCase() !== person.email;
   return (
-    <FormDrawer title={person.email} onClose={props.onClose}>
+    <Drawer title={person.email} onClose={props.onClose}>
       <StaffRecord
         staff={staff}
         person={person}
@@ -193,7 +193,7 @@ function PersonDrawer(
         {/* While the roles are read, their place holds its shape, so Remove does not move under a finger. */}
         {book === null && props.rolesFailed === null && <Loading />}
       </StaffRecord>
-    </FormDrawer>
+    </Drawer>
   );
 }
 

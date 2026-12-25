@@ -1,8 +1,14 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { leave } from "./overlay-leave.ts";
 
-/** The dialog on top: each is drawn in the page after the one it was opened over. */
-export const topmost = () => [...document.querySelectorAll("dialog[open]")].at(-1);
+/** The dialogs open now, in the order they were opened, which is not always the page's: a drawer is drawn at its end. */
+const opened: Element[] = [];
+
+/** The dialog on top. One opened by other code than ours is taken to be over ours. */
+export function topmost(): Element | undefined {
+  const open = [...document.querySelectorAll("dialog[open]")];
+  return open.findLast((each) => !opened.includes(each)) ?? opened.findLast((each) => open.includes(each));
+}
 
 const listeners = new Set<() => void>();
 
@@ -71,12 +77,14 @@ export function useModal(dialog: RefObject<HTMLDialogElement | null>): RefObject
     takeBack.current?.();
     const watched = watchLeaving(shown);
     shown.showModal();
+    opened.push(shown);
     tell();
     return () => {
       leaving.current = true;
       watched.goes();
       watched.stop();
       shown.close();
+      opened.splice(opened.indexOf(shown), 1);
       takeBack.current = watched.stays;
       tell();
     };

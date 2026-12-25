@@ -7,7 +7,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { classes } from "@maneman/ui/classes";
 import { Field, Fieldset, NumberInput, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
 import { FormRefusal } from "@maneman/ui/Refusal";
@@ -132,7 +132,7 @@ const nameOf = (stock: Stock, transfer: Transfer): string =>
 
 export function ReceivingDrawer({ stock, transfer, onDone }: ReceivingProps) {
   return (
-    <FormDrawer
+    <Drawer
       title={copy.receiveLabel(nameOf(stock, transfer), placeName(stock, transfer.to))}
       sub={copy.sentFrom(placeName(stock, transfer.from))}
       onClose={() => {
@@ -140,6 +140,6 @@ export function ReceivingDrawer({ stock, transfer, onDone }: ReceivingProps) {
       }}
     >
       <Receiving stock={stock} transfer={transfer} onDone={onDone} />
-    </FormDrawer>
+    </Drawer>
   );
 }

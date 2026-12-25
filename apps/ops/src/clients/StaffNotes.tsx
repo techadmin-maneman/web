@@ -12,7 +12,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Field, TextArea } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
 import { isRefused, useLoad, valueOfLoad } from "@maneman/ui/useLoad";
@@ -206,7 +206,7 @@ function NoteList(props: {
         </div>
       )}
       {props.adding && (
-        <FormDrawer title={copy.formTitle} onClose={props.onCancel}>
+        <Drawer title={copy.formTitle} onClose={props.onCancel}>
           <AddNoteForm
             clientId={clientId}
             onAdded={(read) => {
@@ -215,7 +215,7 @@ function NoteList(props: {
             }}
             onCancel={props.onCancel}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </>
   );

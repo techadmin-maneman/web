@@ -8,7 +8,7 @@ import { classes } from "@maneman/ui/classes";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Fieldset, NumberInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { PanelFailed } from "@maneman/ui/States";
@@ -367,7 +367,7 @@ export function SendDrawer(props: {
   const { stock, moves, listedAt, onRan, onClose } = props;
   const [lines, setLines] = useState<readonly Line[]>(() => moves.map((move) => lineOf(stock, move, listedAt)));
   return (
-    <FormDrawer title={copy.titles[kindOf(lines)]} onClose={onClose}>
+    <Drawer title={copy.titles[kindOf(lines)]} onClose={onClose}>
       <SendForm
         stock={stock}
         lines={lines}
@@ -378,6 +378,6 @@ export function SendDrawer(props: {
         }}
         onClose={onClose}
       />
-    </FormDrawer>
+    </Drawer>
   );
 }

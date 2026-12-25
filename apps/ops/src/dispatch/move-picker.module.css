@@ -1,18 +1,5 @@
 /* What ./MovePicker.tsx alone draws; what it shares is in ./dispatch.module.css. */
 
-.picker {
-  padding: var(--sp-24);
-}
-
-.pickerTitle {
-  margin: 0;
-}
-
-.pickerWhen {
-  margin: var(--sp-8) 0 0;
-  color: var(--ui-text-muted);
-}
-
 .reasons {
   margin-top: var(--sp-20);
 }
@@ -29,11 +16,4 @@
 .start,
 .blackoutReason {
   margin-top: var(--sp-16);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-8);
-  margin-top: var(--sp-20);
 }

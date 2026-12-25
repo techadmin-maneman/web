@@ -10,7 +10,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { indiaDate, longDate, shortDate } from "@maneman/web-kit/dates";
 import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
 import { ACTIONS, columnWidth, type ColumnWidth, RowActions, Table, TableScroll } from "@maneman/ui/Table";
@@ -316,7 +316,7 @@ export function DeletionsScreen() {
       )}
       {said !== null && <Toast key={said.count}>{said.words}</Toast>}
       {opened !== null && (
-        <FormDrawer
+        <Drawer
           title={opened.name}
           onClose={() => {
             setOpen(null);
@@ -335,7 +335,7 @@ export function DeletionsScreen() {
               setOpen(null);
             }}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </Panel>
   );

@@ -3,7 +3,7 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { MoneyRow, ReadRow } from "@maneman/ui/RecordRows";
 import { Refusal } from "@maneman/ui/Refusal";
 import { Failed, PanelFailed, PanelLoading } from "@maneman/ui/States";
@@ -228,7 +228,7 @@ export function ToolDrawer(props: {
     record.current?.focus();
   };
   return (
-    <FormDrawer
+    <Drawer
       title={tool.name}
       onClose={props.onClose}
       foot={
@@ -239,6 +239,6 @@ export function ToolDrawer(props: {
       {tools === null && loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {tools !== null && <Record tool={tool} tools={tools} box={record} onSaved={saved} />}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-    </FormDrawer>
+    </Drawer>
   );
 }

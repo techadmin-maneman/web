@@ -10,7 +10,7 @@ import {
 } from "@maneman/ui/ChosenActions";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -312,7 +312,7 @@ function OpenedPeople(props: { opened: PeopleOpened; list: CampaignLinks; onClos
 function OpenLink(props: { link: CampaignLink; onClose: () => void; onDone: (said: string) => void }) {
   const { link } = props;
   return (
-    <FormDrawer title={link.name} onClose={props.onClose}>
+    <Drawer title={link.name} onClose={props.onClose}>
       <LinkRecord
         link={link}
         days={{
@@ -322,7 +322,7 @@ function OpenLink(props: { link: CampaignLink; onClose: () => void; onDone: (sai
         }}
         onDone={props.onDone}
       />
-    </FormDrawer>
+    </Drawer>
   );
 }
 

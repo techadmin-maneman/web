@@ -15,7 +15,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { Apart } from "@maneman/ui/Apart";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { ChoiceRow, LinesRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
 import { Refusal } from "@maneman/ui/Refusal";
 import { stockPlaces as copy } from "../content/stock-places.ts";
@@ -303,7 +303,7 @@ export function PlacesPanel({ stock, onChanged }: { stock: Stock; onChanged: (st
         </Apart>
       )}
       {place !== undefined && (
-        <FormDrawer
+        <Drawer
           title={placeName(stock, place.id)}
           onClose={() => {
             setOpen(null);
@@ -313,7 +313,7 @@ export function PlacesPanel({ stock, onChanged }: { stock: Stock; onChanged: (st
           }}
         >
           <PlaceRecord stock={stock} place={place} onChanged={onChanged} />
-        </FormDrawer>
+        </Drawer>
       )}
     </>
   );
