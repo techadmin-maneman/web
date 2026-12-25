@@ -113,6 +113,7 @@
 
 .listBox {
   position: relative;
+  max-width: min(100%, var(--box-text-max));
 }
 
 /* The room a table has once its heads give way. */
