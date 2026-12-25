@@ -95,14 +95,19 @@ function Panel({ who, signOut }: { readonly who: string; readonly signOut: strin
   );
 }
 
-/** On a phone: their initials at the top right. */
+const isPerson = (who: string): boolean => who.includes("@");
+
+/** Their name; a token's, System. */
+const nameOf = (who: string): string => (isPerson(who) ? staffName(who) : whoWords(who));
+
+/** On a phone: their initials at the top right, and the sheet they open, headed by their name. */
 export function Account() {
   const [loaded] = useLoad(whoami);
   if (loaded.state !== "loaded") return null;
   const { signed_in_as: who, sign_out: signOut } = loaded.value;
   const initials = initialsOf(whoWords(who));
   return (
-    <Popover label={shell.account.label(initials)} title={whoWords(who)} button={initials}>
+    <Popover label={shell.account.label(initials)} title={nameOf(who)} button={initials}>
       {() => <Panel who={who} signOut={signOut} />}
     </Popover>
   );
@@ -113,14 +118,13 @@ export function FootAccount() {
   const [loaded] = useLoad(whoami);
   if (loaded.state !== "loaded") return null;
   const { signed_in_as: who, sign_out: signOut } = loaded.value;
-  const person = who.includes("@");
-  const name = person ? staffName(who) : whoWords(who);
+  const name = nameOf(who);
   return (
     <NavAccount
       label={shell.account.named(name)}
       initials={initialsOf(whoWords(who))}
       name={name}
-      detail={person ? who : undefined}
+      detail={isPerson(who) ? who : undefined}
     >
       {() => <Panel who={who} signOut={signOut} />}
     </NavAccount>

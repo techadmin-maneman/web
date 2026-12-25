@@ -146,6 +146,15 @@ test("names the account's button from the initials it shows", async ({ page }) =
   await expect(account).toHaveAccessibleName(opsCopy.shell.account.label(initials));
 });
 
+test("heads the account's sheet by the person's name, their e-mail once beneath", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
+  await page.getByRole("button", { name: /, your account$/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Ops", exact: true });
+  await expect(sheet.getByRole("heading", { name: "Ops", exact: true })).toBeVisible();
+  await expect(sheet.getByText("ops@localhost")).toHaveCount(1);
+});
+
 // More stopped at Settings: the person signed in, the theme and the way out were only behind the initials at the top.
 test("ends More with the person signed in, every theme in sight, and the way out", async ({ page }) => {
   await page.setViewportSize(PHONE);
