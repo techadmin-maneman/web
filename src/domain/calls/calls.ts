@@ -22,7 +22,7 @@ const PER_MINUTE = 10;
 const ASK_AGAIN_MS = 2 * 60_000;
 const ASKED_OFTEN_MS = 60 * 60_000;
 /** How long after it was placed a call is asked about at all: from then only its provider's news has it read. */
-export const ASKED_FOR_MS = 3 * DAY_MS;
+const ASKED_FOR_MS = 3 * DAY_MS;
 /** The day in India a call was placed on. */
 const PLACED_ON = "date(placed_at, '+330 minutes')";
 /** How long a call that is not known to be over keeps the same person's next one waiting. */
@@ -226,9 +226,6 @@ export interface PlacedCallRow extends Try {
   readonly asks: string;
   /** The hours from a try that reached nobody to the next. */
   readonly hours_apart: number;
-  /** The kind of call it went as, and the version of it; null where it named none. */
-  readonly kind_id: string | null;
-  readonly kind_version: number | null;
   /** Whether it may go on as things stand, and whether another try of it is wanted. */
   readonly goes_on: number;
   readonly is_wanted: number;
@@ -240,7 +237,7 @@ export async function callsToRead(served: Served, provider: string): Promise<Pla
   const { values, bind } = binding(provider, now.toISOString(), PER_MINUTE);
   const { results } = await db
     .prepare(
-      `SELECT c.id, c.tries, c.tries_most, c.person_id, c.provider_call_id, c.placed_at, c.kind_id, c.kind_version,
+      `SELECT c.id, c.tries, c.tries_most, c.person_id, c.provider_call_id, c.placed_at,
          COALESCE(${stepSql("c")} -> '$.asks', '[]') AS asks,
          ${stepSql("c")} ->> '$.hours_apart' AS hours_apart, (${goesOnSql("c", served, bind)}) AS goes_on,
          (${isWantedSql("c", now, bind)}) AS is_wanted
@@ -310,20 +307,14 @@ export const toldOf = (db: D1Database, personId: string, now: Date): D1PreparedS
     )
     .bind(personId, now.toISOString());
 
-/**
- * The calls that may be placed now, the longest due first. `kinds` are those whose agent is ready, null where none is
- * needed: a call of any other waits for its own, for as long as its step does.
- */
-export async function callsToPlace(served: Served, kinds: readonly string[] | null): Promise<Try[]> {
+/** The calls that may be placed now, the longest due first. */
+export async function callsToPlace(served: Served): Promise<Try[]> {
   const { db, now } = served.pass;
   const { values, bind } = binding(now.toISOString(), PER_MINUTE);
-  const ready = kinds === null ? null : bind(JSON.stringify(kinds));
-  const ofReady =
-    ready === null ? "TRUE" : `${stepSql("c")} ->> '$.call_kind' IN (SELECT value FROM json_each(${ready}))`;
   const { results } = await db
     .prepare(
       `SELECT c.id, c.tries FROM calls c WHERE c.state = 'due' AND c.due_at <= ?1 AND ${mayGoNowSql("c", served, bind)}
-         AND ${mayStillGoSql("c", served, bind)} AND ${ofReady} ORDER BY c.due_at LIMIT ?2`,
+         AND ${mayStillGoSql("c", served, bind)} ORDER BY c.due_at LIMIT ?2`,
     )
     .bind(...values)
     .all<Try>();
@@ -338,16 +329,12 @@ export interface Claimed extends Try {
   readonly name: string;
   /** Its step, as JSON. */
   readonly step: string;
-  /** The kind it names, and the version of it that kind's agent carries; null where it names none. */
-  readonly kind_id: string | null;
-  readonly kind_version: number | null;
 }
 
 /**
  * Claims a call before its provider is asked, every rule asked again as it is; null where it may not go or another job has
  * it. One claimed is never claimed again unless the provider said it was not placed. What the try before came to stays
- * until this one has come to something. Its kind and version are kept from now: its answer may never come, and what it
- * is read for is that version's.
+ * until this one has come to something.
  */
 export async function claimCall(served: Served, call: Try, provider: string): Promise<Claimed | null> {
   const { db, now } = served.pass;
@@ -356,16 +343,14 @@ export async function claimCall(served: Served, call: Try, provider: string): Pr
     db
       .prepare(
         `UPDATE calls SET state = 'placing', tries = tries + 1, placed_at = ?3, provider = ?4, provider_call_id = NULL,
-           number_left_at = NULL, (kind_id, kind_version) = (SELECT a.kind_id, a.kind_version FROM call_agents a
-             WHERE a.provider = ?4 AND a.kind_id = ${stepSql("calls")} ->> '$.call_kind')
+           number_left_at = NULL
          WHERE id = ?1 AND tries = ?2 AND state = 'due' AND ${mayGoNowSql("calls", served, bind)}
            AND ${mayStillGoSql("calls", served, bind)}`,
       )
       .bind(...values),
     db
       .prepare(
-        `SELECT c.id, c.tries, c.tries_most, c.person_id, p.mobile_e164, p.name, ${stepSql("c")} AS step,
-           c.kind_id, c.kind_version
+        `SELECT c.id, c.tries, c.tries_most, c.person_id, p.mobile_e164, p.name, ${stepSql("c")} AS step
          FROM calls c JOIN people p ON p.id = c.person_id WHERE c.id = ?1`,
       )
       .bind(call.id),
@@ -373,38 +358,13 @@ export async function claimCall(served: Served, call: Try, provider: string): Pr
   return claim?.meta.changes === 1 ? (read?.results[0] ?? null) : null;
 }
 
-/**
- * Gives back a call that was claimed and could ring nobody, as its kind has no agent or our key was refused: due still,
- * its try unspent. One tried before was placed last when that try ended, as near as is kept.
- */
-export const giveBack = (db: D1Database, call: Try): D1PreparedStatement =>
-  db
-    .prepare(
-      `UPDATE calls SET state = 'due', tries = tries - 1, placed_at = IIF(result IS NULL, NULL, ended_at)
-       WHERE id = ?1 AND tries = ?2 AND state = 'placing'`,
-    )
-    .bind(call.id, call.tries);
-
 /** That the provider has it: its news may have said so first. False where they were erased meanwhile, and the call with them. */
-export async function callPlaced(
-  db: D1Database,
-  call: Try & { readonly kind: string | null },
-  placed: { readonly id: string; readonly kindVersion: number | null },
-  now: Date,
-): Promise<boolean> {
+export async function callPlaced(db: D1Database, call: Try, providerCallId: string, now: Date): Promise<boolean> {
   await db
     .prepare(
-      `UPDATE calls SET state = 'placed', provider_call_id = ?3, ask_at = ?4, kind_id = ?5, kind_version = ?6
-       WHERE id = ?1 AND tries = ?2 AND state = 'placing'`,
+      `UPDATE calls SET state = 'placed', provider_call_id = ?3, ask_at = ?4 WHERE id = ?1 AND tries = ?2 AND state = 'placing'`,
     )
-    .bind(
-      call.id,
-      call.tries,
-      placed.id,
-      new Date(now.getTime() + ASK_AGAIN_MS).toISOString(),
-      placed.kindVersion === null ? null : call.kind,
-      placed.kindVersion,
-    )
+    .bind(call.id, call.tries, providerCallId, new Date(now.getTime() + ASK_AGAIN_MS).toISOString())
     .run();
   return (await db.prepare("SELECT 1 FROM calls WHERE id = ?1").bind(call.id).first()) !== null;
 }

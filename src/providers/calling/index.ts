@@ -2,38 +2,25 @@
 // statuses and IDs stay in its own file beside this one: everything else knows a call by our reference and our results.
 
 import type { CallingSettings } from "../../config/calling-settings.ts";
-import type { ReadFor } from "../../policy/call-agents.ts";
-import type { LineAnswer } from "../../policy/call-scores.ts";
 import type { CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import type { VendorFetchDependencies } from "../vendor-fetch.ts";
-import type { AgentKeeper } from "./agents.ts";
-import { createBolnaAgents } from "./bolna-agents.ts";
 import { createBolnaCalling } from "./bolna.ts";
 import { createStubCalling } from "./stub.ts";
 
 export interface CallToPlace {
   /** Ours, for this one try: what the provider is asked to give back with whatever it tells of the call. */
   readonly reference: string;
-  /** The kind of call it is, whose agent places it; null for a step that names none. */
-  readonly kind: string | null;
-  readonly firstName: string | null;
   readonly mobileE164: string;
   readonly language: "en" | "hi";
   readonly script: string;
   readonly asks: readonly Ask[];
 }
 
-/**
- * `unknown` where no answer came: the call may have been placed, so it is never placed again. `no_agent` where nobody
- * was called as its kind has none: `missing` is the one the provider no longer has, null where we have none either.
- * `key_refused` is of our key, whoever was to be called.
- */
+/** `unknown` where no answer came: the call may have been placed, so it is never placed again. */
 type PlacedCall =
-  | { readonly state: "placed"; readonly id: string; readonly kindVersion: number | null }
+  | { readonly state: "placed"; readonly id: string }
   | { readonly state: "refused"; readonly code: string }
-  | { readonly state: "no_agent"; readonly missing: AgentInUse | null }
-  | { readonly state: "key_refused" }
   | { readonly state: "unknown" };
 
 export interface Turn {
@@ -52,15 +39,6 @@ export interface EndedCall {
   readonly note: string | null;
   /** As the provider gave them, not checked yet against what was asked (../../policy/calls.ts). */
   readonly answers: Readonly<Record<string, unknown>>;
-  readonly scored: Scored;
-}
-
-/** How a call did by its kind's scorecard, as the provider answered it. */
-export interface Scored {
-  /** Each line answered, by its key; one with no answer that fits is not known. */
-  readonly lines: Readonly<Record<string, LineAnswer>>;
-  /** The rules it broke, by their place in the kind's list. */
-  readonly broken: readonly number[];
 }
 
 /** `unread` where the provider could not be asked, or gave what cannot be read. */
@@ -75,40 +53,21 @@ export interface CallNews {
 export interface CallingProvider {
   /** As CALLING_PROVIDER names it: which of them holds a call placed before a change of provider. */
   readonly name: string;
-  /** The kinds of call it can place one of now: those whose agent is ready. Null where it needs no agent. */
-  kindsReady(): Promise<readonly string[] | null>;
   place(call: CallToPlace): Promise<PlacedCall>;
   /** Stops one the provider has not dialled yet; whether it did. */
   stop(id: string): Promise<boolean>;
-  /** What became of it, its answers and score by what its version `asked`; null where that is not known. */
-  read(id: string, asked: ReadFor | null): Promise<CallNow>;
+  read(id: string): Promise<CallNow>;
   /** What the provider posts to us; null for a body that names no call. */
   newsOf(body: unknown): CallNews | null;
 }
-
-/** The agent new calls of a kind go by, as we keep it (src/domain/calls/call-agents.ts). */
-export interface AgentInUse {
-  readonly kind: string;
-  readonly id: string;
-  readonly version: string;
-  readonly kindVersion: number;
-}
-export type AgentsInUse = () => Promise<readonly AgentInUse[]>;
 
 /** Whoever CALLING_PROVIDER names; null for "none", where no call is placed. */
 export function createCallingProvider(
   provider: string,
   settings: CallingSettings | null,
-  deps: VendorFetchDependencies & { readonly agents: AgentsInUse },
+  deps: VendorFetchDependencies,
 ): CallingProvider | null {
   if (provider === "bolna" && settings !== null) return createBolnaCalling(settings, deps);
   if (provider === "stub") return createStubCalling();
   return null;
 }
-
-/** Whoever CALL_AGENTS_PROVIDER names, to keep our agents at; null for "none". It places no call. */
-export const createAgentKeeper = (
-  provider: string,
-  settings: (Pick<CallingSettings, "apiKey"> & { readonly environment: string }) | null,
-  deps: VendorFetchDependencies,
-): AgentKeeper | null => (provider === "bolna" && settings !== null ? createBolnaAgents(settings, deps) : null);
