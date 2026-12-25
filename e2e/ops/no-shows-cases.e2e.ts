@@ -123,6 +123,7 @@ test("shows what the phone said when the bounds would not take its time", async 
     "GET /api/payments": json(DAY_MONEY),
     "GET /api/no-shows": json({ ...NO_SHOWS, cases: [claimed] }),
   });
+  await page.clock.setFixedTime(new Date("2027-09-20T06:00:00.000Z"));
   await page.goto("/payments");
   await expect(fact(page, FIRST, "Phone time")).toHaveText("Sun 19 Sep, 9:30 am");
 });

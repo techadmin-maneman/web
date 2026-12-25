@@ -21,7 +21,13 @@ const technicianSelect = (page: Page) => page.getByRole("combobox", { name: disp
 const visit = (page: Page, title: string) =>
   page.getByRole("region").getByRole("button", { name: new RegExp(`^${title.replaceAll(".", "\\.")}`) });
 
-async function open(page: Page, view: "day" | "week", over: Answers = {}): Promise<void> {
+async function open(
+  page: Page,
+  view: "day" | "week",
+  over: Answers = {},
+  now = new Date("2025-09-19T02:30:00Z"),
+): Promise<void> {
+  await page.clock.setFixedTime(now);
   await page.setViewportSize(PHONE);
   await answer(page, {
     "GET /api/whoami": signedInLocally(["Gurgaon", "Delhi", "Noida"]),
@@ -206,8 +212,7 @@ test("says there is nobody to choose where the board has no technician, and what
 
 // "Today, Fri 19 Sep" touched both arrows' rules at 360 px, and a wider day ran over them.
 test("keeps the longest day clear of its arrows on the narrowest phone", async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2025-09-24T06:30:00.000Z"));
-  await open(page, "day");
+  await open(page, "day", {}, new Date("2025-09-24T06:30:00.000Z"));
   await page.setViewportSize({ width: 360, height: 740 });
   const day = page.getByRole("button", { name: "Today, Wed 24 Sep" });
   const room = await day.evaluate((button) => {

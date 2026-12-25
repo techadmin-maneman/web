@@ -449,7 +449,6 @@ test("refuses a move made from a stale board, and says where the job is now", as
 test("reads the board again when the tab comes back to a board that has changed, without the loading state", async ({
   page,
 }) => {
-  await page.clock.install();
   let reads = 0;
   await open(page, {
     [READ_BOARD]: (route: Route) => {
@@ -461,7 +460,7 @@ test("reads the board again when the tab comes back to a board that has changed,
   expect(reads).toBe(1);
 
   // A look within half a minute of the last is skipped.
-  await page.clock.fastForward("00:31");
+  await page.clock.setFixedTime(new Date("2025-09-19T02:30:31Z"));
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect.poll(() => reads).toBe(2);
   await expect(page.getByRole("table")).toBeVisible();
