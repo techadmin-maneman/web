@@ -214,6 +214,26 @@ function Record({ onYes, children }: { readonly onYes?: () => Promise<string | n
   );
 }
 
+/** Another act in the same drawer that asks. */
+function Another() {
+  const [asking, setAsking] = useState(false);
+  const open = {
+    type: "button",
+    onClick: () => {
+      setAsking(true);
+    },
+  } as const;
+  const no = () => {
+    setAsking(false);
+  };
+  return createElement(
+    Fragment,
+    null,
+    createElement("button", open, "Ask another"),
+    asking && createElement(ConfirmSheet, { yes: "Take it off", onYes: no, onNo: no }),
+  );
+}
+
 const foot = () => document.querySelector("[data-panel-foot]");
 const asked = () => document.querySelector("[data-question]");
 
@@ -280,6 +300,26 @@ describe("a question in the console", () => {
     await answer.give(REFUSED);
     expect(asked()?.textContent).toContain(REFUSED);
     expect(button(CLOSE)).toBeDefined();
+  });
+
+  it("stands one at a time: another asked is No to the first, and its answer gives the foot back", async () => {
+    draw(inConsole(createElement(Record, null, createElement(Another))));
+    press("Ask");
+    button("Ask another")?.focus();
+    press("Ask another");
+    await frame();
+    expect(said).toEqual(["no"]);
+    expect(document.querySelectorAll("[data-question]")).toHaveLength(1);
+    expect(asked()?.textContent).toContain("Take it off?");
+    expect(foot()?.querySelectorAll("[role=group]")).toHaveLength(1);
+    expect(button("Save")).toBeUndefined();
+    expect(isFocused(DISMISS.cancel)).toBe(true);
+
+    press(DISMISS.cancel);
+    await frame();
+    expect(asked()).toBeNull();
+    expect(button("Save")).toBeDefined();
+    expect(isFocused("Ask another")).toBe(true);
   });
 
   it("opens a drawer titled by the question where none is open", () => {

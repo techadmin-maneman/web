@@ -199,7 +199,7 @@ Every write runs through `useOneAtATime`, so a second tap inside the first's rou
 - **What to read before acting:** `Notice`, not a coloured line; `ProblemCard` is the technician app's, in its `bad` tone.
 - **Beside one box or row:** `InlineMessage`, not for a form's refusal (`Refused`), nor for one press on a row (`RefusedPress`).
 - **A box still empty:** `useMissing`, not a greyed button or a hint under it.
-- **Data on its way:** `PanelLoading` inside the page's own `Panel`, with its filters `waiting`, not in place of the page.
+- **Data on its way:** `PanelLoading` inside the page's own `Panel`, with its filters `waiting` and the head's buttons `settling`, not in place of the page.
 - **Nothing there:** `EmptyState`, not a paragraph; `NoValue` for one empty cell.
 - **A screen that failed to draw:** `Broken`, which `ErrorBoundary` brings, not `Failed`, which is for data that did not come.
 - **Across the window:** `Banner`, for what holds for the whole app, as no signal; not for one page's news (`Notice`).

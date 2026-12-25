@@ -263,12 +263,18 @@ test("starts enforcing only once asked, for someone who may switch it", async ({
   expect((await request).postDataJSON()).toEqual({ on: true });
   await expect(page.getByRole("button", { name: copy.enforcement.stopping.label() })).toBeVisible();
 
-  // Turning it off reaches everyone: it looks dangerous, and waits for the word.
+  // Turning it off reaches everyone: pressed without the word, it sends nothing and goes to the box.
   await page.getByRole("button", { name: copy.enforcement.stopping.label() }).click();
   const off = page.getByRole("button", { name: copy.enforcement.stopping.confirm, exact: true });
-  await expect(off).toBeDisabled();
-  await page.getByRole("textbox", { name: deleting.typeToConfirm(copy.enforcement.typed) }).fill("off");
-  await expect(off).toBeEnabled();
+  const word = page.getByRole("textbox", { name: deleting.typeToConfirm(copy.enforcement.typed) });
+  await off.click();
+  await expect(word).toBeFocused();
+  await expect(word).toHaveAttribute("aria-invalid", "true");
+  await word.fill(copy.enforcement.typed);
+  await expect(word).not.toHaveAttribute("aria-invalid", "true");
+  const switched = posted(page, "/api/staff/enforcement");
+  await off.click();
+  expect((await switched).postDataJSON()).toEqual({ on: false });
 });
 
 test("shows how enforcing stands once read again, where a change was answered as an earlier one had been", async ({

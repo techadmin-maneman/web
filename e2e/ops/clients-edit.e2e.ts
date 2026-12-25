@@ -532,14 +532,15 @@ test.describe("a client's second number", () => {
     });
     await remove(page, THIRD).click();
     await remove(page, SECOND).click();
-    // The last asked is the one answered, its two answers in the place of the drawer's own.
+    // One question at a time: asking of another is No to the first.
+    await expect(drawer(page).locator("[data-question]")).toHaveCount(1);
     await expect(answers(page, THIRD)).toHaveCount(0);
-    await expect(drawer(page).getByRole("button", { name: naming.save, exact: true })).toHaveCount(0);
     const yes = answers(page, SECOND).getByRole("button", { name: second.removing.confirm, exact: true });
     await yes.click();
     await expect(answers(page, SECOND).locator("[aria-busy=true]")).toHaveCount(1);
     const others = [
       answers(page, SECOND).getByRole("button", { name: DISMISS.cancel, exact: true }),
+      drawer(page).getByRole("button", { name: naming.save, exact: true }),
       drawer(page).getByRole("button", { name: new RegExp(`^${merging.open}`) }),
       remove(page, THIRD),
     ];
@@ -570,8 +571,11 @@ test.describe("a client's second number", () => {
     await remove(page, SECOND).click();
     await confirm(page).click();
     await expect(drawer(page).getByRole("alert")).toContainText(FAILED);
-    await expect(remove(page, SECOND)).toBeFocused();
+    // Refused, the question stays with the keyboard still on its answer.
+    await expect(asked.getByRole("button", { name: second.removing.confirm, exact: true })).toBeFocused();
     await expect(page.getByText(second.removed)).toHaveCount(0);
+    await cancel.click();
+    await expect(remove(page, SECOND)).toBeFocused();
   });
 });
 

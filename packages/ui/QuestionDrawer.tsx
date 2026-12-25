@@ -2,7 +2,7 @@
 // the question stands at the end of its body, and its two answers take the foot's place until it is answered; with none
 // open it opens one, titled by the question.
 
-import { useContext, useEffect, useId, useLayoutEffect, useRef, type ContextType } from "react";
+import { useContext, useEffect, useId, useLayoutEffect, useRef, type ContextType, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Drawer, DrawerFoot } from "./Drawer.tsx";
 import { DrawerChanged } from "./hold-open.ts";
@@ -37,21 +37,46 @@ function wouldDrag(at: EventTarget | null, dialog: Element): boolean {
   return at instanceof Element && grip?.contains(at) === true && at.closest("button") === null;
 }
 
+/** The question as it is drawn now, for what is heard long after it opened. */
+function useNow(asked: PlacedQuestion): RefObject<PlacedQuestion> {
+  const now = useRef(asked);
+  useLayoutEffect(() => {
+    now.current = asked;
+  });
+  return now;
+}
+
+/** No, unless its act is on its way. */
+function sayNo(now: RefObject<PlacedQuestion>): void {
+  if (!now.current.held) now.current.onNo();
+}
+
+/** The questions standing at each drawer's foot: one asked after another is that other's No, so one stands at a time. */
+const STANDING = new WeakMap<HTMLElement, Set<RefObject<PlacedQuestion>>>();
+
+/** Stands a question at the foot; what it gives back takes it away, and says whether it was the last. */
+function standAt(foot: HTMLElement, now: RefObject<PlacedQuestion>): () => boolean {
+  const standing = STANDING.get(foot) ?? new Set();
+  STANDING.set(foot, standing);
+  for (const other of standing) sayNo(other);
+  standing.add(now);
+  return () => {
+    standing.delete(now);
+    return standing.size === 0;
+  };
+}
+
 /**
  * While a question stands in an open drawer the ways out of the drawer answer it with No, and the drawer stays; a press
  * outside and a drag do nothing, and its form is not sent. Heard before the drawer hears them.
  */
-function useWaysAreNo(foot: HTMLElement | null, { held, onNo }: PlacedQuestion): void {
-  const now = useRef({ held, onNo });
-  useLayoutEffect(() => {
-    now.current = { held, onNo };
-  });
+function useWaysAreNo(foot: HTMLElement | null, now: RefObject<PlacedQuestion>): void {
   const isPhone = useIsPhone();
   useEffect(() => {
     const dialog = foot?.closest("dialog");
     if (dialog === null || dialog === undefined) return undefined;
     const answer = () => {
-      if (!now.current.held) now.current.onNo();
+      sayNo(now);
     };
     const kept = (is: (event: Event) => boolean, then?: () => void) => (event: Event) => {
       if (topmost() !== dialog || !is(event)) return;
@@ -77,7 +102,7 @@ function useWaysAreNo(foot: HTMLElement | null, { held, onNo }: PlacedQuestion):
       }
       leaves?.();
     };
-  }, [foot, isPhone]);
+  }, [foot, isPhone, now]);
 }
 
 /** The keyboard back to what asked, once the foot's own buttons are there again. */
@@ -98,19 +123,21 @@ function InOpenDrawer({ foot, ...asked }: PlacedQuestion & { readonly foot: Foot
   const { safe } = asked;
   const id = useId();
   const block = useRef<HTMLDivElement>(null);
-  useWaysAreNo(element, asked);
+  const now = useNow(asked);
+  useWaysAreNo(element, now);
   useLayoutEffect(() => {
     if (element === null) return undefined;
     const was = document.activeElement;
     // Its answers are drawn in the foot from here, so they are as current as it is; the foot's own only step aside.
     const back = stand("");
+    const leave = standAt(element, now);
     block.current?.scrollIntoView({ block: "nearest" });
     safe.current?.focus({ preventScroll: true });
     return () => {
-      back();
+      if (leave()) back();
       giveBack(was, element.closest("dialog"));
     };
-  }, [element, stand, safe]);
+  }, [element, stand, safe, now]);
   const body = element?.closest("dialog")?.querySelector("[data-drawer-body]") ?? null;
   if (element === null || body === null) return null;
   const titleId = `${id}title`;
