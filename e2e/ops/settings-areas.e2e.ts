@@ -443,8 +443,13 @@ test.describe("the service area", () => {
     await expect(row(page, "110024")).toContainText(served.no);
 
     const anyway = page.getByRole("button", { name: opsCopy.areas.notReady.launch });
-    await expect(anyway).toBeDisabled();
-    await page.getByLabel(opsCopy.areas.notReady.label).fill("Fitter from Delhi travelling in for the first fits");
+    const why = page.getByLabel(opsCopy.areas.notReady.label);
+    // Pressed without why, it goes to the box and the launch stays held.
+    await anyway.click();
+    await expect(why).toBeFocused();
+    await expect(why).toHaveAttribute("aria-invalid", "true");
+    await expect(row(page, "110024")).toContainText(served.no);
+    await why.fill("Fitter from Delhi travelling in for the first fits");
     const sent = posted(page, "/api/service-area");
     await anyway.click();
     expect((await sent).postDataJSON()).toEqual({
@@ -730,7 +735,13 @@ test.describe("the service area", () => {
     // The refusal is the box's own: a screen reader hears it with the box.
     await expect(form.getByLabel(opsCopy.areas.add.pincode)).toHaveAccessibleDescription(opsCopy.areas.add.badPincode);
     await expect(form.getByLabel(opsCopy.areas.add.pincode)).toHaveAttribute("aria-invalid", "true");
-    await expect(form.getByRole("button", { name: opsCopy.areas.add.add })).toBeDisabled();
+    const sent: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST") sent.push(request.url());
+    });
+    await form.getByRole("button", { name: opsCopy.areas.add.add }).click();
+    await expect(form.getByLabel(opsCopy.areas.add.pincode)).toBeFocused();
+    expect(sent).toEqual([]);
   });
 
   // A file without its served column switched every pincode in it off.

@@ -61,9 +61,10 @@ test("moves a job from a list, sends the board it was taken from, and says only 
   // The exact start the move takes, not the window alone.
   await expect(picker).toContainText("Fri 19 Sep, 9:00 am → Sat 20 Sep, 9:00 am");
   await expect(picker).toContainText("Rohit Malhotra gets the new time on WhatsApp. Their payment carries over.");
-  // Nothing has gone out, and nothing can until a reason is chosen.
+  // Nothing has gone out, and nothing can until a reason is chosen: pressed without one, it goes to the reasons.
+  await press(page, "Move and notify");
+  await expect(picker.getByRole("radio").first()).toBeFocused();
   expect(sent).toEqual([]);
-  await expect(picker.getByRole("button", { name: opsCopy.dispatch.move.send })).toBeDisabled();
 
   await reason(page, "Client asked");
   await press(page, "Move and notify");
@@ -307,8 +308,12 @@ test("asks why before a move onto a blacked-out day, and sends the reason with i
   const picker = page.getByRole("dialog", { name: "Move Rohit Malhotra to Sandeep Yadav" });
   await expect(picker).toContainText("Sat 20 Sep is a closed day. Give a reason.");
   await reason(page, "Client asked");
-  await expect(picker.getByRole("button", { name: opsCopy.dispatch.move.send })).toBeDisabled();
-  await picker.getByLabel(opsCopy.dispatch.move.legend).fill("Their only free day before they travel");
+  await press(page, "Move and notify");
+  const why = picker.getByLabel(opsCopy.dispatch.move.legend);
+  await expect(why).toBeFocused();
+  await expect(why).toHaveAttribute("aria-invalid", "true");
+  expect(sent).toEqual([]);
+  await why.fill("Their only free day before they travel");
   await press(page, "Move and notify");
 
   await expect(page.getByRole("status")).toContainText(opsCopy.dispatch.landing.moved.messaged);

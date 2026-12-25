@@ -62,8 +62,8 @@ for (const step of ["cancel", "receive"] as const) {
     await drawer
       .getByRole("button", { name: step === "cancel" ? copy.order.confirmCancel : copy.receive.send })
       .click();
-    await expect(page.getByText(copy.errors.order_state)).toBeVisible();
     await expect(drawer).toHaveCount(0);
+    await expect(page.getByText(copy.errors.order_state)).toBeVisible();
     await expect(page.getByRole("row").filter({ hasText: "PO-0007" })).toContainText(copy.states.cancelled);
   });
 }
