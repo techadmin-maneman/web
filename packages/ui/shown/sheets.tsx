@@ -348,8 +348,7 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
         </div>
       ),
     ],
-    // The first is marked already, as the pointer would mark it.
-    over(() => searched(FIELDS.cities[0], clientsFound), 2),
+    // The pointer marks the row it is over, as the first is marked here: it has no look of its own.
     pressed(() => searched(FIELDS.cities[0], clientsFound), 2),
   ]),
   opening("SearchMenu", STATES.open, "search", () => searched(FIELDS.cities[0], clientsFound)),
