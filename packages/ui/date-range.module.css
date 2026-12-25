@@ -37,17 +37,9 @@
     min-width: 0;
     min-height: var(--control-height);
     margin-block: calc(-1 * var(--hairline));
-    padding: 0 var(--sp-16) 0 var(--sp-12);
+    padding: 0 var(--field-inset) 0 var(--sp-12);
     border-radius: inherit;
     text-align: left;
-  }
-
-  /* The caret its neighbours have, where the cross does not stand in its place. */
-  .pill:not(.clears) .opener::after {
-    content: "";
-    border: var(--sp-4) solid transparent;
-    border-top-color: currentColor;
-    border-bottom: 0;
   }
 
   .clears .opener {
