@@ -23,7 +23,11 @@ const known = (looks: readonly Look[], why: string, ...lines: readonly string[])
 
 export const KNOWN: readonly Known[] = [
   // By design
-  ...known(ALL, "only a screen reader is told of the new tab", "TextLink: Tone: plain = In a new tab"),
+  ...known(
+    ["site-390", "site-1440"],
+    "the site draws no arrow after a link (site/src/styles/global.css, --link-mark)",
+    "TextLink: Tone: plain = In a new tab",
+  ),
   ...known(ALL, "its screen gives a link its look (router.tsx)", "Link: At rest = Chosen"),
   ...known(
     ALL,

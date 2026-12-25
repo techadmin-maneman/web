@@ -48,7 +48,8 @@
 
   @media (hover: hover) {
     .iconButton:hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
-      background: var(--ui-tint);
+      /* Half the pressed fill, as a button's: the tint alone is the page's own grey. */
+      background: color-mix(in srgb, var(--ui-pressed) 50%, transparent);
     }
   }
 
