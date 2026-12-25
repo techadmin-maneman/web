@@ -71,8 +71,6 @@ it("draws no screen in a colour of the palette, only in roles", () => {
 
 /** Looks a part's own class wears beside another that has its corner, and the drive's swatch, too small for one. */
 const WORN_WITH_A_CORNER = new Set([
-  "mobile-input.module.css .onPaper",
-  "mobile-input.module.css .onInk",
   "toggle-button.module.css .onPaper",
   "toggle-button.module.css .onInk",
   "day-timeline.module.css .swatch.drive",

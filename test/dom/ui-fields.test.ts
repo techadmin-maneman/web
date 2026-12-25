@@ -254,6 +254,25 @@ describe("a note's box", () => {
     expect(note(900, 1000)).toContain(charactersLeft(100));
     expect(note(100, 100)).toContain(charactersLeft(0));
   });
+
+  it("is made as tall as its words where the browser does not size it itself", () => {
+    const older = vi.spyOn(Reflect, "has").mockImplementation((on, name) => name !== "fieldSizing" && name in on);
+    const tall = vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(120);
+    const form = onPage(
+      (value, told) =>
+        createElement(TextArea, {
+          value,
+          onChange: (event) => {
+            told(event.target.value);
+          },
+        }),
+      "One line",
+    );
+    expect(form.page.querySelector("textarea")?.style.height).toBe("120px");
+    form.done();
+    tall.mockRestore();
+    older.mockRestore();
+  });
 });
 
 describe("a search box", () => {
@@ -616,7 +635,10 @@ describe("the fields' look", () => {
 
   it("edges a field at 3:1 against paper and white, as ADR 0025 item 36 rules for every field", () => {
     const tokens = readFileSync("packages/brand/tokens.css", "utf8");
-    expect(css).toMatch(/border: var\(--hairline\) solid var\(--ui-line-control\)/);
+    const ticks = readFileSync("packages/ui/ticks.module.css", "utf8");
+    const edge = "border: var(--hairline) solid var(--ui-line-control);";
+    expect(/^ {2}\.box \{[^}]*\}/m.exec(css)?.[0]).toContain(edge);
+    expect(/^ {2}\.tick \{[^}]*\}/m.exec(ticks)?.[0]).toContain(edge);
     expect(tokens).toContain("--ui-line-control: var(--stone);");
     expect(css).not.toContain("--ui-line)");
   });

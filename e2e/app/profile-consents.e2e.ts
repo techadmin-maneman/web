@@ -105,20 +105,30 @@ test("changes the number: a code to each, then it waits for us", async ({ page }
 // would tell the client something untrue about their data.
 test("a consent that did not go through says so, and the switch stays as it was", async ({ page }) => {
   await loggedIn(page, "privacy");
-  await page.route("**/api/consents/*", (route) =>
-    route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "test" } } }),
-  );
+  const { promise: held, resolve: answer } = Promise.withResolvers<undefined>();
+  await page.route("**/api/consents/*", async (route) => {
+    await held;
+    await route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "test" } } });
+  });
   const visits = page.getByRole("switch", { name: appCopy.profile.purposes.whatsapp_visits });
   await visits.click();
+  await expect(visits).toHaveAttribute("aria-busy", "true");
+  answer(undefined);
   await expect(page.getByRole("alert")).toHaveText(appCopy.profile.switchFailed);
   await expect(visits).toHaveAttribute("aria-checked", "false");
 });
 
 test("a usage switch that did not go through says so, and stays as it was", async ({ page }) => {
   await loggedIn(page, "privacy");
-  await page.route("**/api/me/usage-measurement", (route) => route.abort());
+  const { promise: held, resolve: answer } = Promise.withResolvers<undefined>();
+  await page.route("**/api/me/usage-measurement", async (route) => {
+    await held;
+    await route.abort();
+  });
   const usage = page.getByRole("switch", { name: appCopy.profile.usage.name });
   await usage.click();
+  await expect(usage).toHaveAttribute("aria-busy", "true");
+  answer(undefined);
   await expect(page.getByRole("alert")).toHaveText(appCopy.profile.switchFailed);
   await expect(usage).toHaveAttribute("aria-checked", "true");
   await expect(page.getByText(appCopy.profile.usage.note)).toBeVisible();

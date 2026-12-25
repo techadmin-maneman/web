@@ -129,6 +129,9 @@ describe("the camera", () => {
     expect(page.querySelector("video")?.parentElement?.querySelector('[role="status"]')).not.toBeNull();
     expect(page.querySelector('[class*="read"] svg')).not.toBeNull();
     expect(vibrate).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
     expect(read).toEqual([]);
     await readFrames(3);
     expect(read).toEqual([" mm-ess-0000001-a "]);

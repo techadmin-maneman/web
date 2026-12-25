@@ -198,10 +198,16 @@ test("says when the phone's settings block notifications", async ({ page }) => {
 
 test("says a kind turned off with no signal was not saved, and keeps it on", async ({ page }) => {
   await fakeTech(page);
-  await page.route("**/api/tech/alerts/settings", (route) => route.abort("internetdisconnected"));
+  const { promise: held, resolve: answer } = Promise.withResolvers<undefined>();
+  await page.route("**/api/tech/alerts/settings", async (route) => {
+    await held;
+    await route.abort("internetdisconnected");
+  });
   await page.goto("/alerts");
   const dayAhead = page.getByRole("switch", { name: copy.kinds.day_ahead });
   await dayAhead.click();
+  await expect(dayAhead).toHaveAttribute("aria-busy", "true");
+  answer(undefined);
   await expect(page.getByRole("alert").filter({ hasText: copy.settingFailed })).toBeVisible();
   await expect(dayAhead).toHaveAttribute("aria-checked", "true");
 });

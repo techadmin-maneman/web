@@ -110,6 +110,20 @@ describe("the client app’s building search", () => {
     expect(listShown()).toBe(false);
   });
 
+  it("closes its list as the box is left", async () => {
+    show(createElement(AddressForm, { address: null, saveLabel: "Save", onSaved: () => undefined }));
+    act(() => {
+      searchBox().focus();
+    });
+    type("Sunrise");
+    await wait(WELL_PAST_THE_PAUSE);
+    expect(listShown()).toBe(true);
+    act(() => {
+      searchBox().blur();
+    });
+    expect(listShown()).toBe(false);
+  });
+
   it("does not search for the building an address already has when the form opens", async () => {
     const address: Address = {
       line1: "Sunrise Greens",

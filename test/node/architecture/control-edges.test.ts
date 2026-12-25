@@ -34,7 +34,6 @@ const EDGES: Readonly<Record<string, readonly string[]>> = {
 
 const CONTROL =
   /input|field|select|\.box\b|\.date\b|\.number\b|\.text\b|\.day\b|\.window\b|radio|switch|choice|picker|\.cell/i;
-const NOT_A_CONTROL = /:disabled|^\.check$/;
 
 function stylesheets(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -50,7 +49,7 @@ function controlEdges(): { where: string; edge: string }[] {
     stylesheets(dir).flatMap((file) =>
       rulesOf(file).flatMap(([selector, body]) => {
         const plain = selector.replace(/\s+/g, " ").trim();
-        if (!CONTROL.test(plain) || NOT_A_CONTROL.test(plain)) return [];
+        if (!CONTROL.test(plain) || plain.includes(":disabled")) return [];
         const edge = /border(?:-color)?\s*:[^;]*var\((--[\w-]+)\)/.exec(body)?.[1];
         if (edge === undefined || edge.startsWith("--code-box-")) return [];
         return [{ where: `${file.replace(/\\/g, "/")} ${plain}`, edge }];
