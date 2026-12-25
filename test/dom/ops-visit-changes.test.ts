@@ -345,6 +345,19 @@ describe("closing a visit by hand from the console", () => {
     expect(text()).toContain("Closed as partly done. A follow-up is on Tasks.");
   });
 
+  it("closes a no-show with why alone, asking neither the times nor a choice", async () => {
+    asks = asking({ hair_patches: HAIR_PATCHES, paid: false });
+    await show(closePanel());
+    tick(clients.visits.handClose.outcomes.no_show);
+    expect(document.querySelectorAll('input[role="combobox"]')).toHaveLength(0);
+    expect(text()).not.toContain("The client’s choice");
+    fill("What happened", "Nobody answered the door");
+    answers.push(() => Response.json({ visit_id: VISIT, status: "terminated", duration_minutes: null }));
+    await press("Close visit");
+    expect(sent.map((each) => each.body)).toEqual([{ outcome: "no_show", reason: "Nobody answered the door" }]);
+    expect(text()).toContain(clients.visits.handClose.done.no_show);
+  });
+
   /** The times and why, as every close by hand needs. */
   const told = () => {
     fill("Started", "09:20");

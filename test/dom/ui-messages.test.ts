@@ -290,6 +290,20 @@ describe("where it stands", () => {
     expect(shown() === said).toBe(true);
   });
 
+  it("stands clear of the panel's own buttons where they would be beneath it", () => {
+    const box = (top: number) => ({ top, left: 0, right: 400, height: 60 }) as DOMRect;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => box(window.innerHeight - 60));
+    const foot = createElement("div", { "data-panel-foot": "" });
+    draw(createElement(Sheet, { label: "Order", closeLabel: "Close", onClose: () => undefined, children: foot }));
+    tell(() => {
+      say({ words: "Copied" });
+    });
+    expect(host()?.style.getPropertyValue("--local-foot")).toBe("60px");
+    draw(null);
+    expect(host()?.style.getPropertyValue("--local-foot")).toBe("");
+    vi.restoreAllMocks();
+  });
+
   // The panel hands the keyboard back to what had it as it opened, which must not stand inside the panel itself.
   it("lets a panel open and close while the keyboard is on its button", () => {
     tell(() => {

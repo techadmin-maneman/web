@@ -4,13 +4,14 @@
 
 import { act, createElement, Fragment, lazy, Suspense, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CheckPanel } from "../../packages/ui/CheckPanel.tsx";
 import { ConfirmSheet, type QuestionProps } from "../../packages/ui/ConfirmSheet.tsx";
 import { QuestionPlace, type PlacedQuestion } from "../../packages/ui/question-place.ts";
 import { DeleteAction } from "../../packages/ui/DeleteAction.tsx";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
+import { MEDIA } from "@maneman/brand/breakpoints";
 import { askedIn, CLOSE, deleting, DISMISS } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
@@ -97,6 +98,8 @@ afterEach(() => {
     root.unmount();
   });
   page.remove();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("a question's act", () => {
@@ -106,6 +109,24 @@ describe("a question's act", () => {
     draw(question());
     expect(button(YES)?.className).not.toMatch(/destructive/);
     expect(button(YES)?.className).toMatch(/primary/);
+  });
+
+  it.each([
+    ["destructive", /destructive/],
+    ["danger", /primary/],
+    ["primary", /primary/],
+  ] as const)("is drawn as a delete's own tone asks: %s", (tone, look) => {
+    draw(
+      createElement(DeleteAction, {
+        name: "Bandra",
+        tone,
+        send: () => new Promise<never>(() => undefined),
+        refusal: () => REFUSED,
+        onDeleted: () => undefined,
+      }),
+    );
+    press(deleting.label("Bandra"));
+    expect(button(deleting.confirm)?.className).toMatch(look);
   });
 
   it("waits for a box it needs, and sends once that is filled", () => {
@@ -189,6 +210,22 @@ describe("a question in a sheet", () => {
     press(YES);
     await frame();
     expect(said).toEqual(["yes"]);
+  });
+
+  it("stands its answers one under the other where either takes more than two lines, and side by side again", () => {
+    let lines = 3;
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(() => lines * 20);
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({
+      ...{ paddingTop: "0px", paddingBottom: "0px", lineHeight: "20px" },
+    } as CSSStyleDeclaration);
+    draw(question());
+    const answers = button(YES)?.parentElement;
+    expect(answers?.dataset.stacked).toBe("");
+    lines = 2;
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(answers?.dataset.stacked).toBeUndefined();
   });
 
   it("says a change as what it is now and what it would be", () => {
@@ -297,6 +334,26 @@ describe("a question in the console", () => {
     expect(said).toEqual(["no"]);
     leave();
     expect(said).toEqual(["no", "closed"]);
+  });
+
+  it("takes a phone's Back for No, and the drawer stays", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === MEDIA.phone,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    draw(inConsole(createElement(Record)));
+    press("Ask");
+    await act(async () => {
+      const back = new Promise((heard) => {
+        window.addEventListener("popstate", heard, { once: true });
+      });
+      window.history.back();
+      await back;
+    });
+    expect(said).toEqual(["no"]);
+    expect(asked()).toBeNull();
+    expect(dialogs()).toHaveLength(1);
   });
 
   it("hears nothing in a press outside, and sends no form beneath it", () => {
