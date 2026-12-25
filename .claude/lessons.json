@@ -6385,200 +6385,6 @@
   },
   {
    "id": "M569",
-   "class": "state",
-   "triggers": [
-    "write",
-    "form"
-   ],
-   "check": "automated",
-   "text": "after a save is refused because somebody was first, the drawer shows what stands there now, changed, approved or its draft discarded since, and pressing again does exactly what its words say, also where what was edited has been taken out",
-   "source": "PR 48 round 1 on 3cecdd38c (logic)",
-   "added": "2026-12-24",
-   "ref": "test/dom/ops-call-kind-edits.test.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M570",
-   "class": "state",
-   "triggers": [
-    "ui",
-    "list"
-   ],
-   "check": "automated",
-   "text": "a part marked as changed never reads as empty: a change with no line of its own, such as an order or a blank line, shows the part whole, not None yet or Not written",
-   "source": "PR 48 round 1 on 3cecdd38c (audit)",
-   "added": "2026-12-24",
-   "ref": "test/dom/ops-call-kinds.test.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M571",
-   "class": "state",
-   "triggers": [
-    "write",
-    "form"
-   ],
-   "check": "automated",
-   "text": "a notice of what came of one press goes as the next thing is opened from the same page, by whichever control, and the whole line is asserted, never part of it",
-   "source": "PR 48 round 2 on 2bae12cd2 (ui, logic)",
-   "added": "2026-12-24",
-   "ref": "test/dom/ops-call-kind-edits.test.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M572",
-   "class": "state",
-   "triggers": [
-    "form"
-   ],
-   "check": "automated",
-   "text": "a drawer that adds something asks before what is typed or chosen in it is lost, by its cross and by Cancel, and asks nothing where nothing is",
-   "source": "PR 48, the master's audit of 11fcdfa43",
-   "added": "2026-12-24",
-   "ref": "test/dom/ops-call-kinds.test.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M573",
-   "class": "tests",
-   "triggers": [
-    "tests"
-   ],
-   "check": "automated",
-   "text": "a DOM test that counts a page's reads after tests that write: a write is read again 250 ms later (packages/ui/useLoad.ts), and its timer outlives its test; the test that counts waits it out before it draws, never the test before it. Prove it with ten copies of the file run at once, not with one gap",
-   "source": "PR 48, logic FAIL, round 6",
-   "added": "2026-12-24",
-   "ref": "test/dom/ops-messages.test.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M571",
-   "class": "access",
-   "triggers": [
-    "data",
-    "api",
-    "person"
-   ],
-   "check": "automated",
-   "text": "what an older version of a thing may show, open or give back is decided by what it was then, never only by what the thing is now",
-   "source": "PR 49, early review and audit of 3bab90a99",
-   "added": "2026-12-24",
-   "ref": "test/worker/calls/library-routes.test.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M572",
-   "class": "security",
-   "triggers": [
-    "write",
-    "api"
-   ],
-   "check": "automated",
-   "text": "text from outside is measured before any pattern runs over it, and no pattern over it takes longer than its length: a long run of spaces is in the test",
-   "source": "PR 49, early review and audit of 3bab90a99",
-   "added": "2026-12-24",
-   "ref": "test/node/policy/library.test.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M573",
-   "class": "replay",
-   "triggers": [
-    "write",
-    "api"
-   ],
-   "check": "automated",
-   "text": "an add sent again with another name or role is not answered as done: the answer names the one that is there",
-   "source": "PR 49, early review and audit of 3bab90a99",
-   "added": "2026-12-24",
-   "ref": "test/worker/calls/library-routes.test.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M574",
-   "class": "state",
-   "triggers": [
-    "form",
-    "write"
-   ],
-   "check": "automated",
-   "text": "a refusal that names another thing to open is tried where that thing is the one open: it says so, and offers no link that does nothing",
-   "source": "PR 49, early review and audit of 3bab90a99",
-   "added": "2026-12-24",
-   "ref": "e2e/ops/library.e2e.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M575",
-   "class": "copy",
-   "triggers": [
-    "list",
-    "form"
-   ],
-   "check": "automated",
-   "text": "a date or a time in a new list, drawer or message is drawn through keptWhole, looked at in a row too narrow for it",
-   "source": "PR 49, pictures of 41e9662cd",
-   "added": "2026-12-24",
-   "ref": "test/dom/ops-library-changes.test.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M576",
-   "class": "form",
-   "triggers": [
-    "form"
-   ],
-   "check": "automated",
-   "text": "a file chosen in a drawer counts as something to lose: Cancel, the cross and Escape ask first, and a drawer opened from an address still forgets it",
-   "source": "PR 49, M570 held against its drawers",
-   "added": "2026-12-24",
-   "ref": "e2e/ops/library.e2e.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M577",
-   "class": "access",
-   "triggers": [
-    "form",
-    "write"
-   ],
-   "check": "automated",
-   "text": "a change sent again by itself over a newer revision stops where that revision lets more people read what is sent: the person is told first",
-   "source": "PR 49, its second audit",
-   "added": "2026-12-24",
-   "ref": "test/dom/ops-library-changes.test.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M578",
-   "class": "async",
-   "triggers": [
-    "write",
-    "shared"
-   ],
-   "check": "automated",
-   "text": "a write whose answer was lost, seen done when its record was read again: its kept key is let go, or the same write asked for later is answered by the first and said to be done when it is not",
-   "source": "PR 48, review rounds 3 and 4; mended in PR 49",
-   "added": "2026-12-24",
-   "ref": "test/dom/ops-call-kind-sending.test.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M579",
-   "class": "async",
-   "triggers": [
-    "write",
-    "form"
-   ],
-   "check": "automated",
-   "text": "an add answered by nothing, or by an error with no code of ours, is said to be unconfirmed, never failed, and the list behind it is read again",
-   "source": "PR 48, review round 3; mended in PR 49",
-   "added": "2026-12-24",
-   "ref": "test/dom/ops-call-kinds.test.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M569",
    "class": "access",
    "triggers": [
     "data",
@@ -6648,6 +6454,128 @@
   },
   {
    "id": "M574",
+   "class": "words-true",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a shorter line that says what is happening (sending, booked, paid) is held to every path that shows it: one also shown when a stopped step holds a visit back cannot say it is sending",
+   "source": "PR 60 round 1 on 6783fc968 (logic)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/tech-content.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M575",
+   "class": "line-breaks",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a hyphened word in a line that may wrap (no-show) is kept whole with codeWhole, and a Hindi particle after a value with a no-break space",
+   "source": "PR 60 round 1 on 6783fc968 (ui)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/tech-content.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M576",
+   "class": "line-breaks",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a line over a camera or a fixed-height view that only just fits on one line here can take two on CI's fonts or a narrower phone: the layout gives way to the lines the words really take, never to a height written for one, and its test includes a width where they do take two",
+   "source": "PR 60, CI on 3eada4a00 (browser tests 5 of 5)",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M577",
+   "class": "state",
+   "triggers": [
+    "form",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a refusal that names another thing to open is tried where that thing is the one open: it says so, and offers no link that does nothing",
+   "source": "PR 49, early review and audit of 3bab90a99",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/library.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M578",
+   "class": "copy",
+   "triggers": [
+    "list",
+    "form"
+   ],
+   "check": "automated",
+   "text": "a date or a time in a new list, drawer or message is drawn through keptWhole, looked at in a row too narrow for it",
+   "source": "PR 49, pictures of 41e9662cd",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-library-changes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M579",
+   "class": "form",
+   "triggers": [
+    "form"
+   ],
+   "check": "automated",
+   "text": "a file chosen in a drawer counts as something to lose: Cancel, the cross and Escape ask first, and a drawer opened from an address still forgets it",
+   "source": "PR 49, M570 held against its drawers",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/library.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M580",
+   "class": "access",
+   "triggers": [
+    "form",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a change sent again by itself over a newer revision stops where that revision lets more people read what is sent: the person is told first",
+   "source": "PR 49, its second audit",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-library-changes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M581",
+   "class": "async",
+   "triggers": [
+    "write",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a write whose answer was lost, seen done when its record was read again: its kept key is let go, or the same write asked for later is answered by the first and said to be done when it is not",
+   "source": "PR 48, review rounds 3 and 4; mended in PR 49",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-call-kind-sending.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M582",
+   "class": "async",
+   "triggers": [
+    "write",
+    "form"
+   ],
+   "check": "automated",
+   "text": "an add answered by nothing, or by an error with no code of ours, is said to be unconfirmed, never failed, and the list behind it is read again",
+   "source": "PR 48, review round 3; mended in PR 49",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-call-kinds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M583",
    "class": "logic",
    "triggers": [
     "data"
@@ -6660,7 +6588,7 @@
    "automate": "test"
   },
   {
-   "id": "M575",
+   "id": "M584",
    "class": "logic",
    "triggers": [
     "data"
@@ -6673,7 +6601,7 @@
    "automate": "test"
   },
   {
-   "id": "M576",
+   "id": "M585",
    "class": "state",
    "triggers": [
     "list",
@@ -6687,7 +6615,7 @@
    "automate": "test"
   },
   {
-   "id": "M577",
+   "id": "M586",
    "class": "ui",
    "triggers": [
     "list"
@@ -6700,7 +6628,7 @@
    "automate": "test"
   },
   {
-   "id": "M578",
+   "id": "M587",
    "class": "layout",
    "triggers": [
     "ui",
@@ -6714,7 +6642,7 @@
    "automate": "test"
   },
   {
-   "id": "M580",
+   "id": "M588",
    "class": "logic",
    "triggers": [
     "list"
@@ -6727,7 +6655,7 @@
    "automate": "test"
   },
   {
-   "id": "M581",
+   "id": "M589",
    "class": "ui",
    "triggers": [
     "ui",
@@ -6741,7 +6669,7 @@
    "automate": "test"
   },
   {
-   "id": "M582",
+   "id": "M590",
    "class": "logic",
    "triggers": [
     "code"
@@ -6754,7 +6682,7 @@
    "automate": "test"
   },
   {
-   "id": "M583",
+   "id": "M591",
    "class": "logic",
    "triggers": [
     "code"
@@ -6767,7 +6695,7 @@
    "automate": "test"
   },
   {
-   "id": "M584",
+   "id": "M592",
    "class": "logic",
    "triggers": [
     "code"
@@ -6780,7 +6708,7 @@
    "automate": "test"
   },
   {
-   "id": "M585",
+   "id": "M593",
    "class": "logic",
    "triggers": [
     "code"

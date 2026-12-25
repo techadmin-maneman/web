@@ -124,7 +124,7 @@ Run steps 1 to 8 at **each** of the three buildings.
 5. Tap **I have arrived**. If the phone asks for the location, allow it. On an iPhone, choose **Allow Once** or **Allow While Using App** — not "Don't Allow", which cannot be undone from inside the app.
 6. Wait. One of two things happens.
    - **It passed:** the screen changes to **2 · Waiting**, with a countdown from 15:00 and **Close as no-show** greyed out.
-   - **It failed:** the screen says **Check-in failed** and, under it, **You are NNN m from the address**. That number is what we need.
+   - **It failed:** the screen says **Check-in failed** and, under it, **You’re NNN m away**. That number is what we need.
 7. If it failed: **write the number down**, walk to where you would normally stand at that door, and tap **Try again**. Write down the second number too, and whether it passed.
 8. If it passed: the app does not show you the distance. **Write down the exact time** (hour and minute) instead, and ops read the number out afterwards — see "Getting the numbers out", below.
 
