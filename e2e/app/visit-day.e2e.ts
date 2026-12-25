@@ -123,7 +123,7 @@ test("asks the client to sign off the fit in their own app, once every check is 
   await expect(page.getByRole("heading", { level: 3, name: copy.check("Imran") })).toBeVisible();
   const happy = page.getByRole("button", { name: copy.happy });
   await expect(happy).toBeDisabled();
-  for (const check of Object.values(copy.checks)) await page.getByRole("button", { name: check }).click();
+  for (const check of Object.values(copy.checks)) await page.getByRole("checkbox", { name: check }).click();
   expect(await axeViolations(page)).toEqual([]);
   await happy.click();
   await expect.poll(sent).toEqual({ result: "signed", checks: { hairline: true, blend: true, secure: true } });
@@ -132,7 +132,7 @@ test("asks the client to sign off the fit in their own app, once every check is 
 test("sends what isn't right to the technician, in the client's words", async ({ page }) => {
   const sent = await askedToSignOff(page);
   const copy = live.signOff;
-  await page.getByRole("button", { name: copy.checks.hairline }).click();
+  await page.getByRole("checkbox", { name: copy.checks.hairline }).click();
   await page.getByRole("button", { name: copy.notRight }).click();
   await page.getByRole("textbox", { name: copy.whatsWrong }).fill("The left edge lifts.");
   await page.getByRole("button", { name: copy.send("Imran") }).click();
@@ -164,7 +164,7 @@ test("asked again after what isn't right was put right, starts the sign-off from
   const copy = live.signOff;
   const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<{ next_visit: Visit }>);
   const asked = me.next_visit;
-  await page.getByRole("button", { name: copy.checks.hairline }).click();
+  await page.getByRole("checkbox", { name: copy.checks.hairline }).click();
   await page.getByRole("button", { name: copy.notRight }).click();
   await page.getByRole("textbox", { name: copy.whatsWrong }).fill("The left edge lifts.");
   await answerAgain(page, { ...asked, sign_off: { ...ASKED, state: "flagged", flag_text: "The left edge lifts." } });
@@ -175,6 +175,6 @@ test("asked again after what isn't right was put right, starts the sign-off from
   await page.clock.fastForward(31_000);
   await expect(page.getByRole("heading", { level: 3, name: copy.check("Imran") })).toBeVisible();
   await expect(page.getByRole("textbox", { name: copy.whatsWrong })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: copy.checks.hairline })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("checkbox", { name: copy.checks.hairline })).not.toBeChecked();
   await expect(page.getByRole("button", { name: copy.happy })).toBeDisabled();
 });

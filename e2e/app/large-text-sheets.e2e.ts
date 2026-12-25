@@ -202,7 +202,7 @@ for (const size of SIZES) {
       await holds(page, size, each.name);
       if (each.name !== "the sign-off asked") continue;
       // What isn't right, put in the client's own words.
-      await page.getByRole("button", { name: live.signOff.checks.hairline }).click();
+      await page.getByRole("checkbox", { name: live.signOff.checks.hairline }).click();
       await page.getByRole("button", { name: live.signOff.notRight }).click();
       await expect(page.getByRole("textbox", { name: live.signOff.whatsWrong })).toBeVisible();
       await holds(page, size, "the sign-off, what isn't right");
