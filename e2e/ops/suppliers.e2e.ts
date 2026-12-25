@@ -463,6 +463,8 @@ test("drafts at the price an item was just given on the supplier's page", async 
   await item.getByRole("button", { name: `${EDITING.change} ${label}` }).click();
   await item.getByRole("textbox", { name: label }).fill("12.5");
   await item.getByRole("textbox", { name: label }).press("Enter");
+  // Saved: until it is, Escape is not heard, so the answer is never lost.
+  await expect(item.getByRole("button", { name: `${EDITING.change} ${label}` })).toBeVisible();
   await expect(item.getByText(copy.item.notSet)).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(item).toHaveCount(0);

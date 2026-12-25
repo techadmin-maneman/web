@@ -540,7 +540,8 @@ test("stays on the classes as the page is read again, where the item has gone", 
   const drawer = page.getByRole("dialog", { name: "Solvent" });
   await drawer.getByLabel(copy.countClass).selectOption("weekly");
   await drawer.getByRole("button", { name: EDITING.save }).click();
-  await expect(page.getByText(copy.errors.not_found)).toBeVisible();
+  // The drawer says it too, until it has gone.
   await expect(drawer).toBeHidden();
+  await expect(page.getByText(copy.errors.not_found)).toBeVisible();
   await expect(chip(page, copy.classesTitle)).toBeChecked();
 });

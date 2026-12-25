@@ -444,6 +444,8 @@ test.describe("under a finger", () => {
 
   test("the order's icon is a finger's square", async ({ page }) => {
     await open(page);
+    // Others stand in place of the list's own while it is read.
+    await expect(page.getByRole("row").nth(1)).toBeVisible();
     const sort = await page.getByLabel(tables.sortBy).boundingBox();
     expect(sort?.width).toBeGreaterThanOrEqual(44);
     expect(sort?.height).toBeGreaterThanOrEqual(44);

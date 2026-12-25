@@ -20,6 +20,8 @@ async function open(page: Page) {
   await answer(page, { "GET /api/spend": json(NONE_YET) });
   await page.goto("/spend");
   await expect(page.getByRole("heading", { level: 1, name: copy.title })).toBeVisible();
+  // Another button stands in its place while the page is read.
+  await expect(importing(page)).not.toHaveAttribute("data-settling");
 }
 
 const importing = (page: Page) => page.getByRole("button", { name: copy.importOne, exact: true });
