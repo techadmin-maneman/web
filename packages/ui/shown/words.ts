@@ -65,7 +65,6 @@ export const ACTS = {
   book: "Book a visit",
   remove: "Remove",
   close: "Close",
-  copy: "Copy",
   change: "Change",
   clear: "Clear",
   retry: "Try again",

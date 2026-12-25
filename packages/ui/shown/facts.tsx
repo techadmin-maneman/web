@@ -1,5 +1,6 @@
 // The library page's facts, and the step that changes one (./LibraryPage.tsx).
 
+import { VERBS } from "@maneman/brand/action-icons";
 import form from "../forms.module.css";
 import { AddForm } from "../AddForm.tsx";
 import { DescriptionList, endsLook, Fact } from "../DescriptionList.tsx";
@@ -7,10 +8,10 @@ import { EditableRow, OpenRow } from "../EditableRow.tsx";
 import { NumberInput, TextInput } from "../Field.tsx";
 import { TextField } from "../FieldRows.tsx";
 import { FigureGrid } from "../FigureGrid.tsx";
+import { IconButton } from "../IconButton.tsx";
 import { ChoiceRow, FigureRow, LinesRow, MoneyRow, ReadLines, ReadRow, TextRow } from "../RecordRows.tsx";
 import { SettingRow, SettingValue } from "../SettingRow.tsx";
 import { SettingPairs } from "../SettingsLayout.tsx";
-import { TextButton } from "../TextLink.tsx";
 import { FACTS, LISTS } from "./page-words.ts";
 import {
   focused,
@@ -207,7 +208,7 @@ export const facts: readonly Sample[] = onCards(IN_PANELS, [
           <ReadRow
             label={LISTS.client}
             value={PEOPLE.rohan}
-            action={<TextButton onClick={nothing}>{ACTS.copy}</TextButton>}
+            action={<IconButton size="small" d={VERBS.change} label={ACTS.change} onClick={nothing} />}
           />,
         ),
     ],

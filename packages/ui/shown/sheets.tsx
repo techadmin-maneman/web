@@ -203,10 +203,8 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
       </h2>
       <p>{SAID.refundBody}</p>
       <div className={styles.row}>
-        <Button variant="primary" size="small">
-          {ACTS.yes}
-        </Button>
         <CancelButton onClick={nothing} />
+        <Button variant="primary">{ACTS.yes}</Button>
       </div>
     </Dialog>
   )),
