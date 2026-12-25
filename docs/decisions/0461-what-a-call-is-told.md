@@ -19,8 +19,8 @@ their hair and what they wrote to us, and all of it would reach a company outsid
 2. **One file turns them into what the agent reads** (`src/policy/call-told.ts`): the details picked, and nothing else. One that
    is missing or cannot be read is said not to be known.
 3. **A note or a message goes whole or not at all, and only in everyday words** (`src/policy/free-text.ts`, the only way such
-   words reach a call). Each of its words is on one list (`src/policy/everyday-words.ts`) or is the person's own first name,
-   where the call is told it, and each of its figures is of a day or a time as we write them. Any other word, letter or mark
+   words reach a call). Each of its words is on one list (`src/policy/everyday-words.ts`) or is the person's own first name
+   as we have it written, where the call is told it, and each of its figures is of a day or a time as we write them. Any other word, letter or mark
    keeps it back, as does a word that is a name we hold of somebody else. The list has no name, number, word of money or of
    health, way into a home, place or order in it, and a test holds it to that. It leaves out
    any word that is also a name in use, or tells of skin or health, however ordinary. About a third of what is ordinarily

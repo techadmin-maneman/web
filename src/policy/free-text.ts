@@ -22,14 +22,14 @@ const OWNS = /['\u2019]s$/;
 /**
  * Whether what somebody wrote may be told, whole: each of its words is an everyday one or the first name of who it was
  * written of, `own`, and each of its figures is of a day or a time. `others` are the names we hold of anybody else: a word
- * that is one of those as well is that name.
+ * that is one of those as well is that name. One that only sounds as `own` may be somebody else's, as Anita's is अमित's.
  */
 export function mayBeTold(text: string, others: Names, own: Names): boolean {
   const rest = text.replace(WHEN, " ");
   if (!PLAIN.test(rest)) return false;
   return (rest.toLowerCase().match(WORD) ?? []).every((said) => {
     const word = said.replace(OWNS, "").replace(/['\u2019]/g, "");
-    return !isNamed(others, word) && (isNamed(own, word) || EVERYDAY.has(word));
+    return !isNamed(others, word) && (own.words.has(word) || EVERYDAY.has(word));
   });
 }
 
