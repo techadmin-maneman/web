@@ -4,6 +4,7 @@
 
 @layer ui {
   .header {
+    container: page-head / inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--sp-12);
@@ -201,6 +202,65 @@
       > .actions {
         flex: 0 0 calc(100% + var(--page-head-right));
         margin-right: calc(var(--page-head-right) * -1);
+      }
+    }
+  }
+
+  /* A title, its one action, and the line under them, which starts beneath the action however many lines its words
+     take, and runs the width of the head. A long title, a number, a mark or a second action keeps the rules above. */
+  @media (max-width: 600px) {
+    .row:has(:is(.meta, .under)):has(> .actions > * > :is(a, button)):not(
+        :has(:is(.long, .number, .over, .beside), > .lead > :not(.heading), > .actions > * > :is(a, button) ~ *)
+      ) {
+      display: grid;
+      grid-template-columns: minmax(min-content, 1fr) minmax(min-content, max-content);
+      row-gap: 0;
+
+      > .lead,
+      > .lead > .heading {
+        display: contents;
+      }
+
+      .title {
+        grid-area: 1 / 1;
+      }
+
+      > .actions {
+        grid-area: 1 / 2;
+      }
+
+      :is(.meta, .under) {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
+  /* On the narrowest phone, or the next at text a third larger, the two have no room side by side: the action stands
+     under both. */
+  @media (max-width: 340px) {
+    .row:has(:is(.meta, .under)):has(> .actions > * > :is(a, button)):not(
+        :has(:is(.long, .number, .over, .beside), > .lead > :not(.heading), > .actions > * > :is(a, button) ~ *)
+      ) {
+      grid-template-columns: minmax(0, 1fr);
+
+      > .actions {
+        grid-area: 3 / 1;
+        margin-top: var(--sp-8);
+      }
+    }
+  }
+
+  @media (max-width: 600px) {
+    @container page-head (width < 17rem) {
+      .row:has(:is(.meta, .under)):has(> .actions > * > :is(a, button)):not(
+          :has(:is(.long, .number, .over, .beside), > .lead > :not(.heading), > .actions > * > :is(a, button) ~ *)
+        ) {
+        grid-template-columns: minmax(0, 1fr);
+
+        > .actions {
+          grid-area: 3 / 1;
+          margin-top: var(--sp-8);
+        }
       }
     }
   }
