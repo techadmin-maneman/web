@@ -7,12 +7,13 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { classes } from "./classes.ts";
 import { DATES, TIMES } from "./date-words.ts";
-import { PickerSheet } from "./PickerSheet.tsx";
+import { Sheet } from "./Sheet.tsx";
 import { Button } from "./Button.tsx";
 import { clockAt, columnsOf, QUARTER, timeAt } from "./times-of-day.ts";
 import { useBeside } from "./useBeside.ts";
 import { timeNow, type PickingTime } from "./usePickingTime.ts";
 import { typeLook } from "./type.ts";
+import { CLOSE } from "./words.ts";
 import styles from "./time-grid.module.css";
 
 interface GridProps {
@@ -165,20 +166,20 @@ export function TimeSheet({
   onChoose,
   ...grid
 }: GridProps & { readonly title: string; readonly children: (close: () => void) => ReactNode }) {
+  const sheet = useRef<HTMLDialogElement>(null);
+  const close = () => sheet.current?.close();
   return (
-    <PickerSheet title={title} onClose={grid.picking.close}>
-      {(close) => (
-        <div className={typeLook("body", styles.inSheet)}>
-          {children(close)}
-          <Grid
-            {...grid}
-            onChoose={(time) => {
-              onChoose(time);
-              close();
-            }}
-          />
-        </div>
-      )}
-    </PickerSheet>
+    <Sheet ref={sheet} title={title} closeLabel={CLOSE} onClose={grid.picking.close}>
+      <div className={typeLook("body", styles.inSheet)}>
+        {children(close)}
+        <Grid
+          {...grid}
+          onChoose={(time) => {
+            onChoose(time);
+            close();
+          }}
+        />
+      </div>
+    </Sheet>
   );
 }

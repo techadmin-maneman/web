@@ -11,12 +11,12 @@ import { endsLook, Fact } from "@maneman/ui/DescriptionList";
 import { InlineMessage, messageLook } from "@maneman/ui/InlineMessage";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
-import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
+import { Sheet } from "@maneman/ui/Sheet";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { classes } from "@maneman/ui/classes";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, unreachable, type AddedAddOn, type AddOnOffer, type Job } from "../api.ts";
 import { closeOut, steps } from "../content.ts";
 import { linkNotSent } from "../lib/link-outcome.ts";
@@ -114,14 +114,19 @@ function AddSheet(props: {
   readonly onClose: () => void;
 }) {
   const { job, offer, problem, busy } = props;
-  const titleId = useId();
   return (
-    <Sheet labelledBy={titleId} rises={false} held={busy} onClose={props.onClose}>
-      <SheetClose onClose={props.onClose}>{copy.dismiss}</SheetClose>
-      <SheetPanel className={styles.panel}>
-        <h2 className={typeLook("section", styles.title)} id={titleId}>
+    <Sheet
+      title={copy.addOne(offer.name)}
+      closeLabel={copy.dismiss}
+      held={busy}
+      foot={
+        <Button variant="primary" size="action" busy={busy} busyLabel={copy.adding} onClick={props.onAdd}>
           {copy.addOne(offer.name)}
-        </h2>
+        </Button>
+      }
+      onClose={props.onClose}
+    >
+      <div className={styles.panel}>
         <dl className={classes(endsLook, styles.facts)}>
           <Fact term={facts.takes} details={facts.doneBy(offer.minutes, doneBy(job, offer.minutes))} />
           <Fact term={facts.price} details={priceOf(offer.price)} />
@@ -135,10 +140,7 @@ function AddSheet(props: {
         </dl>
         {offer.late && <ProblemCard title={copy.late(nextOf(offer))} />}
         {problem !== null && <InlineMessage tone="error">{copy.failed[problem]}</InlineMessage>}
-        <Button variant="primary" size="action" busy={busy} busyLabel={copy.adding} onClick={props.onAdd}>
-          {copy.addOne(offer.name)}
-        </Button>
-      </SheetPanel>
+      </div>
     </Sheet>
   );
 }
@@ -148,14 +150,9 @@ function ListSheet(props: {
   readonly onPick: (offer: AddOnOffer) => void;
   readonly onClose: () => void;
 }) {
-  const titleId = useId();
   return (
-    <Sheet labelledBy={titleId} rises={false} held={false} onClose={props.onClose}>
-      <SheetClose onClose={props.onClose}>{copy.dismiss}</SheetClose>
-      <SheetPanel className={styles.panel}>
-        <h2 className={typeLook("section", styles.title)} id={titleId}>
-          {copy.add}
-        </h2>
+    <Sheet title={copy.add} closeLabel={copy.dismiss} onClose={props.onClose}>
+      <div className={styles.panel}>
         <ListRows label={copy.label}>
           {props.offered.map((offer) => (
             <ListRow
@@ -169,7 +166,7 @@ function ListSheet(props: {
             />
           ))}
         </ListRows>
-      </SheetPanel>
+      </div>
     </Sheet>
   );
 }

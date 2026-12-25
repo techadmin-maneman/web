@@ -31,7 +31,3 @@
   flex-direction: column;
   gap: var(--sp-12);
 }
-
-.title {
-  margin: 0;
-}

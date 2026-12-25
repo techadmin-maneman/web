@@ -1,18 +1,18 @@
 // Add a note: while self-serve booking is on, the client's note goes on the visit itself, and the
-// technician reads it on the client's card (POST /api/appointments/:id/note). It takes the change sheet's frame.
+// technician reads it on the client's card (POST /api/appointments/:id/note).
 // Should the app be told booking is with ops after all, the note goes to them on WhatsApp, as it did before.
 
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CLIENT_NOTE_MAX_CHARS } from "@rules/policy/client-notes.ts";
 import { Button, ButtonLink } from "@maneman/ui/Button";
-import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
-import { useEffect, useRef, useState } from "react";
+import { Sheet } from "@maneman/ui/Sheet";
+import { useId, useRef, useState } from "react";
 import { api } from "../api.ts";
 import { ActionWithMissing } from "../frame/ActionWithMissing.tsx";
 import { booking, missing, note as copy } from "../content.ts";
-import { focusIfLost } from "@maneman/ui/arrival";
 import { whatsappWith } from "../lib/whatsapp.ts";
 import { useSession } from "../session.ts";
+import { classes } from "@maneman/ui/classes";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./booking.module.css";
 import { WordsField } from "@maneman/ui/WordsField";
@@ -37,13 +37,10 @@ export function NoteSheet(props: {
 }) {
   const { offline } = useSession();
   const dialog = useRef<HTMLDialogElement>(null);
+  const formId = useId();
   const [text, setText] = useState(props.initial ?? "");
   const [step, setStep] = useState<Step>({ kind: "writing" });
   const [busy, once] = useOneAtATime();
-
-  useEffect(() => {
-    focusIfLost(dialog.current?.querySelector<HTMLElement>("#note-title") ?? null);
-  }, [step.kind]);
 
   const close = () => dialog.current?.close();
 
@@ -56,72 +53,63 @@ export function NoteSheet(props: {
       } else setStep({ kind: answer.code === "ops_assisted" ? "with_ops" : "failed" });
     });
 
+  const writing = props.initial === null ? copy.title(props.technician) : copy.yours(props.technician);
+  const title = { writing, saved: copy.saved, with_ops: copy.withOps, failed: copy.failed }[step.kind];
+  const toOps = (
+    <ButtonLink variant="secondary" size="control" href={whatsappWith(`${props.message}${text.trim()}`)} rel="noopener">
+      {copy.whatsapp}
+    </ButtonLink>
+  );
+  const foot = {
+    writing: (
+      <div>
+        <ActionWithMissing
+          id="note-words"
+          type="submit"
+          form={formId}
+          className={styles.across}
+          busy={busy}
+          held={offline}
+          missing={text.trim() === "" ? missing.noteWords : null}
+        >
+          {busy ? copy.saving : copy.save}
+        </ActionWithMissing>
+      </div>
+    ),
+    saved: (
+      <Button variant="secondary" size="control" onClick={close}>
+        {booking.close}
+      </Button>
+    ),
+    with_ops: toOps,
+    failed: toOps,
+  }[step.kind];
+
   return (
-    <Sheet ref={dialog} className={styles.dialog} labelledBy="note-title" onClose={props.onClose}>
-      <SheetClose onClose={close}>{booking.close}</SheetClose>
-      <SheetPanel className={styles.sheet}>
-        {step.kind === "writing" && (
-          <form
-            className={styles.noteForm}
-            onSubmit={(event) => {
-              event.preventDefault();
-              void save();
-            }}
-          >
-            <h2 className={styles.changeTitle} id="note-title">
-              {props.initial === null ? copy.title(props.technician) : copy.yours(props.technician)}
-            </h2>
-            <WordsField
-              className={styles.noteField}
-              label={copy.label}
-              text={text}
-              max={CLIENT_NOTE_MAX_CHARS}
-              onText={setText}
-            />
-            {offline && (
-              <p className={typeLook("body", styles.offlineLine)} role="status">
-                {copy.offline}
-              </p>
-            )}
-            <ActionWithMissing
-              id="note-words"
-              type="submit"
-              className={styles.primary}
-              busy={busy}
-              held={offline}
-              missing={text.trim() === "" ? missing.noteWords : null}
-            >
-              {busy ? copy.saving : copy.save}
-            </ActionWithMissing>
-          </form>
-        )}
-        {step.kind === "saved" && (
-          <div role="status">
-            <h2 className={styles.outcome} id="note-title">
-              {copy.saved}
-            </h2>
-            <Button variant="secondary" size="control" className={styles.secondary} onClick={close}>
-              {booking.close}
-            </Button>
-          </div>
-        )}
-        {(step.kind === "with_ops" || step.kind === "failed") && (
-          <div role="alert">
-            <h2 className={styles.outcome} id="note-title">
-              {step.kind === "with_ops" ? copy.withOps : copy.failed}
-            </h2>
-            <ButtonLink
-              variant="secondary"
-              size="control"
-              className={styles.secondary}
-              href={whatsappWith(`${props.message}${text.trim()}`)}
-              rel="noopener"
-            >
-              {copy.whatsapp}
-            </ButtonLink>
-          </div>
-        )}
-      </SheetPanel>
+    <Sheet ref={dialog} title={title} closeLabel={booking.close} foot={foot} onClose={props.onClose}>
+      {step.kind === "writing" && (
+        <form
+          id={formId}
+          className={classes(styles.sheet, styles.noteForm)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <WordsField
+            className={styles.noteField}
+            label={copy.label}
+            text={text}
+            max={CLIENT_NOTE_MAX_CHARS}
+            onText={setText}
+          />
+          {offline && (
+            <p className={typeLook("body", styles.offlineLine)} role="status">
+              {copy.offline}
+            </p>
+          )}
+        </form>
+      )}
     </Sheet>
   );
 }

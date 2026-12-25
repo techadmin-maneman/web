@@ -7,12 +7,12 @@ import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { endsLook, Fact } from "@maneman/ui/DescriptionList";
 import { messageLook } from "@maneman/ui/InlineMessage";
 import { SectionHead } from "@maneman/ui/SectionHead";
-import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
+import { Sheet } from "@maneman/ui/Sheet";
 import { classes } from "@maneman/ui/classes";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { rupees } from "@maneman/web-kit/money";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { api, type Job } from "../api.ts";
 import { closeOut } from "../content.ts";
 import { afterFailure, NONE_FAILED } from "../lib/link-outcome.ts";
@@ -52,22 +52,13 @@ const offerOf = (advance: Advance): Offer | null =>
 
 /** The advance's light sheet, as Change to a service's: the figures, one line, and the one action. */
 function AdvanceSheet(props: { offer: Offer; busy: boolean; onSend: () => void; onClose: () => void }) {
-  const titleId = useId();
   const { offer } = props;
   return (
-    <Sheet labelledBy={titleId} rises={false} held={props.busy} onClose={props.onClose}>
-      <SheetClose onClose={props.onClose}>{copy.sheet.close}</SheetClose>
-      <SheetPanel className={sheetLook.panel}>
-        <h2 className={typeLook("section", sheetLook.title)} id={titleId}>
-          {copy.sheet.title}
-        </h2>
-        <dl className={classes(endsLook, sheetLook.facts)}>
-          <Fact term={copy.sheet.system} details={offer.hairSystem} />
-          <Fact term={copy.sheet.advance} details={copy.sheet.amount(rupees(offer.amount), offer.share)} />
-          <Fact term={copy.sheet.balance} details={copy.sheet.balanceBy(rupees(offer.price - offer.amount))} />
-          <Fact term={copy.sheet.link} details={copy.sheet.openFor(offer.hours)} />
-        </dl>
-        <p className={classes(typeLook("secondary", sheetLook.body), sheetLook.accepts)}>{copy.sheet.refundable}</p>
+    <Sheet
+      title={copy.sheet.title}
+      closeLabel={copy.sheet.close}
+      held={props.busy}
+      foot={
         <Button
           variant="primary"
           size="action"
@@ -77,7 +68,18 @@ function AdvanceSheet(props: { offer: Offer; busy: boolean; onSend: () => void; 
         >
           {copy.sheet.send}
         </Button>
-      </SheetPanel>
+      }
+      onClose={props.onClose}
+    >
+      <div className={sheetLook.panel}>
+        <dl className={classes(endsLook, sheetLook.facts)}>
+          <Fact term={copy.sheet.system} details={offer.hairSystem} />
+          <Fact term={copy.sheet.advance} details={copy.sheet.amount(rupees(offer.amount), offer.share)} />
+          <Fact term={copy.sheet.balance} details={copy.sheet.balanceBy(rupees(offer.price - offer.amount))} />
+          <Fact term={copy.sheet.link} details={copy.sheet.openFor(offer.hours)} />
+        </dl>
+        <p className={classes(typeLook("secondary", sheetLook.body), sheetLook.accepts)}>{copy.sheet.refundable}</p>
+      </div>
     </Sheet>
   );
 }

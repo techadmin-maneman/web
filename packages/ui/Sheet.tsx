@@ -1,175 +1,190 @@
-// A sheet that rises from the foot of the column (docs/prompts/phase2-frontend.md,
-// "Motion"): a booking's steps, a photograph to download, a question before a
-// tap that cannot be taken back. It is a native modal <dialog> the width of the
-// column and the height of the screen, clear but for what the caller draws at
-// its foot, over the ink the boards draw behind a sheet.
+// A sheet that rises from the foot of the column: a booking's steps, a photograph to download, a question before a tap
+// that cannot be taken back. It is a native modal <dialog> as wide as the column and as tall as what it holds, headed by
+// its title and one cross (./PanelHead.tsx), its body scrolling between that and its foot.
 //
-// It opens as it is drawn and closes as it leaves the page (./useModal.ts). A
-// caller that closes it itself -- Close, Done -- keeps a ref to it. While it is
-// open it has its own entry in the history, so a phone's Back or the browser's
-// closes it rather than leaving the page (./sheetHistory.ts). One whose answer is on its way is `held`: no way out of
-// it works until that is done, as none out of a drawer's does (./Dialog.tsx).
+// It opens as it is drawn and is seen to go as it leaves the page (./useModal.ts). A caller that closes it itself --
+// Done -- keeps a ref to it. The cross, Escape, a phone's Back, a tap outside and a drag down all end the same way
+// (./useWaysOut.ts). One whose answer is on its way is `held`: no way out of it works until that is done.
+//
+//   <Sheet title={copy.title} closeLabel={copy.close} onClose={close} foot={<Button ...>{copy.next}</Button>}>
+//
+// A sheet that draws its own head gives `labelledBy` instead of a title, and holds a SheetPanel or a screen of its own.
 
-import { useContext, useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
+import { ICONS } from "@maneman/brand/icons";
+import { createContext, useContext, useId, useRef, type ReactNode, type RefObject } from "react";
 import { classes } from "./classes.ts";
 import { Held } from "./hold-open.ts";
-import { enterSheet } from "./sheetHistory.ts";
-import { topmost, useModal } from "./useModal.ts";
-import { typeLook } from "./type.ts";
+import { IconButton } from "./IconButton.tsx";
+import { markScrolled, PanelHandle, PanelHead, useStep } from "./PanelHead.tsx";
+import { useDragShut, type DragHandlers } from "./useDragShut.ts";
+import { useWaysOut } from "./useWaysOut.ts";
+import { DISMISS } from "./words.ts";
 import styles from "./sheet.module.css";
 
-/** Back closes the sheet, or answers it where Back is an answer, as Escape does. */
-function useBackCloses(
-  dialog: RefObject<HTMLDialogElement | null>,
-  onCancel: (() => void) | undefined,
-  held: boolean,
-): void {
-  const cancel = useRef(onCancel);
-  const isHeld = useRef(held);
-  useLayoutEffect(() => {
-    cancel.current = onCancel;
-    isHeld.current = held;
-  });
-  useLayoutEffect(
-    () =>
-      enterSheet(
-        () => {
-          if (cancel.current === undefined) dialog.current?.close();
-          else cancel.current();
-        },
-        () => isHeld.current,
-      ),
-    [dialog],
-  );
-}
+/** What a panel in a sheet is dragged by; null in one that does not move. */
+const Dragging = createContext<DragHandlers | null>(null);
 
 /**
- * While the sheet is held its Escape is kept from the browser, which would close it on a second one whatever was said.
- * A dialog opened over it keeps its own.
- */
-function useEscapeWaits(dialog: RefObject<HTMLDialogElement | null>, held: boolean): void {
-  useEffect(() => {
-    if (!held) return undefined;
-    const stop = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && topmost() === dialog.current) event.preventDefault();
-    };
-    document.addEventListener("keydown", stop);
-    return () => {
-      document.removeEventListener("keydown", stop);
-    };
-  }, [dialog, held]);
-}
-
-/**
- * The sheet itself, on paper, as the client app's boards draw it: it scrolls when it is taller than the screen, and
- * keeps clear of the phone's home bar. A sheet's own class sets what its steps hold.
+ * The panel of a sheet that draws its own head, on paper: it scrolls when it is taller than the screen, and keeps clear
+ * of the phone's home bar. A sheet's own class sets what it holds. `whole` where it is a screen of its own, which has no
+ * handle.
  */
 export function SheetPanel({
   className,
+  whole = false,
   children,
 }: {
   readonly className?: string | undefined;
+  readonly whole?: boolean;
   readonly children: ReactNode;
 }) {
+  const drag = useContext(Dragging);
   return (
-    <div className={classes(styles.panel, className)} data-ground="card">
+    <div className={classes(styles.panel, styles.own, className)} data-ground="card">
+      {!whole && drag !== null && <PanelHandle drag={drag} />}
       {children}
     </div>
   );
 }
 
-/**
- * The way out of a sheet, in words above its panel: in the paper's own colour on the dark ground around a sheet, or
- * quieter on a screen of ink.
- */
-export function SheetClose({
-  onClose,
-  quiet = false,
-  children,
-}: {
-  readonly onClose: () => void;
-  readonly quiet?: boolean;
+type Head =
+  | {
+      /** The sheet's name, at its head. */
+      readonly title: string;
+      /** What its cross is read as: the app's word for Close. */
+      readonly closeLabel: string;
+      readonly labelledBy?: never;
+    }
+  | {
+      /** The id of the heading of a sheet that draws its own. */
+      readonly labelledBy: string;
+      readonly title?: never;
+      readonly closeLabel?: never;
+    };
+
+/** The panel of a sheet with a title: its head, its body, which alone scrolls, and its foot. */
+function Framed(props: {
+  readonly titleId: string;
+  readonly title: string;
+  readonly closeLabel: string;
+  readonly onBack: (() => void) | undefined;
+  readonly backLabel: string;
+  readonly held: boolean;
+  readonly foot: ReactNode;
+  readonly drag: DragHandlers;
+  readonly onCross: () => void;
   readonly children: ReactNode;
 }) {
-  const held = useContext(Held);
+  const { onBack, held } = props;
+  const body = useRef<HTMLDivElement>(null);
+  useStep(body, props.titleId, props.title, onBack !== undefined);
   return (
-    <button
-      type="button"
-      className={classes(typeLook("secondary", styles.close), quiet && styles.closeQuiet)}
-      disabled={held}
-      onClick={onClose}
-    >
-      {children}
-    </button>
+    <div className={styles.panel} data-ground="card">
+      <PanelHead
+        titleId={props.titleId}
+        title={props.title}
+        back={onBack === undefined ? undefined : { label: props.backLabel, held, onBack }}
+        cross={<IconButton d={ICONS.cross} label={props.closeLabel} disabled={held} onClick={props.onCross} />}
+        drag={props.drag}
+      />
+      <div
+        ref={body}
+        className={styles.body}
+        onScroll={(event) => {
+          markScrolled(event.currentTarget);
+        }}
+      >
+        {props.children}
+      </div>
+      {props.foot !== undefined && props.foot !== null && <div className={styles.foot}>{props.foot}</div>}
+    </div>
   );
 }
 
 export function Sheet({
   ref,
+  title,
+  closeLabel,
   labelledBy,
+  onBack,
+  backLabel = DISMISS.back,
+  foot,
   className,
   busy = false,
   held = false,
-  rises = true,
   outsideTapCloses = true,
   onClose,
   onCancel,
   children,
-}: {
+}: Head & {
   /** The caller's own ref, to close the sheet from inside it. */
   readonly ref?: RefObject<HTMLDialogElement | null>;
-  /** The id of the sheet's heading, which names it. */
-  readonly labelledBy: string;
-  /** The caller's own class for the frame: the focus ring's colour over the dark ground, say. */
+  /** Where this is a step in: Back at its head, and a phone's Back, go to the step before. The cross still closes. */
+  readonly onBack?: (() => void) | undefined;
+  readonly backLabel?: string;
+  /** Its actions, in view at its foot however long the body. */
+  readonly foot?: ReactNode;
+  /** The caller's own class for the frame: a screen's height, say. */
   readonly className?: string | undefined;
   /** Working on what was asked, as a card being made: said to a screen reader. */
   readonly busy?: boolean;
   /** Its answer on its way: it stays until that is done, so what comes of it is seen. */
   readonly held?: boolean;
-  /** False for a sheet that is simply there, as the technician app's questions are: its board draws no motion. */
-  readonly rises?: boolean;
-  /** False where a tap on the ground around the sheet should do nothing, as on a question that wants an answer. */
+  /** False where a tap outside, or a drag, should do nothing, as on a question that wants an answer. */
   readonly outsideTapCloses?: boolean;
-  /** The sheet has closed: by the caller, by Escape or a phone's Back, or by a tap around it. Not as it leaves the page. */
+  /** The sheet has closed, by any way out of it. Not as it leaves the page. */
   readonly onClose?: () => void;
-  /** Escape or a phone's Back, where they are an answer rather than a close: "No" on a question. */
+  /** Escape, a phone's Back or a drag down, where they are an answer rather than a close: "No" on a question. */
   readonly onCancel?: () => void;
-  readonly children: ReactNode;
+  /** None where its title and its foot say it all. */
+  readonly children?: ReactNode;
 }) {
   const own = useRef<HTMLDialogElement>(null);
   const dialog = ref ?? own;
-  const leaving = useModal(dialog);
-  useBackCloses(dialog, onCancel, held);
-  useEscapeWaits(dialog, held);
+  const titleId = useId();
+  const close = () => dialog.current?.close();
+  const way = onCancel ?? close;
+  const listens = useWaysOut(dialog, {
+    held,
+    way,
+    asks: onCancel !== undefined,
+    outside: () => outsideTapCloses,
+    onBack,
+    inHistory: true,
+    keepsEscape: true,
+    onClosed: () => onClose?.(),
+  });
+  const mayDrag = outsideTapCloses && !held;
+  const drag = useDragShut(dialog, mayDrag ? way : null);
 
   return (
-    // Its click is a tap on the ground around the sheet; the keyboard's way out is Escape, which the dialog answers.
-    // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-noninteractive-element-interactions
     <dialog
       ref={dialog}
-      className={classes(styles.frame, rises && styles.rises, className)}
-      aria-labelledby={labelledBy}
+      tabIndex={-1}
+      className={classes(styles.frame, className)}
+      aria-labelledby={labelledBy ?? titleId}
       aria-busy={busy ? true : undefined}
-      onCancel={
-        onCancel === undefined && !held
-          ? undefined
-          : (event) => {
-              event.preventDefault();
-              if (!held) onCancel?.();
-            }
-      }
-      onClose={(event) => {
-        // A close that arrives once the sheet is open again is stale: the caller stepped out of the way and back.
-        if (leaving.current || event.currentTarget.open) return;
-        // Closed by the browser itself all the same, as a phone's Back can.
-        if (held) event.currentTarget.showModal();
-        else onClose?.();
-      }}
-      onClick={(event) => {
-        if (outsideTapCloses && !held && event.target === event.currentTarget) event.currentTarget.close();
-      }}
+      {...listens}
     >
-      <Held value={held}>{children}</Held>
+      <Held value={held}>
+        {title === undefined ? (
+          <Dragging value={outsideTapCloses ? drag : null}>{children}</Dragging>
+        ) : (
+          <Framed
+            titleId={titleId}
+            title={title}
+            closeLabel={closeLabel}
+            onBack={onBack}
+            backLabel={backLabel}
+            held={held}
+            foot={foot}
+            drag={drag}
+            onCross={way}
+          >
+            {children}
+          </Framed>
+        )}
+      </Held>
     </dialog>
   );
 }

@@ -8,7 +8,7 @@ import { Button, ButtonLink } from "@maneman/ui/Button";
 import { HoldButton } from "@maneman/ui/HoldButton";
 import { Icon } from "@maneman/ui/Icon";
 import { IconButton } from "@maneman/ui/IconButton";
-import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
+import { Sheet } from "@maneman/ui/Sheet";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -90,17 +90,28 @@ function SafetySheet({
   readonly onSafe: () => void;
   readonly onClose: () => void;
 }) {
-  const titleId = useId();
   const holdId = useId();
   const sharing = useSharing(jobId);
   const sent = sos.state === "sent" ? sos : null;
   return (
-    <Sheet labelledBy={titleId} rises={false} onClose={onClose}>
-      <SheetClose onClose={onClose}>{copy.close}</SheetClose>
-      <SheetPanel className={styles.panel}>
-        <h2 className={typeLook("section", styles.title)} id={titleId}>
-          {copy.title}
-        </h2>
+    <Sheet
+      title={copy.title}
+      closeLabel={copy.close}
+      foot={
+        <div className={styles.calls}>
+          <ButtonLink variant="secondary" size="action" href={`tel:+${OPS_NUMBER}`}>
+            <Icon d={GLYPHS.phone} size="sm" />
+            <span>{ops.call}</span>
+          </ButtonLink>
+          <ButtonLink variant="secondary" size="action" href="tel:112">
+            <Icon d={GLYPHS.phone} size="sm" />
+            <span>{copy.call112}</span>
+          </ButtonLink>
+        </div>
+      }
+      onClose={onClose}
+    >
+      <div className={styles.panel}>
         {sharing && <p className={typeLook("secondary", styles.note)}>{copy.sharing}</p>}
         {sent !== null && <Sent sent={sent} safeFailed={safeFailed} onSafe={onSafe} />}
         {/* Said safe, and in need again: the SOS is there to raise again. */}
@@ -133,17 +144,7 @@ function SafetySheet({
             {copy.failed}
           </p>
         )}
-        <div className={styles.calls}>
-          <ButtonLink variant="secondary" size="action" href={`tel:+${OPS_NUMBER}`}>
-            <Icon d={GLYPHS.phone} size="sm" />
-            <span>{ops.call}</span>
-          </ButtonLink>
-          <ButtonLink variant="secondary" size="action" href="tel:112">
-            <Icon d={GLYPHS.phone} size="sm" />
-            <span>{copy.call112}</span>
-          </ButtonLink>
-        </div>
-      </SheetPanel>
+      </div>
     </Sheet>
   );
 }

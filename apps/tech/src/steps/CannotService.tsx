@@ -5,9 +5,9 @@
 
 import { Button } from "@maneman/ui/Button";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
-import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
+import { Sheet } from "@maneman/ui/Sheet";
 import { StepMark } from "@maneman/ui/StepMark";
-import { useId, useState } from "react";
+import { useState } from "react";
 import type { EventBody, Job } from "../api.ts";
 import { OnePhoto } from "../camera/index.ts";
 import { steps, whatStopped } from "../content.ts";
@@ -58,19 +58,24 @@ function CannotServiceSheet(props: {
   readonly onClose: () => Promise<void>;
   readonly onCancel: () => void;
 }) {
-  const titleId = useId();
   const [busy, keep] = useSheetKeeps(props.onCancel);
   const { job, taken, problem } = props;
   // Only a demo changed into the service has a link, sent as its client agreed.
   const linkCloses = job.badge === "at_visit" && job.payment_link !== null;
   const line = linkCloses ? copy.linkCloses : givenBack(job.badge);
   return (
-    <Sheet labelledBy={titleId} rises={false} held={busy} onClose={props.onCancel}>
-      <SheetClose onClose={props.onCancel}>{copy.dismiss}</SheetClose>
-      <SheetPanel className={styles.panel}>
-        <h2 className={typeLook("section", styles.title)} id={titleId}>
-          {copy.title}
-        </h2>
+    <Sheet
+      title={copy.title}
+      closeLabel={copy.dismiss}
+      held={busy}
+      foot={
+        <Button variant="primary" size="action" disabled={!taken} busy={busy} onClick={() => void keep(props.onClose)}>
+          {copy.close[job.badge]}
+        </Button>
+      }
+      onClose={props.onCancel}
+    >
+      <div className={styles.panel}>
         {problem !== null && <ProblemCard title={problem.title}>{problem.said}</ProblemCard>}
         <div className={styles.photo}>
           <StepMark state={taken ? "done" : "todo"} />
@@ -88,10 +93,7 @@ function CannotServiceSheet(props: {
         </div>
         {line !== null && <p className={typeLook("secondary", styles.body)}>{line}</p>}
         {!taken && <p className={typeLook("secondary", styles.missing)}>{copy.photoFirst}</p>}
-        <Button variant="primary" size="action" disabled={!taken} busy={busy} onClick={() => void keep(props.onClose)}>
-          {copy.close[job.badge]}
-        </Button>
-      </SheetPanel>
+      </div>
     </Sheet>
   );
 }

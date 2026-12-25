@@ -99,17 +99,6 @@
 }
 
 /* The Contact sheet: ops in the technician's city over Call and WhatsApp, as the prototype's. */
-.contact {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-16);
-}
-
-.contactTitle {
-  margin: 0;
-  color: var(--ui-strong);
-}
-
 .stayed {
   margin: var(--sp-12) 0 0;
   color: var(--ui-error);

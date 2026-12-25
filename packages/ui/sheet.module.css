@@ -1,119 +1,151 @@
 /*
- * A sheet's frame (./Sheet.tsx): the column's width and the screen's height,
- * clear, with what the caller draws held at its foot. The sheet itself -- its
- * ground, its padding -- is the caller's.
+ * A sheet's frame (./Sheet.tsx): the column's width, at the foot of the screen, as tall as what it holds, with the page
+ * in sight above it. The panel in it is a white card, its two upper corners round.
  */
 
 @layer base, ui;
 
 @layer ui {
   .frame {
+    /* From the dialog's own edges, not in dvh: a page drawn larger by zoom grows a dvh with it, and the sheet's foot,
+       its choices, went below the screen. */
+    inset: auto 0 0;
     width: 100%;
     max-width: var(--column-max);
-    /*
-     * The screen's height from the dialog's own edges, not 100dvh: a page drawn larger by zoom grows a dvh with it, and
-     * the sheet's foot, its choices, went below the screen.
-     */
-    inset-block: 0;
     height: auto;
-    max-height: 100%;
+    max-height: calc(100% - var(--sp-24));
     margin: 0 auto;
     padding: 0;
+    overflow: visible;
     border: 0;
     background: none;
-  }
-
-  /* The way out (SheetClose), above the panel, on the dark ground. */
-  .close {
-    flex-shrink: 0;
-    align-self: flex-end;
-    min-width: var(--tap);
-    min-height: var(--tap);
-    margin-right: var(--sp-8);
-    padding: 0 var(--sp-12);
-    border: 0;
-    background: none;
-    color: var(--on-ink);
-    cursor: pointer;
-  }
-
-  /* Under a finger it answers across a finger's reach, though it is drawn lower. */
-  @media (pointer: coarse) {
-    .close {
-      position: relative;
-    }
-
-    .close::after {
-      content: "";
-      position: absolute;
-      inset-block: var(--reach-y);
-      inset-inline: var(--reach-x);
-    }
-  }
-
-  .closeQuiet {
-    color: var(--ink-soft);
-  }
-
-  /* Waiting on the sheet's answer, as a busy button does (./button.module.css). */
-  .close:disabled {
-    opacity: var(--busy-opacity);
-    cursor: default;
-  }
-
-  /* Its ring inside its box: on a sheet as tall as the screen it stands at the dialog's top edge, which would cut a
-     ring drawn outside. */
-  .close:focus-visible {
-    --focus-ring: var(--no-ring);
-
-    outline-color: var(--focus-colour);
-    outline-offset: var(--focus-inset);
+    transform: translateY(100%);
+    transition: transform var(--local-move, var(--duration-travel)) var(--ease-house);
   }
 
   /* Only while open: a closed dialog stays hidden as the browser hides it. */
-  .frame[open] {
+  .frame:is([open], [data-leaving]) {
+    --less-motion: var(--fade);
+
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
+    transform: none;
   }
 
-  /* The panel (SheetPanel), at the client app's boards' padding, clear of the home bar. */
+  .frame:focus {
+    --focus-ring: var(--no-ring);
+
+    outline: none;
+  }
+
+  @starting-style {
+    .frame[open] {
+      transform: translateY(100%);
+    }
+  }
+
+  .frame::backdrop {
+    background: var(--scrim);
+    opacity: calc(1 - var(--local-dragged, 0));
+  }
+
+  .frame[open]::backdrop {
+    animation: var(--fade);
+  }
+
+  /* Under the finger there is nothing to ease: it is where the finger is. */
+  .frame[data-dragging] {
+    transition: none;
+  }
+
+  /* Its copy, going (./overlay-leave.ts): from where it was, back below the foot. */
+  .frame[data-leaving] {
+    --less-motion: var(--fade-out);
+
+    animation: sink var(--duration-travel) var(--ease-house) forwards;
+  }
+
+  .frame[data-leaving]::backdrop {
+    animation: clear var(--duration-travel) var(--ease-house) forwards;
+  }
+
+  @keyframes sink {
+    to {
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes clear {
+    to {
+      opacity: 0;
+    }
+  }
+
   .panel {
     --focus-colour: var(--ink);
 
+    position: relative;
+    display: flex;
+    flex-direction: column;
     min-height: 0;
-    padding: var(--sp-24) var(--sp-20) calc(var(--sp-24) + env(safe-area-inset-bottom));
-    overflow-y: auto;
+    overflow: hidden;
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     background: var(--sheet-ground);
     color: var(--sheet-text);
   }
 
-  .frame::backdrop {
-    background: var(--sheet-scrim);
+  /* One whose sheet draws its own head (SheetPanel), clear of the home bar. */
+  .own {
+    display: block;
+    padding: var(--sp-24) var(--sp-20) calc(var(--sp-24) + env(safe-area-inset-bottom));
+    overflow-y: auto;
   }
 
-  /*
-   * It rises from the foot as it opens and sinks back as it closes (./motion.module.css's spec): the dialog stays in
-   * the top layer while it leaves. A browser that cannot keep it there closes it at once.
-   */
-  .rises {
-    transform: translateY(100%);
-    transition:
-      transform var(--duration-travel) var(--ease-house),
-      overlay var(--duration-travel) var(--ease-house) allow-discrete,
-      display var(--duration-travel) var(--ease-house) allow-discrete;
+  /* It alone scrolls, and nothing beneath it. The room above is a focus ring's, which it would cut. */
+  .body {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-top: calc(-1 * var(--focus-reach));
+    padding: var(--focus-reach) var(--sp-20) calc(var(--sp-8) + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
-  .rises[open] {
+  .body:has(+ .foot) {
+    padding-bottom: var(--sp-8);
+  }
+
+  /* Its actions side by side where they fit, each across the sheet where they do not. */
+  .foot {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+    padding: var(--sp-12) var(--sp-16) calc(var(--sp-20) + env(safe-area-inset-bottom));
+    border-top: var(--hairline) solid var(--ui-line);
+  }
+
+  .foot > * {
+    flex: 1 1 auto;
+  }
+
+  /* A step in comes from the side it is on, and the step before from the other (./PanelHead.tsx, useStep). */
+  .body[data-step] {
     --less-motion: var(--fade);
+    --local-from: var(--sp-24);
 
-    transform: none;
+    animation: step var(--duration-travel) var(--ease-house);
   }
 
-  @starting-style {
-    .rises[open] {
-      transform: translateY(100%);
+  .body[data-step="back"] {
+    --local-from: calc(-1 * var(--sp-24));
+  }
+
+  @keyframes step {
+    from {
+      opacity: 0;
+      transform: translateX(var(--local-from));
     }
   }
 }

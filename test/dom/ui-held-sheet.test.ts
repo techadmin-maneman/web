@@ -4,7 +4,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Sheet, SheetClose } from "../../packages/ui/Sheet.tsx";
+import { Sheet } from "../../packages/ui/Sheet.tsx";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 openDialogsAsJsdomCan();
@@ -36,17 +36,30 @@ function draw(held: boolean, onCancel?: () => void): HTMLDialogElement {
   act(() => {
     root.render(
       createElement(Sheet, {
-        labelledBy: "title",
+        title: "Title",
+        closeLabel: "Close",
         held,
         onClose,
         ...(onCancel === undefined ? {} : { onCancel }),
-        children: createElement(SheetClose, { onClose, children: "Close" }),
+        children: "x",
       }),
     );
   });
   const sheet = document.querySelector("dialog");
   if (sheet === null) throw new Error("No sheet");
   return sheet;
+}
+
+/** A sheet closed from the page's own code: jsdom's close says nothing of itself, as a browser's does. */
+function told(sheet: HTMLDialogElement): void {
+  if (!sheet.open) sheet.dispatchEvent(new Event("close"));
+}
+
+/** A press outside it, begun and ended there. jsdom lays nothing out, so everything but its corner is outside. */
+function pressOutside(sheet: HTMLDialogElement): void {
+  const at = { bubbles: true, clientX: 5, clientY: 5 };
+  sheet.dispatchEvent(new MouseEvent("pointerdown", at));
+  sheet.dispatchEvent(new MouseEvent("click", at));
 }
 
 /** The browser closing it, by its own ask first, as Escape makes it, or at once, as a phone's Back can. */
@@ -60,12 +73,19 @@ function closes(sheet: HTMLDialogElement, asks: boolean): void {
 
 /** Each way out, and how often the browser closes the sheet all the same, for it to open again where it was. */
 const ways: readonly (readonly [string, (sheet: HTMLDialogElement) => void, number])[] = [
-  ["Close", (sheet) => sheet.querySelector("button")?.click(), 0],
+  [
+    "its cross",
+    (sheet) => {
+      sheet.querySelector("button")?.click();
+      told(sheet);
+    },
+    0,
+  ],
   [
     "a tap around it",
     (sheet) => {
-      sheet.click();
-      if (!sheet.open) sheet.dispatchEvent(new Event("close"));
+      pressOutside(sheet);
+      told(sheet);
     },
     0,
   ],
@@ -128,5 +148,36 @@ describe("a sheet with its answer on its way", () => {
     expect(document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }))).toBe(true);
     over.close();
     expect(document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }))).toBe(false);
+  });
+
+  it("is not closed by a press that began in it and ended outside, as a word selected does", () => {
+    const sheet = draw(false);
+    act(() => {
+      sheet.querySelector("h2")?.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+      sheet.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 5, clientY: 5 }));
+    });
+    expect(sheet.open).toBe(true);
+  });
+
+  it("takes the focus itself as it opens, and gives it to the title of a step that comes", () => {
+    const sheet = draw(false);
+    expect(document.activeElement).toBe(sheet);
+    act(() => {
+      root.render(createElement(Sheet, { title: "The next step", closeLabel: "Close", onClose, children: "x" }));
+    });
+    expect(document.activeElement?.textContent).toBe("The next step");
+  });
+
+  it("keeps its Escape from what it stands in", () => {
+    const heard: string[] = [];
+    const stop = (event: KeyboardEvent) => {
+      heard.push(event.key);
+    };
+    document.addEventListener("keydown", stop);
+    const inside = draw(false).querySelector("button");
+    inside?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    inside?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    document.removeEventListener("keydown", stop);
+    expect(heard).toEqual(["Enter"]);
   });
 });

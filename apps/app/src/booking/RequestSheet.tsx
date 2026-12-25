@@ -5,7 +5,7 @@
 
 import { DateStrip, type StripDate } from "@maneman/ui/DateStrip";
 import { Segmented } from "@maneman/ui/Segmented";
-import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
+import { Sheet } from "@maneman/ui/Sheet";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { apiNow } from "@maneman/web-kit/clock";
 import { shortDate, todayInIndia, weekdayDate } from "@maneman/web-kit/dates";
@@ -18,6 +18,7 @@ import { useSession } from "../session.ts";
 import type { Offered } from "./BookingSheet.tsx";
 import { requestDays } from "./request-days.ts";
 import { DAY_NAMES } from "./steps/shared.tsx";
+import { classes } from "@maneman/ui/classes";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./booking.module.css";
 
@@ -64,29 +65,37 @@ export function RequestSheet(props: {
     dialog.current?.close();
   };
   return (
-    <Sheet ref={dialog} className={styles.dialog} labelledBy="request-title" onClose={props.onClose}>
-      <SheetClose onClose={() => dialog.current?.close()}>{booking.close}</SheetClose>
-      <SheetPanel className={styles.sheet}>
-        <div className={styles.request}>
-          <h2 className={styles.changeTitle} id="request-title">
-            {copy.title}
-          </h2>
-          <VisuallyHidden as="p" id="request-day">
-            {copy.day}
-          </VisuallyHidden>
-          <DateStrip name={copy.day} labelledBy="request-day" days={days} chosen={day} onChoose={setDay} />
-          <Segmented
-            label={copy.part}
-            options={BOOKING_WINDOW_ORDER.map((window) => [window, WINDOW_NAMES[window]] as const)}
-            value={part}
-            onChange={setPart}
-          />
-          <p className={typeLook("caption", styles.requestNote)}>{copy.note}</p>
-          <ActionWithMissing id="request-missing" missing={day === null ? missing.pickDate : null} onClick={send}>
+    <Sheet
+      ref={dialog}
+      title={copy.title}
+      closeLabel={booking.close}
+      foot={
+        <div>
+          <ActionWithMissing
+            id="request-missing"
+            className={styles.across}
+            missing={day === null ? missing.pickDate : null}
+            onClick={send}
+          >
             {copy.send}
           </ActionWithMissing>
         </div>
-      </SheetPanel>
+      }
+      onClose={props.onClose}
+    >
+      <div className={classes(styles.sheet, styles.request)}>
+        <VisuallyHidden as="p" id="request-day">
+          {copy.day}
+        </VisuallyHidden>
+        <DateStrip name={copy.day} labelledBy="request-day" days={days} chosen={day} onChoose={setDay} />
+        <Segmented
+          label={copy.part}
+          options={BOOKING_WINDOW_ORDER.map((window) => [window, WINDOW_NAMES[window]] as const)}
+          value={part}
+          onChange={setPart}
+        />
+        <p className={typeLook("caption", styles.requestNote)}>{copy.note}</p>
+      </div>
     </Sheet>
   );
 }

@@ -4,27 +4,21 @@
 import { Button } from "@maneman/ui/Button";
 import { ChoiceGroup, Radio } from "@maneman/ui/Field";
 import { ListRow } from "@maneman/ui/ListRow";
-import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
-import { useId, useState } from "react";
+import { Sheet } from "@maneman/ui/Sheet";
+import { useState } from "react";
 import { languageNames, me as copy } from "../content.ts";
 import { RowEnd } from "../frame/RowEnd.tsx";
 import { chooseLanguage } from "./kept.ts";
 import { useLanguage, type Language } from "./language.ts";
-import { typeLook } from "@maneman/ui/type";
 import styles from "./language.module.css";
 
 const LANGUAGES: readonly Language[] = ["en", "hi"];
 
 function LanguageSheet({ onClose }: { readonly onClose: () => void }) {
-  const titleId = useId();
   const language = useLanguage();
   return (
-    <Sheet labelledBy={titleId} rises={false} onClose={onClose}>
-      <SheetClose onClose={onClose}>{copy.closeLanguage}</SheetClose>
-      <SheetPanel className={styles.panel}>
-        <h2 className={typeLook("section", styles.title)} id={titleId}>
-          {copy.language}
-        </h2>
+    <Sheet title={copy.language} closeLabel={copy.closeLanguage} onClose={onClose}>
+      <div className={styles.panel}>
         <ChoiceGroup legend={copy.language} legendLook="hidden" ruled>
           {LANGUAGES.map((each) => (
             <Radio
@@ -40,7 +34,7 @@ function LanguageSheet({ onClose }: { readonly onClose: () => void }) {
             />
           ))}
         </ChoiceGroup>
-      </SheetPanel>
+      </div>
     </Sheet>
   );
 }

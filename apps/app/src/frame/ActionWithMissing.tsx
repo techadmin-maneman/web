@@ -15,6 +15,8 @@ export function ActionWithMissing(props: {
   /** Held for another reason than something missing: the hold run out, or offline. */
   readonly held?: boolean;
   readonly type?: "submit" | "button";
+  /** The id of the form it submits, where it stands at a sheet's foot, outside it. */
+  readonly form?: string;
   readonly variant?: ButtonVariant;
   readonly size?: ButtonSize;
   readonly className?: string | undefined;
@@ -28,6 +30,7 @@ export function ActionWithMissing(props: {
         size={props.size ?? "action"}
         className={props.className}
         type={props.type ?? "button"}
+        form={props.form}
         disabled={waiting || props.busy === true || props.held === true}
         aria-describedby={describedBy(props.id, waiting)}
         busy={props.busy}

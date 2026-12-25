@@ -5,10 +5,10 @@
 
 import { Button } from "@maneman/ui/Button";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
-import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
+import { Sheet } from "@maneman/ui/Sheet";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { api, type Job } from "../api.ts";
 import { reference, reschedule as copy } from "../content.ts";
 import { stamp } from "../lib/when.ts";
@@ -52,14 +52,26 @@ function RescheduleSheet(props: {
 }) {
   const { reason, problem, busy } = props;
   const { offline } = useSession();
-  const titleId = useId();
   return (
-    <Sheet labelledBy={titleId} rises={false} onClose={props.onClose}>
-      <SheetClose onClose={props.onClose}>{copy.close}</SheetClose>
-      <SheetPanel className={styles.panel}>
-        <h2 className={typeLook("section", styles.title)} id={titleId}>
-          {copy.open}
-        </h2>
+    <Sheet
+      title={copy.open}
+      closeLabel={copy.close}
+      foot={
+        <Button
+          variant="primary"
+          size="action"
+          busy={busy}
+          disabled={offline || reason === null}
+          onClick={() => {
+            if (reason !== null) props.onSend(reason);
+          }}
+        >
+          {offline ? copy.needsSignal : copy.send}
+        </Button>
+      }
+      onClose={props.onClose}
+    >
+      <div className={styles.panel}>
         <div className={styles.reasons} role="group" aria-label={copy.why}>
           {REASONS.map((each) => (
             <ToggleButton
@@ -81,18 +93,7 @@ function RescheduleSheet(props: {
           </div>
         )}
         {/* There from the start, as the prototype draws it, and off until a reason is picked. */}
-        <Button
-          variant="primary"
-          size="action"
-          busy={busy}
-          disabled={offline || reason === null}
-          onClick={() => {
-            if (reason !== null) props.onSend(reason);
-          }}
-        >
-          {offline ? copy.needsSignal : copy.send}
-        </Button>
-      </SheetPanel>
+      </div>
     </Sheet>
   );
 }

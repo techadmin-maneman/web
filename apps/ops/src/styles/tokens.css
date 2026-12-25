@@ -136,8 +136,6 @@
   /* A fact's name and value at a row's two ends, read as the words of the page. */
   --facts-ends-size: var(--type-body-size);
   --facts-ends-line: var(--type-body-line);
-  /* Its sheets close from inside their panel, so the page behind them is as light as behind its drawers. */
-  --sheet-scrim: var(--scrim);
   /* A chip, a filter or a view, is a pill as tall as a control. */
   --toggle-radius: var(--radius-pill);
   /* A row of figures is one strip, two to a phone's row. */

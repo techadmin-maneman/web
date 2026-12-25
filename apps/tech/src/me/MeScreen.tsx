@@ -7,11 +7,11 @@
 
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
-import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
+import { Sheet } from "@maneman/ui/Sheet";
 import { useLoad } from "@maneman/ui/useLoad";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { formatMobileField } from "@maneman/web-kit/mobile";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api.ts";
 import { AlertsRow } from "../alerts/index.ts";
 import { LanguageRow } from "../lang/index.ts";
@@ -59,17 +59,13 @@ function SignOutSheet(props: {
 
 /** Ops in the technician's city, as the prototype's Contact sheet: Call, filled, beside WhatsApp. */
 function ContactSheet({ city, onClose }: { readonly city: string | null; readonly onClose: () => void }) {
-  const titleId = useId();
   return (
-    <Sheet labelledBy={titleId} rises={false} onClose={onClose}>
-      <SheetClose onClose={onClose}>{copy.closeContact}</SheetClose>
-      <SheetPanel className={styles.contact}>
-        <h2 className={typeLook("section", styles.contactTitle)} id={titleId}>
-          {city === null ? copy.contact : copy.contactTitle(city)}
-        </h2>
-        <ReachOps named />
-      </SheetPanel>
-    </Sheet>
+    <Sheet
+      title={city === null ? copy.contact : copy.contactTitle(city)}
+      closeLabel={copy.closeContact}
+      foot={<ReachOps named />}
+      onClose={onClose}
+    ></Sheet>
   );
 }
 

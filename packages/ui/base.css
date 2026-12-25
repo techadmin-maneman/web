@@ -415,7 +415,15 @@
   :root {
     --less-motion: initial;
     --fade: mm-fade var(--duration-quick) var(--ease-house);
+    --fade-out: mm-fade var(--duration-quick) var(--ease-house) reverse forwards;
     --dim: mm-dim calc(var(--duration-dim) / 2) var(--ease-house) infinite alternate;
+  }
+
+  /* A panel seen leaving (./overlay-leave.ts) is a picture of itself: nothing in it starts again. */
+  [data-leaving] *,
+  [data-leaving] *::before,
+  [data-leaving] *::after {
+    animation: none !important;
   }
 
   /*

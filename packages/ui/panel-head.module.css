@@ -1,0 +1,78 @@
+/* The head of a sheet or a drawer, and the handle over it on a phone (./PanelHead.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  .grip {
+    flex-shrink: 0;
+    /* The finger drags the panel from here, and scrolls nothing. */
+    touch-action: none;
+  }
+
+  /* Over a panel that draws its own head, in the room above it. */
+  .alone {
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--sp-24);
+  }
+
+  .handle {
+    display: block;
+    width: var(--sp-36);
+    height: 5px;
+    margin: 0 auto;
+    border-radius: var(--radius-pill);
+    background: var(--ui-line);
+    translate: 0 var(--sp-8);
+  }
+
+  .head {
+    --icon-button-md: var(--tap);
+
+    display: flex;
+    /* The cross stays by the first line of a title of several. */
+    align-items: flex-start;
+    gap: var(--sp-8);
+    box-sizing: content-box;
+    min-height: calc(var(--tap) + var(--sp-12));
+    padding: var(--sp-8) var(--sp-8) 0 var(--sp-20);
+    border-bottom: var(--hairline) solid transparent;
+    transition: border-color var(--duration-quick) var(--ease-house);
+  }
+
+  .head > :not(.words) {
+    margin-top: calc(var(--sp-12) / 2);
+  }
+
+  .stepped {
+    padding-left: var(--sp-8);
+  }
+
+  .head[data-scrolled] {
+    border-bottom-color: var(--ui-line);
+  }
+
+  .words {
+    flex: 1;
+    align-self: center;
+    min-width: 0;
+    padding-block: var(--sp-8);
+  }
+
+  /* A title too long for the head wraps, a word too long for it broken, so the cross stays in view. */
+  .title {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .sub {
+    margin: var(--sp-2) 0 0;
+  }
+
+  .aside {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--sp-8);
+  }
+}

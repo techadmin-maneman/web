@@ -8,10 +8,6 @@
   gap: var(--sp-12);
 }
 
-.title {
-  margin: 0;
-}
-
 .why {
   margin: var(--sp-4) 0 0;
   color: var(--ui-text);

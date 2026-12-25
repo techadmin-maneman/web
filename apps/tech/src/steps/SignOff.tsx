@@ -6,10 +6,10 @@
 
 import { Button } from "@maneman/ui/Button";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
-import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
+import { Sheet } from "@maneman/ui/Sheet";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { WordsField } from "@maneman/ui/WordsField";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Job } from "../api.ts";
 import { signOff as copy, visit } from "../content.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
@@ -38,17 +38,14 @@ async function queueAndSend(...args: Parameters<typeof queue>): Promise<void> {
 
 /** The client will not sign: why, which ops are given as a Tasks row, and the fit may close. */
 function DeclineSheet({ job, onDone, onClose }: { job: Job; onDone: () => void; onClose: () => void }) {
-  const titleId = useId();
   const [why, setWhy] = useState("");
   const [busy, keep] = useSheetKeeps(onClose);
   return (
-    <Sheet labelledBy={titleId} rises={false} held={busy} onClose={onClose}>
-      <SheetClose onClose={onClose}>{copy.decline.close}</SheetClose>
-      <SheetPanel className={styles.panel}>
-        <h2 className={typeLook("section", styles.title)} id={titleId}>
-          {copy.decline.title}
-        </h2>
-        <WordsField label={copy.decline.why} text={why} max={300} disabled={busy} onText={setWhy} />
+    <Sheet
+      title={copy.decline.title}
+      closeLabel={copy.decline.close}
+      held={busy}
+      foot={
         <Button
           variant="primary"
           size="action"
@@ -63,7 +60,12 @@ function DeclineSheet({ job, onDone, onClose }: { job: Job; onDone: () => void; 
         >
           {copy.decline.record}
         </Button>
-      </SheetPanel>
+      }
+      onClose={onClose}
+    >
+      <div className={styles.panel}>
+        <WordsField label={copy.decline.why} text={why} max={300} disabled={busy} onText={setWhy} />
+      </div>
     </Sheet>
   );
 }

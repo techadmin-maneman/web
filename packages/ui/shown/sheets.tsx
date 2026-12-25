@@ -9,7 +9,6 @@ import { Drawer } from "../Drawer.tsx";
 import { DrawerButton } from "../DrawerButton.tsx";
 import { FormActions } from "../FormActions.tsx";
 import { FormDrawer } from "../FormDrawer.tsx";
-import { PickerSheet } from "../PickerSheet.tsx";
 import {
   Popover,
   PopoverChoice,
@@ -20,12 +19,12 @@ import {
   PopoverNote,
 } from "../Popover.tsx";
 import { SearchMenu } from "../SearchMenu.tsx";
-import { Sheet, SheetClose, SheetPanel } from "../Sheet.tsx";
+import { Sheet, SheetPanel } from "../Sheet.tsx";
 import { ToggleButton } from "../ToggleButton.tsx";
 import { typeLook } from "../type.ts";
 import { FACTS, LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
-import { focused, Kept, nothing, onCards, opening, PressedOpen, shown, touched, type Sample } from "./sample.tsx";
+import { Kept, nothing, onCards, opening, PressedOpen, shown, touched, type Sample } from "./sample.tsx";
 import { ACTS, DAYS, FIELDS, LONG_LINE, PEOPLE, SAID, STATES } from "./words.ts";
 
 const people = [
@@ -106,48 +105,47 @@ const drawer = (wide: boolean) => (
   </Drawer>
 );
 
+/** A sheet with a title, a line and a foot, or as a sample changes it. */
+const sheet = (props: Partial<Omit<Parameters<typeof Sheet>[0], "labelledBy" | "ref">>) => (
+  <Sheet
+    title={DAYS.service}
+    closeLabel={ACTS.close}
+    foot={
+      <Button variant="primary" size="action">
+        {ACTS.next}
+      </Button>
+    }
+    onClose={nothing}
+    {...props}
+  >
+    {props.children ?? <p>{LONG_LINE}</p>}
+  </Sheet>
+);
+
 /** What a menu's panel holds. */
 const IN_MENUS = ["PopoverGroup", "PopoverHeading", "PopoverNote", "PopoverItem", "PopoverLink"];
 
 export const sheets: readonly Sample[] = onCards(IN_MENUS, [
-  opening("Sheet", STATES.open, "sheet", () => (
-    <Sheet labelledBy="library-sheet" onClose={nothing} onCancel={nothing}>
-      <SheetClose onClose={nothing}>{ACTS.close}</SheetClose>
+  opening("Sheet", STATES.open, "sheet", () => sheet({})),
+  opening("Sheet", "A step in", "sheet-step", () => sheet({ onBack: nothing })),
+  opening("Sheet", "Held", "sheet-held", () => sheet({ held: true })),
+  opening("Sheet", "Long title", "sheet-title", () => sheet({ title: LONG_LINE })),
+  opening("Sheet", "Long body", "sheet-body", () =>
+    sheet({
+      children: Array.from({ length: 24 }, (_, at) => <p key={at}>{LONG_LINE}</p>),
+    }),
+  ),
+  opening("Sheet", "No foot", "sheet-no-foot", () => sheet({ foot: undefined })),
+  ...shown("SheetPanel", [[STATES.rest, () => <SheetPanel>{LONG_LINE}</SheetPanel>]]),
+  opening("SheetPanel", "Its own head", "sheet-panel", () => (
+    <Sheet labelledBy="library-sheet" onClose={nothing}>
       <SheetPanel>
-        <h2 className={typeLook("card")} id="library-sheet">
+        <h2 className={typeLook("section")} id="library-sheet">
           {DAYS.service}
         </h2>
         <p>{LONG_LINE}</p>
-        <Button variant="primary" size="action">
-          {ACTS.next}
-        </Button>
       </SheetPanel>
     </Sheet>
-  )),
-  ...shown("SheetPanel", [[STATES.rest, () => <SheetPanel>{LONG_LINE}</SheetPanel>]]),
-  ...shown(
-    "SheetClose",
-    [
-      ...focused(() => <SheetClose onClose={nothing}>{ACTS.close}</SheetClose>),
-      [
-        "Quiet",
-        () => (
-          <SheetClose quiet onClose={nothing}>
-            {ACTS.close}
-          </SheetClose>
-        ),
-      ],
-    ],
-    ["ink"],
-  ),
-  opening("PickerSheet", STATES.open, "picker-sheet", () => (
-    <PickerSheet title={DAYS.start} onClose={nothing}>
-      {(close) => (
-        <Button variant="primary" size="action" onClick={close}>
-          {ACTS.next}
-        </Button>
-      )}
-    </PickerSheet>
   )),
   opening("ConfirmSheet", "On navy", "question", () => (
     <ConfirmSheet

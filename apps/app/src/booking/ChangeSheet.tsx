@@ -8,14 +8,12 @@ import { refundDestination } from "../payments/index.ts";
 import { fullDate, indiaDate, shortDate, weekdayName } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { Button, ButtonLink } from "@maneman/ui/Button";
-import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { Sheet } from "@maneman/ui/Sheet";
 import { CLIENT_ICONS, ICONS } from "@maneman/brand/icons";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, type BookableType, type CancelTerms, type Me, type MoveTerms } from "../api.ts";
 import { booking, change, states } from "../content.ts";
-import { focusIfLost } from "@maneman/ui/arrival";
 import { usage } from "../lib/usage.ts";
 import { whatsappWith } from "../lib/whatsapp.ts";
 import { useSession } from "../session.ts";
@@ -98,13 +96,10 @@ function PickAnother(props: { type: ChangingVisit["type"]; terms: MoveTerms; onC
   );
 }
 
-/** The visit and its day, what moving costs, and the ways on as rows: another time, or cancelling it. */
-function MoveStep(props: { title: string; terms: MoveTerms; onPick: () => void; onCancelInstead: () => void }) {
+/** What moving costs, and the ways on as rows: another time, or cancelling it. */
+function MoveStep(props: { terms: MoveTerms; onPick: () => void; onCancelInstead: () => void }) {
   return (
     <>
-      <h2 className={styles.changeTitle} id="change-title">
-        {props.title}
-      </h2>
       <p className={termsClass(props.terms.cost !== "free")}>{moveLine(props.terms)}</p>
       <ListRows className={styles.changeRows}>
         <ListRow icon={CLIENT_ICONS.calendar} title={moveButton(props.terms)} onClick={props.onPick} chevron />
@@ -114,23 +109,11 @@ function MoveStep(props: { title: string; terms: MoveTerms; onPick: () => void; 
   );
 }
 
-/** What cancelling costs, said before anything is cancelled, and the way to keep the visit instead. */
-function CancelStep(props: {
-  name: string;
-  terms: CancelTerms;
-  changed: boolean;
-  credits: Me["credits"];
-  problem: string | null;
-  busy: boolean;
-  onCancel: () => void;
-  onKeep: () => void;
-}) {
+/** What cancelling costs, said before anything is cancelled. */
+function CancelStep(props: { terms: CancelTerms; changed: boolean; credits: Me["credits"]; problem: string | null }) {
   const { terms } = props;
   return (
     <>
-      <h2 className={styles.changeTitle} id="change-title">
-        {change.cancel.title(props.name)}
-      </h2>
       {props.changed && (
         <p className={typeLook("secondary", styles.problem)} role="alert">
           {change.termsChanged}
@@ -142,21 +125,6 @@ function CancelStep(props: {
           {props.problem}
         </p>
       )}
-      <div className={styles.pair}>
-        <Button
-          variant="primary"
-          size="control"
-          className={styles.primary}
-          disabled={props.busy}
-          busy={props.busy}
-          onClick={props.onCancel}
-        >
-          {cancelButton(terms)}
-        </Button>
-        <Button variant="secondary" size="control" className={styles.secondary} onClick={props.onKeep}>
-          {change.cancel.keep}
-        </Button>
-      </div>
     </>
   );
 }
@@ -207,11 +175,6 @@ export function ChangeSheet(props: {
     void show(props.start);
   }, [show, props.start]);
 
-  // Each step's heading takes the focus the last step's button took with it: the move sheet to the cancel sheet, and to what came of it.
-  useEffect(() => {
-    focusIfLost(dialog.current?.querySelector<HTMLElement>("#change-title") ?? null);
-  }, [step.kind]);
-
   const close = () => dialog.current?.close();
 
   const cancel = (terms: CancelTerms) =>
@@ -231,85 +194,82 @@ export function ChangeSheet(props: {
 
   if (step.kind === "picking") return <PickAnother type={visit.type} terms={step.terms} onClose={onClose} />;
 
+  const closeButton = (label: string) => (
+    <Button variant="secondary" size="control" onClick={close}>
+      {label}
+    </Button>
+  );
+  const shown = ((): { title: string; body?: ReactNode; foot?: ReactNode } => {
+    switch (step.kind) {
+      case "loading":
+        return { title: states.loading, body: <div className={styles.loading} aria-busy="true" /> };
+      case "move":
+        return {
+          title: change.move.title(visit.name, shortDate(visit.date)),
+          body: (
+            <MoveStep
+              terms={step.terms}
+              onPick={() => {
+                setStep({ kind: "picking", terms: step.terms });
+              }}
+              onCancelInstead={() => void show("cancel")}
+            />
+          ),
+        };
+      case "cancel":
+        return {
+          title: change.cancel.title(name),
+          body: <CancelStep terms={step.terms} changed={step.changed} credits={me.credits} problem={problem} />,
+          foot: (
+            <>
+              <Button
+                variant="primary"
+                size="control"
+                disabled={busy}
+                busy={busy}
+                onClick={() => void cancel(step.terms)}
+              >
+                {cancelButton(step.terms)}
+              </Button>
+              {closeButton(change.cancel.keep)}
+            </>
+          ),
+        };
+      case "cancelled":
+        return {
+          title: change.cancel.doneLine(name),
+          body: (
+            <p className={typeLook("body", styles.outcomeLine)} role="status">
+              {cancelledLine(step.terms, me.credits)}
+            </p>
+          ),
+          foot: closeButton(change.cancel.close),
+        };
+      case "unchangeable":
+        return {
+          title: change.notChangeable,
+          foot: (
+            <ButtonLink variant="secondary" size="control" href={whatsappWith(visit.message)} rel="noopener">
+              {change.message}
+            </ButtonLink>
+          ),
+        };
+      case "broken":
+        return { title: change.failed, foot: closeButton(booking.close) };
+    }
+  })();
+
   return (
     <Sheet
       ref={dialog}
-      className={styles.dialog}
-      labelledBy="change-title"
+      title={shown.title}
+      closeLabel={booking.close}
+      foot={shown.foot}
       onClose={() => {
         onClose(changed.current);
       }}
     >
-      <SheetClose onClose={close}>{booking.close}</SheetClose>
-      <SheetPanel className={styles.sheet}>
-        {step.kind === "loading" && (
-          <>
-            <VisuallyHidden as="h2" id="change-title">
-              {states.loading}
-            </VisuallyHidden>
-            <div className={styles.loading} aria-busy="true" />
-          </>
-        )}
-        {step.kind === "move" && (
-          <MoveStep
-            title={change.move.title(visit.name, shortDate(visit.date))}
-            terms={step.terms}
-            onPick={() => {
-              setStep({ kind: "picking", terms: step.terms });
-            }}
-            onCancelInstead={() => void show("cancel")}
-          />
-        )}
-        {step.kind === "cancel" && (
-          <CancelStep
-            name={name}
-            terms={step.terms}
-            changed={step.changed}
-            credits={me.credits}
-            problem={problem}
-            busy={busy}
-            onCancel={() => void cancel(step.terms)}
-            onKeep={close}
-          />
-        )}
-        {step.kind === "cancelled" && (
-          <div role="status">
-            <h2 className={styles.outcome} id="change-title">
-              {change.cancel.doneLine(name)}
-            </h2>
-            <p className={typeLook("body", styles.outcomeLine)}>{cancelledLine(step.terms, me.credits)}</p>
-            <Button variant="secondary" size="control" className={styles.secondary} onClick={close}>
-              {change.cancel.close}
-            </Button>
-          </div>
-        )}
-        {step.kind === "unchangeable" && (
-          <div role="alert">
-            <h2 className={styles.outcome} id="change-title">
-              {change.notChangeable}
-            </h2>
-            <ButtonLink
-              variant="secondary"
-              size="control"
-              className={styles.secondary}
-              href={whatsappWith(visit.message)}
-              rel="noopener"
-            >
-              {change.message}
-            </ButtonLink>
-          </div>
-        )}
-        {step.kind === "broken" && (
-          <div role="alert">
-            <h2 className={styles.outcome} id="change-title">
-              {change.failed}
-            </h2>
-            <Button variant="secondary" size="control" className={styles.secondary} onClick={close}>
-              {booking.close}
-            </Button>
-          </div>
-        )}
-      </SheetPanel>
+      {shown.body !== undefined && <div className={styles.sheet}>{shown.body}</div>}
     </Sheet>
   );
 }

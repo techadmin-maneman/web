@@ -4,9 +4,9 @@
 // A chip tapped again is put back, and Done then says nothing.
 
 import { Button } from "@maneman/ui/Button";
-import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
+import { Sheet } from "@maneman/ui/Sheet";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
-import { useId, useState } from "react";
+import { useState } from "react";
 import type { Job } from "../api.ts";
 import { steps } from "../content.ts";
 import { sayKnown, theirs } from "../lang/index.ts";
@@ -24,16 +24,26 @@ function ReasonSheet(props: {
   readonly onPick: (reason: string | null) => void;
   readonly onCancel: () => void;
 }) {
-  const titleId = useId();
   const [reason, setReason] = useState(props.picked);
   return (
-    <Sheet labelledBy={titleId} rises={false} onClose={props.onCancel}>
-      <SheetClose onClose={props.onCancel}>{copy.dismiss}</SheetClose>
-      <SheetPanel className={sheet.panel}>
-        <h2 className={typeLook("section", sheet.title)} id={titleId}>
-          {copy.title}
-        </h2>
-        <div className={sheet.reasons} role="group" aria-labelledby={titleId}>
+    <Sheet
+      title={copy.title}
+      closeLabel={copy.dismiss}
+      foot={
+        <Button
+          variant="primary"
+          size="action"
+          onClick={() => {
+            props.onPick(reason);
+          }}
+        >
+          {copy.done}
+        </Button>
+      }
+      onClose={props.onCancel}
+    >
+      <div className={sheet.panel}>
+        <div className={sheet.reasons} role="group" aria-label={copy.title}>
           {props.reasons.map((each) => (
             <ToggleButton
               key={each.id}
@@ -47,16 +57,7 @@ function ReasonSheet(props: {
             </ToggleButton>
           ))}
         </div>
-        <Button
-          variant="primary"
-          size="action"
-          onClick={() => {
-            props.onPick(reason);
-          }}
-        >
-          {copy.done}
-        </Button>
-      </SheetPanel>
+      </div>
     </Sheet>
   );
 }

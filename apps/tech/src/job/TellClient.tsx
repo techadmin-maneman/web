@@ -6,9 +6,9 @@
 import { GLYPHS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
-import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
+import { Sheet } from "@maneman/ui/Sheet";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { firstNameOf } from "@rules/lib/names.ts";
 import type { Job } from "../api.ts";
 import { job as copy } from "../content.ts";
@@ -44,7 +44,6 @@ export function MessageSheet({
   readonly onSent: (preset: Preset, words: string) => void;
   readonly onClose: () => void;
 }) {
-  const titleId = useId();
   const [minutes, setMinutes] = useState<number>(20);
   const [busy, keep] = useSheetKeeps(onClose);
   const tell = (preset: Preset, words: string) =>
@@ -69,14 +68,19 @@ export function MessageSheet({
     );
   };
   return (
-    <Sheet labelledBy={titleId} rises={false} held={busy} onClose={onClose}>
-      <SheetClose quiet onClose={onClose}>
-        {copy.tell.close}
-      </SheetClose>
-      <SheetPanel className={styles.panel}>
-        <h2 className={typeLook("section", styles.title)} id={titleId}>
-          {copy.tell.title(who)}
-        </h2>
+    <Sheet
+      title={copy.tell.title(who)}
+      closeLabel={copy.tell.close}
+      held={busy}
+      foot={
+        <div className={styles.words}>
+          {word("on_the_way", copy.tell.onTheWay(minutes))}
+          {word("running_late", copy.tell.late(minutes))}
+        </div>
+      }
+      onClose={onClose}
+    >
+      <div className={styles.panel}>
         <div className={styles.minutes} role="group" aria-label={copy.tell.minutes}>
           {MINUTES.map((each) => (
             <ToggleButton
@@ -92,9 +96,7 @@ export function MessageSheet({
             </ToggleButton>
           ))}
         </div>
-        {word("on_the_way", copy.tell.onTheWay(minutes))}
-        {word("running_late", copy.tell.late(minutes))}
-      </SheetPanel>
+      </div>
     </Sheet>
   );
 }

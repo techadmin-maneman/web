@@ -15,28 +15,48 @@ import { Sheet, SheetPanel } from "../../packages/ui/Sheet.tsx";
 const css = (name: string) => readFileSync(`packages/ui/${name}`, "utf8");
 
 describe("a sheet", () => {
-  const sheet = (props: { rises?: boolean }) =>
+  const nothing = () => undefined;
+  const sheet = (props: Partial<{ held: boolean; onBack: () => void; foot: string }> = {}) =>
     renderToStaticMarkup(
-      createElement(Sheet, { labelledBy: "title", ...props, children: createElement("h2", { id: "title" }) }),
+      createElement(Sheet, { title: "Move the visit", closeLabel: "Close", onClose: nothing, ...props, children: "x" }),
     );
 
-  it("is a dialog named by its heading", () => {
-    expect(sheet({})).toMatch(/^<dialog[^>]* aria-labelledby="title"/);
+  it("is a dialog named by its title, with one cross, read out and not shown", () => {
+    const named = /^<dialog[^>]* aria-labelledby="([^"]+)"/.exec(sheet())?.[1] ?? "none";
+    expect(sheet()).toMatch(new RegExp(`<h2[^>]* id="${named}"[^>]*>Move the visit</h2>`));
+    expect(sheet().match(/aria-label="Close"/g)).toHaveLength(1);
+    expect(sheet()).not.toContain(">Close<");
   });
 
-  it("rises from the foot unless asked not to, and never for someone who asked for less motion", () => {
-    const rising = /class="([^"]*)"/.exec(sheet({}))?.[1] ?? "";
-    const still = /class="([^"]*)"/.exec(sheet({ rises: false }))?.[1] ?? "";
-    expect(rising.split(" ").length).toBe(still.split(" ").length + 1);
+  it("is named by its own heading where it draws one", () => {
+    const own = renderToStaticMarkup(
+      createElement(Sheet, { labelledBy: "title", children: createElement("h2", { id: "title" }) }),
+    );
+    expect(own).toMatch(/^<dialog[^>]* aria-labelledby="title"/);
+    expect(own).not.toContain("<button");
+  });
+
+  it("draws Back only for a step in, and its foot only where it has one", () => {
+    expect(sheet()).not.toContain('aria-label="Back"');
+    expect(sheet({ onBack: nothing })).toContain('aria-label="Back"');
+    expect(sheet({ foot: "Next" })).toContain(">Next</div>");
+  });
+
+  it("holds its cross and its Back while it is held", () => {
+    expect(sheet({ held: true, onBack: nothing }).match(/<button[^>]* disabled=""/g)).toHaveLength(2);
+  });
+
+  it("slides for all but someone who asked for less motion", () => {
     // The guard is the base stylesheet's, for every animation in the apps.
     expect(css("base.css")).toMatch(
       /prefers-reduced-motion: reduce[\s\S]*animation: var\(--less-motion, none\) !important/,
     );
+    expect(css("sheet.module.css")).toMatch(/\[data-leaving\] \{\s*--less-motion: var\(--fade-out\)/);
   });
 
   it("sits at the foot of the column, over a dark thin enough to keep the page in sight", () => {
-    expect(css("sheet.module.css")).toMatch(/justify-content: flex-end/);
-    expect(css("sheet.module.css")).toMatch(/::backdrop \{\s*background: var\(--sheet-scrim\)/);
+    expect(css("sheet.module.css")).toMatch(/inset: auto 0 0;/);
+    expect(css("sheet.module.css")).toMatch(/::backdrop \{\s*background: var\(--scrim\)/);
   });
 });
 

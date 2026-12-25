@@ -2,7 +2,6 @@
 // photographs need agreeing to, and the invite's preview with the ways to send it.
 
 import { ChoiceCard, TickBox } from "@maneman/ui/ChoiceCard";
-import { SheetClose, SheetPanel } from "@maneman/ui/Sheet";
 import { IconButton } from "@maneman/ui/IconButton";
 import { classes } from "@maneman/ui/classes";
 import { BRAND_MARKS, GLYPHS, ICONS } from "@maneman/brand/icons";
@@ -104,49 +103,49 @@ export function ChoiceStep({ flow, onClose }: StepProps) {
 }
 
 /** The consent sheet: the line their own photographs on a card need agreeing to, and the card being composed once they do. */
-export function ConsentStep({ flow, onClose }: StepProps) {
+export function ConsentStep({ flow }: Pick<StepProps, "flow">) {
   return (
-    <>
-      <SheetClose onClose={onClose}>{refer.close}</SheetClose>
-      <SheetPanel className={referSheet.sheet}>
-        <h2 className={referSheet.sheetTitle} id={TITLE_ID}>
-          {refer.consent.title}
-        </h2>
-        <p className={typeLook("body", referSheet.line)}>
-          <NoticeLine
-            line={{ says: profile.referralCards.line, link: null }}
-            href={noticeUrl("photos")}
-            more={CLIENT_WORDS.noticeMore}
-          />
+    <div className={referSheet.sheet}>
+      <p className={typeLook("body", referSheet.line)}>
+        <NoticeLine
+          line={{ says: profile.referralCards.line, link: null }}
+          href={noticeUrl("photos")}
+          more={CLIENT_WORDS.noticeMore}
+        />
+      </p>
+      <Problem line={flow.problem} className={typeLook("secondary", referSheet.problem)} />
+      {flow.step === "composing" && (
+        <p className={typeLook("secondary", referSheet.composing)} role="status">
+          {refer.composing}
         </p>
-        <Problem line={flow.problem} className={typeLook("secondary", referSheet.problem)} />
-        {flow.step === "composing" && (
-          <p className={typeLook("secondary", referSheet.composing)} role="status">
-            {refer.composing}
-          </p>
-        )}
-        <div className={referSheet.stack}>
-          <Button
-            variant="primary"
-            size="action"
-            className={referSheet.primary}
-            disabled={flow.busy}
-            onClick={() => void flow.makeTheirOwn(true)}
-          >
-            {refer.consent.allow}
-          </Button>
-          <Button
-            variant="secondary"
-            size="action"
-            className={referSheet.outline}
-            disabled={flow.busy}
-            onClick={() => void flow.takeTheExample()}
-          >
-            {refer.consent.instead}
-          </Button>
-        </div>
-      </SheetPanel>
-    </>
+      )}
+    </div>
+  );
+}
+
+/** What the consent sheet asks: to use their own card, or the example. */
+export function ConsentFoot({ flow }: Pick<StepProps, "flow">) {
+  return (
+    <div className={referSheet.stack}>
+      <Button
+        variant="primary"
+        size="action"
+        className={referSheet.primary}
+        disabled={flow.busy}
+        onClick={() => void flow.makeTheirOwn(true)}
+      >
+        {refer.consent.allow}
+      </Button>
+      <Button
+        variant="secondary"
+        size="action"
+        className={referSheet.outline}
+        disabled={flow.busy}
+        onClick={() => void flow.takeTheExample()}
+      >
+        {refer.consent.instead}
+      </Button>
+    </div>
   );
 }
 
@@ -175,9 +174,7 @@ export function ShareStep({ flow, onClose }: StepProps) {
   const { shareFailed, file, message } = flow;
   return (
     <div className={classes(referSheet.screen, referSheet.inkScreen)} data-ground="ink">
-      <SheetClose quiet onClose={onClose}>
-        {refer.close}
-      </SheetClose>
+      <IconButton d={ICONS.cross} label={refer.close} className={referSheet.cross} onClick={onClose} />
       <div className={referSheet.screenBody}>
         <h2 className={typeLook("secondary", classes(strong, referSheet.eyebrow))} id={TITLE_ID}>
           {refer.preview.title}

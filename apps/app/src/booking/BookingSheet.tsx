@@ -394,7 +394,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
         onClose(changed.current);
       }}
     >
-      <SheetPanel className={classes(styles.sheet, styles.screen)}>
+      <SheetPanel whole className={classes(styles.sheet, styles.screen)}>
         <BeforeTheDays
           step={step}
           before={before}

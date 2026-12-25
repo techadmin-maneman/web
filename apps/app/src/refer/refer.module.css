@@ -178,13 +178,16 @@
   margin-top: var(--sp-16);
 }
 
-/*
- * The share sheet (packages/ui/Sheet.tsx). The frame fills the screen and is clear: the card choice and the preview
- * fill it, as drawn, and the consent sits at its foot over the dark ground, with Close above it, where anyone can see it
- * and reach it.
- */
+/* The share sheet's card choice and preview (packages/ui/Sheet.tsx), each a screen of its own, as tall as the phone's. */
 .dialog {
-  --focus-colour: var(--on-ink);
+  height: 100%;
+  max-height: 100%;
+}
+
+/* The preview's way out, in the screen's corner. */
+.cross {
+  align-self: flex-end;
+  margin-right: var(--sp-8);
 }
 
 .screen {
@@ -314,13 +317,6 @@ img.card {
 
 /* The lines the photographs need agreed to, the irreversible one last. */
 
-.sheetTitle {
-  margin: 0;
-  font-size: var(--fs-26);
-  line-height: var(--lh-115);
-  font-weight: var(--weight-semibold);
-}
-
 .lines {
   margin-top: var(--sp-20);
   padding: 0;
@@ -357,7 +353,6 @@ img.card {
   display: flex;
   flex-direction: column;
   gap: var(--sp-12);
-  margin-top: var(--sp-24);
 }
 
 /* On the dark ground, exactly as the friend will receive it, and the ways to send it. */
