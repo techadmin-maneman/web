@@ -20,5 +20,5 @@ export const MADE_UP: Omit<Theirs, "first_name" | "full_name"> = {
   last_payment: "three weeks ago, for their first fit",
   bought: "a first fit",
   staff_notes: [{ on: "last week", by: "staff", text: "Prefers mornings" }],
-  chats: [{ on: "yesterday", by: "client", text: "Can you come before noon?" }],
+  chats: [{ on: "yesterday", by: "client", text: "Can you come a bit earlier?" }],
 };

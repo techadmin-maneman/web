@@ -327,6 +327,6 @@ describe("a call of a kind whose agent is live", () => {
     await run("UPDATE people SET name = '' WHERE id = ?1", PERSON);
     await minute(1, provider());
     expect(placed).toEqual([]);
-    expect(await theCall()).toMatchObject({ state: "ended", result: "failed" });
+    expect(await theCall()).toMatchObject({ state: "dropped", tries: 0, result: null });
   });
 });

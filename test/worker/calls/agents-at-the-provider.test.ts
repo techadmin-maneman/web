@@ -129,8 +129,8 @@ describe("what its calls are read for", () => {
     const categories = await madeOf(specOf());
     expect(categories.map(({ name, dispositions }) => [name, dispositions.length])).toEqual([
       ["result", 1],
-      // Those of the kind, and the first name they gave.
-      ["answers", 4],
+      // Those of the kind, who spoke, and the first name they gave.
+      ["answers", 5],
       ["score", 4],
     ]);
     // GPT-4.1 mini, what is used where none is named, "stops working on 31 Dec 2026":
