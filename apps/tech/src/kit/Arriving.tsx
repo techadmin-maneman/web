@@ -12,7 +12,6 @@ import { ProgressLine } from "@maneman/ui/Progress";
 import { QrCamera } from "@maneman/ui/ScanField";
 import { scanned as labelOf } from "@maneman/ui/scanned";
 import { SectionHead } from "@maneman/ui/SectionHead";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { api, type Kit } from "../api.ts";
@@ -106,13 +105,11 @@ function Scanner({ onScan }: { readonly onScan: (label: string) => void }) {
           </Button>
         </div>
       ) : (
-        <TextButton
-          onClick={() => {
+        <Button variant="secondary" size="small" inRow onClick={() => {
             setTyping(true);
-          }}
-        >
+          }}>
           {copy.scan.type}
-        </TextButton>
+        </Button>
       )}
     </div>
   );
@@ -240,15 +237,15 @@ function Pieces(props: {
         onMissing={() => void receive(scanned, "missing")}
       />
       {scanned.length > 0 && unscanned > 0 && !offline && (
-        <TextButton className={styles.rest} disabled={busy} onClick={() => void receive(scanned, "on_its_way")}>
+        <Button variant="secondary" size="small" inRow className={styles.rest} disabled={busy} onClick={() => void receive(scanned, "on_its_way")}>
           {copy.coming.restToCome(scanned.length)}
-        </TextButton>
+        </Button>
       )}
       {/* Offered before any piece is scanned, so it is never beside receiving the pieces scanned. */}
       {scanned.length === 0 && unscanned > 0 && !offline && (
-        <TextButton className={styles.rest} disabled={busy} onClick={() => void receive(null, "on_its_way")}>
+        <Button variant="secondary" size="small" inRow className={styles.rest} disabled={busy} onClick={() => void receive(null, "on_its_way")}>
           {copy.coming.receiveAll}
-        </TextButton>
+        </Button>
       )}
     </li>
   );

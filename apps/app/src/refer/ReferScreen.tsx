@@ -12,7 +12,7 @@ import { BRAND_MARKS, CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
 import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import { TextButton, TextLink } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { Icon } from "@maneman/ui/Icon";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -180,9 +180,9 @@ function FriendSees({ state, onChange }: { state: Refer; onChange: () => void })
         </div>
       </div>
       <p className={typeLook("caption", styles.note)}>{refer.sees.note}</p>
-      <TextButton className={styles.change} onClick={onChange}>
+      <Button variant="secondary" size="small" inRow className={styles.change} onClick={onChange}>
         {refer.sees.change}
-      </TextButton>
+      </Button>
     </section>
   );
 }

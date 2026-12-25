@@ -204,8 +204,7 @@
 /* Its words as high as their line, where a thumb's tap would have centred them, and pressed in a thumb's height about
    them, so the row stands as far below them as above its first line. */
 .factAction {
-  margin-top: calc((var(--tap) - 1lh) / 2);
-  font-size: var(--fs-14);
+  margin-top: var(--sp-8);
 }
 
 /* Beneath a fact's value: a first fit's length, or a price's GST split. */

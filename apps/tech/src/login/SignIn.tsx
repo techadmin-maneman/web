@@ -11,7 +11,7 @@ import { CodeField } from "@maneman/ui/CodeField";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
-import { TextButton, TextLink } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { Mark } from "@maneman/ui/Mark";
 import { appSiteKey, useTurnstile } from "@maneman/ui/useTurnstile";
 import { LanguageToggle } from "../lang/index.ts";
@@ -88,13 +88,13 @@ function verdictOf(answer: Awaited<ReturnType<typeof api.verify>> | null): Verdi
 function Again(props: { resendIn: number; busy: boolean; onChangeNumber: () => void; onResend: () => void }) {
   return (
     <div className={styles.again}>
-      <TextButton onClick={props.onChangeNumber}>{copy.changeNumber}</TextButton>
+      <Button variant="secondary" size="small" inRow onClick={props.onChangeNumber}>{copy.changeNumber}</Button>
       {props.resendIn > 0 ? (
         <p className={typeLook("secondary", styles.countdown)}>{copy.resendIn(props.resendIn)}</p>
       ) : (
-        <TextButton disabled={props.busy} onClick={props.onResend}>
+        <Button variant="secondary" size="small" inRow disabled={props.busy} onClick={props.onResend}>
           {copy.resend}
-        </TextButton>
+        </Button>
       )}
     </div>
   );

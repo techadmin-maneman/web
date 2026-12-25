@@ -5,7 +5,6 @@
 
 import { Button } from "@maneman/ui/Button";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
-import { TextButton } from "@maneman/ui/TextLink";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useId, useState } from "react";
 import type { Job } from "../api.ts";
@@ -82,15 +81,15 @@ export function CameOffEarly({
   return (
     <>
       {label === null ? (
-        <TextButton className={sheet.action} onClick={ask}>
+        <Button variant="secondary" size="small" inRow onClick={ask}>
           {copy.action}
-        </TextButton>
+        </Button>
       ) : (
         <p className={typeLook("secondary", styles.said)}>
           <span>{copy.said(theirs(sayKnown(label)))}</span>
-          <TextButton className={sheet.action} onClick={ask}>
+          <Button variant="secondary" size="small" inRow onClick={ask}>
             {copy.change}
-          </TextButton>
+          </Button>
         </p>
       )}
       {asking && (

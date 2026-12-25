@@ -3,7 +3,6 @@
 
 import { InlineMessage, messageLook } from "@maneman/ui/InlineMessage";
 import { Field } from "@maneman/ui/Field";
-import { TextButton } from "@maneman/ui/TextLink";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
 import { Button } from "@maneman/ui/Button";
@@ -60,9 +59,9 @@ function Withdrawal({ problem, busy, onWithdraw }: { problem: string | null; bus
           {problem}
         </InlineMessage>
       )}
-      <TextButton className={styles.withdraw} disabled={busy} onClick={onWithdraw}>
+      <Button variant="secondary" size="small" inRow className={styles.withdraw} disabled={busy} onClick={onWithdraw}>
         {copy.withdraw}
-      </TextButton>
+      </Button>
     </>
   );
 }

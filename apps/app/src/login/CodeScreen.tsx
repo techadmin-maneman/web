@@ -1,7 +1,7 @@
 // The code screen (design/phase2/Client App).
 
 import { messageLook } from "@maneman/ui/InlineMessage";
-import { TextButton } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
 import { IconButton } from "@maneman/ui/IconButton";
 import { apiNow } from "@maneman/web-kit/clock";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
@@ -80,9 +80,9 @@ function Another(props: {
   const copy = login.code;
   if (props.closed) {
     return (
-      <TextButton tone="plain" className={styles.link} onClick={props.onFresh} disabled={props.busy}>
-        <span>{copy.fresh}</span>
-      </TextButton>
+      <Button variant="secondary" size="small" inRow className={styles.link} onClick={props.onFresh} disabled={props.busy}>
+        {copy.fresh}
+      </Button>
     );
   }
   if (props.resendIn > 0) {
@@ -94,9 +94,9 @@ function Another(props: {
     );
   }
   return (
-    <TextButton tone="plain" className={styles.link} onClick={props.onResend} disabled={props.busy}>
-      <span>{copy.resend}</span>
-    </TextButton>
+    <Button variant="secondary" size="small" inRow className={styles.link} onClick={props.onResend} disabled={props.busy}>
+      {copy.resend}
+    </Button>
   );
 }
 
@@ -105,9 +105,9 @@ function Links(props: Props & { offerSms: boolean; closed: boolean; resendIn: nu
   return (
     <div className={styles.links}>
       {props.offerSms && (
-        <TextButton tone="plain" className={styles.link} onClick={props.onSms} disabled={props.busy}>
-          <span>{login.code.sms}</span>
-        </TextButton>
+        <Button variant="secondary" size="small" inRow className={styles.link} onClick={props.onSms} disabled={props.busy}>
+          {login.code.sms}
+        </Button>
       )}
       <Another
         closed={props.closed}
@@ -116,9 +116,9 @@ function Links(props: Props & { offerSms: boolean; closed: boolean; resendIn: nu
         onFresh={props.onFresh}
         onResend={props.onResend}
       />
-      <TextButton tone="plain" className={styles.link} onClick={props.onHelp}>
-        <span>{login.code.noBooking}</span>
-      </TextButton>
+      <Button variant="secondary" size="small" inRow className={styles.link} onClick={props.onHelp}>
+        {login.code.noBooking}
+      </Button>
     </div>
   );
 }

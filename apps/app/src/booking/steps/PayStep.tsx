@@ -7,7 +7,8 @@ import { Checkbox } from "@maneman/ui/Field";
 import { Icon } from "@maneman/ui/Icon";
 import { NoticeLine } from "@maneman/ui/NoticeLine";
 import { ProgressLine } from "@maneman/ui/Progress";
-import { TextButton, TextLink } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
@@ -267,9 +268,9 @@ function HeldFacts(props: {
         <Fact name={copy.address}>
           {props.address.line1}
           {props.onChangeAddress !== undefined && (
-            <TextButton tone="plain" tight className={styles.factAction} onClick={props.onChangeAddress}>
+            <Button variant="secondary" size="small" inRow className={styles.factAction} onClick={props.onChangeAddress}>
               {copy.changeAddress}
-            </TextButton>
+            </Button>
           )}
         </Fact>
       )}

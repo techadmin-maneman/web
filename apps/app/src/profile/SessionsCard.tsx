@@ -2,7 +2,6 @@
 // any other out. A lost or handed-on phone otherwise stays signed in for 90 days from its last use.
 
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { TextButton } from "@maneman/ui/TextLink";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { longDate } from "@maneman/web-kit/dates";
@@ -45,9 +44,9 @@ export function SessionsCard() {
           <InlineMessage tone="error" className={styles.error}>
             {copy.notLoaded}
           </InlineMessage>
-          <TextButton className={styles.withdraw} onClick={retry}>
+          <Button variant="secondary" size="small" inRow className={styles.withdraw} onClick={retry}>
             {errors.retry}
-          </TextButton>
+          </Button>
         </>
       ) : (
         <Sessions sessions={loaded.value.sessions} busy={busy} signOut={signOut} />
@@ -84,14 +83,9 @@ function Sessions(props: {
                 </p>
               </div>
               {!session.this_device && (
-                <TextButton
-                  className={styles.withdraw}
-                  disabled={props.busy}
-                  aria-label={copy.signOutOf(device)}
-                  onClick={() => void props.signOut(() => api.signOutSession(session.id))}
-                >
+                <Button variant="secondary" size="small" inRow className={styles.withdraw} disabled={props.busy} aria-label={copy.signOutOf(device)} onClick={() => void props.signOut(() => api.signOutSession(session.id))}>
                   {copy.signOut}
-                </TextButton>
+                </Button>
               )}
             </div>
           </li>

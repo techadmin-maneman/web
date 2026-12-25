@@ -6,7 +6,6 @@
 
 import { Field, TextInput } from "@maneman/ui/Field";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { TextButton } from "@maneman/ui/TextLink";
 import { Button } from "@maneman/ui/Button";
 import { useEffect, useState, type ReactNode } from "react";
 import { describedBy, Missing } from "@maneman/ui/Missing";
@@ -59,9 +58,9 @@ function Applied(props: {
           {copy.applied(props.code, amountOff(coded.listPrice, coded.price))}
         </p>
       )}
-      <TextButton tone="muted" disabled={props.busy} onClick={props.onRemove}>
-        {props.removing ? copy.removing : copy.remove}
-      </TextButton>
+      <Button variant="secondary" size="small" inRow busy={props.removing} busyLabel={copy.removing} disabled={props.busy && !props.removing} onClick={props.onRemove}>
+        {copy.remove}
+      </Button>
       {props.children}
     </div>
   );
@@ -110,10 +109,12 @@ function CodeForm(props: {
               type="submit"
               variant="secondary"
               size="control"
-              disabled={props.held || empty}
+              busy={props.sending}
+              busyLabel={copy.applying}
+              disabled={(props.held && !props.sending) || empty}
               aria-describedby={describedBy("discount-code", empty)}
             >
-              {props.sending ? copy.applying : copy.apply}
+              {copy.apply}
             </Button>
           </div>
         )}
@@ -177,15 +178,11 @@ export function CodeBox(props: {
   if (!open) {
     return (
       <div className={styles.code}>
-        <TextButton
-          tone="muted"
-          disabled={busy}
-          onClick={() => {
+        <Button variant="secondary" size="small" inRow disabled={busy} onClick={() => {
             setOpen(true);
-          }}
-        >
+          }}>
           {copy.open}
-        </TextButton>
+        </Button>
       </div>
     );
   }

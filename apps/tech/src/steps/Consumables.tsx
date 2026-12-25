@@ -14,8 +14,6 @@
 import { IconButton } from "@maneman/ui/IconButton";
 import { ICONS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
-import { Icon } from "@maneman/ui/Icon";
-import { TextButton } from "@maneman/ui/TextLink";
 import { Field, NumberInput } from "@maneman/ui/Field";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useId, useState } from "react";
@@ -285,16 +283,19 @@ function Counting({
       {offered.length === 0 && <p className={typeLook("body", shared.note)}>{copy.consumables.nothingOffered}</p>}
       {others.length > 0 && (
         <div className={shared.field}>
-          <TextButton
+          <Button
+            variant="secondary"
+            size="small"
+            inRow
+            icon={ICONS.plus}
             className={styles.addItem}
             aria-expanded={adding}
             onClick={() => {
               setAdding(!adding);
             }}
           >
-            <Icon d={ICONS.plus} size="sm" />
             {copy.consumables.add}
-          </TextButton>
+          </Button>
           {adding && (
             <Picks
               others={others}

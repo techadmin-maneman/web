@@ -7,7 +7,6 @@ import { Button } from "@maneman/ui/Button";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
 import { StepMark } from "@maneman/ui/StepMark";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useId, useState } from "react";
 import type { EventBody, Job } from "../api.ts";
 import { OnePhoto } from "../camera/index.ts";
@@ -131,14 +130,11 @@ export function CannotService({
   return (
     <>
       {offered && (
-        <TextButton
-          className={styles.action}
-          onClick={() => {
+        <Button variant="secondary" size="small" inRow className={styles.action} onClick={() => {
             setShowing("sheet");
-          }}
-        >
+          }}>
           {copy.action}
-        </TextButton>
+        </Button>
       )}
       {showing === "sheet" && (
         <CannotServiceSheet

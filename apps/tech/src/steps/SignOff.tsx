@@ -7,7 +7,6 @@
 import { Button } from "@maneman/ui/Button";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { WordsField } from "@maneman/ui/WordsField";
 import { useEffect, useId, useState } from "react";
@@ -115,13 +114,11 @@ function Decline({ job }: { job: Job }) {
   };
   return (
     <div className={styles.ways}>
-      <TextButton
-        onClick={() => {
+      <Button variant="secondary" size="small" inRow onClick={() => {
           setOpen(true);
-        }}
-      >
+        }}>
         {copy.declineOpen}
-      </TextButton>
+      </Button>
       {open && <DeclineSheet job={job} onDone={shut} onClose={shut} />}
     </div>
   );

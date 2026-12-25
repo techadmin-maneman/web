@@ -2,12 +2,6 @@
    to their words, the line on what the close does, and the close. */
 
 /* The link beneath the scanner, as its neighbour: 15 px semibold, a gloved tap high. */
-.action {
-  min-height: var(--tech-min);
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
-}
-
 .panel {
   display: flex;
   flex-direction: column;

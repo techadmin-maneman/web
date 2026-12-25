@@ -11,7 +11,7 @@ import { ErrorRef } from "@maneman/ui/ErrorRef";
 import { classes } from "@maneman/ui/classes";
 import { IconButton } from "@maneman/ui/IconButton";
 import { GLYPHS } from "@maneman/brand/icons";
-import { TextButton } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
 import { addDays, dayClock, indiaTimeOf, minutesBetween, weekdayName } from "@maneman/web-kit/dates";
 import { useCallback, useId, useRef } from "react";
@@ -195,7 +195,7 @@ function DayFailed({ day, onRetry }: { readonly day: DayAhead; readonly onRetry:
   return (
     <div className={typeLook("secondary", styles.daySub)} role="alert">
       <p className={styles.dayFailed}>{copy.dayFailed}</p>
-      <TextButton onClick={onRetry}>{copy.retry}</TextButton>
+      <Button variant="secondary" size="small" inRow onClick={onRetry}>{copy.retry}</Button>
       {day.requestId !== null && <ErrorRef requestId={day.requestId} words={reference} />}
     </div>
   );

@@ -2,7 +2,7 @@
 // and Try again (./payable-read.ts). Try again never takes `disabled` while it reads, so the keyboard stays on it.
 
 import { useLayoutEffect, useRef, type RefObject } from "react";
-import { TextButton } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
 import { errors, home } from "../content.ts";
 import { useBackOnline } from "../frame/PageFailed.tsx";
 import { typeLook } from "@maneman/ui/type";
@@ -33,9 +33,9 @@ export function ReadFailed({
   return (
     <div className={styles.prompt} role="alert">
       <p className={typeLook("body")}>{line}</p>
-      <TextButton ref={button} className={styles.promptLink} busy={busy} aria-disabled={busy} onClick={onRetry}>
-        {busy ? home.heldBooking.retrying : errors.retry}
-      </TextButton>
+      <Button variant="secondary" size="small" inRow ref={button} className={styles.promptLink} busy={busy} busyLabel={home.heldBooking.retrying} onClick={onRetry}>
+        {errors.retry}
+      </Button>
     </div>
   );
 }

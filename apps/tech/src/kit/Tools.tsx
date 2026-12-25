@@ -4,7 +4,6 @@
 import { focusIfLost } from "@maneman/ui/arrival";
 import { Button } from "@maneman/ui/Button";
 import { SectionHead } from "@maneman/ui/SectionHead";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useCallback, useState } from "react";
 import { api, type Kit } from "../api.ts";
@@ -53,9 +52,9 @@ function CheckedRow(props: { readonly tool: Tool; readonly missing: boolean; rea
         </div>
         <div className={styles.marks}>
           {missing && <p className={typeLook("secondary", classes(strong, styles.out))}>{copy.missing}</p>}
-          <TextButton aria-describedby={nameId} onClick={props.onMark}>
+          <Button variant="secondary" size="small" inRow aria-describedby={nameId} onClick={props.onMark}>
             {missing ? kitCopy.arriving.undo : copy.missing}
-          </TextButton>
+          </Button>
         </div>
       </div>
     </li>

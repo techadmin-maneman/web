@@ -5,7 +5,7 @@ import { GLYPHS, ICONS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { Spinner } from "@maneman/ui/Spinner";
-import { TextButton, TextLink } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { shortDate, weekdayDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { useState, type ReactNode } from "react";
@@ -167,15 +167,11 @@ function ConfirmedNote({ hold, technician }: { hold: Hold; technician: string | 
   }
   return (
     <>
-      <TextButton
-        tone="onNavy"
-        className={styles.note}
-        onClick={() => {
+      <Button variant="onNavy" size="small" inRow className={styles.note} onClick={() => {
           setOpen(true);
-        }}
-      >
+        }}>
         {booking.confirmed.note(technician)}
-      </TextButton>
+      </Button>
       {open && (
         <NoteSheet
           visitId={hold.visit_id}

@@ -122,9 +122,7 @@
 /* Add a note, beneath Done: the width of the screen, a tap's height. */
 .note {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
+  width: fit-content;
   min-height: var(--tap);
-  margin-top: var(--sp-4);
+  margin: var(--sp-4) auto 0;
 }

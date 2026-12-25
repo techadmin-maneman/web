@@ -5,7 +5,6 @@
 
 import { Button } from "@maneman/ui/Button";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
-import { TextButton } from "@maneman/ui/TextLink";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useId, useState } from "react";
 import type { Job } from "../api.ts";
@@ -82,14 +81,11 @@ export function CannotFit({
   const [asking, setAsking] = useState(false);
   return (
     <>
-      <TextButton
-        className={styles.action}
-        onClick={() => {
+      <Button variant="secondary" size="small" inRow onClick={() => {
           setAsking(true);
-        }}
-      >
+        }}>
         {copy.action}
-      </TextButton>
+      </Button>
       {asking && (
         <CannotFitSheet
           reasons={reasons}

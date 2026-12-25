@@ -10,7 +10,6 @@ import { DateStrip, type StripDate } from "@maneman/ui/DateStrip";
 import { Icon } from "@maneman/ui/Icon";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { TextButton } from "@maneman/ui/TextLink";
 import { TimeChoice } from "@maneman/ui/TimeChoice";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dayClock, fullMonth, indiaClock, shortDate, todayInIndia, weekdayDate } from "@maneman/web-kit/dates";
@@ -194,9 +193,9 @@ function DayAndTimes(props: {
           </p>
         )}
         {props.later !== null && (
-          <TextButton tone="plain" disabled={props.later.busy} onClick={props.later.onShow}>
+          <Button variant="secondary" size="small" inRow disabled={props.later.busy} onClick={props.later.onShow}>
             {copy.later}
-          </TextButton>
+          </Button>
         )}
       </div>
       <DateStrip

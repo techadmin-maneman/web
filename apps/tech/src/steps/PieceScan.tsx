@@ -9,7 +9,6 @@ import { endsLook, Fact } from "@maneman/ui/DescriptionList";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { QrCamera } from "@maneman/ui/ScanField";
 import { StepMark } from "@maneman/ui/StepMark";
-import { TextButton } from "@maneman/ui/TextLink";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Job } from "../api.ts";
@@ -191,19 +190,15 @@ export function Scanner(props: {
         }}
       />
       <div className={styles.links}>
-        <TextButton
-          className={styles.link}
-          aria-expanded={typed}
-          onClick={() => {
+        <Button variant="secondary" size="small" inRow aria-expanded={typed} onClick={() => {
             setTyping(!typed);
-          }}
-        >
+          }}>
           {copy.typeCode}
-        </TextButton>
+        </Button>
         {props.onNoLabel !== undefined && (
-          <TextButton className={styles.link} onClick={props.onNoLabel}>
+          <Button variant="secondary" size="small" inRow onClick={props.onNoLabel}>
             {copy.noLabel}
-          </TextButton>
+          </Button>
         )}
         {props.cannotFit}
       </div>
@@ -238,9 +233,9 @@ export function NoLabel(props: { readonly cannotFit: ReactNode; readonly onScan:
   return (
     <div className={styles.scanner}>
       <div className={styles.links}>
-        <TextButton className={styles.link} onClick={props.onScan}>
+        <Button variant="secondary" size="small" inRow onClick={props.onScan}>
           {copy.scanInstead}
-        </TextButton>
+        </Button>
         {props.cannotFit}
       </div>
     </div>
@@ -287,9 +282,9 @@ export function Confirmed(props: {
         )}
       </dl>
       <div className={styles.rescan}>
-        <TextButton className={styles.link} onClick={props.onRescan}>
+        <Button variant="secondary" size="small" inRow onClick={props.onRescan}>
           {copy.confirmed.rescan}
-        </TextButton>
+        </Button>
       </div>
     </section>
   );

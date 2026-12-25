@@ -3,7 +3,7 @@
 // address the client gave ops on the phone says so, so the client can check what
 // was typed for them (docs/decisions/0092-task-owners.md).
 
-import { TextButton } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
 import { hiddenLook } from "@maneman/ui/VisuallyHidden";
 import { longDate } from "@maneman/web-kit/dates";
 import { useRef, useState } from "react";
@@ -78,27 +78,20 @@ export function AddressSection({
               {!pinned && (
                 <p className={MUTED_LOOK}>
                   {copy.unpinned}{" "}
-                  <TextButton
-                    className={styles.link}
-                    onClick={() => {
+                  <Button variant="secondary" size="small" inRow className={styles.link} onClick={() => {
                       setEditing(true);
-                    }}
-                  >
+                    }}>
                     {copy.findBuilding}
-                  </TextButton>
+                  </Button>
                 </p>
               )}
             </>
           )}
-          <TextButton
-            tight
-            className={styles.link}
-            onClick={() => {
+          <Button variant="secondary" size="small" inRow className={styles.link} onClick={() => {
               setEditing(true);
-            }}
-          >
+            }}>
             <span>{address === null ? copy.addAddress : copy.editAddress}</span>
-          </TextButton>
+          </Button>
         </div>
       )}
     </section>

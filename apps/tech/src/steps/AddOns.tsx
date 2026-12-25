@@ -14,7 +14,6 @@ import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { classes } from "@maneman/ui/classes";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { useEffect, useId, useRef, useState } from "react";
@@ -198,19 +197,13 @@ function AddedRow(props: {
       end={
         <span className={own.ends}>
           {mayResend(addOn) && (
-            <TextButton tone="plain" aria-label={copy.resendOne(addOn.name)} disabled={busy} onClick={props.onResend}>
+            <Button variant="secondary" size="small" inRow aria-label={copy.resendOne(addOn.name)} disabled={busy} onClick={props.onResend}>
               {copy.resend}
-            </TextButton>
+            </Button>
           )}
-          <TextButton
-            tone="plain"
-            aria-label={removing ? copy.removingOne(addOn.name) : copy.removeOne(addOn.name)}
-            busy={removing}
-            disabled={busy && !removing}
-            onClick={props.onRemove}
-          >
-            {removing ? copy.removing : copy.remove}
-          </TextButton>
+          <Button variant="secondary" size="small" inRow aria-label={removing ? copy.removingOne(addOn.name) : copy.removeOne(addOn.name)} busy={removing} busyLabel={copy.removing} disabled={busy && !removing} onClick={props.onRemove}>
+            {copy.remove}
+          </Button>
         </span>
       }
     />

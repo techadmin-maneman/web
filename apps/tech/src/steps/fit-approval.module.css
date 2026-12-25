@@ -33,8 +33,3 @@
 }
 
 /* The ways on: the step's links, 15 px at the semibold weight, a gloved tap high (./piece-scan.module.css). */
-.link {
-  min-height: var(--tech-min);
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
-}

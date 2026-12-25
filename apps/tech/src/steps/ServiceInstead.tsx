@@ -9,7 +9,6 @@ import { endsLook, Fact } from "@maneman/ui/DescriptionList";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
 import { classes } from "@maneman/ui/classes";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { focusIfLost } from "@maneman/ui/arrival";
@@ -124,9 +123,9 @@ export function ServiceInstead({ job, readAgain }: { readonly job: Job; readonly
   const offer = said?.offer ?? null;
   return (
     <>
-      <TextButton className={styles.action} busy={busy} onClick={() => void open()}>
-        {busy && said === null ? copy.checking : copy.action}
-      </TextButton>
+      <Button variant="secondary" size="small" inRow className={styles.action} busy={busy} busyLabel={said === null ? copy.checking : undefined} onClick={() => void open()}>
+        {copy.action}
+      </Button>
       {said !== null && !sure && (
         <InsteadSheet
           said={said}

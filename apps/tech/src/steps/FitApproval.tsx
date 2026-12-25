@@ -4,7 +4,7 @@
 // Never an amount.
 
 import { ProblemCard } from "@maneman/ui/ProblemCard";
-import { TextButton } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type Job } from "../api.ts";
@@ -122,9 +122,9 @@ function CheckPayment({ job, asked, readAgain }: { job: Job; asked: boolean; rea
     });
   return (
     <>
-      <TextButton className={styles.link} busy={busy} disabled={offline || !asked} onClick={() => void check()}>
+      <Button variant="secondary" size="small" inRow busy={busy} disabled={offline || !asked} onClick={() => void check()}>
         {offline ? copy.needsSignal : words}
-      </TextButton>
+      </Button>
       {said !== null && (
         <p className={typeLook("body", styles.line)} role="status">
           {said}
@@ -137,9 +137,9 @@ function CheckPayment({ job, asked, readAgain }: { job: Job; asked: boolean; rea
 /** A way on beneath the panel, a gloved tap high, as the step's other links. */
 function Way({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <TextButton className={styles.link} onClick={onClick}>
+    <Button variant="secondary" size="small" inRow onClick={onClick}>
       {children}
-    </TextButton>
+    </Button>
   );
 }
 

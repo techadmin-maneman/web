@@ -2,10 +2,7 @@
    (./cannot-fit.module.css), with the photograph it needs as the door's rows are (../job/door.module.css). */
 
 .action {
-  min-height: var(--tech-min);
   margin-inline: var(--screen-gutter);
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
 }
 
 .panel {
