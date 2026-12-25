@@ -161,6 +161,38 @@ describe("an open sheet in the history", () => {
     expect(tab.paths()).toEqual(["/visits/1"]);
   });
 
+  it("keeps the lowest of three open as the one on top closes, and as Back closes the next", async () => {
+    const { enterSheet } = await load("/visits");
+    const [closesLowest, closesNext] = [vi.fn(), vi.fn()];
+    enterSheet(closesLowest);
+    enterSheet(closesNext);
+    const leaveTop = enterSheet(() => undefined);
+    leaveTop();
+    await settled();
+    expect(closesLowest).not.toHaveBeenCalled();
+    expect(closesNext).not.toHaveBeenCalled();
+    tab.history.back();
+    await settled();
+    expect(closesNext).toHaveBeenCalledOnce();
+    expect(closesLowest).not.toHaveBeenCalled();
+    tab.history.back();
+    await settled();
+    expect(closesLowest).toHaveBeenCalledOnce();
+    expect(tab.paths()).toEqual(["/visits"]);
+  });
+
+  it("closes on Back in a page read again over the entries of the sheets it had open", async () => {
+    const { enterSheet } = await load("/visits");
+    tab.history.pushState({ sheet: 3 }, "");
+    tab.history.pushState({ sheet: 5 }, "");
+    const onBack = vi.fn();
+    enterSheet(onBack);
+    await settled();
+    tab.history.back();
+    await settled();
+    expect(onBack).toHaveBeenCalledOnce();
+  });
+
   it("gives a person the Back it kept, once it and its question have closed", async () => {
     const { backAfterSheets, enterSheet, go } = await load("/flows");
     go("/flows/after");

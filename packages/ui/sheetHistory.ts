@@ -85,14 +85,16 @@ function putEntry(number: number): void {
  * sheet leaves the page.
  */
 export function enterSheet(onBack: () => void, stays: () => boolean = () => false): () => void {
-  lastNumber += 1;
+  // Higher than any in the history, those a page read again finds there included: a higher one is a sheet over this one.
+  lastNumber = Math.max(lastNumber, sheetAt() ?? 0) + 1;
   const number = lastNumber;
   openSheets.add(number);
   let page = "";
   let inHistory = false;
 
   const onPop = () => {
-    if (!inHistory || sheetAt() === number) return;
+    // At its own entry, or at one put over it since: what was stepped off stood higher.
+    if (!inHistory || (sheetAt() ?? 0) >= number) return;
     // A move to another page took the entry's place: the page goes, and the sheet with it.
     const moved = window.location.href !== page;
     if (!moved && stays()) {
