@@ -835,7 +835,6 @@ export const clients = {
     /** What it was, in a drawer from its head: each change, when, by whom, and from what to what. */
     history: {
       title: "Hair profile history",
-      /** "12 Dec 2026, 10:25 am" */
       /** Read aloud for the arrow between what a value was and what it became. */
       to: "to",
       cleared: "Cleared",

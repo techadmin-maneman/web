@@ -11,6 +11,14 @@ import { errors, home } from "../../apps/app/src/content.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 
+// The year its days are in, so that none of them is said with it.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-11-20T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const copy = home.heldBooking;
 
 const HELD = {

@@ -13,6 +13,14 @@ import { shortDate } from "../../packages/web-kit/dates.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 
+// The year its days are in, so that none of them is said with it.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-11-02T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const row = (pincode: string, served: boolean, pausedUntil: string | null = null): ServedPincode => ({
   pincode,
   area: "Bandra West",

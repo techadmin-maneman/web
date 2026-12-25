@@ -140,7 +140,6 @@ export const noShows = {
       not_sent: "Not sent",
       none: "No reminder sent",
     },
-    /** "Fri 18 Sep, 6:03 pm". */
     /**
      * The board's "15 min · closed 11:47", counted from the check-in to the
      * close, not the wait the rules asked for. When the check-in reached us

@@ -1,12 +1,20 @@
 // What Home's prompt says of the next visit it offers (apps/app/src/home/next-visit-words.ts): the day it falls due,
 // or the day it was due once that has passed, and never the day offered as though it were the day due.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "../../../apps/app/src/api.ts";
 import { nextVisitWords } from "../../../apps/app/src/home/next-visit-words.ts";
 import { paidLine, payAtVisitLine } from "../../../apps/app/src/home/paid-line.ts";
 import { hairSystems, refer } from "../../../apps/app/src/content.ts";
 import { plain } from "./plain-text.ts";
+
+// The year its days are in, so that none of them is said with it.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-11-12T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 type NextVisitPrompt = Extract<NonNullable<Me["prompt"]>, { kind: "next_visit" }>;
 

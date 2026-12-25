@@ -20,6 +20,14 @@ import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 
+// The year its days are in, so that none of them is said with it.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-12-12T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const LINK = "33333333-3333-4333-8333-333333333333";
 const CODE = "44444444-4444-4444-8444-444444444444";

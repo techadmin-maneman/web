@@ -1,10 +1,18 @@
 // The Tasks board's line for a move the client has not heard of names why, so ops know whether they never agreed to
 // WhatsApp or the message failed.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dispatch } from "../../../../apps/ops/src/content.ts";
 import { untoldMoveOf } from "../../../../apps/ops/src/tasks/untold-move.ts";
 import { plain } from "../../front-ends/plain-text.ts";
+
+// The year its days are in, so that none of them is said with it.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-09-21T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("an untold move on the Tasks board", () => {
   it("says the client has not agreed to WhatsApp", () => {

@@ -19,8 +19,6 @@ import { IssueState, issueTitle } from "../visits/index.ts";
 import { IssueActions } from "./IssueActions.tsx";
 import styles from "./issue.module.css";
 
-/** "14 Nov, 3:42 pm". */
-
 /** A line's dot: the client's own ringed, the end of it in green, everything of ours filled. */
 function toneOf(kind: Issue["events"][number]["kind"]): TimelineTone {
   if (kind === "closed" || kind === "sorted") return "done";

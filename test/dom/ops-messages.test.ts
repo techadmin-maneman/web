@@ -39,9 +39,7 @@ const LATE = {
 const AWAITING = {
   id: "6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e",
   person: { id: "11111111-1111-4111-8111-111111111111", name: "Arjun Mehta", mobile: "+919810000001" },
-  visits: 2,
-  reason: "fit_problem",
-  note: "Edge lifting.",
+  ...{ visits: 2, reason: "fit_problem", note: "Edge lifting." },
   given_by: "care@maneman.test",
   given_at: "2026-09-21T05:30:00.000Z",
   state: "awaiting",
@@ -59,6 +57,8 @@ let decided: () => Response | Promise<Response>;
 let remedies: (typeof AWAITING)[];
 
 beforeEach(() => {
+  // The year its days are in, so that none of them is said with it.
+  vi.useFakeTimers({ now: new Date("2026-09-21T06:00:00Z"), toFake: ["Date"] });
   decided = () => Response.json({ ok: true });
   remedies = [AWAITING];
   // The drawers open beside the page, as modal dialogs (../../packages/ui/FormDrawer.tsx).
@@ -228,6 +228,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   act(() => {
     root.unmount();
   });
