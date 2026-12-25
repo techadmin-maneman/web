@@ -5,7 +5,7 @@
 import { GLYPHS } from "@maneman/brand/icons";
 import { inSkus } from "@maneman/web-kit/figures";
 import { indiaDate } from "@maneman/web-kit/dates";
-import { Button } from "@maneman/ui/Button";
+import { Button, RowButton } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { Icon } from "@maneman/ui/Icon";
 import { ProgressLine } from "@maneman/ui/Progress";
@@ -105,9 +105,14 @@ function Scanner({ onScan }: { readonly onScan: (label: string) => void }) {
           </Button>
         </div>
       ) : (
-        <Button variant="secondary" size="small" inRow onClick={() => {
+        <Button
+          variant="secondary"
+          size="small"
+          inRow
+          onClick={() => {
             setTyping(true);
-          }}>
+          }}
+        >
           {copy.scan.type}
         </Button>
       )}
@@ -237,15 +242,15 @@ function Pieces(props: {
         onMissing={() => void receive(scanned, "missing")}
       />
       {scanned.length > 0 && unscanned > 0 && !offline && (
-        <Button variant="secondary" size="small" inRow className={styles.rest} disabled={busy} onClick={() => void receive(scanned, "on_its_way")}>
+        <RowButton className={styles.rest} disabled={busy} onClick={() => void receive(scanned, "on_its_way")}>
           {copy.coming.restToCome(scanned.length)}
-        </Button>
+        </RowButton>
       )}
       {/* Offered before any piece is scanned, so it is never beside receiving the pieces scanned. */}
       {scanned.length === 0 && unscanned > 0 && !offline && (
-        <Button variant="secondary" size="small" inRow className={styles.rest} disabled={busy} onClick={() => void receive(null, "on_its_way")}>
+        <RowButton className={styles.rest} disabled={busy} onClick={() => void receive(null, "on_its_way")}>
           {copy.coming.receiveAll}
-        </Button>
+        </RowButton>
       )}
     </li>
   );

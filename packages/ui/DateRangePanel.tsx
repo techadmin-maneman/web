@@ -7,7 +7,7 @@ import { todayInIndia } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { useEffect, useRef, type MouseEvent, type RefObject } from "react";
-import { Button } from "./Button.tsx";
+import { Button, RowButton } from "./Button.tsx";
 import { Calendar } from "./Calendar.tsx";
 import { NONE, presetsWithin, same, type DayRange, type Preset } from "./calendar-days.ts";
 import { classes } from "./classes.ts";
@@ -145,11 +145,15 @@ function RangePanel({ months, close, ...given }: RangeProps & { months: 1 | 2; c
             onOver={choosing.setOver}
           />
           <div className={styles.foot}>
-            <Button variant="secondary" size="small" words inRow disabled={start === null && same(range, cleared)} onClick={() => {
+            <RowButton
+              words
+              disabled={start === null && same(range, cleared)}
+              onClick={() => {
                 choosing.takeAndClose(cleared);
-              }}>
+              }}
+            >
               {say(DATES.clear)}
-            </Button>
+            </RowButton>
             <Button
               variant="primary"
               size="small"
