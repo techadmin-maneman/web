@@ -171,12 +171,12 @@ export function LaunchCheck({
 /** A file's changes, pincode by pincode, before they go into the table. */
 function FilePreview({
   rows,
-  held,
+  busy,
   onApply,
   onCancel,
 }: {
   rows: readonly FileChange[];
-  held: boolean;
+  busy: boolean;
   onApply: () => void;
   onCancel: () => void;
 }) {
@@ -219,8 +219,8 @@ function FilePreview({
         </tbody>
       </Table>
       <FormActions>
-        <CancelButton disabled={held} onClick={onCancel} />
-        <Button variant="primary" onClick={onApply}>
+        <CancelButton disabled={busy} onClick={onCancel} />
+        <Button variant="primary" busy={busy} busyLabel={copy.saving} onClick={onApply}>
           {copy.upload.apply}
         </Button>
       </FormActions>
@@ -281,6 +281,7 @@ function FileAdds({
  */
 export function UploadFile({
   upload,
+  picks,
   file,
   saving,
   onAdd,
@@ -288,6 +289,8 @@ export function UploadFile({
   onCancel,
 }: {
   upload: Upload | null;
+  /** Names the box: another, and it is a fresh one that holds no file. */
+  picks: number;
   file: ReturnType<typeof useFileText>;
   saving: boolean;
   onAdd: (lines: readonly CsvRow[], adds: readonly CsvRow[]) => Promise<void>;
@@ -295,23 +298,24 @@ export function UploadFile({
   onCancel: () => void;
 }) {
   const [adding, once] = useOneAtATime();
-  const held = adding || saving;
+  const refused = upload?.step === "failed" ? upload.says : null;
   return (
     <AreaSection id="area-upload" title={copy.upload.title}>
       <Field
         label={copy.upload.label}
         hint={copy.upload.hint}
-        error={file.unread ? FILE_UNREAD : null}
+        error={file.unread ? FILE_UNREAD : refused}
         className={form.field}
         look={{ hint: styles.uploadHint }}
       >
         {(control) => (
           <FilePick
+            key={picks}
             {...control}
             words={copy.upload.choose}
             accept=".csv,text/csv"
             reading={file.reading}
-            disabled={held}
+            disabled={adding || saving}
             onFile={file.onFile}
           />
         )}
@@ -328,14 +332,13 @@ export function UploadFile({
       {upload?.step === "read" && upload.adds.length === 0 && (
         <FilePreview
           rows={upload.rows}
-          held={held}
+          busy={saving}
           onApply={() => {
             onApply(upload.rows);
           }}
           onCancel={onCancel}
         />
       )}
-      {upload?.step === "failed" && <Refusal className={form.error} said={upload.says} />}
     </AreaSection>
   );
 }

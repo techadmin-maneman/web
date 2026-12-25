@@ -17,32 +17,19 @@ import { useMemo, useRef, useState } from "react";
 import { type AreaChange, type ServedPincode } from "../api.ts";
 import { areas } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
-import { goOnFrom } from "../lib/go-on-from.ts";
 import { useHeadingAfter } from "../lib/heading-after.ts";
 import { saveFile } from "../lib/save-file.ts";
-import { useFileText } from "../lib/useFileText.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { AddPincode } from "./AddPincode.tsx";
-import { addFromFile, OpenCity } from "./OpenCity.tsx";
+import { FromFile, useUpload } from "./FromFile.tsx";
+import { OpenCity } from "./OpenCity.tsx";
 import { CityTools } from "./Reach.tsx";
-import { readServiceAreaCsv, serviceAreaCsv } from "./csv.ts";
+import { serviceAreaCsv } from "./csv.ts";
 import { AREA_NAME } from "./rules.ts";
-import {
-  changesIn,
-  chosenServed,
-  fileDraft,
-  readUpload,
-  badNeighbourhoods,
-  fileNeighbourhoodsRefused,
-  rowSince,
-  servesLater,
-  uploadRefusal,
-  type Row,
-  type Upload,
-} from "./served-draft.ts";
-import { ActiveClients, CityTabs, PincodeRow, SaveNotes, UploadFile } from "./ServedParts.tsx";
+import { changesIn, chosenServed, badNeighbourhoods, rowSince, servesLater, type Row } from "./served-draft.ts";
+import { ActiveClients, CityTabs, PincodeRow, SaveNotes } from "./ServedParts.tsx";
 import { AskingCheck, ChosenPincodes, CHOSEN_LINE } from "./Chosen.tsx";
 import { afterTold, CitiesWaiting } from "./cities-waiting.ts";
 import { OffCities } from "./off-cities.tsx";
@@ -132,53 +119,6 @@ function PincodeTable(props: {
       <TableEnd view={view} />
       {deleted !== null && <Toast>{copy.deleted(deleted)}</Toast>}
     </>
-  );
-}
-
-/** A file of pincodes read and its changes shown, then its new pincodes added or its changes saved. */
-function FromFile(props: {
-  pincodes: readonly ServedPincode[];
-  upload: Upload | null;
-  setUpload: (upload: Upload | null) => void;
-  onAdded: (rows: readonly ServedPincode[]) => void;
-  saves: ReturnType<typeof useAreaSaves>;
-}) {
-  const { pincodes, upload, setUpload, saves } = props;
-  const applied = useRef<readonly AreaChange[] | null>(null);
-  /** The file gone, or another in its place: a question its changes waited on goes with it. */
-  const setAside = () => {
-    setUpload(null);
-    if (saves.asking !== null && saves.asking.changes === applied.current) saves.cancel();
-  };
-  const file = useFileText((text) => {
-    if (text === null) {
-      setAside();
-      return;
-    }
-    const read = readServiceAreaCsv(text);
-    const refused = read.ok ? fileNeighbourhoodsRefused(read.rows) : uploadRefusal(read);
-    if (read.ok && refused === null) setUpload(readUpload(pincodes, read.rows));
-    else setUpload({ step: "failed", says: refused ?? "" });
-  });
-  return (
-    <UploadFile
-      upload={upload}
-      file={file}
-      saving={saves.saving.step === "saving"}
-      onAdd={async (lines, adds) => {
-        const done = await addFromFile(pincodes, lines, adds);
-        props.onAdded(done.added);
-        setUpload(done.upload);
-      }}
-      onApply={(rows) => {
-        const changes = changesIn(pincodes, fileDraft(pincodes, rows));
-        applied.current = changes;
-        if (changes.length > 0) saves.commit(changes);
-        // A colleague has made every one of them since: the file has none left, and says so.
-        else if (upload?.step === "read") setUpload({ ...upload, rows: [] });
-      }}
-      onCancel={setAside}
-    />
   );
 }
 
@@ -276,16 +216,6 @@ function useGone(takeOff: (gone: readonly string[]) => void) {
   return { heading, onGone };
 }
 
-/** The file being put in. Each step's buttons go with it: the keyboard goes on from the box a file is chosen in. */
-function useUpload() {
-  const [upload, setUpload] = useState<Upload | null>(null);
-  const step = (next: Upload | null) => {
-    setUpload(next);
-    if (upload !== null) goOnFrom(() => document.querySelector("[aria-labelledby=area-upload] input[type=file]"));
-  };
-  return [upload, step] as const;
-}
-
 /** The city shown, and how another is: once its last pincode is gone it has no tab, and the first that has is shown. */
 function useCity(pincodes: readonly ServedPincode[]) {
   const first = pincodes[0]?.city ?? "";
@@ -311,12 +241,12 @@ interface AreaProps {
 function Area({ pincodes, setPincodes, cities }: AreaProps) {
   const { chosen, setChosen, clear, pause, takeOff } = useChosen(pincodes, setPincodes);
   const [city, setCity] = useCity(pincodes);
-  const [upload, setUpload] = useUpload();
+  const uploads = useUpload();
   const access = useAccess();
   const mayChange = access.mayCall("POST /api/service-area");
   const saves = useAreaSaves(pincodes, setPincodes, () => {
     clear();
-    setUpload(null);
+    uploads.clear();
   });
   const { heading, onGone } = useGone(takeOff);
   const inCity = pincodes.filter((each) => each.city === city);
@@ -366,7 +296,7 @@ function Area({ pincodes, setPincodes, cities }: AreaProps) {
         {saves.asking !== null && (
           <AskingCheck
             asking={saves.asking}
-            busy={saves.saving.step === "saving"}
+            busy={saves.busy}
             onSend={() => void saves.send(saves.asking?.changes ?? [])}
             onCancel={saves.cancel}
           />
@@ -380,9 +310,7 @@ function Area({ pincodes, setPincodes, cities }: AreaProps) {
           onGone={onGone}
         />
       </Panel>
-      {mayChange && (
-        <FromFile pincodes={pincodes} upload={upload} setUpload={setUpload} onAdded={addRows} saves={saves} />
-      )}
+      {mayChange && <FromFile pincodes={pincodes} uploads={uploads} onAdded={addRows} saves={saves} />}
       <Beneath city={city} cities={cities} onChoose={choosingIn(setChosen)} onAdded={addRows} />
     </>
   );

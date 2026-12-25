@@ -29,7 +29,9 @@ pasted "123 456" lost its last digit in a code's boxes.
 6. **`FilePick` is the one upload box.** The file stands in it by its name and size, with Remove, and stays when the
    picker is closed with nothing chosen: what a form would send is always in view. From the moment another file is given,
    the form has nothing to send until that one is read (`useFileText`), and one that cannot be read is said beneath it.
-   The box takes no other file while its rows are being added or saved.
+   The box takes no other file while its rows are being added or saved. A file replaced, removed or cancelled takes
+   with it what its changes were asked or refused, so nothing is sent from a file the box no longer names; one saved or
+   cancelled leaves the box empty.
 7. **A label read by the camera is shown before it is taken**: named under a tick for 600 ms. The camera's own Stop takes
    it at once, since the person has seen it read; anything else that closes the camera in that moment, as "No label on
    it" does, leaves it untaken. A refused camera can be asked again. Its picture is as wide

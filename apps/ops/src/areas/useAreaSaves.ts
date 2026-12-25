@@ -39,6 +39,8 @@ export type ChangePincodes = (change: (now: readonly ServedPincode[]) => readonl
 export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: ChangePincodes, onSaved: () => void) {
   const [saving, setSaving] = useState<Saving>({ step: "idle" });
   const [asking, setAsking] = useState<Asking | null>(null);
+  /** The saves not answered yet: one may be sent from a drawer while a file's is on its way. */
+  const [out, setOut] = useState(0);
   const { off, switchedOn } = useContext(OffCities);
   const { waiting, told } = useContext(CitiesWaiting);
 
@@ -46,7 +48,9 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
     const switching = switchedOnBy(pincodes, changes, off);
     const serving = servedIn(pincodes, changes);
     setSaving({ step: "saving" });
+    setOut((now) => now + 1);
     const answer = await areasApi.setServiceArea(changes, notReadyReason);
+    setOut((now) => now - 1);
     setAsking(null);
     if (!answer.ok) {
       setSaving({ step: "failed", code: answer.code, changes });
@@ -76,9 +80,17 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
     else void send(changes);
   };
 
+  /** What is given up goes with the question it waits on, and with the refusal it could be sent again from. */
+  const putAside = (given: (changes: readonly AreaChange[]) => boolean) => {
+    if (asking !== null && given(asking.changes)) setAsking(null);
+    if (saving.step === "failed" && given(saving.changes)) setSaving({ step: "idle" });
+  };
+
   return {
     saving,
+    busy: out > 0,
     asking,
+    putAside,
     send,
     commit,
     cancel: () => {
