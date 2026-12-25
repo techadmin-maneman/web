@@ -337,6 +337,21 @@ describe("where it stands", () => {
     expect(saidNow()?.words).toBe("Not added");
   });
 
+  it("stands above the whole of a sheet that leaves it room, whose buttons are anywhere in it", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const isSheet = this.parentElement?.localName === "dialog" && this.dataset.messages === undefined;
+      const top = isSheet ? window.innerHeight - 300 : window.innerHeight - 60;
+      return { top, left: 0, right: 400, height: isSheet ? 300 : 60 } as DOMRect;
+    });
+    const foot = createElement("div", { "data-panel-foot": "" });
+    draw(createElement(Sheet, { title: "Safety", closeLabel: "Close", onClose: () => undefined, children: foot }));
+    tell(() => {
+      say({ words: "Copied" });
+    });
+    expect(host()?.style.getPropertyValue("--local-foot")).toBe("300px");
+    vi.restoreAllMocks();
+  });
+
   // The panel hands the keyboard back to what had it as it opened, which must not stand inside the panel itself.
   it("lets a panel open and close while the keyboard is on its button", () => {
     tell(() => {
@@ -457,6 +472,20 @@ it("tries again once, and the message goes as it does", () => {
 });
 
 describe("a message that stands", () => {
+  it("waits while a sheet is open, and comes back as it closes", () => {
+    let down: (() => void) | undefined;
+    tell(() => {
+      down = stand({ words: "A new version is ready", action: { label: "Update", onPress: () => undefined } });
+    });
+    expect(words()).toBe("A new version is ready");
+    draw(createElement(Sheet, { title: "Safety", closeLabel: "Close", onClose: () => undefined, children: "SOS" }));
+    pass(200);
+    expect(shown()).toBeNull();
+    draw(null);
+    expect(words()).toBe("A new version is ready");
+    tell(() => down?.());
+  });
+
   it("gives way to a save's, comes back after it, and never goes by itself", () => {
     let takeDown: () => void = () => undefined;
     tell(() => {

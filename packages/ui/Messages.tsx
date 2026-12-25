@@ -41,6 +41,9 @@ const HEARD_MS = 1000;
 /** A drawer's or a sheet's own buttons, which the message stands clear of (./Drawer.tsx, ./Sheet.tsx). */
 const FOOT = "[data-panel-foot]";
 
+/** The message's own gap from a sheet beneath it, and from the window's top. */
+const ROOM_PX = 24;
+
 function staysFor(said: Said): number | null {
   if (said.stays) return null;
   if (said.tone === "failed") return STAYS_FAILED_MS;
@@ -68,10 +71,21 @@ function lower(host: HTMLElement): void {
   delete host.dataset.up;
 }
 
-/** Clear of the buttons at the foot of the panel it stands in, where they would be beneath it. */
+/**
+ * What the message stands clear of in the dialog it is in: the whole of a sheet with room for the message above it, whose
+ * buttons are anywhere in it, as the SOS and a question's answers are; else the buttons at the panel's foot.
+ */
+function beneath(host: HTMLElement, height: number): DOMRect | undefined {
+  const dialog = host.parentElement;
+  if (dialog?.localName !== "dialog") return undefined;
+  const sheet = dialog.firstElementChild === host ? undefined : dialog.firstElementChild?.getBoundingClientRect();
+  if (sheet !== undefined && sheet.height > 0 && sheet.top > height + ROOM_PX) return sheet;
+  return dialog.querySelector(FOOT)?.getBoundingClientRect();
+}
+
 function clearOfFoot(host: HTMLElement): void {
-  const foot = host.parentElement?.querySelector(FOOT)?.getBoundingClientRect();
   const box = host.firstElementChild?.getBoundingClientRect();
+  const foot = beneath(host, box?.height ?? 0);
   const over =
     foot !== undefined && box !== undefined && foot.height > 0 && box.right > foot.left && box.left < foot.right;
   if (over) host.style.setProperty("--local-foot", `${String(window.innerHeight - foot.top)}px`);
@@ -81,11 +95,12 @@ function clearOfFoot(host: HTMLElement): void {
 /**
  * The one element messages are drawn in, moved whole to the dialog on top, or to the page's end with none open, so what
  * it holds keeps its place and its clock. `moved` counts the moves. A dialog takes the keyboard as it opens, and gives it
- * back to what opened it as it closes (./useModal.ts).
+ * back to what opened it as it closes (./useModal.ts). `covered` is whether it stands in one.
  */
 function useHost() {
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [moved, setMoved] = useState(0);
+  const [covered, setCovered] = useState(false);
   useLayoutEffect(() => {
     const made = document.createElement("div");
     made.className = styles.region ?? "";
@@ -98,6 +113,7 @@ function useHost() {
       on.append(made);
       raise(made);
       setMoved((times) => times + 1);
+      setCovered(on !== document.body);
     };
     stand();
     setHost(made);
@@ -108,7 +124,7 @@ function useHost() {
       forgetSaid();
     };
   }, []);
-  return { host, moved };
+  return { host, moved, covered };
 }
 
 const onHidden = (listener: () => void) => {
@@ -305,8 +321,10 @@ const OWN_WORDS: MessagesWords = { undo: SAID.undo, again: SAID.again };
 
 /** `words` where the app says its Undo and Try again itself, in the reader's language. */
 export function Messages({ words = OWN_WORDS }: { readonly words?: MessagesWords }) {
-  const now = useSyncExternalStore(onSaid, saidNow, saidNow);
-  const { host, moved } = useHost();
+  const said = useSyncExternalStore(onSaid, saidNow, saidNow);
+  const { host, moved, covered } = useHost();
+  // A new version waits until nothing is open: never over an SOS, a payment or a question.
+  const now = covered && said?.stays === true ? null : said;
   // What was said last, seen going once nothing is.
   const [shown, setShown] = useState(now);
   if (now !== null && now !== shown) setShown(now);

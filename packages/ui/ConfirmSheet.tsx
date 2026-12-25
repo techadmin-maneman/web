@@ -99,7 +99,7 @@ function InSheet({ title, words, answers, safe, held, onNo }: PlacedQuestion) {
           {title}
         </h2>
         {words}
-        <div ref={row} className={styles.answers}>
+        <div ref={row} className={styles.answers} data-panel-foot="">
           {answers("action")}
         </div>
       </SheetPanel>
