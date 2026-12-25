@@ -45,6 +45,7 @@ import { BOOKING_DAYS } from "@rules/config/scheduling.ts";
 import type { Plan } from "./flow.ts";
 
 const TITLE = typeLook("section", styles.formTitle);
+const TOLD = typeLook("secondary", styles.told);
 
 type BookingWindow = ReferralConsultation["window"];
 
@@ -476,9 +477,7 @@ export function Consultation(props: ConsultationProps) {
           sendingLabel={workingLabel(times.waiting || plan === "own_patch", numberCode.checking)}
         />
       )}
-      {props.credits && (
-        <p class={typeLook("secondary", styles.told)}>{keptWhole(consultation.told(props.name, props.reward))}</p>
-      )}
+      {props.credits && <p class={TOLD}>{keptWhole(consultation.told(props.name, props.reward))}</p>}
     </form>
   );
 }

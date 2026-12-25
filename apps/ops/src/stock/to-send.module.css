@@ -63,6 +63,10 @@
   padding-left: calc(var(--sp-20) + var(--sp-4) + var(--sp-2));
 }
 
+.sum {
+  font-weight: var(--weight-semibold);
+}
+
 .late {
   color: var(--status-error);
 }
