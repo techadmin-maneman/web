@@ -127,6 +127,8 @@ export const FRAME = {
   unsentBody: "It goes by itself once there is signal.",
 } as const;
 
+const HOURS = [keptWhole("9:00 am"), keptWhole("10:00 am"), keptWhole("11:00 am"), keptWhole("12:00 pm")];
+
 export const PICTURES = {
   label: "Compare before and after",
   before: "Before",
@@ -170,8 +172,9 @@ export const PICTURES = {
   board: "Technicians’ day",
   legend: "Key",
   nobody: "No technician",
-  jobs: keptWhole("2 jobs"),
-  hours: [keptWhole("9:00 am"), keptWhole("10:00 am"), keptWhole("11:00 am"), keptWhole("12:00 pm")],
+  jobs: keptWhole("3 jobs"),
+  hours: HOURS,
+  boardHours: [keptWhole("8:00 am"), ...HOURS],
   kindNames: {
     consultation: "Free demo",
     service: "Service visit",

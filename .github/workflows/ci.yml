@@ -114,8 +114,9 @@ jobs:
           echo "base=$(git rev-parse "$BASE")" >> "$GITHUB_OUTPUT"
           git diff --name-only "$BASE...HEAD" | tee changed.txt
           # docs/ and design/ are read-only reference, .claude/ is the coding agent's own, and the notes at the root are
-          # read by people. Everything else, src/ and the configs included, can change what a build or a browser sees.
-          if grep -qvE '^(docs/.+|design/.+|\.claude/.+|[^/]+\.md)$' changed.txt; then
+          # read by people. Everything else, src/ and the configs included, can change what a build or a browser sees; so
+          # do the pictures in docs/fidelity/kit/, which the library's page is compared with.
+          if grep -qE '^docs/fidelity/kit/' changed.txt || grep -qvE '^(docs/.+|design/.+|\.claude/.+|[^/]+\.md)$' changed.txt; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
             echo "code=false" >> "$GITHUB_OUTPUT"

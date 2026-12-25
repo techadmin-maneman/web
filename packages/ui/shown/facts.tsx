@@ -11,8 +11,19 @@ import { SettingRow, SettingValue } from "../SettingRow.tsx";
 import { SettingPairs } from "../SettingsLayout.tsx";
 import { TextButton } from "../TextLink.tsx";
 import { FACTS, LISTS } from "./page-words.ts";
-import { Kept, nothing, opening, PressedOpen, refused, shown, taken, touched, type Sample } from "./sample.tsx";
-import { ACTS, FIELDS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
+import {
+  Kept,
+  nothing,
+  onCards,
+  opening,
+  PressedOpen,
+  refused,
+  shown,
+  taken,
+  touched,
+  type Sample,
+} from "./sample.tsx";
+import { ACTS, DAYS, FIELDS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
 /** A change that is taken, and one that is not. */
 const kept = () => Promise.resolve(null);
@@ -45,12 +56,12 @@ const price = (opened: boolean) =>
   );
 
 const adding = (wrong: boolean) => (
-  <Kept<string> start={PEOPLE.rohan}>
+  <Kept<string> start={DAYS.service}>
     {(name, keep) => (
       <AddForm
         title={FACTS.service}
         words={FACTS.add}
-        errors={{ refused: SAID.wrong }}
+        errors={{ refused: SAID.notAdded }}
         boxes={["name"]}
         send={wrong ? refused : taken}
         onAdded={nothing}
@@ -62,7 +73,26 @@ const adding = (wrong: boolean) => (
   </Kept>
 );
 
-export const facts: readonly Sample[] = [
+/** The facts, figures and rows a panel holds, and the form a drawer does. */
+const IN_PANELS = [
+  "DescriptionList",
+  "FigureGrid",
+  "EditableRow",
+  "OpenRow",
+  "TextRow",
+  "LinesRow",
+  "FigureRow",
+  "MoneyRow",
+  "ChoiceRow",
+  "ReadRow",
+  "SettingRow",
+  "SettingValue",
+  "SettingPairs",
+  "ReadLines",
+  "AddForm",
+];
+
+export const facts: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("DescriptionList", [
     ["In a row", () => <DescriptionList items={FACTS.items} />],
     ["In a list", () => <DescriptionList layout="list" items={FACTS.items} />],
@@ -212,4 +242,4 @@ export const facts: readonly Sample[] = [
     [STATES.filled, () => adding(false)],
     [STATES.wrong, () => <PressedOpen>{adding(true)}</PressedOpen>],
   ]),
-];
+]);

@@ -4,6 +4,7 @@
 // `?group=` shows one group, `?open=` one thing that opens, and `?theme=dark` the console in the dark.
 
 import { startFrom } from "@maneman/web-kit/clock";
+import { useEffect, useRef } from "react";
 import { classes } from "../classes.ts";
 import { TextLink } from "../TextLink.tsx";
 import { typeLook } from "../type.ts";
@@ -96,10 +97,35 @@ function Group({ name }: { name: GroupName }) {
   );
 }
 
+const REFUSED_FORM = '[data-part="AddForm"] [role="alert"]';
+
 const isGroup = (name: string | null): name is GroupName => name !== null && Object.hasOwn(GROUPS, name);
 
 /** What the address asks for, as it was first opened on the site, which drops from it the words it does not know. */
 const askedFor = () => new URLSearchParams(document.documentElement.dataset.asked ?? window.location.search);
+
+/**
+ * Puts the page back at its top, and once more when the last thing to scroll it has: the form that is sent as it is
+ * drawn, and refused a moment later. Returns the way to stop.
+ */
+function keepAtTop(frame: HTMLElement | null): () => void {
+  const toTop = () => {
+    for (let box = frame; box !== null; box = box.parentElement) box.scrollTop = 0;
+  };
+  const stop = () => {
+    document.removeEventListener("scroll", moved, { capture: true });
+  };
+  const moved = () => {
+    toTop();
+    if (frame?.querySelector(REFUSED_FORM) !== null) stop();
+  };
+  toTop();
+  if (frame?.querySelector('[data-part="AddForm"]') !== null) {
+    // Caught on its way down: the technician app scrolls in a frame, not the window.
+    document.addEventListener("scroll", moved, { capture: true });
+  }
+  return stop;
+}
 
 export function LibraryPage({ look }: { readonly look: Look }) {
   // Before any part reads it, on every draw: a part counts from the moment the page is fixed at.
@@ -108,10 +134,17 @@ export function LibraryPage({ look }: { readonly look: Look }) {
   if (look === "ops" && asked.get("theme") === "dark") document.documentElement.dataset.theme = "dark";
   const open = LIBRARY_SAMPLES.find(({ opens }) => opens !== undefined && opens === asked.get("open"));
   const group = asked.get("group");
+  const frame = useRef<HTMLElement & HTMLDivElement>(null);
+  // Read from its top: a refusal scrolls itself into view as it is drawn, and a check takes the keyboard.
+  useEffect(() => {
+    const at = document.activeElement;
+    if (at instanceof HTMLElement && at.closest('[data-part="CheckPanel"]') !== null) at.blur();
+    return keepAtTop(frame.current);
+  }, []);
   // The site's layout has the page's main already.
   const Frame = look === "site" ? "div" : "main";
   return (
-    <Frame className={styles.page} data-look={look === "tech" ? "light" : undefined} data-library={look}>
+    <Frame ref={frame} className={styles.page} data-look={look === "tech" ? "light" : undefined} data-library={look}>
       <h1 className={typeLook("page", styles.head)}>{LIBRARY.title}</h1>
       {open !== undefined
         ? open.draw("page")

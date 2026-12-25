@@ -17,8 +17,9 @@ import { TimePicker } from "../TimePicker.tsx";
 import { ToggleButton } from "../ToggleButton.tsx";
 import { typeLook } from "../type.ts";
 import { FacesDrawn } from "./faces.tsx";
+import styles from "./library-page.module.css";
 import { EVERY_GROUND, Force, Kept, nothing, opening, PressedOpen, shown, touched, type Sample } from "./sample.tsx";
-import { DAYS, FIELDS, LONG_LINE, LONG_NAME, STATES } from "./words.ts";
+import { DAYS, FIELDS, LONG_LINE, LONG_NAME, SAID, STATES } from "./words.ts";
 
 const CHOSEN: DayRange = { from: "2026-12-01", to: "2026-12-23" };
 const NONE: DayRange = { from: "", to: "" };
@@ -59,7 +60,14 @@ const LOOKS = ["filled", "ticked", "round"] as const;
 
 const card = (look: (typeof LOOKS)[number], checked: boolean, off = false) => (
   <ChoiceCard name={`library-${look}`} look={look} checked={checked} disabled={off} onChange={nothing}>
-    {DAYS.service}
+    {look === "ticked" ? (
+      <span className={styles.ticked}>
+        <TickBox checked={checked} />
+        {DAYS.service}
+      </span>
+    ) : (
+      DAYS.service
+    )}
   </ChoiceCard>
 );
 
@@ -106,7 +114,7 @@ export const days: readonly Sample[] = [
   ...shown("DateRangeField", [
     [STATES.rest, () => periodField({ start: CHOSEN })],
     [STATES.empty, () => periodField({ start: NONE })],
-    [STATES.wrong, () => periodField({ start: NONE, error: DAYS.any })],
+    [STATES.wrong, () => periodField({ start: NONE, error: DAYS.missed })],
     [STATES.off, () => periodField({ start: CHOSEN, off: true })],
   ]),
   ...shown("DateStrip", [
@@ -145,7 +153,7 @@ export const days: readonly Sample[] = [
   ...shown("TimePicker", [
     [STATES.rest, () => time({ start: "10:30" })],
     [STATES.empty, () => time({ start: "" })],
-    [STATES.wrong, () => time({ start: "", error: DAYS.full })],
+    [STATES.wrong, () => time({ start: "", error: SAID.choose })],
     [STATES.off, () => time({ start: "10:30", off: true })],
   ]),
   opening("TimePicker", STATES.open, "time", () => <PressedOpen>{time({ start: "10:30" })}</PressedOpen>),
@@ -257,6 +265,10 @@ export const days: readonly Sample[] = [
           <StarRating label={DAYS.stars} starLabel={DAYS.star} value={null} onRate={nothing} />
         </Force>
       ),
+    ],
+    [
+      "Rated, still open to change",
+      () => <StarRating label={DAYS.stars} starLabel={DAYS.star} value={4} onRate={nothing} />,
     ],
     [STATES.viewOnly, () => <StarRating label={DAYS.stars} starLabel={DAYS.star} value={4} />],
     [STATES.off, () => <StarRating disabled label={DAYS.stars} starLabel={DAYS.star} value={null} onRate={nothing} />],

@@ -3,6 +3,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { KIT_LOOKS } from "../../../e2e/kit/looks.ts";
 import { LIBRARY_GROUPS, LIBRARY_SAMPLES } from "../../../packages/ui/shown/LibraryPage.tsx";
 
 const UI = "packages/ui";
@@ -94,6 +95,17 @@ describe("the library's page", () => {
       "page",
       "pictures",
     ]);
+  });
+});
+
+describe("the pictures kept of it", () => {
+  it("are the ones the run takes: a look's nine groups, and each thing that opens", () => {
+    const taken = [
+      ...LIBRARY_GROUPS,
+      ...LIBRARY_SAMPLES.flatMap(({ opens }) => (opens === undefined ? [] : `open-${opens}`)),
+    ];
+    const names = KIT_LOOKS.flatMap(({ name }) => taken.map((each) => `${name}-${each}.png`));
+    expect(readdirSync("docs/fidelity/kit").sort()).toEqual(names.sort());
   });
 });
 

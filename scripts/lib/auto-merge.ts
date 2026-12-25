@@ -30,8 +30,11 @@ const DEPENDENCY_FILES = ["package.json", "package-lock.json", "npm-shrinkwrap.j
  * Each entry is the start of a path. A module that reaches the payments provider is covered, which a test holds.
  */
 export const SENSITIVE_PATHS = [
-  // How every shared part looks
+  // How every shared part looks, and what judges it
   "docs/fidelity/kit/",
+  "e2e/kit/",
+  "playwright.kit.config.ts",
+  "scripts/ci/kit-pictures.ts",
   // Payments, refunds, credits, discounts, prices, invoices, receipts, and what Books keeps of them
   "src/domain/money/",
   "src/domain/books/",

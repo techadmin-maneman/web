@@ -15,7 +15,7 @@ import { TimelineDays, TimelineKinds } from "../TimelineDays.tsx";
 import { faceWithHair, faceWithout } from "./faces.tsx";
 import styles from "./library-page.module.css";
 import { PICTURES } from "./page-words.ts";
-import { Kept, nothing, opening, shown, touched, type Sample } from "./sample.tsx";
+import { Kept, nothing, onCards, opening, shown, touched, type Sample } from "./sample.tsx";
 import { DAYS, FIELDS, LONG_LINE, PEOPLE, STATES } from "./words.ts";
 
 const gone = (what: string) => ({ icon: ACTION_ICONS.eyeOff, gone: what });
@@ -67,18 +67,19 @@ const board = (
     <DayTimeline
       label={PICTURES.board}
       labelledBy="library-board"
-      steps={PICTURES.hours.map((label) => ({ key: label, label }))}
-      now={2.5}
+      steps={PICTURES.boardHours.map((label) => ({ key: label, label }))}
+      now={2}
       rows={[
         {
           key: "karan",
           head: PEOPLE.karan,
           meta: PICTURES.jobs,
-          load: 0.6,
+          load: 0.8,
           cells: [
             { key: "fit", span: 1, look: "done", kind: "fit", children: PEOPLE.rohan },
-            { key: "late", span: 2, look: "late", kind: "service", drive: 0.3, children: PEOPLE.rohan },
+            { key: "late", span: 1, look: "late", kind: "service", children: PEOPLE.rohan },
             { key: "idle", span: 1, look: "idle" },
+            { key: "next", span: 2, look: "busy", kind: "replacement", drive: 0.3, children: PEOPLE.rohan },
           ],
         },
         {
@@ -86,7 +87,7 @@ const board = (
           head: PEOPLE.rohan,
           meta: PICTURES.leave,
           tone: "warning",
-          cells: [{ key: "leave", span: 4, look: "leave", children: PICTURES.leave }],
+          cells: [{ key: "leave", span: 5, look: "leave", children: PICTURES.leave }],
         },
       ]}
     />
@@ -95,7 +96,10 @@ const board = (
 
 const HOUR = 60;
 
-export const pictures: readonly Sample[] = [
+/** What a panel holds. */
+const IN_PANELS = ["TimelineDays", "TimelineKinds", "BarChart"];
+
+export const pictures: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("ComparePair", [
     [STATES.rest, () => pair(false)],
     ...touched(() => pair(true)).map(([state, draw]) => [`Opens: ${state}`, draw] as const),
@@ -150,7 +154,11 @@ export const pictures: readonly Sample[] = [
     <Faces>{(before) => camera(before.src, PICTURES.dark)}</Faces>
   )),
   opening("PhotoCapture", "The camera", "camera", () => camera(null, null)),
-  opening("QrCamera", "No camera", "qr-camera", () => <QrCamera words={FIELDS.scan} onRead={nothing} />),
+  opening("QrCamera", "No camera", "qr-camera", () => (
+    <div className={styles.phone}>
+      <QrCamera words={FIELDS.scan} onRead={nothing} />
+    </div>
+  )),
   ...shown("Timeline", [
     [STATES.rest, () => <Timeline items={PICTURES.talk} />],
     [STATES.lines, () => <Timeline items={[{ key: "long", who: PEOPLE.rohan, text: LONG_LINE, tone: "theirs" }]} />],
@@ -269,4 +277,4 @@ export const pictures: readonly Sample[] = [
     [STATES.rest, () => <BarChart label={PICTURES.sources} bars={PICTURES.bars} />],
     ["Out of a whole", () => <BarChart label={PICTURES.sources} bars={PICTURES.bars} outOf={100} />],
   ]),
-];
+]);

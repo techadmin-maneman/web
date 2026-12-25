@@ -4,15 +4,6 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "../Badge.tsx";
 import { BulletList } from "../BulletList.tsx";
 import { Button, RowButton } from "../Button.tsx";
-import {
-  ChooseBox,
-  ChooseHead,
-  ChooseLine,
-  ChooseRow,
-  ChosenButton,
-  ChosenPlace,
-  ChosenSaid,
-} from "../ChosenActions.tsx";
 import { DecisionQueue } from "../DecisionQueue.tsx";
 import { ExpandListRow } from "../ExpandRows.tsx";
 import { Initials } from "../Initials.tsx";
@@ -24,24 +15,17 @@ import { Pager, usePages } from "../Pager.tsx";
 import { RowGroupTitle } from "../RowGroupTitle.tsx";
 import { RowHead } from "../RowHead.tsx";
 import { SelectionBar } from "../SelectionBar.tsx";
-import {
-  CellDetail,
-  ChooseAll,
-  columnWidth,
-  RowActions,
-  rowRule,
-  RowOpener,
-  SortButton,
-  Table,
-  TableScroll,
-} from "../Table.tsx";
+import { CellDetail, columnWidth, RowActions, rowRule, RowOpener, SortButton, Table, TableScroll } from "../Table.tsx";
 import { ListTotal, Narrowing, PeriodRange, SortOnce, TableEnd } from "../TableTools.tsx";
 import { WholeWords } from "../WholeWords.tsx";
+import { choosing } from "./choosing.tsx";
 import { LISTS } from "./page-words.ts";
-import { Kept, nothing, opening, shown, touched, type Sample } from "./sample.tsx";
+import styles from "./library-page.module.css";
+import { Kept, nothing, onCards, shown, touched, type Sample } from "./sample.tsx";
 import {
+  GIVING_WAY,
+  MANY_PAYMENTS,
   choosingTable,
-  DELETE_ACTION,
   OrdersTable,
   PAYMENTS,
   paymentsTable,
@@ -69,14 +53,48 @@ const oneRow = (head: React.ReactNode, cell: React.ReactNode, className?: string
   </Table>
 );
 
+/** A row of a table whose head is the part itself. */
+const headed = (head: React.ReactNode) => (
+  <Table>
+    <tbody>
+      <tr>
+        {head}
+        <td>{LISTS.first.end}</td>
+      </tr>
+    </tbody>
+  </Table>
+);
+
 function Paged() {
   const pages = usePages(PAYMENTS, 1);
   return <Pager pages={pages} words={LISTS.pages} />;
 }
 
-const first = PAYMENTS[0];
+/** What a panel holds: a table and its rows, and the bars about it. */
+const IN_PANELS = [
+  "Table",
+  "TableScroll",
+  "ExpandRows",
+  "ExpandedRow",
+  "RowOpener",
+  "RowHead",
+  "RowActions",
+  "CellDetail",
+  "SortButton",
+  "SortHeads",
+  "SortOnce",
+  "Narrowing",
+  "TableTotal",
+  "ListTotal",
+  "TableEnd",
+  "ListTools",
+  "ChooseHead",
+  "ChooseRow",
+  "ChosenActions",
+  "RowGroupTitle",
+];
 
-export const lists: readonly Sample[] = [
+export const lists: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("ListRow", [
     ...touched(() => row({ onClick: nothing, chevron: true })),
     ["Every part of it", () => row({ lead: LISTS.first.lead, icon: ACTION_ICONS.calendar, onClick: nothing })],
@@ -183,13 +201,14 @@ export const lists: readonly Sample[] = [
   ...shown("RowHead", [
     [
       STATES.rest,
-      () => (
-        <RowHead mark={<Initials small name={PEOPLE.rohan} />} meta={PEOPLE.area}>
-          {PEOPLE.rohan}
-        </RowHead>
-      ),
+      () =>
+        headed(
+          <RowHead mark={<Initials small name={PEOPLE.rohan} />} meta={PEOPLE.area}>
+            {PEOPLE.rohan}
+          </RowHead>,
+        ),
     ],
-    [STATES.long, () => <RowHead wraps>{LONG_NAME}</RowHead>],
+    [STATES.long, () => headed(<RowHead wraps>{LONG_NAME}</RowHead>)],
   ]),
   ...shown("RowActions", [
     [
@@ -228,7 +247,16 @@ export const lists: readonly Sample[] = [
     ]),
   ),
   ...shown("SortHeads", [[STATES.rest, () => <WithView>{paymentsTable}</WithView>]]),
-  ...shown("SortOnce", [[STATES.rest, () => <WithView>{(view) => <SortOnce view={view} />}</WithView>]]),
+  ...shown("SortOnce", [
+    [
+      "Once a head gives way",
+      () => (
+        <div className={styles.narrowTable}>
+          <WithView columns={GIVING_WAY}>{(view) => <SortOnce view={view} />}</WithView>
+        </div>
+      ),
+    ],
+  ]),
   ...shown("Narrowing", [
     [
       STATES.rest,
@@ -259,90 +287,20 @@ export const lists: readonly Sample[] = [
     [
       STATES.rest,
       () => (
-        <ListTools rows={PAYMENTS} textOf={(each) => each.client} label={LISTS.find}>
-          {(found) => <p>{found.map((each) => each.client).join(", ")}</p>}
+        <ListTools rows={MANY_PAYMENTS} textOf={(each) => each.client} label={LISTS.find}>
+          {(found) => (
+            <ViewRows
+              label={LISTS.payments}
+              rows={found.slice(0, 2)}
+              row={(each) => ({ key: each.id, title: each.client })}
+            />
+          )}
         </ListTools>
       ),
     ],
   ]),
   ...shown("Pager", [[STATES.rest, () => <Paged />]]),
-  ...shown("ChooseAll", [
-    [STATES.rest, () => <ChooseAll label={LISTS.payments} />],
-    ["Some of them", () => <ChooseAll some label={LISTS.payments} />],
-    [STATES.chosen, () => <ChooseAll defaultChecked label={LISTS.payments} />],
-  ]),
-  ...shown("ChooseHead", [
-    [
-      STATES.rest,
-      () => (
-        <WithChoosing>
-          {(choosing) => (
-            <Table>
-              <thead>
-                <tr>
-                  <ChooseHead choosing={choosing} />
-                  <th scope="col">{LISTS.client}</th>
-                </tr>
-              </thead>
-            </Table>
-          )}
-        </WithChoosing>
-      ),
-    ],
-  ]),
-  ...shown("ChooseBox", [
-    [
-      STATES.rest,
-      () => (
-        <WithChoosing>
-          {(choosing) => (
-            <Table>
-              <tbody>
-                <tr>
-                  <ChooseBox choosing={choosing} row={first} name={first.client} />
-                  <th scope="row">{first.client}</th>
-                </tr>
-              </tbody>
-            </Table>
-          )}
-        </WithChoosing>
-      ),
-    ],
-  ]),
-  ...shown("ChooseRow", [
-    [
-      STATES.rest,
-      () => (
-        <WithChoosing>{(choosing) => <ChooseRow choosing={choosing} row={first} name={first.client} />}</WithChoosing>
-      ),
-    ],
-  ]),
-  ...shown("ChooseLine", [
-    [
-      STATES.rest,
-      () => (
-        <WithChoosing>
-          {(choosing) => (
-            <ChooseLine choosing={choosing} row={first} name={first.client}>
-              {first.client}
-            </ChooseLine>
-          )}
-        </WithChoosing>
-      ),
-    ],
-  ]),
-  ...shown("ChosenButton", [
-    [STATES.rest, () => <ChosenButton action={DELETE_ACTION} rows={PAYMENTS} busy={null} onSend={nothing} />],
-    [
-      STATES.busy,
-      () => <ChosenButton action={DELETE_ACTION} rows={PAYMENTS} busy={DELETE_ACTION.open} onSend={nothing} />,
-    ],
-  ]),
-  ...shown("ChosenPlace", [[STATES.rest, () => <ChosenPlace count={2}>{LISTS.delete.ask(2)}</ChosenPlace>]]),
-  opening("ChosenSaid", STATES.wrong, "not-deleted", () => (
-    <ChosenSaid count={0} said={{ words: LISTS.delete.notDone(1), refused: true, nth: 1 }} />
-  )),
-  ...shown("ChosenActions", [[STATES.rest, () => <WithChoosing>{choosingTable}</WithChoosing>]]),
+  ...choosing,
   ...shown("SelectionBar", [
     [
       STATES.chosen,
@@ -357,7 +315,7 @@ export const lists: readonly Sample[] = [
   ]),
   ...shown("DecisionQueue", [
     [
-      "One to decide",
+      "Three to decide",
       () => (
         <DecisionQueue
           titleId="library-decisions"
@@ -367,7 +325,10 @@ export const lists: readonly Sample[] = [
           empty={LISTS.decided}
         >
           {(item) => (
-            <ListRow title={item.client} meta={LISTS.decision} action={<RowButton>{LISTS.charge}</RowButton>} />
+            <section>
+              <p>{item.client}</p>
+              <RowButton>{LISTS.charge}</RowButton>
+            </section>
           )}
         </DecisionQueue>
       ),
@@ -397,4 +358,4 @@ export const lists: readonly Sample[] = [
     [STATES.lines, () => <BulletList points={[LONG_LINE]} />],
   ]),
   ...shown("WholeWords", [[STATES.lines, () => <WholeWords text={LONG_LINE} />]]),
-];
+]);

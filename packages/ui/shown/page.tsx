@@ -107,7 +107,11 @@ const settingsMenu = (
     label={FRAME.settings}
     groups={FRAME.settingsGroups.map((group, at) => ({
       name: group.name,
-      items: group.items.map((name, nth) => ({ name, to: here, current: at + nth === 0 })),
+      items: group.items.map((name, nth) => ({
+        name,
+        to: `${here}-${String(at)}-${String(nth)}`,
+        current: at + nth === 0,
+      })),
     }))}
   />
 );
@@ -164,7 +168,7 @@ export const page: readonly Sample[] = [
       STATES.rest,
       () => (
         <Panel titleId="library-panel" title={FRAME.hair} count={3} actions={<TextButton>{ACTS.change}</TextButton>}>
-          <p>{FRAME.hairLine}</p>
+          <p className={styles.roomed}>{FRAME.hairLine}</p>
         </Panel>
       ),
     ],
@@ -172,7 +176,7 @@ export const page: readonly Sample[] = [
       STATES.lines,
       () => (
         <Panel titleId="library-panel-long" title={LONG_LINE}>
-          <p>{FRAME.hairLine}</p>
+          <p className={styles.roomed}>{FRAME.hairLine}</p>
         </Panel>
       ),
     ],
@@ -214,16 +218,18 @@ export const page: readonly Sample[] = [
       ),
     ],
   ]),
-  ...shown(
-    "TabBarItem",
+  ...shown("TabBarItem", [
     [
-      [
-        STATES.rest,
-        () => <TabBarItem to={here} icon={ACTION_ICONS.house} name={FRAME.items[0].name} current={false} />,
-      ],
+      STATES.rest,
+      () => (
+        <Stage>
+          <TabBar label={FRAME.nav}>
+            <TabBarItem to={here} icon={ACTION_ICONS.house} name={FRAME.items[0].name} current={false} />
+          </TabBar>
+        </Stage>
+      ),
     ],
-    ["page", "ink"],
-  ),
+  ]),
   ...shown("ActionBar", [
     [
       STATES.rest,
@@ -315,7 +321,7 @@ export const page: readonly Sample[] = [
       () => (
         <SettingsLayout menu={settingsMenu}>
           <Panel titleId="library-settings" title={FRAME.settingsGroups[0].items[0]}>
-            <p>{FRAME.hairLine}</p>
+            <p className={styles.roomed}>{FRAME.hairLine}</p>
           </Panel>
         </SettingsLayout>
       ),

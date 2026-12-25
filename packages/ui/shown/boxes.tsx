@@ -1,8 +1,6 @@
 // The library page's boxes and ticks (./LibraryPage.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { AddressFields } from "../AddressFields.tsx";
-import { AddressSearch, SuggestionList } from "../AddressSearch.tsx";
 import { CheckRow } from "../CheckRow.tsx";
 import { CodeField } from "../CodeField.tsx";
 import {
@@ -32,19 +30,29 @@ import { SearchInput } from "../SearchInput.tsx";
 import { Stepper } from "../Stepper.tsx";
 import { Switch } from "../Switch.tsx";
 import { WordsField } from "../WordsField.tsx";
+import { Icon } from "../Icon.tsx";
+import { addresses } from "./addresses.tsx";
 import styles from "./library-page.module.css";
-import { EVERY_GROUND, Force, Kept, nothing, shown, Stage, touched, type Ground, type Sample } from "./sample.tsx";
+import { EVERY_GROUND, Force, Kept, nothing, shown, touched, type Ground, type Sample } from "./sample.tsx";
 import { FIELDS, LONG_LINE, LONG_NAME, PEOPLE, STATES } from "./words.ts";
 
 /** A box in its field, with what it says beneath or what is wrong with it. */
-const boxed = (box: (control: FieldControl) => React.ReactNode, said: { hint?: string; error?: string } = {}) => (
-  <Field label={FIELDS.name} {...said}>
+const boxed = (
+  label: string,
+  box: (control: FieldControl) => React.ReactNode,
+  said: { hint?: string; error?: string } = {},
+) => (
+  <Field label={label} {...said}>
     {box}
   </Field>
 );
 
-const text = (ground: Ground, extra: { error?: string; value?: string; off?: boolean } = {}) => (
-  <Field label={FIELDS.name} onInk={ground === "ink"} error={extra.error}>
+const amount = (value: string) => (control: FieldControl) => (
+  <TextInput {...control} width="amount" defaultValue={value} />
+);
+
+const text = (ground: Ground, extra: { label?: string; error?: string; value?: string; off?: boolean } = {}) => (
+  <Field label={extra.label ?? FIELDS.name} onInk={ground === "ink"} error={extra.error}>
     {(control) => (
       <TextInput
         {...control}
@@ -65,24 +73,13 @@ const tick = (props: { on?: boolean; some?: boolean; off?: boolean; label?: stri
   />
 );
 
-const address = (marked: boolean) => (
-  <Kept<Readonly<Record<string, string>>> start={FIELDS.addressValues}>
-    {(values, keep) => (
-      <AddressFields
-        idPrefix={marked ? "library-marked" : "library-address"}
-        valueOf={(part) => values[part] ?? ""}
-        marked={marked ? ["pincode"] : []}
-        errorOf={(part) => (marked && part === "pincode" ? FIELDS.addressMissing : "")}
-        onChange={(part, value) => {
-          keep({ ...values, [part]: value });
-        }}
-        words={FIELDS.address}
-      />
-    )}
-  </Kept>
+const cities = (
+  <div className={styles.row}>
+    {FIELDS.cities.map((city) => (
+      <Checkbox key={city} label={city} />
+    ))}
+  </div>
 );
-
-const found = () => Promise.resolve({ ok: true as const, suggestions: FIELDS.places });
 
 const count = (start: number) => (
   <Kept start={start}>
@@ -119,36 +116,45 @@ const flip = (id: string, start: boolean, off = false) => (
 
 export const boxes: readonly Sample[] = [
   ...shown("Field", [
-    ["With a hint", () => boxed((control) => <TextInput {...control} />, { hint: FIELDS.now })],
-    [STATES.wrong, () => boxed((control) => <TextInput {...control} />, { error: FIELDS.zero })],
-    [STATES.lines, () => boxed((control) => <TextInput {...control} />, { hint: LONG_LINE })],
+    ["With a hint", () => boxed(FIELDS.price, amount("2200"), { hint: FIELDS.now })],
+    [STATES.wrong, () => boxed(FIELDS.price, amount("0"), { error: FIELDS.zero })],
+    [STATES.lines, () => boxed(FIELDS.note, (control) => <TextInput {...control} />, { hint: LONG_LINE })],
   ]),
   ...shown(
     "TextInput",
     [
       ...touched((ground) => text(ground)),
       [STATES.empty, (ground) => text(ground, { value: "" })],
-      [STATES.wrong, (ground) => text(ground, { error: FIELDS.zero })],
+      [STATES.wrong, (ground) => text(ground, { label: FIELDS.price, value: "0", error: FIELDS.zero })],
       [STATES.off, (ground) => text(ground, { off: true })],
       [STATES.long, (ground) => text(ground, { value: LONG_NAME })],
     ],
     EVERY_GROUND,
   ),
   ...shown("NumberInput", [
-    [STATES.rest, () => boxed((control) => <NumberInput {...control} width="figure" defaultValue={30} />)],
-    [STATES.off, () => boxed((control) => <NumberInput {...control} disabled width="figure" defaultValue={30} />)],
+    [
+      STATES.rest,
+      () => boxed(FIELDS.every, (control) => <NumberInput {...control} width="figure" defaultValue={30} />),
+    ],
+    [
+      STATES.off,
+      () => boxed(FIELDS.every, (control) => <NumberInput {...control} disabled width="figure" defaultValue={30} />),
+    ],
   ]),
   ...shown("DateInput", [
-    [STATES.rest, () => boxed((control) => <DateInput {...control} defaultValue="2026-12-26" />)],
-    [STATES.off, () => boxed((control) => <DateInput {...control} disabled defaultValue="2026-12-26" />)],
+    [STATES.rest, () => boxed(FIELDS.day, (control) => <DateInput {...control} defaultValue="2026-12-26" />)],
+    [STATES.off, () => boxed(FIELDS.day, (control) => <DateInput {...control} disabled defaultValue="2026-12-26" />)],
   ]),
   ...shown("DayInput", [
-    [STATES.rest, () => boxed((control) => <DayInput {...control} shown="Sat 26 Dec" defaultValue="2026-12-26" />)],
+    [
+      STATES.rest,
+      () => boxed(FIELDS.day, (control) => <DayInput {...control} shown="Sat 26 Dec" defaultValue="2026-12-26" />),
+    ],
     ["As a pill", () => <DayInput pill aria-label={FIELDS.day} shown="Sat 26 Dec" defaultValue="2026-12-26" />],
   ]),
   ...shown("Select", [
     ...touched(() =>
-      boxed((control) => (
+      boxed(FIELDS.city, (control) => (
         <Select {...control}>
           <ChoiceOptions choices={FIELDS.cities.map((city) => [city, city])} />
         </Select>
@@ -223,8 +229,11 @@ export const boxes: readonly Sample[] = [
     ],
   ]),
   ...shown("TextArea", [
-    ...touched(() => boxed((control) => <TextArea {...control} defaultValue={FIELDS.noteText} />)),
-    [STATES.off, () => boxed((control) => <TextArea {...control} disabled defaultValue={FIELDS.noteText} />)],
+    ...touched(() => boxed(FIELDS.note, (control) => <TextArea {...control} defaultValue={FIELDS.noteText} />)),
+    [
+      STATES.off,
+      () => boxed(FIELDS.note, (control) => <TextArea {...control} disabled defaultValue={FIELDS.noteText} />),
+    ],
   ]),
   ...shown("WordsField", [
     [
@@ -301,27 +310,31 @@ export const boxes: readonly Sample[] = [
   ]),
   ...shown(
     "ChoiceGroup",
-    ([undefined, FIELDS.zero] as const).map((error, at) => [
+    ([undefined, FIELDS.noRefund] as const).map((error, at) => [
       error === undefined ? STATES.rest : STATES.wrong,
       () => (
         <ChoiceGroup ruled legend={FIELDS.refund} error={error}>
-          <Radio defaultChecked name={`library-group-${String(at)}`} label={FIELDS.full} />
+          <Radio defaultChecked={error === undefined} name={`library-group-${String(at)}`} label={FIELDS.full} />
           <Radio name={`library-group-${String(at)}`} label={FIELDS.part} />
         </ChoiceGroup>
       ),
     ]),
   ),
-  ...shown("Fieldset", [
-    [STATES.rest, () => <Fieldset legend={FIELDS.refund}>{tick({})}</Fieldset>],
+  ...shown(
+    "Fieldset",
     [
-      STATES.off,
-      () => (
-        <Fieldset disabled legend={FIELDS.refund}>
-          {tick({})}
-        </Fieldset>
-      ),
+      [STATES.rest, () => <Fieldset legend={FIELDS.city}>{cities}</Fieldset>],
+      [
+        STATES.off,
+        () => (
+          <Fieldset disabled legend={FIELDS.city}>
+            {cities}
+          </Fieldset>
+        ),
+      ],
     ],
-  ]),
+    ["card"],
+  ),
   ...shown("Switch", [
     ...touched(() => flip("library-switch", false)),
     [STATES.chosen, () => flip("library-switch-on", true)],
@@ -340,52 +353,18 @@ export const boxes: readonly Sample[] = [
     (["button", "tile", "words"] as const).map((look) => [
       `As ${look === "words" ? "words" : `a ${look}`}`,
       () => (
-        <PhotoPick look={look} icon={ACTION_ICONS.plus} label={FIELDS.photos} onPick={nothing}>
-          {FIELDS.photos}
+        <PhotoPick
+          look={look}
+          {...(look === "words" ? {} : { icon: ACTION_ICONS.plus })}
+          label={FIELDS.photos}
+          onPick={nothing}
+        >
+          {look === "tile" ? <Icon d={ACTION_ICONS.plus} size="md" /> : FIELDS.photos}
         </PhotoPick>
       ),
     ]),
   ),
-  ...shown("AddressSearch", [
-    [
-      STATES.rest,
-      () => <AddressSearch value="" search={found} onType={nothing} onChoose={nothing} words={FIELDS.building} />,
-    ],
-    [
-      STATES.wrong,
-      () => (
-        <AddressSearch
-          value=""
-          error={FIELDS.zero}
-          search={found}
-          onType={nothing}
-          onChoose={nothing}
-          words={FIELDS.building}
-        />
-      ),
-    ],
-  ]),
-  ...shown("SuggestionList", [
-    [
-      STATES.open,
-      () => (
-        <Stage>
-          <SuggestionList
-            listId="library-places"
-            optionId="library-place"
-            label={FIELDS.building.label}
-            suggestions={FIELDS.places}
-            active={0}
-            onChoose={nothing}
-          />
-        </Stage>
-      ),
-    ],
-  ]),
-  ...shown("AddressFields", [
-    [STATES.filled, () => address(false)],
-    [STATES.wrong, () => address(true)],
-  ]),
+  ...addresses,
   ...shown("ScanField", [
     [STATES.rest, () => <ScanField words={FIELDS.scan} onScan={nothing} />],
     [

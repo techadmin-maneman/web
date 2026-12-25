@@ -21,6 +21,7 @@ import { TextButton, TextLink } from "../TextLink.tsx";
 import { Toolbar } from "../Toolbar.tsx";
 import styles from "./library-page.module.css";
 import {
+  Held,
   EVERY_GROUND,
   Force,
   Kept,
@@ -171,9 +172,23 @@ export const buttons: readonly Sample[] = [
     ],
     EVERY_GROUND,
   ),
+  ...shown(
+    "TextLink",
+    [
+      [
+        "Tone: onNavy",
+        () => (
+          <TextLink href={here} tone="onNavy">
+            {ACTS.terms}
+          </TextLink>
+        ),
+      ],
+    ],
+    ["ink"],
+  ),
   ...shown("TextLink", [
     ...touched(() => <TextLink href={here}>{ACTS.all}</TextLink>),
-    ...(["plain", "muted", "onNavy"] as const).map(
+    ...(["plain", "muted"] as const).map(
       (tone) =>
         [
           `Tone: ${tone}`,
@@ -218,14 +233,25 @@ export const buttons: readonly Sample[] = [
     ...touched(() => <Pressable>{ACTS.more}</Pressable>),
     [STATES.off, () => <Pressable disabled>{ACTS.more}</Pressable>],
   ]),
-  ...shown(
-    "HoldButton",
-    touched(() => (
+  ...shown("HoldButton", [
+    ...touched(() => (
       <HoldButton sub={ACTS.holdSub} holdingSub={ACTS.holding} onHeld={nothing}>
         {ACTS.hold}
       </HoldButton>
-    )),
-  ),
+    )).filter(([state]) => state !== STATES.pressed),
+    [
+      "Being held",
+      () => (
+        <Held>
+          {(again) => (
+            <HoldButton sub={ACTS.holdSub} holdingSub={ACTS.holding} onHeld={again}>
+              {ACTS.hold}
+            </HoldButton>
+          )}
+        </Held>
+      ),
+    ],
+  ]),
   ...shown(
     "Shutter",
     [
