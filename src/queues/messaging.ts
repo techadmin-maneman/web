@@ -351,6 +351,20 @@ async function markSent(
   ]);
 }
 
+/**
+ * Whether a promotional message waits for a call nobody has read, or is not to go for what came to be since it was
+ * written: it may have waited days for one, and Care who reached them may have booked them.
+ */
+async function lateOf(
+  { db, log }: { readonly db: D1Database; readonly log: Logger },
+  { messageId, row, own }: { readonly messageId: string; readonly row: MessageRow; readonly own: OwnSend | null },
+  now: Date,
+): Promise<"waits" | { readonly skip: string } | null> {
+  if (stopsBy(row.kind, own) !== "whatsapp_launches") return null;
+  if (await hasVisitSince(db, row.person_id, row.created_at)) return { skip: "they booked since it was written" };
+  return (await waitsForCall({ db, log }, { messageId, personId: row.person_id }, now)) ? "waits" : null;
+}
+
 export async function sendMessage({
   db,
   config,
@@ -393,12 +407,9 @@ export async function sendMessage({
   const composed = await composedOf(db, config, row, { now, paysInApp });
   if ("skip" in composed) return skip(composed.skip);
   if (await isSwitchedOff(db, { messageId, template: composed.template })) return skip("switched off in its flow");
-  const isPromotional = stopsBy(row.kind, composed.own ?? null) === "whatsapp_launches";
-  if (isPromotional) {
-    // It may have waited days for a call to be read, and Care who reached them may have booked them.
-    if (await hasVisitSince(db, row.person_id, row.created_at)) return skip("they booked since it was written");
-    if (await waitsForCall({ db, log }, { messageId, personId: row.person_id }, now)) return {};
-  }
+  const late = await lateOf({ db, log }, { messageId, row, own: composed.own ?? null }, now);
+  if (late === "waits") return {};
+  if (late !== null) return skip(late.skip);
   const sending = { db, deps, log, messaging };
   const content = await inItsTemplate(sending, row.person_id, composed);
   if ("skip" in content) return skip(content.skip);
