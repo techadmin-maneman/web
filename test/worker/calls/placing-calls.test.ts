@@ -722,7 +722,7 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     it("goes to no number a list leaves out", async () => {
       await minute(0, ["+919810000069"]);
       expect(line.asked).toEqual([]);
-      expect(await theCall()).toMatchObject({ state: "ended", result: "failed" });
+      expect(await theCall()).toMatchObject({ state: "dropped", tries: 0, result: null });
     });
   });
 });

@@ -35,10 +35,16 @@ async function rung(name: string, changes: Partial<CallKindShape> = {}) {
   await line.minute(0);
   return line;
 }
+/** They were asked for their name, and said this. */
+const talk = (said: string) =>
+  [
+    { who: "assistant", said: "May I know your name?" },
+    { who: "person", said },
+  ] as const;
 /** The same, over by now, with the name they gave as it was heard. */
 async function gave(saidName: string | null, name = "") {
   const line = await rung(name);
-  line.ends({ saidName });
+  line.ends({ saidName, transcript: talk(saidName ?? "No") });
   return line;
 }
 
@@ -70,7 +76,6 @@ describe("the name they gave", () => {
   it.each([
     ["Kabir", "Kabir"],
     ["कबीर", "कबीर"],
-    ["K", "K"],
   ])("%s is theirs from then on, with the call it came from", async (said, name) => {
     const line = await gave(said);
     await line.minute(5);
@@ -79,7 +84,7 @@ describe("the name they gave", () => {
     expect(await env.DB.prepare("SELECT person_id FROM crm_contact_updates").first("person_id")).toBe(PERSON);
   });
 
-  it.each(["No", "98100 00062", "Sparrow Enterprises", "I would rather not say it", null])(
+  it.each(["No", "K", "98100 00062", "Sparrow Enterprises", "I would rather not say it", null])(
     "%s is none, and nothing is recorded",
     async (said) => {
       const line = await gave(said);
@@ -90,16 +95,31 @@ describe("the name they gave", () => {
     },
   );
 
-  it.each(CALL_RESULTS.map((result) => [result, OF_THEIRS.includes(result)] as const))(
-    "is kept, with what else they said, where it came to %s: %s",
-    async (result, isKept) => {
+  it.each(
+    CALL_RESULTS.flatMap((result) =>
+      (["them", "somebody_else", null] as const).map(
+        (spoke) => [result, spoke, spoke === "them" && OF_THEIRS.includes(result)] as const,
+      ),
+    ),
+  )(
+    "is kept, with what else they said, where it came to %s and who spoke was %s: %s",
+    async (result, spoke, isKept) => {
       const kabir = isKept ? "Kabir" : "";
       const line = await rung("", { finds: [{ key: "bald", name: "Bald", type: "yes_no" }] });
-      line.ends({ result, saidName: "Kabir", answers: { bald: true }, seconds: 9 });
+      const said = { saidName: "Kabir", answers: { bald: true }, note: "They wear a patch", transcript: talk("Kabir") };
+      line.ends({ result, spoke, ...said, seconds: 9 });
       await line.minute(5);
       expect(await nameOf()).toBe(kabir);
       expect(await entries()).toHaveLength(isKept ? 1 : 0);
       expect(JSON.parse(String(await answers()))).toEqual(isKept ? { bald: true, "their name": "Kabir" } : null);
+      const isElse = spoke === "somebody_else" && OF_THEIRS.includes(result);
+      expect(await env.DB.prepare("SELECT note, transcript IS NULL AS untold FROM calls").first()).toEqual({
+        note: isElse ? "Somebody else answered." : "They wear a patch",
+        untold: isElse ? 1 : 0,
+      });
+      // A wish to stop is kept whoever said it: it may have been them.
+      const stops = await env.DB.prepare("SELECT COUNT(*) AS n FROM call_stops").first("n");
+      expect(stops).toBe(result === "asked_not_to_be_called" ? 1 : 0);
     },
   );
 

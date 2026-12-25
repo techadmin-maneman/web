@@ -8,7 +8,7 @@ import { firstNameOf } from "../../lib/names.ts";
 import { standingRecord } from "../../lib/second-numbers.ts";
 import { withTheirName } from "../../policy/call-told.ts";
 import { scriptFor, withoutName } from "../../policy/call-words.ts";
-import { answersOf, isTheirOwn, isTriedAgain, keptNote, type CallResult } from "../../policy/calls.ts";
+import { answersOf, isTheirOwn, isTriedAgain, keptNote, SOMEBODY_ELSE, type CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import type { CallKindShape } from "../../policy/call-kinds.ts";
 import type { FlowStep } from "../../policy/flows.ts";
@@ -35,6 +35,7 @@ import {
   dropCalls,
   endTry,
   endUnanswered,
+  endUnrung,
   giveBack,
   giveResults,
   kindsDue,
@@ -118,13 +119,16 @@ async function readBack(
   }
   const isAgain = call.is_wanted === 1 && isTriedAgain(found, { made: call.tries, most: call.tries_most });
   const theirs = answersOf(version?.finds ?? (JSON.parse(call.asks) as Ask[]), found.answers);
-  const isOfThem = isTheirOwn(found.result);
-  const name = isOfThem ? firstNameSaid(found.saidName ?? null) : null;
+  const isTalk = isTheirOwn(found.result);
+  const isOfThem = isTalk && found.spoke === "them";
+  // Of a call somebody took for them, nothing is kept but what it came to, and that it was somebody else.
+  const kept = isTalk && found.spoke === "somebody_else" ? { transcript: [], note: SOMEBODY_ELSE } : {};
+  const name = isOfThem ? firstNameSaid(found.saidName ?? null, found.transcript) : null;
   const answers = { ...(isOfThem ? theirs : {}), ...(name === null ? {} : { [NAME_SAID]: name }) };
   const ends = endTry(
     db,
     { ...call, from: "placed" },
-    { ...found, note: keptNote(found.note), answers, again: isAgain ? call.hours_apart : null },
+    { ...found, note: keptNote(found.note), ...kept, answers, again: isAgain ? call.hours_apart : null },
     now,
   );
   // Merged while the provider was asked: what they said is the kept record's.
@@ -159,8 +163,6 @@ async function place(
   const theirs = (await readsHindi(db, call.person_id)) ? "hi" : "en";
   const other = theirs === "hi" ? "en" : "hi";
   const language = script[theirs].trim() === "" ? other : theirs;
-  const end = (again: number | null) =>
-    endTry(db, { ...call, from: "placing" }, { ...REACHED_NOBODY, again }, now).run();
   const version = await versionOfCall(db, call);
   const held = firstNameOf(call.name).trim();
   const firstName = held === "" || version?.told.includes("first_name") === false ? null : held;
@@ -168,7 +170,7 @@ async function place(
   // One approved before an opening had to read without a name may say one we cannot give it.
   const opens = version === null || firstName !== null || withoutName(version[`opening_${language}`]) !== null;
   if (said.trim() === "" || !opens || !mayCallNumber(settings, call.mobile_e164)) {
-    await end(null);
+    await endUnrung(db, call, now).run();
     return null;
   }
   const { person_id: personId, name } = call;
@@ -208,7 +210,8 @@ async function place(
   }
   if (placed.state === "refused") {
     log.error("call_refused", { call: call.id, code: placed.code });
-    await end(isTriedAgain(REACHED_NOBODY, { made: call.tries, most: call.tries_most }) ? hoursApart : null);
+    const again = isTriedAgain(REACHED_NOBODY, { made: call.tries, most: call.tries_most }) ? hoursApart : null;
+    await endTry(db, { ...call, from: "placing" }, { ...REACHED_NOBODY, again }, now).run();
   }
   return placed.state === "placed" ? true : null;
 }

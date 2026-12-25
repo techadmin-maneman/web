@@ -50,7 +50,7 @@ it("keeps to the version it went on once the kind asks something else", async ()
 });
 
 it("tells the name they gave where it is not the one we have, and of none where they gave none", async () => {
-  await over({ answers: {}, saidName: "kabir" });
+  await over({ answers: {}, saidName: "kabir", transcript: [{ who: "person", said: "My name is Kabir" }] });
   expect((await found())[0]?.at(-1)).toEqual({ name: "First name", type: "words", answer: "Kabir" });
   expect(await theirs()).toMatchObject([{ answers: "First name: Kabir" }]);
   await run("UPDATE calls SET answers = NULL");

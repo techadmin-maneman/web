@@ -4,7 +4,7 @@
 import type { CallingSettings } from "../../config/calling-settings.ts";
 import type { ReadFor } from "../../policy/call-agents.ts";
 import type { LineAnswer } from "../../policy/call-scores.ts";
-import type { CallResult } from "../../policy/calls.ts";
+import type { CallResult, Spoke } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import type { VendorFetchDependencies } from "../vendor-fetch.ts";
 import type { AgentKeeper } from "./agents.ts";
@@ -66,6 +66,8 @@ export interface EndedCall {
   readonly answers: Readonly<Record<string, unknown>>;
   /** The first name they gave as their own, as it was heard and not checked yet; null or missing where none was. */
   readonly saidName?: string | null;
+  /** Who spoke; null or missing where that is not known. */
+  readonly spoke?: Spoke | null;
   readonly scored: Scored;
 }
 

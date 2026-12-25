@@ -4,13 +4,14 @@
 
 import type { ReadFor } from "../../policy/call-agents.ts";
 import type { Find, Line } from "../../policy/call-kinds.ts";
-import { SAID_RESULTS } from "../../policy/calls.ts";
+import { SAID_RESULTS, type Spoke } from "../../policy/calls.ts";
 
 /** The categories a call's results come back in. Each is one reading of the talk, and each name in one is a key of ours. */
 export const CATEGORIES = { result: "result", answers: "answers", score: "score" } as const;
 /** The one name in `result`. */
 export const RESULT_KEY = "result";
-/** The one name in `answers` that no kind asks for: every call is read for the first name they gave. */
+/** The two names in `answers` that no kind asks for: every call is read for who spoke, and for the first name they gave. */
+export const SPOKE_KEY = "who_spoke";
 export const NAME_KEY = "their_name";
 /** When a category is read: after every call, whatever its length and whatever another came to. */
 export const READ_AFTER_EVERY_CALL = {
@@ -77,6 +78,13 @@ const RESULTS: Readonly<Record<(typeof SAID_RESULTS)[number], string>> = {
   done: "The talk came to its end, and none of the others is so",
 };
 
+const WHO: Readonly<Record<Spoke | "not_known", string>> = {
+  them: "The person the call was for spoke for themselves",
+  somebody_else:
+    "Somebody spoke for them, such as a relative, a colleague or whoever had their phone, or said they are not there",
+  not_known: "It cannot be told which of the two it was",
+};
+
 /** Stands for a question's text in its name (FNV-1a). */
 function markOf(text: string): string {
   let mark = 0x811c9dc5;
@@ -122,11 +130,12 @@ export function questionsOf({ finds, scorecard, never }: ReadFor): Question[] {
   return [
     // Its text is the same for every version, so it needs no mark: a wish not to be called is found under one name.
     { category: CATEGORIES.result, name: RESULT_KEY, question: "What did the call come to?", ...oneOf(RESULTS) },
+    { category: CATEGORIES.answers, name: SPOKE_KEY, question: "Who spoke with the assistant?", ...oneOf(WHO) },
     {
       category: CATEGORIES.answers,
       name: NAME_KEY,
       question:
-        "What first name did the person give as their own? The name alone, in the letters of the language spoken. Leave it empty where they gave none, or gave a company's or somebody else's.",
+        "What first name did the person the call was for give as their own? The name alone, in the letters of the language spoken. Leave it empty where they gave none, gave a company's or somebody else's, or where somebody spoke for them.",
       ...written("text"),
     },
     ...finds.map(findQuestion),

@@ -206,6 +206,19 @@ describe("our own provider", () => {
     expect(await named("name", "Kabir")).toMatchObject({ saidName: null });
   });
 
+  it.each([
+    ["them", "them"],
+    ["somebody_else", "somebody_else"],
+    ["not_known", null],
+    ["the wife", null],
+    ["", null],
+  ])("reads who spoke: %s", async (given, spoke) => {
+    const answers = { who_spoke: { objective: given, subjective: null, status: "completed" } };
+    const extracted_data = { ...nested("done"), answers };
+    expect(await readAs({ status: "completed", conversation_duration: 20, extracted_data })).toMatchObject({ spoke });
+    expect(await readAs({ status: "completed", conversation_duration: 20 })).toMatchObject({ spoke: null });
+  });
+
   describe("a call read by the questions of the version it went on", () => {
     const line = (key: string, yes_when = "It did") => ({ key, question: `Was it ${key}?`, yes_when });
     const asked: ReadFor = {

@@ -64,7 +64,11 @@ export const SAID_RESULTS = [
   "wrong_number",
 ] as const satisfies readonly CallResult[];
 
-/** What a call comes to only where the person themselves talked: what is found out on any other may be somebody else's. */
+/** Who spoke on a call: the person it was for, or somebody for them. Not known, it is taken for neither. */
+export const SPOKE = ["them", "somebody_else"] as const;
+export type Spoke = (typeof SPOKE)[number];
+
+/** What a call may come to where the person themselves talked: what is found out on any other may be somebody else's. */
 export const THEIR_OWN_RESULTS = [
   "done",
   "asked_for_person",
@@ -87,6 +91,9 @@ export const isUnanswered = ({ result, seconds }: Came): boolean =>
 /** Whether a call is tried again. */
 export const isTriedAgain = (ended: Came, tries: { readonly made: number; readonly most: number }): boolean =>
   isUnanswered(ended) && tries.made < tries.most;
+
+/** All that is noted of a call somebody else took, whatever they said: it is for whoever reads of the call, Care first. */
+export const SOMEBODY_ELSE = "Somebody else answered.";
 
 const LONGEST_NOTE = 240;
 

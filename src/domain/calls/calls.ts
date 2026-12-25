@@ -450,6 +450,19 @@ export const giveBack = (db: D1Database, call: Try): D1PreparedStatement =>
     )
     .bind(call.id, call.tries);
 
+/**
+ * Ends a call that was claimed and can ring nobody, before its provider was asked: dropped, its try unspent, or as the try
+ * before left it where there was one.
+ */
+export const endUnrung = (db: D1Database, call: Try, now: Date): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE calls SET state = IIF(result IS NULL, 'dropped', 'ended'), tries = tries - 1, ask_at = NULL,
+         placed_at = IIF(result IS NULL, NULL, ended_at), ended_at = COALESCE(ended_at, ?3)
+       WHERE id = ?1 AND tries = ?2 AND state = 'placing'`,
+    )
+    .bind(call.id, call.tries, now.toISOString());
+
 /** That the provider has it: its news may have said so first. False where they were erased meanwhile, and the call with them. */
 export async function callPlaced(
   db: D1Database,

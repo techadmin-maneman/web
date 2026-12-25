@@ -7,11 +7,11 @@ import { z } from "zod";
 import type { CallingSettings } from "../../config/calling-settings.ts";
 import type { ReadFor } from "../../policy/call-agents.ts";
 import type { LineAnswer } from "../../policy/call-scores.ts";
-import { SAID_RESULTS, type CallResult } from "../../policy/calls.ts";
+import { SAID_RESULTS, SPOKE, type CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import { vendorFetch, VendorUnreachable, type VendorCall, type VendorFetchDependencies } from "../vendor-fetch.ts";
 import { isStopHeard } from "./bolna-held.ts";
-import { CATEGORIES, keyIn, NAME_KEY, namesOf, RESULT_KEY } from "./bolna-questions.ts";
+import { CATEGORIES, keyIn, NAME_KEY, namesOf, RESULT_KEY, SPOKE_KEY } from "./bolna-questions.ts";
 import type { AgentsInUse, CallingProvider, CallNow, LostCall, Scored, Turn } from "./index.ts";
 
 const API = "https://api.bolna.ai";
@@ -229,6 +229,7 @@ function callNow(call: Execution, asked: ReadFor | null): CallNow {
     note: note === "" || NO_SUMMARY.test(note) ? null : note,
     answers: answersIn(found.answers ?? {}, asked),
     saidName: found.answers?.[NAME_KEY] ?? null,
+    spoke: SPOKE.find((each) => each === found.answers?.[SPOKE_KEY]) ?? null,
     scored: asked === null ? { lines: {}, broken: [] } : scoredOf(found.score ?? {}, asked),
   };
 }
