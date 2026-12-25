@@ -69,6 +69,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | The messages and calls ops wrote for the flows | `flow_messages`, `call_wordings` | One written since is gone, and what was approved of a call since is as it was; a flow published since goes back with it | Writing it and approving it again |
 | The kinds of call ops set up | `call_kinds`, `call_kind_versions` | A kind added since is gone, and one changed, approved or retired since is as it was | Setting it up again on the console and approving it |
 | The call library | `library_items`, `library_versions`, `library_files` | A file added or replaced since is as it was, and its original waits in the bucket under a name we no longer hold; our own item is made again by itself | Adding or replacing the file again |
+| The agents of the kinds of call at the calling provider | `call_agents`, `call_agent_edits` | One made since is still at the provider, where it is found by its name; one updated since is looked at the next morning, and what was changed there since is not kept to read | Nothing: the job brings each in step by itself |
 
 ## Tables
 
@@ -87,8 +88,8 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [audience_members](#audience_members): Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased, ask us to stop, or their first fit's payment is refunded in full (ADR 0355).
 - [audit_log](#audit_log): Every ops action that reads or changes a client's data, and who took it. An entry is never changed (ADR 0031).
 - [board_version](#board_version): One row: a number that triggers raise whenever a visit, a move, leave, a technician or the day's slot times change, so the open dispatch board reads itself again only then (ADR 0069).
-- [call_agent_edits](#call_agent_edits): 
-- [call_agents](#call_agents): 
+- [call_agent_edits](#call_agent_edits): What somebody changed of an agent at the calling provider, kept to read once ours was put back (ADR 0457).
+- [call_agents](#call_agents): The calling provider's agent for each kind of call: its ID there, the version calls go by, what that was made from, and how far a change to it has got (ADR 0457).
 - [call_asks](#call_asks): Each time a call waited for Growth to say whether a number nobody has proved may be rung, how that ended and who decided (ADR 0446).
 - [call_kind_versions](#call_kind_versions): Each version of a kind of call: what it says, finds out and is told, how its calls are scored, and who approved it; the newest approved is the one calls go by (ADR 0453).
 - [call_kinds](#call_kinds): Each kind of AI call: its name, the team that reviews its calls, and whether it is retired (ADR 0453).
@@ -694,7 +695,7 @@ Made by `0090_board_version.sql`.
 
 ## call_agent_edits
 
-
+What somebody changed of an agent at the calling provider, kept to read once ours was put back (ADR 0457).
 
 Made by `0334_call_agents.sql`.
 
@@ -712,7 +713,7 @@ Indexes:
 
 ## call_agents
 
-
+The calling provider's agent for each kind of call: its ID there, the version calls go by, what that was made from, and how far a change to it has got (ADR 0457).
 
 Made by `0334_call_agents.sql`.
 

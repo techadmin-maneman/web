@@ -281,6 +281,20 @@ describe("the daily look", () => {
   });
 });
 
+describe("a minute's outside calls", () => {
+  it("is well under them for one kind's whole change, and leaves the rest to the calls", async () => {
+    // As many answers and lines as the fullest of the five kinds has.
+    const finds = ["a", "b", "c", "d", "e"].map((key) => ({ key, name: key, type: "yes_no" }));
+    await approve(DEMO, { finds });
+    await approve("service_due", { finds });
+    const budget = createCallBudget(40);
+    await keepAgents({ db: env.DB, keeper: line.keeper, budget, now: NOW, log: createLogger() });
+    expect(line.agents.size).toBe(1);
+    // List, make, save, look, five answers and live: its scorecard, one reading each, is up to eight more at the provider.
+    expect(budget.left()).toBe(30);
+  });
+});
+
 /** The same chances each time for a seed. */
 function chanceOf(seed: number): () => number {
   let state = seed;
