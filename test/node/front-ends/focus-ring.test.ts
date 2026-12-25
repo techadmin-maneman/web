@@ -43,6 +43,13 @@ describe("the keyboard's ring", () => {
       expect(body, `${path} ${selector}`).toContain("--focus-ring: var(--no-ring);");
   });
 
+  it("takes no shared part's own paint, which a dark theme could not turn", () => {
+    const painted = sheets
+      .filter((path) => path.startsWith("packages/ui/"))
+      .filter((path) => /--focus-colour: var\(--(ink|white|on-ink|gilt)\)/.test(readFileSync(path, "utf8")));
+    expect(painted).toEqual([]);
+  });
+
   it("is an outline too on a plain button, whose caller may give it a shadow at rest", () => {
     const own = focusRules.find(({ path }) => path === "packages/ui/pressable.module.css");
     expect(own?.body).toContain("outline-color: var(--focus-colour);");

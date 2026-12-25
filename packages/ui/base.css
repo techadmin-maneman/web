@@ -357,6 +357,7 @@
     /* A sheet's panel (./Sheet.tsx): a card's white, unless the app's look sets its own. */
     --sheet-ground: var(--ui-raised);
     --sheet-text: var(--ui-text);
+    --sheet-ring: var(--ink); /* the keyboard's ring there, also in a sheet a navy card opened */
   }
 
   /* The body style (./type.module.css), its figures one width each, so a column of amounts lines up digit under digit. */

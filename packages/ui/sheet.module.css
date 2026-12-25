@@ -31,7 +31,7 @@
   }
 
   .panel {
-    --focus-colour: var(--ink);
+    --focus-colour: var(--sheet-ring);
 
     position: relative;
     display: flex;
