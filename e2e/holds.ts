@@ -162,6 +162,6 @@ export async function growsWith(page: Page, size: TextSize, what: string) {
   const before = new Set((await short(page)).map(({ at }) => at));
   await text(size.text);
   const cut = (await short(page)).filter(({ at }) => !before.has(at)).map(({ says }) => says);
-  expect({ ...(await spills(page)), cut }, what).toEqual({ spilled: [], sideways: false, cut: [] });
+  expect({ ...(await spills(page, "body")), cut }, what).toEqual({ spilled: [], sideways: false, cut: [] });
   await text(1);
 }
