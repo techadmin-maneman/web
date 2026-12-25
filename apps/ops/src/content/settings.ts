@@ -114,6 +114,7 @@ export const settings = {
     rupeesOff: "Amount off, Rs.",
     cap: "Cap, Rs. (optional)",
     /** Beneath the cap, greyed, for an amount off. */
+    capOnlyPercent: "Only for a percentage.",
     covers: "Applies to",
     coverNames: {
       first_fit: "First fits, and demo-and-fit visits",
@@ -123,6 +124,7 @@ export const settings = {
     expires: "Last valid day (optional)",
     maxUses: "Total uses (optional)",
     /** Beneath it, greyed, for a batch. */
+    maxUsesBatch: "Each generated code is used once.",
     oncePerClient: "Once per client",
     makeButton: "Make",
     /** What will be made, read beneath the boxes once they hold a code. */
@@ -292,7 +294,6 @@ export const settings = {
     reset: "Reset to default",
     resetLabel: (rule: string) => keptWhole(`Reset ${rule} to default`),
     wasReset: "Back to the default.",
-    /** Beside the reset of a rule set by hand. */
     undo: "Undo",
     /** Beside the title of a page of policies the person may read and not change. */
     viewOnly: "View only",

@@ -3,6 +3,16 @@
 @layer base, ui;
 
 @layer ui {
+  /* Its ground and its colour weigh nothing, so the screen's win, whichever file the build sets first. */
+  :where(.iconButton) {
+    background: none;
+    color: inherit;
+  }
+
+  :where(.edged) {
+    color: var(--ui-text);
+  }
+
   /* The client app's tap, which the technician app's own class replaces with its board's. */
   .iconButton {
     --icon-button-size: var(--tap);
@@ -15,8 +25,6 @@
     height: var(--icon-button-size);
     padding: 0;
     border: 0;
-    background: none;
-    color: inherit;
     cursor: pointer;
   }
 
@@ -44,6 +52,5 @@
   .edged {
     border: var(--hairline) solid var(--ui-line-control);
     border-radius: var(--radius-control);
-    color: var(--ui-text);
   }
 }

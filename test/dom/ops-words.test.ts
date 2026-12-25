@@ -159,6 +159,7 @@ describe("the Words page", () => {
     await show();
     await press(copy.open("Care after hours"));
     expect(document.body.textContent).toContain(copy.form.code);
+    expect(document.body.textContent).toContain(copy.form.atOnce);
     await press(`${EDITING.change} ${copy.form.wording}`);
     type(reworded);
     expect(sent).toEqual([]);
@@ -210,13 +211,23 @@ describe("the Words page", () => {
     expect(sent).toEqual([{ key: HERO.key, text: null }]);
   });
 
+  it("says that a change waits, and when the site was last published, after an earlier publish", async () => {
+    const published = { at: "2026-10-04T06:30:00.000Z", by: "growth@maneman.test", lines: 2 };
+    answers.set("GET /api/words", () => Response.json({ words: [REPLY, HERO], published }));
+    await show();
+    expect(document.body.textContent).toContain(
+      `${copy.publish.waiting(1)} ${copy.publish.last("Sun 4 Oct", "growth@maneman.test")}`,
+    );
+  });
+
   it("publishes the site’s changed words once confirmed", async () => {
     answers.set("POST /api/words/publish", () =>
       Response.json({ published: { at: "2026-10-11T06:30:00.000Z", by: "growth@maneman.test", lines: 1 } }),
     );
     await show();
-    // What waits is counted on the button, and the notice says when they were last published.
-    expect(document.body.textContent).toContain(copy.publish.never);
+    // What waits, said once: never published, the change waiting says it all.
+    expect(document.body.textContent).toContain(copy.publish.waiting(1));
+    expect(document.body.textContent).not.toContain(copy.publish.never);
     expect(document.body.textContent).toContain(copy.notOnSite);
     await press(copy.publish.openCount(1));
     expect(document.body.textContent).toContain(copy.publish.changed(1));

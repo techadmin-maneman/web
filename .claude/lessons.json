@@ -6385,71 +6385,70 @@
   },
   {
    "id": "M569",
-   "class": "access",
-   "triggers": [
-    "data",
-    "api"
-   ],
-   "check": "automated",
-   "text": "a new list that draws on several places' records: every field a one-city login is served is held to the rule the screens those records come from already keep (order, supplier, amount, stock figure, ID), each kind of row asserted field by field",
-   "source": "PR 56 round 1 on bf3e6a9f9",
-   "added": "2026-12-24",
-   "ref": "test/worker/purchasing/stock-to-send.test.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M570",
-   "class": "form",
+   "class": "state",
    "triggers": [
     "write",
     "form"
    ],
    "check": "automated",
-   "text": "rows of one item for different places that go into one order: added up as one line before sending, with a refusal that names a line mapped back to every row it came from",
-   "source": "PR 56 round 1 on bf3e6a9f9",
+   "text": "after a save is refused because somebody was first, the drawer shows what stands there now, changed, approved or its draft discarded since, and pressing again does exactly what its words say, also where what was edited has been taken out",
+   "source": "PR 48 round 1 on 3cecdd38c (logic)",
    "added": "2026-12-24",
-   "ref": "e2e/ops/stock-send.e2e.ts",
+   "ref": "test/dom/ops-call-kind-edits.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M570",
+   "class": "state",
+   "triggers": [
+    "ui",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a part marked as changed never reads as empty: a change with no line of its own, such as an order or a blank line, shows the part whole, not None yet or Not written",
+   "source": "PR 48 round 1 on 3cecdd38c (audit)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-call-kinds.test.ts",
    "automate": "test"
   },
   {
    "id": "M571",
-   "class": "async",
+   "class": "state",
    "triggers": [
-    "async",
-    "write"
+    "write",
+    "form"
    ],
    "check": "automated",
-   "text": "what was picked for a person from a list (labels, slots) is picked again from a list read after a refusal, or every later press sends the one that has gone",
-   "source": "PR 56 round 1 on bf3e6a9f9",
+   "text": "a notice of what came of one press goes as the next thing is opened from the same page, by whichever control, and the whole line is asserted, never part of it",
+   "source": "PR 48 round 2 on 2bae12cd2 (ui, logic)",
    "added": "2026-12-24",
-   "ref": "e2e/ops/stock-send.e2e.ts",
+   "ref": "test/dom/ops-call-kind-edits.test.ts",
    "automate": "test"
   },
   {
    "id": "M572",
-   "class": "concurrency",
+   "class": "state",
    "triggers": [
-    "write"
+    "form"
    ],
    "check": "automated",
-   "text": "a refusal of what somebody else has done since the list was read counts the same person's other screen too, and lets through only what the same press has sent",
-   "source": "PR 56 round 1 on bf3e6a9f9",
+   "text": "a drawer that adds something asks before what is typed or chosen in it is lost, by its cross and by Cancel, and asks nothing where nothing is",
+   "source": "PR 48, the master's audit of 11fcdfa43",
    "added": "2026-12-24",
-   "ref": "test/worker/inventory/stock-transit.test.ts",
+   "ref": "test/dom/ops-call-kinds.test.ts",
    "automate": "test"
   },
   {
    "id": "M573",
-   "class": "api",
+   "class": "tests",
    "triggers": [
-    "write",
-    "api"
+    "tests"
    ],
    "check": "automated",
-   "text": "a write whose answer reads the record again: that read failing answers 204, never 500, which frees the idempotency key and has the write made twice",
-   "source": "PR 56 round 1 on bf3e6a9f9",
+   "text": "a DOM test that counts a page's reads after tests that write: a write is read again 250 ms later (packages/ui/useLoad.ts), and its timer outlives its test; the test that counts waits it out before it draws, never the test before it. Prove it with ten copies of the file run at once, not with one gap",
+   "source": "PR 48, logic FAIL, round 6",
    "added": "2026-12-24",
-   "ref": "test/worker/purchasing/purchase-orders.test.ts",
+   "ref": "test/dom/ops-messages.test.ts",
    "automate": "test"
   },
   {
@@ -6870,6 +6869,49 @@
   },
   {
    "id": "M605",
+   "class": "access",
+   "triggers": [
+    "data",
+    "api",
+    "person"
+   ],
+   "check": "automated",
+   "text": "what an older version of a thing may show, open or give back is decided by what it was then, never only by what the thing is now",
+   "source": "PR 49, early review and audit of 3bab90a99",
+   "added": "2026-12-24",
+   "ref": "test/worker/calls/library-routes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M606",
+   "class": "security",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "text from outside is measured before any pattern runs over it, and no pattern over it takes longer than its length: a long run of spaces is in the test",
+   "source": "PR 49, early review and audit of 3bab90a99",
+   "added": "2026-12-24",
+   "ref": "test/node/policy/library.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M607",
+   "class": "replay",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "an add sent again with another name or role is not answered as done: the answer names the one that is there",
+   "source": "PR 49, early review and audit of 3bab90a99",
+   "added": "2026-12-24",
+   "ref": "test/worker/calls/library-routes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M608",
    "class": "state",
    "triggers": [
     "form",
@@ -6883,7 +6925,7 @@
    "automate": "test"
   },
   {
-   "id": "M606",
+   "id": "M609",
    "class": "copy",
    "triggers": [
     "list",
@@ -6897,7 +6939,7 @@
    "automate": "test"
   },
   {
-   "id": "M607",
+   "id": "M610",
    "class": "form",
    "triggers": [
     "form"
@@ -6910,7 +6952,7 @@
    "automate": "test"
   },
   {
-   "id": "M608",
+   "id": "M611",
    "class": "access",
    "triggers": [
     "form",
@@ -6924,7 +6966,7 @@
    "automate": "test"
   },
   {
-   "id": "M609",
+   "id": "M612",
    "class": "async",
    "triggers": [
     "write",
@@ -6938,7 +6980,7 @@
    "automate": "test"
   },
   {
-   "id": "M610",
+   "id": "M613",
    "class": "async",
    "triggers": [
     "write",
@@ -6949,6 +6991,61 @@
    "source": "PR 48, review round 3; mended in PR 49",
    "added": "2026-12-24",
    "ref": "test/dom/ops-call-kinds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M614",
+   "class": "layout",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "two stylesheets of packages/ui set one property on one element at one weight: which wins is the order the build puts the files in, and a new page can change it. The one that must win says so by its weight (its class twice, or the other's in :where())",
+   "source": "PR 49: a phone's page title grew from 24 px to 28, found by PR 64",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/css-file-order.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M615",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a panel's corners are handed on by inherit only where nothing stands between: a fold's own box (details) is square, so what it opens to names the corner; each part that draws a card of its own, not Panel alone, is opened and its last row measured",
+   "source": "PR 49, main's one set of corners merged in: the Retired fold's last row was square",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/corners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M616",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a refusal shortened by an approved list is read against the rule that refuses: every limit a typed value can still break (a length, a whole number, what comes first) stays said, else a refused value already meets the line",
+   "source": "PR 64 review round 1: Letters and digits only, said of a UTR too short",
+   "added": "2026-12-25",
+   "ref": "test/node/apps/ops/ops-refusal-rules.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M617",
+   "class": "ui",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "before a hint, placeholder or label is cut, find each control greyed on the same screen: where the cut words were the only ones saying why, they stay, and a cut line for none draws nothing at none",
+   "source": "PR 64 review round 1: a disputed charge's greyed buttons, and 0 visits to reassign",
+   "added": "2026-12-25",
+   "ref": "test/node/apps/ops/ops-refusal-rules.test.ts",
    "automate": "test"
   }
  ]

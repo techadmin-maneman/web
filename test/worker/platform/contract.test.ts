@@ -86,15 +86,14 @@ describe.each(COMMITTED)("the %s surface's API documentation", (surface, documen
     expect(unmarked).toEqual([]);
   });
 
-  it("documents every GET response with a JSON schema, or as an image, a PDF, a page, a redirect or no content", () => {
+  it("documents every GET response with a JSON schema, or as an image, a PDF, a page, a file as it was sent, a redirect or no content", () => {
     const generated = buildOpenApiDocument(surface);
     for (const [path, item] of Object.entries(generated.paths ?? {})) {
       for (const [status, response] of Object.entries(item.get?.responses ?? {}) as [string, unknown][]) {
         const types = Object.keys((response as { content?: Record<string, unknown> }).content ?? {});
-        // A page is a file too: a client's data export, readable, downloads as one.
-        const isFile =
-          types.length > 0 &&
-          types.every((type) => type.startsWith("image/") || type === "application/pdf" || type === "text/html");
+        // A page is a file too: a client's data export, readable, downloads as one. So is a file kept as it was sent:
+        // the calls' library gives one back as plain bytes, which no browser opens as a page.
+        const isFile = types.length > 0 && types.every((type) => type.startsWith("image/") || FILE_TYPES.has(type));
         // A redirect has no body: the invite's preview sends the house card to the site (ADR 0048).
         const isRedirect = status.startsWith("3") && types.length === 0;
         const isNoContent = status === "204" && types.length === 0;
@@ -126,6 +125,8 @@ describe.each(COMMITTED)("the %s surface's API documentation", (surface, documen
   });
 });
 
+/** The files an answer may be, beside any image. */
+const FILE_TYPES: ReadonlySet<string> = new Set(["application/pdf", "text/html", "application/octet-stream"]);
 const METHODS = ["get", "post", "put", "patch", "delete"] as const;
 const KNOWN_CODES: ReadonlySet<string> = new Set(ERROR_CODES);
 const isErrorCode = (code: string): code is ErrorCode => KNOWN_CODES.has(code);

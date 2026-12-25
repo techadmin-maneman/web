@@ -473,7 +473,9 @@
 
   /* ---- Choices that answer one question ------------------------------------- */
 
-  .group {
+  /* The browser's own box taken off a fieldset, at no weight, so a form's group (./forms.module.css) draws its own,
+     whichever file the build sets first. */
+  :where(.group) {
     min-width: 0;
     margin: 0;
     padding: 0;

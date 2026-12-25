@@ -93,7 +93,7 @@ export const tools = {
     not_found: "Missing",
   },
   /** How many tools were added, or what one cost, refused with the most the API takes. */
-  countUpTo: (most: number) => keptWhole(`Enter 1 to ${quantity(most)}.`),
+  countUpTo: (most: number) => keptWhole(`A whole number from 1 to ${quantity(most)}.`),
   costUpTo: (most: string) => keptWhole(`Enter up to ${most}.`),
   errors: {
     consumable_code: "Choose a tool.",

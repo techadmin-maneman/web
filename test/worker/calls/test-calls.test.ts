@@ -36,6 +36,7 @@ let placed: Awaited<ReturnType<CallingProvider["place"]>>;
 
 const provider: CallingProvider = {
   name: "bolna",
+  kindsReady: () => Promise.resolve(null),
   place: (call) => {
     rung.push(call);
     return Promise.resolve(placed);
@@ -76,6 +77,7 @@ const ended = (reference: string | null, rest: object = {}): CallNow => ({
   transcript: [{ who: "assistant", said: "Hello Neha, is now a good time?" }],
   note: " Wants a demo on Saturday. ",
   answers: { wants_demo: true, day: "Saturday" },
+  scored: { lines: {}, broken: [] },
   ...rest,
 });
 const readBack = (at = AT) => readTestCall({ db: env.DB, provider }, { ...at, call: "call-1" });
@@ -88,7 +90,7 @@ beforeEach(async () => {
   rung = [];
   reads = 0;
   now = { state: "under_way" };
-  placed = { state: "placed", id: "call-1" };
+  placed = { state: "placed", id: "call-1", kindVersion: null };
   await env.DB.prepare(
     "INSERT INTO staff (email, active, added_by, added_at, mobile_e164) VALUES (?1, 1, 'owner', ?2, ?3)",
   )

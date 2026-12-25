@@ -53,13 +53,12 @@
     white-space: nowrap;
   }
 
-  /* A phone's title a step smaller, its first line level with the search and the account at its right, and with a
-     record's initials or a way back at its left. */
+  /* A phone's title keeps its style's own size (./type.module.css), its first line level with the search and the account
+     at its right, and with a record's initials or a way back at its left. */
   @media (max-width: 600px) {
     .title {
       min-height: var(--tap);
       padding-top: calc((var(--tap) - 1lh) / 2);
-      font-size: var(--fs-28);
       /* A word longer than its line breaks, rather than run on under the search at its right. */
       min-width: 0;
       overflow-wrap: break-word;

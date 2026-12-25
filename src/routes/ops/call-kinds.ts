@@ -4,8 +4,10 @@
 
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
+import { agentStandings, changedOutside, hasOurWords, type AgentStanding } from "../../domain/calls/agent-standing.ts";
 import { addCallKind } from "../../domain/calls/call-kind-record.ts";
-import { callKind, listCallKinds, newestOf, type KindVersion } from "../../domain/calls/call-kinds.ts";
+import { callKind, listCallKinds, newestOf, type CallKind, type KindVersion } from "../../domain/calls/call-kinds.ts";
+import { FAULTS } from "../../domain/calls/keeping-agents.ts";
 import { tooLongTogether } from "../../domain/calls/kind-library.ts";
 import { flowsBranchingOn, flowsUsing } from "../../domain/calls/kind-uses.ts";
 import { libraryItems } from "../../domain/calls/library.ts";
@@ -61,6 +63,55 @@ const ChangeSchema = z
   })
   .strict();
 
+const STATES = ["up_to_date", "updating", "getting_ready", "not_updated"] as const;
+const AgentSchema = z
+  .object({
+    state: z
+      .enum(STATES)
+      .openapi({ description: "`not_updated` waits for somebody; every other comes right by itself." }),
+    waits: z.boolean().openapi({
+      description: "Whether its calls wait, as no words are live yet; else they go by the words before.",
+    }),
+    synced: z.union([z.iso.datetime(), z.null()]).openapi({ description: "When it was last brought up to date." }),
+    fault: z
+      .union([
+        z
+          .object({
+            why: z.enum(FAULTS),
+            over: z.union([z.number().int(), z.null()]).openapi({
+              description: "How many characters too long its words are, for too_long.",
+            }),
+            again: z.boolean().openapi({
+              description: "Whether it was refused, sent again as it was by somebody, and refused once more.",
+            }),
+            since: z.iso.datetime(),
+          })
+          .strict(),
+        z.null(),
+      ])
+      .openapi({ description: "Why its last try failed; one unreachable is tried again by itself." }),
+    changed_outside: z
+      .union([
+        z
+          .object({
+            found: z.iso.datetime(),
+            put_back: z.union([z.iso.datetime(), z.null()]),
+            parts: z.array(
+              z.object({ part: z.enum(["opening_en", "opening_hi", "brief", "other"]), now: z.string() }).strict(),
+            ),
+          })
+          .strict(),
+        z.null(),
+      ])
+      .openapi({
+        description:
+          "What somebody last changed of it at the call provider, and what it said there; `other` says nothing. For a " +
+          "week, or until the kind is changed.",
+      }),
+  })
+  .strict()
+  .openapi("CallKindAgent");
+
 const KindSchema = z
   .object({
     id: z.string(),
@@ -100,6 +151,10 @@ const KindSchema = z
         description:
           "By about how many pages the files its draft uses are too long together, and the longest: it is not approved then.",
       }),
+    agent: z.union([AgentSchema, z.null()]).openapi({
+      description:
+        "How its agent at the call provider stands; null while it has none: not approved, retired, or no provider is set up.",
+    }),
     revision: z.uuid().openapi({ description: "The newest version as it stands, which a change names." }),
     history: z
       .array(
@@ -148,6 +203,22 @@ const listRoute = opsRoute({
                   missing: z
                     .array(z.enum(NEEDED))
                     .openapi({ description: "What its draft cannot be approved without." }),
+                  agent: z
+                    .union([
+                      z
+                        .object({
+                          state: z.enum(STATES),
+                          why: z.union([z.enum(FAULTS), z.null()]),
+                          changed_outside: z.boolean(),
+                        })
+                        .strict(),
+                      z.null(),
+                    ])
+                    .openapi({
+                      description:
+                        "How its agent stands, why its last try failed, and whether somebody changed our words of it " +
+                        "at the call provider, for its page to show; null while it has none.",
+                    }),
                 })
                 .strict(),
             ),
@@ -200,6 +271,23 @@ const addRoute = opsRoute({
 export type Ops = Context<AppEnv>;
 const versionShown = ({ version, shape, set, approved }: KindVersion) => ({ version, shape, set, approved });
 
+/** How each kind's agent stands; none while no provider is set up. */
+const standingsFor = async (c: Ops): Promise<ReadonlyMap<string, AgentStanding>> => {
+  const { callAgents } = c.var.deps;
+  return callAgents === null ? new Map<string, AgentStanding>() : agentStandings(c.env.DB, callAgents);
+};
+
+async function agentShown(c: Ops, kind: CallKind) {
+  const { callAgents, now } = c.var.deps;
+  const standing = (await standingsFor(c)).get(kind.id);
+  if (callAgents === null || standing === undefined) return null;
+  const changed = await changedOutside(c.env.DB, { provider: callAgents.name, kinds: [kind], now: now() });
+  return {
+    ...{ state: standing.state, waits: standing.waits, synced: standing.synced, fault: standing.fault },
+    changed_outside: changed.get(kind.id) ?? null,
+  };
+}
+
 /** A kind as its page shows it; null where there is none. */
 export async function asItStands(c: Ops, id: string) {
   const db = c.env.DB;
@@ -207,7 +295,8 @@ export async function asItStands(c: Ops, id: string) {
   if (kind === null) return null;
   const { live, draft } = kind;
   const lost = live === null || draft === null ? [] : answersLost(live.shape, draft.shape);
-  const [items, over] = await Promise.all([
+  const [agent, items, over] = await Promise.all([
+    agentShown(c, kind),
     libraryItems(db),
     draft === null ? null : tooLongTogether(db, draft.shape.library),
   ]);
@@ -228,6 +317,7 @@ export async function asItStands(c: Ops, id: string) {
         ...{ id: item.id, name: item.name, role, own, retired: retired !== null },
       })),
       too_long: over === null ? null : { pages: pagesLong(over.over), longest: over.longest },
+      agent,
       revision: newestOf(kind).revision,
       history: approved.flatMap(({ version, approved: did, shape }, at) => {
         const before = approved[at + 1];
@@ -252,18 +342,34 @@ export async function asItStands(c: Ops, id: string) {
 export function registerOpsCallKinds(app: App): void {
   app.openapi(listRoute, async (c) => {
     const kinds = await listCallKinds(c.env.DB);
+    const { callAgents, now } = c.var.deps;
+    const [agents, changed] = await Promise.all([
+      standingsFor(c),
+      callAgents === null ? null : changedOutside(c.env.DB, { provider: callAgents.name, kinds, now: now() }),
+    ]);
     const mayChange = await Promise.all(TEAMS.map((team) => wouldPermit(c, managingKindsOf(team))));
     return c.json(
       {
-        kinds: kinds.map(({ id, name, team, retired, live, draft }) => ({
-          id,
-          name,
-          team,
-          retired: retired !== null,
-          approved: live !== null,
-          changed: draft !== null,
-          missing: draft === null ? [] : missingFrom(draft.shape),
-        })),
+        kinds: kinds.map(({ id, name, team, retired, live, draft }) => {
+          const agent = agents.get(id);
+          return {
+            id,
+            name,
+            team,
+            retired: retired !== null,
+            approved: live !== null,
+            changed: draft !== null,
+            missing: draft === null ? [] : missingFrom(draft.shape),
+            agent:
+              agent === undefined
+                ? null
+                : {
+                    state: agent.state,
+                    why: agent.fault?.why ?? null,
+                    changed_outside: hasOurWords(changed?.get(id)),
+                  },
+          };
+        }),
         teams: TEAMS.filter((_, at) => mayChange[at]),
       },
       200,

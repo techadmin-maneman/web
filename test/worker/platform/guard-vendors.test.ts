@@ -301,7 +301,7 @@ describe("validateStaticConfig: the calls of a flow", () => {
   const CALLING = {
     CALLING_PROVIDER: "bolna",
     CALLING_API_KEY: "k".repeat(15),
-    CALLING_AGENT_ID: "an-agent",
+    CALL_AGENTS_PROVIDER: "bolna",
     CALLING_WEBHOOK_TOKEN: "w".repeat(40),
     CALLING_ALLOWLIST: "98100 00001",
   };
@@ -309,7 +309,6 @@ describe("validateStaticConfig: the calls of a flow", () => {
   it("reads who may be called on staging, and calls from the provider's own number without one of ours", () => {
     expect(validateStaticConfig({ ...stagingBase, ...CALLING }).settings.calling).toEqual({
       apiKey: "k".repeat(15),
-      agentId: "an-agent",
       fromNumber: null,
       webhookToken: "w".repeat(40),
       allowlist: ["+919810000001"],
@@ -326,10 +325,9 @@ describe("validateStaticConfig: the calls of a flow", () => {
   });
 
   it("needs the key and the agent, and a webhook secret long enough", () => {
-    const { CALLING_API_KEY: _key, CALLING_AGENT_ID: _agent, ...partial } = CALLING;
+    const { CALLING_API_KEY: _key, ...partial } = CALLING;
     expect(problemsOf({ ...production, ...partial, CALLING_WEBHOOK_TOKEN: "short" })).toEqual([
       "CALLING_API_KEY is not set",
-      "CALLING_AGENT_ID is not set",
       "CALLING_WEBHOOK_TOKEN must be at least 32 characters",
     ]);
   });

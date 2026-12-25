@@ -95,12 +95,19 @@ function dayOf(given: string): string | null {
   return !Number.isNaN(at.getTime()) && indiaDate(at) === given ? given : null;
 }
 
-/** What was given for one question, as its type has it; null where it does not fit, which is an answer not known. */
+const NUMBER = /^-?\d+(\.\d+)?$/;
+
+/**
+ * What was given for one question, as its type has it: a yes or a number may come as text. Null where it does not fit,
+ * which is an answer not known.
+ */
 function answerOf(ask: Ask, given: unknown): Answer | null {
   switch (ask.type) {
     case "yes_no":
+      if (given === "true" || given === "false") return given === "true";
       return typeof given === "boolean" ? given : null;
     case "number":
+      if (typeof given === "string" && NUMBER.test(given.trim())) return Number(given);
       return typeof given === "number" && Number.isFinite(given) ? given : null;
     case "day":
       return typeof given === "string" ? dayOf(given) : null;

@@ -25,6 +25,7 @@
 .boxed .words {
   margin-top: var(--sp-12);
   padding: var(--sp-16);
+  border-radius: var(--radius-card);
   background: var(--ui-tint);
   line-height: var(--lh-160);
 }

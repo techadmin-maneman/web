@@ -164,7 +164,7 @@ export const stock = {
       delivery: "Deliveries go into the warehouse.",
       deliveryRole: "Deliveries need a national role.",
       deliveryLoose: "Leave Loose empty for a delivery.",
-      quantity: "Quantity must be 1 or more, or 0 for a count.",
+      quantity: "Quantity must be a whole number, 1 or more (0 for a count).",
       loose: "Loose must be a whole number.",
       to: "Unknown place to transfer to.",
       same: "Transfer to a different place.",

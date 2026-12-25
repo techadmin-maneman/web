@@ -16,7 +16,7 @@ type Group = components["schemas"]["Tasks"]["groups"][number]["group"];
 /** Why a payment is to be refunded, beside its amount. */
 const REFUND_WHY: Readonly<Record<string, string>> = {
   refund_failed: "refund failed",
-  not_fitted: "not fitted, refund or book",
+  not_fitted: "not fitted, refund\u00a0or\u00a0book",
 };
 
 /** Where a payment link still owed stands, as the Tasks board says it. */
@@ -701,7 +701,7 @@ export const tasks = {
     record: "Record",
     recording: "Recording…",
     errors: {
-      invalid_request: "Letters and digits only.",
+      invalid_request: "Enter the UTR as the bank shows it: letters and digits.",
       not_due: "This visit isn’t paid by UPI at the visit.",
       already_paid: "Already recorded.",
       reference_used: "That UTR is on another payment.",

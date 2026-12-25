@@ -74,6 +74,7 @@ export const words = {
     wording: "Wording",
     longest: (count: number) => keptWhole(`Up to ${String(count)} characters.`),
     toCode: "Use original",
+    atOnce: "Sends in these words from the next message.",
   },
   versions: {
     title: (where: string) => keptWhole(`History: ${where}`),
@@ -88,8 +89,9 @@ export const words = {
   review: { reviewed: "Reviewed", notReviewed: "Not reviewed" },
   publish: {
     open: "Publish the site",
-    /** The head's button where lines wait for a publish. */
+    /** The head's button where lines wait for a publish, and the line that says so above the table. */
     openCount: (count: number) => keptWhole(`Publish ${String(count)} ${count === 1 ? "change" : "changes"}`),
+    waiting: (count: number) => keptWhole(`${String(count)} ${count === 1 ? "change" : "changes"} not published yet.`),
     title: "Publish the site’s words?",
     changed: (count: number) => keptWhole(`${String(count)} ${count === 1 ? "line" : "lines"} changed.`),
     none: "Nothing to publish.",

@@ -2,7 +2,9 @@
 
 import type { CallKindShape, Detail, DETAIL_GROUPS, KindChange } from "@rules/policy/call-kinds.ts";
 import { clockOf, indiaDate } from "@maneman/web-kit/dates";
-import { plainDay } from "@maneman/web-kit/plain-date";
+import { counted } from "@maneman/web-kit/figures";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import type { components } from "../api-schema.ts";
 import { callSaid } from "./call-said.ts";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
@@ -10,10 +12,15 @@ import { atTime } from "./when.ts";
 
 type Listed = components["schemas"]["CallKindList"]["kinds"][number];
 
-const changes = (many: number): string => `${String(many)} ${many === 1 ? "change" : "changes"}`;
+const changes = (many: number): string => counted(many, "change", "changes");
 const listed = (names: readonly string[]): string =>
   new Intl.ListFormat("en-GB", { type: "conjunction" }).format(names);
 const isToday = (at: string, today: string): boolean => indiaDate(at) === today;
+/** "4:12 pm", or "Fri 18 Dec, 4:12 pm" for another day; and with today by its name, "today, 4:12 pm". */
+const whenOf = (at: string, today: string): string => keptWhole(isToday(at, today) ? clockOf(at) : dayTime(at));
+const dayAndClock = (at: string, today: string): string =>
+  isToday(at, today) ? keptWhole(`today, ${clockOf(at)}`) : whenOf(at, today);
+const capital = (words: string): string => `${words.slice(0, 1).toUpperCase()}${words.slice(1)}`;
 
 /** A part of a kind inside a sentence: "Arjun changed the brief first", "Arjun’s brief". */
 const nouns = {
@@ -31,12 +38,16 @@ const nouns = {
   voice: "voice",
   team: "reviewing team",
 } satisfies Record<KindChange["part"], string>;
+/** Whether what was changed is spoken of as many: several parts, or one said in the plural. */
+const PLURAL: ReadonlySet<KindChange["part"]> = new Set(["finds", "told", "library"]);
+const areMany = (parts: readonly KindChange["part"][]): boolean =>
+  new Set(parts).size > 1 || parts.some((part) => PLURAL.has(part));
 const theParts = (parts: readonly KindChange["part"][]): string =>
   parts.length === 0 ? "this kind" : listed([...new Set(parts)].map((part) => `the ${nouns[part]}`));
 
 export const callKinds = {
   title: "Kinds of call",
-  columns: { kind: "Kind", toDo: "To do" },
+  columns: { kind: "Kind", toDo: "To do", actions: "Actions" },
   teams: { growth: "Growth", care: "Care" } satisfies Record<Listed["team"], string>,
   status: { on: "On", notApproved: "Not approved", retired: "Retired" },
   /** The first thing a kind waits for. */
@@ -198,7 +209,7 @@ export const callKinds = {
     button: "Approve",
     title: "Approve changes",
     anyway: "Approve anyway",
-    done: "Approved. Calls use it from now.",
+    done: "Approved. Calls use it in a few minutes.",
     /** Who changed the draft last, and when: "3 changes, the last by Neha, today, 4:05 pm". */
     by: (many: number, who: string, at: string, today: string) =>
       `${many === 1 ? "1 change by" : `${changes(many)}, the last by`} ${who}, ${
@@ -243,7 +254,7 @@ export const callKinds = {
     whileReading: (who: string, parts: readonly KindChange["part"][], at: string | null, today: string) =>
       `${who} changed ${theParts(parts)}${at === null ? "" : ` ${atTime(at, today)}`}, while you were reading.${
         // Changed and put back as it was: there is nothing to mark.
-        parts.length === 0 ? "" : ` ${new Set(parts).size === 1 ? "It is" : "They are"} marked below.`
+        parts.length === 0 ? "" : ` ${areMany(parts) ? "They are" : "It is"} marked below.`
       }`,
     approved: (who: string) => `${who} approved these changes first.`,
     /** They changed it since it was read, and approved that. */
@@ -252,7 +263,8 @@ export const callKinds = {
     discarded: "Someone discarded these changes first.",
     retired: (who: string) => `${who} retired this kind first.`,
     team: (team: string) => `${team} has this kind now, so only they can change it.`,
-    replace: "Save again to put yours in its place.",
+    replace: (parts: readonly KindChange["part"][]) =>
+      `Save again to put yours in ${areMany(parts) ? "their" : "its"} place.`,
     addYours: "Save again to add yours.",
     putBack: "Save again to put it back.",
     addAgain: "Add it again to put it with theirs.",
@@ -260,6 +272,42 @@ export const callKinds = {
     theirs: (who: string, part: KindChange["part"]) => `${who}’s ${nouns[part]}`,
     /** Over what stands of a part once a draft was let go, as nobody is named. */
     onCalls: (part: KindChange["part"]) => `On calls now: ${nouns[part]}`,
+  },
+  /** Its agent at the call provider, which says the words approved once it is up to date. */
+  agent: {
+    updating: "Updating",
+    gettingReady: "Getting ready",
+    notUpdated: "Not updated",
+    upToDate: (at: string, today: string) => `Up to date, ${whenOf(at, today)}`,
+    before: "Calls use the words before",
+    waits: "Calls wait for it",
+    late: (since: string, today: string) =>
+      `The call provider hasn’t answered since ${whenOf(since, today)}. We try again every 15 minutes.`,
+    refused: (at: string, today: string) => `The call provider refused these words ${atTime(at, today)}.`,
+    refusedAgain: (at: string, today: string) => `Refused again ${atTime(at, today)}.`,
+    tryAgain: "Try again",
+    tooLong: (over: number) =>
+      `The brief is ${counted(over, "character", "characters")} too long for a call.`,
+    changeBrief: "Change brief",
+    toDo: {
+      refused: "Refused by the call provider",
+      tooLong: "Shorten the brief",
+      outside: "See what changed outside",
+    },
+    /** Something of it changed at the call provider, and ours put back; `at` is null until ours is. */
+    outside: {
+      title: "Changed outside the console",
+      says: (at: string | null, today: string) =>
+        `Changed outside the console, and ${at === null ? "being put back" : `put back ${dayAndClock(at, today)}`}.`,
+      see: "See what changed",
+      putBack: "Put back",
+      putBackAt: (at: string | null, today: string) => (at === null ? "Not yet" : capital(dayAndClock(at, today))),
+      use: "Use as a draft",
+      asks: "Use as a draft?",
+      replaces: (parts: readonly KindChange["part"][]) =>
+        `It takes the place of ${theParts(parts)} in the draft there now.`,
+      no: "Not now",
+    },
   },
   add: "Add kind",
   name: "Name",

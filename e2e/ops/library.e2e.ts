@@ -144,7 +144,7 @@ test("asks before a file chosen to replace one is lost, and goes back to the ite
   await choose(drawer, "tone-2.txt", "Say one thing, then listen.");
   await expect(drawer.getByText(copy.replace.now, { exact: true })).toBeVisible();
   await button(drawer, copy.replace.button).click();
-  await expect(page.getByText(copy.replace.done)).toBeVisible();
+  await expect(page.getByText(copy.replace.done(true))).toBeVisible();
   await expect(page).toHaveURL(/\/settings\/library$/);
 });
 
@@ -241,7 +241,7 @@ test("asks before a file leaves Prices, and keeps the price lists it had", async
   await move(copy.openUp.yes);
   await expect(drawer.getByText(copy.roles.knowledge, { exact: true })).toHaveCount(2);
   await button(drawer, copy.history.useLabel("Arjun Rao, 14 Sep")).click();
-  await expect(page.getByText(copy.history.opens)).toBeVisible();
+  await expect(page.getByText(copy.history.opens(true))).toBeVisible();
 });
 
 test("keeps an older price list from whoever may not see prices, and offers no way back to it", async ({ page }) => {
@@ -291,7 +291,7 @@ test("shows who replaced a file first, and puts this one in only once theirs is 
   await expect(drawer.getByText("Ask one question at a time.")).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
   await button(drawer, copy.replace.button).click();
-  await expect(page.getByText(copy.replace.done)).toBeVisible();
+  await expect(page.getByText(copy.replace.done(true))).toBeVisible();
   await expect(drawer).toBeHidden();
   await expect((await openItem(page, TONE.name)).getByText("Say one thing, then listen.")).toBeVisible();
 });
@@ -304,10 +304,10 @@ test("puts a new price list in an item moved out of Prices only once that is sai
   library.openedByArjun(PRICES.id);
   await button(drawer, copy.replace.button).click();
   await expect(drawer.getByRole("alert")).toHaveText(copy.first.opened);
-  await expect(page.getByText(copy.replace.done)).toBeHidden();
+  await expect(page.getByText(copy.replace.done(true))).toBeHidden();
   expect(await axeViolations(page)).toEqual([]);
   await button(drawer, copy.replace.button).click();
-  await expect(page.getByText(copy.replace.done)).toBeVisible();
+  await expect(page.getByText(copy.replace.done(true))).toBeVisible();
 });
 
 test("says an item is still right only of the text it showed", async ({ page }) => {
@@ -468,7 +468,7 @@ test("downloads a file as it was uploaded, and says where it is missing", async 
   await page.keyboard.press("Escape");
   const drawer = await openItem(page, QUESTIONS.name);
   await button(drawer, copy.downloadLabel("demo-questions.txt")).click();
-  await expect(drawer.getByRole("alert")).toHaveText(copy.fileMissing);
+  await expect(drawer.getByRole("alert")).toHaveText(copy.fileMissing(true));
 });
 
 test("gives a long name two lines at a desk, what is retired in the same columns", async ({ page }) => {

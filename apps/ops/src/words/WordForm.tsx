@@ -152,6 +152,7 @@ export function WordRecord(props: { readonly word: Word; readonly onSaved: (word
         </p>
       )}
       <p className={styles.hint}>{formWords.longest(word.longest)}</p>
+      {word.surface === "message" && <p className={styles.hint}>{formWords.atOnce}</p>}
       <WordHistory
         word={word}
         mayChange={mayChange}

@@ -6,12 +6,14 @@
 @layer base, ui;
 
 @layer ui {
-  .ruled {
+  /* Twice the class, so its rows close up over the choices' own gap, and stand as rows over a choice's own line
+     (./field.module.css), whichever file the build sets first. */
+  .ruled.ruled {
     gap: 0;
     border-top: var(--choice-rule-top);
   }
 
-  .ruled > * {
+  .ruled.ruled > * {
     align-items: center;
     gap: var(--sp-16);
     min-height: var(--choice-row-height);
