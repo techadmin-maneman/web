@@ -20,6 +20,7 @@ import {
   TextInput,
 } from "../../packages/ui/Field.tsx";
 import { caretIn, MobileInput } from "../../packages/ui/MobileInput.tsx";
+import { RadioWithFields } from "../../packages/ui/RadioWithFields.tsx";
 import { SearchInput } from "../../packages/ui/SearchInput.tsx";
 import { Switch } from "../../packages/ui/Switch.tsx";
 import { charactersLeft } from "../../packages/ui/words.ts";
@@ -424,6 +425,47 @@ describe("what is ticked, chosen or turned", () => {
       await Promise.resolve();
     });
     expect(turned()).toBe("false");
+  });
+});
+
+describe("a way with boxes of its own", () => {
+  it("keeps them in view and at rest while another is chosen, and typing in one chooses it", () => {
+    const way = (chosen: boolean) =>
+      createElement(RadioWithFields, {
+        label: "Type a code",
+        name: "way",
+        chosen,
+        onChoose: () => undefined,
+        children: createElement(TextInput, { "aria-label": "Code" }),
+      });
+    const bare = (markup: string) => markup.replace(' checked=""', "");
+    expect(renderToStaticMarkup(way(true))).toContain(' checked=""');
+    expect(bare(renderToStaticMarkup(way(false)))).toBe(bare(renderToStaticMarkup(way(true))));
+
+    const form = onPage((value, told) =>
+      createElement(RadioWithFields, {
+        label: "Type a code",
+        name: "way",
+        chosen: value !== "",
+        onChoose: () => undefined,
+        children: createElement(TextInput, {
+          value,
+          type: "text",
+          onChange: (event) => {
+            told(event.target.value);
+          },
+        }),
+      }),
+    );
+    const dot = () => form.page.querySelector<HTMLInputElement>('input[type="radio"]')?.checked;
+    const code = form.page.querySelector<HTMLInputElement>('input[type="text"]');
+    expect([dot(), code?.disabled]).toEqual([false, false]);
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(code, "MANE10");
+      code?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect([dot(), form.heard]).toEqual([true, ["MANE10"]]);
+    form.done();
   });
 });
 
