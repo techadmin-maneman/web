@@ -7,6 +7,7 @@ import { callStep } from "../../../src/domain/flows/step-kinds.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { CallKindShape } from "../../../src/policy/call-kinds.ts";
+import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
 import type { CallingProvider, CallToPlace, EndedCall } from "../../../src/providers/calling/index.ts";
 import { approve } from "./made-up-agents.ts";
 import { after, FLOW, limits, run, someoneToCall, SOURCE } from "./someone-to-call.ts";
@@ -93,7 +94,15 @@ export async function aCallOfAKind(
     },
     minute: (at, db = env.DB) => {
       const [now, log] = [after(at), createLogger()];
-      const pass = { db, now, log, hours: 18, valueOf: () => null, kinds: { call: callStep } };
+      const pass = {
+        db,
+        now,
+        log,
+        hours: 18,
+        valueOf: () => null,
+        promotionTimes: PROMOTION_TIMES,
+        kinds: { call: callStep },
+      };
       const by = line.isOn ? provider : null;
       const settings = line.allowlist === null ? null : { allowlist: line.allowlist };
       const calling = { provider: by, settings, requestId: "calls", limits, budget: createCallBudget(40) };

@@ -9,6 +9,7 @@ import type { Pass } from "../../../src/domain/flows/pass.ts";
 import { callStep } from "../../../src/domain/flows/step-kinds.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
+import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
 import { createBolnaCalling } from "../../../src/providers/calling/bolna.ts";
 import {
   namesOf,
@@ -40,6 +41,7 @@ const passAt = (now: Date): Pass => ({
   log: createLogger(),
   hours: 18,
   valueOf: () => null,
+  promotionTimes: PROMOTION_TIMES,
   kinds: { call: callStep },
 });
 const agent = (kind: string, live: string | null) =>

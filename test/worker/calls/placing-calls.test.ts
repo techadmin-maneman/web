@@ -18,6 +18,7 @@ import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { problemsOf } from "../../../src/policy/flows.ts";
+import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
 import { merge } from "../merging/merged.ts";
 import { aTechnician, aVisit } from "../fixtures/index.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
@@ -46,6 +47,7 @@ const passAt = (now: Date): Pass => ({
   log: createLogger(),
   hours: 18,
   valueOf: () => null,
+  promotionTimes: PROMOTION_TIMES,
   kinds: { message: messageStep(env.DB, { awaiting: new Set() }), call: callStep },
 });
 

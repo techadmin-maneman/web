@@ -12,6 +12,7 @@ import { walk, type Action, type Clock, type FlowFact, type RunNow } from "../..
 import { FlowDefinition } from "../../../src/policy/flows.ts";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { PERSON_LIMITS } from "../../../src/policy/person-limits.ts";
+import { DAY_BEFORE_REMINDER_HOUR } from "../../../src/policy/job-visibility.ts";
 import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
 import { databaseThrough } from "../database/migrations.ts";
 
@@ -33,6 +34,7 @@ const valueOf = figuresOf({
   ownPatchNudgeDays: 3,
   personLimits: PERSON_LIMITS,
   promotionTimes: PROMOTION_TIMES,
+  reminderHour: DAY_BEFORE_REMINDER_HOUR,
 });
 
 /** Numbers below `under`, the same each time for a seed. */

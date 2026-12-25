@@ -16,6 +16,7 @@ import { callsToApprove } from "./call-wordings.ts";
 import { kindsOfFlow, type FlowKinds } from "./kinds-now.ts";
 import { comingInto, type Coming, type ComingReads } from "./coming.ts";
 import { draftState, faultsNow, markOf, type DraftState } from "./draft-state.ts";
+import { hoursNow } from "./promotion-hours.ts";
 import { stepOf, versionOf as runVersionOf } from "./runs.ts";
 import { TIMED_SOURCES } from "./sources.ts";
 import type { WordingStanding } from "../../policy/wording-standings.ts";
@@ -88,6 +89,12 @@ export async function settingValues(db: D1Database): Promise<ValueOf> {
     const value = typeof held === "object" && key !== undefined ? held[key] : held;
     return typeof value === "number" ? value : null;
   };
+}
+
+/** What flows are read, and people entered, with: the figures and the hours, as they stand now. */
+export async function readsNow(db: D1Database, now: Date, log: Logger): Promise<ComingReads> {
+  const [valueOf, hours] = await Promise.all([settingValues(db), hoursNow({ db, now, log })]);
+  return { db, now, log, valueOf, ...hours };
 }
 
 function versionOf(row: FlowRow, locks: StepLocks | null, valueOf: ValueOf, log: Logger): FlowVersion[] {
@@ -174,9 +181,8 @@ export async function listFlows(db: D1Database, now: Date, log: Logger): Promise
   const open = db
     .prepare("SELECT DISTINCT flow_id, person_id FROM flow_runs WHERE ended_at IS NULL")
     .all<InIt & { readonly flow_id: string }>();
-  const [{ results }, valueOf, runs] = await Promise.all([rows, settingValues(db), open]);
+  const [{ results }, reads, runs] = await Promise.all([rows, readsNow(db, now, log), open]);
   const inThem = Map.groupBy(runs.results, ({ flow_id }) => flow_id);
-  const reads = { db, now, log, valueOf };
   const listed = [...Map.groupBy(results, (row) => row.id).values()].flatMap((rows) =>
     rows.slice(0, 1).map(async (first) => {
       const { versions: _, ...flow } = flowOf(first, rows, reads);
@@ -279,10 +285,10 @@ export async function flowInFull(
     )
     .bind(id)
     .all<OpenRun>();
-  const [{ results }, valueOf, runs] = await Promise.all([rows, settingValues(db), open]);
+  const [{ results }, reads, runs] = await Promise.all([rows, readsNow(db, now, log), open]);
   const [first] = results;
   if (first === undefined) return null;
-  const reads = { db, now, log, valueOf };
+  const { valueOf } = reads;
   const flow = flowOf(first, results, reads);
   const coming = await comingOf(reads, flow);
   // A visit moved starts again: where its old time had it stand is over.

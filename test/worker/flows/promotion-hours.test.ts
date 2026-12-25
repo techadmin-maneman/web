@@ -9,6 +9,7 @@ import { joinPacedLine } from "../../../src/domain/messages/paced-line.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { PACED_GAP_SECONDS } from "../../../src/policy/message-pacing.ts";
+import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { requeueUnsentMessages } from "../../../src/scheduled/unsent-messages.ts";
 import { captureLogs, fakeDependencies, fakeQueue, LOCAL_CONFIG, markDatabase } from "../basics.ts";
@@ -103,7 +104,14 @@ it.each([
     heldByCall: true,
     visitAhead: false,
   };
-  const pass = { db: env.DB, now: OPENS, log, hours: 18, kinds: { message: messageStep(env.DB) } };
+  const pass = {
+    db: env.DB,
+    now: OPENS,
+    log,
+    hours: 18,
+    promotionTimes: PROMOTION_TIMES,
+    kinds: { message: messageStep(env.DB) },
+  };
   const due = (letGo: ReadonlyMap<string, string>) =>
     [check, behind].filter(({ id }) => !letGo.has(id)).map((step) => ({ step, came: null }));
   const none = { moments: {}, since: null, facts: new Set<never>(), waiting: new Set<string>() };

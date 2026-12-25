@@ -7,24 +7,31 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { serveCalls } from "../../../src/domain/calls/placing-calls.ts";
 import { allSources, madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
+import { moveAll, moveTold } from "../../../src/domain/flows/moving.ts";
 import type { Source } from "../../../src/domain/flows/pass.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
 import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { ENGINE, type FlowDefinition, type FlowStep } from "../../../src/policy/flows.ts";
+import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
+import { sendMessage } from "../../../src/queues/messaging.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
 import { LIMITS, run } from "../calls/someone-to-call.ts";
 import { LINES, type Line } from "../calls/two-providers.ts";
 import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { fakeDependencies } from "../helpers.ts";
 import { aboutTheirVisit, added, passAll, promotional } from "../messages/own-message-fixtures.ts";
-import { FIGURES, minute as told, passOf as timedPass } from "./timed-pass.ts";
+import { config, log } from "../messages/visit-messages-fixtures.ts";
+import { FIGURES, passOf as timedPass } from "./timed-pass.ts";
 
 const on = (day: number, time: string) => new Date(`2026-09-${String(day).padStart(2, "0")}T${time}:00+05:30`);
 const PERSON = "asha";
 let line: Line;
 /** The hours ops set for the calls, in minutes past midnight. */
 let set = LIMITS;
+/** The hours ops set for promotional messages. */
+let promotionTimes = PROMOTION_TIMES;
 
 const CALL = {
   ...{ id: "ring", kind: "call", script: { en: "Hello from Mane Man", hi: "" }, asks: [], tries: 2, hours_apart: 2 },
@@ -45,7 +52,8 @@ const EVE: FlowStep = {
   until: { before: "visit", by: { days: 1 }, at: "19:00" },
 };
 
-const passAt = (now: Date) => passOf({ db: env.DB, now, log: createLogger(), hours: 18, figures: FIGURES });
+const passAt = (now: Date) =>
+  passOf({ db: env.DB, now, log: createLogger(), hours: 18, figures: { ...FIGURES, promotionTimes } });
 const servesCalls = (now: Date, sources: readonly Source[]) =>
   serveCalls(env.DB, () => Promise.resolve(passAt(now)), sources, {
     ...{ provider: line.provider, settings: { allowlist: [] }, requestId: "calls" },
@@ -55,7 +63,7 @@ const servesCalls = (now: Date, sources: readonly Source[]) =>
 /** A minute as the cron has it, each time given. */
 async function minutes(...all: Date[]): Promise<void> {
   for (const now of all) {
-    await told(now);
+    await moveTold({ db: env.DB, now, log }, () => Promise.resolve({ ...FIGURES, promotionTimes }));
     const sources = await madeSources(env.DB);
     await serveMadeFlows(env.DB, () => Promise.resolve(passAt(now)), sources);
     await servesCalls(now, sources);
@@ -119,6 +127,28 @@ async function sent(): Promise<string[]> {
   ).all<{ sent: string }>();
   return results.map((row) => row.sent);
 }
+/** What becomes of the one message written, as the queue sends it then. */
+async function sentAt(now: Date) {
+  const messaging = {
+    send: () => Promise.resolve({ ok: true, providerMessageId: "wa-1" } as const),
+    connection: () => Promise.resolve({ open: true } as const),
+  };
+  const msg91 = { authKey: "key", integratedNumber: "919800000000", webhookToken: null };
+  const messageId = (await env.DB.prepare("SELECT id FROM outbound_messages").first<string>("id")) ?? "";
+  const deps = fakeDependencies({ now: () => now, messaging });
+  await sendMessage({ db: env.DB, config: config({ msg91 }), deps, log, messageId });
+  return env.DB.prepare("SELECT state, last_error AS why FROM outbound_messages").first();
+}
+/** Ops' own hours for promotions, as each pass here is given them and as the sender reads them. */
+async function opsSet(times: typeof promotionTimes) {
+  promotionTimes = times;
+  await run(
+    "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('promotion_hours', ?1, 'neha@example.com', ?2)",
+    ...[JSON.stringify(times), on(1, "12:00").toISOString()],
+  );
+}
+const SENT = { state: "sent", why: null };
+const TOO_LATE = { state: "skipped", why: "its step would not go now" };
 const step = () => env.DB.prepare("SELECT state, result FROM flow_steps_done WHERE step = 'ring'").first();
 
 beforeEach(async () => {
@@ -126,6 +156,7 @@ beforeEach(async () => {
   captureLogs();
   line = LINES[0][1]();
   set = LIMITS;
+  promotionTimes = PROMOTION_TIMES;
   await aTechnician({ id: "t1" });
   await aPerson({ id: PERSON, mobile_e164: "+919810000001" });
   await aConsent(PERSON);
@@ -168,6 +199,104 @@ describe("a promotional message that goes that day only", () => {
     await booked(on(21, "10:00"), on(24, "17:00"));
     await minutes(on(21, "10:01"), on(23, "21:30"), on(23, "21:31"), on(24, "09:00"));
     expect(await sent()).toEqual(["theirs 24 09:00"]);
+  });
+});
+
+describe("a promotional message for that day only, written at the next opening", () => {
+  const goesOnly = async () => say(await passed(added(promotional())), { late: "same_day" });
+  const WRITTEN = {
+    "behind a call that rang nobody until the hours were over": async () => {
+      await flowOf(EVE, CALL, await goesOnly());
+      await booked(on(21, "10:00"), on(24, "17:00"));
+      await minutes(on(21, "10:01"), on(23, "19:00"), on(23, "21:00"), on(23, "21:01"), on(24, "09:00"));
+    },
+    "after a wait that ends once they are over": async () => {
+      const until = { before: "visit", by: { days: 1 }, at: "21:30" } as const;
+      await flowOf({ id: "eve", kind: "wait", until, next: "theirs" }, await goesOnly());
+      await booked(on(21, "10:00"), on(24, "17:00"));
+      await minutes(on(21, "10:01"), on(23, "21:30"), on(24, "09:00"));
+    },
+    "after a reminder hour that comes once they are over": async () => {
+      await opsSet({ opens: 540, closes: 1020 });
+      const until = { before: "visit", by: { days: 1 }, at: "10:00" } as const;
+      const theirs = { ...(await goesOnly()), goes: "from_reminder_hour" } as FlowStep;
+      await flowOf({ id: "eve", kind: "wait", until, next: "theirs" }, theirs);
+      await booked(on(21, "10:00"), on(24, "17:00"));
+      await minutes(on(21, "10:01"), on(23, "10:00"), on(23, "18:00"), on(24, "09:00"));
+    },
+  };
+  describe.each(Object.entries(WRITTEN))("%s", (_when, write) => {
+    it.each([
+      ["reaches them that morning", on(24, "09:00"), SENT],
+      ["reaches them where it is tried again that day", on(24, "16:00"), SENT],
+      ["is let go the day after that", on(25, "09:00"), TOO_LATE],
+    ])("%s", async (_what, at, comesTo) => {
+      await write();
+      expect(await sent()).toEqual(["theirs 24 09:00"]);
+      expect(await sentAt(at)).toEqual(comesTo);
+    });
+  });
+});
+
+describe("a promotional message for that day only, waiting for the morning by the hours ops set", () => {
+  const given = (now: Date) => ({ db: env.DB, now, log });
+  const LOOKS = {
+    "the night's look at everyone": (now: Date) => moveAll(given(now), { ...FIGURES, promotionTimes }),
+    "a look at somebody something was told of": async (now: Date) => {
+      await run(
+        "INSERT INTO flow_events (id, person_id, event, at) VALUES ('night', ?1, 'visit', ?2)",
+        ...[PERSON, now.toISOString()],
+      );
+      expect(await moveTold(given(now), () => Promise.resolve({ ...FIGURES, promotionTimes }))).toBe(1);
+    },
+  };
+  describe.each(Object.entries(LOOKS))("%s", (_look, look) => {
+    it.each([
+      ["6.30 pm", 1110, "19:00", "any_time"],
+      ["8 pm", 1200, "20:30", "any_time"],
+      ["9 pm", 1260, "21:30", "any_time"],
+      ["5 pm, before its reminder hour", 1020, "10:00", "from_reminder_hour"],
+    ])("keeps it, the hours over at %s", async (_until, closes, due, goes) => {
+      await opsSet({ opens: 540, closes });
+      const until = { before: "visit", by: { days: 1 }, at: due } as const;
+      const theirs = { ...say(await passed(added(promotional())), { late: "same_day" }), goes } as FlowStep;
+      await flowOf({ id: "eve", kind: "wait", until, next: "theirs" }, theirs);
+      await booked(on(21, "10:00"), on(24, "17:00"));
+      await minutes(on(21, "10:01"), on(23, due), on(23, "22:00"));
+      await look(on(24, "04:51"));
+      await minutes(on(24, "08:59"), on(24, "09:00"));
+      expect(await sent()).toEqual(["theirs 24 09:00"]);
+      expect(await sentAt(on(24, "09:00"))).toEqual(SENT);
+    });
+  });
+});
+
+describe("a promotional message, by how late it may go and when it falls due, the hours over at 6.30 pm", () => {
+  const DAY = { hours: 24 };
+  const FEW = { hours: 3 };
+  it.each([
+    ["for that day only, due in the hours", "same_day", "17:00", "any_time", "theirs 23 17:00"],
+    ["for that day only, due after them", "same_day", "19:00", "any_time", "theirs 24 09:00"],
+    ["for that day only, from the reminder hour", "same_day", "10:00", "from_reminder_hour", "theirs 23 18:00"],
+    ["at any time, due in the hours", "any", "17:00", "any_time", "theirs 23 17:00"],
+    ["at any time, due after them", "any", "19:00", "any_time", "theirs 24 09:00"],
+    ["at any time, from the reminder hour", "any", "10:00", "from_reminder_hour", "theirs 23 18:00"],
+    ["for a day, due in the hours", DAY, "17:00", "any_time", "theirs 23 17:00"],
+    ["for a day, due after them", DAY, "19:00", "any_time", "theirs 24 09:00"],
+    ["for a day, from the reminder hour", DAY, "10:00", "from_reminder_hour", "theirs 23 18:00"],
+    ["for three hours, due in the hours", FEW, "17:00", "any_time", "theirs 23 17:00"],
+    ["for three hours, due after them", FEW, "19:00", "any_time", null],
+  ] as const)("%s", async (_which, late, due, goes, goesAt) => {
+    await opsSet({ opens: 540, closes: 1110 });
+    const until = { before: "visit", by: { days: 1 }, at: due } as const;
+    const theirs = { ...say(await passed(added(promotional())), { late }), goes } as FlowStep;
+    await flowOf({ id: "eve", kind: "wait", until, next: "theirs" }, theirs);
+    await booked(on(21, "10:00"), on(24, "17:00"));
+    await minutes(on(21, "10:01"), on(23, due), on(23, "18:00"), on(23, "19:01"), on(24, "08:59"), on(24, "09:00"));
+    expect(await sent()).toEqual(goesAt === null ? [] : [goesAt]);
+    if (goesAt === null) return;
+    const [, day, time] = goesAt.split(" ");
+    expect(await sentAt(on(Number(day), String(time)))).toEqual(SENT);
   });
 });
 

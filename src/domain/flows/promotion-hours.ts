@@ -2,22 +2,18 @@
 // one written already is sent (src/queues/messaging.ts): a retry at night waits for the next opening too.
 
 import { waitsForCalls } from "../../config/message-kinds.ts";
+import { DAY_MS } from "../../lib/durations.ts";
 import { addDays, indiaDate } from "../../lib/india-time.ts";
 import type { Logger } from "../../log.ts";
 import { NOT_CALLED } from "../../policy/calls.ts";
 import { hourHasCome } from "../../policy/city-settings.ts";
 import { aheadOf, callTimesNow, cannotRing } from "../../policy/flow-place-by.ts";
 import { holdsPlace } from "../../policy/flow-place.ts";
-import { overAt, type Late } from "../../policy/flow-times.ts";
-import type { Action, Walkable } from "../../policy/flow-walk.ts";
+import { overAt, timeOf, type Late } from "../../policy/flow-times.ts";
+import type { Action, Clock, Wait, Walkable } from "../../policy/flow-walk.ts";
 import { reachedFrom, type FlowDefinition, type FlowStep } from "../../policy/flows.ts";
-import {
-  isPromotionTime,
-  lastPromotionTime,
-  nextPromotionTime,
-  PROMOTION_TIMES,
-  type PromotionTimes,
-} from "../../policy/promotion-times.ts";
+import { isPromotionTime, lastPromotionTime, nextPromotionTime, timeOfMinute } from "../../policy/promotion-times.ts";
+import { cityReminderHours } from "../cities/city-rules.ts";
 import { queueUntil } from "../messages/send-claim.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import type { OpenRun } from "./open-runs.ts";
@@ -25,14 +21,11 @@ import type { FlowToRun, Pass } from "./pass.ts";
 import { isPromotionSql } from "./promotions.ts";
 import { isPromotional, messageKindOf, ownWordsOf, type StepKind } from "./step-kinds.ts";
 
-export const promotionTimesOf = ({ promotionTimes = PROMOTION_TIMES }: Pick<Pass, "promotionTimes">): PromotionTimes =>
-  promotionTimes;
-
 /** Whether some city's reminder hour comes only once the day's promotional messages are over. */
 export function isHourTooLate(pass: Pick<Pass, "hours" | "now" | "promotionTimes">): boolean {
   const { hours, now } = pass;
   const all = typeof hours === "number" ? [hours] : [hours.national, ...hours.cities.values()];
-  const last = lastPromotionTime(promotionTimesOf(pass), now);
+  const last = lastPromotionTime(pass.promotionTimes, now);
   return all.some((hour) => !hourHasCome(hour, last));
 }
 
@@ -40,17 +33,44 @@ export function isHourTooLate(pass: Pick<Pass, "hours" | "now" | "promotionTimes
  * India's day a promotional message due at `came` may first go on: the next once that day's hours are over, or where the
  * reminder hour it goes from comes only after them. Any other message's is the day it falls due.
  */
-export function firstDayOf(step: Action, came: Date, { reach }: Pick<OpenRun, "reach">, pass: Pass): string {
+function firstDayOf(step: Action, came: Date, { reach }: Pick<OpenRun, "reach">, pass: Pass): string {
   const day = indiaDate(came);
   if (!isPromotional(step)) return day;
   if (step.goes === "from_reminder_hour" && reach.hourTooLate) return addDays(day, 1);
-  const times = promotionTimesOf(pass);
+  const times = pass.promotionTimes;
   return isPromotionTime(times, came) ? day : indiaDate(nextPromotionTime(times, came));
 }
 
-/** The latest a step may go of any run: that of a promotional message for its day only may be the day after (`firstDayOf`). */
-export const latestOf = (step: Action): Late =>
-  step.late === "same_day" && isPromotional(step) ? { days: 2 } : (step.late ?? "any");
+/** A pass as a run's walk reads it: whether its steps are written or a message of one is sent, they first go on the same day. */
+export const clockOf = (run: Pick<OpenRun, "reach">, pass: Pass): Clock => ({
+  ...pass,
+  firstDay: (step, came) => firstDayOf(step, came, run, pass),
+});
+
+/**
+ * The latest a step may go of any run. A promotional message for its day only may go the day after where the hours were
+ * over as it fell due, or its reminder hour comes only after them (`firstDayOf`). It is looked for no further back than
+ * that: a run taken on past its day is over, though ops may since have set its day later.
+ */
+export function latestOf(step: Action, wait: Wait, pass: Pick<Pass, "hours" | "now" | "promotionTimes">): Late {
+  if (step.late !== "same_day" || !isPromotional(step)) return step.late ?? "any";
+  if (step.goes === "from_reminder_hour" && isHourTooLate(pass)) return { days: 2 };
+  const { now, promotionTimes } = pass;
+  const isInDays = !("events" in wait.until) && "days" in wait.until.by;
+  if (isInDays && timeOf(wait) < timeOfMinute(promotionTimes.closes)) return "same_day";
+  const closed = lastPromotionTime(promotionTimes, new Date(now.getTime() - DAY_MS));
+  return { minutes: Math.ceil((now.getTime() - closed.getTime()) / 60_000) };
+}
+
+/** The hours ops set as they stand now: each city's reminder hour, and the promotional ones. */
+export async function hoursNow({
+  db,
+  now,
+  log,
+}: Pick<Pass, "db" | "now" | "log">): Promise<Pick<Pass, "hours" | "promotionTimes">> {
+  const [inputs, cities] = await Promise.all([readOpsInputs(db, now, log), cityReminderHours(db)]);
+  return { hours: { national: inputs.reminderHour, cities }, promotionTimes: inputs.promotionTimes };
+}
 
 /** Whether a call begun now for this run could ring nobody before its time is over. */
 function ringsNobody(call: Action, version: Version, run: Looked, pass: Pass): boolean {
@@ -73,7 +93,7 @@ const isBeforeAnother = ({ versions }: FlowToRun, step: Action): boolean =>
  */
 export const isLookedAtAnyHour = (step: Action, flow: FlowToRun, pass: Pass): boolean =>
   isPromotional(step) &&
-  ((isHourTooLate(pass) && isPromotionTime(promotionTimesOf(pass), pass.now)) || isBeforeAnother(flow, step));
+  ((isHourTooLate(pass) && isPromotionTime(pass.promotionTimes, pass.now)) || isBeforeAnother(flow, step));
 
 /** A step, and when it fell due; null where no wait says. */
 interface Due {
@@ -110,7 +130,7 @@ export async function answerOf(
   }
   const isOfDayBefore = came !== null && indiaDate(came) < indiaDate(pass.now);
   const since = isOfDayBefore ? { ...reach, hourCame: true } : reach;
-  if (isPromotionTime(promotionTimesOf(pass), pass.now)) {
+  if (isPromotionTime(pass.promotionTimes, pass.now)) {
     const answer = await kind.ask(step, reach.hourTooLate ? since : reach);
     if (answer !== "held") return answer;
   }

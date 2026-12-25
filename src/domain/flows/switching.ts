@@ -9,7 +9,7 @@ import type { Logger } from "../../log.ts";
 import { FlowDefinition } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
 import { enterStarted, newlyStarted, type ComingReads } from "./coming.ts";
-import { settingValues } from "./flows.ts";
+import { readsNow } from "./flows.ts";
 import { enterMadeFlow } from "./made-flows.ts";
 import { NO_PLACE, type HadBy } from "./runs.ts";
 import {
@@ -160,7 +160,7 @@ export async function switchFlow(
   const { sharing, beside } = await flowsSharing(db, id, { made, was: null, now: live?.definition ?? null });
   const refused = choicesRefused(on ? sharing : [], others);
   if (refused !== null) return refused;
-  const reads = { db, now, log, valueOf: await settingValues(db) };
+  const reads = await readsNow(db, now, log);
   const had = on ? await leftToOthers(db, { id, made, goesOn: true }, others, now) : [];
   // Whoever others took meanwhile is known by being in them, which a flow a release brought has them only hours later.
   for (const other of new Set(had.map((each) => each.flow))) await enterIfAble(reads, other);

@@ -8,10 +8,12 @@ import { createLogger } from "../../log.ts";
 import { walkedBy } from "../../policy/flow-after-messages.ts";
 import { holdsPlace, isTakenBack, settle } from "../../policy/flow-place.ts";
 import { isMet, walk, type Action, type Walkable } from "../../policy/flow-walk.ts";
+import { cityReminderHours } from "../cities/city-rules.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { sourcesOf } from "./made-flows.ts";
 import { openRuns, type OpenRun } from "./open-runs.ts";
 import { closingBefore, nowOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
+import { clockOf } from "./promotion-hours.ts";
 import { onceBy } from "./step-kinds.ts";
 import { figuresOf, loadFlows } from "./timed.ts";
 
@@ -85,20 +87,27 @@ function wouldDo(
   const then = { ...run, now: { ...run.now, done: doneBefore } };
   const facts = nowOf(then, { flow: version, gone: source.gone, now: pass.now });
   if (isHeldBack(version, step, run, pass.now)) return false;
+  const at = clockOf(run, pass);
   if (holdsPlace(version)) {
     // The step a path aside goes back to is not known here: a run that ended has lost it.
     if (isTakenBack(version, step, facts)) return false;
-    return settle(version, facts, { step, left: null }, pass).open?.step.id === step;
+    return settle(version, facts, { step, left: null }, at).open?.step.id === step;
   }
-  return walk(version, facts, pass, run.from).open.some((open) => open.step.id === step);
+  return walk(version, facts, at, run.from).open.some((open) => open.step.id === step);
 }
 
 /** Why a message no longer goes; null while it does. */
 export async function stillGoes(db: D1Database, written: Written, now: Date): Promise<string | null> {
-  const [figures, [loaded]] = await Promise.all([readOpsInputs(db, now), loadFlows(db, [written.flow])]);
+  const [figures, cities, [loaded]] = await Promise.all([
+    readOpsInputs(db, now),
+    cityReminderHours(db),
+    loadFlows(db, [written.flow]),
+  ]);
   const flow = loaded?.flow ?? null;
   if (flow === null) return "its flow cannot be run";
-  const pass: Pass = { db, now, log: createLogger(), hours: 0, valueOf: figuresOf(figures), kinds: {} };
+  const { promotionTimes } = figures;
+  const hours = { national: figures.reminderHour, cities };
+  const pass: Pass = { db, now, log: createLogger(), hours, valueOf: figuresOf(figures), kinds: {}, promotionTimes };
   const found = await readAgain(pass, written);
   if (found === null) return "what it is about has changed";
   if (isClosed(pass, flow, found) || !wouldDo(pass, flow, found, written)) return "its step would not go now";

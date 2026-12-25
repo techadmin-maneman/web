@@ -7718,6 +7718,47 @@
    "added": "2026-12-25",
    "ref": "test/node/policy/free-text.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M667",
+   "class": "state",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a rule that lets a message be written at another time is held by a test that sends it (sendMessage) as well as writes it: that day, tried again later that day, and the day after, as the sender asks its step again with a pass of its own",
+   "source": "PR 51, seventh review: failed by logic, found by security too",
+   "added": "2026-12-25",
+   "ref": "test/worker/flows/around-a-call.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M668",
+   "class": "state",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a time ops may set is tried at a value other than the usual one, with every job that looks at the same people in between (the night's look, a look after a change told), and is required of the pass, so that one that leaves it out does not compile",
+   "source": "PR 51, seventh review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/flows/around-a-call.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M669",
+   "class": "state",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a span of time widened for one kind of message is widened for that kind alone, as a run looked for past its day is taken on and ended: where ops changed the days for an evening and back, their message is lost",
+   "source": "PR 51, own find before the eighth review",
+   "added": "2026-12-25",
+   "ref": "test/node/flows/promotion-span.test.ts",
+   "automate": "test"
   }
  ]
 }

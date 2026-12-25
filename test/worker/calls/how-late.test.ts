@@ -9,11 +9,12 @@ import { callStep, messageStep } from "../../../src/domain/flows/step-kinds.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
+import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
 import { after, FLOW, limits, PERSON, run, someoneToCall, SOURCE, theCall, theStep } from "./someone-to-call.ts";
 import { LINES, type Line } from "./two-providers.ts";
 
 const passAt = (now: Date): Pass => ({
-  ...{ db: env.DB, now, log: createLogger(), hours: 18, valueOf: () => null },
+  ...{ db: env.DB, now, log: createLogger(), hours: 18, valueOf: () => null, promotionTimes: PROMOTION_TIMES },
   kinds: { message: messageStep(env.DB, { awaiting: new Set() }), call: callStep },
 });
 

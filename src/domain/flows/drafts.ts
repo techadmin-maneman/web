@@ -16,7 +16,7 @@ import { auditStatementWhen, opsEntry, type AuditAction, type Written } from "..
 import { approvedCallWords, type Only } from "./call-wordings.ts";
 import { enterStarted, newlyStarted } from "./coming.ts";
 import { faultsNow, markOf } from "./draft-state.ts";
-import { settingValues } from "./flows.ts";
+import { readsNow } from "./flows.ts";
 import { kindsNow, noneRetiredSql } from "./kinds-now.ts";
 import { publishedAs, putInForce } from "./publishing.ts";
 import { goingOff, type Others, type Unchosen } from "./sharing.ts";
@@ -259,10 +259,10 @@ export async function publishDraft(
   if (draft === null) return { kind: "moved" };
   const definition = read(() => storedJson(FlowDefinition, draft.text, "flow_versions.definition"));
   if (definition === null) return { kind: "faults", faults: [{ check: "whole", problem: "it cannot be read" }] };
-  const valueOf = await settingValues(db);
+  const reads = await readsNow(db, edit.now, log);
   const faults: PublishFault[] = [
     ...(await faultsNow(db, edit.id, definition, {
-      ...{ locks, made, valueOf, was: live?.definition ?? null },
+      ...{ locks, made, valueOf: reads.valueOf, was: live?.definition ?? null },
       callsOn: edit.callsOn ?? false,
     })),
     ...refusedBy(edit.id, standing, definition, await approvedCallWords(db, edit.id)).map((problem) => ({
@@ -271,7 +271,7 @@ export async function publishDraft(
     })),
   ];
   if (faults.length > 0) return { kind: "faults", faults };
-  const [reads, was] = [{ db, now: edit.now, log, valueOf }, live === null ? null : { id: edit.id, ...live }];
+  const was = live === null ? null : { id: edit.id, ...live };
   return putInForce(db, {
     ...{ id: edit.id, actor: edit.actor, requestId: edit.requestId, now: edit.now, others: edit.others },
     ...{ draft: { ...draft, definition }, live, changes: changesOf(standing, definition) },

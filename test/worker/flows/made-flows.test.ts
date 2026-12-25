@@ -4,7 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { startsFrom } from "../../../src/domain/flows/event-starts.ts";
-import { flowInFull, listFlows, settingValues } from "../../../src/domain/flows/flows.ts";
+import { flowInFull, listFlows, readsNow } from "../../../src/domain/flows/flows.ts";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
 import { writePass } from "../../../src/domain/flows/runs.ts";
 import { stillGoes } from "../../../src/domain/flows/still-goes.ts";
@@ -200,7 +200,7 @@ describe("a flow ops made", () => {
     await leadAt(ONE, later(-1));
     let tries = 0;
     const db = entersNobody(() => (tries += 1) === 1);
-    await enterIfAble({ db, now: NOW, log: createLogger(), valueOf: await settingValues(env.DB) }, "new-lead");
+    await enterIfAble({ ...(await readsNow(env.DB, NOW, createLogger())), db }, "new-lead");
     expect(await runs()).toMatchObject([{ who: ONE, event: "number_left" }]);
   });
 
