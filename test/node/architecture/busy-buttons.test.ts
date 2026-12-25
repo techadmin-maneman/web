@@ -43,6 +43,7 @@ const UNDER_WAY = [
  * and what a press of it runs.
  */
 const ONLY_WAITS: Readonly<Record<string, readonly string[]>> = {
+  "apps/app/src/booking/ChangeSheet.tsx": ["() => dialog.current?.close()"],
   "apps/app/src/booking/CodeBox.tsx": ["() => { setOpen(true); }"],
   "apps/app/src/booking/steps/WhenStep.tsx": ["props.later.onShow"],
   "apps/app/src/profile/DeletionCard.tsx": ["props.onNo"],
@@ -59,6 +60,9 @@ const ONLY_WAITS: Readonly<Record<string, readonly string[]>> = {
   "apps/ops/src/partner-commission/PartnerCommission.tsx": ["() => { act(kind); }"],
   "apps/ops/src/purchasing/ClaimSteps.tsx": ["() => { onWithdrawing(true); }"],
   "packages/ui/EditableRow.tsx": ["props.onOpen"],
+  // A sheet's cross and a panel's Back, ways out of it as Cancel is.
+  "packages/ui/PanelHead.tsx": ["back.onBack"],
+  "packages/ui/Sheet.tsx": ["props.onCross"],
   "apps/ops/src/number-changes/NumberChangesScreen.tsx": ['() => { setDeciding({ step: "asking" }); }'],
   "apps/ops/src/referrals/ReferralsScreen.tsx": ['() => { setDecision({ step: "asking" }); }'],
   "apps/ops/src/supply-plan/LineDrawer.tsx": ["props.onReject"],

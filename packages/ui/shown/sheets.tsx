@@ -186,7 +186,6 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
     }),
   ),
   opening("Sheet", "No foot", "sheet-no-foot", () => sheet({ foot: undefined })),
-  ...shown("SheetPanel", [[STATES.rest, () => <SheetPanel>{LONG_LINE}</SheetPanel>]]),
   opening("SheetPanel", "Its own head", "sheet-panel", () => (
     <Sheet labelledBy="library-sheet" onClose={nothing}>
       <SheetPanel>
