@@ -170,8 +170,10 @@ function dialogsGiveFocusBack(): () => void {
     if (!this.open) return;
     this.removeAttribute("open");
     const to = before.get(this);
-    // Nothing in a closed dialog can take the keyboard.
-    if (to instanceof HTMLElement && to.closest("dialog:not([open])") === null) to.focus();
+    const over = [...document.querySelectorAll("dialog[open]")].at(-1);
+    // Nothing in a closed dialog can take the keyboard, nor anything beneath one still open.
+    if (!(to instanceof HTMLElement) || to.closest("dialog:not([open])") !== null) return;
+    if (over === undefined || over.contains(to)) to.focus();
   });
   return () => {
     for (const [name, method] of was) Reflect.set(HTMLDialogElement.prototype, name, method);
