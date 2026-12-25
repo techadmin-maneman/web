@@ -29,7 +29,9 @@ function FileName({ name }: { readonly name: string }) {
   const end = each.slice(-END).join("").trimStart();
   return (
     <span className={typeLook("secondary", classes(strong, styles.name))}>
-      <span className={styles.start}>{name.slice(0, name.length - end.length)}</span>
+      <span className={styles.start} data-cut-middle>
+        {name.slice(0, name.length - end.length)}
+      </span>
       <span className={styles.end}>{end}</span>
     </span>
   );
