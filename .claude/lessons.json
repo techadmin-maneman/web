@@ -7113,6 +7113,32 @@
    "added": "2026-12-25",
    "ref": "e2e/holds.ts",
    "automate": "test"
+  },
+  {
+   "id": "M623",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a part's sample on the library page draws something, inside the element its screens put it in: a table row in a table, a list row in a list",
+   "source": "PR 66 review round 1: a ticked table one column out, and ListTools and SortOnce drawn blank",
+   "added": "2026-12-25",
+   "ref": "test/dom/library-samples.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M624",
+   "class": "ci",
+   "triggers": [
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a pull request that changes only kept pictures runs the check that compares them, and what judges a picture waits for the reviewed label as the pictures do",
+   "source": "PR 66 review round 1: a pictures-only pull request counted as docs, so kit:check never ran",
+   "added": "2026-12-25",
+   "ref": "test/node/tooling/ci-workflow.test.ts",
+   "automate": "test"
   }
  ]
 }
