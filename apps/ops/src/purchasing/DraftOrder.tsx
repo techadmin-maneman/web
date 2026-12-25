@@ -89,10 +89,7 @@ function LineBoxes(props: {
       onRemove={props.onRemove}
     >
       {questioned && (
-        <Refusal
-          className={form.error}
-          said={copy.draft.farAbove(inCurrency(price, currency), sku, Math.round(times), inCurrency(cost, "INR"))}
-        />
+        <Refusal className={form.error} said={copy.draft.farAbove(Math.round(times), inCurrency(cost, "INR"))} />
       )}
     </ItemLine>
   );

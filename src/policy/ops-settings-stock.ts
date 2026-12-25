@@ -139,7 +139,7 @@ export const STOCK_SETTINGS = [
   },
   {
     name: "po_own_approval",
-    title: "An order its drafter approves",
+    title: "Orders approved by their drafter",
     note: "Whether an order approved by the Operations manager who drafted it needs a second manager to approve it too, whatever it is worth.",
     keys: PO_OWN_APPROVAL_KEYS,
     choices: { drafter: PO_OWN_APPROVAL_CHOICES },
@@ -158,7 +158,7 @@ export const STOCK_SETTINGS = [
   {
     // Custom orders (docs/decisions/0176-custom-order-refunds.md).
     name: "custom_order_grace_days",
-    title: "A custom order is late, past its promised date, after",
+    title: "Custom order late when overdue by",
     note: "Days past the date a supplier promised a custom hair patch before it counts as late, and its client may have their money back in full.",
     unit: "days",
     min: 0,

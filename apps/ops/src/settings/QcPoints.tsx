@@ -16,7 +16,6 @@ import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -120,18 +119,14 @@ function PointRecord(props: {
           save={(said) => saveQcPoint(props, { checked: said === "yes" })}
         />
       </div>
-      {mayChange && (
+      {mayChange && point.deletable && (
         <div className={form.recordFoot}>
-          {point.deletable ? (
-            <DeleteAction
-              name={point.name}
-              send={() => qcPointsApi.delete(point.id)}
-              refusal={(code) => errorText(copy.errors, { code })}
-              onDeleted={props.onDeleted}
-            />
-          ) : (
-            <Note>{copy.inUse}</Note>
-          )}
+          <DeleteAction
+            name={point.name}
+            send={() => qcPointsApi.delete(point.id)}
+            refusal={(code) => errorText(copy.errors, { code })}
+            onDeleted={props.onDeleted}
+          />
         </div>
       )}
     </>

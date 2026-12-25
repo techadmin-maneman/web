@@ -24,7 +24,7 @@ test.describe("the checks on a hair system that arrives", () => {
 
     await panel.getByRole("button", { name: DENSITY?.name ?? "" }).click();
     const density = page.getByRole("dialog", { name: DENSITY?.name ?? "" });
-    await expect(density).toContainText(copy.inUse);
+    await expect(density).toContainText(copy.checked);
     await expect(density.getByRole("button", { name: deleting.label(DENSITY?.name ?? "") })).toHaveCount(0);
     await page.keyboard.press("Escape");
 

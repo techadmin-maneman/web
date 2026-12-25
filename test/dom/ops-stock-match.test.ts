@@ -71,9 +71,9 @@ describe("the client’s match to stock", () => {
     await show({ ...NONE, kind: "stocked", code: "hs_1", name: "A hair patch" });
     expect(page.textContent).toContain(copy.noneHeld);
     await show({ ...NONE, kind: "incomplete", missing: ["colour", "grey_percent", "density_percent"] });
-    expect(page.textContent).toContain("The profile needs colour, grey and density to match stock.");
+    expect(page.textContent).toContain("Hair profile is missing colour, grey and density.");
     await show({ ...NONE, kind: "incomplete", missing: ["density_percent"] });
-    expect(page.textContent).toContain("The profile needs density to match stock.");
+    expect(page.textContent).toContain("Hair profile is missing density.");
     await show(NONE);
     expect(page.textContent).toBe("");
     await show({ ...NONE, kind: "custom" });

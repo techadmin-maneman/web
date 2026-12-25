@@ -18,8 +18,8 @@ export const stockTransit = {
   sentBack: "Sent back.",
   short: (lost: string) => keptWhole(`${lost} lost on the way.`),
   errors: {
-    received: "More arrived than was sent. Check the figure.",
-    units: "A label scanned wasn’t on this transfer.",
+    received: "More than was sent.",
+    units: "A label isn’t from this transfer.",
     transfer_settled: changed("Already received or sent back."),
     not_found: changed("That transfer is gone."),
     not_permitted: NOT_PERMITTED,

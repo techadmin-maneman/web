@@ -594,7 +594,7 @@ test.describe("the client’s match to stock", () => {
       missing: ["grey_percent" as const, "density_percent" as const],
     };
     await openClient(page, `/clients/${CLIENT.id}/pieces`, { [READ_STOCK_MATCH]: json(incomplete) });
-    await expect(section(page)).toContainText("The profile needs grey and density to match stock.");
+    await expect(section(page)).toContainText(matchCopy.incomplete(["grey_percent", "density_percent"]));
   });
 });
 
