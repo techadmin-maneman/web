@@ -55,4 +55,16 @@ describe("a reading of where the phone is", () => {
     });
     expect(await readPosition()).toBeNull();
   });
+
+  // The browser's own time limit does not run while its question about the location waits to be answered.
+  it("is null in three seconds, asked for quickly, on a phone whose question nobody answers", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("navigator", { geolocation: { getCurrentPosition: () => undefined } });
+    const given = vi.fn();
+    void readPosition("quick").then(given);
+    await vi.advanceTimersByTimeAsync(2_900);
+    expect(given).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(given).toHaveBeenCalledWith(null);
+  });
 });
