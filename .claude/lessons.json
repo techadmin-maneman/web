@@ -7441,7 +7441,7 @@
     "messaging"
    ],
    "check": "automated",
-   "text": "what somebody typed freely, sent to a vendor: it goes only where nothing in it is in doubt (a name in either script, a number, an account, a price, a health word), never wherever no pattern was found; tried on ordinary made-up notes too, and the first run's count given",
+   "text": "what somebody typed freely, sent to a vendor: it goes only where each of its words is on a list of what may go, and never wherever no pattern of what may not was found; a test holds the list to names, numbers, money, health, ways in and orders, and the share of ordinary made-up notes that goes is given",
    "source": "PR 51, first review: failed by security and logic",
    "added": "2026-12-25",
    "ref": "test/node/policy/free-text.test.ts",
@@ -7455,7 +7455,7 @@
     "person"
    ],
    "check": "automated",
-   "text": "a name or an answer kept from a call only where the result says the person themselves took it: not on a wrong number, a voicemail or somebody else, and not a refusal, a relation or a role",
+   "text": "a name or an answer kept from a call only where the call was read for who spoke and it was the person themselves, and a name only where they are heard giving it in what was said: not what a provider alone says was given",
    "source": "PR 51, first review: failed by security and logic",
    "added": "2026-12-25",
    "ref": "test/worker/calls/calls-with-no-name.test.ts",

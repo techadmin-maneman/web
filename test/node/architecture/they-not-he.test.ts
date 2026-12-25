@@ -43,8 +43,8 @@ const files = tracked("src", "apps", "packages", "site/src", "e2e", "test", "scr
     // Each holds this guard's own pattern, for the words it checks.
     file !== "test/node/apps/ops/ops-content.test.ts" &&
     file !== "test/node/apps/ops/ops-settings.test.ts" &&
-    // The words that are no name when somebody is asked for theirs: matched, and never said.
-    file !== "src/policy/said-names.ts",
+    // The words a note may be made of to reach a call: matched, and never said.
+    file !== "src/policy/everyday-words.ts",
 );
 
 /** The docs in their own voice: not the record of what was said and decided, kept word for word. */
