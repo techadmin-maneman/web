@@ -1,0 +1,36 @@
+# 0457. Each kind of call has an agent of its own, kept in step by our code
+
+- Status: accepted
+- Date: 2026-12-25
+- Topic: Messages and the CRM
+
+## Context
+
+One agent, set up by hand at the provider, placed every call, and held no words of ours ([0441](0441-calls-in-the-flows.md), point 4).
+Kinds of call ([0453](0453-kinds-of-call.md)) and the library ([0454](0454-the-call-library.md)) are now ours, and nothing took them there.
+The provider had also stopped giving results in the shape we read, so an answered call would have ended as not known, and a wish not to be
+called would have stopped nothing.
+
+## Decision
+
+1. **One agent for each kind, in each environment, made and changed only by our code.** Its name is ours and says the environment and the
+   kind. An agent on the account with any other name is never changed, deleted or told of.
+2. **An agent carries the kind's approved version and the texts in use of its files.** A hash of all that is sent says whether anything
+   changed: where it is the same, nothing is sent.
+3. **A change is saved as a version, then made live.** What a call is read for has no versions at the provider, so what is new or changed
+   goes before the words are live, and what is gone after. A change that stops goes on from the step it stopped at, and calls keep the words before.
+4. **One kind at a time**, held by one job, as a minute's run may make 40 outside calls.
+5. **A call names its agent and the version live as it is placed**, and keeps its kind and the kind's version. One whose kind has no agent
+   ready waits, for as long as its step does.
+6. **Once a day each agent is read back.** One changed there is put back, and what was changed is kept to read. One deleted is made again,
+   and one of ours made twice is deleted, each with an alert. A retired kind's agent is deleted after 30 days.
+7. **Results come back under our own keys**, in three categories: what the call came to, the kind's answers, and its scorecard. Each is
+   checked against its type. What is missing, skipped or does not fit is not known, and the call and its other answers stand.
+8. **Keeping agents and placing calls are two settings.** `CALL_AGENTS_PROVIDER` has the agents kept while `CALLING_PROVIDER` is `none` and nobody
+   is called. A provider that places calls must be the one that keeps the agents.
+
+## Consequences
+
+- `CALLING_AGENT_ID` is gone.
+- No call can be placed until a flow's step names its kind.
+- The provider's API has no way to set the header its webhook brings, so none is set: each call is read on a timer.
