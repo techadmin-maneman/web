@@ -203,6 +203,11 @@ const opens = (page: Page, name: string) => page.getByRole("button", { name: cop
 const person = (drawer: Locator, name: string) => drawer.getByRole("link", { name });
 const choice = (drawer: Locator, words: string) => drawer.getByRole("radio", { name: new RegExp(`^${words}`) });
 const way = (drawer: Locator, words: string) => drawer.getByRole("button", { name: words, exact: true });
+/** What the question about a cohort's message says and offers, above its two answers. */
+const asking = (drawer: Locator) => drawer.locator("[data-question]");
+/** One of its two answers, at the drawer's foot. */
+const answerTo = (drawer: Locator, name: string) =>
+  drawer.getByRole("group", { name: copy.send.question }).getByRole("button", { name });
 const sendsConfirmed = (page: Page) =>
   page.waitForRequest((request) => request.url().endsWith("/sends") && (request.postDataJSON() as SendAsked).confirm);
 const DAYS = { joined_from: "2026-12-22", joined_to: "2027-01-20" };
@@ -369,15 +374,15 @@ for (const size of [
     await expect(person(drawer, "+91 98100 00002")).toHaveCount(0);
     const message = way(drawer, copy.send.open);
     await message.click();
-    const check = drawer.getByRole("group", { name: copy.send.question });
-    await expect(check).toBeFocused();
+    const check = asking(drawer);
+    await expect(answerTo(drawer, DISMISS.cancel)).toBeFocused();
     await expect(drawer).toContainText(channelNamed("meta_ads"));
     await expect(check).toContainText("Hi {first name}, still thinking it over?");
     await expect(choice(check, copy.statuses.not_contacted)).toBeChecked();
     await expect(choice(check, copy.statuses.contacted)).toBeDisabled();
     expect(await axeViolations(page)).toEqual([]);
     const confirmed = sendsConfirmed(page);
-    await check.getByRole("button", { name: review.send }).click();
+    await answerTo(drawer, review.send).click();
     expect((await confirmed).postDataJSON()).toEqual({
       ...DAYS,
       template: "cohort_consultation_v1",
@@ -385,7 +390,7 @@ for (const size of [
       among: [ASHA],
       confirm: true,
     });
-    await expect(drawer.getByRole("status")).toHaveText(copy.send.done(1));
+    await expect(page.getByRole("status").filter({ hasText: copy.send.done(1) })).toBeVisible();
     await expect(message).toBeFocused();
     await expect(asha).toContainText(copy.statuses.contacted);
     await expect(person(drawer, "+91 98100 00002")).toHaveCount(0);
@@ -425,8 +430,8 @@ for (const size of [
 
     const message = way(drawer, copy.send.open);
     await message.click();
-    const check = drawer.getByRole("group", { name: copy.send.question });
-    await expect(check).toBeFocused();
+    const check = asking(drawer);
+    await expect(answerTo(drawer, DISMISS.cancel)).toBeFocused();
     await expect(check).toContainText(copy.send.reach(1, 2, 1));
     await expect(check).toContainText("Hi {first name}, still thinking it over?");
     expect(await axeViolations(page)).toEqual([]);
@@ -438,18 +443,18 @@ for (const size of [
     await expect(check).toContainText(copy.send.reach(0, 2, 1));
     await expect(check).toContainText(copy.send.hadIt(1));
     expect(await template.boundingBox()).toEqual(stood);
-    await expect(check.getByRole("button", { name: review.send })).toBeDisabled();
+    await expect(answerTo(drawer, review.send)).toBeDisabled();
 
     await template.check();
     const confirmed = sendsConfirmed(page);
-    await check.getByRole("button", { name: review.send }).click();
+    await answerTo(drawer, review.send).click();
     expect((await confirmed).postDataJSON()).toEqual({
       ...DAYS,
       template: "cohort_consultation_v1",
       whom: "not_contacted",
       confirm: true,
     });
-    await expect(drawer.getByRole("status")).toHaveText(copy.send.done(1));
+    await expect(page.getByRole("status").filter({ hasText: copy.send.done(1) })).toBeVisible();
     await expect(message).toBeFocused();
 
     await way(drawer, copy.calls.open).click();
@@ -466,15 +471,16 @@ for (const size of [
     await openPage(page);
     const message = page.getByRole("button", { name: copy.send.openFor(SAW_TIMES) });
     await message.click();
-    const check = page.getByRole("dialog").getByRole("group", { name: copy.send.question });
-    await expect(check).toBeFocused();
+    const drawer = page.getByRole("dialog");
+    const check = asking(drawer);
+    await expect(answerTo(drawer, DISMISS.cancel)).toBeFocused();
     // Choosing whom changes what it says beneath, never where the choices stand.
     const both = choice(check, copy.whom.both);
     const stood = await both.boundingBox();
     await both.click();
     await expect(check).toContainText(copy.send.reach(1, 2, 1));
     expect(await both.boundingBox()).toEqual(stood);
-    await check.getByRole("button", { name: DISMISS.cancel }).click();
+    await answerTo(drawer, DISMISS.cancel).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(message).toBeFocused();
   });
@@ -514,12 +520,12 @@ for (const size of [
     await opens(page, PAID_LATER).click();
     const drawer = page.getByRole("dialog");
     await way(drawer, copy.send.open).click();
-    const check = drawer.getByRole("group", { name: copy.send.question });
-    await expect(check).toBeFocused();
+    const check = asking(drawer);
+    await expect(answerTo(drawer, DISMISS.cancel)).toBeFocused();
     const before = await check.boundingBox();
 
-    await check.getByRole("button", { name: review.send }).click();
-    await expect(check.getByRole("button", { name: review.sending })).toHaveAttribute("aria-busy", "true");
+    await answerTo(drawer, review.send).click();
+    await expect(answerTo(drawer, review.sending)).toHaveAttribute("aria-busy", "true");
     await expect(choice(check, copy.whom.both)).toBeDisabled();
     await expect(drawer.getByRole("button", { name: CLOSE })).toHaveCount(0);
     expect(await check.boundingBox()).toEqual(before);
@@ -527,7 +533,7 @@ for (const size of [
     await expect(check).toBeVisible();
 
     letGo(undefined);
-    await expect(drawer.getByRole("status")).toHaveText(copy.send.done(1));
+    await expect(page.getByRole("status").filter({ hasText: copy.send.done(1) })).toBeVisible();
     await expect(drawer.getByRole("button", { name: CLOSE })).toBeVisible();
   });
 
@@ -629,10 +635,10 @@ for (const [who, cohort, refused] of [
 test("says a template WhatsApp has not approved cannot go yet", async ({ page }) => {
   await openPage(page, { "POST /api/cohorts/{id}/sends": fails(409, "template_awaiting") });
   await opens(page, PAID_LATER).click();
-  await way(page.getByRole("dialog"), copy.send.open).click();
-  const check = page.getByRole("group", { name: copy.send.question });
-  await expect(check).toContainText(copy.send.errors.template_awaiting);
-  await expect(check.getByRole("button", { name: review.send })).toBeDisabled();
+  const drawer = page.getByRole("dialog");
+  await way(drawer, copy.send.open).click();
+  await expect(asking(drawer)).toContainText(copy.send.errors.template_awaiting);
+  await expect(answerTo(drawer, review.send)).toBeDisabled();
 });
 
 test("keeps both tables and a cohort's list on the screen at every width", async ({ page }) => {

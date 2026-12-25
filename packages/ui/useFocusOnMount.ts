@@ -7,7 +7,16 @@ import { useEffect, useRef, type RefObject } from "react";
 export function useFocusOnMount<T extends HTMLElement>(): RefObject<T | null> {
   const element = useRef<T>(null);
   useEffect(() => {
-    element.current?.focus();
+    const { current: drawn } = element;
+    drawn?.focus();
+    if (drawn === null || document.activeElement === drawn) return undefined;
+    // Drawn in a drawer's foot as the question that stood there goes, it is hidden until the next frame.
+    const shown = requestAnimationFrame(() => {
+      drawn.focus();
+    });
+    return () => {
+      cancelAnimationFrame(shown);
+    };
   }, []);
   return element;
 }
