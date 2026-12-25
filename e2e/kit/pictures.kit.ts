@@ -197,7 +197,7 @@ for (const group of GROUPS) {
   });
 }
 
-for (const { change, group, css, unshown: line } of PLANTED) {
+for (const { change, group, css, named } of PLANTED) {
   test(`planted: ${change}`, async ({ page }, { project, config }) => {
     test.skip(project.name !== PLANTED_IN, "planted in one look");
     test.skip(config.updateSnapshots !== "none", "a run that writes the pictures would keep this one");
@@ -206,11 +206,11 @@ for (const { change, group, css, unshown: line } of PLANTED) {
     await page.addStyleTag({ content: css });
     const compared = expect(page).toHaveScreenshot(`${group}.png`, { fullPage: true });
     await expect(compared, "the comparison fails it").rejects.toThrow(/pixels \(ratio .+\) are different/);
-    if (line === undefined) return;
-    const found = await unshown(page, still);
+    if (named === undefined) return;
+    const found = [...(await stretched(page)), ...(await unshown(page, still))];
     expect(
-      found.filter((each) => each.startsWith(line)),
-      "the state is said to look as at rest",
+      found.filter((each) => each.startsWith(named)),
+      "the judge names it",
     ).not.toEqual([]);
   });
 }

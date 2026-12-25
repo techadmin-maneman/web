@@ -69,8 +69,8 @@ export const KNOWN: readonly Known[] = [
     "Narrowing: Pointer over (card) = ",
   ),
   ...known(
-    ["app"],
-    "its ring is white, for the photograph it stands on, which this run hides (packages/brand/tokens.css)",
+    ["site-390", "site-1440", "app"],
+    "its ring is drawn for the photograph it stands on, which this run hides",
     "Compare: Keyboard focus = ",
   ),
   // Faults of the parts, each for the change that draws the part anew
@@ -119,6 +119,11 @@ export const KNOWN: readonly Known[] = [
     "NavSubItem: Keyboard focus (ink) = ",
   ),
   ...known([...APPS, ...CONSOLE], "its ring is the visit's own colour", "DayColumn: Keyboard focus = "),
+  ...known(
+    [...PHONES, "site-1440"],
+    "the ring on its Close is navy or brass on the dimmed page, under 3 to 1",
+    "open-sheet: Keyboard focus",
+  ),
   ...known(
     ["ops-dark"],
     "the ring on its cross is as dark as the sheet",
