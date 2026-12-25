@@ -79,7 +79,9 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    review is a new head and needs another). While the reviewers work, end the turn rather than sleep or poll: their
    reports start the next one. Never add `docs/planner/PLAN.md`: the plan stays on its own local branch. Write the
    description to `.handoff-logs/pr-body.md` and pass it with `gh pr create --body-file`: what refuses a worker the
-   labels matches `--label` and ` -l` anywhere in the command, an inline `--body` included. The description follows
+   labels matches `--label` and ` -l` anywhere in the command, an inline `--body` included. A pull request that changes
+   `docs/fidelity/kit/` shows each changed picture in it, before and after; a difference no ticket calls for is not kept:
+   set `Status: question` first. The description follows
    `.github/pull_request_template.md`: every heading filled in and every box ticked once it is true, but the one
    about a label, which is the owner's; where one is not true, set `Status: question` or `stuck`. Do not build what a person would notice and the ticket does not give, a new word on screen
    included: set `Status: question` with today's and the new side by side, and stop. Where the ticket's Open says the

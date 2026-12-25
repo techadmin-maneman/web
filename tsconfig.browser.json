@@ -32,6 +32,7 @@
     "packages/web-kit/usage-library.ts",
     "packages/web-kit/usage-recorder.ts",
     "playwright.config.ts",
+    "playwright.kit.config.ts",
     "playwright.site-staging.config.ts",
     "playwright.staging.config.ts",
     "playwright.timelapse.config.ts",

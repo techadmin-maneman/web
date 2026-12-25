@@ -7126,6 +7126,126 @@
    "added": "2026-12-25",
    "ref": "test/node/tooling/e2e-clock.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M624",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a part's sample on the library page draws something, inside the element its screens put it in: a table row in a table, a list row in a list",
+   "source": "PR 66 review round 1: a ticked table one column out, and ListTools and SortOnce drawn blank",
+   "added": "2026-12-25",
+   "ref": "test/dom/library-samples.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M625",
+   "class": "ci",
+   "triggers": [
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a pull request that changes only kept pictures runs the check that compares them, and what judges a picture waits for the reviewed label as the pictures do",
+   "source": "PR 66 review round 1: a pictures-only pull request counted as docs, so kit:check never ran",
+   "added": "2026-12-25",
+   "ref": "test/node/tooling/ci-workflow.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M626",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a sample named for a state looks different from the same part without it, and nothing in it is cut or stretched past what holds it",
+   "source": "PR 66 review round 2: Segmented and RowOpener under the pointer drawn as at rest; what opens stretched across the page",
+   "added": "2026-12-25",
+   "ref": "e2e/kit/judge.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M627",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "each rule a stylesheet has for the pointer, a press or the keyboard is drawn by a sample on the library page, not one rule a sheet",
+   "source": "PR 66 review round 2: some twenty hover and focus looks had no picture",
+   "added": "2026-12-25",
+   "ref": "e2e/kit/rules.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M628",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a picture comparison is held close enough to tell the palest two grounds apart; a picture that moves is steadied, never given room",
+   "source": "PR 66 review round 3: at 0.04 a notice's blue drawn as the page's grey passed",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/library-page.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M629",
+   "class": "a11y",
+   "triggers": [
+    "ui",
+    "focus"
+   ],
+   "check": "automated",
+   "text": "a keyboard ring is seen strongly or it is not there: a pale one is not made up for by its length, and the control a sheet or menu opens on is held to it too",
+   "source": "PR 66 review round 4: the dark console's sheet opened on a cross whose ring was as dark as the sheet",
+   "added": "2026-12-25",
+   "ref": "e2e/kit/judge.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M630",
+   "class": "ci",
+   "triggers": [
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a kept picture is written again however little has changed; one left a few pixels old uses up the room the next comparison has",
+   "source": "PR 66 review round 4: four kept pictures still showed a straight apostrophe the builds no longer drew",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/library-page.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M631",
+   "class": "ci",
+   "triggers": [
+    "ui",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a page for the people building an app is a build of its own: built with the app, even as a lazy part, it puts its styles in the app's one stylesheet and cuts the shared scripts anew, so the first screen loads more; the first load's files and bytes are compared with main's, on each surface",
+   "source": "PR 66 CI: the technician app's largest paint went past its budget on the local build",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/library-page.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M632",
+   "class": "ci",
+   "triggers": [
+    "ui",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a page given files or an entry of its own fetches its letters anew: a part that measures its words as it opens (a tip over its button) measures the stand-in letters and stands a pixel off, on the first load or on every one; the page waits for its letters before it draws, and the pictures are compared before the review, never beside it",
+   "source": "PR 66 round 7: the console's Cancel tip 1 px off in both looks",
+   "added": "2026-12-25",
+   "ref": "test/dom/library-samples.test.ts",
+   "automate": "test"
   }
  ]
 }

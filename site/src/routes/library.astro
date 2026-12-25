@@ -1,0 +1,13 @@
+---
+// The library's page at /_kit, on a local build alone (site/astro.config.ts): every shared part in the site's own look.
+import Library from "../islands/Library.tsx";
+import Site from "../layouts/Site.astro";
+---
+
+<Site title="The library" noindex>
+  <script is:inline slot="head">
+    // What the address asks for, noted before the site drops from it the words it does not know (../lib/analytics.ts).
+    document.documentElement.dataset.asked = location.search;
+  </script>
+  <Library client:load />
+</Site>

@@ -72,8 +72,22 @@ describe("a pull request touching money or personal data", () => {
   it("waits for the reviewed label with no label of any kind on it", () => {
     expect(mergeVerdict(refunds, FULL)).toEqual({
       merge: false,
-      reason: `it touches money, personal data, the merge rule or a workflow (src/domain/money/refunds.ts) and waits for the ${REVIEWED_LABEL} label`,
+      reason: `it touches money, personal data, the merge rule, a workflow or how the shared parts look (src/domain/money/refunds.ts) and waits for the ${REVIEWED_LABEL} label`,
     });
+  });
+
+  it.each([
+    "docs/fidelity/kit/app-buttons.png",
+    "e2e/kit/pictures.kit.ts",
+    "playwright.kit.config.ts",
+    "scripts/ci/kit-pictures.ts",
+    "scripts/lib/still.ts",
+    "scripts/lib/static-server.ts",
+    "e2e/holds.ts",
+  ])("waits for the label where %s changes: a shared part's kept picture, or what judges it", (file) => {
+    const pictures = { ...PULL, files: [file] };
+    expect(mergeVerdict(pictures, FULL).merge).toBe(false);
+    expect(mergeVerdict({ ...pictures, labels: [REVIEWED_LABEL] }, FULL)).toEqual({ merge: true });
   });
 
   it("merges once it carries the reviewed label", () => {
