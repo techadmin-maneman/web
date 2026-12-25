@@ -1,6 +1,6 @@
 // Settings: the rules, the services and their prices, discount codes, the consumables, the job sheet and staff.
 
-import { daysFromTo } from "../lib/written.ts";
+import { daysFromTo, yearBeneath } from "../lib/written.ts";
 import { clockAt } from "@maneman/web-kit/dates";
 import { lengthShort } from "@maneman/web-kit/visit-length";
 import { amountOf, counted, percent, percentTyped, pluralOf, quantity } from "@maneman/web-kit/figures";
@@ -173,15 +173,15 @@ export const settings = {
     noneShown: "None here.",
     /** After "Off" on one line; or on the line beneath it. */
     since: (day: string) => keptWhole(` since ${day}`),
-    sinceDay: (day: string) => keptWhole(`Since ${day}`),
+    sinceDay: (day: string) => yearBeneath(`Since ${day}`),
     coverShort: {
       first_fit: "First fit",
       service: "Service visit",
       replacement: "Replacement",
     },
     noEnd: "No end",
-    ends: (day: string) => day,
-    ended: (day: string) => keptWhole(`Ended ${day}`),
+    ends: yearBeneath,
+    ended: (day: string) => yearBeneath(`Ended ${day}`),
     narrow: "Filter codes",
     switchedOff: "Switched off.",
     deleted: "Deleted.",
@@ -199,7 +199,7 @@ export const settings = {
     /** How far a code with a limit is used: "3 of 10". */
     usesOf: (uses: number, most: number) => keptWhole(`${String(uses)} of ${String(most)}`),
     /** Beneath the uses, where the last one's day has no column: "last 14 Sep". */
-    last: (day: string) => keptWhole(`last ${day}`),
+    last: (day: string) => yearBeneath(`last ${day}`),
     /** A row's name, read as what pressing it does. */
     open: (code: string) => keptWhole(`Open ${code}`),
     switching: {

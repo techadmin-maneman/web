@@ -227,7 +227,7 @@ function Rows({ listed, needs, query }: { listed: Listed; needs: Needs; query: C
                 <td>
                   <Stage client={client} />
                 </td>
-                <td>{nextVisitOf(client, today)}</td>
+                <td className={styles.nextVisit}>{nextVisitOf(client, today)}</td>
                 <td>
                   {need !== undefined && (
                     <Badge tone={rule === "error" ? "error" : "attention"}>{tasks.groups[need.group]}</Badge>

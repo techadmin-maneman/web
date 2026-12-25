@@ -32,6 +32,7 @@ import type { DiscountCode } from "../api.ts";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
+import { yearBeneath } from "../lib/written.ts";
 import { discountCodesApi } from "./discount-codes-api.ts";
 import styles from "./discount-codes.module.css";
 
@@ -44,7 +45,7 @@ export const discountOf = (code: DiscountCode): string =>
     : copy.percentOff(code.value, code.cap === null ? null : rupees(code.cap));
 export const coversOf = (code: DiscountCode): string => code.covers.map((kind) => copy.coverShort[kind]).join(", ");
 export const dayOf = (instant: string | null): ReactNode =>
-  instant === null ? <NoValue /> : plainDay(indiaDate(instant));
+  instant === null ? <NoValue /> : yearBeneath(plainDay(indiaDate(instant)));
 export const usesOf = (code: DiscountCode): string =>
   code.max_uses === null ? quantity(code.uses) : copy.usesOf(code.uses, code.max_uses);
 
@@ -89,7 +90,9 @@ function StateCell({ code, today }: { code: DiscountCode; today: string }) {
           {off !== null && <span className={givesWay(ENDS)}>{copy.since(off)}</span>}
         </span>
       </Badge>
-      <CellDetail once={ENDS}>{off === null ? ends : copy.sinceDay(off)}</CellDetail>
+      <CellDetail once={ENDS}>
+        <span className={styles.day}>{off === null ? ends : copy.sinceDay(off)}</span>
+      </CellDetail>
     </td>
   );
 }
@@ -116,7 +119,11 @@ function CodeRow(props: {
       <td className={styles.figure}>
         {usesOf(code)}
         <CellDetail once={LAST_USED}>
-          {code.last_used === null ? <NoValue /> : copy.last(plainDate(indiaDate(code.last_used)))}
+          {code.last_used === null ? (
+            <NoValue />
+          ) : (
+            <span className={styles.day}>{copy.last(plainDate(indiaDate(code.last_used)))}</span>
+          )}
         </CellDetail>
       </td>
       <td className={styles.figure}>{quantity(code.clients)}</td>
