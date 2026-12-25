@@ -92,14 +92,14 @@
   gap: var(--sp-16);
   padding: var(--sp-8) var(--sp-32) var(--sp-8) calc(var(--sp-32) - var(--rule-strong));
   border-bottom: var(--hairline) solid var(--ui-line);
-  border-left: var(--rule-strong) solid var(--status-warning);
+  border-left: var(--rule-strong) solid var(--status-error);
   background: var(--ui-raised);
 }
 
 .lapsedLine {
   margin: 0;
   font-size: var(--fs-14);
-  color: var(--status-warning);
+  color: var(--status-error);
 }
 
 /*
@@ -120,6 +120,8 @@
 /* The skip link's target: a region, not a control, so it has no ring. */
 .page:focus,
 .flushPage:focus {
+  --focus-ring: var(--no-ring);
+
   outline: none;
 }
 
@@ -269,7 +271,8 @@
 
   .back::after {
     position: absolute;
-    inset: 0 calc((var(--sp-24) - var(--tap)) / 2);
+    inset-block: var(--reach-y);
+    inset-inline: var(--reach-x);
     content: "";
   }
 

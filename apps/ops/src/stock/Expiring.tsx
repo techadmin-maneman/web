@@ -180,7 +180,7 @@ function PhoneList({ said, view, actsAt, onAct }: Drawn) {
               )}
               end={expired ? words.expired : said.day(lot)}
               endTone={expired ? "error" : "attention"}
-              rule={expired ? "warning" : undefined}
+              rule={expired ? "error" : undefined}
               chevron={act !== undefined}
               onClick={
                 act === undefined

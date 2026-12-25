@@ -15,6 +15,20 @@
     cursor: pointer;
   }
 
+  /* Under a finger it answers across a finger's reach, though it is drawn lower. */
+  @media (pointer: coarse) {
+    .summary {
+      position: relative;
+    }
+
+    .summary::after {
+      content: "";
+      position: absolute;
+      inset-block: var(--reach-y);
+      inset-inline: var(--reach-x);
+    }
+  }
+
   .summary::-webkit-details-marker {
     display: none;
   }

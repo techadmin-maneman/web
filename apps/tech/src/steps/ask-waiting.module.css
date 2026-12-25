@@ -5,6 +5,7 @@
   display: grid;
   align-items: center;
   padding: var(--sp-12) var(--sp-16);
+  border-radius: var(--radius-card);
   background: var(--ui-tint);
 }
 

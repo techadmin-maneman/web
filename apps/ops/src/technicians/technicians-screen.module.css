@@ -177,7 +177,7 @@
   padding-block: var(--sp-4);
 }
 
-/* A technician with no grade is not paid: said in brass, as something to look at. */
+/* A technician with no grade is not paid: said in amber, as something to look at. */
 .noGrade {
   color: var(--status-attention);
 }

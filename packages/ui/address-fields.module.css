@@ -6,7 +6,7 @@
   .label {
     margin: 0;
     font-size: var(--fs-14);
-    color: var(--text-muted);
+    color: var(--ui-text-muted);
   }
 
   .hint,
@@ -16,11 +16,11 @@
   }
 
   .hint {
-    color: var(--text-muted);
+    color: var(--ui-text-muted);
   }
 
   .error {
-    color: var(--error-on-paper);
+    color: var(--ui-error);
   }
 
   /* The pincode already checked, shown in its place. */

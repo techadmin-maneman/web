@@ -106,7 +106,7 @@ export function ConfirmedStep(props: {
   const technician = hold.technician === null ? null : firstNameOf(hold.technician.name);
   const label = hold.one_visit ? copy.oneVisit : copy.label[hold.type];
   return (
-    <div className={styles.confirmed} role="status">
+    <div className={styles.confirmed} data-ground="ink" role="status">
       <div className={styles.confirmedBody}>
         <span className={styles.check}>
           <Icon d={ICONS.tick} size="lg" />

@@ -27,14 +27,17 @@
     align-self: stretch;
     padding: 0;
     border: var(--hairline) solid var(--pick-edge);
+    border-radius: var(--radius-control);
     background: var(--pick-ground);
     font: inherit;
     color: var(--pick-text);
     cursor: pointer;
   }
 
+  /* Over the day's reach, which answers only past its edges. */
   .radio {
     position: absolute;
+    z-index: var(--z-raised);
     inset: 0;
     width: 100%;
     height: 100%;
@@ -43,9 +46,22 @@
     cursor: inherit;
   }
 
+  /* Under a finger it answers across a finger's reach, though it is drawn smaller. */
+  @media (pointer: coarse) {
+    .day::after {
+      content: "";
+      position: absolute;
+      inset-block: var(--reach-y);
+      inset-inline: var(--reach-x);
+    }
+  }
+
   .day:has(.radio:focus-visible) {
-    outline: var(--focus-width) solid var(--focus-colour);
+    --focus-ring: 0 0 0 var(--focus-offset) var(--ui-raised), 0 0 0 var(--focus-reach) var(--focus-colour);
+
+    outline: var(--focus-width) solid transparent;
     outline-offset: var(--focus-offset);
+    box-shadow: var(--focus-ring);
   }
 
   .weekday {
@@ -67,7 +83,7 @@
     left: 50%;
     width: var(--sp-12);
     height: var(--rule-strong);
-    background: var(--error-on-paper);
+    background: var(--ui-error);
     transform: translateX(-50%);
   }
 

@@ -37,6 +37,7 @@
 /* Pressed in a finger's height about its words, as the kit's tight link is (packages/ui/text-link.module.css). */
 .missingBack::after {
   position: absolute;
-  inset: min(0%, calc((100% - var(--tap)) / 2)) 0;
+  inset-block: var(--reach-y);
+  inset-inline: 0;
   content: "";
 }

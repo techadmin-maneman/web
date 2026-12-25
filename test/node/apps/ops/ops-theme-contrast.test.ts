@@ -67,17 +67,27 @@ const PAIRS = [
   ...["--on-surface-muted", "--status-done", "--status-attention", "--status-warning", "--status-error"].map(
     (words) => [words, "--ui-ground"] as const,
   ),
+  // The words a draft adds to a kind of call (apps/ops/src/call-kinds/kind-screen.module.css).
+  ["--ui-text", "--kind-new-ground"] as const,
+  // A state's words on its own wash.
+  ...["--status-error", "--status-warning", "--status-done", "--status-note"].map(
+    (words) => [words, `${words}-wash`] as const,
+  ),
   ["--ui-on-strong", "--ui-strong"] as const,
   // A first fit's time on the dispatch day, and a late one's (packages/ui/day-timeline.module.css).
-  ["--ui-on-strong-soft", "--ui-strong"] as const,
-  ["--ui-on-strong-warning", "--ui-strong"] as const,
+  ["--visit-fit-text", "--visit-fit-ground"] as const,
+  ["--ui-on-strong-soft", "--visit-fit-ground"] as const,
+  ["--ui-on-strong-warning", "--visit-fit-ground"] as const,
+  // A first fit on the week's board, and the line beneath its name (apps/ops/src/dispatch/grid.module.css).
+  ["--week-fit-text", "--week-fit-ground"] as const,
+  ["--week-fit-soft", "--week-fit-ground"] as const,
   ["--nav-text", "--nav-ground"] as const,
   ["--nav-label", "--nav-ground"] as const,
   ["--nav-text-current", "--nav-current"] as const,
-  // A count beside a name in the frame, on its own entry and on the chosen one.
-  ["--nav-count-text", "--nav-ground"] as const,
+  // A count on its pill in the frame, and the signed-in person's address on the open menu's ground.
+  ["--nav-count-text", "--nav-count-ground"] as const,
   ["--nav-count-text", "--nav-current"] as const,
-  // The product's name beside the lockup, and a count with some overdue on its pill.
+  // The product's name beside the lockup, and a count with some overdue on its pill, in the frame and on the tab bar.
   ["--nav-product", "--nav-ground"] as const,
   ["--nav-urgent-text", "--nav-urgent-ground"] as const,
   // A count on the phone's tab bar (packages/ui/tab-bar.module.css).
@@ -103,6 +113,9 @@ const PAIRS = [
   ["--time-name-colour", "--ui-raised"] as const,
   // A person's initials on their circle (packages/ui/initials.module.css).
   ["--initials-text", "--initials-ground"] as const,
+  // A view to choose, and the chosen one (packages/ui/segmented.module.css).
+  ["--segmented-text", "--segmented-track"] as const,
+  ["--segmented-on-text", "--segmented-on"] as const,
 ];
 const EDGES = ["--ui-line-control", "--pick-edge", "--choice-edge"];
 
@@ -121,6 +134,13 @@ describe.each([
       expect(ratio(hexOf(theme, edge), hexOf(theme, ground))).toBeGreaterThanOrEqual(3);
     },
   );
+
+  // They have no edge: on the page's own grey a screen still loading would look empty.
+  it.each(["--loading-ground", "--segmented-track"])("%s is seen on the page and on a card", (fill) => {
+    for (const ground of ["--ui-ground", "--ui-raised"]) {
+      expect(ratio(hexOf(theme, fill), hexOf(theme, ground))).toBeGreaterThanOrEqual(1.1);
+    }
+  });
 
   // Both stand in one form, Book a visit, and go grey together as it is sent.
   it("greys a day and a choice that cannot be picked on one ground", () => {
@@ -149,6 +169,18 @@ describe("the dark theme", () => {
     expect(naming).toEqual(["apps/ops/src/styles/theme.css"]);
   });
 
+  // White blocks would be the brightest thing on the dark week; the day's board and its key draw them light.
+  it("keeps a first fit navy on the week's board, and light on the day's", () => {
+    const grid = readFileSync("apps/ops/src/dispatch/grid.module.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const fill = (rule: RegExp) => rule.exec(grid)?.[1] ?? "";
+    const week = fill(/\n\.fit,\n\.oneVisit \{[^}]*background: var\((--[\w-]+)\)/);
+    const day = fill(/\n\.dayLegend \.fit,\n\.dayLegend \.oneVisit \{[^}]*background: var\((--[\w-]+)\)/);
+    expect(hexOf(DARK, week)).toBe(hexOf(LIGHT, week));
+    expect(hexOf(DARK, week)).toBe(hexOf(LIGHT, "--ink"));
+    expect(hexOf(DARK, day)).toBe(hexOf(DARK, "--visit-fit-ground"));
+    expect(hexOf(DARK, day)).toBe(hexOf(DARK, "--ui-text"));
+  });
+
   it("turns every paper look's role to the ink's", () => {
     const paperLooks = [...readFileSync("packages/brand/tokens.css", "utf8").matchAll(/(--ui-[\w-]+):/g)].map(
       ([, name = ""]) => name,
@@ -156,4 +188,9 @@ describe("the dark theme", () => {
     const dark = aliases("apps/ops/src/styles/theme.css", ':root[data-theme="dark"]');
     expect(paperLooks.filter((name) => !dark.has(name))).toEqual([]);
   });
+});
+
+it("draws a box's example words in the hint's colour, not the browser's own grey", () => {
+  const field = readFileSync("packages/ui/field.module.css", "utf8");
+  expect(field).toMatch(/\.box::placeholder \{\s*color: var\(--ui-hint\);\s*opacity: 1;/);
 });

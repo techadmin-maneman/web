@@ -1,14 +1,14 @@
 // Figures two to a row inside a panel, each large in the serif over its name: a record's at a glance. The name is
 // read before its figure, though drawn beneath it.
 //
-//   <FigureGrid figures={[{ label: copy.paid, value: rupees(paid) }, { label: copy.due, value: due, tone: "warning" }]} />
+//   <FigureGrid figures={[{ label: copy.paid, value: rupees(paid) }, { label: copy.due, value: due, tone: "error" }]} />
 
 import { classes } from "./classes.ts";
 import { NoValue } from "./NoValue.tsx";
 import styles from "./figure-grid.module.css";
 
-/** Brass for a figure to look at; the error's red for one past its day. */
-export type FigureTone = "plain" | "attention" | "warning";
+/** Amber for a figure to look at; the error's red for one past its day. */
+export type FigureTone = "plain" | "attention" | "error";
 
 export interface Figure {
   readonly label: string;

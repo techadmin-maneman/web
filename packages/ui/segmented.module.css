@@ -11,7 +11,7 @@
     gap: var(--sp-2);
     padding: var(--sp-2);
     border: var(--hairline) solid var(--segmented-edge);
-    border-radius: var(--ui-radius-box);
+    border-radius: var(--radius-control);
     background: var(--segmented-track);
   }
 
@@ -25,16 +25,16 @@
     min-height: calc(var(--control-height) - 2 * var(--sp-2) - var(--segmented-edge-room));
     padding: 0 var(--segmented-pad);
     border: var(--hairline) solid transparent;
-    border-radius: calc(var(--ui-radius-box) - var(--sp-2));
+    border-radius: var(--radius-inner);
     background: none;
     font: inherit;
     font-size: var(--fs-14);
     font-weight: var(--segmented-weight);
-    color: var(--ui-text-muted);
+    color: var(--segmented-text);
     cursor: pointer;
   }
 
-  /* Drawn inside the track's padding, as the design draws it, and answering a tap the control's full 44 px tall. */
+  /* Drawn inside the track's padding, as the design draws it, and answering a tap the control's full height. */
   .segment::after {
     content: "";
     position: absolute;
@@ -51,6 +51,7 @@
   .count {
     min-width: var(--sp-20);
     padding: 0 var(--sp-4);
+    border-radius: var(--radius-pill);
     background: var(--segmented-count);
     color: var(--segmented-count-text);
     font-size: var(--fs-13);

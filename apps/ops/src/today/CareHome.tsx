@@ -59,7 +59,7 @@ function numberFigures(read: Read<CareNumbers>): readonly [Shown, Shown] {
   }
   const median = numbers.replies.median_minutes;
   return [
-    { label: care.numbers.overdue, value: numbers.backlog.overdue, tone: "warning", page: "messages" },
+    { label: care.numbers.overdue, value: numbers.backlog.overdue, tone: "error", page: "messages" },
     {
       label: copy.care.median,
       value: median === null ? <NoValue /> : copy.care.minutes(median),

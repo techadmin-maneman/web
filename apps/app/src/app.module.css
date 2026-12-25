@@ -2,5 +2,5 @@
 
 .checking {
   flex: 1;
-  background: var(--white-000);
+  background: var(--ui-ground);
 }

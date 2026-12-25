@@ -17,7 +17,7 @@
 
 /* Three buttons, their gaps and the room at the row's end. */
 .acts {
-  width: calc(3 * var(--compact-height) + 2 * var(--sp-8) + var(--sp-28));
+  width: calc(3 * var(--small-height) + 2 * var(--sp-8) + var(--sp-28));
 }
 
 @media (pointer: coarse) {
@@ -47,7 +47,7 @@
 
 @container table (width < 40rem) {
   .inKit {
-    width: 15%;
+    width: 14%;
   }
 
   .enough {

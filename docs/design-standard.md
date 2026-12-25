@@ -108,7 +108,7 @@ Each of these is a test that stops a merge, added with the parts it checks.
 - A shared part takes no styling from a screen.
 - Money, dates and times come only from the shared writer.
 - Every change a person makes shows a result.
-- Whatever is on the ask-first list asks. Nothing else does.
+- Whatever is on the ask-first list asks. Nothing else does, but for the questions `docs/patterns.md` ("Asks first") says stay.
 - No icon is used for two actions.
 - The library’s page is photographed on every change, and a difference needs a yes.
 

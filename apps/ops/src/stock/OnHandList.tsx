@@ -26,7 +26,7 @@ const endToneOf = (state: State | null): EndTone => {
   return state.tone === "error" ? "error" : "warning";
 };
 
-const BELOW = { rule: "warning" } as const;
+const BELOW = { rule: "error" } as const;
 
 /** On a phone the row itself opens the drawer, or Suppliers where none lists the item. */
 function pressOf(acts: readonly Act[]) {

@@ -16,26 +16,25 @@
 @import "./look.css";
 
 /*
- * Keyboard focus is paper on this app's ink: gold marks the one primary action
- * and nothing else (ADR 0025, item 59). Its buttons are the board's "Targets":
- * the one primary action 64 px, the others 56, nothing under 48, their words
- * larger and in the regular weight.
+ * Keyboard focus is white on this app's ink: gold marks the one primary action
+ * and nothing else (ADR 0025, item 59). Its buttons are drawn for a gloved hand:
+ * the one primary action and a field 56 px, nothing under 48, their words larger
+ * and in the regular weight.
  */
 body {
-  --focus-colour: var(--paper);
-  --action-height: var(--tech-primary);
+  --focus-colour: var(--on-ink);
+  --action-height: var(--btn-lg);
   --action-text: var(--fs-18);
-  --control-height: var(--tech-stepper);
   --control-text: var(--fs-17);
   --control-weight: var(--weight-regular);
   --small-height: var(--tech-min);
   --small-text: var(--fs-17);
-  --field-height: var(--tech-stepper);
+  --field-height: var(--btn-lg);
   --field-text: var(--fs-18);
   --message-size: var(--fs-16);
 
-  background: var(--ink-deep);
-  color: var(--paper);
+  background: var(--tech-night);
+  color: var(--on-ink);
 }
 
 /*

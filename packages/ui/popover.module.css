@@ -17,12 +17,26 @@
     min-height: var(--small-height);
     padding: 0 var(--sp-8);
     border: var(--hairline) solid var(--ui-line);
-    border-radius: var(--ui-radius-button);
+    border-radius: var(--radius-control);
     background: transparent;
     color: var(--ui-text);
     font: inherit;
     font-size: var(--fs-13);
     cursor: pointer;
+  }
+
+  /* Under a finger it answers across a finger's reach, though it is drawn smaller. */
+  @media (pointer: coarse) {
+    :where(.trigger) {
+      position: relative;
+    }
+
+    .trigger::after {
+      content: "";
+      position: absolute;
+      inset-block: var(--reach-y);
+      inset-inline: var(--reach-x);
+    }
   }
 
   .root > [aria-busy="true"] {
@@ -45,7 +59,7 @@
     height: var(--field-height);
     padding: 0 var(--sp-12);
     border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--ui-radius-box);
+    border-radius: var(--radius-control);
     background: var(--ui-box);
     color: var(--ui-text);
     font: inherit;
@@ -63,8 +77,9 @@
   .count {
     min-width: var(--sp-20);
     padding: 0 var(--sp-4);
-    background: var(--ui-strong);
-    color: var(--ui-on-strong);
+    border-radius: var(--radius-pill);
+    background: var(--ui-title);
+    color: var(--ui-raised);
     font-size: var(--fs-13);
     font-variant-numeric: tabular-nums;
     line-height: var(--lh-145);
@@ -88,6 +103,8 @@
   }
 
   .ink:focus-visible {
+    --focus-ring: var(--no-ring);
+
     outline: var(--focus-width) solid var(--nav-text-current);
     outline-offset: var(--focus-inset);
   }
@@ -115,9 +132,9 @@
     flex-direction: column;
     min-width: var(--skeleton-card);
     padding: var(--sp-4) 0;
-    border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--ui-radius-box);
+    border-radius: var(--radius-card);
     background: var(--ui-raised);
+    box-shadow: var(--shadow-float);
     color: var(--ui-text);
     translate: var(--panel-x) 0;
   }
@@ -187,6 +204,7 @@
     min-height: var(--small-height);
     padding: 0 var(--sp-12);
     border: 0;
+    border-radius: var(--radius-inner);
     background: none;
     font: inherit;
     font-size: var(--fs-14);
@@ -198,6 +216,9 @@
   }
 
   .item:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
 

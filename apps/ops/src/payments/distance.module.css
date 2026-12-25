@@ -6,10 +6,10 @@
  * must not be read past as though it held a figure.
  */
 .unmeasured {
-  color: var(--status-warning);
+  color: var(--status-error);
 }
 
-/* A distance over the radius in force: the one fact that argues for the client, in oxblood, as the board draws it. */
+/* A distance over the radius in force: the one fact that argues for the client, in red. */
 .over {
-  color: var(--status-warning);
+  color: var(--status-error);
 }

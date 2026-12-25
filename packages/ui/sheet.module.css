@@ -35,8 +35,22 @@
     background: none;
     font: inherit;
     font-size: var(--fs-15);
-    color: var(--paper);
+    color: var(--on-ink);
     cursor: pointer;
+  }
+
+  /* Under a finger it answers across a finger's reach, though it is drawn lower. */
+  @media (pointer: coarse) {
+    .close {
+      position: relative;
+    }
+
+    .close::after {
+      content: "";
+      position: absolute;
+      inset-block: var(--reach-y);
+      inset-inline: var(--reach-x);
+    }
   }
 
   .closeQuiet {
@@ -52,6 +66,9 @@
   /* Its ring inside its box: on a sheet as tall as the screen it stands at the dialog's top edge, which would cut a
      ring drawn outside. */
   .close:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
 
@@ -62,13 +79,14 @@
     justify-content: flex-end;
   }
 
-  /* The paper panel (SheetPanel), at the client app's boards' padding, clear of the home bar. */
+  /* The panel (SheetPanel), at the client app's boards' padding, clear of the home bar. */
   .panel {
     --focus-colour: var(--ink);
 
     min-height: 0;
     padding: var(--sp-24) var(--sp-20) calc(var(--sp-24) + env(safe-area-inset-bottom));
     overflow-y: auto;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     background: var(--sheet-ground);
     color: var(--sheet-text);
   }
@@ -90,6 +108,8 @@
   }
 
   .rises[open] {
+    --less-motion: var(--fade);
+
     transform: none;
   }
 

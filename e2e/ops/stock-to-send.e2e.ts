@@ -1,7 +1,7 @@
 // Stock's first tab, "To send" (docs/decisions/0451-what-to-send-or-order.md): what the visits booked need sent or
 // ordered, an item at a time; what is on its way received or sent back; and its cards where a table has no room.
 
-import type { Page, Route } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fails, json } from "./fixtures.ts";
@@ -160,6 +160,35 @@ for (const act of ["receive", "send-back"] as const) {
     await expect(panel(page).getByRole("heading", { name: copy.title })).toBeFocused();
     await expect(panel(page)).toContainText(copy.counts({ transfer: 13, order: 3, unlisted: 1, way: 2 }));
     expect(sent).toBe(1);
+  });
+}
+
+/** The buttons with a fill of their own that is the colour they stand on, by name. */
+const lostInTheirGround = (box: Locator) =>
+  box.getByRole("button").evaluateAll((buttons) => {
+    const NONE = "rgba(0, 0, 0, 0)";
+    const fill = (part: Element) => getComputedStyle(part).backgroundColor;
+    const under = (part: Element | null): string => {
+      if (part === null) return NONE;
+      return fill(part) === NONE ? under(part.parentElement) : fill(part);
+    };
+    return buttons
+      .filter((button) => fill(button) !== NONE && fill(button) === under(button.parentElement))
+      .map((button) => button.getAttribute("aria-label") ?? button.textContent);
+  });
+
+for (const width of [1440, 390]) {
+  test(`stands every button out from the row or card it is on, at ${String(width)} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openToSend(page);
+    await expect(panel(page).getByRole("button", { name: /^Transfer Bonding glue to Karan/ })).toBeVisible();
+    const shampoo = panel(page).getByRole("button", { name: /^Shampoo sachet/ });
+    if ((await shampoo.getAttribute("aria-expanded")) === "false") await shampoo.click();
+    await expect(
+      panel(page).getByRole("button", { name: stockTransit.sendBackLabel("Shampoo sachet", WAREHOUSE) }),
+    ).toBeVisible();
+    await page.mouse.move(5, 5);
+    expect(await lostInTheirGround(panel(page))).toEqual([]);
   });
 }
 

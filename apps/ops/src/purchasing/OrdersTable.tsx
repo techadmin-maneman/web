@@ -163,7 +163,7 @@ function Expected({ order }: { readonly order: Order }) {
   if (!isLate(order)) return plainDate(order.expected_on);
   return (
     <span className={styles.late}>
-      <Badge tone="warning">{copy.late}</Badge>
+      <Badge tone="error">{copy.late}</Badge>
       {plainDate(order.expected_on)}
     </span>
   );
@@ -281,7 +281,7 @@ export function OrdersTable(props: {
               title: number,
               meta: metaOf(row),
               end: <StateBadge order={row.order} />,
-              rule: isLate(row.order) ? "warning" : undefined,
+              rule: isLate(row.order) ? "error" : undefined,
               ...(opener === null
                 ? { to: orderPath(row.order) }
                 : { label: copy.open(number), onClick: opener(row.order.id).onClick }),

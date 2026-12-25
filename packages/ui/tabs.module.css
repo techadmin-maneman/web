@@ -5,6 +5,8 @@
 @layer ui {
   /* Every tab in sight: past the row's room they run on to a second line, never off its edge. */
   .tabs {
+    --reach-y: 0%; /* a second line stands right under the first */
+
     display: flex;
     flex-wrap: wrap;
     flex-shrink: 0;
@@ -33,6 +35,20 @@
     font: inherit;
     font-size: var(--fs-14);
     cursor: pointer;
+  }
+
+  /* Under a finger it answers across a finger's reach, though it is drawn smaller. */
+  @media (pointer: coarse) {
+    .tab {
+      position: relative;
+    }
+
+    .tab::after {
+      content: "";
+      position: absolute;
+      inset-block: var(--reach-y);
+      inset-inline: var(--reach-x);
+    }
   }
 
   .tabCount {

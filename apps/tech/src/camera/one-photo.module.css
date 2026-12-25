@@ -25,7 +25,7 @@
   flex-direction: column;
   min-height: 0;
   background: var(--camera-900);
-  color: var(--white-000);
+  color: var(--on-ink);
 }
 
 .head {
@@ -39,7 +39,7 @@
 .close {
   --icon-button-size: var(--tech-min);
 
-  color: var(--white-000);
+  color: var(--ui-text);
 }
 
 .title {
@@ -51,6 +51,8 @@
 }
 
 .title:focus {
+  --focus-ring: var(--no-ring);
+
   outline: none;
 }
 
@@ -89,8 +91,8 @@
   flex: 0 1 min(90cqw, 63cqh);
   aspect-ratio: 2 / 3;
   min-height: 0;
-  border: var(--rule-strong) dashed var(--white-000);
-  border-radius: var(--ui-radius-box);
+  border: var(--rule-strong) dashed var(--ui-text);
+  border-radius: var(--radius-card);
 }
 
 .said {
@@ -104,7 +106,7 @@
 .prompt {
   margin: 0;
   padding: var(--sp-8) var(--sp-12);
-  border-radius: var(--ui-radius-box);
+  border-radius: var(--radius-card);
   background: var(--camera-900);
   font-size: var(--fs-15);
   text-align: center;

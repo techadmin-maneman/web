@@ -86,7 +86,7 @@ function codeCalls(visitId: string, shown: Approval, show: (changed: Approval) =
 /** Sent back to the technician, to choose again together. */
 function Sent({ technician }: { technician: string }) {
   return (
-    <div className={styles.panel}>
+    <div className={styles.panel} data-ground="card">
       <p className={styles.panelLine} role="status">
         {copy.sent(technician)}
       </p>
@@ -185,7 +185,7 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
   // The one tapped is drawn working and the other unavailable, so the client sees which is under way.
   const working = (answer: typeof tapped) => busy && tapped === answer;
   return (
-    <div className={styles.panel}>
+    <div className={styles.panel} data-ground="card">
       {price !== null && (
         <CodeBox
           coded={{ price, code: shown.code, listPrice: shown.list_price }}

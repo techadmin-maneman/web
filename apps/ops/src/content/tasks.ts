@@ -77,7 +77,7 @@ function deleteCalls(calls: readonly string[]): string[] {
 export const tasks = {
   title: "Tasks",
   // Not drawn: the list's heading, the tasks open, as the page's bar already says "Tasks".
-  /** The head's count, in oxblood, as the board writes "4 overdue". */
+  /** The head's count, in red, as the board writes "4 overdue". */
   openCount: (count: number) => keptWhole(`${quantity(count)} open`),
   /** Beside the title, as the redesign writes it: "176 open, 142 overdue", and the alerts after, "· 3 alerts". */
   openWithAlerts: (count: number, overdue: number, alerts: number) => {

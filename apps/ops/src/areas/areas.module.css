@@ -129,6 +129,7 @@
 .launch {
   padding: var(--sp-20);
   border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--radius-card);
   background: var(--ui-raised);
 }
 
@@ -323,6 +324,7 @@
   width: 100%;
   height: auto;
   border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--radius-card);
 }
 
 /* A section's fields in its own panel (./AreaSection.tsx), as far in as a panel's notes and a step beneath its head. */

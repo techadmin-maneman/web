@@ -433,8 +433,8 @@ async function lookOf(page: Page, button: Locator) {
   await page.keyboard.press("Tab");
   await button.focus();
   return button.evaluate((element) => {
-    const { height, borderRadius, fontSize, fontWeight, outlineColor, outlineStyle } = getComputedStyle(element);
-    return { height, borderRadius, fontSize, fontWeight, outlineColor, outlineStyle };
+    const { height, borderRadius, fontSize, fontWeight, boxShadow } = getComputedStyle(element);
+    return { height, borderRadius, fontSize, fontWeight, boxShadow };
   });
 }
 
@@ -484,7 +484,7 @@ test("asks for the photograph of the door again where the phone did not keep it"
 
   // The line is the one the app's own frame draws, its button's size and focus ring included.
   const overTheCamera = await lookOf(page, reload);
-  expect(overTheCamera.outlineStyle).toBe("solid");
+  expect(overTheCamera.boxShadow).not.toBe("none");
   await camera.getByRole("button", { name: onePhoto.cancel }).click();
   expect(overTheCamera).toEqual(await lookOf(page, unsavedLine(page).getByRole("button", { name: broken.reload })));
 });

@@ -1,5 +1,5 @@
 /* The ops console's drawer (./Drawer.tsx): a panel fixed under the header at the page's right, the window's full
-   height, over a page left in view, headed by its title in the serif over a rule in the text's own ink. */
+   height, over a page left in view, headed by its title over a hairline. */
 
 @layer base, ui;
 
@@ -25,6 +25,7 @@
        taller by its buttons and the window's own edge. */
     scroll-padding-block: var(--sp-72) calc(var(--sp-72) + var(--sp-16) + env(safe-area-inset-bottom));
     border: var(--hairline) solid var(--border-subtle);
+    border-radius: var(--radius-sheet) 0 0 var(--radius-sheet);
     background: var(--surface);
     color: var(--on-surface);
     /* Opened from a table's row, it would take on that cell's type: its size, weight, alignment and unbroken lines.
@@ -45,6 +46,8 @@
 
   /* The head and what follows it fill the window's height, so a foot stays at its foot. */
   .drawer[open] {
+    --less-motion: var(--fade);
+
     display: flex;
     flex-direction: column;
     transform: none;
@@ -65,10 +68,12 @@
 
   /* The page stays in view, dimmed a little, so the drawer reads as on top of it. */
   .drawer::backdrop {
-    background: var(--hero-scrim);
+    background: var(--scrim);
   }
 
   .drawer:focus {
+    --focus-ring: var(--no-ring);
+
     outline: none;
   }
 
@@ -82,7 +87,7 @@
     justify-content: space-between;
     gap: var(--sp-16);
     padding: var(--sp-12) var(--sp-20);
-    border-bottom: var(--hairline) solid var(--on-surface);
+    border-bottom: var(--hairline) solid var(--ui-line);
     background: var(--surface);
   }
 
@@ -104,6 +109,7 @@
   .title {
     min-width: 0;
     margin: 0;
+    color: var(--ui-title);
     overflow-wrap: anywhere;
   }
 
@@ -164,6 +170,7 @@
       width: 100%;
       height: 100dvh;
       border: 0;
+      border-radius: 0;
       transform: translateY(100%);
     }
 

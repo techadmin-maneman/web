@@ -5,7 +5,6 @@
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { Suspense, useEffect } from "react";
 import { UpdateReady } from "@maneman/ui/UpdateReady";
-import { classes } from "@maneman/ui/classes";
 import { NoSignal, Stopped, StorageFull, Unsaved } from "./frame/Banners.tsx";
 import { Interrupted } from "./frame/Interrupted.tsx";
 import { SharePosition } from "./frame/SharePosition.tsx";
@@ -25,7 +24,6 @@ import { Loading, ScreenLoading } from "./frame/States.tsx";
 import { TodayScreen } from "./today/TodayScreen.tsx";
 import { WaitingScreen } from "./waiting/WaitingScreen.tsx";
 import styles from "./app.module.css";
-import light from "./frame/light.module.css";
 
 /**
  * Every screen behind Today, loaded the first time it opens (docs/decisions/0284-the-first-screen-and-the-precache.md):
@@ -157,7 +155,7 @@ function SignedIn({ session, path }: { session: Session; path: string }) {
         {/* Keyed by the path, so each screen opens at its top with its own data, and one that failed stays behind. */}
         {tabbed ? (
           <>
-            <div className={drawnLight(route.page) ? classes(styles.tabbed, light.ground) : styles.tabbed}>
+            <div className={styles.tabbed} data-look={drawnLight(route.page) ? "light" : undefined}>
               <ErrorBoundary key={path}>
                 <Suspense fallback={<ScreenLoading />}>{pageFor(route)}</Suspense>
               </ErrorBoundary>

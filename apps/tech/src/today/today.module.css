@@ -178,6 +178,7 @@
 
 .mark {
   flex: 0 0 var(--sp-4);
+  border-radius: var(--radius-pill);
   background: var(--ui-tint);
 }
 
@@ -232,5 +233,8 @@
 
 /* Drawn inside, since the row runs to the frame's edges, where a ring outside would be cut. */
 .tomorrow:focus-visible {
+  --focus-ring: var(--no-ring);
+
+  outline-color: var(--focus-colour);
   outline-offset: var(--focus-inset);
 }

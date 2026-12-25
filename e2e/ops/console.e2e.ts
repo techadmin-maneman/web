@@ -211,8 +211,8 @@ test("keeps the theme chosen, and draws the console dark", async ({ page }) => {
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const ground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  // The redesign's dark canvas (apps/ops/src/styles/tokens.css, --console-dark-canvas).
-  expect(ground).toBe("rgb(15, 21, 33)");
+  // The dark page (apps/ops/src/styles/tokens.css, --console-dark-ground).
+  expect(ground).toBe("rgb(15, 22, 34)");
 });
 
 test("folds the navigation to its icons, and keeps it folded", async ({ page }) => {

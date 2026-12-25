@@ -2,7 +2,7 @@
 // 1.4.10), a control that takes the keyboard without drawing that it has (2.4.7), and a button whose words run onto
 // a second line.
 
-import type { Page } from "@playwright/test";
+import { focusRing } from "../focus-ring.ts";
 import { expect, test } from "../support.ts";
 import { fittedClient } from "./fitted.ts";
 import { logIn } from "./signed-in.ts";
@@ -11,15 +11,6 @@ import * as appCopy from "../../apps/app/src/content.ts";
 
 /** Each signed-in page. */
 const PAGES = ["/", "/visits", "/photos", "/payments", "/refer", "/profile"] as const;
-
-/** Whether the element the keyboard is on draws a ring: an outline wider than nothing. Null on nothing. */
-const ringDrawn = (page: Page) =>
-  page.evaluate(() => {
-    const focused = document.activeElement;
-    if (focused === null || focused === document.body) return null;
-    const style = getComputedStyle(focused);
-    return style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0;
-  });
 
 test("reflows every page into 320 px without scrolling sideways", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
@@ -40,11 +31,11 @@ test("draws where the keyboard is on every control of Home, in the order they co
   let seen = 0;
   for (let press = 0; press < 12; press += 1) {
     await page.keyboard.press("Tab");
-    const drawn = await ringDrawn(page);
+    const drawn = await focusRing(page);
     if (drawn === null) continue;
     seen += 1;
     const name = await page.evaluate(() => document.activeElement?.textContent.trim().slice(0, 40) ?? "");
-    expect(drawn, `"${name}" takes the keyboard without a ring`).toBe(true);
+    expect(drawn, `"${name}" takes the keyboard without a ring`).not.toBe("none");
   }
   expect(seen).toBeGreaterThan(3);
 });
