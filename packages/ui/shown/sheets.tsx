@@ -37,7 +37,7 @@ const cityMenu = (look: "field" | "box") => (
     {(city, keep) => (
       <Popover look={look} align="start" icon={ACTION_ICONS.mapPin} label={FIELDS.city} button={city}>
         {(close) => (
-          <PopoverGroup label={FIELDS.city} note={SAID.gst}>
+          <>
             {FIELDS.cities.map((each, at) => (
               <PopoverChoice
                 key={each}
@@ -52,7 +52,7 @@ const cityMenu = (look: "field" | "box") => (
                 {each}
               </PopoverChoice>
             ))}
-          </PopoverGroup>
+          </>
         )}
       </Popover>
     )}

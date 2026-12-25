@@ -1,7 +1,7 @@
 // What a part shown on the library's page is (./LibraryPage.tsx), and the few helpers its samples are written with: a
 // part with its states, a state only a mouse or a keyboard makes, a value the sample keeps, and one pressed open.
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import styles from "./library-page.module.css";
 import { STATES } from "./words.ts";
 
@@ -77,6 +77,20 @@ export function Kept<T>({
 }) {
   const [value, setValue] = useState(start);
   return children(value, setValue);
+}
+
+/** Holds the button in `children` down from the moment it is drawn, and again each time it has been held long enough. */
+export function Held({ children }: { children: (again: () => void) => ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const press = () => {
+    box.current?.querySelector("button")?.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+  };
+  useEffect(press, []);
+  return (
+    <div className={styles.held} ref={box}>
+      {children(press)}
+    </div>
+  );
 }
 
 /** Presses the first button in `children`, or box that opens a list, as the sample is drawn: what opens only so. */

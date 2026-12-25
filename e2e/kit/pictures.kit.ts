@@ -126,6 +126,7 @@ test.describe("under the build's own policy", () => {
   test("the page opens", async ({ page }) => {
     await page.goto("/_kit");
     await expect(page.locator("[data-group]")).toHaveCount(GROUPS.length);
+    await expect(page.locator("[data-library] h1"), "it opens at its top").toBeInViewport();
   });
 });
 

@@ -213,7 +213,7 @@ export const SAID = {
   linkEnds: "Rohan’s payment link ends today.",
   gst: "Prices include GST.",
   noSignal: "No signal. Saved on this phone.",
-  linkLine: { says: "By sending these you agree to", link: "how we use photos" },
+  linkLine: { says: "By sending these you agree to how we use photos.", link: "how we use photos" },
   more: "See how",
   refund: "Refund Rs. 2,000 to Rohan?",
   refundBody: "It reaches their card in 5 to 7 working days.",
@@ -230,5 +230,5 @@ export const SAID = {
   update: { line: "A new version is ready", action: "Update" },
   reference: "7F2A",
   waits: "Two photos to go",
-  preview: "Hi Rohan, your visit is on Sat 26 Dec at 2:30 pm.\n\nReply here to change it.",
+  preview: `Hi Rohan, your visit is on Sat 26 Dec at ${keptWhole("2:30 pm")}.\n\nReply here to change it.`,
 } as const;

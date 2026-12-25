@@ -77,6 +77,23 @@
   display: contents;
 }
 
+/* Words in a part that leaves the room around them to its screen. */
+.roomed {
+  display: block;
+  padding: var(--sp-12);
+}
+
+/* A part that fills the window, held to a phone's width so that all of it is in the window. */
+.phone {
+  max-inline-size: 390px;
+}
+
+/* A held button's fill, kept part of the way across. */
+.held button[data-holding] > [aria-hidden] {
+  transform: scaleX(0.6);
+  transition: none;
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;

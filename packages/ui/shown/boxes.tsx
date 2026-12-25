@@ -32,6 +32,7 @@ import { SearchInput } from "../SearchInput.tsx";
 import { Stepper } from "../Stepper.tsx";
 import { Switch } from "../Switch.tsx";
 import { WordsField } from "../WordsField.tsx";
+import { Icon } from "../Icon.tsx";
 import styles from "./library-page.module.css";
 import { EVERY_GROUND, Force, Kept, nothing, shown, Stage, touched, type Ground, type Sample } from "./sample.tsx";
 import { FIELDS, LONG_LINE, LONG_NAME, PEOPLE, STATES } from "./words.ts";
@@ -341,7 +342,7 @@ export const boxes: readonly Sample[] = [
       `As ${look === "words" ? "words" : `a ${look}`}`,
       () => (
         <PhotoPick look={look} icon={ACTION_ICONS.plus} label={FIELDS.photos} onPick={nothing}>
-          {FIELDS.photos}
+          {look === "tile" ? <Icon d={ACTION_ICONS.plus} size="md" /> : FIELDS.photos}
         </PhotoPick>
       ),
     ]),

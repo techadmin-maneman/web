@@ -4,7 +4,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import type { ReactNode } from "react";
 import { Badge } from "../Badge.tsx";
 import {
-  ChooseBox,
+  ChooseRow,
   ChooseHead,
   ChosenActions,
   useChoosingRows,
@@ -34,6 +34,12 @@ export const PAYMENTS: readonly [Payment, ...Payment[]] = [
   { id: "c", client: PEOPLE.rohan, visit: DAYS.service, rupees: 2000, status: "error", day: "2026-12-19" },
 ];
 
+/** Enough payments that a list of them has a search and pages. */
+export const MANY_PAYMENTS: readonly Payment[] = Array.from({ length: 60 }, (_, at) => ({
+  ...(PAYMENTS[at % PAYMENTS.length] ?? PAYMENTS[0]),
+  id: `many-${String(at)}`,
+}));
+
 /** Rupees as the samples write them: these amounts need no paise and no lakhs. */
 const rupees = (amount: number) => `Rs.\u00a0${String(amount).replace(/(?=\d{3}$)/, ",")}`;
 
@@ -50,17 +56,24 @@ const COLUMNS: readonly Column<Payment>[] = [
   { label: LISTS.status, width: "state" },
 ];
 
+/** The same, the first head that sorts gone at every width a sample is drawn at. */
+export const GIVING_WAY = COLUMNS.map((column) =>
+  column.sort === undefined ? column : { ...column, givesWay: "early" as const },
+);
+
 /** A table's view over the payments, handed to what draws it. */
 export function WithView({
   rows = PAYMENTS,
   page,
+  columns = COLUMNS,
   children,
 }: {
   rows?: readonly Payment[];
   page?: number;
+  columns?: readonly Column<Payment>[];
   children: (view: TableView<Payment>) => ReactNode;
 }) {
-  const view = useTableView(rows, COLUMNS, {
+  const view = useTableView(rows, columns, {
     search: (row) => row.client,
     ...(page === undefined ? {} : { page }),
   });
@@ -142,7 +155,7 @@ export const choosingTable = (choosing: Choosing<Payment>) => (
       <tbody>
         {PAYMENTS.map((row) => (
           <tr key={row.id}>
-            <ChooseBox choosing={choosing} row={row} name={row.client} />
+            <ChooseRow choosing={choosing} row={row} name={row.client} />
             <th scope="row">{row.client}</th>
             {cells(row)}
           </tr>

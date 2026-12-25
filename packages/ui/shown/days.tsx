@@ -17,6 +17,7 @@ import { TimePicker } from "../TimePicker.tsx";
 import { ToggleButton } from "../ToggleButton.tsx";
 import { typeLook } from "../type.ts";
 import { FacesDrawn } from "./faces.tsx";
+import styles from "./library-page.module.css";
 import { EVERY_GROUND, Force, Kept, nothing, opening, PressedOpen, shown, touched, type Sample } from "./sample.tsx";
 import { DAYS, FIELDS, LONG_LINE, LONG_NAME, STATES } from "./words.ts";
 
@@ -59,7 +60,13 @@ const LOOKS = ["filled", "ticked", "round"] as const;
 
 const card = (look: (typeof LOOKS)[number], checked: boolean, off = false) => (
   <ChoiceCard name={`library-${look}`} look={look} checked={checked} disabled={off} onChange={nothing}>
-    {DAYS.service}
+    {look === "ticked" ? (
+      <span className={styles.roomed}>
+        <TickBox checked={checked} /> {DAYS.service}
+      </span>
+    ) : (
+      DAYS.service
+    )}
   </ChoiceCard>
 );
 
@@ -257,6 +264,10 @@ export const days: readonly Sample[] = [
           <StarRating label={DAYS.stars} starLabel={DAYS.star} value={null} onRate={nothing} />
         </Force>
       ),
+    ],
+    [
+      "Rated, still open to change",
+      () => <StarRating label={DAYS.stars} starLabel={DAYS.star} value={4} onRate={nothing} />,
     ],
     [STATES.viewOnly, () => <StarRating label={DAYS.stars} starLabel={DAYS.star} value={4} />],
     [STATES.off, () => <StarRating disabled label={DAYS.stars} starLabel={DAYS.star} value={null} onRate={nothing} />],

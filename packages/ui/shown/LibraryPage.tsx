@@ -4,6 +4,7 @@
 // `?group=` shows one group, `?open=` one thing that opens, and `?theme=dark` the console in the dark.
 
 import { startFrom } from "@maneman/web-kit/clock";
+import { useEffect, useRef } from "react";
 import { classes } from "../classes.ts";
 import { TextLink } from "../TextLink.tsx";
 import { typeLook } from "../type.ts";
@@ -108,10 +109,17 @@ export function LibraryPage({ look }: { readonly look: Look }) {
   if (look === "ops" && asked.get("theme") === "dark") document.documentElement.dataset.theme = "dark";
   const open = LIBRARY_SAMPLES.find(({ opens }) => opens !== undefined && opens === asked.get("open"));
   const group = asked.get("group");
+  const frame = useRef<HTMLElement & HTMLDivElement>(null);
+  // Read from its top: a refusal scrolls itself into view as it is drawn, and a check takes the keyboard.
+  useEffect(() => {
+    const at = document.activeElement;
+    if (at instanceof HTMLElement && at.closest('[data-part="CheckPanel"]') !== null) at.blur();
+    for (let box: HTMLElement | null = frame.current; box !== null; box = box.parentElement) box.scrollTop = 0;
+  }, []);
   // The site's layout has the page's main already.
   const Frame = look === "site" ? "div" : "main";
   return (
-    <Frame className={styles.page} data-look={look === "tech" ? "light" : undefined} data-library={look}>
+    <Frame ref={frame} className={styles.page} data-look={look === "tech" ? "light" : undefined} data-library={look}>
       <h1 className={typeLook("page", styles.head)}>{LIBRARY.title}</h1>
       {open !== undefined
         ? open.draw("page")

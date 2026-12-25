@@ -85,7 +85,10 @@ export const messages: readonly Sample[] = [
     CARD_AND_INK,
   ),
   ...shown("Note", [[STATES.rest, () => <Note>{SAID.gst}</Note>]]),
-  ...shown("NoticeLine", [[STATES.rest, () => <NoticeLine line={SAID.linkLine} href="#library" more={SAID.more} />]]),
+  ...shown("NoticeLine", [
+    [STATES.rest, () => <NoticeLine line={SAID.linkLine} href="#library" more={SAID.more} />],
+    ["No words to link", () => <NoticeLine line={{ ...SAID.linkLine, link: null }} href="#library" more={SAID.more} />],
+  ]),
   ...shown("Refusal", [
     [STATES.wrong, () => <Refusal said={SAID.wrong} />],
     ["In a line", () => <Refusal inline said={SAID.wrong} />],

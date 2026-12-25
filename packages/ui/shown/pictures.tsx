@@ -150,7 +150,11 @@ export const pictures: readonly Sample[] = [
     <Faces>{(before) => camera(before.src, PICTURES.dark)}</Faces>
   )),
   opening("PhotoCapture", "The camera", "camera", () => camera(null, null)),
-  opening("QrCamera", "No camera", "qr-camera", () => <QrCamera words={FIELDS.scan} onRead={nothing} />),
+  opening("QrCamera", "No camera", "qr-camera", () => (
+    <div className={styles.phone}>
+      <QrCamera words={FIELDS.scan} onRead={nothing} />
+    </div>
+  )),
   ...shown("Timeline", [
     [STATES.rest, () => <Timeline items={PICTURES.talk} />],
     [STATES.lines, () => <Timeline items={[{ key: "long", who: PEOPLE.rohan, text: LONG_LINE, tone: "theirs" }]} />],
