@@ -7090,6 +7090,48 @@
    "added": "2026-12-25",
    "ref": "test/dom/ops-call-kind-agents.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M621",
+   "class": "logic",
+   "triggers": [
+    "jobs",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "a check that passes over an item because it is in a fault or waits for somebody: what that item still does meanwhile (calls on the old words) is checked too, against what it goes by now. Test every hand at the vendor in every state of the row, and give each simulated world one item that waits",
+   "source": "PR 50, second review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/agents-not-updated.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M622",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a change that ends what a word stood on (approved was on calls) finds every other word that leans on it, in labels, switches, confirms and titles: search the content file for each claim, and test each state of the new thing beside each of them",
+   "source": "PR 50, second review: failed by ui",
+   "added": "2026-12-25",
+   "ref": "test/dom/ops-call-kind-agents.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M623",
+   "class": "logic",
+   "triggers": [
+    "vendor",
+    "alert-words"
+   ],
+   "check": "automated",
+   "text": "a vendor that refuses a step is not one that can't be reached: it is told of as refused, and the item is not asked of again at once, or a daily job never gets past it",
+   "source": "PR 50, second review: found by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/agents-not-updated.test.ts",
+   "automate": "test"
   }
  ]
 }
