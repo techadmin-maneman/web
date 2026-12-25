@@ -112,7 +112,7 @@ const step = {
 } as unknown as Extract<FlowStep, { kind: "call" }>;
 const open = async (call: CallStanding | null, more: Partial<FlowPage["flow"]> = {}) => {
   kept = call;
-  const kinds = { call_kinds: CALL_KINDS, versions: [], version: null, lost: [] };
+  const kinds = { call_kinds: CALL_KINDS, retired_kinds: [], versions: [], version: null, lost: [] };
   const steps = { definition: { steps: [step] }, awaiting_yes: {}, call_hours: CALL_TIMES, ...kinds, ...more };
   const flow = { id: "after_demo", name: "After the demo", ...steps };
   const shown = { flow, editing: null, reread, choose: leave } as unknown as FlowPage;

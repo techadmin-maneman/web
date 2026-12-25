@@ -5,6 +5,7 @@ import type { FlowChange, PutOn } from "@rules/policy/flow-diff.ts";
 import { deniedIn } from "@rules/policy/flow-timing.ts";
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
 import { timesNamed } from "@rules/policy/time-words.ts";
+import { callSaid } from "../content/call-said.ts";
 import { drawers, editing } from "../content/flow-drawers.ts";
 import { CHANGES, steps, tree } from "../content/flows.ts";
 import {
@@ -302,13 +303,12 @@ function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFa
     case "empty":
       return wrong.empty;
     case "no_kind":
-      return wrong.noKind(named(flow, fault.step));
+      return flow.call_kinds?.length === 0 ? `${callSaid.kind.unapproved}.` : wrong.noKind(named(flow, fault.step));
     case "answer_gone":
-      return wrong.answerGone(
-        named(flow, fault.call),
-        kindName(flow, fault.call) ?? "",
-        goneName(flow, fault.answer) ?? fault.answer,
-      );
+      return wrong.answerGone(named(flow, fault.call), kindName(flow, fault.call) ?? "", {
+        answer: goneName(flow, fault.answer) ?? fault.answer,
+        choice: fault.choice,
+      });
     case "calls_off":
       return wrong.callsOff;
     case "day": {
@@ -362,6 +362,8 @@ const CHECK_OF = {
 export interface Check {
   readonly isMet: boolean;
   readonly words: string;
+  /** Whether it leads to where a kind of call is approved. */
+  readonly leads?: boolean;
 }
 
 /** Every check in words: what is wrong first, then each that is met. */
@@ -374,7 +376,7 @@ export function checksOf(flow: FlowRead, faults: readonly PublishFault[]): Check
   const held = faults.flatMap((fault) => (fault.check === "new_words" ? [fault.standing] : []));
   const isWithWhatsApp = held.length > 0 && held.every((each) => each === "approved" || each === "with_whatsapp");
   return [
-    ...bad.map((words) => ({ isMet: false, words })),
+    ...bad.map((words) => ({ isMet: false, words, ...(words === `${callSaid.kind.unapproved}.` && { leads: true }) })),
     ...(isWithWhatsApp ? [{ isMet: true, words: ours }] : []),
     ...Object.entries(right).flatMap(([check, words]) => (failed.has(check) ? [] : [{ isMet: true, words }])),
   ];

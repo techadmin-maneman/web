@@ -2,6 +2,7 @@
 
 import { clockOf } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import type { Lost } from "./call-said.ts";
 import { NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { flowPage, tree } from "./flows.ts";
 import { listed } from "./said.ts";
@@ -238,8 +239,10 @@ export const editing = {
       `“${message}” says “${word}”, and now goes at another time. Change its words or when it goes.`,
     words: (step: string) => `“${step}” has words that can’t go out yet.`,
     noKind: (call: string) => `“${call}” has no kind of call. Choose one.`,
-    answerGone: (call: string, kind: string, answer: string) =>
-      `“${call}” is ${kind} now, which doesn’t find out “${answer}”. Change the branch, or the kind.`,
+    answerGone: (call: string, kind: string, { answer, choice }: Lost) =>
+      `“${call}” is ${kind} now, which ${
+        choice === null ? `doesn’t find out “${answer}”` : `has no choice “${choice}” in “${answer}”`
+      }. Change the branch, or the kind.`,
     callsOff: "Calls aren’t switched on yet.",
     whole: "The flow doesn’t join up. Discard the changes and start again.",
   },

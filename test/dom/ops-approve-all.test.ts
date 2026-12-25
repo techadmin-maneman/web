@@ -115,7 +115,13 @@ beforeEach(async () => {
 });
 const open = (steps: readonly ToApprove[] = STEPS) =>
   act(async () => {
-    const flow = { name: "After the demo", version: 1, versions: [], call_kinds: [] } as unknown as FlowView;
+    const flow = {
+      name: "After the demo",
+      version: 1,
+      versions: [],
+      call_kinds: [],
+      retired_kinds: [],
+    } as unknown as FlowView;
     root.render(createElement(ApproveAll, { flow, steps, reread, onClose }));
     await answered();
   });

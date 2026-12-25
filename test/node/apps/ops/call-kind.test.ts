@@ -7,7 +7,10 @@ import type { CallStanding } from "../../../../apps/ops/src/flows/call-said.ts";
 import type { FlowView } from "../../../../apps/ops/src/flows/flow-view.ts";
 import { CALL_KINDS } from "./flow-reads.ts";
 
-const gone = (step: string, answer: string) => ({ step, call: "ring", answer, problem: "" });
+const gone = (step: string, answer: string, choice: string | null = null) => ({
+  ...{ step, call: "ring", answer, choice },
+  problem: "",
+});
 const asksOf = (kind: string, count = 9) => CALL_KINDS.find(({ id }) => id === kind)?.finds.slice(0, count) ?? [];
 /** A flow whose one call, as published, was of a kind and found these out. */
 const flowOf = (lost: ReturnType<typeof gone>[] = [], live: { kind?: string; count?: number } = {}): FlowView => {
@@ -61,7 +64,35 @@ describe("over a call's kind", () => {
   });
 });
 
+describe("a choice the kind no longer offers", () => {
+  const flow = flowOf([gone("asked", "holds", "Price"), gone("asked", "holds", "Family")]);
+
+  it("is named as the choice it is, and with the answers it does not find out", () => {
+    expect(said(flow, "demo")[0]).toBe(
+      "Demo booking has no choice “Price” or “Family” in “What holds them back”. Change the branch that asks them.",
+    );
+    const both = flowOf([gone("asked", "wants_demo"), gone("asked", "holds", "Price")]);
+    expect(lostNote(both, "asked")).toBe(
+      "Service due doesn’t find out “Wants a demo”, and has no choice “Price” in “What holds them back”. Change this branch, or the call’s kind.",
+    );
+  });
+
+  it("has the kind before to go back to only where that offers it", () => {
+    const back = (choice: string) =>
+      said(flowOf([gone("asked", "holds", choice)]), "service", { call: heardAs("demo") })[0];
+    expect(back("Family")).toContain("or go back to Demo booking.");
+    expect(back("Price")).not.toContain("go back");
+  });
+});
+
 describe("over a branch", () => {
+  it("has an answer no kind has any more by the name it had in the flow", () => {
+    const asks = [{ key: "old", name: "What they wear now", type: "words" }];
+    const versions = [{ version: 1, definition: { steps: [{ id: "ring", kind: "call", asks }] } }];
+    const flow = { ...flowOf([gone("asked", "old")]), versions } as unknown as FlowView;
+    expect(lostNote(flow, "asked")).toContain("“What they wear now”");
+  });
+
   it("is what it asks and its call no longer finds out, and nothing of another branch's", () => {
     const flow = flowOf([gone("asked", "wants_demo")]);
     expect(lostNote(flow, "asked")).toBe(

@@ -18,7 +18,15 @@ export const kindOf = (kinds: Kinds, id: string | undefined): Kinds[number] | un
 interface KindNote {
   readonly tone: "warning" | "info";
   readonly words: string;
+  /** Whether it leads to where a kind is approved. */
+  readonly leads?: boolean;
 }
+
+/** One lost, by its name. */
+const lostNamed = (flow: FlowView, { answer, choice }: FlowView["lost"][number]) => ({
+  answer: goneName(flow, answer) ?? answer,
+  choice,
+});
 
 /** What is said over a call's kind: what holds the flow back, for whoever may put it right, then whether calls wait. */
 export function kindNotes(
@@ -27,13 +35,22 @@ export function kindNotes(
   { call, mayChange }: { readonly call: CallStanding | null; readonly mayChange: boolean },
 ): KindNote[] {
   const kind = kindOf(flow.call_kinds, step.call_kind);
-  if (kind === undefined) return mayChange ? [{ tone: "warning", words: notes.none }] : [];
+  if (kind === undefined) {
+    if (!mayChange) return [];
+    if (flow.call_kinds.length > 0) return [{ tone: "warning", words: notes.none }];
+    return [{ tone: "warning", words: `${callSaid.kind.unapproved}.`, leads: true }];
+  }
   const gone = flow.lost.filter(({ call: asked }) => asked === step.id);
-  const answers = [...new Set(gone.map(({ answer }) => answer))];
   const had = kindOf(flow.call_kinds, call?.going?.words.call_kind);
-  const findsAll = answers.every((answer) => had?.finds.some(({ key }) => key === answer));
+  const findsAll = gone.every(({ answer, choice }) =>
+    had?.finds.some(
+      (ask) => ask.key === answer && (choice === null || (ask.type === "one_of" && ask.options.includes(choice))),
+    ),
+  );
   const before = had !== undefined && had.id !== kind.id && findsAll ? had.name : null;
-  const names = answers.map((answer) => goneName(flow, answer) ?? answer);
+  const names = [
+    ...new Map(gone.map((each) => [`${each.answer} ${each.choice ?? ""}`, lostNamed(flow, each)])).values(),
+  ];
   const branches = new Set(gone.map(({ step: branch }) => branch)).size;
   return [
     ...(mayChange && names.length > 0
@@ -47,7 +64,7 @@ export function kindNotes(
 export function lostNote(flow: FlowView, branch: string): string | null {
   const gone = flow.lost.filter(({ step }) => step === branch);
   const says = [...new Set(gone.map(({ call }) => call))].map((call) => {
-    const names = gone.filter((each) => each.call === call).map(({ answer }) => goneName(flow, answer) ?? answer);
+    const names = gone.filter((each) => each.call === call).map((each) => lostNamed(flow, each));
     return notes.lostHere(kindName(flow, call) ?? "", names);
   });
   return says.length === 0 ? null : says.join(" ");

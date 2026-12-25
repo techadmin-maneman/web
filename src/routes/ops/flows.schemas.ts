@@ -52,7 +52,14 @@ const FaultSchema = z
     z.object({ check: z.enum(["unreached", "launches", "approved", "day", "no_kind"]), step: Named }).strict(),
     z.object({ check: z.enum(["empty", "calls_off"]) }).strict(),
     z.object({ check: z.literal("new_words"), step: Named, standing: z.enum(WORDING_STANDINGS) }).strict(),
-    z.object({ check: z.literal("answer_gone"), step: Named, call: Named, answer: Named }).strict(),
+    z
+      .object({
+        ...{ check: z.literal("answer_gone"), step: Named, call: Named, answer: Named },
+        choice: z.union([z.string(), z.null()]).openapi({
+          description: "The choice of that answer the kind has not; null where it has not the answer at all.",
+        }),
+      })
+      .strict(),
     z.object({ check: z.literal("untrue"), step: Named, word: z.string(), wait: z.union([Named, z.null()]) }).strict(),
     z.object({ check: z.literal("words"), step: Named, problem: z.string() }).strict(),
     z.object({ check: z.literal("whole"), problem: z.string() }).strict(),
@@ -117,3 +124,13 @@ export const CallKindNow = z
     waits: z.boolean().openapi({ description: "Whether its calls wait, as its agent at the provider is not ready." }),
   })
   .strict();
+
+/** The kinds as a flow's page reads them. */
+export const FlowKindsShape = {
+  call_kinds: z.array(CallKindNow).openapi({
+    description: "The kinds a call of it may be of, in their list's order: those approved and not retired.",
+  }),
+  retired_kinds: z.array(z.object({ id: z.string(), name: z.string() }).strict()).openapi({
+    description: "The kinds retired since, which words before may still be of.",
+  }),
+};

@@ -28,7 +28,9 @@ const MET = "Every call has a kind, and branches ask what it finds out";
 describe("a call's kind, as a flow is published", () => {
   it("is asked for where there is none, and named where a branch asks what it does not find out", () => {
     const noKind = checksOf(read(), [{ check: "no_kind", step: "ring" }]);
-    const gone = checksOf(read("service"), [{ check: "answer_gone", step: "asked", call: "ring", answer: "wants" }]);
+    const gone = checksOf(read("service"), [
+      { check: "answer_gone", step: "asked", call: "ring", answer: "wants", choice: null },
+    ]);
     expect([noKind, gone].map(([first]) => first)).toEqual([
       { isMet: false, words: "“First call” has no kind of call. Choose one." },
       {

@@ -6,6 +6,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { callSaid } from "../../apps/ops/src/content/call-said.ts";
 import { flowPage as copy } from "../../apps/ops/src/content/flows.ts";
 import { kindNotes, lostNote, newAnswers } from "../../apps/ops/src/flows/call-kind.ts";
 import { StepBadge } from "../../apps/ops/src/flows/FlowParts.tsx";
@@ -29,10 +30,12 @@ interface State {
   readonly kinds: readonly Kind[];
   /** How many of its kind's answers the step had as the flow was published. */
   readonly had?: number;
+  /** The choice of what holds them back that the branch asks, in place of whether they want a demo. */
+  readonly asks?: string;
 }
 
 const SAYS = { kind: "message", goes: "any_time", late: "any", next: "end" } as const;
-const flowOf = ({ kind, had = 9 }: State) =>
+const flowOf = ({ kind, had = 9, asks }: State) =>
   FlowDefinition.parse({
     ...{ starts: [{ event: "number_left", often: "once_a_person" }], only_for: [], leaves: [], falls: [] },
     steps: [
@@ -43,7 +46,12 @@ const flowOf = ({ kind, had = 9 }: State) =>
       },
       {
         ...{ id: "asked", kind: "branch", otherwise: "else" },
-        paths: [{ when: [{ step: "ring", answer: "wants_demo", is: true }], next: "yes" }],
+        paths: [
+          {
+            when: [{ step: "ring", ...(asks ? { answer: "holds", is: asks } : { answer: "wants_demo", is: true }) }],
+            next: "yes",
+          },
+        ],
       },
       { id: "yes", template: "first_words_v1", ...SAYS },
       { id: "else", template: "other_words_v1", ...SAYS },
@@ -58,7 +66,14 @@ function readings(state: State) {
   const kept = flowOf(state);
   const version = { version: 1, definition: kept, published_at: NOW.toISOString(), published_by: null };
   const more = { links: [], messages: [], calls_to_approve: [], draft_state: null, swapped: [], problems: [] };
-  const flow = { id: "made", version: 1, versions: [{ ...version, ...more }], call_kinds: kinds, ...more };
+  const flow = {
+    id: "made",
+    version: 1,
+    versions: [{ ...version, ...more }],
+    call_kinds: kinds,
+    retired_kinds: [],
+    ...more,
+  };
   const view = viewOf(flow as unknown as Parameters<typeof viewOf>[0], "live");
   if (view === null) throw new Error("the flow is not drawn");
   const badge = (id: string) => {
@@ -94,6 +109,11 @@ function readings(state: State) {
   };
 }
 
+const UNAPPROVED = callSaid.kind.unapproved;
+/** What Demo booking finds out, with the choice "Family" taken from what holds them back. */
+const fewer = demo.finds.map((ask) =>
+  ask.type === "one_of" ? { ...ask, options: ask.options.filter((each) => each !== "Family") } : ask,
+);
 const WELL = { card: "", drawer: [], isNew: [], publish: [], branch: ["", null], goes: ["yes"] };
 const NONE = {
   card: copy.noKind,
@@ -106,6 +126,26 @@ it.each<readonly [string, State, Partial<typeof WELL> | object]>([
   ["is there, its agent ready", { kind: "demo", kinds: [demo, READY] }, {}],
   ["was never chosen", { kinds: [demo, READY] }, NONE],
   ["is retired", { kind: "demo", kinds: [READY] }, NONE],
+  [
+    "was never chosen, with none approved yet",
+    { kinds: [] },
+    { card: copy.noKindApproved, drawer: [`${UNAPPROVED}.`], publish: [`${UNAPPROVED}.`] },
+  ],
+  [
+    "offers no more the choice the branch asks",
+    { kind: "demo", kinds: [{ ...demo, finds: fewer }, READY], asks: "Family" },
+    {
+      drawer: ["Demo booking has no choice “Family” in “What holds them back”. Change the branch that asks it."],
+      publish: [
+        "“First call” is Demo booking now, which has no choice “Family” in “What holds them back”. Change the branch, or the kind.",
+      ],
+      branch: [
+        copy.answerGone,
+        "Demo booking has no choice “Family” in “What holds them back”. Change this branch, or the call’s kind.",
+      ],
+      goes: ["else"],
+    },
+  ],
   [
     "has no agent ready",
     { kind: "demo", kinds: [{ ...demo, waits: true }, READY] },

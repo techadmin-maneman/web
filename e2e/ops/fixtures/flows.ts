@@ -134,6 +134,7 @@ export const AFTER_THE_DEMO: Flow = {
   on_older: 0,
   calls_to_approve: [],
   call_kinds: KINDS,
+  retired_kinds: [],
   mark: "mark-1",
   draft_state: null,
   step_locks: { going_ahead: "all" },

@@ -27,6 +27,23 @@ export async function kindsToChoose(db: D1Database): Promise<readonly KindNow[]>
   return results.map(({ id, name, shape }) => ({ id, name, ...storedJson(Shape, shape, "call_kind_versions.shape") }));
 }
 
+export interface FlowKinds {
+  /** The kinds its calls may be of now, with what each finds out and is told. */
+  readonly call_kinds: KindNow[];
+  /** Those retired, which words of before may still be of. */
+  readonly retired_kinds: Pick<KindNow, "id" | "name">[];
+}
+/** The kinds as a flow's page reads them. */
+export async function kindsOfFlow(db: D1Database): Promise<FlowKinds> {
+  const [now, retired] = await Promise.all([
+    kindsToChoose(db),
+    db
+      .prepare("SELECT id, name FROM call_kinds WHERE retired_at IS NOT NULL ORDER BY position, id")
+      .all<Pick<KindNow, "id" | "name">>(),
+  ]);
+  return { call_kinds: [...now], retired_kinds: retired.results };
+}
+
 export const kindsNow = async (db: D1Database): Promise<KindsNow> =>
   new Map((await kindsToChoose(db)).map(({ id, finds }) => [id, finds]));
 

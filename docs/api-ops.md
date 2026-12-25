@@ -79375,6 +79375,26 @@ Request body:
       },
       "description": "The kinds a call of it may be of, in their list's order: those approved and not retired."
     },
+    "retired_kinds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The kinds retired since, which words before may still be of."
+    },
     "campaign_links": {
       "type": "array",
       "items": {
@@ -79458,6 +79478,7 @@ Request body:
     "messages",
     "calls_to_approve",
     "call_kinds",
+    "retired_kinds",
     "campaign_links",
     "waiting",
     "awaiting_yes",
@@ -82966,13 +82987,25 @@ Request body:
         },
         "answer": {
           "type": "string"
+        },
+        "choice": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The choice of that answer the kind has not; null where it has not the answer at all."
         }
       },
       "required": [
         "check",
         "step",
         "call",
-        "answer"
+        "answer",
+        "choice"
       ],
       "additionalProperties": false
     },

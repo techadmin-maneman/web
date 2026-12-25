@@ -67,7 +67,8 @@ function wordsBadge(page: FlowPage, step: FlowStep) {
     if (step.off === true) return null;
     const kind = kindOf(page.flow.call_kinds, step.call_kind);
     // Its words are approved for a kind, so that comes first.
-    if (kind === undefined) return [copy.noKind, "attention"] as const;
+    if (kind === undefined)
+      return [page.flow.call_kinds.length === 0 ? copy.noKindApproved : copy.noKind, "attention"] as const;
     if (page.flow.calls_to_approve.includes(step.id)) return NEW_WORDS.draft;
     return kind.waits ? ([copy.gettingReady, "attention"] as const) : null;
   }

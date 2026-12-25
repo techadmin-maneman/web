@@ -14,7 +14,7 @@ import { callSaid as copy } from "../content/call-said.ts";
 import { editing } from "../content/flow-drawers.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
-import { kindPath } from "../route.ts";
+import { kindPath, settingsPath } from "../route.ts";
 import { kindOf } from "./call-kind.ts";
 import type { Keep } from "./CallTimes.tsx";
 import { saysType, type Kinds } from "./finds.ts";
@@ -38,6 +38,16 @@ function KindLink({ kind }: { readonly kind: Kinds[number] }) {
   );
 }
 
+/** The way to where a kind is approved, for whoever may open that. */
+export function KindsWay() {
+  if (!useAccess().mayCall("GET /api/call-kinds")) return null;
+  return (
+    <OpsLink className={textLinkLook({ tight: true })} to={settingsPath("kinds-of-call")}>
+      {callKinds.title}
+    </OpsLink>
+  );
+}
+
 export function CallKindRow({
   kinds,
   kind: id,
@@ -56,7 +66,7 @@ export function CallKindRow({
     <div className={classes(form.record, styles.kind)} hidden={hidden}>
       <ChoiceRow
         label={copy.kind.label}
-        mayChange={keep !== null}
+        mayChange={keep !== null && kinds.length > 0}
         value={kind?.id ?? ""}
         shown={kind === undefined ? copy.kind.none : <KindLink kind={kind} />}
         choices={kind === undefined ? [["", editing.choose], ...choices] : choices}
@@ -99,6 +109,6 @@ export function FindsOut({
 export function ToldRow({ kinds, kind: id }: KindProps) {
   const kind = kindOf(kinds, id);
   if (kind === undefined) return null;
-  const told = kind.told.map((detail) => callKinds.details[detail]).join(", ");
+  const told = kind.told.map((detail) => callKinds.detailsAlone[detail] ?? callKinds.details[detail]).join(", ");
   return <ReadRow label={copy.told} value={told === "" ? callKinds.told.none : told} />;
 }

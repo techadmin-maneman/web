@@ -379,7 +379,8 @@ for (const size of SIZES)
     await button(drawer, `${EDITING.change} ${callSaid.kind.label}`).click();
     await drawer.getByRole("combobox", { name: callSaid.kind.label }).selectOption({ label: "Service due" });
     await button(drawer, EDITING.save).click();
-    await expect(drawer).toContainText(callSaid.kind.notes.lost("Service due", ["Wants a fit"], 1, "Demo booking"));
+    const lost = [{ answer: "Wants a fit", choice: null }];
+    await expect(drawer).toContainText(callSaid.kind.notes.lost("Service due", lost, 1, "Demo booking"));
     expect(sent).toMatchObject([{ words: { call_kind: "service_due", script: HEARD.script }, revision: GOING }]);
     await expect(drawer).toContainText("Wants a service");
     expect(await axeViolations(page)).toEqual([]);

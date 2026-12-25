@@ -1,7 +1,9 @@
 // A new call, in the drawer at a flow's right (./AddDrawer.tsx): its words are kept first, then its step in the flow's
 // draft. Nobody is rung until its words are approved and the flow is published.
 
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { AddForm } from "@maneman/ui/AddForm";
+import { EmptyState } from "@maneman/ui/EmptyState";
 import { classes } from "@maneman/ui/classes";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { Segmented } from "@maneman/ui/Segmented";
@@ -17,7 +19,7 @@ import { steps } from "../content/flows.ts";
 import { said } from "../content/said.ts";
 import { placesFor, type AddTo } from "./adding.ts";
 import { kindOf } from "./call-kind.ts";
-import { FindsOut } from "./CallKind.tsx";
+import { FindsOut, KindsWay } from "./CallKind.tsx";
 import { CALL_DETAILS } from "./call-said.ts";
 import { callWordsApi as api } from "./call-words-api.ts";
 import { TriesBoxes } from "./CallTimes.tsx";
@@ -223,6 +225,9 @@ export function AddCall({ to, place: first, onDone, onCancel, reread }: Props) {
     return step.send(press, callAdded(flow, place, added));
   };
   const areHours = wrongTries(typed.tries) === "apart";
+  // Nothing can be added until there is a kind for it to be of.
+  if (kinds.length === 0)
+    return <EmptyState look="panel" icon={ACTION_ICONS.phone} line={callSaid.kind.unapproved} action={<KindsWay />} />;
   return (
     <AddForm
       title={words.add.call}

@@ -47,11 +47,13 @@ export interface LostAnswer {
   readonly step: string;
   readonly call: string;
   readonly answer: string;
+  /** The choice of that answer, where it finds out the answer and not that; null where it is the answer itself. */
+  readonly choice: string | null;
   /** As `misreadIn` tells of it. */
   readonly problem: string;
 }
 
-/** Each step with an answer it asks after that its call does not find out, once an answer. */
+/** Each step with an answer it asks after that its call does not find out, once an answer or a choice. */
 export function lostAnswersIn({ steps }: Pick<FlowDefinition, "steps">): LostAnswer[] {
   const calls = new Map(steps.flatMap((step) => (step.kind === "call" ? [[step.id, step] as const] : [])));
   const lost = steps.flatMap((step) =>
@@ -59,8 +61,12 @@ export function lostAnswersIn({ steps }: Pick<FlowDefinition, "steps">): LostAns
       const call = "answer" in asked ? calls.get(asked.step) : undefined;
       if (!("answer" in asked) || call === undefined) return [];
       const problem = answerProblem(call, step.id, asked);
-      return problem === null ? [] : [{ step: step.id, call: call.id, answer: asked.answer, problem }];
+      const has = call.asks.find(({ key }) => key === asked.answer);
+      const choice = has?.type === "one_of" && "is" in asked && typeof asked.is === "string" ? asked.is : null;
+      return problem === null ? [] : [{ step: step.id, call: call.id, answer: asked.answer, choice, problem }];
     }),
   );
-  return [...new Map(lost.map((each) => [`${each.step} ${each.call} ${each.answer}`, each])).values()];
+  return [
+    ...new Map(lost.map((each) => [JSON.stringify([each.step, each.call, each.answer, each.choice]), each])).values(),
+  ];
 }

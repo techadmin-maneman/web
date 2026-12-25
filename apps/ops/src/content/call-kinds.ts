@@ -123,6 +123,13 @@ export const callKinds = {
     staff_notes: "Staff notes",
     chats: "Last 50 chat messages",
   } satisfies Record<Detail, string>,
+  /** Those that need their group over them to be clear, where they stand in a line without it. */
+  detailsAlone: {
+    area_served: "Whether we serve their area",
+    visit_day: "Visit day",
+    visit_time: "Visit time",
+    hair_profile: "Hair profile (no skin or allergies)",
+  } as Partial<Record<Detail, string>>,
   library: { title: "Library", retired: (name: string) => `${name}, retired` },
   setUp: { title: "Set up", columns: ["Setting", "Now"] },
   setUpRows: { voice: "Voice", model: "Model", books: "May book", team: "Reviewed by" },

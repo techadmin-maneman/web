@@ -127,3 +127,8 @@
   font-size: inherit;
   font-weight: var(--weight-medium);
 }
+
+/* Read out as what is in it comes, and no box of its own. */
+.live {
+  display: contents;
+}

@@ -46831,6 +46831,11 @@ export interface components {
                 /** @description Whether its calls wait, as its agent at the provider is not ready. */
                 waits: boolean;
             }[];
+            /** @description The kinds retired since, which words before may still be of. */
+            retired_kinds: {
+                id: string;
+                name: string;
+            }[];
             /** @description The campaign links any of its versions is only for, but one deleted since. */
             campaign_links: {
                 id: string;
@@ -47333,6 +47338,8 @@ export interface components {
             step: string;
             call: string;
             answer: string;
+            /** @description The choice of that answer the kind has not; null where it has not the answer at all. */
+            choice: string | null;
         } | {
             /** @enum {string} */
             check: "untrue";

@@ -4,8 +4,24 @@
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { said } from "./said.ts";
 
-const quoted = (answers: readonly string[]): string => answers.map((answer) => `“${answer}”`).join(" or ");
-const doesntFind = (kind: string, answers: readonly string[]): string => `${kind} doesn’t find out ${quoted(answers)}.`;
+/** An answer by its name, and the choice of it that is missing; null where the whole answer is. */
+export interface Lost {
+  readonly answer: string;
+  readonly choice: string | null;
+}
+const quoted = (names: readonly string[]): string => [...new Set(names)].map((name) => `“${name}”`).join(" or ");
+/** What a kind has not of what is asked: an answer, or a choice of one. */
+export function doesntFind(kind: string, lost: readonly Lost[]): string {
+  const answers = lost.flatMap(({ answer, choice }) => (choice === null ? [answer] : []));
+  const choices = Map.groupBy(
+    lost.filter(({ choice }) => choice !== null),
+    ({ answer }) => answer,
+  );
+  const said = [...choices].map(
+    ([answer, all]) => `has no choice ${quoted(all.map(({ choice }) => choice ?? ""))} in “${answer}”`,
+  );
+  return `${kind} ${[...(answers.length > 0 ? [`doesn’t find out ${quoted(answers)}`] : []), ...said].join(", and ")}.`;
+}
 
 export const callSaid = {
   off: "Calls are off, so nobody is called.",
@@ -34,18 +50,20 @@ export const callSaid = {
   kind: {
     label: "Kind of call",
     none: "Not chosen",
+    /** Where there is none to choose, with the way to where one is approved. */
+    unapproved: "No kind of call is approved yet",
     notes: {
       none: "Choose the kind of call. The flow can’t be published until then.",
       /** `upTo` is how long; null for a length that is a setting's. */
       waits: (kind: string, upTo: string | null) =>
         `${kind} is getting ready. Calls wait for it${upTo === null ? "" : `, up to ${upTo}`}.`,
       /** `before` is the kind to go back to, where the call had one that finds them all out. */
-      lost: (kind: string, answers: readonly string[], branches: number, before: string | null) =>
+      lost: (kind: string, answers: readonly Lost[], branches: number, before: string | null) =>
         `${doesntFind(kind, answers)} Change the ${branches === 1 ? "branch that asks" : "branches that ask"} ${
           answers.length === 1 ? "it" : "them"
         }${before === null ? "." : `, or go back to ${before}.`}`,
       /** The same in the branch's own drawer. */
-      lostHere: (kind: string, answers: readonly string[]) =>
+      lostHere: (kind: string, answers: readonly Lost[]) =>
         `${doesntFind(kind, answers)} Change this branch, or the call’s kind.`,
     },
   },

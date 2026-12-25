@@ -12,6 +12,7 @@ import {
   shownOf,
   type CallStanding,
 } from "../../../../apps/ops/src/flows/call-said.ts";
+import { kindsNamed } from "../../../../apps/ops/src/flows/finds.ts";
 import { CALL_KINDS } from "./flow-reads.ts";
 
 const saying = (en: string, hi = "नमस्ते {{1}}।", tries = 3) => ({
@@ -115,6 +116,17 @@ describe("a call's words in its drawer", () => {
     expect(kinds.map(({ shared }) => shared)).toEqual([
       ["Kind of call: Service due"],
       ["Kind of call: Demo booking"],
+      ["Kind of call: Not chosen"],
+    ]);
+  });
+
+  it("have a kind retired since by its name, and as retired", () => {
+    const of = (call_kind?: string) => ({ ...ONE, words: { ...ONE.words, ...(call_kind && { call_kind }) } });
+    const named = kindsNamed({ call_kinds: CALL_KINDS, retired_kinds: [{ id: "old", name: "First hello" }] });
+    const past = pastOf(standing({ history: [of("demo"), of("old"), of()] }), "en", named);
+    expect(past.map(({ shared }) => shared)).toEqual([
+      ["Kind of call: Demo booking"],
+      ["Kind of call: First hello, retired"],
       ["Kind of call: Not chosen"],
     ]);
   });

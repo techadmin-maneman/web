@@ -39,6 +39,11 @@ describe("a flow's call and its kind", () => {
     expect(lost(finds).map(({ problem }) => problem)).toEqual(misreadIn(flow));
   });
 
+  it("tells a choice that is gone from an answer that is, each once", () => {
+    expect(lost([{ ...HOLDS, options: ["Time"] }]).map(({ choice }) => choice)).toEqual(["Family"]);
+    expect(lost([DAY]).map(({ choice }) => choice)).toEqual([null]);
+  });
+
   it("keeps its own answers where its kind is not there, and has no kind to go by", () => {
     expect(withKindsAnswers(DEMO, new Map())).toEqual(DEMO);
     expect([kindlessIn(DEMO, new Map()), kindlessIn(DEMO, new Map([["demo", []]]))]).toEqual([["ring"], []]);

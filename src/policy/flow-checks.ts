@@ -28,7 +28,13 @@ export type PublishFault =
   /** A call with no kind to go by: none was chosen, or it is not there. */
   | { readonly check: "no_kind"; readonly step: string }
   /** A step asks after an answer, or a choice, that its call's kind does not find out. */
-  | { readonly check: "answer_gone"; readonly step: string; readonly call: string; readonly answer: string }
+  | {
+      readonly check: "answer_gone";
+      readonly step: string;
+      readonly call: string;
+      readonly answer: string;
+      readonly choice: string | null;
+    }
   /** It has a call, and none is placed here yet: whoever came to it would wait for nothing. */
   | { readonly check: "calls_off" }
   | ({ readonly check: "untrue" } & Untrue)
@@ -145,7 +151,7 @@ export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): Pu
     // Once it has a kind, that says what may be asked after it.
     ...lost
       .filter(({ call }) => !kindless.has(call))
-      .map(({ step, call, answer }) => ({ check: "answer_gone" as const, step, call, answer })),
+      .map(({ problem: _, ...gone }) => ({ check: "answer_gone" as const, ...gone })),
     ...(calls.length > 0 && !callsOn ? [{ check: "calls_off" as const }] : []),
     ...untrueIn(was, flow, times).map((untrue) => ({ check: "untrue" as const, ...untrue })),
     ...whole.filter((problem) => !isToldElse.has(problem)).map((problem) => ({ check: "whole" as const, problem })),

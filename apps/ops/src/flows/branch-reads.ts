@@ -15,11 +15,24 @@ export type Reads =
 
 const WENT: ReadonlySet<string> = new Set(["sent", "not_sent"]);
 
-type Read = Pick<FlowRead, "definition" | "call_kinds">;
+type Read = Pick<FlowRead, "definition" | "call_kinds"> & {
+  readonly versions?: readonly { readonly definition: Pick<FlowRead["definition"], "steps"> | null }[];
+};
 
-/** What an answer its call no longer finds out was called: by its key, as a kind that has it says; null where none has. */
-export const goneName = ({ call_kinds: kinds = [] }: Pick<Read, "call_kinds">, answer: string): string | null =>
-  kinds.flatMap(({ finds }) => finds).find(({ key }) => key === answer)?.name ?? null;
+/**
+ * What an answer its call no longer finds out was called: by its key, as a kind that has it says, or else as a version of
+ * the flow did; null where none has.
+ */
+export const goneName = (
+  { call_kinds: kinds = [], versions = [] }: Pick<Read, "call_kinds" | "versions">,
+  answer: string,
+): string | null =>
+  [
+    ...kinds.flatMap(({ finds }) => finds),
+    ...versions.flatMap(({ definition }) =>
+      (definition?.steps ?? []).flatMap((step) => (step.kind === "call" ? step.asks : [])),
+    ),
+  ].find(({ key }) => key === answer)?.name ?? null;
 
 /** What a call's question is called, one its kind no longer has too; null where it is not known. */
 export function askedName(flow: Read, asked: { step: string; answer: string }): string | null {

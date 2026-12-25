@@ -12,6 +12,17 @@ import type { Flow } from "./flow-view.ts";
 /** The kinds a call may be of, as the flow is read with them. */
 export type Kinds = Flow["call_kinds"];
 
+/** Kinds by name alone. */
+export type NamedKinds = readonly Pick<Kinds[number], "id" | "name">[];
+/** Every kind words of a call may be of, by name: those of before may be of one retired since. */
+export const kindsNamed = ({
+  call_kinds: kinds,
+  retired_kinds: retired,
+}: Pick<Flow, "call_kinds" | "retired_kinds">): NamedKinds => [
+  ...kinds,
+  ...retired.map(({ id, name }) => ({ id, name: callKinds.library.retired(name) })),
+];
+
 /** What an answer may be, in words: its type, or the choices of a list. */
 export const saysType = (ask: Ask): string =>
   ask.type === "one_of" ? ask.options.join(", ") : callKinds.types[ask.type];
@@ -61,7 +72,7 @@ interface Part {
 }
 
 /** What both languages of a call share, each as it reads: its kind, what it finds out, how late it may go and its tries. */
-export const sharedBy = (kinds: Kinds): readonly Part[] => [
+export const sharedBy = (kinds: NamedKinds): readonly Part[] => [
   {
     title: copy.kind.label,
     lines: ({ call_kind: kind }) => [kinds.find(({ id }) => id === kind)?.name ?? copy.kind.none],
