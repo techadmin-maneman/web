@@ -147,7 +147,8 @@ test.describe("discount codes", () => {
       [`POST /api/discount-codes/${OTHER}/delete`]: removes(OTHER),
     };
   };
-  const find = (page: Page) => page.getByRole("search", { name: copy.find }).getByLabel(copy.find);
+  const find = (page: Page) =>
+    page.getByRole("search", { name: copy.find }).getByRole("searchbox", { name: copy.find });
 
   test("says how many went once every code found is gone, the keyboard still by the list", async ({ page }) => {
     await open(page, "/settings/discount-codes", holding());

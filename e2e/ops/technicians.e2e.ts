@@ -51,7 +51,7 @@ test("sorts the roster by a column, and narrows it by the header's city or a sea
   await expect(rows).toHaveCount(3);
   await expect(page.getByRole("table")).not.toContainText("Faizan Ali");
   await chooseCity(page, opsCopy.tables.allCities);
-  await page.getByLabel(opsCopy.tables.search).fill("sandeep");
+  await page.getByRole("searchbox", { name: opsCopy.tables.search }).fill("sandeep");
   await expect(rows).toHaveCount(2);
 });
 

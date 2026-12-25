@@ -17,14 +17,14 @@ test.describe("the discount codes", () => {
   test("finds codes by how they begin as it is typed, with no Find to press", async ({ page }) => {
     await open(page, "/settings/discount-codes");
     const asked = page.waitForRequest((request) => request.url().includes("/api/discount-codes?code=DIW"));
-    await page.getByRole("search", { name: copy.find }).getByLabel(copy.find).fill("DIW");
+    await page.getByRole("search", { name: copy.find }).getByRole("searchbox", { name: copy.find }).fill("DIW");
     await asked;
     await expect(page.getByRole("button", { name: copy.findButton, exact: true })).toHaveCount(0);
   });
   test("fills the line with the search on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, "/settings/discount-codes");
-    const search = page.getByRole("search", { name: copy.find }).getByLabel(copy.find);
+    const search = page.getByRole("search", { name: copy.find }).getByRole("searchbox", { name: copy.find });
     await expect(search).toBeVisible();
     const [box, panel] = await Promise.all([
       search.boundingBox(),
@@ -52,7 +52,7 @@ test.describe("the discount codes", () => {
       "GET /api/discount-codes": (route) =>
         json(route.request().url().includes("code=") ? { ...DISCOUNT_CODES, codes: typo } : DISCOUNT_CODES)(route),
     });
-    await page.getByRole("search", { name: copy.find }).getByLabel(copy.find).fill("TYP");
+    await page.getByRole("search", { name: copy.find }).getByRole("searchbox", { name: copy.find }).fill("TYP");
     const views = page.getByRole("radiogroup", { name: copy.views.label });
     const chip = (name: string) => views.getByRole("radio").filter({ hasText: name });
     await expect(chip(copy.views.all)).toContainText("1");

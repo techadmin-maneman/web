@@ -163,7 +163,7 @@ test("lists each kind of tool, how many and what they cost, opening to each by i
   await expect(row(page, "T-0007")).toContainText(copy.statuses.lost);
   expect(await axeViolations(page)).toEqual([]);
 
-  await page.getByLabel(tables.search, { exact: true }).first().fill("T-0005");
+  await page.getByRole("searchbox", { name: tables.search, exact: true }).first().fill("T-0005");
   await expect(row(page, "T-0005")).toBeVisible();
   await expect(row(page, "T-0001")).toHaveCount(0);
 });

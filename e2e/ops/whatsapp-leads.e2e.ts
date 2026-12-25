@@ -165,7 +165,7 @@ for (const [width, height] of [
     expect(await isOnOneLine(name)).toBe(true);
     expect(await endOf(name)).toBeLessThan(await endOf(card));
 
-    await page.getByLabel(clients.find.label).fill("98100");
+    await page.getByRole("searchbox", { name: clients.find.label }).fill("98100");
     const found = page.getByRole("region", { name: clients.find.found });
     await expect(found.getByRole("listitem")).toHaveText([
       `${number}${clients.stages[FOUND.stage]} · ${clients.find.noVisit}`,

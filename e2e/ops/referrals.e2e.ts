@@ -266,7 +266,7 @@ test("sorts the referrers by a column, and finds one by name", async ({ page }) 
     "ascending",
   );
   await expect(rows.first()).toContainText("Vikram Sethi");
-  await referrers.getByLabel(opsCopy.tables.search).fill("rohit");
+  await referrers.getByRole("searchbox", { name: opsCopy.tables.search }).fill("rohit");
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText("Rohit Malhotra");
 });

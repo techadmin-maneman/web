@@ -157,7 +157,7 @@ test.describe("the service area", () => {
     await expect(rows).toHaveCount(2);
     await expect(row(page, "110024")).toBeVisible();
     await narrow.getByLabel(opsCopy.areas.tabs.served).selectOption("");
-    await narrow.getByLabel(opsCopy.tables.search).fill("saket");
+    await narrow.getByRole("searchbox", { name: opsCopy.tables.search }).fill("saket");
     await expect(rows).toHaveCount(2);
     await expect(row(page, "110017")).toBeVisible();
   });

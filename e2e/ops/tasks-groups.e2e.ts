@@ -585,7 +585,7 @@ test("narrows the board to my own tasks, one kind, or a client found by name", a
   await expect(row(page, "Kunal Mehta")).toHaveCount(0);
 
   await filters.getByLabel(opsCopy.tasks.filters.kind).selectOption("");
-  await filters.getByLabel(opsCopy.tasks.filters.search).fill("karan");
+  await filters.getByRole("searchbox", { name: opsCopy.tasks.filters.search }).fill("karan");
   await expect(row(page, "Karan Bose")).toBeVisible();
   await expect(row(page, "Rohan Bhalla")).toHaveCount(0);
 });
