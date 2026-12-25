@@ -153,8 +153,8 @@ const takeUpload = (c: Ops): Promise<boolean> =>
   takeOne(c.env.DB, "library_upload", "files", { now: c.var.deps.now(), settings: c.var.config.settings });
 
 /**
- * Whether the caller may be told which item has the words they sent. To one who may not see prices each telling costs an
- * upload, so a price file's words are not found out by trying.
+ * Whether the caller may be told which item has the words they sent, or that none has: a name taken says that much. To
+ * one who may not see prices each telling costs an upload, so a price file's words are not found out by trying.
  */
 const mayBeTold = async (c: Ops): Promise<boolean> => (await seesPrices(c)) || (await takeUpload(c));
 
@@ -174,7 +174,8 @@ function registerAdding(app: App): void {
     const given = c.req.valid("json");
     if (given.role === "prices" && !(await permits(c, SEEING_PRICES))) return refuse(c, "not_permitted");
     const added = await addLibraryItem(c.env.DB, given, written(c));
-    if (added.outcome === "twice" && !(await mayBeTold(c))) return refuse(c, "busy");
+    const tells = added.outcome === "twice" || (added.outcome === "wrong" && added.why === "name.taken");
+    if (tells && !(await mayBeTold(c))) return refuse(c, "busy");
     if (added.outcome !== "done") return refuse(c, "invalid_request", wrongFields(added));
     const stands = await asItStands(c, added.id);
     if (stands === null) throw new Error("a library item just added is not there");

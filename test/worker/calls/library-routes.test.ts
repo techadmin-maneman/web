@@ -239,6 +239,23 @@ describe("a price file", () => {
     expect(await errorOf(await send(growth, "POST", "", guess))).toEqual([503, "busy"]);
   });
 
+  it("can't be told from another list by a guess stopped on a name that is taken: it costs as much, and ends alike", async () => {
+    await itemIn(await add(admin, { name: "Rates", role: "prices", text: PRICES }), 201);
+    const right = { name: "Rates", role: "tone", text: PRICES, file: await uploaded(growth, "A guess.") };
+    const wrong = { ...right, text: `${PRICES} And more.` };
+    const uploads = () =>
+      env.DB.prepare("SELECT count FROM counters WHERE scope = 'library_upload'").first<number>("count");
+    const before = await uploads();
+    expect((await errorOf(await send(growth, "POST", "", wrong)))[2]).toBe("name.taken");
+    expect(await uploads()).toBe((before ?? 0) + 1);
+    await env.DB.prepare("UPDATE counters SET count = ?1 WHERE scope = 'library_upload'")
+      .bind(LIBRARY_UPLOADS_DAILY)
+      .run();
+    for (const guess of [wrong, right]) {
+      expect(await errorOf(await send(growth, "POST", "", guess))).toEqual([503, "busy"]);
+    }
+  });
+
   it("is not made of another file by whoever may not see prices", async () => {
     const { id, revision } = await itemIn(await add(growth), 201);
     expect((await send(growth, "PATCH", `/${id}`, { role: "prices", revision })).status).toBe(403);
@@ -269,6 +286,20 @@ describe("an item of the library", () => {
       [2, false, "slow.txt"],
       [1, false, "Voice and tone.txt"],
     ]);
+  });
+
+  it("is back at an older version once, where the answer was lost and it is sent again over the item as it was", async () => {
+    const first = await itemIn(await add(growth), 201);
+    const file = await uploaded(growth, "Speak slowly.", "slow.txt");
+    const second = await itemIn(
+      await send(growth, "POST", `/${first.id}/replace`, { file, text: "Speak slowly.", revision: first.revision }),
+    );
+    const back = { version: 1, revision: second.revision };
+    await itemIn(await send(growth, "POST", `/${first.id}/go-back`, back));
+    const again = await itemIn(await send(growth, "POST", `/${first.id}/go-back`, back));
+    expect(again.versions.map(({ version }) => version)).toEqual([3, 2, 1]);
+    // Somebody else's press over the same is told who came first.
+    expect((await errorOf(await send(admin, "POST", `/${first.id}/go-back`, back)))[1]).toBe("superseded");
   });
 
   it("is due a check once the days Settings gives have passed, until someone says it is right", async () => {
