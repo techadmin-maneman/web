@@ -195,7 +195,7 @@ export function App() {
   const [read, setRead] = useState({ path, round: 0, note: null as string | null });
   const shown = read.path === path ? read : { path, round: 0, note: null };
   const refresh = useCallback(
-    (note: string) => {
+    (note: string | null) => {
       // Read afresh, not from what was kept: a write was refused because what is kept has changed.
       forgetKept();
       setRead((was) => ({ path, round: (was.path === path ? was.round : 0) + 1, note }));

@@ -114,7 +114,6 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
     });
   return (
     <div className={form.fields}>
-      {refused !== null && <Refusal className={form.error} said={refused} />}
       <Field label={copy.refundWhy} className={form.field}>
         {(control) => (
           <Select
@@ -133,6 +132,7 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
           </Select>
         )}
       </Field>
+      {refused !== null && <Refusal className={form.error} said={refused} />}
       <FormActions>
         <CancelButton onClick={props.onCancel} />
         <Button variant="destructive" busy={busy} onClick={() => void refund()}>

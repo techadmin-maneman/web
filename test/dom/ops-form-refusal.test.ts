@@ -13,7 +13,7 @@ const ERRORS = { place_id: changed("Unknown place."), note: "Say what happened."
 
 let page: HTMLDivElement;
 let root: Root;
-let refresh: ReturnType<typeof vi.fn<(note: string) => void>>;
+let refresh: ReturnType<typeof vi.fn<(note: string | null) => void>>;
 /** What was brought into view, in order. */
 let shown: Element[];
 
@@ -21,7 +21,7 @@ beforeEach(() => {
   page = document.createElement("div");
   document.body.append(page);
   root = createRoot(page);
-  refresh = vi.fn<(note: string) => void>();
+  refresh = vi.fn<(note: string | null) => void>();
   shown = [];
   Reflect.set(Element.prototype, "scrollIntoView", function (this: Element) {
     shown.push(this);

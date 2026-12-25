@@ -11,7 +11,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { type Task } from "../api.ts";
-import { tasks } from "../content.ts";
+import { clients, tasks } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import shared from "./tasks.module.css";
@@ -93,7 +93,7 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
       </span>
       {byHand !== null && (
         <span className={shared.byHand}>
-          <Refusal inline said={byHand} />
+          <Refusal inline said={clients.visits.book.inTheWay.notCopiedHere(byHand)} />
         </span>
       )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}

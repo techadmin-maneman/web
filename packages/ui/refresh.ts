@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 
-/** Reads the open page again, with a line for the frame to say above it. */
-export const PageRefresh = createContext<(note: string) => void>(() => undefined);
+/** Reads the open page again, with a line for the frame to say above it, or none. */
+export const PageRefresh = createContext<(note: string | null) => void>(() => undefined);
 
 export const useRefreshPage = () => useContext(PageRefresh);

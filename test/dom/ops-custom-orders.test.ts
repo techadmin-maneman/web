@@ -341,7 +341,9 @@ describe("the client’s custom orders", () => {
     // Refunding opens a drawer from the row: the reason, then the refund; refused, it stays open and says why.
     await press(copy.refundOpen);
     await press(copy.refund);
-    expect(document.body.textContent).toContain(copy.errors.refund_not_due);
+    // Why stands just above the button that was pressed.
+    const answers = button(copy.refund)?.closest("[data-panel-foot]");
+    expect(answers?.previousElementSibling?.textContent).toContain(copy.errors.refund_not_due);
     await press(copy.refund);
     expect(posted).toEqual([
       { path: "/api/custom-orders/co-1/refund", body: { reason: "late" } },

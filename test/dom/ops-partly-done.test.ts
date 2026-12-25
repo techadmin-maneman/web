@@ -53,7 +53,7 @@ drawMessages();
 
 let page: HTMLDivElement;
 let root: Root;
-let notes: string[];
+let notes: (string | null)[];
 let sent: string[];
 /** What each call but the caller's own name is answered. */
 let answer: (call: string) => Response | Promise<Response>;
@@ -75,7 +75,7 @@ async function press(name: string) {
 
 async function draw(children: ReactNode) {
   act(() => {
-    root.render(createElement(PageRefresh, { value: (note: string) => void notes.push(note) }, children));
+    root.render(createElement(PageRefresh, { value: (note: string | null) => void notes.push(note) }, children));
   });
   await act(() => answered());
 }
@@ -112,8 +112,8 @@ it("reads the page again where a failure is taken back and the tab is not read, 
   await draw(createElement(PieceFailure, { clientId: CLIENT, piece: PIECE, reasons: [], onChanged: () => undefined }));
   await press(clients.pieces.failure.undoLabel(PIECE.piece_code));
   expect(sent).toHaveLength(1);
-  expect(notes).toEqual([SAID.saved]);
-  expect(said()).toBe("");
+  expect(notes).toEqual([null]);
+  expect(said()).toBe(SAID.saved);
 });
 
 it("takes off a second entry while the first is on its way, and each once however often it is pressed", async () => {

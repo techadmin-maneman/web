@@ -558,7 +558,9 @@ test("says a link that was not texted, and sends it again on asking", async ({ p
     .click();
   await expect(panel(page).getByRole("status").first()).toContainText("Payment link made for Rs. 2,000, not texted.");
   await panel(page).getByRole("button", { name: opsCopy.tasks.link.resend }).click();
-  await expect(panel(page)).toContainText(opsCopy.tasks.link.outcomes.not_texted);
+  // Nothing went, so it is said as a failure.
+  const message = page.locator("[data-messages]");
+  await expect(message.getByRole("alert")).toContainText(opsCopy.tasks.link.outcomes.not_texted);
 
   // Copied, it says so at the foot of the window.
   await page.evaluate(() => {
@@ -568,7 +570,6 @@ test("says a link that was not texted, and sends it again on asking", async ({ p
     });
   });
   await panel(page).getByRole("button", { name: opsCopy.tasks.link.copy, exact: true }).click();
-  const message = page.locator("[data-messages]");
   await expect(message.getByRole("status").filter({ hasText: opsCopy.tasks.link.copied })).toBeVisible();
 
   // The browser will not copy it: beneath the buttons, it says so, the link being written out above.

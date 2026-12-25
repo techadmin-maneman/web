@@ -43,7 +43,7 @@ let answers: Record<string, string>;
 /** Where set, what a row is sent to waits on this, then refuses with the code it gives. */
 let waits: Promise<string> | null;
 let sent: string[];
-let notes: string[];
+let notes: (string | null)[];
 let page: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
@@ -100,7 +100,7 @@ beforeEach(() => {
     root.render(
       createElement(
         PageRefresh,
-        { value: (note: string) => void notes.push(note) },
+        { value: (note: string | null) => void notes.push(note) },
         createElement(Codes),
         createElement(Messages),
       ),

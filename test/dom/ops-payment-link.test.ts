@@ -5,7 +5,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "../../apps/ops/src/api.ts";
-import { tasks } from "../../apps/ops/src/content.ts";
+import { clients, tasks } from "../../apps/ops/src/content.ts";
 import { PaymentLinkActions } from "../../apps/ops/src/tasks/PaymentLinkActions.tsx";
 import { contractChecked } from "./contract-fetch.ts";
 import { drawMessages } from "./draw-messages.ts";
@@ -85,6 +85,7 @@ describe("a payment link sent again", () => {
     await press(copy.copy);
     const line = [...page.children].find((each) => each.textContent.includes(URL_SENT));
     expect(line?.className).toMatch(/byHand/);
+    expect(line?.textContent).toContain(clients.visits.book.inTheWay.notCopiedHere(URL_SENT));
     expect(line?.querySelector("button") === null).toBe(true);
   });
 });

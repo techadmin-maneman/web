@@ -9,6 +9,7 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { useRefreshPage } from "@maneman/ui/refresh";
+import { say } from "@maneman/ui/say";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { SAID } from "@maneman/ui/words";
@@ -155,8 +156,12 @@ export function PieceFailure(props: {
       }
       // Taken back: the tab is read again as it now stands, and where that fails the page is, which says why itself.
       const now = await clientsApi.clientPieces(clientId);
-      if (now.ok) onChanged(now.body);
-      else refresh(SAID.saved);
+      if (now.ok) {
+        onChanged(now.body);
+        return;
+      }
+      say({ words: SAID.saved });
+      refresh(null);
     });
   return (
     <>

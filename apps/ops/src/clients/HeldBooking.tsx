@@ -77,10 +77,13 @@ export function HeldLinkActions({
   /** How many copies were refused since one was not, so another is said as the first was; 0 for none. */
   const [uncopied, setUncopied] = useState(0);
   const [failed, setFailed] = useState<string | null>(null);
+  /** An answer that nothing went, which another press would not change. */
+  const [unsent, setUnsent] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   const maySend = useAccess().mayCall("POST /api/holds/{id}/send-link");
   const copyLink = async () => {
     setFailed(null);
+    setUnsent(null);
     try {
       await navigator.clipboard.writeText(url);
       setUncopied(0);
@@ -93,9 +96,11 @@ export function HeldLinkActions({
   const send = () =>
     once(async () => {
       setFailed(null);
+      setUnsent(null);
       const answer = await clientsApi.sendHeldLink(holdId);
-      if (answer.ok) say(linkCopy.outcomes[answer.body.outcome]);
-      else setFailed(errorText({ ...copy.errors, ...linkCopy.errors }, { code: answer.code }));
+      if (!answer.ok) setFailed(errorText({ ...copy.errors, ...linkCopy.errors }, { code: answer.code }));
+      else if (answer.body.outcome === "not_texted") setUnsent(linkCopy.outcomes.not_texted);
+      else say(linkCopy.outcomes[answer.body.outcome]);
     });
   const about = subject === "" ? "" : ` · ${subject}`;
   return (
@@ -115,6 +120,7 @@ export function HeldLinkActions({
       </span>
       {uncopied > 0 && <NotCopied key={uncopied} said={shown ? copy.notCopied : copy.notCopiedHere(url)} />}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
+      <RefusedPress row={subject === "" ? undefined : subject} said={unsent} />
       <RefusedPress row={subject === "" ? undefined : subject} said={failed} again={() => void send()} />
     </div>
   );
