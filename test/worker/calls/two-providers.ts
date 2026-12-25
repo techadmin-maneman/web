@@ -145,6 +145,7 @@ function madeUp(): Line {
   const provider: CallingProvider = {
     name: "sparrow",
     kindsReady: () => Promise.resolve(null),
+    hearsStop: () => Promise.resolve({ state: "yes" }),
     place: ({ reference, mobileE164, script, language }) => {
       line.asked.push({ reference, mobileE164, script, language });
       if (line.answers === "refused") return Promise.resolve({ state: "refused", code: "NO" });

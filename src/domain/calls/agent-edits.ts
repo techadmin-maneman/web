@@ -46,20 +46,16 @@ function partsOf(edits: readonly Edited[], { brief, words }: Sent): { readonly p
 export const asEdits = (changes: readonly ResultChange[]): Edited[] =>
   changes.map(({ name }) => ({ part: name, now: "" }));
 
-/** Keeps what was changed of a kind's agent, where `when` is so as it is written. */
+/** Keeps what was changed of a kind's agent, but where what was kept before still waits for ours to be back. */
 export const keepEdits = (
   { db, keeper, now }: Keeping,
   { kind, edits, sent }: { readonly kind: string; readonly edits: readonly Edited[]; readonly sent: Sent },
-  when: "it was marked" | "none waits",
 ): D1PreparedStatement =>
   db
     .prepare(
       `INSERT INTO call_agent_edits (id, kind_id, provider, edits, parts, found_at)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE ${
-         when === "it was marked"
-           ? "changes() = 1"
-           : "NOT EXISTS (SELECT 1 FROM call_agent_edits WHERE kind_id = ?2 AND provider = ?3 AND put_back_at IS NULL)"
-       }`,
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6
+       WHERE NOT EXISTS (SELECT 1 FROM call_agent_edits WHERE kind_id = ?2 AND provider = ?3 AND put_back_at IS NULL)`,
     )
     .bind(
       crypto.randomUUID(),

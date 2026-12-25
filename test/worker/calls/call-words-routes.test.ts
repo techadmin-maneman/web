@@ -31,6 +31,7 @@ let now: CallNow | null;
 const provider: CallingProvider = {
   name: "bolna",
   kindsReady: () => Promise.resolve(null),
+  hearsStop: () => Promise.resolve({ state: "yes" }),
   place: (call) => {
     reference = call.reference;
     return Promise.resolve({ state: "placed", id: placedAs, kindVersion: null });

@@ -189,13 +189,36 @@ interface ToBring {
   readonly version: number;
 }
 
-/** Every step from where the kind's row says the last run got to. Each that did not go well throws `Stopped`. */
+/**
+ * Takes the questions of the words before out of an agent in step, and says whether it could. One that fails is no fault,
+ * as calls go by the new words: it is tried again later.
+ */
+async function takeOutOld(
+  keeping: Keeping,
+  { kind, job, agent }: { readonly kind: string; readonly job: string; readonly agent: string },
+  read: () => Promise<readonly ResultChange[]>,
+): Promise<boolean> {
+  const at = { kind, job };
+  try {
+    await write(keeping, at, { asks_old: await takeOut(keeping, { kind, agent }, await read()) });
+    return true;
+  } catch (error) {
+    if (!(error instanceof Stopped) || error.why.state === "gone") throw error;
+    await write(keeping, at, { try_at: new Date(keeping.now.getTime() + TRY_AGAIN_MS).toISOString(), ...LET_GO });
+    return false;
+  }
+}
+
+/**
+ * Every step from where the kind's row says the last run got to. Each that did not go well throws `Stopped`. What a row
+ * says is live is written in one, so it is never of two versions. Answers whether the provider did all it was asked.
+ */
 async function bringInStep(
   keeping: Keeping,
   { spec, hash, version }: ToBring,
   row: AgentRow,
   job: string,
-): Promise<void> {
+): Promise<boolean> {
   const { keeper, now } = keeping;
   const at = { kind: spec.kind, job };
   const keep = async (changes: Changes): Promise<void> => {
@@ -204,7 +227,8 @@ async function bringInStep(
   let { agent_id: id, next_version: next } = row;
   if (row.next_hash !== hash) {
     next = null;
-    await keep({ next_hash: hash, next_version: null });
+    // From here it may have questions beside those its calls go by.
+    await keep({ next_hash: hash, next_version: null, asks_old: 1 });
   }
   if (id === null) {
     // One made whose answer was lost is there by its name.
@@ -220,48 +244,32 @@ async function bringInStep(
   const live = next;
   const changes = await askOf(keeping, agent, () => keeper.resultChanges(agent, spec));
   for (const each of changes.filter(({ after }) => !after)) await change(keeping, agent, each);
-  if (row.live_version !== live) {
-    await askOf(keeping, agent, () => keeper.goLive(agent, live));
-    await keep({ live_version: live, kind_version: version });
-  }
-  const asksOld = await takeOut(keeping, { kind: spec.kind, agent }, changes);
-  await ourWordsBack(keeping, spec.kind).run();
+  await askOf(keeping, agent, () => keeper.goLive(agent, live));
   await keep({
-    live_hash: hash,
-    kind_version: version,
-    synced_at: now.toISOString(),
-    next_hash: null,
-    next_version: null,
-    asks_old: asksOld,
+    ...{ live_version: live, live_hash: hash, kind_version: version, synced_at: now.toISOString() },
+    ...{ next_hash: null, next_version: null, ...WELL },
   });
+  await ourWordsBack(keeping, spec.kind).run();
+  return takeOutOld(keeping, { ...at, agent }, () => Promise.resolve(changes));
 }
 
 /** Whether an agent in step has questions of the words before that no open call needs any more. */
-async function hasOldToForget(keeping: Keeping, row: AgentRow | undefined, { spec }: ToBring): Promise<boolean> {
-  if (row?.asks_old !== 1 || (row.try_at !== null && row.try_at > keeping.now.toISOString())) return false;
+async function hasOldToForget(keeping: Keeping, row: AgentRow | undefined, { spec, hash }: ToBring): Promise<boolean> {
+  // Not where its newest words wait for somebody: its calls go by the words before.
+  if (row?.live_hash !== hash) return false;
+  if (row.asks_old !== 1 || (row.try_at !== null && row.try_at > keeping.now.toISOString())) return false;
   const own = new Set(keeping.keeper.asks(spec));
   return [...(await askedInCalls(keeping, spec.kind))].every((name) => own.has(name));
 }
 
-/**
- * Takes those questions out, and says whether it could. Its words are in step meanwhile, so one that fails is no fault:
- * it is tried again later.
- */
+/** Takes those questions out, and says whether it could. */
 async function forgetOld(keeping: Keeping, { spec }: ToBring, row: AgentRow, job: string): Promise<boolean> {
   const { agent_id: agent } = row;
   if (agent === null) return false;
-  const { keeper, now } = keeping;
-  const at = { kind: spec.kind, job };
-  try {
+  return takeOutOld(keeping, { kind: spec.kind, job, agent }, async () => {
     await mustBeOurs(keeping, agent);
-    const changes = await askOf(keeping, agent, () => keeper.resultChanges(agent, spec));
-    await write(keeping, at, { asks_old: await takeOut(keeping, { kind: spec.kind, agent }, changes) });
-    return true;
-  } catch (error) {
-    if (!(error instanceof Stopped) || error.why.state === "gone") throw error;
-    await write(keeping, at, { try_at: new Date(now.getTime() + TRY_AGAIN_MS).toISOString(), ...LET_GO });
-    return false;
-  }
+    return askOf(keeping, agent, () => keeping.keeper.resultChanges(agent, spec));
+  });
 }
 
 /** What a run that stopped leaves behind for the next. */
@@ -287,7 +295,8 @@ function leaves(
 /** Whether there is something to do for a kind now: not where it is in step, waits its turn, or was refused as it is. */
 function isDue(row: AgentRow | undefined, { hash, version }: { hash: string; version: number }, now: Date): boolean {
   if (row === undefined) return true;
-  if (row.live_hash === hash && row.next_hash === null) return row.kind_version !== version || row.fault !== null;
+  if (row.live_hash === hash && row.next_hash === null)
+    return row.kind_version !== version || row.fault !== null || row.next_version !== null;
   if (row.next_hash !== hash) return true;
   return row.fault !== "refused" && (row.try_at === null || row.try_at <= now.toISOString());
 }
@@ -303,13 +312,12 @@ export async function keepAgents(keeping: Keeping): Promise<Kept | null> {
     if (made.state === "too_long") {
       const over = String(made.over);
       if (row?.fault === "too_long" && row.fault_detail === over) continue;
-      const held = await hold(keeping, kind.id, job);
-      if (held === null) continue;
+      if ((await hold(keeping, kind.id, job)) === null) continue;
       const since = now.toISOString();
       const fault = { fault: "too_long", fault_detail: over, fault_since: since, try_at: null } as const;
-      // A change given up half way may have its words live already: nothing is as `live_hash` says until all is sent again.
-      const dropped = held.next_hash === null ? {} : { next_hash: null, next_version: null, live_hash: null };
-      await write(keeping, { kind: kind.id, job }, { ...fault, ...dropped, ...LET_GO });
+      // A change given up half way: its calls go by what `live_hash` says. The version saved for it stays named, as the
+      // provider may have it current.
+      await write(keeping, { kind: kind.id, job }, { ...fault, next_hash: null, ...LET_GO });
       return { kind: kind.id, state: "too_long", isAnswered: false, since };
     }
     const wanted = { spec: made.spec, version, hash: await hashOf(keeper, made.spec) };
@@ -319,9 +327,8 @@ export async function keepAgents(keeping: Keeping): Promise<Kept | null> {
     if (held === null) continue;
     try {
       let isAnswered = false;
-      if (held.live_hash !== wanted.hash || held.next_hash !== null) {
-        await bringInStep(keeping, wanted, held, job);
-        isAnswered = true;
+      if (held.live_hash !== wanted.hash || held.next_hash !== null || held.next_version !== null) {
+        isAnswered = await bringInStep(keeping, wanted, held, job);
       } else if (isInStep) isAnswered = await forgetOld(keeping, wanted, held, job);
       // Approved again with nothing it carries changed: there is nothing to send.
       else await write(keeping, { kind: kind.id, job }, { kind_version: version });

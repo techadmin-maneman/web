@@ -36,6 +36,15 @@ type PlacedCall =
   | { readonly state: "key_refused" }
   | { readonly state: "unknown" };
 
+/**
+ * Whether calls of a kind are read for a wish not to be called. `no` names the agent they would go by: that was taken
+ * out of it at the provider, or it is not there.
+ */
+export type StopHeard =
+  | { readonly state: "yes" }
+  | { readonly state: "no"; readonly agent: AgentInUse }
+  | { readonly state: "key_refused" | "not_known" };
+
 export interface Turn {
   readonly who: "assistant" | "person";
   readonly said: string;
@@ -77,6 +86,8 @@ export interface CallingProvider {
   readonly name: string;
   /** The kinds of call it can place one of now: those whose agent is ready. Null where it needs no agent. */
   kindsReady(): Promise<readonly string[] | null>;
+  /** Asked of the provider before any call of a kind is placed: a wish nobody would hear is worse than a call that waits. */
+  hearsStop(kind: string): Promise<StopHeard>;
   place(call: CallToPlace): Promise<PlacedCall>;
   /** Stops one the provider has not dialled yet; whether it did. */
   stop(id: string): Promise<boolean>;

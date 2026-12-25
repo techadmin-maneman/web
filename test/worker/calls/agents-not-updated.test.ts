@@ -199,12 +199,13 @@ it("sends the newest words afresh on Try again, though somebody changed the vers
   expect(await saidOnCalls()).not.toContain("By hand");
 });
 
-it("is held against its newest words where those are live, and only what came after was refused", async () => {
+it("is up to date where only the questions of the words before could not be taken out, and is held against its newest", async () => {
   await approve(DEMO, { brief: FIRST, never: ["Said a price"] });
   await keep(0);
   await approve(DEMO, { brief: "Second words.", never: [] }, later(clock));
   world.fails = (method) => (method === "DELETE" ? "refused" : null);
-  expect(await keep()).toMatchObject({ state: "refused" });
+  expect(await keep()).toMatchObject({ state: "in_step", isAnswered: false });
+  expect(await standing()).toMatchObject({ state: "up_to_date", fault: null });
   world.fails = () => null;
   expect(await check()).toEqual({ found: [], left: null });
   world.liveOf(agent()).agent_config.agent_welcome_message = "By hand";
@@ -217,9 +218,8 @@ it("tells of words changed outside until ours are back, though the kind is chang
   await approve(DEMO, { brief: FIRST });
   await keep(0);
   world.liveOf(agent()).agent_config.agent_welcome_message = "By hand";
-  expect(await check()).toEqual(edited);
   world.fails = (_method, path) => (path.endsWith("/versions") ? "refused" : null);
-  expect(await keep()).toMatchObject({ state: "refused" });
+  expect(await check()).toMatchObject({ found: [{ found: "edited" }, { found: "refused" }], left: null });
   await approve(DEMO, { brief: TOO_LONG }, later(clock));
   expect(await keep()).toMatchObject({ state: "too_long" });
   clock += 8 * DAY;

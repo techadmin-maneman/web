@@ -4,10 +4,11 @@
 
 import { z } from "zod";
 import { CALL_HOURS } from "../../policy/calls.ts";
-import type { AgentSpec, AgentWords, ReadFor } from "../../policy/call-agents.ts";
+import type { AgentSpec, AgentWords } from "../../policy/call-agents.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
-import type { AgentKeeper, Answered, Edited, ResultChange } from "./agents.ts";
-import { CATEGORIES, questionsOf, READ_AFTER_EVERY_CALL, READS_WITH } from "./bolna-questions.ts";
+import type { AgentKeeper, Answered, Edited } from "./agents.ts";
+import { at, changesFrom, differences, HeldResults, isObject, withoutValues } from "./bolna-held.ts";
+import { questionsOf, READ_AFTER_EVERY_CALL, READS_WITH } from "./bolna-questions.ts";
 
 const API = "https://api.bolna.ai";
 /** A prompt of many pages takes longer to save than a call to place. */
@@ -111,39 +112,6 @@ const versionOf = (body: Body) => ({
   },
 });
 
-const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  typeof value === "object" && value !== null;
-
-/** The names of all that is set in a setting, or an address's host: a value may be somebody's key or token. */
-function withoutValues(value: unknown): string {
-  if (typeof value === "string") return URL.canParse(value) ? new URL(value).host : "";
-  const names = (held: unknown, path: string): string[] =>
-    isObject(held)
-      ? Object.entries(held).flatMap(([name, each]) => names(each, path === "" ? name : `${path}.${name}`))
-      : [path];
-  return names(value, "").join(", ");
-}
-
-/**
- * What `held` says otherwise than `sent`. What it has beside that is Bolna's own, such as a default (`addedTo` has what
- * is not), and a setting it does not give back is not known to be changed: `notGiven` gathers those.
- */
-function differences(sent: unknown, held: unknown, part = "", notGiven: string[] = []): Edited[] {
-  if (held === undefined) {
-    notGiven.push(part);
-    return [];
-  }
-  if (Array.isArray(sent) && Array.isArray(held) && sent.length !== held.length)
-    return [{ part, now: withoutValues(held) }];
-  if (isObject(sent) && isObject(held))
-    return Object.entries(sent).flatMap(([key, value]) =>
-      differences(value, held[key], part === "" ? key : `${part}.${key}`, notGiven),
-    );
-  if (sent === held) return [];
-  if (isObject(held)) return [{ part, now: withoutValues(held) }];
-  return [{ part, now: typeof held === "string" ? held : JSON.stringify(held) }];
-}
-
 const LANGUAGES_AT = "tasks.0.tools_config.multilingual_config.languages";
 /**
  * What an agent of ours never has, by which it would send a talk elsewhere or say other words: one that does was given
@@ -221,18 +189,6 @@ function promptsChanged(sent: Body["composition_by_language"], held: unknown): E
 }
 
 const Listed = z.array(z.object({ id: z.string().min(1), agent_name: z.string().nullish() }));
-const Held = z.object({
-  categories: z.array(
-    z.looseObject({
-      id: z.string().min(1),
-      name: z.string(),
-      model: z.string().nullish(),
-      dispositions: z.array(z.looseObject({ id: z.string().min(1), name: z.string() })),
-    }),
-  ),
-});
-
-const at = (id: string): string => encodeURIComponent(id);
 const parsed =
   <Shape extends z.ZodType, Value>(shape: Shape, pick: (given: z.infer<Shape>) => Value) =>
   (given: unknown): Value | null => {
@@ -267,54 +223,6 @@ function askerOf(apiKey: string, deps: VendorFetchDependencies) {
   }
   return { ask, tell };
 }
-type Tell = ReturnType<typeof askerOf>["tell"];
-
-/** What brings the questions an agent's calls are read for from those `held` to a kind's own. */
-function changesFrom(
-  held: z.infer<typeof Held>["categories"],
-  id: string,
-  version: ReadFor,
-  tell: Tell,
-): ResultChange[] {
-  // The call summary is Bolna's own, in a category of its own: only ours are looked at.
-  const names: readonly string[] = Object.values(CATEGORIES);
-  const categories = held.filter(({ name }) => names.includes(name));
-  const wanted = new Map(questionsOf(version).map((each) => [`${each.category}/${each.name}`, each]));
-  const kept = new Set<string>();
-  const changes: ResultChange[] = [];
-  for (const { id: categoryId, name: category, dispositions, ...read } of categories) {
-    const path = `/extraction-categories/${at(categoryId)}`;
-    const how = { model: READS_WITH, ...READ_AFTER_EVERY_CALL };
-    if (differences(how, read).length > 0)
-      changes.push({ name: category, after: false, run: () => tell("result_rules", ["PATCH", path, how]) });
-    for (const each of dispositions) {
-      const name = `${category}/${each.name}`;
-      const want = wanted.get(name);
-      const one = `/dispositions/${at(each.id)}`;
-      // A second of one that stays goes at once: whatever call is open is read by the first.
-      if (want === undefined || kept.has(name)) {
-        const after = want === undefined;
-        changes.push({ name, after, run: () => tell("result_drop", ["DELETE", one]) });
-        continue;
-      }
-      kept.add(name);
-      const { category: _, ...asked } = want;
-      if (differences(asked, each).length > 0)
-        changes.push({
-          name,
-          after: false,
-          run: () => tell("result_change", ["PUT", one, { agent_id: id, ...asked }]),
-        });
-    }
-  }
-  for (const [name, want] of wanted) {
-    if (kept.has(name)) continue;
-    const body = { agent_id: id, ...want, model: READS_WITH };
-    changes.push({ name, after: false, run: () => tell("result_add", ["POST", "/dispositions/", body]) });
-  }
-  return changes;
-}
-
 /** `environment` is in each agent's name, so that staging and production may share an account and never touch each other's. */
 export function createBolnaAgents(
   settings: { readonly apiKey: string; readonly environment: string },
@@ -375,7 +283,7 @@ export function createBolnaAgents(
       const held = await ask(
         "agent_results",
         ["GET", `/agent/${at(id)}/extraction-categories`],
-        parsed(Held, (all) => all.categories),
+        parsed(HeldResults, (all) => all.categories),
       );
       return held.state === "done" ? { state: "done", value: changesFrom(held.value, id, version, tell) } : held;
     },

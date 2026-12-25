@@ -223,11 +223,12 @@ describe("the daily look", () => {
         { part: "extra", now: "" },
       ]),
       parts: JSON.stringify([{ part: "other", now: "" }]),
-      put_back_at: null,
+      put_back_at: expect.any(String) as string,
     });
-    await keep(later(5));
+    expect([agent?.live, agent?.results.size]).not.toContain("Said by somebody else");
+    expect(agent?.results.has("extra")).toBe(false);
+    expect(await keep(later(5))).toBeNull();
     expect(await isInStep(DEMO)).toBe(true);
-    expect(await edits()).toMatchObject({ put_back_at: later(5).toISOString() });
     expect(await check()).toEqual([]);
   });
 

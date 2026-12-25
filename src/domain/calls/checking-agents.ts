@@ -1,22 +1,13 @@
 // The daily look at our agents at the calling provider (docs/decisions/0457-an-agent-for-each-kind-of-call.md): one
-// changed there is put back, one deleted is made again, one made twice is deleted, and so is that of a kind retired a
-// month. What is to be sent again is only marked here: ./keeping-agents.ts sends it. A look that could not be finished
-// says why, and the next goes on with the agents not looked at.
+// changed there is put back (./putting-right.ts), one made twice is deleted, and so is that of a kind retired a month. One
+// deleted is only marked here: ./keeping-agents.ts makes it again. A look that could not be finished says why, and the
+// next goes on with the agents not looked at.
 
 import { DAY_MS } from "../../lib/durations.ts";
-import type { Answered, Edited } from "../../providers/calling/agents.ts";
-import { asEdits, keepEdits } from "./agent-edits.ts";
-import { putRightBefore, waitsForSomebody } from "./agents-before.ts";
+import type { Answered } from "../../providers/calling/agents.ts";
 import { listCallKinds } from "./call-kinds.ts";
-import {
-  agentRows,
-  hashOf,
-  wantedAgents,
-  type AgentRow,
-  type Failed,
-  type Keeping,
-  type Wanted,
-} from "./keeping-agents.ts";
+import { agentRows, wantedAgents, type AgentRow, type Failed, type Keeping, type Wanted } from "./keeping-agents.ts";
+import { putRight } from "./putting-right.ts";
 
 /** How long a retired kind's agent is kept, for it may come back. */
 const RETIRED_KEPT_MS = 30 * DAY_MS;
@@ -42,76 +33,31 @@ const notLooked = (kind: string, answered: Answered<unknown> | Failed | null): A
   answered?.state === "refused" ? { kind, found: "refused" } : { left: leftBy(answered) };
 
 /**
- * Marks an agent as not in step, with `kept` written only where it was: not one a job has, or has begun to change since
- * its row was read. `isGone` is whether there is none any more.
+ * Marks that a kind has no agent any more, which another is then made for: not where a job has it, or has begun to
+ * change it since its row was read.
  */
-async function toSendAgain(
-  { db, keeper, now }: Keeping,
-  row: AgentRow,
-  isGone: boolean,
-  kept: readonly D1PreparedStatement[] = [],
-): Promise<boolean> {
-  const marked = db
+async function forget({ db, keeper, now }: Keeping, row: AgentRow): Promise<boolean> {
+  const { meta } = await db
     .prepare(
-      `UPDATE call_agents SET live_hash = NULL, next_hash = NULL, next_version = NULL, fault = NULL, fault_detail = NULL,
-         fault_since = NULL, try_at = NULL, asks_old = iif(?5, 0, asks_old), agent_id = iif(?5, NULL, agent_id),
-         live_version = iif(?5, NULL, live_version), synced_at = iif(?5, NULL, synced_at)
+      `UPDATE call_agents SET agent_id = NULL, live_version = NULL, live_hash = NULL, synced_at = NULL, asks_old = 0,
+         next_hash = NULL, next_version = NULL, fault = NULL, fault_detail = NULL, fault_since = NULL, try_at = NULL
        WHERE kind_id = ?1 AND provider = ?2 AND agent_id IS ?3 AND (held_until IS NULL OR held_until <= ?4)
-         AND live_hash IS ?6 AND next_hash IS ?7`,
+         AND live_hash IS ?5 AND next_hash IS ?6`,
     )
-    .bind(row.kind_id, keeper.name, row.agent_id, now.toISOString(), isGone ? 1 : 0, row.live_hash, row.next_hash);
-  const [done] = await db.batch([marked, ...kept]);
-  return done?.meta.changes === 1;
-}
-
-/** What was changed at the provider of an agent that was in step, its words and what its calls are read for. */
-async function editsOf(
-  { keeper, budget }: Keeping,
-  { id, asksOld }: { readonly id: string; readonly asksOld: boolean },
-  { made }: Wanted,
-): Promise<Answered<readonly Edited[]> | null> {
-  if (made.state !== "made" || !budget.spend(2)) return null;
-  const words = await keeper.edited(id, made.spec);
-  if (words.state !== "done") return words;
-  const results = await keeper.resultChanges(id, made.spec);
-  if (results.state !== "done") return results;
-  // Those of the words before are ours too, until the calls that went on them are over.
-  const changed = results.value.filter(({ after }) => !(after && asksOld));
-  return { state: "done", value: [...words.value, ...asEdits(changed)] };
+    .bind(row.kind_id, keeper.name, row.agent_id, now.toISOString(), row.live_hash, row.next_hash)
+    .run();
+  return meta.changes === 1;
 }
 
 type Looked = AgentFound | { readonly left: Left } | null;
 
-/** The look at one whose newest words wait for somebody, whose calls go by the words before. */
-async function lookAtBefore(keeping: Keeping, row: AgentRow, wanted: Wanted): Promise<readonly Looked[]> {
+/** The look at one that is there, whatever its next change is in. */
+async function lookAt(keeping: Keeping, row: AgentRow, wanted: Wanted): Promise<readonly Looked[]> {
   const { kind_id: kind } = row;
-  const put = await putRightBefore(keeping, row, wanted);
+  const put = await putRight(keeping, row, wanted);
   if (put.state === "as_it_was") return [];
   if (put.state !== "stopped") return [{ kind, found: put.state }];
   return [...(put.isEdited ? [{ kind, found: "edited" } as const] : []), notLooked(kind, put.why)];
-}
-
-async function lookAt(keeping: Keeping, row: AgentRow, wanted: Wanted): Promise<Looked> {
-  const { keeper } = keeping;
-  const { agent_id: id, kind_id: kind } = row;
-  if (id === null || wanted.made.state !== "made") return null;
-  // One on its way has its questions put right as it is brought in step, and its words are sent again.
-  if (row.next_hash !== null || row.live_hash !== (await hashOf(keeper, wanted.made.spec))) return null;
-  const marked = async (found: "edited" | "gone", isGone: boolean, kept?: D1PreparedStatement): Promise<Looked> =>
-    (await toSendAgain(keeping, row, isGone, kept === undefined ? [] : [kept])) ? { kind, found } : { left: "later" };
-  const edits = await editsOf(keeping, { id, asksOld: row.asks_old === 1 }, wanted);
-  if (edits?.state === "gone") return marked("gone", true);
-  if (edits?.state !== "done") return notLooked(kind, edits);
-  // A call found its version gone, and it is there as we sent it: only the version was deleted.
-  if (edits.value.length === 0) return row.live_version === null ? marked("gone", false) : null;
-  const sent = { brief: wanted.kind.live?.shape.brief ?? "", words: wanted.made.spec.words };
-  const kept = keepEdits(keeping, { kind, edits: edits.value, sent }, "it was marked");
-  return marked("edited", false, kept);
-}
-
-async function lookAtOne(keeping: Keeping, row: AgentRow, want: Wanted): Promise<readonly Looked[]> {
-  const hash = want.made.state === "made" ? await hashOf(keeping.keeper, want.made.spec) : null;
-  return waitsForSomebody(row, want.made, hash) ? lookAtBefore(keeping, row, want) : [await lookAt(keeping, row, want)];
 }
 
 /** One outside call that deletes a kind's agent; null once it is gone, else why it is not. */
@@ -129,16 +75,16 @@ async function checkOne(
   const { agent_id: id, kind_id: kind } = row;
   if (id === null) return [];
   if (!listed.has(id)) {
-    if (!(await toSendAgain(keeping, row, true))) return [{ left: "later" }];
+    if (!(await forget(keeping, row))) return [{ left: "later" }];
     // Nobody is to be told of a retired kind's: it is made again only if the kind comes back.
     return want === undefined ? [] : [{ kind, found: "gone" }];
   }
   if (isLongRetired) {
     const left = await removed(keeping, { id, kind });
     if (left !== null) return [left];
-    return (await toSendAgain(keeping, row, true)) ? [] : [{ left: "later" }];
+    return (await forget(keeping, row)) ? [] : [{ left: "later" }];
   }
-  const looked = want === undefined ? [] : await lookAtOne(keeping, row, want);
+  const looked = want === undefined ? [] : await lookAt(keeping, row, want);
   if (looked.some((one) => one !== null && "left" in one)) return looked;
   // After it was read, so that an address given back is told of first. Whatever state its last change is in.
   const quiet = keeping.budget.spend(1) ? await keeping.keeper.tellNobody(id) : null;

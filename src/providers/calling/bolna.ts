@@ -9,6 +9,7 @@ import type { LineAnswer } from "../../policy/call-scores.ts";
 import { SAID_RESULTS, type CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import { vendorFetch, VendorUnreachable, type VendorCall, type VendorFetchDependencies } from "../vendor-fetch.ts";
+import { isStopHeard } from "./bolna-held.ts";
 import { CATEGORIES, keyIn, namesOf, RESULT_KEY } from "./bolna-questions.ts";
 import type { AgentsInUse, CallingProvider, CallNow, Scored, Turn } from "./index.ts";
 
@@ -208,6 +209,18 @@ export function createBolnaCalling(
   return {
     name: "bolna",
     kindsReady: async () => (await deps.agents()).map(({ kind }) => kind),
+    hearsStop: async (kind) => {
+      const agent = (await deps.agents()).find((each) => each.kind === kind);
+      if (agent === undefined) return { state: "not_known" };
+      const response = await ask("hears", `/agent/${encodeURIComponent(agent.id)}/extraction-categories`);
+      if (response instanceof VendorUnreachable) return { state: "not_known" };
+      if (response.status === 401) return { state: "key_refused" };
+      // 403 is of an agent it does not have, as 404 is.
+      if (response.status === 403 || response.status === 404) return { state: "no", agent };
+      const isHeard = response.ok ? isStopHeard(await read(response)) : null;
+      if (isHeard === null) return { state: "not_known" };
+      return isHeard ? { state: "yes" } : { state: "no", agent };
+    },
     place: async ({ reference, kind, firstName, mobileE164, language, script, asks }) => {
       const agent = (await deps.agents()).find((each) => each.kind === kind);
       if (agent === undefined) return { state: "no_agent", missing: null };

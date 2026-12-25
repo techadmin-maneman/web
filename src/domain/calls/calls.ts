@@ -310,11 +310,16 @@ export const toldOf = (db: D1Database, personId: string, now: Date): D1PreparedS
     )
     .bind(personId, now.toISOString());
 
+/** A call that may be placed, and the kind its step names; null where it names none. */
+export interface DueCall extends Try {
+  readonly kind: string | null;
+}
+
 /**
  * The calls that may be placed now, the longest due first. `kinds` are those whose agent is ready, null where none is
  * needed: a call of any other waits for its own, for as long as its step does.
  */
-export async function callsToPlace(served: Served, kinds: readonly string[] | null): Promise<Try[]> {
+export async function callsToPlace(served: Served, kinds: readonly string[] | null): Promise<DueCall[]> {
   const { db, now } = served.pass;
   const { values, bind } = binding(now.toISOString(), PER_MINUTE);
   const ready = kinds === null ? null : bind(JSON.stringify(kinds));
@@ -322,11 +327,11 @@ export async function callsToPlace(served: Served, kinds: readonly string[] | nu
     ready === null ? "TRUE" : `${stepSql("c")} ->> '$.call_kind' IN (SELECT value FROM json_each(${ready}))`;
   const { results } = await db
     .prepare(
-      `SELECT c.id, c.tries FROM calls c WHERE c.state = 'due' AND c.due_at <= ?1 AND ${mayGoNowSql("c", served, bind)}
+      `SELECT c.id, c.tries, ${stepSql("c")} ->> '$.call_kind' AS kind FROM calls c WHERE c.state = 'due' AND c.due_at <= ?1 AND ${mayGoNowSql("c", served, bind)}
          AND ${mayStillGoSql("c", served, bind)} AND ${ofReady} ORDER BY c.due_at LIMIT ?2`,
     )
     .bind(...values)
-    .all<Try>();
+    .all<DueCall>();
   return results;
 }
 

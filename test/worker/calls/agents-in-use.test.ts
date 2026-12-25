@@ -10,7 +10,12 @@ import { callStep } from "../../../src/domain/flows/step-kinds.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createBolnaCalling } from "../../../src/providers/calling/bolna.ts";
-import { namesOf } from "../../../src/providers/calling/bolna-questions.ts";
+import {
+  namesOf,
+  questionsOf,
+  READ_AFTER_EVERY_CALL,
+  READS_WITH,
+} from "../../../src/providers/calling/bolna-questions.ts";
 import type { CallingProvider } from "../../../src/providers/calling/index.ts";
 import { approve } from "./made-up-agents.ts";
 import { after, limits, PERSON, run, someoneToCall, SOURCE, theCall, theStep } from "./someone-to-call.ts";
@@ -18,6 +23,15 @@ import { LINES, nested } from "./two-providers.ts";
 
 const KIND = "service_due";
 const [[, ours]] = LINES;
+/** What our agents are asked of a wish not to be called, as the provider gives it back. */
+const [STOP] = questionsOf({ finds: [], scorecard: [], never: [] });
+const HEARS = {
+  id: "category-1",
+  name: "result",
+  model: READS_WITH,
+  ...READ_AFTER_EVERY_CALL,
+  dispositions: [{ ...STOP, id: "disposition-1" }],
+};
 
 const passAt = (now: Date): Pass => ({
   db: env.DB,
@@ -57,6 +71,7 @@ it("has a call wait until its kind has an agent, then keeps the version it went 
   const ready: string[] = [];
   const provider: CallingProvider = {
     ...line.provider,
+    hearsStop: () => Promise.resolve({ state: "yes" }),
     kindsReady: () => Promise.resolve(ready),
     place: async (call) => ({ ...(await line.provider.place({ ...call, kind: null })), kindVersion: 4 }) as never,
   };
@@ -97,6 +112,8 @@ describe("a call of a kind whose agent is live", () => {
   let answer: () => Response;
   let placed: { readonly user_data: { readonly reference: string } }[];
   let read: Readonly<Record<string, unknown>>;
+  /** What its agent is asked to hear of a call. */
+  let heard: () => Response;
   const provider = () =>
     createBolnaCalling(
       { apiKey: "a-key", fromNumber: null },
@@ -105,7 +122,9 @@ describe("a call of a kind whose agent is live", () => {
         agents: () => agentsInUse(env.DB, "bolna"),
         fetch: async (input, init) => {
           const request = new Request(input, init);
-          if (new URL(request.url).pathname !== "/call") return Response.json(read);
+          const { pathname } = new URL(request.url);
+          if (pathname.endsWith("/extraction-categories")) return heard();
+          if (pathname !== "/call") return Response.json(read);
           // "A version that doesn't exist, belongs to another agent or was deleted returns 404":
           // https://www.bolna.ai/docs/api-reference/calls/make.md
           if (!isThere) return Response.json({ message: "Agent version not found." }, { status: 404 });
@@ -119,6 +138,7 @@ describe("a call of a kind whose agent is live", () => {
 
   beforeEach(async () => {
     isThere = true;
+    heard = () => Response.json({ categories: [HEARS] });
     placed = [];
     read = { id: "exec-1", status: "ringing" };
     answer = () => Response.json({ execution_id: "exec-1" });
@@ -163,6 +183,41 @@ describe("a call of a kind whose agent is live", () => {
     expect(await theCall()).toMatchObject({ state: "due", tries: 1, result: "no_answer" });
     expect(await inUse()).toMatchObject({ live_version: "version-1" });
   });
+
+  it.each<readonly [string, () => Response]>([
+    ["no longer asked of it", () => Response.json({ categories: [] })],
+    [
+      "asked another way",
+      () =>
+        Response.json({
+          categories: [{ ...HEARS, dispositions: [{ ...STOP, id: "d", question: "Was it a good call?" }] }],
+        }),
+    ],
+    ["asked only after a long call", () => Response.json({ categories: [{ ...HEARS, min_duration_s: 60 }] })],
+    ["of one the provider no longer has", () => Response.json({ message: "Access denied" }, { status: 403 })],
+  ])("waits for the daily look, its tries unspent, where a wish not to be called is %s", async (_what, given) => {
+    heard = given;
+    await minute(1, provider());
+    expect([await theCall(), placed]).toMatchObject([{ state: "due", tries: 0 }, []]);
+    expect(await inUse()).toEqual({ agent_id: `${KIND}-agent`, live_version: null });
+  });
+
+  it.each<readonly [string, () => Response, boolean | null]>([
+    ["is busy", () => Response.json({ message: "no" }, { status: 429 }), null],
+    ["answers in a shape we don't know", () => Response.json({ categories: "?" }), null],
+    ["no longer takes our key", () => Response.json({ message: "no" }, { status: 401 }), false],
+  ])(
+    "waits for the next minute where the provider %s as it is asked of a wish not to be called",
+    async (_what, given, isKeyTaken) => {
+      heard = given;
+      expect(await minute(1, provider())).toMatchObject({ isKeyTaken });
+      expect([await theCall(), placed]).toMatchObject([{ state: "due", tries: 0 }, []]);
+      expect(await inUse()).toMatchObject({ live_version: "version-1" });
+      heard = () => Response.json({ categories: [HEARS] });
+      await minute(2, provider());
+      expect(placed).toHaveLength(1);
+    },
+  );
 
   it("leaves one brought live meanwhile as it is", async () => {
     isThere = false;

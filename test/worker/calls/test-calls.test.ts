@@ -37,6 +37,7 @@ let placed: Awaited<ReturnType<CallingProvider["place"]>>;
 const provider: CallingProvider = {
   name: "bolna",
   kindsReady: () => Promise.resolve(null),
+  hearsStop: () => Promise.resolve({ state: "yes" }),
   place: (call) => {
     rung.push(call);
     return Promise.resolve(placed);

@@ -186,12 +186,15 @@ describe("one the provider refused", () => {
 describe("one changed at the provider", () => {
   const found = later(60);
   const words = (brief: string) => `# This kind of call\n\n${brief}\n\n# What this call is for`;
-  const change = async (edits: readonly Edited[]) => {
+  /** Found the next morning, and put back there and then, but where the provider is `down` as ours is made live. */
+  const change = async (edits: readonly Edited[], isDown = false) => {
     await approve(DEMO);
     await keep();
+    if (isDown) line.fails = (step) => (step === "live" ? "unreachable" : null);
     const edited = () => Promise.resolve({ state: "done" as const, value: edits });
     const checked = await checkAgents(keeping(found, { ...line.keeper, edited }));
-    expect(checked).toEqual({ found: [{ kind: DEMO, found: "edited" }], left: null });
+    expect(checked).toEqual({ found: [{ kind: DEMO, found: "edited" }], left: isDown ? "unreachable" : null });
+    line.fails = () => null;
   };
 
   it("says what each of our words was there, once, and when ours were put back", async () => {
@@ -207,15 +210,12 @@ describe("one changed at the provider", () => {
       { part: "brief", now: "Ask nothing." },
       { part: "other", now: "" },
     ];
-    const changed = { found: found.toISOString(), put_back: null, parts };
-    expect(await agent(found)).toMatchObject({ state: "updating", waits: false, changed_outside: changed });
-    await keep(later(65));
-    const back = { ...changed, put_back: later(65).toISOString() };
-    expect(await agent(later(70))).toMatchObject({ state: "up_to_date", changed_outside: back });
+    const changed = { found: found.toISOString(), put_back: found.toISOString(), parts };
+    expect(await agent(later(70))).toMatchObject({ state: "up_to_date", waits: false, changed_outside: changed });
   });
 
   it("is told of until ours is back, and then for a week or until somebody changes the kind", async () => {
-    await change([{ part: "b", now: "-", ours: { part: "words", text: words("Ask nothing.") } }]);
+    await change([{ part: "b", now: "-", ours: { part: "words", text: words("Ask nothing.") } }], true);
     expect(await inTheList()).toMatchObject({ changed_outside: true });
     const week = 7 * 24 * 60;
     expect((await agent(later(60 + week)))?.changed_outside).toMatchObject({ put_back: null });

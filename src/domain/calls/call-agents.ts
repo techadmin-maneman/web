@@ -22,8 +22,8 @@ export async function agentsInUse(db: D1Database, provider: string): Promise<rea
 }
 
 /**
- * The provider no longer has the agent a call was to go by, or its version: the calls of its kind wait, until the daily
- * check has it made again (./checking-agents.ts). One brought live since is another version, and stands.
+ * The provider no longer has the agent a call was to go by, or its version, or would not hear a wish not to be called
+ * (./hearing-stops.ts): the calls of its kind wait, until the daily check has it put right (./checking-agents.ts). One brought live since is another version, and stands.
  */
 export const agentMissing = (db: D1Database, provider: string, agent: AgentInUse): D1PreparedStatement =>
   db

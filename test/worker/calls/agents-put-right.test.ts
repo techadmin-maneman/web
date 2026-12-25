@@ -168,7 +168,8 @@ describe("one deleted at the provider", () => {
     expect(await standing()).toMatchObject({ state: "getting_ready", waits: true });
     expect(await keep(5)).toBeNull();
     expect(await check(DAY)).toEqual({ found: [{ kind: DEMO, found: "gone" }], left: null });
-    expect(await keep(5)).toMatchObject({ state: "in_step" });
+    expect(await standing()).toMatchObject({ state: "up_to_date", waits: false });
+    expect(await keep(5)).toBeNull();
     expect([(await row())?.live_version, world.agents.size]).toEqual([agent().current, 1]);
   });
 
@@ -237,7 +238,7 @@ describe("what is added at the provider, that we never sent", () => {
     await keep();
     add();
     expect(await check(DAY)).toEqual({ found: [{ kind: DEMO, found: "edited" }], left: null });
-    expect(await keep(5)).toMatchObject({ state: "in_step" });
+    expect(await keep(5)).toBeNull();
     expect(await check(DAY)).toEqual({ found: [], left: null });
   });
 
@@ -394,7 +395,7 @@ describe("what is kept of a change at the provider", () => {
     expect(await check(DAY)).toEqual({ found: [{ kind: DEMO, found: "edited" }], left: null });
     expect(await shown()).toEqual([{ part: "other", now: "" }]);
     expect((await kept())?.length).toBeLessThan(2.1 * AGENT_WORDS_AT_MOST);
-    expect(await keep(5)).toMatchObject({ state: "in_step" });
+    expect(await check(DAY)).toEqual({ found: [], left: null });
   });
 });
 
@@ -502,11 +503,7 @@ describe("the questions of the words before", () => {
     category?.questions.push({ ...question, id: "copy" });
     await check(DAY);
     await approve("service_due", {}, later(clock));
-    const kept = [await keep(5), await keep(5)].map((each) => [each?.kind, each?.state]);
-    expect(kept).toEqual([
-      [DEMO, "in_step"],
-      ["service_due", "in_step"],
-    ]);
+    expect(await keep(5)).toMatchObject({ kind: "service_due", state: "in_step" });
     expect(questions().filter((each) => each === question.question)).toHaveLength(1);
     expect(await keep(5)).toBeNull();
   });
@@ -577,6 +574,8 @@ it("does not say a brief with headings of its own was changed where another thin
 });
 
 describe("a change given up half way", () => {
+  const kept = () => env.DB.prepare("SELECT count(*) AS n FROM call_agent_edits").first("n");
+
   it("is not taken for the words before, once those are approved again", async () => {
     const first = { brief: "First words.", finds: [{ key: "gone", name: "Gone", type: "words" }] };
     await approve(DEMO, first);
@@ -584,7 +583,7 @@ describe("a change given up half way", () => {
     // The second goes live, and its last step fails.
     await approve(DEMO, { brief: "Second words.", finds: [] });
     world.fails = (method) => (method === "DELETE" ? "down" : null);
-    expect(await keep(5)).toMatchObject({ state: "unreachable" });
+    expect(await keep(5)).toMatchObject({ state: "in_step", isAnswered: false });
     world.fails = () => null;
     await approve(DEMO, { brief: TOO_LONG, finds: [] });
     expect(await keep(5)).toMatchObject({ state: "too_long" });
@@ -604,9 +603,22 @@ describe("a change given up half way", () => {
     world.fails = () => null;
     await approve(DEMO, { brief: TOO_LONG });
     await keep(5);
+    expect(await check(DAY)).toEqual({ found: [], left: null });
+    expect([JSON.stringify(live()).includes("First words."), await kept()]).toEqual([true, 0]);
     await approve(DEMO, { brief: "First words." });
     await keep(5);
     expect(await check(DAY)).toEqual({ found: [], left: null });
+  });
+
+  it("is not taken for somebody's while it is on its way, though its last answer was lost", async () => {
+    await approve(DEMO, { brief: "First words." });
+    await keep();
+    await approve(DEMO, { brief: "Second words." });
+    world.fails = (_method, path) => (path.endsWith("set_current") ? "lost" : null);
+    await keep(5);
+    world.fails = () => null;
+    expect(await check(1)).toEqual({ found: [], left: null });
+    expect(JSON.stringify(live())).toContain("Second words.");
   });
 });
 

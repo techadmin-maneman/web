@@ -42,6 +42,7 @@ import {
   type Served,
   type Try,
 } from "./calls.ts";
+import { heardCalls } from "./hearing-stops.ts";
 import { neverRung, type FlowHours } from "./calls-never-rung.ts";
 import { endPastTries } from "./ending-calls.ts";
 
@@ -230,7 +231,9 @@ export async function serveCalls(
   let taken: readonly (boolean | null)[] = [];
   if (provider !== null) {
     const due = await callsToPlace(served, await provider.kindsReady());
-    taken = await each(pass, due, (call) => place(served, { ...calling, provider }, call));
+    const { calls, isKeyRefused } = await heardCalls({ db, provider, budget: calling.budget, log: pass.log }, due);
+    taken = await each(pass, calls, (call) => place(served, { ...calling, provider }, call));
+    if (isKeyRefused) taken = [...taken, false];
   }
   return {
     messages,
