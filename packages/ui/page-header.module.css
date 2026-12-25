@@ -216,6 +216,16 @@
     }
   }
 
+  /* Where the title's line is narrower than a badge may be, the badges too run on under what stands at its right. */
+  @media (max-width: 600px) {
+    @container page-heading (width < 7rem) {
+      .beside {
+        flex: 0 0 calc(100% + var(--page-head-right));
+        margin-right: calc(var(--page-head-right) * -1);
+      }
+    }
+  }
+
   /* At text a third larger a phone's line has no room for a word between a record's mark or a way back and even one
      action, nor for a long word beside an action's own, so it too takes a line of its own. */
   @media (max-width: 340px) {
