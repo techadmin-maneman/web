@@ -3317,7 +3317,7 @@ Indexes:
 
 Each WhatsApp message, from queued to sent, delivered and read, with its words and buttons as it went (ADR 0041, ADR 0388).
 
-Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`, `0294_own_patch_messages.sql`, `0304_advance_links.sql`, `0313_message_templates.sql`, `0316_flow_runs.sql`, `0326_own_messages.sql`.
+Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`, `0294_own_patch_messages.sql`, `0304_advance_links.sql`, `0313_message_templates.sql`, `0316_flow_runs.sql`, `0326_own_messages.sql`, `0334_call_agents.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3342,6 +3342,7 @@ Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand
 | `template_version` | TEXT | yes |  |  | NULL where it went as a message with buttons in the chat, or before versions were kept. No foreign key: a message already sent must be marked so even where its template's row is missing, or it would go again. |
 | `flow_run_id` | TEXT | yes |  | → `flow_runs.id` | The run and step a message was sent by; NULL for one sent by the write it tells of. |
 | `flow_step` | TEXT | yes |  |  |  |
+| `held_since` | TEXT | yes |  |  | When a call nobody had read first held the message (src/domain/flows/late-messages.ts); NULL for one no call held. |
 
 Indexes:
 

@@ -36,7 +36,9 @@ called would have stopped nothing.
    Found, it is read as any other. Where several may be it, or the list has more than it shows, it is not guessed at. Until it is read, or Care
    have reached them, we send that person only what is about a visit booked, their money or their safety, or what they asked for: they may have
    told us to stop. Every other message waits, and every other call. Each kind of message says which it is (`src/config/message-kinds.ts`). The
-   same holds for one placed that is not read yet. One that waited is asked everything again as it goes, and goes to nobody who booked since.
+   same holds for one placed that is not read yet. One a call held is asked everything again as it
+   goes, and goes to nobody who booked since. The time it was held does not make it late. One no call held goes as it always has. Whether a call
+   holds it is asked before consent is read, as the call's end and the wish are written together.
    The call is never placed again. The hold starts as the call is placed, before Care's task opens: half an hour after one never answered, a day
    after one placed, as most are read by then. It ends once the call is read, Care have reached them, their wish is on record or somebody closes
    the task. Care's tick about a patch, or a number found to be somebody else's, stops our calls alone, so it ends neither the hold nor the task.

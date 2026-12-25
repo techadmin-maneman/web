@@ -144,6 +144,8 @@ describe("a kind's agent, beside its name", () => {
     expect(agentBadge("up_to_date")).toBeNull();
     expect(fact(WELL)).toBe("Up to date, 4:12 pm");
     expect(fact({ ...WELL, synced: FRIDAY })).toBe("Up to date, Fri 18 Dec, 6:01 am");
+    vi.setSystemTime(new Date("2027-01-04T06:30:00.000Z"));
+    expect(fact({ ...WELL, synced: "2026-12-31T00:31:00.000Z" })).toBe("Up to date, Thu 31 Dec 2026, 6:01 am");
   });
 
   it("says what calls go by while it is on its way, and leaves a refusal to its notice", () => {
@@ -277,8 +279,8 @@ describe("an agent that is not in step for another reason", () => {
     const fault = { why: "too_long", too_long: LONG, again: false, since: EARLIER } as const;
     kind = kindWith({ ...REFUSED, fault }, { draft: draftOf({ brief: "Shorter." }) });
     await open();
-    const { tooLong } = copy.approve;
-    expect(says(`${tooLong(3)}Demo questions. Calls use the words before.`)).toBe(true);
+    const tooLong = copy.approve.tooLong(3).replaceAll("\u00a0", " ");
+    expect(says(`${tooLong}Demo questions. Calls use the words before.`)).toBe(true);
     const [link] = page.querySelectorAll<HTMLAnchorElement>("[role=status] a");
     expect([link?.textContent, link?.getAttribute("href")]).toEqual([
       "Demo questions",

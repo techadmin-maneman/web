@@ -7351,6 +7351,19 @@
    "added": "2026-12-25",
    "ref": "test/worker/messages/let-go-by-kind.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M640",
+   "class": "state",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a new wait told by its own mark, never by a column another wait sets too: what no such wait held goes as it always has, late or not, and the time it was held is not taken for lateness",
+   "source": "PR 50, sixth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/messages/let-go-by-kind.test.ts",
+   "automate": "test"
   }
  ]
 }

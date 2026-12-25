@@ -1,6 +1,6 @@
 // Every kind of message that waits while a call nobody has read may hold a wish that we stop (src/config/message-kinds.ts),
 // asked everything again as it is let go (src/queues/messaging.ts): it was written, a call held it, something came to be,
-// Care reached them, and it goes only where it is still true. Everyone is made up.
+// Care reached them, and it goes only where it is still true. One no call held goes as ever. Everyone is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -137,6 +137,12 @@ interface Row {
   readonly movedOn: () => Promise<unknown>;
   /** One a referrer is owed, which asks for no consent (docs/decisions/0048-referrals.md). */
   readonly asksNoConsent?: true;
+  /** One whose words are true on the visit's own day alone. */
+  readonly saysToday?: true;
+  /** One of ops' own, held to its day wherever it goes late (docs/decisions/0443-messages-and-calls-ops-write.md). */
+  readonly keepsToItsDay?: true;
+  /** One to book a visit, which is never sent once one is booked. */
+  readonly asksBooked?: true;
 }
 const afterVisit = (source: Source, type: string, daysAgo: number, row: object = {}): Row => ({
   write: byItsFlow(source, () => done(type, daysAgo, row)),
@@ -148,7 +154,7 @@ const toBook = (daysAgo: number): Row => ({
 });
 
 const ROWS: Partial<Record<MessageKind, Row>> = {
-  next_service_reminder: afterVisit(NEXT_SERVICE, "service", 25),
+  next_service_reminder: { ...afterVisit(NEXT_SERVICE, "service", 25), asksBooked: true },
   friend_fitted: {
     write: byAct("friend_fitted", "r", invite(true, "granted")),
     movedOn: settledAs("rejected"),
@@ -184,13 +190,13 @@ const ROWS: Partial<Record<MessageKind, Row>> = {
     movedOn: visitUndone,
   },
   own_patch_welcome: { write: byAct("own_patch_welcome", PERSON, theirOwnPatch), movedOn: wearsNone },
-  own_patch_nudge: { write: byItsFlow(OWN_PATCH_NUDGE, welcomed), movedOn: lost },
-  own_patch_care: afterVisit(OWN_PATCH_CARE, "service", 0, { tier: "own_patch" }),
+  own_patch_nudge: { write: byItsFlow(OWN_PATCH_NUDGE, welcomed), movedOn: lost, asksBooked: true },
+  own_patch_care: { ...afterVisit(OWN_PATCH_CARE, "service", 0, { tier: "own_patch" }), saysToday: true },
   cohort_message: {
     write: byAct("cohort_message", "send-1", inCohort),
     movedOn: () => run("UPDATE usage_cohort_members SET left_at = ?1", iso(10)),
   },
-  flow_message: { write: byItsFlow(OWN_PATCH_NUDGE, inOpsWords), movedOn: lost },
+  flow_message: { write: byItsFlow(OWN_PATCH_NUDGE, inOpsWords), movedOn: lost, asksBooked: true, keepsToItsDay: true },
 };
 
 const bookedBy = (person: string) => () =>
@@ -242,21 +248,33 @@ async function send(id: string, minutes: number) {
   return { state: await read("state"), to };
 }
 
-/** Written, held by a call, and let go within the hour as Care reach them, with what came to be meanwhile. */
-async function letGoAfter({ write }: Row, meanwhile: () => Promise<unknown>) {
+/** When it is next looked at, in minutes from EVENING. */
+const nextLook = async (): Promise<number> => {
+  const due = await env.DB.prepare("SELECT MAX(due_at) AS due FROM outbound_messages").first<string>("due");
+  return (Date.parse(due ?? "") - EVENING.getTime()) / 60_000;
+};
+const HELD = { state: "queued", to: [] };
+/** The last look that evening, just before the hours for promotions close at nine, and the first the next morning. */
+const LAST_LOOK = 3 * HOUR - 1;
+const NINE_AM = 15 * HOUR;
+
+/** Written, held by a call, and let go at the first look after Care reach them, with what came to be meanwhile. */
+async function letGoAfter({ write }: Row, meanwhile: () => Promise<unknown>, reached = 30) {
   const id = await write();
   await aCallTo(PERSON, { state: "ended", result: "failed", seconds: 40 }, later(-30));
-  expect(await send(id, 1)).toEqual({ state: "queued", to: [] });
+  expect(await send(id, 1)).toEqual(HELD);
   await meanwhile();
+  let look = await nextLook();
+  for (; look < reached; look = await nextLook()) expect(await send(id, look)).toEqual(HELD);
   const of = await env.DB.prepare("SELECT person_id FROM outbound_messages WHERE id = ?1")
     .bind(id)
     .first<string>("person_id");
   await run(
     `INSERT INTO lead_contacts (id, person_id, way, outcome, logged_by, at)
      VALUES ('l', ?1, 'call', 'spoke', 'ops@maneman.in', ?2)`,
-    ...[of ?? "", iso(30)],
+    ...[of ?? "", iso(reached)],
   );
-  return send(id, 62);
+  return send(id, look);
 }
 
 const NOT_SENT = { state: "skipped", to: [] };
@@ -280,6 +298,17 @@ it("has a row for every kind that waits", () => {
 describe.each(Object.entries(ROWS))("%s, held by a call and let go", (_kind, row) => {
   it("goes where nothing changed", async () => {
     expect(await letGoAfter(row, () => Promise.resolve())).toEqual(sentTo(SECOND));
+  });
+
+  it("goes that evening where they were reached before its hours were over", async () => {
+    expect(await letGoAfter(row, () => Promise.resolve(), 2.5 * HOUR)).toEqual(sentTo(SECOND));
+    expect(await nextLook()).toBe(LAST_LOOK);
+  });
+
+  it("goes the next morning where they were reached after them, unless its words were of the day before", async () => {
+    const after = await letGoAfter(row, () => Promise.resolve(), 4 * HOUR);
+    expect(after).toEqual(row.saysToday === true ? NOT_SENT : sentTo(SECOND));
+    expect(await nextLook()).toBe(NINE_AM);
   });
 
   it("goes to nobody who booked since", async () => {
@@ -312,5 +341,20 @@ describe.each(Object.entries(ROWS))("%s, held by a call and let go", (_kind, row
       await merged();
     });
     expect(await after).toEqual(NOT_SENT);
+  });
+});
+
+describe.each(Object.entries(ROWS))("%s, which no call held", (_kind, row) => {
+  it("goes as ever where WhatsApp was down till the night, the next morning if it promotes", async () => {
+    const id = await row.write();
+    const thatNight = await send(id, 5 * HOUR);
+    const sent = thatNight.state === "queued" ? await send(id, await nextLook()) : thatNight;
+    expect(sent).toEqual(row.keepsToItsDay === true ? NOT_SENT : sentTo(SECOND));
+  });
+
+  it("goes as ever to one who booked before it left, but where its own words ask that", async () => {
+    const id = await row.write();
+    await bookedBy(PERSON)();
+    expect(await send(id, 11)).toEqual(row.asksBooked === true ? NOT_SENT : sentTo(SECOND));
   });
 });

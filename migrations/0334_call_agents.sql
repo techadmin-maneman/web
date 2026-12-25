@@ -55,3 +55,6 @@ CREATE INDEX call_agent_edits_by_kind ON call_agent_edits (kind_id, found_at);
 -- The kind of call a try went by, and the version its agent carried as it was placed; NULL where it needed no agent.
 ALTER TABLE calls ADD COLUMN kind_id TEXT;
 ALTER TABLE calls ADD COLUMN kind_version INTEGER;
+
+-- When a call nobody had read first held the message (src/domain/flows/late-messages.ts); NULL for one no call held.
+ALTER TABLE outbound_messages ADD COLUMN held_since TEXT;

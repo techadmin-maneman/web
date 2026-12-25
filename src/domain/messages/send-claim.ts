@@ -33,3 +33,18 @@ export async function queueUntil(db: D1Database, messageId: string, due: Date): 
     .bind(messageId, due.toISOString())
     .run();
 }
+
+/** The same, for one a call holds, which is kept as held from the first time. */
+export async function holdUntil(
+  db: D1Database,
+  messageId: string,
+  { due, now }: { readonly due: Date; readonly now: Date },
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE outbound_messages SET due_at = ?2, queued_at = ?2, held_since = COALESCE(held_since, ?3)
+       WHERE id = ?1 AND state = 'queued'`,
+    )
+    .bind(messageId, due.toISOString(), now.toISOString())
+    .run();
+}
