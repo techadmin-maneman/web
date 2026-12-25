@@ -24,7 +24,7 @@ import { rowId, useTargetRow } from "@maneman/ui/target";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { PanelLoading, PanelFailed, PanelMissing } from "@maneman/ui/States";
-import { PanelWaits } from "../lib/PanelWaits.tsx";
+import { PanelWaits, WaitingFilters } from "../lib/PanelWaits.tsx";
 import { useAccess } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { useIsPhone } from "../lib/media.ts";
@@ -314,6 +314,7 @@ export function Claims(props: {
   if (loaded.state !== "loaded") {
     return (
       <Panel titleId="claims" title={copy.claims.title}>
+        <WaitingFilters columns={columnsFor(supplierOf)} label={copy.claims.find} searches />
         <PanelWaits loaded={loaded} onRetry={props.onRetry} />
       </Panel>
     );

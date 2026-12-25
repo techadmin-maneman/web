@@ -5,6 +5,7 @@ import { PanelFailed, PanelLoading, type LoadingShape } from "@maneman/ui/States
 import { Narrowing } from "@maneman/ui/TableTools";
 import type { Loaded } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
+import type { ReactNode } from "react";
 
 /** The shape of the rows being read, or why they did not come. */
 export function PanelWaits({
@@ -29,12 +30,19 @@ export function WaitingFilters<Row>({
   columns,
   label,
   searches = false,
+  children,
 }: {
   readonly columns: readonly Column<Row>[];
   readonly label: string;
   /** Whether the table is searched, as well as narrowed by its columns. */
   readonly searches?: boolean;
+  /** A choice of the page's own after the table's. */
+  readonly children?: ReactNode;
 }) {
   const view = useTableView<Row>([], columns, searches ? { search: () => "" } : {});
-  return <Narrowing view={view} label={label} waiting />;
+  return (
+    <Narrowing view={view} label={label} waiting>
+      {children}
+    </Narrowing>
+  );
 }

@@ -11,7 +11,8 @@ import { TASK_VIEWS, type TaskFilter, type TaskView } from "./task-views.ts";
 
 export function TaskFilters(props: {
   filter: TaskFilter;
-  counts: Readonly<Record<TaskView, number>>;
+  /** How many each view holds; none before the tasks come, when nothing here is usable yet. */
+  counts?: Readonly<Record<TaskView, number>>;
   onFilter: (next: TaskFilter) => void;
 }) {
   const { filter, onFilter } = props;
@@ -20,6 +21,7 @@ export function TaskFilters(props: {
   return (
     <Toolbar
       label={words.label}
+      waiting={props.counts === undefined}
       end={
         <SearchInput
           label={words.search}
@@ -37,7 +39,7 @@ export function TaskFilters(props: {
             asRadio
             filled
             pressed={filter.view === view}
-            count={props.counts[view]}
+            count={props.counts?.[view]}
             onClick={() => {
               onFilter({ ...filter, view });
             }}

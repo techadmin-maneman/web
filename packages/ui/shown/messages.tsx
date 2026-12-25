@@ -1,10 +1,8 @@
 // The library page's messages and questions (./LibraryPage.tsx).
 
-import { ChoiceGroup, Radio } from "../Field.tsx";
-import { useMissing } from "../useMissing.ts";
 import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { GLYPHS } from "@maneman/brand/icons";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Banner } from "../Banner.tsx";
 import { Broken } from "../Broken.tsx";
 import { Button } from "../Button.tsx";
@@ -23,7 +21,7 @@ import { Note } from "../Note.tsx";
 import { Notice, type NoticeProps } from "../Notice.tsx";
 import { Outcome } from "../Outcome.tsx";
 import { ProblemCard } from "../ProblemCard.tsx";
-import { Refusal, Refused } from "../Refusal.tsx";
+import { Refusal, Refused, RefusedPress } from "../Refusal.tsx";
 import { Failed, FailedLine, Loading, PanelFailed, PanelLoading, PanelMissing, type LoadingShape } from "../States.tsx";
 import { IconActions } from "../icon-actions.ts";
 import { say, type Saying } from "../say.ts";
@@ -31,6 +29,7 @@ import { Toast } from "../Toast.tsx";
 import { typeLook } from "../type.ts";
 import { UpdateReady } from "../UpdateReady.tsx";
 import { VisuallyHidden } from "../VisuallyHidden.tsx";
+import { stillToFill } from "./missing.tsx";
 import { FRAME } from "./page-words.ts";
 import {
   named,
@@ -44,7 +43,7 @@ import {
   type Ground,
   type Sample,
 } from "./sample.tsx";
-import { ACTS, FIELDS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
+import { ACTS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
 const CARD: readonly Ground[] = ["card"];
 /** What a drawer holds. */
@@ -138,26 +137,6 @@ function Copies({ may }: { readonly may: boolean }) {
 const REFUSED = { code: "refused" };
 const REFUSALS = { refused: SAID.wrong };
 
-/** Pressed with nothing chosen, its button marks the group and goes to it. */
-function StillToFill() {
-  const [chosen, setChosen] = useState(false);
-  const missing = useMissing({ refund: chosen ? null : FIELDS.noRefund });
-  const choose = () => {
-    setChosen(true);
-  };
-  return (
-    <form onSubmit={missing.press(nothing)}>
-      <ChoiceGroup ruled legend={FIELDS.refund} error={missing.at("refund")}>
-        <Radio name="library-missing" label={FIELDS.full} onChange={choose} />
-        <Radio name="library-missing" label={FIELDS.part} onChange={choose} />
-      </ChoiceGroup>
-      <Button type="submit" variant="primary">
-        {ACTS.send}
-      </Button>
-    </form>
-  );
-}
-
 export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
   opening("Messages", STATES.rest, "message", () => <Says words={SAID.removed} />),
   opening("Messages", "With Undo", "message-undo", () => <Says words={SAID.removed} undo={never} />),
@@ -227,6 +206,12 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
     ["In a line", () => <Refusal inline said={SAID.wrong} />],
     [STATES.lines, () => <Refusal said={LONG_LINE} />],
   ]),
+  opening("RefusedPress", STATES.wrong, "refused-press", () => (
+    <>
+      <RefusedPress row={PEOPLE.rohan} said={SAID.wrong} again={nothing} />
+      <Messages />
+    </>
+  )),
   ...shown("Refused", [[STATES.wrong, () => <Refused failed={REFUSED} errors={REFUSALS} />]]),
   ...shown("Missing", [
     [STATES.wrong, () => <Missing id="library-missing" what={SAID.waits} />],
@@ -404,7 +389,7 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
     ],
     CARD,
   ),
-  ...shown("useMissing", [[STATES.rest, () => <StillToFill />]], CARD),
+  ...stillToFill,
   ...shown("PanelMissing", [[STATES.empty, () => <PanelMissing line={SAID.missing} />]], CARD),
   ...shown("PanelFailed", [[STATES.wrong, () => <PanelFailed requestId={SAID.reference} onRetry={nothing} />]], CARD),
   ...shown("UpdateReady", [["None waiting", () => <UpdateReady resting={false} copy={SAID.update} />]]),

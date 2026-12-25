@@ -8,7 +8,6 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { keepAddress } from "@maneman/ui/page-address";
 import { Panel } from "@maneman/ui/Panel";
-import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { useRowSelection } from "@maneman/ui/useRowSelection";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import { IconButton } from "@maneman/ui/IconButton";
@@ -31,6 +30,7 @@ import { useCity } from "../lib/city.ts";
 import { readTasks } from "../lib/waiting.ts";
 import { DoneTasks } from "./DoneTasks.tsx";
 import { NeedsAHand } from "./NeedsAHand.tsx";
+import { QueueWaits } from "./QueueWaits.tsx";
 import { SnoozedTasks, type SnoozedTask } from "./SnoozedTasks.tsx";
 import { BulkActions } from "./BulkActions.tsx";
 import { AskStep, useAsked, type Asked } from "./AskStep.tsx";
@@ -287,11 +287,7 @@ function TaskQueue({ view, heading, alerts, onOpen, onSnoozed, filter, onFilter 
   useCounts({ board, alerts, me, now, onOpen, onSnoozed });
 
   if (board === null || loaded.state !== "loaded") {
-    return (
-      <Panel titleId="tasks" title={tasks.title} headingRef={heading}>
-        {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={retry} people />}
-      </Panel>
-    );
+    return <QueueWaits {...{ view, loaded, heading, filter, onFilter }} onRetry={retry} />;
   }
   const openRow = rows.find((row) => keyOf(row) === opened);
   const closeRow = (row: Row) => {

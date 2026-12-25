@@ -8,7 +8,6 @@ import { Button } from "@maneman/ui/Button";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Notice } from "@maneman/ui/Notice";
 import { Panel } from "@maneman/ui/Panel";
-import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { ACTIONS, MUTED_ROW, Table, TableScroll } from "@maneman/ui/Table";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { useLiveLoad } from "@maneman/ui/useLoad";
@@ -22,6 +21,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { focusHead } from "../lib/focus-head.ts";
 import { asUnconfirmed, mayBeIn } from "../lib/may-be-in.ts";
 import { useIsPhone } from "../lib/media.ts";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { kindPath } from "../route.ts";
 import { AddKind } from "./AddKind.tsx";
 import { agentBadge, agentToDo } from "./agent-state.ts";
@@ -180,8 +180,13 @@ export function KindsScreen() {
   useEffect(() => {
     if (isSentAfterAll) focusHead();
   }, [isSentAfterAll]);
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="kinds" title={copy.title}>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   const { kinds, teams } = loaded.value;
   return (
     <>

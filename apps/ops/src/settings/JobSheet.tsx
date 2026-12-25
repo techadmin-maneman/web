@@ -92,6 +92,39 @@ function ReasonLists({ current, onSaved }: { current: Sheet; onSaved: (sheet: Sh
   );
 }
 
+/** Which kind of visit the checklist is for. */
+function KindChoice(props: {
+  readonly kinds: readonly VisitType[];
+  readonly kind: VisitType;
+  readonly onKind: (kind: VisitType) => void;
+  readonly waiting?: boolean;
+}) {
+  return (
+    <Toolbar label={copy.title} waiting={props.waiting ?? false}>
+      <Field label={copy.kind} labelHidden>
+        {(control) => (
+          <Select
+            {...control}
+            pill
+            width="choice"
+            value={props.kind}
+            onChange={(event) => {
+              const chosen = props.kinds.find((each) => each === event.target.value);
+              if (chosen !== undefined) props.onKind(chosen);
+            }}
+          >
+            {props.kinds.map((each) => (
+              <option key={each} value={each}>
+                {typeName(each)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+    </Toolbar>
+  );
+}
+
 export function JobSheet() {
   const [loaded, retry, setSheet] = useLoad(settingsApi.jobSheet);
   const [kind, setKind] = useState<VisitType>("service");
@@ -100,9 +133,12 @@ export function JobSheet() {
 
   if (loaded.state !== "loaded") {
     return (
-      <Panel titleId="checklist" title={copy.checklist(typeName(kind))}>
-        <PanelWaits loaded={loaded} onRetry={retry} />
-      </Panel>
+      <Stack>
+        <KindChoice kinds={[kind]} kind={kind} onKind={setKind} waiting />
+        <Panel titleId="checklist" title={copy.checklist(typeName(kind))}>
+          <PanelWaits loaded={loaded} onRetry={retry} />
+        </Panel>
+      </Stack>
     );
   }
   const current = loaded.value;
@@ -110,28 +146,7 @@ export function JobSheet() {
 
   return (
     <Stack>
-      <Toolbar label={copy.title}>
-        <Field label={copy.kind} labelHidden>
-          {(control) => (
-            <Select
-              {...control}
-              pill
-              width="choice"
-              value={kind}
-              onChange={(event) => {
-                const chosen = current.checklists.find((each) => each.visit_type === event.target.value);
-                if (chosen !== undefined) setKind(chosen.visit_type);
-              }}
-            >
-              {current.checklists.map((each) => (
-                <option key={each.visit_type} value={each.visit_type}>
-                  {typeName(each.visit_type)}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-      </Toolbar>
+      <KindChoice kinds={current.checklists.map((each) => each.visit_type)} kind={kind} onKind={setKind} />
       {checklist !== undefined && !mayChangeChecklists && (
         <ListRead title={copy.checklist(typeName(kind))} list={checklist} />
       )}

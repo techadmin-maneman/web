@@ -5,7 +5,7 @@ import { DrawerButton } from "@maneman/ui/DrawerButton";
 import form from "@maneman/ui/forms.module.css";
 import { keepAddress } from "@maneman/ui/page-address";
 import { Segmented } from "@maneman/ui/Segmented";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { Panel } from "@maneman/ui/Panel";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useRowPanel } from "@maneman/ui/useRowPanel";
@@ -14,6 +14,7 @@ import { counts as copy } from "../content/counts.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { CountClasses, type CountTask, type CountTasks } from "./CountClasses.tsx";
 import { CountList, type Chip } from "./CountList.tsx";
 import { countsApi } from "./counts-api.ts";
@@ -44,6 +45,31 @@ function useView() {
     show(next);
   };
   return [view, setView] as const;
+}
+
+/** The page's two views, and how many each holds once that is read. */
+function ViewChoice(props: {
+  readonly view: View;
+  readonly held?: readonly [number, number];
+  readonly onView?: (view: View) => void;
+  readonly waiting?: boolean;
+}) {
+  const { held } = props;
+  return (
+    <Toolbar label={copy.show} waiting={props.waiting ?? false}>
+      <Segmented
+        label={copy.show}
+        options={[
+          held === undefined ? ["tasks", copy.title] : ["tasks", copy.title, held[0]],
+          held === undefined ? ["classes", copy.classesTitle] : ["classes", copy.classesTitle, held[1]],
+        ]}
+        value={props.view}
+        onChange={(next) => {
+          props.onView?.(next);
+        }}
+      />
+    </Toolbar>
+  );
 }
 
 function Loaded(props: {
@@ -87,17 +113,7 @@ function Loaded(props: {
           </DrawerButton>
         </PageActions>
       )}
-      <Toolbar label={copy.show}>
-        <Segmented
-          label={copy.show}
-          options={[
-            ["tasks", copy.title, props.due],
-            ["classes", copy.classesTitle, countTasks.classes.length],
-          ]}
-          value={view}
-          onChange={setView}
-        />
-      </Toolbar>
+      <ViewChoice view={view} held={[props.due, countTasks.classes.length]} onView={setView} />
       {view === "classes" ? (
         <CountClasses
           countTasks={countTasks}
@@ -125,7 +141,17 @@ export function CountsScreen() {
   const [loaded, retry, setCountTasks, reread] = useLoad(loadTasks);
   const due = loaded.state === "loaded" ? loaded.value.tasks.filter((task) => task.state !== "done").length : 0;
   useHeaderSub(due === 0 ? undefined : copy.due(due));
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    const view = viewHere();
+    const [titleId, title] = view === CLASSES ? ["count-classes", copy.classesTitle] : ["count-tasks", copy.title];
+    return (
+      <div className={form.screen}>
+        <ViewChoice view={view} waiting />
+        <Panel titleId={titleId} title={title}>
+          <PanelWaits loaded={loaded} onRetry={retry} />
+        </Panel>
+      </div>
+    );
+  }
   return <Loaded countTasks={loaded.value} due={due} onCountTasks={setCountTasks} onReread={() => void reread()} />;
 }

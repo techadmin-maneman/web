@@ -27,7 +27,7 @@ import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { whoWords } from "../lib/who.ts";
 import { useSaid } from "../lib/said.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { settingsApi } from "./settings-api.ts";
 import styles from "./window-times.module.css";
@@ -196,8 +196,13 @@ export function WindowTimes() {
   const access = useAccess();
   const [loaded, retry] = useLoad(settingsApi.slotTimes);
   const [said, say] = useSaid();
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="window-times" title={copy.inForceSince(null)}>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   const times = loaded.value;
   return (
     <>

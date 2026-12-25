@@ -4,6 +4,7 @@
 
 import { NoValue } from "@maneman/ui/NoValue";
 import { Note } from "@maneman/ui/Note";
+import { PeriodChoice } from "./PeriodChoice.tsx";
 import { StateBadge, stateOf, useGrades, useKitsShort, type RosterState } from "./roster-status.tsx";
 import { quantity } from "@maneman/web-kit/figures";
 import { textLinkLook } from "@maneman/ui/TextLink";
@@ -18,7 +19,6 @@ import { useIsPhone } from "../lib/media.ts";
 import { Button } from "@maneman/ui/Button";
 import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
 import { addDays, listDate, todayInIndia } from "@maneman/web-kit/dates";
-import { Segmented } from "@maneman/ui/Segmented";
 import { useCallback, useState, type ReactNode } from "react";
 import { type Leave, type Technician, type TechnicianSummary, type TechnicianWork } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -28,6 +28,7 @@ import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { technicians } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { useCity } from "../lib/city.ts";
+import { WaitingFilters } from "../lib/PanelWaits.tsx";
 import { technicianPath } from "../route.ts";
 import { Failed, PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { states } from "@maneman/ui/words";
@@ -44,8 +45,6 @@ import { dotted } from "@maneman/web-kit/kept-whole";
 
 /** The route's period ends the day after the last one counted; the note names that last day. */
 const lastDay = (exclusiveEnd: string) => addDays(exclusiveEnd, -1);
-
-const DAY_MS = 86_400_000;
 
 /**
  * How long the technician's visits took, on average. A technician the phone
@@ -113,6 +112,9 @@ interface Extras {
 const GRADE: GivesWay = "first";
 const LEAVE: GivesWay = "second";
 const ON_TIME: GivesWay = "third";
+
+/** What the roster's columns read before any technician has come. */
+const UNREAD: Extras = { grades: null, state: () => "working" };
 
 /** The roster's columns, each sorting its own; Grade only for those who may read grades. */
 function columnsOf(figures: ReadonlyMap<string, TechnicianWork>, extras: Extras): readonly Column<Listed>[] {
@@ -295,31 +297,6 @@ function TechnicianTable({
   );
 }
 
-/** The periods offered beside the one shown: a month, a quarter and a year. */
-const PERIODS = [30, 90, 365];
-
-/**
- * Over how many days back the figures count, a segment each, ops's own period until another is chosen; on a phone, in
- * one row of fewer words.
- */
-function PeriodChoice({ counted, onFrom }: { counted: { from: string; to: string }; onFrom: (from: string) => void }) {
-  const days = Math.round((Date.parse(counted.to) - Date.parse(counted.from)) / DAY_MS);
-  const offered = [...new Set([...PERIODS, days])].sort((one, other) => one - other);
-  const words = useIsPhone() ? technicians.work.shortDays : technicians.work.days;
-  return (
-    <Segmented
-      label={technicians.work.over}
-      className={styles.period}
-      options={offered.map((each) => [String(each), words(each)] as const)}
-      value={String(days)}
-      onChange={(chosen) => {
-        // The route counts to tomorrow, so the last N days start N - 1 days before today.
-        onFrom(addDays(todayInIndia(apiNow()), 1 - Number(chosen)));
-      }}
-    />
-  );
-}
-
 /** The roster's table: the active technicians, one row each, and the period its figures count over. */
 function RosterTable({
   active,
@@ -396,6 +373,9 @@ function Roster() {
     const failed = loaded.state === "failed" || work.state === "failed";
     return (
       <Panel titleId="roster" title={technicians.title}>
+        <WaitingFilters columns={columnsOf(new Map(), UNREAD)} label={technicians.narrow} searches>
+          <PeriodChoice counted={null} />
+        </WaitingFilters>
         {failed ? (
           <PanelFailed
             onRetry={() => {

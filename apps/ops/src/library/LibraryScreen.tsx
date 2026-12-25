@@ -10,7 +10,6 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Icon } from "@maneman/ui/Icon";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
-import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
@@ -27,6 +26,7 @@ import { PageActions } from "../frame/PageHead.tsx";
 import { focusHead } from "../lib/focus-head.ts";
 import { forgetLibraryItem, libraryItemAsked } from "../lib/library-item.ts";
 import { useIsPhone } from "../lib/media.ts";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { AddFile } from "./AddFile.tsx";
 import { whoDid } from "./changing.ts";
 import { ItemDrawer } from "./ItemDrawer.tsx";
@@ -271,7 +271,12 @@ function Library({ list }: { list: LibraryList }) {
 
 export function LibraryScreen() {
   const [loaded, retry] = useLoad(libraryApi.items);
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="library" title={copy.title} titleHidden>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   return <Library list={loaded.value} />;
 }

@@ -21,11 +21,11 @@ import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { spend as copy } from "../content/spend.ts";
 import { useAccess } from "../lib/access.ts";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { Refused, RefusedPress } from "@maneman/ui/Refusal";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { spendApi, type SpendChannel, type SpendEntry, type SpendList } from "./spend-api.ts";
 import { SpendImport } from "./SpendImport.tsx";
-import { dayOf, entryName, SpendTable } from "./SpendTable.tsx";
+import { dayOf, entryName, SpendFilters, SpendTable } from "./SpendTable.tsx";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -197,8 +197,14 @@ function Spend(props: { onImported: (rows: number, already: number) => void }) {
   const [kept, setKept] = useState<{ readonly entry: SpendEntry; readonly failure: Failure } | null>(null);
   const [, once] = useOneAtATime();
   const access = useAccess();
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  if (list === null) return <PanelLoading />;
+  if (loaded.state !== "loaded" || list === null) {
+    return (
+      <>
+        <SpendFilters />
+        {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={retry} />}
+      </>
+    );
+  }
   const takeOff = (ids: ReadonlySet<string>) => {
     setList((now) => ({ ...now, entries: now.entries.filter((entry) => !ids.has(entry.id)) }));
     say({ words: SAID.removed });

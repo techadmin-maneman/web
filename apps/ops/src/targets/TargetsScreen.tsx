@@ -17,12 +17,12 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { fullMonth, monthInIndia } from "@maneman/web-kit/dates";
 import { quantity } from "@maneman/web-kit/figures";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useCallback, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import type { paths } from "../api-schema.ts";
 import { FigureRow } from "@maneman/ui/RecordRows";
 import { targets as copy } from "../content/targets.ts";
 import { useAccess } from "../lib/access.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./targets.module.css";
 import { targetsApi } from "./targets-api.ts";
@@ -177,43 +177,73 @@ function TargetTable({ list }: { list: Targets }) {
   );
 }
 
-function MonthTargets({ month, onMonth }: { month: string | null; onMonth: (month: string) => void }) {
+const cityOf = (list: Targets, city: string | null) => city ?? list.cities[0] ?? "";
+
+/** The month and the city whose targets are shown. */
+function Choices(props: {
+  list: Targets;
+  month: string;
+  city: string | null;
+  onMonth: (month: string) => void;
+  onCity: (city: string) => void;
+}) {
+  const { list } = props;
+  return (
+    <Toolbar label={copy.title}>
+      <TargetChoice
+        label={copy.month}
+        value={props.month}
+        options={monthsBetween(list.first_month, list.last_month).map((each) => [each, fullMonth(each)])}
+        onChange={props.onMonth}
+      />
+      <TargetChoice
+        label={copy.city}
+        value={cityOf(list, props.city)}
+        options={list.cities.map((each) => [each, each])}
+        onChange={props.onCity}
+      />
+    </Toolbar>
+  );
+}
+
+/** One month's targets, and `onRead` with them as they come. */
+function MonthTargets(props: {
+  month: string | null;
+  city: string | null;
+  before: string;
+  onRead: (list: Targets) => void;
+}) {
+  const { month, city, onRead } = props;
   const load = useCallback(() => targetsApi.targets(month === null ? {} : { month }), [month]);
   const [loaded, retry, setSaved] = useLoad(load);
   // How far each city has come is read on its own: a page without it still sets targets.
   const loadProgress = useCallback(() => targetsApi.progress(month === null ? {} : { month }), [month]);
   const [progress] = useLoad(loadProgress);
-  const [city, setCity] = useState<string | null>(null);
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const list = loaded.value;
-  const shown = city ?? list.cities[0] ?? "";
+  const list = loaded.state === "loaded" ? loaded.value : null;
+  useLayoutEffect(() => {
+    if (list !== null) onRead(list);
+  }, [list, onRead]);
+  if (loaded.state !== "loaded") {
+    if (props.before === "") return <PanelWaits loaded={loaded} onRetry={retry} shape="page" />;
+    return (
+      <Panel titleId="targets" title={props.before}>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
+  const shown = cityOf(loaded.value, city);
   return (
     <>
-      <Toolbar label={copy.title}>
-        <TargetChoice
-          label={copy.month}
-          value={list.month}
-          options={monthsBetween(list.first_month, list.last_month).map((each) => [each, fullMonth(each)])}
-          onChange={onMonth}
-        />
-        <TargetChoice
-          label={copy.city}
-          value={shown}
-          options={list.cities.map((each) => [each, each])}
-          onChange={setCity}
-        />
-      </Toolbar>
       <Panel titleId="targets" title={shown}>
         <CityTargets
-          list={list}
+          list={loaded.value}
           city={shown}
           progress={progress.state === "loaded" ? progress.value.progress : null}
           onSaved={setSaved}
         />
       </Panel>
       <Panel titleId="targets-all" title={copy.all}>
-        <TargetTable list={list} />
+        <TargetTable list={loaded.value} />
       </Panel>
     </>
   );
@@ -221,9 +251,30 @@ function MonthTargets({ month, onMonth }: { month: string | null; onMonth: (mont
 
 export function TargetsScreen() {
   const [month, setMonth] = useState<string | null>(null);
+  const [city, setCity] = useState<string | null>(null);
+  // The choices stay as another month is read, so nothing above the figures moves, and one that failed can be left.
+  const [list, setList] = useState<Targets | null>(null);
   return (
     <div className={form.screen}>
-      <MonthTargets key={month ?? "now"} month={month} onMonth={setMonth} />
+      {list !== null && (
+        <Choices
+          list={list}
+          month={month ?? list.month}
+          city={city}
+          onMonth={(next) => {
+            setCity(null);
+            setMonth(next);
+          }}
+          onCity={setCity}
+        />
+      )}
+      <MonthTargets
+        key={month ?? "now"}
+        month={month}
+        city={city}
+        before={list === null ? "" : cityOf(list, city)}
+        onRead={setList}
+      />
     </div>
   );
 }

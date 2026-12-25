@@ -28,7 +28,7 @@ import { RowHead } from "@maneman/ui/RowHead";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
-import { PanelWaits } from "../lib/PanelWaits.tsx";
+import { PanelWaits, WaitingFilters } from "../lib/PanelWaits.tsx";
 import { AddConsumable, AddTool } from "./ConsumableForm.tsx";
 import { ConsumableRecord } from "./ConsumableRecord.tsx";
 import { stateWords } from "./Retirement.tsx";
@@ -208,11 +208,16 @@ function AddToolAction({ current, onAdded }: { current: ConsumableList; onAdded:
   );
 }
 
-/** The page before its items come: the first list, under its title. */
+/** The page before its items come: the first list where it will stand, under its title and its filters. */
 const ItemsWaiting = (props: ComponentProps<typeof PanelWaits>) => (
-  <Panel titleId="consumables" title={copy.title}>
-    <PanelWaits {...props} />
-  </Panel>
+  <div className={styles.lists}>
+    <div className={styles.list}>
+      <Panel titleId="consumables" title={copy.title}>
+        <WaitingFilters columns={COLUMNS(copy.consumableColumn)} label={copy.find} searches />
+        <PanelWaits {...props} />
+      </Panel>
+    </div>
+  </div>
 );
 
 export function Consumables() {

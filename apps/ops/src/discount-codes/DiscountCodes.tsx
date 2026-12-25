@@ -18,7 +18,7 @@ import { useSaid } from "../lib/said.ts";
 import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { Drawer } from "@maneman/ui/Drawer";
 import { CodeRecord } from "./CodeRecord.tsx";
-import { CodesTable, coversOf, dayOf, discountOf, endsOf, stateOf, usesOf } from "./CodesTable.tsx";
+import { CodesFilters, CodesTable, coversOf, dayOf, discountOf, endsOf, stateOf, usesOf } from "./CodesTable.tsx";
 import { DiscountCodeForm } from "./DiscountCodeForm.tsx";
 import { FindForm } from "./FindCode.tsx";
 import styles from "./discount-codes.module.css";
@@ -31,13 +31,13 @@ import { EveryUse } from "./EveryUse.tsx";
 const copy = settings.discountCodes;
 
 /** What every code has come to together, standing uses only. */
-function Figures({ totals }: { totals: DiscountCodeList["totals"] }) {
-  const figures: readonly (readonly [string, string])[] = [
-    [copy.figures.live, String(totals.live)],
-    [copy.figures.uses, String(totals.uses)],
-    [copy.figures.clients, String(totals.clients)],
-    [copy.figures.given, roundRupees(totals.given)],
-    [copy.figures.paid, roundRupees(totals.paid)],
+function Figures({ totals }: { totals: DiscountCodeList["totals"] | null }) {
+  const figures: readonly (readonly [string, string | null])[] = [
+    [copy.figures.live, totals && String(totals.live)],
+    [copy.figures.uses, totals && String(totals.uses)],
+    [copy.figures.clients, totals && String(totals.clients)],
+    [copy.figures.given, totals && roundRupees(totals.given)],
+    [copy.figures.paid, totals && roundRupees(totals.paid)],
   ];
   return (
     <StatTiles>
@@ -121,12 +121,12 @@ function MakeCodes({ codes, onMade }: { codes: DiscountCodeList; onMade: () => v
 }
 
 /** The page's two views, under its figures: the codes, or every use of them (./EveryUse.tsx). */
-function CodesOrUses(props: { readonly children: ReactNode }) {
+function CodesOrUses(props: { readonly waiting?: boolean; readonly children: ReactNode }) {
   const [shown, setShown] = useState<"codes" | "uses">("codes");
   const words = copy.shown;
   return (
     <>
-      <Toolbar label={words.label}>
+      <Toolbar label={words.label} waiting={props.waiting ?? false}>
         <Segmented
           label={words.label}
           options={[
@@ -157,9 +157,15 @@ export function DiscountCodes() {
 
   if (loaded.state !== "loaded") {
     return (
-      <Panel titleId="discount-codes" title={copy.title}>
-        <PanelWaits loaded={loaded} onRetry={retry} />
-      </Panel>
+      <>
+        {loaded.state === "loading" && <Figures totals={null} />}
+        <CodesOrUses waiting>
+          <Panel titleId="discount-codes" title={copy.title}>
+            <CodesFilters />
+            <PanelWaits loaded={loaded} onRetry={retry} />
+          </Panel>
+        </CodesOrUses>
+      </>
     );
   }
   const codes = loaded.value;

@@ -32,6 +32,7 @@ import type { DiscountCode } from "../api.ts";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
+import { WaitingFilters } from "../lib/PanelWaits.tsx";
 import { yearBeneath } from "../lib/written.ts";
 import { discountCodesApi } from "./discount-codes-api.ts";
 import styles from "./discount-codes.module.css";
@@ -210,6 +211,9 @@ function useCodeActions(onChanged: () => Promise<void>): readonly ChosenAction<D
     ...(access.mayCall("POST /api/discount-codes/{id}/off") ? [switchOff] : []),
   ];
 }
+
+/** What narrows the codes, before they come. */
+export const CodesFilters = () => <WaitingFilters columns={COLUMNS} label={copy.narrow} />;
 
 /**
  * The codes in a view: sorted by any column, narrowed by what they apply to; a view with none says so. Drawn where no

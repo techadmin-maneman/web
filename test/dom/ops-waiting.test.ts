@@ -6,6 +6,17 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GrievancesScreen } from "../../apps/ops/src/grievances/GrievancesScreen.tsx";
 import { Roles } from "../../apps/ops/src/roles/Roles.tsx";
+import { KindsScreen } from "../../apps/ops/src/call-kinds/KindsScreen.tsx";
+import { CountsScreen } from "../../apps/ops/src/counts/CountsScreen.tsx";
+import { DiscountCodes } from "../../apps/ops/src/discount-codes/DiscountCodes.tsx";
+import { Consumables } from "../../apps/ops/src/items/Consumables.tsx";
+import { LibraryScreen } from "../../apps/ops/src/library/LibraryScreen.tsx";
+import { JobSheet } from "../../apps/ops/src/settings/JobSheet.tsx";
+import { WindowTimes } from "../../apps/ops/src/settings/WindowTimes.tsx";
+import { SpendScreen } from "../../apps/ops/src/spend/SpendScreen.tsx";
+import { Suppliers } from "../../apps/ops/src/suppliers/Suppliers.tsx";
+import { TargetsScreen } from "../../apps/ops/src/targets/TargetsScreen.tsx";
+import { TechniciansScreen } from "../../apps/ops/src/technicians/TechniciansScreen.tsx";
 import { DeletionsScreen } from "../../apps/ops/src/deletion-requests/DeletionsScreen.tsx";
 import { deletions } from "../../apps/ops/src/content.ts";
 import { technicianPay } from "../../apps/ops/src/content/technician-pay.ts";
@@ -41,12 +52,33 @@ const filters = () => page.querySelector("[role=search]");
 describe("a page whose list is being read", () => {
   it("shows its title and its filters, not yet usable, over the shape of its rows", () => {
     vi.stubGlobal("fetch", () => new Promise(() => undefined));
-    for (const screen of [GrievancesScreen, Roles]) {
+    for (const screen of [
+      GrievancesScreen,
+      Roles,
+      Consumables,
+      CountsScreen,
+      DiscountCodes,
+      JobSheet,
+      SpendScreen,
+      Suppliers,
+      TechniciansScreen,
+    ]) {
       act(() => {
         root.render(createElement(screen));
       });
       expect(title(), screen.name).not.toBe("");
       expect(filters()?.hasAttribute("inert"), screen.name).toBe(true);
+      expect(page.querySelector("[data-panel] [role=status]")?.textContent, screen.name).toBe(states.loading);
+    }
+  });
+
+  it("shows its title where it has no filters", () => {
+    vi.stubGlobal("fetch", () => new Promise(() => undefined));
+    for (const screen of [KindsScreen, LibraryScreen, WindowTimes]) {
+      act(() => {
+        root.render(createElement(screen));
+      });
+      expect(title(), screen.name).not.toBe("");
       expect(page.querySelector("[data-panel] [role=status]")?.textContent, screen.name).toBe(states.loading);
     }
   });
@@ -75,6 +107,36 @@ describe("a page whose list is being read", () => {
     expect(title()).toBe(deletions.title);
     expect(page.querySelector("[data-panel] [role=alert]")?.textContent).toBe(states.failed);
   });
+});
+
+it("keeps the month's and the city's choices as another month's targets are read", async () => {
+  const list = {
+    month: "2026-12",
+    first_month: "2026-11",
+    last_month: "2027-01",
+    cities: ["Gurgaon", "Delhi"],
+    measures: [],
+    targets: [],
+  };
+  vi.stubGlobal("fetch", (asked: Request | string) => {
+    const address = typeof asked === "string" ? asked : asked.url;
+    return address.includes("month=2027-01") ? new Promise(() => undefined) : Promise.resolve(Response.json(list));
+  });
+  act(() => {
+    root.render(createElement(TargetsScreen));
+  });
+  await answered();
+  const [month] = page.querySelectorAll("select");
+  if (month === undefined) throw new Error("no month to choose");
+  act(() => {
+    month.value = "2027-01";
+    month.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await answered();
+  expect(page.querySelector("select") === month).toBe(true);
+  expect(month.value).toBe("2027-01");
+  expect(title()).toBe("Gurgaon");
+  expect(page.querySelector("[data-panel] [role=status]")?.textContent).toBe(states.loading);
 });
 
 it("fades in what a panel holds as it comes, and never its title", async () => {

@@ -21,6 +21,7 @@ import { channelNamed } from "@rules/policy/channels.ts";
 import { spend as copy } from "../content/spend.ts";
 import { Address } from "../lib/Address.tsx";
 import { useIsPhone } from "../lib/media.ts";
+import { WaitingFilters } from "../lib/PanelWaits.tsx";
 import { whoWords } from "../lib/who.ts";
 import { spendApi, type SpendEntry } from "./spend-api.ts";
 import styles from "./spend.module.css";
@@ -82,6 +83,9 @@ const COLUMNS: readonly Column<SpendEntry>[] = [
   { label: copy.columns.note, sort: (entry) => entry.note ?? "" },
   { label: copy.columns.by, sort: (entry) => whoWords(entry.entered_by), width: "amount", givesWay: ADDED_BY },
 ];
+
+/** What narrows the entries, before they come. */
+export const SpendFilters = () => <WaitingFilters columns={COLUMNS} label={copy.find} searches />;
 
 /** An entry as its row is named to a person who cannot see it. */
 export const entryName = (entry: SpendEntry): string => copy.entry(...nameOf(entry));
