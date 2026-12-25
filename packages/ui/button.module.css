@@ -123,9 +123,12 @@
   /* Among a row's words, so it sits in the line as they do. */
   .inRow {
     display: inline-flex;
-    /* As wide as its words, where what holds it lays its lines one under the other too. */
-    width: fit-content;
     vertical-align: middle;
+  }
+
+  /* As wide as its words, where what holds it lays its lines one under the other too; a screen's own width wins. */
+  :where(.inRow) {
+    width: fit-content;
   }
 
   .words {
