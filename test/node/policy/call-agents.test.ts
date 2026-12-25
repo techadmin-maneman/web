@@ -54,7 +54,7 @@ describe("what an agent carries", () => {
   });
 
   it("says by how much its words are too long, and not at the most they may be", () => {
-    const spare = AGENT_WORDS_AT_MOST - [...textOf(specOf(SHAPE, [])).replace(/<\w+>/g, "")].length;
+    const spare = AGENT_WORDS_AT_MOST - Array.from(textOf(specOf(SHAPE, [])).replace(/<\w+>/g, "")).length;
     const longer = (by: number) => agentOf("k", { ...SHAPE, brief: SHAPE.brief + "य".repeat(spare + by) }, []);
     expect(longer(0).state).toBe("made");
     expect(longer(3)).toEqual({ state: "too_long", over: 3 });

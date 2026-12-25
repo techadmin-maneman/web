@@ -196,15 +196,8 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
 
   it("takes no result that is another call's", async () => {
     await minute(0);
-    const other = {
-      reference: "other.1",
-      kind: null,
-      firstName: null,
-      mobileE164: MOBILE,
-      language: "en",
-      script: "Hello",
-      asks: [],
-    } as const;
+    const words = { language: "en", script: "Hello", asks: [] } as const;
+    const other = { reference: "other.1", kind: null, firstName: null, mobileE164: MOBILE, ...words };
     await line.provider.place(other);
     line.ends("other.1", { result: "asked_not_to_be_called", seconds: 30 });
     await run("UPDATE calls SET provider_call_id = ?1", line.idOf("other.1"));

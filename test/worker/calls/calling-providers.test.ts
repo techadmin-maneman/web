@@ -48,7 +48,7 @@ describe.each(LINES)("calls placed by %s", (_name, line) => {
       seconds: 30,
       transcript: said,
       note: "Wants a demo.",
-      answers: { wears: expect.anything() },
+      answers: { wears: expect.anything() as unknown },
     });
   });
 
