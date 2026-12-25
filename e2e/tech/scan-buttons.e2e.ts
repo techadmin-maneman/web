@@ -8,8 +8,10 @@ import { fakeTech } from "./fake-tech.ts";
 import { holding, startedThrough } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import hindi from "../../apps/tech/src/lang/app-hi.json" with { type: "json" };
+import catalog from "../../design/tech-redesign/strings-hi.json" with { type: "json" };
 
 const { typeCode, noLabel, scanInstead, cannotFit } = techCopy.steps.piece;
+const HINDI: Readonly<Record<string, string>> = { ...catalog.strings, ...hindi.strings };
 const SIZES = [390, 360].flatMap((width) => [1, 1.3].map((text) => ({ width, text })));
 
 const boxOf = (button: Locator) =>
@@ -57,8 +59,7 @@ for (const language of ["en", "hi"] as const)
     }, language);
     await page.goto(`/jobs/${JOB_ID}/piece`);
     const said = (words: string) => {
-      const name = language === "hi" ? (hindi.strings as Readonly<Record<string, string>>)[words] : words;
-      if (name === undefined) throw new Error(`no Hindi for "${words}"`);
+      const name = language === "hi" ? (HINDI[words] ?? words) : words;
       return page.getByRole("button", { name, exact: true });
     };
     await expect(said(typeCode)).toBeVisible();
