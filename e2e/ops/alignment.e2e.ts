@@ -17,6 +17,7 @@ import {
 } from "./fixtures.ts";
 import { LEADS_READ_AT, leadsFound, OPEN_LEADS } from "./fixtures/leads.ts";
 import { NO_CUSTOM_ORDERS, openClient, READ_RECORD, RECORD_PATH, visitRow } from "./clients-fixtures.ts";
+import { expectBoxRooms } from "../box-rooms.ts";
 import { open as openSettings } from "./settings-fixtures.ts";
 import { open as openTasks } from "./tasks-fixtures.ts";
 import { clients, tasks } from "../../apps/ops/src/content.ts";
@@ -121,6 +122,43 @@ test("a mobile number's box is the same as the boxes beside it", async ({ page }
   const name = await placeOf(form.getByLabel(foundUs.call.name));
   const mobile = await placeOf(form.getByLabel(foundUs.call.mobile));
   expect(mobile.middle).toBeCloseTo(name.middle, 0);
+  await expectBoxRooms(form, 3);
+});
+
+test("a box that is wrong, or can only be read, looks the same under a pointer", async ({ page }) => {
+  await page.goto("/clients");
+  await page.getByRole("button", { name: foundUs.call.open }).click();
+  const form = page.getByRole("dialog", { name: foundUs.call.open });
+  const edgeOf = (box: Locator) =>
+    box.evaluate(async (input) => {
+      const drawn = getComputedStyle(input).borderTopWidth === "0px" ? (input.parentElement ?? input) : input;
+      await Promise.all(drawn.getAnimations().map((each) => each.finished));
+      return getComputedStyle(drawn).borderTopColor;
+    });
+  // One that is its own box, and one held in a box with its country.
+  for (const box of [form.getByLabel(foundUs.call.name), form.getByLabel(foundUs.call.mobile)]) {
+    const atRest = await edgeOf(box);
+    await box.hover();
+    expect(await edgeOf(box)).not.toBe(atRest);
+    for (const [is, value] of [
+      ["aria-invalid", "true"],
+      ["readonly", ""],
+    ] as const) {
+      await form.getByRole("heading").first().hover();
+      await box.evaluate(
+        (input, [name, on]) => {
+          input.setAttribute(name, on);
+        },
+        [is, value] as const,
+      );
+      const away = await edgeOf(box);
+      await box.hover();
+      expect(await edgeOf(box), is).toBe(away);
+      await box.evaluate((input, name) => {
+        input.removeAttribute(name);
+      }, is);
+    }
+  }
 });
 
 test("a label on two lines keeps its box level with its neighbour's", async ({ page }) => {

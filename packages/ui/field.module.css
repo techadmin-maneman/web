@@ -433,12 +433,16 @@
   }
 
   @media (hover: hover) {
-    .box:hover:not(:disabled, [aria-invalid="true"], :has(> :disabled, .figureRoom > :disabled)) {
-      border-color: var(--ui-strong);
+    /* Wrong, read only or not in use, a box keeps its own edge, said of itself or of the input it holds. */
+    .box:hover:not(
+        :is(:disabled, [readonly], [aria-invalid="true"]),
+        :has(input:is(:disabled, [readonly], [aria-invalid="true"]))
+      ) {
+      border-color: var(--box-over, var(--ui-strong));
     }
 
-    .onInk:hover:not(:disabled, [aria-invalid="true"]) {
-      border-color: var(--on-ink);
+    .onInk {
+      --box-over: var(--on-ink);
     }
   }
 
