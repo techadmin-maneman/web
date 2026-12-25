@@ -9,6 +9,7 @@ import { Toast } from "./Toast.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import { errorText, formError, type Failure } from "@maneman/web-kit/refusal";
 import { useEffect, useId, type ReactNode } from "react";
+import { markedNear } from "./marked.ts";
 import { isChanged } from "./words.ts";
 import { useRefreshPage } from "./refresh.ts";
 import form from "./forms.module.css";
@@ -74,12 +75,6 @@ export function RefusedPress({
       {row === undefined ? said : `${row}: ${said}`}
     </Toast>
   );
-}
-
-/** The first box marked wrong in the smallest part of the page that holds one and this line, a <form> or not. */
-function markedNear(line: Element | null): Element | null {
-  const part = line?.parentElement ?? null;
-  return part === null ? null : (part.querySelector("[aria-invalid]") ?? markedNear(part));
 }
 
 /**

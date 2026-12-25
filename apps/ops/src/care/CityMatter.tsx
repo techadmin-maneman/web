@@ -2,10 +2,10 @@
 // know, which waits on their Tasks as a City matter until they close it.
 
 import { WAITING_FOR } from "../content/common.ts";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Button } from "@maneman/ui/Button";
 import { VERBS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -28,6 +28,9 @@ function MatterFields(props: { conversationId: string; onSent: (city: string) =>
   const [note, setNote] = useState("");
   const [busy, once] = useOneAtATime();
   const [failure, setFailure] = useState<Failure | null>(null);
+  const missing = useMissing({ note: note.trim() === "" ? WAITING_FOR.note : null }, (box) =>
+    boxError(copy.errors, failure, box),
+  );
   const send = () =>
     once(async () => {
       setFailure(null);
@@ -39,14 +42,9 @@ function MatterFields(props: { conversationId: string; onSent: (city: string) =>
       props.onSent(answer.body.city);
     });
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        void send();
-      }}
-    >
+    <form onSubmit={missing.press(send)}>
       <div className={form.fields}>
-        <Field label={copy.label} className={form.field} error={boxError(copy.errors, failure, "note")}>
+        <Field label={copy.label} className={form.field} error={missing.at("note")}>
           {(control) => (
             <TextArea
               {...control}
@@ -60,20 +58,13 @@ function MatterFields(props: { conversationId: string; onSent: (city: string) =>
           )}
         </Field>
       </div>
+      <Refused failed={failure} errors={copy.errors} boxes={["note"]} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
-        <Button
-          type="submit"
-          variant="primary"
-          busy={busy}
-          disabled={note.trim() === ""}
-          aria-describedby={describedBy("city-matter-waits", note.trim() === "")}
-        >
+        <Button type="submit" variant="primary" busy={busy}>
           {copy.send}
         </Button>
       </FormActions>
-      <Missing id="city-matter-waits" what={note.trim() === "" ? WAITING_FOR.note : null} />
-      <Refused failed={failure} errors={copy.errors} boxes={["note"]} />
     </form>
   );
 }

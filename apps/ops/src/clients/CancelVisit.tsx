@@ -4,7 +4,6 @@
 
 import { WAITING_FOR } from "../content/common.ts";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { VERBS } from "@maneman/brand/action-icons";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
@@ -13,6 +12,7 @@ import { Button } from "@maneman/ui/Button";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Checkbox, Field, TextArea } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useEffect, useState } from "react";
@@ -71,6 +71,7 @@ function CancelForm({
   const [onClientTerms, setOnClientTerms] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing({ reason: reason.trim() === "" ? WAITING_FOR.reason : null });
   const offerLateTerms = lateTermsDiffer(terms);
   const chosen = onClientTerms ? terms.client_terms : terms.free;
   const gives = givesOf(chosen, terms);
@@ -85,12 +86,7 @@ function CancelForm({
     });
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        void cancel();
-      }}
-    >
+    <form onSubmit={missing.press(cancel)}>
       <p className={typeLook("body", styles.done)}>{paidLine(terms)}</p>
       <p className={typeLook("body", styles.done)}>{copy.terms(onClientTerms ? copy.clientTerms : copy.free, gives)}</p>
       {offerLateTerms && (
@@ -105,7 +101,7 @@ function CancelForm({
           />
         </div>
       )}
-      <Field className={styles.field} label={copy.reason}>
+      <Field className={styles.field} label={copy.reason} error={missing.at("reason")}>
         {(control) => (
           <TextArea
             {...control}
@@ -119,21 +115,13 @@ function CancelForm({
           />
         )}
       </Field>
+      {failed !== null && <Refusal className={styles.error} said={failed} />}
       <FormActions>
         <CancelButton keep />
-        <Button
-          type="submit"
-          variant="destructive"
-          busy={busy}
-          busyLabel={copy.cancelling}
-          disabled={reason.trim() === ""}
-          aria-describedby={describedBy("cancel-visit-waits", reason.trim() === "")}
-        >
+        <Button type="submit" variant="destructive" busy={busy} busyLabel={copy.cancelling}>
           {copy.confirm}
         </Button>
       </FormActions>
-      <Missing id="cancel-visit-waits" what={reason.trim() === "" ? WAITING_FOR.reason : null} />
-      {failed !== null && <Refusal className={styles.error} said={failed} />}
     </form>
   );
 }

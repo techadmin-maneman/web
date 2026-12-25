@@ -4,12 +4,12 @@
 // we hold is put on that client's record as a call, and their record is offered.
 
 import { Button } from "@maneman/ui/Button";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Field } from "@maneman/ui/Field";
 import { SelectField, TextField } from "@maneman/ui/FieldRows";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { FormActions } from "@maneman/ui/FormActions";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { Refused } from "@maneman/ui/Refusal";
@@ -36,11 +36,16 @@ const FindCity = lazyScreen(() => import("./FindCity.tsx").then((module) => modu
 const NO_CITY: CityDraft = { text: "", chosen: null };
 
 /** Where the caller came from: nothing chosen until ops pick, so a call is never saved under a guess. */
-function ChannelPick(props: { value: DeclaredChannel | ""; onChange: (channel: DeclaredChannel | "") => void }) {
+function ChannelPick(props: {
+  value: DeclaredChannel | "";
+  error: string | null;
+  onChange: (channel: DeclaredChannel | "") => void;
+}) {
   return (
     <SelectField
       label={copy.channel}
       className={form.field}
+      error={props.error}
       value={props.value}
       choices={[["", copy.choose], ...DECLARED_CHANNELS.map((each) => [each, copy.channels[each]] as const)]}
       onChange={(chosen) => {
@@ -83,21 +88,21 @@ function WhereFields(props: {
 /** A pincode as India writes one: six digits, the first not 0 or 9. */
 const PINCODE = /^[1-8]\d{5}$/;
 
-/** What Save lead waits for, the first thing missing; null once it can save. A pincode or a city may be left out. */
-function missingOf(typed: {
+/** What Save lead waits for, by box. A pincode or a city may be left out. */
+const needsOf = (typed: {
   name: string;
   mobile: string;
   pincode: string;
   city: CityDraft;
   channel: DeclaredChannel | "";
-}) {
-  if (typed.name.trim() === "") return copy.missing.name;
-  if (typed.mobile.replace(/\D/g, "").length < 10) return copy.missing.mobile;
-  if (typed.pincode.trim() !== "" && !PINCODE.test(typed.pincode.trim())) return copy.missing.pincode;
+}) => ({
+  name: typed.name.trim() === "" ? "" : null,
+  mobile: typed.mobile.replace(/\D/g, "").length < 10 ? "" : null,
+  pincode: typed.pincode.trim() === "" || PINCODE.test(typed.pincode.trim()) ? null : "",
   // A name typed and not chosen is none yet: it is asked for, never sent as typed.
-  if (typed.city.text.trim() !== "" && typed.city.chosen === null) return clientCity.errors.city;
-  return typed.channel === "" ? copy.missing.channel : null;
-}
+  city: typed.city.text.trim() === "" || typed.city.chosen !== null ? null : clientCity.errors.city,
+  channel: typed.channel === "" ? "" : null,
+});
 
 function CallForm(props: { onTaken: (taken: { personId: string; known: boolean }) => void; onCancel: () => void }) {
   const [name, setName] = useState("");
@@ -122,25 +127,21 @@ function CallForm(props: { onTaken: (taken: { personId: string; known: boolean }
       if (answer.ok) props.onTaken({ personId: answer.body.person_id, known: answer.body.known });
       else setFailure({ code: answer.code, fields: answer.fields });
     });
-  const refused = (box: string) => boxError(foundUs.errors, failure, box);
-  const missing = missingOf({ name, mobile, pincode, city, channel });
+  const missing = useMissing(needsOf({ name, mobile, pincode, city, channel }), (box) =>
+    boxError(foundUs.errors, failure, box),
+  );
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
-    >
+    <form onSubmit={missing.press(save)}>
       <div className={form.fields}>
         <TextField
           label={copy.name}
           className={form.field}
-          error={refused("name")}
+          error={missing.at("name")}
           maxLength={80}
           value={name}
           onChange={setName}
         />
-        <Field label={copy.mobile} className={form.field} error={refused("mobile")}>
+        <Field label={copy.mobile} className={form.field} error={missing.at("mobile")}>
           {(control) => (
             <MobileInput
               {...control}
@@ -153,24 +154,16 @@ function CallForm(props: { onTaken: (taken: { personId: string; known: boolean }
             />
           )}
         </Field>
-        <WhereFields pincode={pincode} onPincode={setPincode} city={city} onCity={setCity} refused={refused} />
-        <ChannelPick value={channel} onChange={setChannel} />
+        <WhereFields pincode={pincode} onPincode={setPincode} city={city} onCity={setCity} refused={missing.at} />
+        <ChannelPick value={channel} error={missing.at("channel")} onChange={setChannel} />
       </div>
+      <Refused failed={failure} errors={foundUs.errors} boxes={["name", "mobile", "pincode", "city"]} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
-        <Button
-          type="submit"
-          variant="primary"
-          busy={busy}
-          busyLabel={copy.saving}
-          disabled={missing !== null}
-          aria-describedby={describedBy("call-lead-missing", missing !== null)}
-        >
+        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
           {copy.save}
         </Button>
       </FormActions>
-      <Missing id="call-lead-missing" what={missing} />
-      <Refused failed={failure} errors={foundUs.errors} boxes={["name", "mobile", "pincode", "city"]} />
     </form>
   );
 }

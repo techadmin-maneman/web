@@ -2,10 +2,10 @@
 // the same, with why (docs/decisions/0221-launches-scheduled-paused-and-checked.md).
 
 import { WAITING_FOR } from "../content/common.ts";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useState } from "react";
 import { areas } from "../content.ts";
 import type { AreaChange } from "../api.ts";
@@ -25,13 +25,14 @@ export function NotReady({
 }) {
   const access = useAccess();
   const [reason, setReason] = useState("");
+  const missing = useMissing({ reason: reason.trim() === "" ? WAITING_FOR.reason : null });
   if (saving.step !== "failed" || saving.code !== "not_ready") return null;
   if (!access.reaches({ level: "manage", area: "settings_business" })) return null;
   const { changes } = saving;
   return (
     <>
       <div className={form.fields}>
-        <Field label={copy.label} className={form.wide}>
+        <Field label={copy.label} className={form.wide} error={missing.at("reason")}>
           {(control) => (
             <TextInput
               {...control}
@@ -48,16 +49,13 @@ export function NotReady({
         <Button
           words
           variant="secondary"
-          disabled={reason.trim() === ""}
-          aria-describedby={describedBy("launch-waits", reason.trim() === "")}
-          onClick={() => {
+          onClick={missing.press(() => {
             onLaunch(changes, reason.trim());
-          }}
+          })}
         >
           {copy.launch}
         </Button>
       </FormActions>
-      <Missing id="launch-waits" what={reason.trim() === "" ? WAITING_FOR.reason : null} />
     </>
   );
 }

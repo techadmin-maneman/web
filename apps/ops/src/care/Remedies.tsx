@@ -2,7 +2,6 @@
 // the panel on the Messages page where a Customer Care manager approves or declines those above the limit.
 
 import { firstShown, WAITING_FOR } from "../content/common.ts";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { VERBS } from "@maneman/brand/action-icons";
 import { Note } from "@maneman/ui/Note";
 import { Toast } from "@maneman/ui/Toast";
@@ -21,6 +20,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FormActions } from "@maneman/ui/FormActions";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
 import form from "@maneman/ui/forms.module.css";
@@ -104,6 +104,9 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
   const [note, setNote] = useState("");
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing({ note: note.trim() === "" ? WAITING_FOR.note : null }, (box) =>
+    boxError(copy.errors, failure, box),
+  );
   const give = () =>
     once(async () => {
       setFailure(null);
@@ -115,15 +118,10 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
       props.onGiven(answer.body.state === "given" ? copy.given(visits) : copy.awaiting);
     });
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        void give();
-      }}
-    >
+    <form onSubmit={missing.press(give)}>
       <div className={form.fields}>
         <Choices visits={visits} reason={reason} onVisits={setVisits} onReason={setReason} failure={failure} />
-        <Field label={copy.note} className={form.field} error={boxError(copy.errors, failure, "note")}>
+        <Field label={copy.note} className={form.field} error={missing.at("note")}>
           {(control) => (
             <TextArea
               {...control}
@@ -137,20 +135,13 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
           )}
         </Field>
       </div>
+      <Refused failed={failure} errors={copy.errors} boxes={["visits", "reason", "note"]} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
-        <Button
-          type="submit"
-          variant="primary"
-          busy={busy}
-          disabled={note.trim() === ""}
-          aria-describedby={describedBy("remedy-waits", note.trim() === "")}
-        >
+        <Button type="submit" variant="primary" busy={busy}>
           {copy.give}
         </Button>
       </FormActions>
-      <Missing id="remedy-waits" what={note.trim() === "" ? WAITING_FOR.note : null} />
-      <Refused failed={failure} errors={copy.errors} boxes={["visits", "reason", "note"]} />
     </form>
   );
 }

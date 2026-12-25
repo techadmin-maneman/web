@@ -3,10 +3,10 @@
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Refused } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
 import { boxError } from "@maneman/web-kit/refusal";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useState } from "react";
 import type { Answer } from "../api.ts";
 import { WAITING_FOR } from "../content/common.ts";
@@ -79,17 +79,12 @@ export function NoteForm(props: {
 }) {
   const [note, setNote] = useState("");
   const { busy, failure, send } = useWrite<Tools>(props.onSent);
-  const waiting = note.trim() === "";
+  const missing = useMissing({ note: note.trim() === "" ? WAITING_FOR.note : null }, (box) =>
+    boxError(errors, failure, box),
+  );
   return (
-    <form
-      noValidate
-      className={styles.asking}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!waiting) void send(() => props.send(note.trim()));
-      }}
-    >
-      <Field label={props.words.note} error={boxError(errors, failure, "note")}>
+    <form noValidate className={styles.asking} onSubmit={missing.press(() => send(() => props.send(note.trim())))}>
+      <Field label={props.words.note} error={missing.at("note")}>
         {(control) => (
           <TextArea
             {...control}
@@ -102,22 +97,13 @@ export function NoteForm(props: {
           />
         )}
       </Field>
+      <Refused errors={errors} failed={failure} boxes={["note"]} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
-        <Button
-          type="submit"
-          variant="secondary"
-          words
-          tone="danger"
-          busy={busy}
-          disabled={waiting}
-          aria-describedby={describedBy("tool-note-waits", waiting)}
-        >
+        <Button type="submit" variant="secondary" words tone="danger" busy={busy}>
           {props.words.confirm}
         </Button>
       </FormActions>
-      <Missing id="tool-note-waits" what={waiting ? WAITING_FOR.note : null} />
-      <Refused errors={errors} failed={failure} boxes={["note"]} />
     </form>
   );
 }

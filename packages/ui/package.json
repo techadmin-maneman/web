@@ -131,6 +131,7 @@
     "./useMinute": "./useMinute.ts",
     "./useNearView": "./useNearView.ts",
     "./useNoneOpen": "./useNoneOpen.ts",
+    "./useMissing": "./useMissing.ts",
     "./useOneAtATime": "./useOneAtATime.ts",
     "./useOtpChallenge": "./useOtpChallenge.ts",
     "./usePressed": "./usePressed.ts",

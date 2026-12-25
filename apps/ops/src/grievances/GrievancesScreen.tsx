@@ -18,6 +18,7 @@ import { useTableView } from "@maneman/ui/useTableView";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
+import { useMissing } from "@maneman/ui/useMissing";
 import { rowId, useTargetRow } from "@maneman/ui/target";
 import { firstShown } from "@maneman/ui/words";
 import { indiaDate } from "@maneman/web-kit/dates";
@@ -60,6 +61,7 @@ interface AnswerProps {
 function Answer({ each, now, mayAnswer, onAnswered }: AnswerProps) {
   const [answering, setAnswering] = useState<Answering>({ step: "open" });
   const [response, setResponse] = useState("");
+  const missing = useMissing({ answer: response.trim() === "" ? "" : null });
 
   const send = async () => {
     setAnswering({ step: "sending" });
@@ -85,7 +87,7 @@ function Answer({ each, now, mayAnswer, onAnswered }: AnswerProps) {
       <blockquote className={styles.words}>{each.text}</blockquote>
       {mayAnswer && (
         <div className={styles.answer}>
-          <Field label={copy.label}>
+          <Field label={copy.label} error={missing.at("answer")}>
             {(control) => (
               <TextArea
                 {...control}
@@ -98,22 +100,21 @@ function Answer({ each, now, mayAnswer, onAnswered }: AnswerProps) {
               />
             )}
           </Field>
+          {answering.step === "failed" && (
+            <Refusal className={styles.error} said={errorText(copy.errors, { code: answering.code })} />
+          )}
           <div className={styles.actions}>
             <Button
               variant="primary"
               size="small"
               busy={sending}
               busyLabel={copy.sending}
-              disabled={response.trim() === ""}
-              onClick={() => void send()}
+              onClick={missing.press(send)}
             >
               {copy.send}
             </Button>
           </div>
         </div>
-      )}
-      {answering.step === "failed" && (
-        <Refusal className={styles.error} said={errorText(copy.errors, { code: answering.code })} />
       )}
     </>
   );

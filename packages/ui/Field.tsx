@@ -77,7 +77,7 @@ export function Field({
 }: {
   readonly label: ReactNode;
   readonly hint?: ReactNode;
-  /** What is wrong with the value, said once it is; null or absent while nothing is. */
+  /** What is wrong with the value, said once it is; "" marks it with no words, null or absent while nothing is. */
   readonly error?: ReactNode;
   /** The name the API refuses this box by, under a form that sets RefusedBoxes. */
   readonly box?: string;
@@ -96,8 +96,8 @@ export function Field({
   const refusedOf = useContext(RefusedBoxes);
   const error = given ?? (box === undefined ? null : refusedOf(box));
   const hintId = hint === undefined ? null : `${id}-hint`;
-  const errorId = error === null ? null : `${id}-error`;
-  const invalid = errorId === null ? undefined : true;
+  const errorId = error === null || error === "" ? null : `${id}-error`;
+  const invalid = error === null ? undefined : true;
   const words = (
     <label className={classes(labelLook, look?.label)} htmlFor={id}>
       {label}
@@ -441,13 +441,13 @@ export function ChoiceGroup({
   const refusedOf = useContext(RefusedBoxes);
   const error = given ?? (box === undefined ? null : refusedOf(box));
   const hintId = hint === undefined ? null : `${id}-hint`;
-  const errorId = error === null ? null : `${id}-error`;
+  const errorId = error === null || error === "" ? null : `${id}-error`;
   return (
     <fieldset
       className={classes(styles.group, className)}
       disabled={disabled}
       aria-describedby={describedBy(hintId, errorId)}
-      aria-invalid={errorId === null ? undefined : true}
+      aria-invalid={error === null ? undefined : true}
     >
       <LegendOf look={legendLook}>{legend}</LegendOf>
       <div className={classes(styles.choices, ruled ? list.ruled : styles.unruled, inline && styles.inline)}>

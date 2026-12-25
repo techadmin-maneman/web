@@ -6,9 +6,9 @@
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { WAITING_FOR } from "../content/common.ts";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { typeLook } from "@maneman/ui/type";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { askedIn, DISMISS } from "@maneman/ui/words";
 import { Field, DayInput, TextArea } from "@maneman/ui/Field";
@@ -19,7 +19,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { type Loaded, useLoad } from "@maneman/ui/useLoad";
 import { clockOf, indiaDate, indiaTimeOf, minutesBetween, todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
-import { type ReactNode, useCallback, useEffect, useId, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useHeaderSub } from "../frame/PageHead.tsx";
 import { type ChargePreview, type NoShowCase } from "../api.ts";
 import { DecisionQueue } from "@maneman/ui/DecisionQueue";
@@ -277,6 +277,7 @@ function Case({ each, now, may, onDecided }: CaseProps) {
   const [reason, setReason] = useState("");
   const [waiving, once] = useOneAtATime();
 
+  const missing = useMissing({ reason: reason.trim() === "" ? WAITING_FOR.reason : null });
   /** Null once decided, or why not, in words. */
   const decide = async (choice: Choice) => {
     const answer = await paymentsApi.decideNoShow(each.id, choice, reason.trim());
@@ -290,14 +291,12 @@ function Case({ each, now, may, onDecided }: CaseProps) {
       setRefused(await decide("waived"));
     });
 
-  const waitsId = useId();
   if (!may.charge) return <CaseFacts each={each} now={now} />;
 
-  const noReason = reason.trim() === "";
   return (
     <>
       <CaseFacts each={each} now={now} />
-      <Field label={copy.reason.label} look={{ label: styles.reasonLabel }}>
+      <Field label={copy.reason.label} look={{ label: styles.reasonLabel }} error={missing.at("reason")}>
         {(control) => (
           <TextArea
             {...control}
@@ -311,32 +310,22 @@ function Case({ each, now, may, onDecided }: CaseProps) {
           />
         )}
       </Field>
+      {refused !== null && <Refusal className={styles.error} said={refused} />}
       <div className={styles.actions}>
         <ChargeButton
           caseId={each.id}
-          disabled={noReason || waiving}
-          waits={describedBy(waitsId, noReason)}
-          onClick={() => {
+          disabled={waiving}
+          onClick={missing.press(() => {
             setRefused(null);
             setConfirming(true);
-          }}
+          })}
         />
         {may.waive && (
-          <Button
-            words
-            variant="secondary"
-            size="small"
-            busy={waiving}
-            disabled={noReason}
-            aria-describedby={describedBy(waitsId, noReason)}
-            onClick={() => void waive()}
-          >
+          <Button words variant="secondary" size="small" busy={waiving} onClick={missing.press(waive)}>
             {copy.waive}
           </Button>
         )}
       </div>
-      <Missing id={waitsId} what={noReason ? WAITING_FOR.reason : null} />
-      {refused !== null && <Refusal className={styles.error} said={refused} />}
       {confirming && (
         <ConfirmCharge
           each={each}

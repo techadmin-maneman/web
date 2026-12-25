@@ -4,17 +4,17 @@
 
 import { Button } from "@maneman/ui/Button";
 import { SelectField, TextField } from "@maneman/ui/FieldRows";
+import { type Needs, useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
 import { DateInput, Field } from "@maneman/ui/Field";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Refused } from "@maneman/ui/Refusal";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { campaignLinks as copy } from "../content/campaign-links.ts";
 import { campaignLinksApi, type CampaignLink, type CampaignLinks, type NewCampaignLink } from "./campaign-links-api.ts";
@@ -38,8 +38,8 @@ const discountOptions = (list: CampaignLinks) =>
     ),
   ] as const;
 
-/** The form's sending: busy while it goes, its refusal kept to mark its boxes. */
-function useSend(onMade: (link: CampaignLink) => void) {
+/** The form's sending: busy while it goes, its boxes marked where one is still empty or was refused. */
+function useSend(needs: Needs<string>, onMade: (link: CampaignLink) => void) {
   const [busy, once] = useOneAtATime();
   const [failure, setFailure] = useState<Failure | null>(null);
   const send = (link: NewCampaignLink) =>
@@ -49,48 +49,33 @@ function useSend(onMade: (link: CampaignLink) => void) {
       if (answer.ok) onMade(answer.body);
       else setFailure({ code: answer.code, fields: answer.fields });
     });
-  return { busy, failure, send, refused: (box: string) => boxError(copy.errors, failure, box) };
+  const missing = useMissing(needs, (box) => boxError(copy.errors, failure, box));
+  return { busy, failure, send, press: missing.press, refused: missing.at };
 }
 
 function Sending(props: {
   busy: boolean;
   failure: Failure | null;
-  /** What Make link waits for, said beneath it; null once it can make one. */
-  missing: string | null;
   onCancel: () => void;
-  onSend: () => void;
+  onSubmit: ComponentProps<"form">["onSubmit"];
   children: ReactNode;
 }) {
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        props.onSend();
-      }}
-    >
+    <form onSubmit={props.onSubmit}>
       <div className={form.fields}>{props.children}</div>
+      <Refused failed={props.failure} errors={copy.errors} boxes={BOXES} />
       <FormActions>
         <CancelButton disabled={props.busy} onClick={props.onCancel} />
-        <Button
-          type="submit"
-          variant="primary"
-          busy={props.busy}
-          busyLabel={copy.making}
-          disabled={props.missing !== null}
-          aria-describedby={describedBy("link-missing", props.missing !== null)}
-        >
+        <Button type="submit" variant="primary" busy={props.busy} busyLabel={copy.making}>
           {copy.make}
         </Button>
       </FormActions>
-      <Missing id="link-missing" what={props.missing} />
-      <Refused failed={props.failure} errors={copy.errors} boxes={BOXES} />
     </form>
   );
 }
 
-/** What Make link waits for: the name first, then what else the form lacks. */
-const missingOf = (name: string, otherwise: string | null): string | null =>
-  name.trim() === "" ? copy.missing.name : otherwise;
+/** The name every link needs. */
+const nameNeed = (name: string) => (name.trim() === "" ? "" : null);
 
 interface SocietyDraft {
   readonly name: string;
@@ -133,13 +118,16 @@ function societyCosts(draft: SocietyDraft) {
   );
 }
 
-/** What a society's costs lack before Make link: a box holding more than whole digits, else one staff box alone. */
-function costsMissing(draft: SocietyDraft): string | null {
-  const bad = SOCIETY_FIGURES.find(
-    (figure) => draft[figure.key].trim() !== "" && rupeesOrNone(draft[figure.key]) === null,
+/** What a society's costs lack: a box holding more than whole digits, or the staff box left empty beside the other. */
+function costNeeds(draft: SocietyDraft): Needs<string> {
+  const oneAlone = (draft.hours.trim() === "") !== (draft.rate.trim() === "");
+  return Object.fromEntries(
+    SOCIETY_FIGURES.map(({ key }) => {
+      const typed = draft[key].trim();
+      if (typed !== "") return [key, rupeesOrNone(draft[key]) === null ? copy.missing.figures[key] : null];
+      return [key, oneAlone && (key === "hours" || key === "rate") ? copy.missing.staff : null];
+    }),
   );
-  if (bad !== undefined) return copy.missing.figures[bad.key];
-  return (draft.hours.trim() === "") === (draft.rate.trim() === "") ? null : copy.missing.staff;
 }
 
 /** The society's figures, each a box of whole rupees or hours, one to a row. */
@@ -202,6 +190,7 @@ function SocietyFields(props: {
           maxLength={figure.maxLength}
           width="amount"
           numeric
+          error={refused(figure.key)}
           onChange={(value) => {
             set({ [figure.key]: value });
           }}
@@ -249,14 +238,16 @@ export function SocietyForm(props: {
     discount: "",
     landing: "book",
   });
-  const { busy, failure, send, refused } = useSend(props.onMade);
+  const { busy, failure, send, press, refused } = useSend(
+    { name: nameNeed(draft.name), pincode: /^\d{6}$/.test(draft.pincode) ? null : "", ...costNeeds(draft) },
+    props.onMade,
+  );
   return (
     <Sending
       busy={busy}
       failure={failure}
-      missing={missingOf(draft.name, /^\d{6}$/.test(draft.pincode) ? costsMissing(draft) : copy.missing.pincode)}
       onCancel={props.onCancel}
-      onSend={() => {
+      onSubmit={press(() => {
         void send({
           kind: "society",
           name: draft.name.trim(),
@@ -266,7 +257,7 @@ export function SocietyForm(props: {
           ...(draft.discount === "" ? {} : { discount_code_id: draft.discount }),
           landing: draft.landing,
         });
-      }}
+      })}
     >
       <SocietyFields
         list={props.list}
@@ -381,14 +372,16 @@ export function OfferForm(props: { list: CampaignLinks; onMade: (link: CampaignL
     discount: "",
     landing: "book",
   });
-  const { busy, failure, send, refused } = useSend(props.onMade);
+  const { busy, failure, send, press, refused } = useSend(
+    { name: nameNeed(draft.name), utm_campaign: /^[a-z0-9]+(-[a-z0-9]+)*$/.test(draft.campaign) ? null : "" },
+    props.onMade,
+  );
   return (
     <Sending
       busy={busy}
       failure={failure}
-      missing={missingOf(draft.name, /^[a-z0-9]+(-[a-z0-9]+)*$/.test(draft.campaign) ? null : copy.missing.campaign)}
       onCancel={props.onCancel}
-      onSend={() => {
+      onSubmit={press(() => {
         void send({
           kind: "offer",
           name: draft.name.trim(),
@@ -399,7 +392,7 @@ export function OfferForm(props: { list: CampaignLinks; onMade: (link: CampaignL
           ...(draft.discount === "" ? {} : { discount_code_id: draft.discount }),
           landing: draft.landing,
         });
-      }}
+      })}
     >
       <OfferFields
         list={list}

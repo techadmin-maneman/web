@@ -1,8 +1,7 @@
 // Adding a pincode the service area does not hold: its number, what messages call its area, and its city, one of
 // ours. It goes in unserved, so adding one messages nobody; marking it live is the launch panel's.
 
-import { WAITING_FOR } from "../content/common.ts";
-import { describedBy, Missing } from "@maneman/ui/Missing";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
@@ -47,9 +46,14 @@ function NoCity({ cancel }: { cancel: ReactNode }) {
 }
 
 /** The city it goes in, one of ours. */
-function CityChoice(props: { cities: readonly string[]; city: string; onCity: (city: string) => void }) {
+function CityChoice(props: {
+  cities: readonly string[];
+  city: string;
+  error: string | null;
+  onCity: (city: string) => void;
+}) {
   return (
-    <Field label={copy.city}>
+    <Field label={copy.city} error={props.error}>
       {(control) => (
         <Select
           {...control}
@@ -81,7 +85,13 @@ export function AddPincode({ pincode, cities, onAdded, onCancel }: Props) {
   const number = pincode ?? typed.trim();
   const name = area.trim();
   const refusals = boxRefusals(number, name);
-  const ready = PINCODE.test(number) && AREA_NAME.test(name) && city !== "" && !busy;
+  const missing = useMissing(
+    { pincode: number === "" ? "" : null, area: name === "" ? "" : null, city: city === "" ? "" : null },
+    (box) => new Map(Object.entries(refusals)).get(box) ?? null,
+  );
+  const send = missing.press(() => {
+    if (refusals.pincode === null && refusals.area === null) void add();
+  });
 
   const add = () =>
     once(async () => {
@@ -100,13 +110,12 @@ export function AddPincode({ pincode, cities, onAdded, onCancel }: Props) {
   const cancel = onCancel === undefined ? null : <CancelButton disabled={busy} onClick={onCancel} />;
 
   if (cities.length === 0) return <NoCity cancel={cancel} />;
-  const waits = pincode === null ? WAITING_FOR.pincode : WAITING_FOR.areaAndCity;
 
   return (
     <div>
       <div className={form.fields}>
         {pincode === null && (
-          <Field label={copy.pincode} error={refusals.pincode} announce>
+          <Field label={copy.pincode} error={missing.at("pincode")} announce>
             {(control) => (
               <TextInput
                 {...control}
@@ -121,7 +130,7 @@ export function AddPincode({ pincode, cities, onAdded, onCancel }: Props) {
             )}
           </Field>
         )}
-        <Field label={copy.area} error={refusals.area} announce>
+        <Field label={copy.area} error={missing.at("area")} announce>
           {(control) => (
             <TextInput
               {...control}
@@ -134,24 +143,15 @@ export function AddPincode({ pincode, cities, onAdded, onCancel }: Props) {
             />
           )}
         </Field>
-        <CityChoice cities={cities} city={city} onCity={setCity} />
+        <CityChoice cities={cities} city={city} error={missing.at("city")} onCity={setCity} />
       </div>
+      {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
       <div className={shared.actions}>
-        <Button
-          variant="primary"
-          size="small"
-          busy={busy}
-          busyLabel={copy.adding}
-          disabled={!ready && !busy}
-          aria-describedby={describedBy("pincode-waits", !ready && !busy)}
-          onClick={() => void add()}
-        >
+        <Button variant="primary" size="small" busy={busy} busyLabel={copy.adding} onClick={send}>
           {copy.add}
         </Button>
         {cancel}
       </div>
-      <Missing id="pincode-waits" what={!ready && !busy ? waits : null} />
-      {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
     </div>
   );
 }

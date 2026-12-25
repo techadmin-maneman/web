@@ -4,7 +4,6 @@
 
 import { WAITING_FOR } from "../content/common.ts";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Button } from "@maneman/ui/Button";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
@@ -12,6 +11,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { visitDialogStyles as styles } from "../clients/index.ts";
@@ -25,6 +25,7 @@ function LetInForm({ visitId, onLetIn }: { visitId: string; onLetIn: () => void 
   const [reason, setReason] = useState("");
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing({ reason: reason.trim() === "" ? WAITING_FOR.reason : null });
 
   const letIn = () =>
     once(async () => {
@@ -35,13 +36,8 @@ function LetInForm({ visitId, onLetIn }: { visitId: string; onLetIn: () => void 
     });
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        void letIn();
-      }}
-    >
-      <Field className={styles.field} label={copy.reason}>
+    <form onSubmit={missing.press(letIn)}>
+      <Field className={styles.field} label={copy.reason} error={missing.at("reason")}>
         {(control) => (
           <TextArea
             {...control}
@@ -55,21 +51,13 @@ function LetInForm({ visitId, onLetIn }: { visitId: string; onLetIn: () => void 
           />
         )}
       </Field>
+      {failed !== null && <Refusal className={styles.error} said={failed} />}
       <FormActions>
         <CancelButton />
-        <Button
-          type="submit"
-          variant="primary"
-          busy={busy}
-          busyLabel={copy.sending}
-          disabled={reason.trim() === ""}
-          aria-describedby={describedBy("let-in-waits", reason.trim() === "")}
-        >
+        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.sending}>
           {copy.confirm}
         </Button>
       </FormActions>
-      <Missing id="let-in-waits" what={reason.trim() === "" ? WAITING_FOR.reason : null} />
-      {failed !== null && <Refusal className={styles.error} said={failed} />}
     </form>
   );
 }
