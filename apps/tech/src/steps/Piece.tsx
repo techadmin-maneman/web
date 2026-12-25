@@ -292,7 +292,7 @@ function usePieceForm(job: Job, sent: PieceSent | null, freeToPick: (choice: Cho
   const takeLabel = (label: string) => {
     const next = labelTaken(job, stock, label, sent);
     setCode(label);
-    setFollowed(true);
+    setFollowed(given(label));
     lookup.setLooked(NOT_LOOKED);
     setStock(next.stock);
     setBase(next.base);
@@ -302,8 +302,21 @@ function usePieceForm(job: Job, sent: PieceSent | null, freeToPick: (choice: Cho
     setFollowed(true);
     void lookup.look();
   };
-  const set = { noLabel: setNoLabel, stock: setStock, failure: setFailure };
-  return { form, lookup: { ...lookup, isFollowed, lookAgain }, decide, set, takeLabel };
+  // Something else tapped, the step stays where the finger is.
+  const elsewhere =
+    <T,>(change: (to: T) => void) =>
+    (to: T) => {
+      setFollowed(false);
+      change(to);
+    };
+  const set = { noLabel: setNoLabel, stock: elsewhere(setStock), failure: setFailure };
+  return {
+    form,
+    lookup: { ...lookup, isFollowed, lookAgain },
+    decide: { choice: elsewhere(decide.choice), later: elsewhere(decide.later) },
+    set,
+    takeLabel,
+  };
 }
 
 /** The step once the job is in hand: a refused piece starts as it was sent, so nothing is read twice. */

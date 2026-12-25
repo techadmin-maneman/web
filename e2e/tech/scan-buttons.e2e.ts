@@ -113,7 +113,7 @@ async function cameraReads(page: Page, label: string): Promise<void> {
   }, label);
 }
 
-const { checkAgain, expired, malformed, notThisClient, offline, otherThanFitted, typedLabel, unknown } =
+const { checkAgain, expired, malformed, notThisClient, offline, otherThanFitted, scanTitle, typedLabel, unknown } =
   techCopy.steps.piece;
 const PHONES = [
   { width: 360, height: 844, text: 130 },
@@ -139,11 +139,23 @@ async function stepOpen(
     units: kit.isUnlabelled === true ? [] : each.units.map((unit) => ({ ...unit, expires_on: kit.expires ?? null })),
   }));
   startedThrough(fake, "before_photos");
-  await page.addInitScript((by) => {
-    document.documentElement.style.fontSize = `${String(by)}%`;
-  }, phone.text);
   return fake;
 }
+
+/** The page as drawn, its text then at this phone's size: set before the page is drawn, it would not hold. */
+async function textOf(page: Page, { text }: (typeof PHONES)[number]): Promise<void> {
+  const size = await page.evaluate((by) => {
+    document.documentElement.style.fontSize = `${String(by)}%`;
+    return getComputedStyle(document.documentElement).fontSize;
+  }, text);
+  expect(size).toBe(`${String((16 * text) / 100)}px`);
+}
+
+/** Whatever on the page is scrolled, by how much. */
+const scrolled = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("*")].filter((each) => each.scrollTop > 0).map((each) => each.scrollTop),
+  );
 
 /** Whole above the foot, with nothing scrolled by hand. */
 async function inSight(said: Locator, when: string): Promise<void> {
@@ -201,16 +213,17 @@ const ANSWERS = [
   },
 ] as const;
 
-for (const [way, given] of Object.entries(ways))
-  for (const answer of ANSWERS)
-    test(`says above the foot that a code ${way} ${answer.name}`, async ({ page }) => {
-      const { label, says } = answer;
-      for (const phone of PHONES) {
-        const size = `at ${String(phone.width)} by ${String(phone.height)}`;
+for (const phone of PHONES)
+  for (const [way, given] of Object.entries(ways))
+    for (const answer of ANSWERS) {
+      const size = `${String(phone.width)} by ${String(phone.height)}`;
+      test(`says above the foot that a code ${way} ${answer.name}, at ${size}`, async ({ page }) => {
+        const { label, says } = answer;
         const fake = await stepOpen(page, phone, "kit" in answer ? answer.kit : {});
         await cameraReads(page, label);
         await page.goto(`/jobs/${JOB_ID}/piece`);
         await expect(page.getByRole("button", { name: typeCode, exact: true })).toBeVisible();
+        await textOf(page, phone);
         if (label === ANOTHER_CLIENTS && "kit" in answer) await page.getByRole("button", { name: /Kit stock/ }).click();
         fake.online = !("isOffline" in answer);
         await given(page, label);
@@ -219,10 +232,43 @@ for (const [way, given] of Object.entries(ways))
             words === checkAgain
               ? page.getByRole("button", { name: words, exact: true })
               : page.getByText(words, { exact: true }),
-            size,
+            words,
           );
-      }
-    });
+      });
+    }
+
+/** The step on the shorter phone, its kit a list of hair systems for another fit whose pieces carry no labels. */
+async function kitOfOthers(page: Page): Promise<void> {
+  const phone = { width: 390, height: 664, text: 100 };
+  const fake = await stepOpen(page, phone, { isOther: true, isUnlabelled: true });
+  fake.kitHairSystems = Array.from({ length: 8 }, (_, at) =>
+    fake.kitHairSystems.map((each) => ({ ...each, code: `hs_${String(at)}`, name: `Kit stock ${String(at)}` })),
+  ).flat();
+  await page.goto(`/jobs/${JOB_ID}/piece`);
+  await expect(page.getByRole("button", { name: typeCode, exact: true })).toBeVisible();
+  await textOf(page, phone);
+}
+
+test("goes back to the scanner's heading, not to a warning beneath, where no code was read or typed", async ({
+  page,
+}) => {
+  await kitOfOthers(page);
+  await page.getByRole("button", { name: noLabel, exact: true }).click();
+  await page.getByRole("radio").first().check();
+  await page.getByRole("button", { name: scanInstead, exact: true }).click();
+  await expect(page.getByText(otherThanFitted, { exact: true })).toBeAttached();
+  await inSight(page.getByRole("heading", { name: scanTitle, exact: true }), "the heading");
+});
+
+test("stays by the kit's list as a hair system is picked after another client's label", async ({ page }) => {
+  await kitOfOthers(page);
+  await ways.typed(page, ANOTHER_CLIENTS);
+  await inSight(page.getByText(notThisClient, { exact: true }), notThisClient);
+  const last = page.getByRole("button", { name: /Kit stock 7/ });
+  await last.click();
+  await expect(page.getByText(otherThanFitted, { exact: true })).toBeAttached();
+  await inSight(last, "the one picked");
+});
 
 test("keeps the keyboard where it is as a code is read, and Check again apart from the buttons above it", async ({
   page,
@@ -233,6 +279,7 @@ test("keeps the keyboard where it is as a code is read, and Check again apart fr
   await cameraReads(page, "MM-STD-71");
   await page.goto(`/jobs/${JOB_ID}/piece`);
   await expect(page.getByRole("button", { name: typeCode, exact: true })).toBeVisible();
+  await textOf(page, phone);
   await ways.read(page);
   const box = page.getByRole("textbox", { name: typedLabel });
   await expect(page.getByText(malformed, { exact: true })).toBeVisible();
@@ -270,14 +317,13 @@ for (const phone of PHONES)
     const lookup = "**/api/tech/pieces/lookup*";
     await page.route(lookup, (route) => route.abort());
     await page.goto("/waiting");
+    await expect(page.getByRole("button", { name: techCopy.queue.correct })).toBeVisible();
+    await textOf(page, phone);
     await page.getByRole("button", { name: techCopy.queue.correct }).click();
     const again = page.getByRole("button", { name: checkAgain, exact: true });
     await expect(again).toBeVisible();
     await expect(page.getByText(offline, { exact: true })).toBeVisible();
-    const scrolled = await page.evaluate(() =>
-      [...document.querySelectorAll("*")].filter((each) => each.scrollTop > 0).map((each) => each.className),
-    );
-    expect(scrolled).toEqual([]);
+    expect(await scrolled(page)).toEqual([]);
     await page.unroute(lookup);
     await again.click();
     await inSight(page.getByText(unknown, { exact: true }), "once checked again");
