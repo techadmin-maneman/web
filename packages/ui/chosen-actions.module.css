@@ -23,7 +23,7 @@
 
   .lineBox {
     flex: none;
-    width: var(--sp-20);
+    width: var(--check-box-size);
     padding-top: var(--sp-2);
   }
 
