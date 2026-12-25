@@ -192,6 +192,21 @@ Every write runs through `useOneAtATime`, so a second tap inside the first's rou
 - **A status in a row or on a card:** `Badge`, in the tone of its state, never gold: the same state has the same colour on every screen. Waiting is `attention` and running low is `warning`, both amber. A figure takes its colour from the status roles: `--status-error` for what went wrong, is late or has run out, `--status-warning` for what waits or runs low, `--status-attention` for what to look at, `--status-done` for what is finished.
 - **A chosen option:** `ToggleButton`, `Segmented` or `ChoiceCard`, whose one chosen look is the package's; a screen never draws its own.
 
+### Use this, not that
+
+- **What was just done:** `say`, not an `InlineMessage` that stays or a drawer held open to say it. `Toast` says one as a screen draws it; new code calls `say`.
+- **A question:** `ConfirmSheet`, not a card in the page or a dialog of a screen's own. `DeleteAction` and `CheckPanel` are the console's two callers of it.
+- **What to read before acting:** `Notice`, not a coloured line; `ProblemCard` is the technician app's, in its `bad` tone.
+- **Beside one box or row:** `InlineMessage`, not for a form's refusal (`Refused`), nor for one press on a row (`RefusedPress`).
+- **A box still empty:** `useMissing`, not a greyed button or a hint under it.
+- **Data on its way:** `PanelLoading` inside the page's own `Panel`, with its filters `waiting`, not in place of the page.
+- **Nothing there:** `EmptyState`, not a paragraph; `NoValue` for one empty cell.
+- **A screen that failed to draw:** `Broken`, which `ErrorBoundary` brings, not `Failed`, which is for data that did not come.
+- **Across the window:** `Banner`, for what holds for the whole app, as no signal; not for one page's news (`Notice`).
+- **The end of a flow:** `Outcome`, not a message, where the act was the whole of the screen.
+- **A reference to quote:** `ErrorRef`, with its `CopyButton`, not the ID typed into a line.
+- **A consent:** `ConsentLine`, one line with its link, not a box of small print.
+
 ## Sizes by app
 
 A button's size is what it is for, and each app says how big that is. The three are `--action-height`, `--control-height` and `--small-height`: 52, 48 and 44 px in the client app and on the site, which take what `base.css` holds; 56, 48 and 48 in the technician app (`apps/tech/src/styles/global.css`); 40, 40 and 32 on the console at a desk, and 48, 48 and 44 on a phone (`apps/ops/src/styles/global.css`). A field is as tall as the main action. The least a finger gets is 48 px, `--touch`: a button drawn lower answers across it.
