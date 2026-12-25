@@ -64,8 +64,7 @@ test.describe("the hair system step", () => {
     // Off until a reason is picked, saying so.
     await expect(close).toBeDisabled();
     await expect(asked.getByText(words.pickFirst, { exact: true })).toBeVisible();
-    // The sheet's Close sits on the dialog's backdrop, which axe cannot see, as the reschedule sheet's does.
-    expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
+    expect(await axeViolations(page)).toEqual([]);
     await asked.getByRole("button", { name: words.dismiss, exact: true }).click();
     await expect(asked).toHaveCount(0);
     expect(writesTo(fake, "outcome")).toEqual([]);
@@ -397,7 +396,7 @@ test.describe("the hair system step", () => {
     const words = techCopy.steps.piece.cameOffEarly;
     await page.getByRole("button", { name: words.action }).click();
     const asked = page.getByRole("dialog", { name: words.title });
-    expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
+    expect(await axeViolations(page)).toEqual([]);
     await asked.getByRole("button", { name: "Shedding" }).click();
     await asked.getByRole("button", { name: words.done }).click();
     await expect(asked).toHaveCount(0);

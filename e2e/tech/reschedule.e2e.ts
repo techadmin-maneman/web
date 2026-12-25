@@ -19,8 +19,7 @@ test("asks ops to move the visit, with why, and says so on the card", async ({ p
   await expect(sheet.getByRole("button", { name: copy.send })).toBeDisabled();
   await sheet.getByRole("button", { name: copy.reasons.running_late }).click();
   await expect(sheet.getByRole("button", { name: copy.send })).toBeEnabled();
-  // The way out sits on the sheet's dark ::backdrop, which axe cannot see: it would judge paper's words on paper.
-  expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
+  expect(await axeViolations(page)).toEqual([]);
   await sheet.getByRole("button", { name: copy.send }).click();
 
   await expect(page.getByRole("status").filter({ hasText: copy.reasonsAfter.running_late })).toBeVisible();

@@ -40,8 +40,7 @@ test("the shield opens Safety: location shared, the SOS to hold, ops' line and 1
   await expect(sheet).toContainText(safety.hold);
   await expect(sheet.getByRole("link", { name: techCopy.ops.call })).toHaveAttribute("href", /^tel:\+/);
   await expect(sheet.getByRole("link", { name: safety.call112 })).toHaveAttribute("href", "tel:112");
-  // The way out sits on the sheet's dark ::backdrop, which axe cannot see: it would judge paper's words on paper.
-  expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
+  expect(await axeViolations(page)).toEqual([]);
 });
 
 test("an SOS let go before three seconds sends nothing", async ({ page }) => {
