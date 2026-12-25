@@ -7810,10 +7810,25 @@
     "messaging"
    ],
    "check": "automated",
-   "text": "a rule about words that name a day covers the ways of counting to it (in 2 days, two days ago, the day after tomorrow, परसों, दो दिन में), in figures and in words, ahead and gone by, in both languages, and leaves alone a count that was never of that day",
-   "source": "PR 51, eleventh review: failed by logic",
+   "text": "a rule about words that name a day covers the ways of counting to it (in 2 days, two days ago, the day after tomorrow, परसों, दो दिन में), in figures and in words, ahead and gone by, in both languages, wherever the count stands and never by a list of phrases round it, and leaves alone a count that was never of that day",
+   "source": "PR 51, eleventh and twelfth reviews: failed by logic",
    "added": "2026-12-25",
-   "ref": "test/node/policy/untrue-a-day-on.test.ts",
+   "ref": "test/node/policy/days-counted.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M674",
+   "class": "privacy",
+   "triggers": [
+    "vendor",
+    "person",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a loose match of names (by sound, across scripts) is used only to hold back; where a match lets words through, the name is matched as it is written, and tried with a name in Hindi letters against another person's that sounds alike",
+   "source": "PR 51, twelfth review: failed by security",
+   "added": "2026-12-25",
+   "ref": "test/node/policy/call-told.test.ts",
    "automate": "test"
   }
  ]

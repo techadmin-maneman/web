@@ -369,10 +369,13 @@ describe("a promotional message for that day only, carried to the day after in a
   it.each([
     ["en", 22, "21:00", "they end in 2 days", LATE_FOR_ITS_WORDS],
     ["en", 22, "21:00", "they end the day after tomorrow", LATE_FOR_ITS_WORDS],
+    ["en", 22, "21:00", "last 2 days to use them", LATE_FOR_ITS_WORDS],
+    ["en", 22, "21:00", "use them within *2 days*", LATE_FOR_ITS_WORDS],
     ["en", 22, "21:00", "we reply in 3 days", SENT],
     ["en", 22, "20:00", "they end in 2 days", SENT],
     ["hi", 22, "21:00", "दो दिन में खत्म", LATE_FOR_ITS_WORDS],
     ["hi", 22, "21:00", "परसों खत्म", LATE_FOR_ITS_WORDS],
+    ["hi", 22, "21:00", "सिर्फ़ दो दिन", LATE_FOR_ITS_WORDS],
     ["hi", 22, "21:00", "कुछ दिन में खत्म", SENT],
     ["hi", 22, "20:00", "परसों खत्म", SENT],
   ])(
