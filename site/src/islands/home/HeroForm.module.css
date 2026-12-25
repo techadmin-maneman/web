@@ -3,6 +3,7 @@
 
 /* Where the hero's two buttons were, as tall as its tallest step with its longest error, so neither moves anything. */
 .form {
+  container: hero-form / inline-size;
   margin-top: var(--hero-actions-gap);
   min-height: calc(var(--hero-form-min-h) + var(--hero-challenge-room));
 }
@@ -32,6 +33,15 @@
 
 .labelRow .label {
   margin: 0;
+}
+
+/* The name and the number the code went to are wider together than a narrow phone, or larger text, has room for. */
+@container hero-form (width < 19.5rem) {
+  .labelRow:has(.number) {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 0;
+  }
 }
 
 /* The number the code went to, and its Change: one line of words, so the space before Change stays. */
