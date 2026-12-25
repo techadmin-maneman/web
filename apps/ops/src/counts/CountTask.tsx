@@ -117,7 +117,7 @@ function ItemCount(props: { item: Item; found: Found; pressed: boolean; onFound:
     <Figure
       label={label}
       value={found.figure}
-      missing={props.pressed && !counted(item, found)}
+      missing={props.pressed && !item.labelled && !touched(found)}
       onChange={(text) => {
         onFound({ ...found, figure: text });
       }}

@@ -212,13 +212,17 @@ test("counts what is kept in bottles by the bottle, and what is in an open one",
   const bottles = panel.getByLabel(copy.inSkus(SOLVENT));
   const loose = panel.getByLabel(stock.record.inUnit(copy.loose, "ml"));
   const save = panel.getByRole("button", { name: copy.saveCount });
-  await expect(save).toBeDisabled();
+  const saves: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST") saves.push(request.url());
+  });
   await loose.fill("60.5");
-  await expect(save).toBeDisabled();
+  await save.click();
+  await expect(loose).toBeFocused();
   await expect(loose).toHaveAccessibleDescription(WHOLE_NUMBER);
+  expect(saves).toEqual([]);
   await loose.fill("60");
   await expect(loose).toHaveAccessibleDescription("");
-  await expect(save).toBeEnabled();
   await bottles.fill("2");
   expect(await axeViolations(page)).toEqual([]);
   const request = posted(page, "/api/count-tasks/ct-1/counts");
