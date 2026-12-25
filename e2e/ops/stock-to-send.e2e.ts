@@ -103,7 +103,8 @@ test("says what is late, what an order takes, and what no supplier lists", async
   await expect(tape).toContainText("Asha Menon");
   const order = itemRow(page, "Mane Man Essential");
   await expect(order).toContainText(copy.late(4));
-  await expect(order).toContainText(copy.due("2027-09-17"));
+  // The page's clock is in 2027, so its day is said without the year.
+  await expect(order).toContainText(copy.due("2027-09-17").replace(/\s2027/, ""));
   await expect(order.getByRole("link", { name: copy.openOrder })).toHaveAttribute(
     "href",
     `/purchasing#order-${LATE_ORDER}`,
