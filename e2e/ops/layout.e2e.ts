@@ -16,6 +16,7 @@ import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { foundUs } from "../../apps/ops/src/content/found-us.ts";
 import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
+import { birthYear } from "../../apps/ops/src/content/birth-year.ts";
 import { serviceEvery } from "../../apps/ops/src/content/service-every.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
 import { technicians } from "../../apps/ops/src/content/technicians.ts";
@@ -178,6 +179,23 @@ test("draws a row's Change at the middle of its value, inside its card", async (
   });
   expect(place.off).toBeLessThanOrEqual(1);
   expect(place.past).toBeLessThanOrEqual(0);
+});
+
+test("stands the pencils beside a client's tabs in one line at a desk, the last clear of its card's edge", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openClient(page, `/clients/${CLIENT.id}`);
+  const pencil = (label: string) => page.getByRole("button", { name: `${EDITING.change} ${label}`, exact: true });
+  const every = pencil(serviceEvery.label);
+  await expect(pencil(birthYear.label)).toBeVisible();
+  const right = (at: Locator) => at.evaluate((element) => element.getBoundingClientRect().right);
+  expect(Math.abs((await right(pencil(birthYear.label))) - (await right(every)))).toBeLessThanOrEqual(1);
+  const beneath = await every.evaluate(
+    (button) =>
+      (button.closest("section")?.getBoundingClientRect().bottom ?? 0) - button.getBoundingClientRect().bottom,
+  );
+  expect(beneath).toBeGreaterThanOrEqual(8);
 });
 
 for (const width of [390, 320]) {
