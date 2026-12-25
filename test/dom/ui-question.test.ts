@@ -11,7 +11,7 @@ import { QuestionPlace } from "../../packages/ui/question-place.ts";
 import { DeleteAction } from "../../packages/ui/DeleteAction.tsx";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
-import { CLOSE, deleting, DISMISS } from "../../packages/ui/words.ts";
+import { askedIn, CLOSE, deleting, DISMISS } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 openDialogsAsJsdomCan();
@@ -320,6 +320,31 @@ describe("a question in the console", () => {
     expect(asked()).toBeNull();
     expect(button("Save")).toBeDefined();
     expect(isFocused("Ask another")).toBe(true);
+  });
+
+  it("keeps the one asked first gone while the one asked after it is on its way", async () => {
+    function Two() {
+      const [isGoing, setIsGoing] = useState(false);
+      const send = () => {
+        setIsGoing(true);
+        return new Promise<never>(() => undefined);
+      };
+      const refusal = () => REFUSED;
+      const onDeleted = () => undefined;
+      return ["One", "Two"].map((name) =>
+        createElement(DeleteAction, { key: name, name, disabled: isGoing, send, refusal, onDeleted }),
+      );
+    }
+    draw(inConsole(createElement(Record, null, createElement(Two))));
+    press(deleting.label("Two"));
+    press(deleting.label("One"));
+    await frame();
+    press(deleting.confirm);
+    await frame();
+    const titles = [...document.querySelectorAll("[data-question] h3")].map((title) => title.textContent);
+    expect(titles).toEqual([askedIn(deleting.warning("One"))[0]]);
+    expect(foot()?.querySelectorAll("[role=group]")).toHaveLength(1);
+    expect(foot()?.querySelector("[aria-busy=true]")).not.toBeNull();
   });
 
   it("opens a drawer titled by the question where none is open", () => {
