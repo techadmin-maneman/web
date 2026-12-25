@@ -9,6 +9,8 @@ import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { listMonth, yearInIndia } from "@maneman/web-kit/dates";
+import { apiNow } from "@maneman/web-kit/clock";
 import { useCallback, useState } from "react";
 import { api, type Refer } from "../api.ts";
 import { empty, refer } from "../content.ts";
@@ -20,13 +22,6 @@ import { PageFailed } from "../frame/PageFailed.tsx";
 import { ShareButton } from "./ReferScreen.tsx";
 import { pendingInviteOf, rewardOf, visitsFor } from "./reward.ts";
 import styles from "./refer.module.css";
-
-/** "Fitted Aug 2027", from the month the API gives as YYYY-MM. */
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-function monthName(month: string): string {
-  const [year, index] = month.split("-");
-  return `${MONTHS[Number(index) - 1] ?? month} ${year ?? ""}`.trim();
-}
 
 /** The empty tracker's revoke: the client's own card comes down only once the API says it has. */
 function RevokeCard({ onRevoked }: { onRevoked: () => void }) {
@@ -118,7 +113,7 @@ function Friends({ state }: { state: Refer }) {
             <li key={`${friend.first_name ?? ""}-${friend.month}-${String(index)}`} className={styles.friend}>
               <div>
                 <p className={styles.friendName}>{friend.first_name ?? copy.unnamed}</p>
-                <p className={styles.friendWhen}>{copy.when(monthName(friend.month))}</p>
+                <p className={styles.friendWhen}>{copy.when(listMonth(friend.month, yearInIndia(apiNow())))}</p>
               </div>
               {visits > 0 && <p className={styles.friendEarned}>{copy.each(visits)}</p>}
             </li>

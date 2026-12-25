@@ -5,7 +5,7 @@
 import { channelNamed } from "@rules/policy/channels.ts";
 import { funnel } from "../content/funnel.ts";
 import type { Acquisition } from "./funnel-api.ts";
-import { noShowShare, tierWords } from "./ToFitted.tsx";
+import { tierWords } from "./ToFitted.tsx";
 
 type Row = Acquisition["totals"];
 
@@ -16,6 +16,10 @@ const rupeesOf = (paise: number): string => String(Math.round(paise / 100));
 
 /** Paise over a count, as whole rupees; nothing where the count is none. */
 const each = (paise: number, count: number): string => (count === 0 ? "" : rupeesOf(paise / count));
+
+/** A part of its whole as a whole per cent, "62%"; nothing where the whole is none. */
+const shareOf = (part: number, whole: number): string =>
+  whole === 0 ? "" : `${String(Math.round((part / whole) * 100))}%`;
 
 function cells(name: string, row: Row): string[] {
   const { steps: step } = row;
@@ -28,13 +32,13 @@ function cells(name: string, row: Row): string[] {
     String(step.fitted),
     each(row.spend, row.leads),
     each(row.spend, row.consults_done),
-    steps.share(step.fitted, row.consults_done),
+    shareOf(step.fitted, row.consults_done),
     String(step.leads_fitted),
     each(row.spend, step.leads_fitted),
     steps.counts(step.tiers.map((one) => ({ name: tierWords(one.tier), clients: one.clients }))),
     step.first_reply_minutes === null ? "" : String(step.first_reply_minutes),
     String(step.no_shows),
-    noShowShare(row),
+    shareOf(step.no_shows, row.consults_done + step.no_shows),
     steps.counts(step.lost.map((one) => ({ name: one.reason, clients: one.clients }))),
     String(row.first_fits),
     ...(row.first_fit_revenue === undefined ? [] : [rupeesOf(row.first_fit_revenue)]),

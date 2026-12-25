@@ -2,7 +2,7 @@
 
 import { daysFromTo, hoursFromTo } from "../lib/written.ts";
 import { lengthShort } from "@maneman/web-kit/visit-length";
-import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
+import { amountOf, counted, percent, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
@@ -46,13 +46,13 @@ export const technicians = {
     average: lengthShort,
     /** Over how many days back the two columns count; ops's own period is the first choice. */
     over: "Over",
-    days: (days: number) => keptWhole(days === 365 ? "Last 12 months" : `Last ${String(days)} days`),
+    days: (days: number) => keptWhole(days === 365 ? "Last 12 months" : `Last ${counted(days, "day", "days")}`),
     /** The same on a phone, where the period's segments share one row. */
-    shortDays: (days: number) => keptWhole(days === 365 ? "1 year" : `${String(days)} days`),
+    shortDays: (days: number) => keptWhole(days === 365 ? "1 year" : counted(days, "day", "days")),
     /** When the phone timed fewer jobs than were finished, the average says what it is of: "13 of 14 timed". */
     base: (timed: number, jobs: number) => keptWhole(`${String(timed)} of ${String(jobs)} timed`),
     /** The jobs checked in by the end of the arrival window, of all done: "92%". */
-    onTime: (onTime: number, jobs: number) => keptWhole(`${String(Math.round((onTime / jobs) * 100))}%`),
+    onTime: (onTime: number, jobs: number) => percent((onTime / jobs) * 100),
     /** Beneath the table, where the board writes its own note: what the two columns count. */
     period: (from: string, to: string) => `Jobs ${daysFromTo(from, to)}`,
     /** The board's fifth column, which no route can answer (docs/open-points.md, item 59). */
@@ -80,7 +80,7 @@ export const technicians = {
   /** The four figures beneath a technician's head. */
   figures: {
     toCome: "Visits to come",
-    jobs: (days: number) => keptWhole(`Jobs, last ${String(days)} days`),
+    jobs: (days: number) => keptWhole(`Jobs, last ${counted(days, "day", "days")}`),
     jobCount: (jobs: number) => keptWhole(`${quantity(jobs)} ${jobs === 1 ? "job" : "jobs"}`),
     onTime: "On time",
     /** How many items their kit is short of for the visits allotted to them: "2 items". */

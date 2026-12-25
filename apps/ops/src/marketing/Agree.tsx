@@ -9,7 +9,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { classes } from "@maneman/ui/classes";
-import { quantity } from "@maneman/web-kit/figures";
+import { percent, quantity } from "@maneman/web-kit/figures";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { channelNamed } from "@rules/policy/channels.ts";
 import { Fragment, useState, type ReactNode } from "react";
@@ -57,8 +57,8 @@ function ChannelRows({ id, days, none }: { id: string; days: Marketing["sources"
   const [open, setOpen] = useState(false);
   const apart = days.filter((d) => gapOf(d) > APART).length;
   const dayState = (d: Counts) => {
-    const pct = Math.round(gapOf(d) * 100);
-    return gapOf(d) > APART ? <Badge tone="attention">{words.apart(pct)}</Badge> : words.apart(pct);
+    const by = percent(gapOf(d) * 100);
+    return gapOf(d) > APART ? <Badge tone="attention">{words.apart(by)}</Badge> : words.apart(by);
   };
   return (
     <Fragment>

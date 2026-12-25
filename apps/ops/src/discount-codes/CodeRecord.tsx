@@ -3,8 +3,8 @@
 // after, its values only read, and at its foot it is switched off, asked once.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { roundRupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
-import { rupees } from "@maneman/web-kit/money";
 import { type DiscountCode } from "../api.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { ReadRow } from "@maneman/ui/RecordRows";
@@ -48,8 +48,8 @@ export function CodeRecord(props: {
     [columns.ends, reads.ends],
     [columns.uses, reads.uses],
     [columns.clients, String(code.clients)],
-    [columns.given, rupees(code.given)],
-    [columns.paid, rupees(code.paid)],
+    [columns.given, roundRupees(code.given)],
+    [columns.paid, roundRupees(code.paid)],
     [columns.lastUsed, reads.lastUsed],
     ...(code.switched_off === null ? [] : [[columns.offOn, reads.offOn] as const]),
   ];

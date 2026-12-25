@@ -1,3 +1,5 @@
+import { lengthWords } from "@maneman/web-kit/visit-length";
+import { counted } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 // Payments (board E): what was paid, and an invoice.
 
@@ -39,10 +41,11 @@ export const payments = {
     keptWhole(`You ${change} ${at}, for a visit ${visit}`),
   // A visit the client missed.
   noShow: {
-    meta: (note: { waited_minutes: number }) => keptWhole(`missed visit, we waited ${String(note.waited_minutes)} min`),
+    meta: (note: { waited_minutes: number }) =>
+      keptWhole(`missed visit, we waited ${lengthWords(note.waited_minutes)}`),
     label: "Missed visit",
     decision: { undecided: "under review", charged: "charged", waived: "not charged" },
-    fact: (minutes: number, decision: string) => keptWhole(`We waited ${String(minutes)} minutes · ${decision}`),
+    fact: (minutes: number, decision: string) => keptWhole(`We waited ${lengthWords(minutes)} · ${decision}`),
   },
   // A discount code on a payment (docs/decisions/0108-discount-codes.md).
   discount: {
@@ -93,7 +96,7 @@ export const payments = {
       corrected: "Corrected",
       added: "Added",
     },
-    count: (visits: number) => (visits === 1 ? "1 visit" : `${String(visits)} visits`),
+    count: (visits: number) => counted(visits, "visit", "visits"),
   },
   /** A payment's status, and a refund's. */
   status: {

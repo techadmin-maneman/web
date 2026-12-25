@@ -11,8 +11,8 @@ import { ReadRow } from "@maneman/ui/RecordRows";
 import { Toast } from "@maneman/ui/Toast";
 import { deleting } from "@maneman/ui/words";
 import form from "@maneman/ui/forms.module.css";
+import { roundRupees } from "@maneman/web-kit/money";
 import { quantity } from "@maneman/web-kit/figures";
-import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { renderSVG } from "uqr";
@@ -75,7 +75,7 @@ function rowsOf(link: CampaignLink, days: LinkDays): readonly (readonly [string,
       ? [[words.pincode, link.pincode ?? ""] as const, [words.day, days.held ?? ""] as const]
       : [[words.city, link.city ?? copy.offer.national] as const]),
     [copy.columns.discount, link.discount_code ?? copy.noDiscount],
-    [copy.columns.spent, rupees(link.spent)],
+    [copy.columns.spent, roundRupees(link.spent)],
     [copy.columns.touches, quantity(link.touches)],
     [copy.columns.people, quantity(link.people)],
     [copy.columns.made, words.madeBy(days.made, link.created_by)],

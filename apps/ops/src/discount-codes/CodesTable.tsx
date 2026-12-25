@@ -24,7 +24,7 @@ import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { rupees } from "@maneman/web-kit/money";
+import { roundRupees, rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { plainDay, plainDate } from "@maneman/web-kit/plain-date";
 import type { ReactNode } from "react";
@@ -94,6 +94,9 @@ function StateCell({ code, today }: { code: DiscountCode; today: string }) {
   );
 }
 
+/** What a code's uses come to, to the rupee. */
+const sumOrNone = (paise: number) => (paise === 0 ? <NoValue /> : keptWhole(roundRupees(paise)));
+
 /** A code: its terms, where it stands, and its figures. */
 function CodeRow(props: {
   code: DiscountCode;
@@ -118,12 +121,12 @@ function CodeRow(props: {
       </td>
       <td className={styles.figure}>{quantity(code.clients)}</td>
       <td className={styles.figure}>
-        {rupees(code.given)}
+        {sumOrNone(code.given)}
         <CellDetail once={REVENUE} name={columns.paid}>
-          {keptWhole(rupees(code.paid))}
+          {sumOrNone(code.paid)}
         </CellDetail>
       </td>
-      <td className={classes(styles.figure, givesWay(REVENUE))}>{rupees(code.paid)}</td>
+      <td className={classes(styles.figure, givesWay(REVENUE))}>{sumOrNone(code.paid)}</td>
       <td className={givesWay(LAST_USED)}>{dayOf(code.last_used)}</td>
     </tr>
   );
@@ -154,14 +157,14 @@ const COLUMNS: readonly Column<DiscountCode>[] = [
   {
     label: columns.given,
     sort: (code) => code.given,
-    total: (codes) => rupees(sumOf(codes, (code) => code.given)),
+    total: (codes) => roundRupees(sumOf(codes, (code) => code.given)),
     figure: true,
     width: "short",
   },
   {
     label: columns.paid,
     sort: (code) => code.paid,
-    total: (codes) => rupees(sumOf(codes, (code) => code.paid)),
+    total: (codes) => roundRupees(sumOf(codes, (code) => code.paid)),
     figure: true,
     width: "short",
     givesWay: REVENUE,

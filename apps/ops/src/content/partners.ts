@@ -2,6 +2,7 @@
 // imports them itself, so they stay out of the console's first load.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { counted } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const partners = {
@@ -34,7 +35,7 @@ export const partners = {
     name: "Partner",
     friendVisits: "Free service visits for the friend",
     validDays: "Days to use them",
-    days: (days: number) => keptWhole(`${String(days)} days`),
+    days: (days: number) => keptWhole(counted(days, "day", "days")),
     daysUnit: "days",
     commission: "Commission per fit",
     discountCode: "Discount code",
@@ -46,9 +47,7 @@ export const partners = {
   /** "maneman.in/r/LSK7P2QX", as the partner's counter card prints it. */
   link: (host: string, code: string) => keptWhole(`${host}/r/${code}`),
   friendGets: (visits: number, days: number) =>
-    keptWhole(
-      visits === 0 ? "Nothing" : `${String(visits)} ${visits === 1 ? "visit" : "visits"} · ${String(days)} days`,
-    ),
+    keptWhole(visits === 0 ? "Nothing" : `${counted(visits, "visit", "visits")} · ${counted(days, "day", "days")}`),
   paused: "Paused",
   qr: "QR code",
   qrLabel: (name: string) => keptWhole(`Download the QR code for ${name}`),

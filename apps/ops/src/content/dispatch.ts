@@ -2,7 +2,7 @@
 
 import { daysFromTo } from "../lib/written.ts";
 import { lengthShort } from "@maneman/web-kit/visit-length";
-import { distance, driveWords } from "@maneman/web-kit/figures";
+import { distance, driveWords, percent } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { areaWhole, keptWhole } from "@maneman/web-kit/kept-whole";
 
@@ -17,7 +17,7 @@ export const dispatch = {
   /** A job with neither a client nor a kind on it, which a title still has to name. */
   unnamed: "this visit",
   /** A day's head: how much of its working technicians' time is booked. */
-  util: (percent: number) => keptWhole(`${String(percent)}% booked`),
+  util: (share: number) => keptWhole(`${percent(share)} booked`),
   /**
    * The board letters 92 and 88 per cent in amber and leaves 67 and
    * below quiet, so the peak reads without a chart. It writes no line, and this

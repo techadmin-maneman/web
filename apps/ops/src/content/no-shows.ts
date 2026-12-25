@@ -2,6 +2,7 @@
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { hoursFromTo } from "../lib/written.ts";
+import { distance } from "@maneman/web-kit/figures";
 import { lengthShort } from "@maneman/web-kit/visit-length";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
@@ -116,9 +117,7 @@ export const noShows = {
      * when they checked in; a distance inside it is ours.
      */
     distance: (metres: number, radius: number) =>
-      metres > radius
-        ? `${String(metres)} m · over ${String(radius)} m fence`
-        : `${String(metres)} m · inside ${String(radius)} m fence`,
+      keptWhole(`${distance(metres)} · ${metres > radius ? "over" : "inside"} ${distance(radius)} fence`),
     /**
      * An address with no coordinates cannot be measured against, so the route
      * carries no distance. Words rather than a number, because ops

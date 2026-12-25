@@ -12,6 +12,7 @@ import { fullDate } from "@maneman/web-kit/dates";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
+import { NoValue } from "@maneman/ui/NoValue";
 import { tools as copy } from "../content/tools.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { statusWords, ToolStatus } from "./ToolStatus.tsx";
@@ -166,7 +167,7 @@ function PieceRow({ tool, costs, onOpen }: { readonly tool: Tool } & Pick<Drawn,
             <ToolStatus status={tool.status} />
           </td>
           <td className={givesWay(BOUGHT)}>{fullDate(tool.bought_on)}</td>
-          {costs && <td className={FIGURE}>{rupees(tool.cost ?? 0)}</td>}
+          {costs && <td className={FIGURE}>{(tool.cost ?? 0) === 0 ? <NoValue /> : rupees(tool.cost ?? 0)}</td>}
         </>
       }
     />

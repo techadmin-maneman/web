@@ -135,7 +135,7 @@ export const marketing = {
     state: "GA4 and ours",
     agree: "Agree",
     daysApart: (n: number) => count(n, "day apart", "days apart"),
-    apart: (pct: number) => keptWhole(`${String(pct)}% apart`),
+    apart: (by: string) => keptWhole(`${by} apart`),
     notRead: "GA4 hasn’t been read yet.",
   },
   /** A source whose last read failed: when it last came in. */

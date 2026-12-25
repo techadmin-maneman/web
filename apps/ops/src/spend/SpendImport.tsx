@@ -11,7 +11,7 @@ import { Field, FileInput, Select } from "@maneman/ui/Field";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Note } from "@maneman/ui/Note";
 import { Refused } from "@maneman/ui/Refusal";
-import { rupees } from "@maneman/web-kit/money";
+import { roundRupees } from "@maneman/web-kit/money";
 import { type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
@@ -23,7 +23,8 @@ type Platform = "google" | "meta";
 
 /** What the file read says: its rows and total, or why it cannot be imported. */
 function readWords(read: SpendRead): string {
-  if (read.ok) return copy.import.read(read.rows.length, rupees(read.rows.reduce((sum, row) => sum + row.amount, 0)));
+  if (read.ok)
+    return copy.import.read(read.rows.length, roundRupees(read.rows.reduce((sum, row) => sum + row.amount, 0)));
   if (read.reason === "day") return copy.import.day(read.line);
   return copy.import[read.reason];
 }

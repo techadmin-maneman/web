@@ -9,9 +9,10 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { RowHead } from "@maneman/ui/RowHead";
 import { CellDetail, givesWay, rowRule, Table, TableScroll } from "@maneman/ui/Table";
 import { textLinkLook } from "@maneman/ui/TextLink";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
-import { areaWhole, dotted } from "@maneman/web-kit/kept-whole";
+import { areaWhole, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { hasName } from "@rules/lib/person-name.ts";
 import type { ClientList as Listed } from "../api.ts";
 import { clients } from "../content.ts";
@@ -19,7 +20,6 @@ import { ownPatchList as words } from "../content/own-patch-list.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { calledOf } from "../lib/called.ts";
 import { STAGE_TONES } from "../lib/client-states.ts";
-import { dayNear } from "../lib/day-near.ts";
 import { brandWords, dayGone, kindWords } from "../lib/own-patch-words.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { staffName } from "../lib/who.ts";
@@ -59,11 +59,11 @@ function nextDueOf(client: Client, patch: OwnPatch, today: string): NextDue {
 }
 
 /** The day itself, over what it is where it is a visit: booked, under way, or past its day and not closed. */
-function Due({ client, due, today }: { client: Client; due: NextDue; today: string }) {
+function Due({ client, due }: { client: Client; due: NextDue }) {
   if (due.day === null) return <NoValue />;
   return (
     <>
-      <span className={due.late ? styles.late : undefined}>{dayNear(due.day, today)}</span>
+      <span className={due.late ? styles.late : undefined}>{keptWhole(plainDay(due.day))}</span>
       {due.booked && <CellDetail>{client.under_way ? copy.underWay : words.booked}</CellDetail>}
     </>
   );
@@ -71,7 +71,7 @@ function Due({ client, due, today }: { client: Client; due: NextDue; today: stri
 
 function PhoneRow({ client, patch, today }: { client: Client; patch: OwnPatch; today: string }) {
   const due = nextDueOf(client, patch, today);
-  const day = due.day === null ? null : dayNear(due.day, today);
+  const day = due.day === null ? null : keptWhole(plainDay(due.day));
   const when = day === null || due.booked ? day : words.due(day);
   return (
     <ListRow
@@ -125,7 +125,7 @@ function Row({ client, patch, today }: { client: Client; patch: OwnPatch; today:
       <td className={givesWay(HISTORY)}>{patch.services_done}</td>
       <td className={givesWay(LAST)}>{last}</td>
       <td>
-        <Due client={client} due={due} today={today} />
+        <Due client={client} due={due} />
         <CellDetail once={LAST} name={words.lastService}>
           {last}
         </CellDetail>

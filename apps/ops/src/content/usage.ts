@@ -1,7 +1,7 @@
 // Operations · Usage (docs/decisions/0186-usage-and-shrinkage.md). No design draws it; every word here is ours. Only
 // the Usage page reads it, loaded when it opens.
 
-import { rupeesChange } from "@maneman/web-kit/money";
+import { roundRupeesChange } from "@maneman/web-kit/money";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { amountOf, percent, percentChange, quantity } from "@maneman/web-kit/figures";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
@@ -50,7 +50,7 @@ export const usage = {
   /** "+30%", "−20%", "0%" where it was just as expected */
   over: percentChange,
   /** "+Rs. 2,640", "−Rs. 20", "Rs. 0": to the whole rupee, as every value here is */
-  overValue: (paise: number) => keptWhole(rupeesChange(Math.round(paise / 100) * 100)),
+  overValue: (paise: number) => keptWhole(roundRupeesChange(paise)),
   /** "900 ml" */
   amount: (value: number, unit: string) => keptWhole(amountOf(value, unit)),
   /** "+240 ml", "−8 strips", "0 ml" */

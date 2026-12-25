@@ -291,7 +291,9 @@ describe("an entry as a sentence", () => {
         subject: { kind: "blackout", id: "2027-01-14", label: null },
         detail: { from: "2027-01-14", to: "2027-01-16", city: "Gurgaon" },
       }),
-    ).toBe(`Ops Lead closed ${settings.blackouts.named(settings.blackouts.period("14", "16 Jan 2027"), "Gurgaon")}`);
+    ).toBe(
+      `Ops Lead closed ${settings.blackouts.named(settings.blackouts.period("2027-01-14", "2027-01-16"), "Gurgaon")}`,
+    );
     expect(
       said({ action: "target.set", subject: { kind: "target", id: "2026-12-01/Gurgaon/revenue", label: null } }),
     ).toBe(`Ops Lead ${DONE["target.set"].replace("{name}", activity.target("Revenue", "Gurgaon", december))}`);

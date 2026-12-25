@@ -72,7 +72,9 @@ interface RequestProps {
 function Asked({ request }: { request: DeletionRequest }) {
   return (
     <>
-      <p className={shared.who}>{copy.requested(phoneWords(request.mobile), longDate(request.requested_at))}</p>
+      <p className={shared.who}>
+        {copy.requested(phoneWords(request.mobile), plainDay(indiaDate(request.requested_at)))}
+      </p>
       {request.booked_since !== null && (
         <p className={shared.who}>{copy.bookedSince(longDate(request.booked_since))}</p>
       )}

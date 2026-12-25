@@ -24,7 +24,7 @@ describe("when an ask was made", () => {
   });
 
   it("says an earlier day's date beside the time", () => {
-    expect(stamp("2026-11-10T03:35:00.000Z", now)).toBe("10 Nov, 9:05 am");
+    expect(stamp("2026-11-10T03:35:00.000Z", now)).toBe("Tue 10 Nov, 9:05 am");
   });
 });
 

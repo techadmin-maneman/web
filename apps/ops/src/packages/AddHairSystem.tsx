@@ -7,6 +7,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { classes } from "@maneman/ui/classes";
 import { Field, NumberInput, Select } from "@maneman/ui/Field";
 import form from "@maneman/ui/forms.module.css";
+import { percentTyped } from "@maneman/web-kit/figures";
 import { DENSITIES, greyBox } from "@maneman/web-kit/hair-profile";
 import { paiseFromRupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -129,7 +130,7 @@ function HairSystemBoxes({
       <Choice
         label={copy.density}
         value={draft.density}
-        options={DENSITIES.map((each) => [String(each), `${String(each)}%`] as const)}
+        options={DENSITIES.map((each) => [String(each), percentTyped(each)] as const)}
         onChange={edit("density")}
       />
       {mayPrice && <Figure label={copy.price} box="price" value={draft.price} onChange={edit("price")} amount />}

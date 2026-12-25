@@ -21,7 +21,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
 import { rowId, useTargetRow } from "@maneman/ui/target";
 import { firstShown } from "@maneman/ui/words";
-import { indiaDate, longDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { useEffect, useRef, useState } from "react";
 import { type Grievance } from "../api.ts";
 import { Reach } from "../clients/index.ts";
@@ -77,7 +77,7 @@ function Answer({ each, now, mayAnswer, onAnswered }: AnswerProps) {
         </OpsLink>
         <Left due={each.due} now={now} />
       </div>
-      <p className={styles.who}>{copy.raised(phoneWords(each.mobile), longDate(each.raised_at))}</p>
+      <p className={styles.who}>{copy.raised(phoneWords(each.mobile), plainDay(indiaDate(each.raised_at)))}</p>
       <Reach name={each.name} mobile={each.mobile} />
       {/* The client's own words, kept apart from ours so nobody answers a paraphrase. */}
       <blockquote className={styles.words}>{each.text}</blockquote>

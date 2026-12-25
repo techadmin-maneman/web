@@ -26,6 +26,9 @@ export function percent(value: number): string {
   return `${signOf(value, figure)}${figure}%`;
 }
 
+/** A rate somebody typed, as they typed it: 12.5 → "12.5%", where a share worked out is rounded. */
+export const percentTyped = (value: number): string => `${String(value)}%`;
+
 /** A change in a share or a count, from its per cent: "+14%", "−7.5%", and "0%" for none. */
 export function percentChange(value: number): string {
   const figure = shareFigure(value);

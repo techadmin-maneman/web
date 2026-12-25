@@ -22,10 +22,10 @@ import { Toast } from "@maneman/ui/Toast";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { classes } from "@maneman/ui/classes";
+import { roundRupees } from "@maneman/web-kit/money";
 import { indiaDate, listDate, yearInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
-import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
@@ -89,7 +89,7 @@ const COLUMNS: readonly Column<CampaignLink>[] = [
   {
     label: copy.columns.spent,
     sort: (link) => link.spent,
-    total: (links) => rupees(sumOf(links, (link) => link.spent)),
+    total: (links) => roundRupees(sumOf(links, (link) => link.spent)),
     figure: true,
     width: "short",
   },
@@ -240,7 +240,7 @@ function LinkCells({ link, onPeople }: { link: CampaignLink; onPeople: OpenPeopl
       </td>
       <td className={givesWay(CODE)}>{link.code}</td>
       <td className={givesWay(DISCOUNT)}>{link.discount_code ?? <NoValue />}</td>
-      <td className={FIGURE}>{rupees(link.spent)}</td>
+      <td className={FIGURE}>{link.spent === 0 ? <NoValue /> : roundRupees(link.spent)}</td>
       <td className={FIGURE}>
         {quantity(link.touches)}
         <CellDetail once={PEOPLE} name={copy.columns.people}>

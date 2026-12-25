@@ -1,8 +1,8 @@
 // Reports › Driving (docs/decisions/0294-learned-drive-times.md): the words of the page.
 
 import { daysFromTo } from "../lib/written.ts";
+import { percent } from "@maneman/web-kit/figures";
 import { lengthShort } from "@maneman/web-kit/visit-length";
-import { quantity } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /** "+", "−" or nothing, before a gap of minutes. */
@@ -10,7 +10,7 @@ const signOf = (minutes: number): string => keptWhole(`${minutes > 0 ? "+" : ""}
 
 /** A tile's total, from 100 hours in whole hours, "1,251 h", as minutes beside them would not fit; else as the console. */
 const total = (minutes: number): string =>
-  keptWhole(minutes >= 100 * 60 ? `${quantity(Math.round(minutes / 60))} h` : lengthShort(minutes));
+  keptWhole(minutes >= 100 * 60 ? lengthShort(Math.round(minutes / 60) * 60) : lengthShort(minutes));
 
 export const driving = {
   period: "Over",
@@ -44,7 +44,7 @@ export const driving = {
   },
   dayKinds: { weekday: "Weekdays", weekend: "Weekends" },
   /** "140%" of the estimate. */
-  pace: (pct: number) => keptWhole(`${String(pct)}%`),
+  pace: percent,
   yes: "Yes",
   notYet: "Not yet",
   /** "Used once an hour has 20 drives." */

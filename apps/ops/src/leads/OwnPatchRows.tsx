@@ -3,13 +3,13 @@
 
 import { NoValue } from "@maneman/ui/NoValue";
 import { CellDetail, givesWay, rowRule } from "@maneman/ui/Table";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
-import { dotted } from "@maneman/web-kit/kept-whole";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { leads as copy } from "../content/leads.ts";
 import { ownPatchList as words } from "../content/own-patch-list.ts";
 import { useAccess } from "../lib/access.ts";
-import { dayNear } from "../lib/day-near.ts";
 import { brandWords, dayGone, kindWords } from "../lib/own-patch-words.ts";
 import { staffName } from "../lib/who.ts";
 import {
@@ -37,7 +37,7 @@ function LastService({ lead, today }: { lead: Lead; today: string }) {
 function NextDue({ lead, today }: { lead: Lead; today: string }) {
   const due = lead.patch?.next_service_on ?? null;
   if (due === null) return <NoValue />;
-  return <span className={isServiceOverdue(lead, today) ? styles.late : undefined}>{dayNear(due, today)}</span>;
+  return <span className={isServiceOverdue(lead, today) ? styles.late : undefined}>{keptWhole(plainDay(due))}</span>;
 }
 
 /** The three columns' values beneath the step, once the table has no room for them. */

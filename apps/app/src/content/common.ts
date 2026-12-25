@@ -162,7 +162,7 @@ export const addOnNames = (names: readonly string[]) => named(names.map(inLine))
 export const visitAndAddOns = (visit: string, names: readonly string[]) => named([visit, ...names.map(inLine)]);
 
 /** A price in a sentence, GST in it, as the pay step's late fee says it: "costs Rs. 1,180 including GST". */
-export const withGst = (amount: string) => keptWhole(`${amount} including GST`);
+export { withGst } from "../lib/written.ts";
 
 /** Beneath a price that stands as a figure of its own, saying GST is in it. */
 export const includingGst = "Including GST";

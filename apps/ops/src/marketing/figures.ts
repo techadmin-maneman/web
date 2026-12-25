@@ -2,8 +2,8 @@
 // views, the totals over channels, and what holds a Google campaign or a Meta ad back against the limits Settings
 // sets (docs/decisions/0426-the-marketing-page.md).
 
-import { quantity } from "@maneman/web-kit/figures";
-import { rupees } from "@maneman/web-kit/money";
+import { roundRupees } from "@maneman/web-kit/money";
+import { percent, quantity } from "@maneman/web-kit/figures";
 import { marketing as copy } from "../content/marketing.ts";
 import type { Figures, Marketing, MarketingRow } from "./marketing-api.ts";
 
@@ -12,7 +12,7 @@ export type Level = "open" | "campaign" | "ad";
 export type Group = keyof typeof copy.groups;
 
 /** Rupees, to the rupee. */
-export const whole = (paise: number): string => rupees(Math.round(paise / 100) * 100);
+export const whole = roundRupees;
 
 export interface Col {
   readonly id: keyof typeof copy.cols;
@@ -31,7 +31,6 @@ const per = (a: Key | MoneyKey, b: Key) => (f: Figures) => {
 };
 const share = (a: Key, b: Key) => (f: Figures) => (f[b] === 0 ? null : (f[a] / f[b]) * 100);
 const some = (k: Key | MoneyKey) => (f: Figures) => (f[k] === undefined || f[k] === 0 ? null : f[k]);
-const pct = (places: number) => (n: number) => `${n.toFixed(places)}%`;
 const count = (k: Key) => (f: Figures) => f[k];
 
 export const COLS: readonly Col[] = [
@@ -48,13 +47,13 @@ export const COLS: readonly Col[] = [
   { id: "fit_revenue", group: "money", money: true, of: some("fit_revenue"), say: whole },
   { id: "service_revenue", group: "money", money: true, of: some("service_revenue"), say: whole },
   { id: "back", group: "money", money: true, of: per("revenue", "spend"), say: copy.perRupee },
-  { id: "left_number", group: "steps", of: share("leads", "visitors"), say: pct(1) },
-  { id: "step_booked", group: "steps", of: share("booked", "leads"), say: pct(0) },
-  { id: "step_done", group: "steps", of: share("done", "booked"), say: pct(0) },
-  { id: "step_fitted", group: "steps", of: share("fits", "done"), say: pct(0) },
+  { id: "left_number", group: "steps", of: share("leads", "visitors"), say: percent },
+  { id: "step_booked", group: "steps", of: share("booked", "leads"), say: percent },
+  { id: "step_done", group: "steps", of: share("done", "booked"), say: percent },
+  { id: "step_fitted", group: "steps", of: share("fits", "done"), say: percent },
   { id: "views", group: "ads", of: some("views"), say: quantity },
   { id: "clicks", group: "ads", of: some("clicks"), say: quantity },
-  { id: "click_rate", group: "ads", of: (f) => (f.views === 0 ? null : (f.clicks / f.views) * 100), say: pct(1) },
+  { id: "click_rate", group: "ads", of: (f) => (f.views === 0 ? null : (f.clicks / f.views) * 100), say: percent },
   { id: "cost_click", group: "ads", of: per("spend", "clicks"), say: whole },
 ];
 export const GROUPS: readonly Group[] = ["money", "people", "each", "steps", "ads"];

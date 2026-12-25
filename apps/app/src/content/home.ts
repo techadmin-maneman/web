@@ -1,6 +1,7 @@
 // Home (board B) and the tabs beneath every screen, and what a replacement involves.
 
 import { addOnNames, visitLength } from "./common.ts";
+import { counted } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const tabs = [
@@ -43,7 +44,7 @@ export const home = {
   /** How far off the next visit's day is, beneath it. */
   away: (days: number) => {
     if (days <= 0) return "Today";
-    return days === 1 ? "Tomorrow" : `In ${String(days)} days`;
+    return days === 1 ? "Tomorrow" : `In ${counted(days, "day", "days")}`;
   },
   technicianFor: "Your technician",
   /** Who is coming, before the day before fixes it (ADR 0290). */

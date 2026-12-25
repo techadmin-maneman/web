@@ -1,8 +1,8 @@
 // A client's page, and finding one (board B): their visits, pieces, consents, payments, photos and profile.
 
-import { hoursFromTo } from "../lib/written.ts";
+import { hoursFromTo, inclGst } from "../lib/written.ts";
 import { lengthShort } from "@maneman/web-kit/visit-length";
-import { driveWords, quantity } from "@maneman/web-kit/figures";
+import { driveWords, percentTyped, quantity } from "@maneman/web-kit/figures";
 import type { DENSITIES } from "@maneman/web-kit/hair-profile";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, RAZORPAY_DOWN, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -348,7 +348,7 @@ export const clients = {
         /** While online payment is off: nothing now, and ops record the UPI payment once it arrives. */
         atVisit: (amount: string) => keptWhole(`${amount}, by UPI at the visit.`),
         /** A first fit after a paid advance: its price, the advance, then the balance. */
-        withGst: (amount: string) => keptWhole(`${amount} incl. GST`),
+        withGst: (amount: string) => inclGst(amount, null),
         advancePaid: (amount: string) => keptWhole(`Advance paid ${amount}`),
         balance: (amount: string) => keptWhole(`Balance ${amount}, by link before the\u00a0fit`),
         balanceAtVisit: (amount: string) => keptWhole(`Balance ${amount}, by UPI at the visit.`),
@@ -681,8 +681,8 @@ export const clients = {
       system: "Hair patch",
       recommended: (name: string) => keptWhole(`${name} (recommended)`),
       price: "Price",
-      withGst: (amount: string) => keptWhole(`${amount} incl. GST`),
-      advance: (percent: number) => keptWhole(`Advance, ${String(percent)}%`),
+      withGst: (amount: string) => inclGst(amount, null),
+      advance: (percent: number) => keptWhole(`Advance, ${percentTyped(percent)}`),
       balance: "Balance",
       byLink: (amount: string) => keptWhole(`${amount}, paid by link before the\u00a0fit`),
       openFor: "Link open for",

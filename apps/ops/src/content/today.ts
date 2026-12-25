@@ -1,5 +1,5 @@
 import { lengthShort } from "@maneman/web-kit/visit-length";
-import { counted } from "@maneman/web-kit/figures";
+import { counted, percent } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 // Today's words (../today/TodayScreen.tsx). Its homes take the words their figures already have where they are acted
 // on; the day's sentence and each tile's line beneath its figure are Today's own.
@@ -35,8 +35,8 @@ export const today = {
       waiting === 0
         ? "No one is waiting on a reply."
         : `${plural(waiting, "client is", "clients are")} waiting on a reply.`,
-    city: (city: string | null, percent: number) =>
-      keptWhole(city === null ? `${String(percent)}% booked today.` : `${city} is ${String(percent)}% booked today.`),
+    city: (city: string | null, share: number) =>
+      keptWhole(city === null ? `${percent(share)} booked today.` : `${city} is ${percent(share)} booked today.`),
     finance: (collected: string) => keptWhole(`${collected} collected today.`),
   },
   /** A tile's line beneath its figure. */

@@ -4,9 +4,9 @@
 
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { useLoad } from "@maneman/ui/useLoad";
+import { roundRupees } from "@maneman/web-kit/money";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
-import { rupees } from "@maneman/web-kit/money";
 import { useCallback } from "react";
 import type { TaskGroup, Tasks } from "../api.ts";
 import { tasks } from "../content.ts";
@@ -38,7 +38,7 @@ export function MoneyFigures() {
       {/* Each with a line beneath, if an empty one, so the figures stand level with the UPI's. */}
       <StatTile
         label={words.collected(true)}
-        value={rupees(loaded.value.collected)}
+        value={roundRupees(loaded.value.collected)}
         note=""
         className={styles.amount}
       />
@@ -63,7 +63,7 @@ export function MoneyFigures() {
       )}
       <StatTile
         label={words.processing}
-        value={rupees(loaded.value.refunds_processing)}
+        value={roundRupees(loaded.value.refunds_processing)}
         note=""
         className={styles.amount}
       />

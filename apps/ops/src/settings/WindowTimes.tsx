@@ -11,11 +11,11 @@ import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
 import { DateInput, Field } from "@maneman/ui/Field";
 import { TimePicker } from "@maneman/ui/TimePicker";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Panel } from "@maneman/ui/Panel";
 import { useLoad } from "@maneman/ui/useLoad";
-import { longDate } from "@maneman/web-kit/dates";
 import { hoursFromTo } from "../lib/written.ts";
 import { windowTimesOf } from "@rules/policy/slot-times.ts";
 import { WINDOW_SLOT_MAP } from "@rules/config/scheduling.ts";
@@ -144,7 +144,7 @@ function ChangeForm(props: { times: SlotTimes; onSet: () => void; onCancel: () =
           {WINDOWS.map((window) => (
             <li key={window}>{copy.change(copy.window[window], was(window), now(window))}</li>
           ))}
-          <li>{copy.from(longDate(draft.from))}</li>
+          <li>{copy.from(plainDay(draft.from))}</li>
         </ul>
       )}
     </AddForm>
@@ -181,7 +181,7 @@ function Changes({ times, onWithdrawn }: { times: SlotTimes; onWithdrawn: () => 
     <ul className={form.rules} data-table="">
       {times.changes.map((change) => (
         <li key={`${change.applies_from}-${change.set_at}`} className={form.rule}>
-          {copy.setBy(plainDay(change.applies_from), whoWords(change.set_by), longDate(change.set_at))}
+          {copy.setBy(plainDay(change.applies_from), whoWords(change.set_by), plainDay(indiaDate(change.set_at)))}
           <br />
           {copy.sets(setsOf(change))}
           {mayWithdraw && toCome && change === last && (

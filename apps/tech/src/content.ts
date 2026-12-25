@@ -5,7 +5,7 @@
 
 import type { Moved } from "@maneman/web-kit/api";
 import { clockAt } from "@maneman/web-kit/dates";
-import { amountOf, counted, driveWords, patchSize, percent } from "@maneman/web-kit/figures";
+import { amountOf, counted, driveWords, patchSize, percent, percentTyped } from "@maneman/web-kit/figures";
 import { codeWhole } from "@maneman/web-kit/kept-whole";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { lengthShort } from "@maneman/web-kit/visit-length";
@@ -70,7 +70,7 @@ export const today = localised({
   /** The next job's line above its time: where the technician is with it, or when to leave for it. */
   next: {
     next: "Next",
-    leaveIn: (minutes: number) => `Next · leave in ${String(minutes)} min`,
+    leaveIn: (minutes: number) => `Next · leave in ${lengthShort(minutes)}`,
     leaveBy: (time: string) => `Next · leave by ${time}`,
     leaveNow: "Next · leave now",
     atTheDoor: "At the door",
@@ -521,9 +521,9 @@ export const job = localised({
     title: (who: string) => `Message ${who}`,
     close: "Close",
     minutes: "Minutes",
-    minute: (minutes: number) => `${String(minutes)} min`,
-    onTheWay: (minutes: number) => `On my way, ${String(minutes)} min`,
-    late: (minutes: number) => `Running ${String(minutes)} min late`,
+    minute: lengthShort,
+    onTheWay: (minutes: number) => `On my way, ${lengthShort(minutes)}`,
+    late: (minutes: number) => `Running ${lengthShort(minutes)} late`,
     sentAt: (time: string) => `Sent at ${time}`,
     /** "Sent: on my way, 20 min", under the actions. */
     sent: (what: string) => `Sent: ${what.charAt(0).toLowerCase()}${what.slice(1)}`,
@@ -615,7 +615,7 @@ export const notHome = localised({
     /** Over the door just after a check-in that passed: "Checked in · 40 m away", or alone where none was measured. */
     arrived: (distance: string | null) => (distance === null ? "Checked in" : `Checked in · ${distance} away`),
     waitingFor: (who: string) => `Waiting for ${who}`,
-    of: (minutes: number) => `of ${String(minutes)} min`,
+    of: (minutes: number) => `of ${lengthShort(minutes)}`,
     booked: (time: string) => `Booked for ${time}`,
     over: "The wait is over.",
     // The API counts the wait from when the check-in reaches it as well as from the tap (ADR 0065), so a no-show
@@ -1186,7 +1186,7 @@ export const closeOut = localised({
       system: "Hair patch",
       advance: "Advance",
       /** "Rs. 9,000 incl. GST (20%)" */
-      amount: (amount: string, share: number) => `${inclGst(amount)} (${String(share)}%)`,
+      amount: (amount: string, share: number) => `${inclGst(amount)} (${percentTyped(share)})`,
       balance: "Balance",
       /** "Rs. 36,000, by link before the fit" */
       balanceBy: (amount: string) => `${amount}, by link before the fit`,
@@ -1528,7 +1528,7 @@ export const alerts = localised({
   /** Me's row: "4 on" */
   on: (count: number) => `${String(count)} on`,
   /** "10 min before", by the minutes ops set. */
-  leaveSub: (minutes: number) => `${String(minutes)} min before`,
+  leaveSub: (minutes: number) => `${lengthShort(minutes)} before`,
   /** "At 8:00 pm", by the hour of India's day ops set. */
   dayAheadSub: (hour: number) => `At ${clockAt(`${String(hour)}:00`)}`,
   kinds: {
@@ -1546,7 +1546,7 @@ export const alerts = localised({
   /** "the 2 pm service visit": a job whose client the phone may not name. */
   job: (time: string, kind: string) => `the ${time} ${kind}`,
   /** "Leave in 8 min for Rohit M." */
-  leave: (minutes: number, who: string) => `Leave in ${String(minutes)} min for ${who}`,
+  leave: (minutes: number, who: string) => `Leave in ${lengthShort(minutes)} for ${who}`,
   /** "18 min drive to Sector 65" */
   drive: (minutes: number, sector: string) => `${driveWords(minutes, null)} to ${sector}`,
   /** "Sameer J. moved to 4:15 pm" */

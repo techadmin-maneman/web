@@ -406,7 +406,7 @@ export function TheirTools(props: {
                   <ToolStatus status={tool.status} />
                 </td>
                 <td>{receivedOn(tool) ?? <NoValue />}</td>
-                {costs && <td className={FIGURE}>{rupees(tool.cost ?? 0)}</td>}
+                {costs && <td className={FIGURE}>{(tool.cost ?? 0) === 0 ? <NoValue /> : rupees(tool.cost ?? 0)}</td>}
               </tr>
             ))}
           </tbody>

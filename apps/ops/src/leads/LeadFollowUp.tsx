@@ -13,6 +13,7 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toast } from "@maneman/ui/Toast";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useLoad } from "@maneman/ui/useLoad";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
@@ -21,7 +22,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { leads as copy } from "../content/leads.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
-import { dayNear } from "../lib/day-near.ts";
 import { staffName } from "../lib/who.ts";
 import { stepWords } from "../lib/lead-standing.ts";
 import { broughtBy, nextTold, STEP_TONES, whyNext } from "./lead-words.ts";
@@ -61,8 +61,8 @@ function NextRows({ lead }: { lead: Lead }) {
     return (
       <>
         <ReadRow label={copy.columns.why} value={lead.lost.label} />
-        <ReadRow label={words.lostOn} value={dayNear(indiaDate(lead.lost.at), today)} />
-        <ReadRow label={copy.columns.again} value={againTold(lead, today) ?? <NoValue />} />
+        <ReadRow label={words.lostOn} value={keptWhole(plainDay(indiaDate(lead.lost.at)))} />
+        <ReadRow label={copy.columns.again} value={againTold(lead) ?? <NoValue />} />
       </>
     );
   const { next, no_contact: never, was_lost: was } = lead;

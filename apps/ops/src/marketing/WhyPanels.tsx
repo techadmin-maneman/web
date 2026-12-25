@@ -1,6 +1,7 @@
 // Google's and Meta's own say on why, as a pair, on the Marketing page (./MarketingScreen.tsx): each campaign or ad, a
 // few figures, and what holds it back against the limits Settings sets (./figures.ts); where Meta's ads ran, beneath.
 
+import { percent } from "@maneman/web-kit/figures";
 import { Badge } from "@maneman/ui/Badge";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Note } from "@maneman/ui/Note";
@@ -16,7 +17,7 @@ import s from "./marketing.module.css";
 
 const Holds = ({ what }: { what: Held }) =>
   what === null ? <Badge tone="done">{copy.held.none}</Badge> : <Badge tone="attention">{what}</Badge>;
-const percent = (n: number | null) => (n === null ? <NoValue /> : `${String(Math.round(n))}%`);
+const shareOf = (n: number | null) => (n === null ? <NoValue /> : percent(n));
 const hundred = (n: number | null) => (n === null ? null : n * 100);
 const channel = (channels: readonly MarketingRow[], id: string) => channels.find((c) => c.id === id);
 const named = (row: MarketingRow) => nameOf(row, () => "");
@@ -56,10 +57,10 @@ export function GooglePanel({ read, channels }: { read: Marketing; channels: rea
             {rows.map(({ row, share }) => (
               <tr key={row.id}>
                 <RowHead>{named(row)}</RowHead>
-                <td className={FIGURE}>{percent(hundred(share.shown))}</td>
-                <td className={FIGURE}>{percent(hundred(share.budget_lost))}</td>
-                <td className={FIGURE}>{percent(hundred(share.rank_lost))}</td>
-                <td className={FIGURE}>{percent(arrivedOf(row))}</td>
+                <td className={FIGURE}>{shareOf(hundred(share.shown))}</td>
+                <td className={FIGURE}>{shareOf(hundred(share.budget_lost))}</td>
+                <td className={FIGURE}>{shareOf(hundred(share.rank_lost))}</td>
+                <td className={FIGURE}>{shareOf(arrivedOf(row))}</td>
                 <td className={s.after}>
                   <Holds what={googleHeld(share, row, read.limits)} />
                 </td>
@@ -132,7 +133,7 @@ function Places({ read }: { read: Marketing }) {
                 </td>
                 <td className={FIGURE}>{whole(p.spend)}</td>
                 <td className={FIGURE}>
-                  {p.impressions === 0 ? <NoValue /> : `${((p.clicks / p.impressions) * 100).toFixed(1)}%`}
+                  {p.impressions === 0 ? <NoValue /> : percent((p.clicks / p.impressions) * 100)}
                 </td>
                 <td className={FIGURE}>{p.clicks === 0 ? <NoValue /> : whole(p.spend / p.clicks)}</td>
               </tr>
@@ -169,9 +170,9 @@ export function MetaPanel({ read, channels }: { read: Marketing; channels: reado
                     </span>
                   </RowHead>
                   <td className={FIGURE}>{ad.frequency === null ? <NoValue /> : ad.frequency.toFixed(1)}</td>
-                  <td className={FIGURE}>{percent(opening)}</td>
-                  <td className={FIGURE}>{percent(end)}</td>
-                  <td className={FIGURE}>{percent(arrived)}</td>
+                  <td className={FIGURE}>{shareOf(opening)}</td>
+                  <td className={FIGURE}>{shareOf(end)}</td>
+                  <td className={FIGURE}>{shareOf(arrived)}</td>
                   <td className={s.after}>{ratingOf(ad) ?? <NoValue />}</td>
                   <td className={s.after}>
                     <Holds what={metaHeld(ad, read.limits)} />

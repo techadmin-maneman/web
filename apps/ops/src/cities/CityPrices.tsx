@@ -3,7 +3,6 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
-import { plainDate } from "@maneman/web-kit/plain-date";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -12,6 +11,7 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { DateInput, Field, NumberInput, Select, TextInput } from "@maneman/ui/Field";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { usualGst } from "@rules/policy/usual-gst.ts";
@@ -44,7 +44,7 @@ function Withdraw({ price, onDone }: { price: CityPrice; onDone: () => Promise<v
       words={{
         ...copy.withdrawing,
         label: (city: string) => copy.withdrawing.label(item, city),
-        warning: (city: string) => copy.withdrawing.warning(item, city, plainDate(price.valid_from)),
+        warning: (city: string) => copy.withdrawing.warning(item, city, plainDay(price.valid_from)),
       }}
       send={() => citiesApi.removePrice(price.city, price.item, price.tier, price.valid_from)}
       refusal={(code) => errorText(copy.errors, { code })}
@@ -92,7 +92,7 @@ function PriceTable({ cities, onDone }: { cities: Cities; onDone: () => Promise<
                 <td>{serviceOf(price)}</td>
                 <td className={FIGURE}>{rupees(price.amount)}</td>
                 <td className={FIGURE}>{price.gst_percent}%</td>
-                <td>{price.in_force ? copy.inForce : plainDate(price.valid_from)}</td>
+                <td>{price.in_force ? copy.inForce : plainDay(price.valid_from)}</td>
                 <td className={ACTIONS}>
                   {mayWithdraw && price.valid_from > cities.today && <Withdraw price={price} onDone={onDone} />}
                 </td>

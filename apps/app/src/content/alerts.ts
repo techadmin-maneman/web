@@ -4,6 +4,7 @@
 // under way, the questions before one, else its visit where it has one, else the page its kind belongs to.
 
 import { REFUND_TAKES } from "./payments.ts";
+import { lengthWords } from "@maneman/web-kit/visit-length";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /** An alert as GET /api/me/alerts answers it (the ClientAlert schema; a test holds the kinds to it). */
@@ -123,12 +124,11 @@ const UPDATES = {
   on_the_way: {
     title: "Your technician is on the way",
     line: (minutes: number | null) =>
-      minutes === null ? undefined : keptWhole(`Arriving in about ${String(minutes)} minutes.`),
+      minutes === null ? undefined : keptWhole(`Arriving in about ${lengthWords(minutes)}.`),
   },
   running_late: {
     title: "Your technician is running late",
-    line: (minutes: number | null) =>
-      minutes === null ? undefined : keptWhole(`About ${String(minutes)} minutes late.`),
+    line: (minutes: number | null) => (minutes === null ? undefined : keptWhole(`About ${lengthWords(minutes)} late.`)),
   },
   at_the_gate: { title: "Your technician is at the gate", line: () => undefined },
 } as const;

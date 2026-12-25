@@ -54,7 +54,7 @@ export const tierWords = (tier: string): string => {
 };
 
 /** The no-shows over the consultations done or missed. */
-export const noShowShare = (row: Row): string => copy.share(row.steps.no_shows, row.consults_done + row.steps.no_shows);
+const noShowShare = (row: Row): string => copy.share(row.steps.no_shows, row.consults_done + row.steps.no_shows);
 
 /** A cell's words, each name kept with its count, or the console's mark for a value there is none of, as every table
  * writes a gap. */

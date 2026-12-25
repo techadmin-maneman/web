@@ -2,7 +2,7 @@
 
 import { daysFromTo } from "../lib/written.ts";
 import { lengthShort } from "@maneman/web-kit/visit-length";
-import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
+import { amountOf, counted, percent, percentTyped, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
 import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED, WAITING_FOR } from "./common.ts";
 import { ITEM_KEPT } from "./item-kept.ts";
@@ -26,9 +26,9 @@ const PLURAL =
  */
 function figureWords(value: number, unit: string): string {
   if (unit === "rupees") return rupees(value * 100);
-  if (unit === "per cent") return `${quantity(value)}%`;
+  if (unit === "per cent") return percentTyped(value);
   if (unit.startsWith("% ")) return `${quantity(value)}${unit}`;
-  if (unit === "hours" && value > 24 && value % 24 === 0) return `${quantity(value / 24)} days`;
+  if (unit === "hours" && value > 24 && value % 24 === 0) return counted(value / 24, "day", "days");
   const noun = value === 1 ? unit.replace(PLURAL, "$1$2") : unit;
   return `${quantity(value)} ${noun}`;
 }
@@ -130,7 +130,7 @@ export const settings = {
     /** One line of the summary: what each code takes off. */
     off: (what: string) => keptWhole(`${what} off before GST`),
     percentOff: (percent: number, cap: string | null) =>
-      keptWhole(cap === null ? `${String(percent)}%` : `${String(percent)}% (max\u00a0${cap})`),
+      keptWhole(cap === null ? percentTyped(percent) : `${percentTyped(percent)} (max\u00a0${cap})`),
     covering: (kinds: string) => keptWhole(`On ${kinds}`),
     until: (day: string | null) => keptWhole(day === null ? "No end date" : `Ends ${day}`),
     usesLine: (uses: number | null, once: boolean) =>
@@ -737,13 +737,13 @@ export const settings = {
     /** "India, INR" */
     countryCurrency: (country: string, currency: string) => keptWhole(`${country}, ${currency}`),
     /** The share of a supplier's orders over the scorecard's window that came on time and whole. */
-    onTimeMeta: (percent: number) => `${String(percent)}% on time, in full`.replaceAll(" ", "\u00a0"),
+    onTimeMeta: (share: number) => `${percent(share)} on time, in full`.replaceAll(" ", "\u00a0"),
     find: "Find a supplier",
     /** Those no longer bought from, folded in a panel beneath those who are. */
     retiredTitle: "Retired suppliers",
     none: "No suppliers yet.",
-    terms: (days: number) => keptWhole(days === 0 ? "On delivery" : `${String(days)} days`),
-    warranty: (days: number) => keptWhole(days === 0 ? "None" : `${String(days)} days`),
+    terms: (days: number) => keptWhole(days === 0 ? "On delivery" : counted(days, "day", "days")),
+    warranty: (days: number) => keptWhole(days === 0 ? "None" : counted(days, "day", "days")),
     active: "Active",
     retired: "Retired",
     /** Its record's values, a line each. */
@@ -807,13 +807,13 @@ export const settings = {
       notSet: "Not set",
       consumable: "Item",
       gst: "GST",
-      gstRate: (percent: number) => keptWhole(`${String(percent)}%`),
+      gstRate: percentTyped,
       /** "INR 650 per bottle" */
       perSku: (price: string, sku: string) => keptWhole(`${price} per ${sku}`),
       /** "12 bottles" */
       amount: (figure: number, sku: string) => amountOf(figure, sku),
       minimum: "Minimum order",
-      days: (days: number) => keptWhole(`${String(days)} days`),
+      days: (days: number) => keptWhole(counted(days, "day", "days")),
       /** An item's values, a line each. */
       rows: {
         theirCode: "Their code",
@@ -900,7 +900,8 @@ export const settings = {
     noLevel: "None",
     days: "days",
     /** "Keeps 180 days", what a lot with no expiry of its own is given. */
-    shelfLife: (days: number | null) => keptWhole(days === null ? "Does not expire" : `Keeps ${String(days)} days`),
+    shelfLife: (days: number | null) =>
+      keptWhole(days === null ? "Does not expire" : `Keeps ${counted(days, "day", "days")}`),
     deleted: "Deleted.",
     retire: "Retire",
     retireLabel: (name: string) => keptWhole(`Retire ${name}`),

@@ -1,3 +1,4 @@
+import { lengthWords } from "@maneman/web-kit/visit-length";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 // The visit day on Home's card (design/client-redesign, the live card): where the visit stands, from the technician's
 // word to the step under way, the hair system to approve and pay for, and the client's sign-off of a fit, in their own
@@ -12,12 +13,12 @@ export const live = {
   atTheGate: (technician: string) => keptWhole(`${technician} is at the gate`),
   atTheDoor: (technician: string) => keptWhole(`${technician} is at your door`),
   arrivingAround: (time: string) => keptWhole(`Arriving around ${time}`),
-  /** The technician's word, as their app sent it: "On my way, 20 min". */
+  /** The technician's word: "On my way, 20 minutes". */
   word: {
     on_the_way: (minutes: number | null) =>
-      keptWhole(minutes === null ? "On my way" : `On my way, ${String(minutes)} min`),
+      keptWhole(minutes === null ? "On my way" : `On my way, ${lengthWords(minutes)}`),
     running_late: (minutes: number | null) =>
-      keptWhole(minutes === null ? "Running late" : `Running ${String(minutes)} min late`),
+      keptWhole(minutes === null ? "Running late" : `Running ${lengthWords(minutes)} late`),
     at_the_gate: () => "At the gate",
   },
   /** While the technician is on the way: a note for them, or a word with us. */
