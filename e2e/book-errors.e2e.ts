@@ -382,4 +382,6 @@ test("an empty pincode is asked for, and Change is a full-size target", async ({
   await change.click();
   await expect(page.getByLabel(referralCopy.referral.pincode.label)).toBeFocused();
   await expect(page.getByLabel(referralCopy.referral.pincode.label)).toHaveValue(SERVED.pincode);
+  // Typed in on white, its edge is navy, as in the apps; the hero's, on navy, is brass (./gurgaon.e2e.ts).
+  await expect(page.getByLabel(referralCopy.referral.pincode.label)).toHaveCSS("outline-color", "rgb(22, 35, 58)");
 });

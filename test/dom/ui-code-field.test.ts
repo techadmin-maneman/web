@@ -88,7 +88,7 @@ describe("CodeField", () => {
   // Gilt is for ink alone, and on paper reads at 2.3:1: under the 3:1 a focus indicator needs (WCAG 1.4.11).
   it("marks the next box as every control's focus is ringed, unless an app sets its own", () => {
     const field = rules.find((rule) => rule.selector === ".field");
-    expect(field?.body).toContain("--code-box-next: var(--focus-colour);");
+    expect(field?.body).toContain("--code-box-next: var(--box-typing, var(--focus-colour));");
     expect(field?.body).toContain("--code-box-next-width: var(--focus-width);");
   });
 

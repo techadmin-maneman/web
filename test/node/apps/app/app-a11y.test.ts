@@ -21,18 +21,16 @@ function rulesOf(path: string): [string, string][] {
 }
 
 describe("the client app", () => {
-  // The login's number field is the shared MobileInput.
+  // The login's number field is the shared MobileInput, in the box every field shares.
   it("rings the login’s number field as it rings every control: 2 px, in the ground’s colour", () => {
-    const field = rulesOf("packages/ui/mobile-input.module.css").find(
-      ([selector]) => selector === ".field:focus-within",
-    );
-    expect(field?.[1]).toContain("outline: var(--focus-width) solid var(--focus-colour)");
+    const field = rulesOf("packages/ui/field.module.css").find(([selector]) => selector === ".holder:focus-within");
+    expect(field?.[1]).toContain("outline: var(--focus-width) solid var(--box-typing, var(--focus-colour))");
     expect(field?.[1]).not.toContain("--gilt");
   });
 
   // The app's own boxes, and the shared number field it draws on paper.
   it("writes every placeholder in the hint’s colour, which reads at 5:1 on white", () => {
-    const placeholders = [...stylesheets("apps/app/src"), "packages/ui/mobile-input.module.css"]
+    const placeholders = [...stylesheets("apps/app/src"), "packages/ui/field.module.css"]
       .flatMap(rulesOf)
       .filter(([selector]) => selector.includes("::placeholder") && !selector.includes("onInk"));
     expect(placeholders.length).toBeGreaterThan(0);

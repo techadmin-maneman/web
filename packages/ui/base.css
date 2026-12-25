@@ -455,6 +455,7 @@
    */
   :root {
     --focus-gap: initial; /* the line within the ring: the card's white, but over a photograph */
+    --box-typing: initial; /* the edge of a box typed in, where its page's ring is another colour */
   }
 
   /*

@@ -183,6 +183,7 @@
   --type-section-line: var(--site-lh-section);
   --outline-off-edge: var(--ui-line);
   --focus-colour: var(--site-focus);
+  --box-typing: var(--ui-strong); /* a box typed in is navy, as in the apps: gold is never a state */
   /* A choice of views (packages/ui Segmented), as the client app draws it: an edged track the column's width, the
      chosen one filled in navy. */
   --segmented-display: flex;
@@ -263,6 +264,7 @@
 /* The focus ring is brass on navy too. */
 [data-ground="ink"] {
   --focus-colour: var(--site-focus);
+  --box-typing: var(--site-focus);
 }
 
 :root {

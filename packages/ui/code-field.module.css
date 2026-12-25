@@ -8,7 +8,7 @@
 @layer ui {
   /* The next box is marked as every control's focus is ringed, in the ground's focus colour. */
   .field {
-    --code-box-next: var(--focus-colour);
+    --code-box-next: var(--box-typing, var(--focus-colour));
     --code-box-next-width: var(--focus-width);
     --shake: calc(var(--sp-4) + var(--sp-2));
 

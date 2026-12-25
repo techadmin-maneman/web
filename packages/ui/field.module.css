@@ -382,7 +382,7 @@
   .box:focus-visible {
     --focus-ring: var(--no-ring);
 
-    outline-color: var(--focus-colour);
+    outline-color: var(--box-typing, var(--focus-colour));
     outline-offset: var(--focus-inset);
   }
 
@@ -408,7 +408,7 @@
   }
 
   .day:focus-within {
-    outline: var(--focus-width) solid var(--focus-colour);
+    outline: var(--focus-width) solid var(--box-typing, var(--focus-colour));
     outline-offset: var(--focus-inset);
   }
 
@@ -428,7 +428,7 @@
   }
 
   .holder:focus-within {
-    outline: var(--focus-width) solid var(--focus-colour);
+    outline: var(--focus-width) solid var(--box-typing, var(--focus-colour));
     outline-offset: var(--focus-inset);
   }
 

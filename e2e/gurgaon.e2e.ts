@@ -260,6 +260,8 @@ test("books in the hero one field at a time, moving nothing, and /book goes on a
   await expect(form.pincode).toBeFocused();
   await stays(referral.pincode.check);
   expect((await size(form.pincode)).width).toBe(fieldWidth);
+  // A white box on the navy: a navy edge, as one typed in on white has, would be lost.
+  await expect(form.pincode).toHaveCSS("outline-color", "rgb(185, 139, 69)");
   await form.pincode.fill(SERVED.pincode);
   await form.press(referral.pincode.check);
   await expect(form.part.getByText(`We come to ${SERVED.area}`)).toBeVisible();
