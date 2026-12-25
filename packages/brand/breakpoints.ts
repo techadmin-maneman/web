@@ -5,6 +5,8 @@
 export const MEDIA = {
   /** A phone held upright. */
   phone: "(max-width: 600px)",
+  /** The smallest phones on sale, held upright. */
+  smallPhone: "(max-width: 375px)",
   /** A phone at text a third larger: a record's head no longer holds a word between its mark and one action. */
   recordHead: "(max-width: 340px)",
   /** Anything wider than a phone held upright: a table drawn as rows, not cards. */
@@ -42,9 +44,15 @@ export const CONTAINER = {
   chatHead: "(width < 21rem)",
   /** Under it the line saying how long a chat has waited has no room beside those actions: beneath them, then. */
   chatWaiting: "(width < 30rem)",
-  /** Under it a page's title at a phone's size breaks a long word, as "Technicians", or cuts a phone number: a smaller title, then. */
+  /** Under it a page's title at a phone's size cuts a phone number: a smaller title, then. */
   pageTitle: "(width < 10.5rem)",
-  pageTitleShort: "(width < 7rem)",
+  /** Under each it breaks its longest word, by that word's letters: eleven or more, as "Technicians"; ten, as "Purchasing"; eight or nine, as "Packages"; or fewer. */
+  pageTitleEleven: "(width < 8.5rem)",
+  pageTitleTen: "(width < 7.75rem)",
+  pageTitleEight: "(width < 6.9rem)",
+  pageTitleShort: "(width < 5.25rem)",
+  /** Under it, on the smallest phones, a title of several short words takes three lines: a smaller title, then. */
+  pageTitleSmallPhone: "(width < 7rem)",
   /** The city hero's code step: its name and the number the code went to, on one line or two. */
   heroCode: "(width < 19.5rem)",
   /** Under it the door camera's frame no longer clears its prompt: in the middle of the room above it, then. */

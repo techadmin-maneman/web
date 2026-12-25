@@ -130,7 +130,7 @@ export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/tech/src/steps": 13,
   "apps/tech/src/today": 6,
   "apps/tech/src/visit": 1,
-  "packages/ui": 106,
+  "packages/ui": 110,
   "site/src/components": 71,
   "site/src/islands": 41,
   "site/src/layouts": 4,
@@ -163,5 +163,14 @@ export const OWN_SIZES: Readonly<Record<string, readonly string[]>> = {
   // The boxes a code is typed in.
   "packages/ui/code-field.module.css": ["--fs-24"],
   // A page's title with one very long word, or a number, in it.
-  "packages/ui/page-header.module.css": ["--fs-20", "--fs-18", "--fs-18", "--fs-18"],
+  "packages/ui/page-header.module.css": [
+    "--fs-20",
+    "--fs-18",
+    "--fs-18",
+    "--fs-18",
+    "--fs-18",
+    "--fs-18",
+    "--fs-18",
+    "--fs-18",
+  ],
 };

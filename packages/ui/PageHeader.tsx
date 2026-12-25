@@ -16,6 +16,16 @@ const isNumber = (title: ReactNode): boolean => typeof title === "string" && !/\
 /** A word that may not fit a phone's line at the title's own size beside an action: "Technicians", "Purchasing". */
 const hasLongWord = (title: ReactNode): boolean => typeof title !== "string" || /\S{9}/.test(title);
 
+/** The class for the room a title's longest word needs at the title's own size, in letters: an "m" or a "w" is two. */
+function lengthOf(title: ReactNode): string | undefined {
+  if (typeof title !== "string") return styles.eleven;
+  const letters = (word: string) => word.length + (word.match(/[mw]/gi) ?? []).length;
+  const longest = Math.max(...title.split(/\s+/).map(letters));
+  if (longest > 10) return styles.eleven;
+  if (longest === 10) return styles.ten;
+  return longest < 8 ? styles.short : undefined;
+}
+
 /** The page's title, as its head shows it, for a panel beneath to know it is titled the same (./Panel.tsx). */
 export const PageTitle = createContext<ReactNode>(null);
 
@@ -68,7 +78,12 @@ export function PageHeader({
             <h1
               className={typeLook(
                 "page",
-                classes(styles.title, isNumber(title) && styles.number, small && styles[small]),
+                classes(
+                  styles.title,
+                  isNumber(title) && styles.number,
+                  smallTitle === "long" && lengthOf(title),
+                  small && styles[small],
+                ),
               )}
               ref={titleRef}
               tabIndex={-1}
