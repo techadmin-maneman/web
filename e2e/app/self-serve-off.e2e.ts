@@ -8,7 +8,8 @@
 
 import type { Page } from "@playwright/test";
 import { PORTS } from "../../scripts/lib/local-stack.ts";
-import { addDays, indiaDate, shortDate } from "../../packages/web-kit/dates.ts";
+import { addDays, indiaDate } from "../../packages/web-kit/dates.ts";
+import { plainDay } from "../../packages/web-kit/plain-date.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { bookedNumber } from "./booked-numbers.ts";
@@ -84,7 +85,7 @@ test("a fitted client reschedules through WhatsApp, and asks ops for a time to b
   await sheet.getByRole("radio", { name: appCopy.WINDOW_NAMES.afternoon }).click();
   await send.click();
   // Who is asking, so ops need not ask back, and the day and part of the day they picked.
-  const asked = `I’d like to book my next visit: ${shortDate(tomorrow)}, afternoon. Rohit Malhotra.`;
+  const asked = `I’d like to book my next visit: ${plainDay(tomorrow)}, afternoon. Rohit Malhotra.`;
   await expect
     .poll(() => page.evaluate(() => (window as { opened?: string }).opened))
     .toMatch(new RegExp(`${WHATSAPP}${encodeURIComponent(asked)}`));

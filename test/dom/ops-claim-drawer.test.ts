@@ -130,7 +130,7 @@ it("says the visit's day once for a task whose client the reader may not see", a
 describe("a fit guarantee claim's drawer", () => {
   it("reads the claim's line and leads to the client's chat", async () => {
     const drawer = await open();
-    expect(plain(drawer?.textContent)).toContain("MM-ISS-0002 · fitted Sat 18 Sep · signed off · 2 photos");
+    expect(plain(drawer?.textContent)).toContain("MM-ISS-0002 · fitted 18 Sep 2027 · signed off · 2 photos");
     const way = [...(drawer?.querySelectorAll("a") ?? [])].find((link) =>
       link.textContent.includes(tasks.decide.fit_guarantee_claim ?? ""),
     );

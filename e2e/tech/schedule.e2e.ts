@@ -2,6 +2,7 @@
 // the hours with each job and the drive before it; a later job opens a read-only preview, and a job today opens its
 // card, whose way back is Schedule. A step back shows the seven days before, and on again comes back to this week.
 
+import { plainDay } from "../../packages/web-kit/plain-date.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fakeTech } from "./fake-tech.ts";
@@ -102,8 +103,8 @@ test("opens tomorrow's job, its card open since 6:00 pm, from Schedule, and goes
   await page.goto("/");
   await page.getByRole("link", { name: new RegExp(`^${techCopy.today.tomorrow}`) }).click();
   await expect(page).toHaveURL(new RegExp(`/week/${tomorrow}$`));
-  // Any other day plainly: "Fri 13 Nov".
-  await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(/^[A-Z][a-z]{2}\s\d{1,2}\s[A-Z][a-z]{2}$/);
+  // Any other day plainly: "Fri 13 Nov", and "Fri 1 Jan 2027" where the year turns.
+  await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(plainDay(tomorrow));
   await page.locator(`a[href="/jobs/${TOMORROW_JOB_ID}"]`).click();
   await expect(page).toHaveURL(new RegExp(`/jobs/${TOMORROW_JOB_ID}$`));
   await page.getByRole("button", { name: techCopy.job.back }).click();
@@ -205,7 +206,7 @@ test("says a past week did not load, and still steps back on to this week", asyn
   await expect(page.getByText(copy.failed)).toBeVisible();
   // The week's span is known before it loads.
   const first = String(Number(daysFrom(today, -7).slice(8, 10)));
-  await expect(page.getByText(new RegExp(`^${first}(\\s[A-Z][a-z]{2})?\\sto `))).toBeVisible();
+  await expect(page.getByText(new RegExp(`^${first}(\\s[A-Z][a-z]{2}(\\s\\d{4})?)?\\sto `))).toBeVisible();
   await page.getByRole("button", { name: copy.later }).click();
   await expect(page).toHaveURL(/\/week$/);
   await expect(page.getByRole("table", { name: copy.dayView })).toBeVisible();

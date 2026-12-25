@@ -1,4 +1,5 @@
-import { dayMonth, shortDate, weekdayName } from "../../packages/web-kit/dates.ts";
+import { dayMonth, weekdayName } from "../../packages/web-kit/dates.ts";
+import { plainDay } from "../../packages/web-kit/plain-date.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fittedClient } from "./fitted.ts";
@@ -29,7 +30,7 @@ test("Home says a paid visit FSM has not taken yet is being booked, with the pay
   await page.reload();
 
   const card = page.getByRole("region", { name: appCopy.home.next.label });
-  await expect(card).toContainText(shortDate("2027-09-25"));
+  await expect(card).toContainText(plainDay("2027-09-25"));
   await expect(card).toContainText("Morning, 9:00 am–12:00 pm");
   await expect(card).toContainText(appCopy.VISIT_TYPES.service);
   await expect(card).toContainText(appCopy.booking.paidIn);

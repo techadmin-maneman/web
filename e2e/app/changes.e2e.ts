@@ -8,7 +8,7 @@ import { axeViolations } from "../a11y.ts";
 import { changingClients } from "./changing.ts";
 import { holdOpen } from "./one-tap.ts";
 import { confirmedByRazorpay, fakeCheckout, noRealCheckout } from "./checkout-fakes.ts";
-import { continueToPayment, OPEN_DAYS } from "./picking.ts";
+import { CHANGE_SHEET, continueToPayment, OPEN_DAYS } from "./picking.ts";
 import { logIn } from "./signed-in.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
 import { PRICE } from "../prices.ts";
@@ -30,7 +30,7 @@ async function scan(page: Page): Promise<void> {
 async function reschedule(page: Page, mobile: string) {
   await logIn(page, mobile);
   await page.getByRole("button", { name: appCopy.home.reschedule }).click();
-  return page.getByRole("dialog", { name: /^.+ on \w{3} \d{1,2} \w{3}$/ });
+  return page.getByRole("dialog", { name: CHANGE_SHEET });
 }
 
 /** A day and a time on it, to the review. */
@@ -49,7 +49,7 @@ test("C1: a paid visit is marked Paid, and opens with Reschedule", async ({ page
   await expect(card).toContainText(appCopy.visits.paid);
   await card.click();
   await page.getByRole("button", { name: appCopy.home.reschedule }).click();
-  await expect(page.getByRole("dialog", { name: /^.+ on \w{3} \d{1,2} \w{3}$/ })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: CHANGE_SHEET })).toBeVisible();
 });
 
 test("C7: a visit more than 24 hours out moves for free, its payment carried over", async ({ page, usage }) => {
@@ -79,7 +79,7 @@ test("C8: cancelling more than 24 hours out, from the visit’s own page, gives 
   await page.getByRole("navigation").getByRole("link", { name: appCopy.titles.visits }).click();
   await page.getByRole("main").getByRole("link").first().click();
   await page.getByRole("button", { name: appCopy.home.reschedule }).click();
-  const sheet = page.getByRole("dialog", { name: /^.+ on \w{3} \d{1,2} \w{3}$/ });
+  const sheet = page.getByRole("dialog", { name: CHANGE_SHEET });
   await sheet.getByRole("button", { name: appCopy.change.move.cancelInstead }).click();
   const cancel = page.getByRole("dialog", { name: /^Cancel \w+day’s visit$/ });
   await expect(cancel.getByText(appCopy.change.cancel.refund(PRICE.service, "UPI"))).toBeVisible();

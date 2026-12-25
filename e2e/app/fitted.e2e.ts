@@ -1,7 +1,9 @@
-import { dayMonth, fullDate, listMonth, shortDate, weekdayName } from "../../packages/web-kit/dates.ts";
+import { dayMonth, fullDate, listMonth, weekdayName } from "../../packages/web-kit/dates.ts";
+import { plainDay } from "../../packages/web-kit/plain-date.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fittedClient } from "./fitted.ts";
+import { CHANGE_SHEET } from "./picking.ts";
 import { logIn } from "./signed-in.ts";
 import { opensTheFile, tab } from "./fitted-fixtures.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
@@ -29,7 +31,7 @@ test("Home shows a fitted client’s next visit, with the technician, and Resche
   await expect(page.getByText(appCopy.home.prompt.addAddress)).toBeVisible();
   // Self-serve booking is on locally, so Reschedule opens the move sheet (C7; e2e/app/changes.e2e.ts moves one).
   await page.getByRole("button", { name: appCopy.home.reschedule }).click();
-  await expect(page.getByRole("dialog", { name: /^.+ on \w{3} \d{1,2} \w{3}$/ })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: CHANGE_SHEET })).toBeVisible();
 });
 
 test("Visits lists what is coming and what is done, and a past visit opens with its photographs", async ({ page }) => {
@@ -208,7 +210,7 @@ test("Home keeps a visit done but not yet closed, and shows the credit tile and 
   await tab(page, "Home").click();
   await page.reload();
   await expect(page.getByText(appCopy.home.prompt.addAddress)).toBeVisible();
-  const invoiceFor = appCopy.home.prompt.invoiceFor("Service visit", shortDate(client.service.date));
+  const invoiceFor = appCopy.home.prompt.invoiceFor("Service visit", plainDay(client.service.date));
   await expect(page.getByText(invoiceFor)).toBeVisible();
   // The line's kept-whole spaces matched as any space, as a button's name may give them.
   const opens = page.getByRole("button", {

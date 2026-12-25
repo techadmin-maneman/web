@@ -30,6 +30,9 @@ export const CHOSEN_TIME = 'input[name="booking-time"]:checked';
 /** A day's name, as the strip says it, alone or before its note: "Thursday 22 October, Due". */
 export const dayNamed = (day: string): RegExp => new RegExp(`^${day}(, |$)`);
 
+/** The sheet that moves or cancels a visit: "Service visit on Sat 26 Dec", the year after it where that is another. */
+export const CHANGE_SHEET = /^.+ on \w{3} \d{1,2} \w{3}( \d{4})?$/;
+
 /** The day and time step's open days. */
 export const OPEN_DAYS = 'input[name="booking-date"]:enabled';
 

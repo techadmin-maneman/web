@@ -43,6 +43,14 @@ let isLost: boolean;
 let isCodeless: boolean;
 /** How many times the list was read. */
 let reads: number;
+// A day says its year where it is not this one: the year these are in.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-12-21T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
   openDialogsAsJsdomCan();
   [sent, isLost, isCodeless, reads] = [[], false, false, 0];

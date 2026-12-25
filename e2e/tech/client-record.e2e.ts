@@ -1,9 +1,10 @@
 // The client's record on the job's card and their history (docs/decisions/0242-client-record.md): the alerts every
 // technician reads before they start, the note the last one left, and each earlier visit with its photographs.
 
+import { plainDate } from "../../packages/web-kit/plain-date.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { JOB_ID } from "./fixtures.ts";
+import { JOB_ID, todayInIndia } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
@@ -32,7 +33,7 @@ test("puts the client's alerts and the last technician's note on the card, and o
     date: "2026-09-01",
     photos: [{ angle: "front", url: `/api/tech/jobs/${JOB_ID}/history-photos/${PHOTO}` }],
   };
-  fake.clientVisits = { count: 5, first: "2026-07-05" };
+  fake.clientVisits = { count: 5, first: `${todayInIndia().slice(0, 4)}-07-05` };
   await page.goto(`/jobs/${JOB_ID}`);
 
   await expect(page.getByRole("heading", { level: 2, name: copy.alerts })).toBeVisible();
@@ -40,12 +41,12 @@ test("puts the client's alerts and the last technician's note on the card, and o
   await expect(page.getByText(copy.since(5, "Jul"), { exact: true })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Allergic to latex." })).toBeVisible();
   await expect(page.getByText("Edge lifting at the left temple.")).toBeVisible();
-  await expect(page.getByText(copy.handoffBy("Imran", "1 Sep"))).toBeVisible();
+  await expect(page.getByText(copy.handoffBy("Imran", plainDate("2026-09-01")))).toBeVisible();
   const photo = page.getByRole("img", { name: copy.photo("front") });
   await expect(photo).toBeVisible();
   expect(await photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   // The tiles say whose they are: the last visit's after photos.
-  await expect(page.getByText(copy.afterPhotos("1 Sep"), { exact: true })).toBeVisible();
+  await expect(page.getByText(copy.afterPhotos(plainDate("2026-09-01")), { exact: true })).toBeVisible();
 
   await page.getByRole("link", { name: copy.history }).click();
   await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}/history$`));

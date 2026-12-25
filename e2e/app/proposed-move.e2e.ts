@@ -8,6 +8,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { passedThrough } from "./booking-fixtures.ts";
 import { fittedClient } from "./fitted.ts";
+import { CHANGE_SHEET } from "./picking.ts";
 import { logIn } from "./signed-in.ts";
 import { wrappedButtons } from "../wrapped-buttons.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
@@ -72,5 +73,5 @@ test("a proposed time taken since says so, and leaves the client to pick another
   await expect(page.getByText(appCopy.home.proposal.gone)).toBeVisible();
   await expect(page.getByRole("button", { name: /^Accept / })).toHaveCount(0);
   await page.getByRole("button", { name: appCopy.home.proposal.pick }).click();
-  await expect(page.getByRole("dialog", { name: /^.+ on \w{3} \d{1,2} \w{3}$/ })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: CHANGE_SHEET })).toBeVisible();
 });

@@ -7113,6 +7113,19 @@
    "added": "2026-12-25",
    "ref": "e2e/holds.ts",
    "automate": "test"
+  },
+  {
+   "id": "M623",
+   "class": "test",
+   "triggers": [
+    "india-day"
+   ],
+   "check": "automated",
+   "text": "a test that reads a day on a screen holds whatever day it runs: fixed days are read on a set clock, and a day taken from the real clock allows for its year",
+   "source": "PR 65 CI on #1186: C8's visit fell in January and its sheet's title gained the year; 29 console tests would have failed on 1 January",
+   "added": "2026-12-25",
+   "ref": "test/node/tooling/e2e-clock.test.ts",
+   "automate": "test"
   }
  ]
 }

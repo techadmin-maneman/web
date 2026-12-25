@@ -8,6 +8,7 @@ import sharp from "sharp";
 import { gunzipSync } from "node:zlib";
 import { drawnHead, HEAD_HEIGHT, HEAD_WIDTH, type Rgb } from "../test/node/drawn-head.ts";
 import { contractErrors, type Surface } from "./contract.ts";
+import { startFrom } from "../packages/web-kit/clock.ts";
 import { plainSpaces } from "../packages/web-kit/kept-whole.ts";
 import { USAGE_SETTLE_MS } from "../packages/web-kit/usage.ts";
 import { USAGE_STUB_CONFIG } from "../src/config/usage.ts";
@@ -41,6 +42,9 @@ export function outsideContract(...routes: string[]): void {
 
 /** Where the site keeps the visitor's answer to the cookie bar (site/src/lib/analytics.ts). */
 const CONSENT_KEY = "mm-ad-consent";
+
+/** The moment a console spec that sets no clock opens at: the year its fixtures' days are read in. */
+const CONSOLE_STARTS = Date.parse("2026-12-25T08:00:00Z");
 
 export const test = base.extend<{
   contentSecurityPolicy: undefined;
@@ -136,18 +140,33 @@ export const test = base.extend<{
     { auto: true },
   ],
   // The ops specs set the console's clock with page.clock. The console moves its clock to each answer's Date header
-  // (apps/ops/src/api.ts), and the local mm-api's says today, so the console here never reads one.
+  // (apps/ops/src/api.ts), and the local mm-api's says today, so the console here never reads one. A spec that sets no
+  // clock starts at CONSOLE_STARTS: a day says its year where it is not this one, so on the real clock what a spec
+  // reads would change as the year turns. The words a spec builds with the console's own content are read then too.
   consoleClock: [
     async ({ page }, use, testInfo) => {
+      const later = CONSOLE_STARTS - Date.now();
       if (testInfo.project.name === "ops") {
-        await page.addInitScript(() => {
+        startFrom(later);
+        await page.addInitScript((ahead: number) => {
+          const Real = Date;
+          globalThis.Date = class extends Real {
+            constructor(...given: [] | [number]) {
+              if (given.length === 0) super(Real.now() + ahead);
+              else super(...given);
+            }
+            static override now(): number {
+              return Real.now() + ahead;
+            }
+          } as DateConstructor;
           const get = Reflect.get<Headers, "get">(Headers.prototype, "get");
           Headers.prototype.get = function (this: Headers, name: string) {
             return name.toLowerCase() === "date" ? null : get.call(this, name);
           };
-        });
+        }, later);
       }
       await use(undefined);
+      startFrom(0);
     },
     { auto: true },
   ],

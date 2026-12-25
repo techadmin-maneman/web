@@ -116,6 +116,14 @@ async function press(text: string) {
   });
 }
 
+// A day says its year where it is not this one: the year these are in.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-09-25T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
   // Refunding opens a drawer beside the page, as a modal dialog.
   openDialogsAsJsdomCan();
