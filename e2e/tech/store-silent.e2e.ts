@@ -433,8 +433,8 @@ async function lookOf(page: Page, button: Locator) {
   await page.keyboard.press("Tab");
   await button.focus();
   return button.evaluate((element) => {
-    const { height, borderRadius, fontSize, fontWeight, outlineColor, outlineStyle } = getComputedStyle(element);
-    return { height, borderRadius, fontSize, fontWeight, outlineColor, outlineStyle };
+    const { height, borderRadius, fontSize, fontWeight, boxShadow } = getComputedStyle(element);
+    return { height, borderRadius, fontSize, fontWeight, boxShadow };
   });
 }
 
@@ -460,29 +460,31 @@ test("asks for the photograph of the door again where the phone did not keep it"
   expect(await axeViolations(page)).toEqual([]);
 
   // On a short phone, its text larger too, the view gives up the room: the shutter and the whole frame stay in sight.
-  await page.setViewportSize({ width: 360, height: 640 });
-  await expect(shutter).toBeInViewport({ ratio: 1 });
   const guide = camera.locator("video + span");
   const clearOfThePrompt = async () => {
     const [frame, prompt] = [await guide.boundingBox(), await camera.getByText(onePhoto.missed).boundingBox()];
     if (frame === null || prompt === null) throw new Error("the frame and its prompt are not drawn");
     expect(frame.y + frame.height).toBeLessThanOrEqual(prompt.y);
   };
-  await expect(guide).toBeInViewport({ ratio: 1 });
-  await clearOfThePrompt();
-  await page.evaluate(() => {
-    document.documentElement.style.setProperty("zoom", "1.3");
-  });
-  await expect(shutter).toBeInViewport({ ratio: 1 });
-  await expect(guide).toBeInViewport({ ratio: 1 });
-  await clearOfThePrompt();
+  // At 320 px and 130% the prompt takes two lines.
+  for (const width of [360, 320]) {
+    await page.setViewportSize({ width, height: 640 });
+    for (const zoom of ["1", "1.3"]) {
+      await page.evaluate((size) => {
+        document.documentElement.style.setProperty("zoom", size);
+      }, zoom);
+      await expect(shutter).toBeInViewport({ ratio: 1 });
+      await expect(guide).toBeInViewport({ ratio: 1 });
+      await clearOfThePrompt();
+    }
+  }
   await page.evaluate(() => {
     document.documentElement.style.removeProperty("zoom");
   });
 
   // The line is the one the app's own frame draws, its button's size and focus ring included.
   const overTheCamera = await lookOf(page, reload);
-  expect(overTheCamera.outlineStyle).toBe("solid");
+  expect(overTheCamera.boxShadow).not.toBe("none");
   await camera.getByRole("button", { name: onePhoto.cancel }).click();
   expect(overTheCamera).toEqual(await lookOf(page, unsavedLine(page).getByRole("button", { name: broken.reload })));
 });

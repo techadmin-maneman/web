@@ -17,14 +17,15 @@
     width: calc(var(--sp-36) * 2);
     height: calc(var(--sp-36) * 2);
     border: var(--hairline) dashed var(--ui-line-control);
-    color: var(--ui-strong);
+    color: var(--ui-title);
+    border-radius: var(--radius-card);
   }
 
   .words {
     display: inline-flex;
     align-items: center;
     min-height: var(--tap);
-    color: var(--ui-strong);
+    color: var(--ui-title);
     font-weight: var(--weight-medium);
     text-decoration: underline;
   }
@@ -49,7 +50,10 @@
   .tile:has(.file:focus-visible),
   .words:has(.file:focus-visible),
   .button:has(.file:focus-visible) {
-    outline: var(--focus-width) solid var(--focus-colour);
+    --focus-ring: 0 0 0 var(--focus-offset) var(--ui-raised), 0 0 0 var(--focus-reach) var(--focus-colour);
+
+    outline: var(--focus-width) solid transparent;
     outline-offset: var(--focus-offset);
+    box-shadow: var(--focus-ring);
   }
 }

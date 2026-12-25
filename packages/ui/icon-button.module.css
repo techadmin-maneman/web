@@ -29,6 +29,20 @@
   }
 
   /* Faded to a control's edge, so a move that can't be made reads at a glance beside one that can. */
+  /* Under a finger, one drawn smaller than a finger's reach answers across it. */
+  @media (pointer: coarse) {
+    :where(.iconButton) {
+      position: relative;
+    }
+
+    .iconButton::after {
+      content: "";
+      position: absolute;
+      inset-block: var(--reach-y);
+      inset-inline: var(--reach-x);
+    }
+  }
+
   .iconButton:disabled,
   .iconButton[aria-disabled="true"] {
     color: var(--ui-line-control);
@@ -37,6 +51,6 @@
 
   .edged {
     border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--ui-radius-button);
+    border-radius: var(--radius-control);
   }
 }

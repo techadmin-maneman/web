@@ -20,8 +20,8 @@ import type { Relink } from "./relink.ts";
 import styles from "./compare.module.css";
 
 type Visit = PhotoTimeline["visits"][number];
-/** How long the angles cross-fade: the house's quick 300 ms (tokens.css, --duration-quick). */
-const FADE_MS = 300;
+/** How long the angles cross-fade: the house's quick 160 ms (tokens.css, --duration-quick). */
+const FADE_MS = 160;
 
 const photoOf = (visit: Visit, angle: Angle) =>
   visit.photos[shownPhase(visit.photos)].find((link) => link.angle === angle);

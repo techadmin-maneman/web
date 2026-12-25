@@ -13,7 +13,7 @@
   .ruled {
     margin-top: var(--sp-24);
     padding-top: var(--sp-12);
-    border-top: var(--rule-strong) solid var(--ui-strong);
+    border-top: var(--rule-strong) solid var(--ui-title);
   }
 
   .bare {
@@ -26,7 +26,7 @@
     font-family: var(--title-font);
     font-weight: var(--title-weight);
     line-height: var(--lh-130);
-    color: var(--ui-strong);
+    color: var(--ui-title);
   }
 
   .section {

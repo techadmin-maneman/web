@@ -240,7 +240,11 @@ export function SearchMenu({
       ) : (
         <div className={boxStyles.search}>{box(control)}</div>
       )}
-      <div className={classes(styles.panel, (inPlace ?? stands) === true && styles.inPlace)} hidden={!menu.open}>
+      <div
+        className={classes(styles.panel, (inPlace ?? stands) === true && styles.inPlace)}
+        data-ground="card"
+        hidden={!menu.open}
+      >
         <Results id={id} label={label} groups={shown} active={menu.active} onChoose={menu.choose} />
         {value.trim() !== "" && results.length === 0 && <p className={styles.none}>{none}</p>}
       </div>

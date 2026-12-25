@@ -108,11 +108,11 @@ test("shows the loading shape on white while it asks whether there is a session,
   await page.goto("/");
   await expect(page.getByRole("status").filter({ hasText: appCopy.states.loading })).toBeAttached();
   const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(await ground()).toBe("rgb(253, 253, 251)");
+  expect(await ground()).toBe("rgb(255, 255, 255)");
   answer();
   await expect(page.getByRole("heading", { level: 1, name: appCopy.login.mobile.title })).toBeVisible();
   // The sign-in is on white too, as the redesign draws it.
-  expect(await ground()).toBe("rgb(253, 253, 251)");
+  expect(await ground()).toBe("rgb(255, 255, 255)");
 });
 
 // Below a laptop the column keeps a large phone's width; a laptop's frame was that strip in an empty field.
@@ -143,9 +143,14 @@ test("keeps the sign-in and a page without tabs in the phone's column on a lapto
   await home(page);
   await page.getByRole("link", { name: appCopy.titles.profile }).click();
   await page.getByRole("link", { name: appCopy.profileMenu.privacy }).click();
-  const main = await page.getByRole("main").boundingBox();
-  expect(main?.width ?? 0).toBeLessThanOrEqual(480);
-  expect(Math.round((main?.x ?? 0) * 2 + (main?.width ?? 0))).toBe(1440);
+  // Measured until it stands there, as the page before it is taken away first.
+  const main = page.getByRole("main");
+  await expect
+    .poll(async () => {
+      const box = await main.boundingBox();
+      return box === null ? null : { across: Math.round(box.x * 2 + box.width), isColumn: box.width <= 480 };
+    })
+    .toEqual({ across: 1440, isColumn: true });
 });
 
 test("puts the tabs in a rail down the left on a laptop, each named beside its icon", async ({ page }) => {
@@ -244,10 +249,10 @@ test("fills a phone wider than the design, its header and tab bar white to the e
   const ruleY = Math.floor((header?.y ?? 0) + (header?.height ?? 0) - 1);
   const tabsY = Math.floor((tabs?.y ?? 0) + (tabs?.height ?? 0) / 2);
   // Four pixels in from the screen's edge: the head's ground at its foot, which has no rule, and the tab bar's.
-  expect(at(4, ruleY)).toEqual(rgbOf("rgb(253, 253, 251)"));
-  expect(at(info.width - 4, ruleY)).toEqual(rgbOf("rgb(253, 253, 251)"));
-  expect(at(4, tabsY)).toEqual(rgbOf("rgb(253, 253, 251)"));
-  expect(at(info.width - 4, tabsY)).toEqual(rgbOf("rgb(253, 253, 251)"));
+  expect(at(4, ruleY)).toEqual(rgbOf("rgb(255, 255, 255)"));
+  expect(at(info.width - 4, ruleY)).toEqual(rgbOf("rgb(255, 255, 255)"));
+  expect(at(4, tabsY)).toEqual(rgbOf("rgb(255, 255, 255)"));
+  expect(at(info.width - 4, tabsY)).toEqual(rgbOf("rgb(255, 255, 255)"));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(430);
 });
 
@@ -324,5 +329,8 @@ test("moves nothing under reduced motion, the share sheet included", async ({ pa
   await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
   const sheet = page.getByRole("dialog");
   await expect(sheet).toBeVisible();
-  expect(await style(sheet, "animation-name")).toBe("none");
+  // It fades where it stands: the fade changes its opacity alone (packages/ui/base.css).
+  expect(await style(sheet, "animation-name")).toBe("mm-fade");
+  expect(await style(sheet, "transition-property")).toBe("none");
+  expect(await style(sheet, "transform")).toBe("none");
 });

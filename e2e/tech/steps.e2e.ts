@@ -414,7 +414,7 @@ test.describe("with motion", () => {
       return { name: style.animationName, duration: style.animationDuration, curve: style.animationTimingFunction };
     });
     expect(motion.name).not.toBe("none");
-    expect(motion.duration).toBe("0.3s");
+    expect(motion.duration).toBe("0.16s");
     expect(motion.curve).toBe("cubic-bezier(0.22, 0.61, 0.36, 1)");
 
     // "Nothing animates while capturing."
@@ -446,6 +446,7 @@ test("a step the API refused can be corrected where it stands in the queue, not 
 
   await page.goto("/waiting");
   await expect(page.getByText("The hair patch’s label wasn’t accepted.")).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
   await page.getByRole("button", { name: techCopy.queue.correct }).click();
 
   // The step opens as it was sent, so only the label is typed again.
@@ -522,14 +523,14 @@ test("a step our end kept failing says it wasn’t sent, and goes again as it wa
 });
 
 // The kit went to -4 strips with no word on the step.
-test("the consumables step says what the kit holds, and when more is counted than that", async ({ page }) => {
+test("the consumables step says what the kit holds, more counted than that or not", async ({ page }) => {
   const fake = await fakeTech(page);
   startedThrough(fake, "before_photos", "checklist");
   await page.goto(`/jobs/${JOB_ID}/consumables`);
-  await expect(page.getByText(techCopy.steps.consumables.inKit(5, "strip", false))).toBeVisible();
+  await expect(page.getByText(techCopy.steps.consumables.inKit(5, "strip"))).toBeVisible();
   await page.getByRole("button", { name: techCopy.steps.consumables.more("Tape strips", 1, "strip") }).click();
   await page.getByRole("button", { name: techCopy.steps.consumables.more("Tape strips", 1, "strip") }).click();
-  await expect(page.getByText(techCopy.steps.consumables.inKit(5, "strip", true))).toBeVisible();
+  await expect(page.getByText(techCopy.steps.consumables.inKit(5, "strip"))).toBeVisible();
 });
 
 test("leaves a note for the next technician and an alert with the close, only when written", async ({ page }) => {

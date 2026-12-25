@@ -1,5 +1,5 @@
 // The board's unassigned tray: the jobs nobody holds, each with the client, the kind of visit, the window asked for
-// beside the one offered, in oxblood where they differ (ADR 0063), and who invited the client. A job on a technician
+// beside the one offered, in amber where they differ (ADR 0063), and who invited the client. A job on a technician
 // switched off waits here too, saying whose it was. It stands beneath the board, across its width, and only while it
 // holds a job: an empty tray is not drawn.
 

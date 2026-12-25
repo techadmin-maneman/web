@@ -87,7 +87,8 @@ function RowDecision({
         <Button
           icon={ACTION_ICONS.check}
           variant="primary"
-          size="compact"
+          size="small"
+          inRow
           aria-label={copy.confirmLabel(change.name)}
           aria-describedby={heldByClient ? rowId(HELD, change.id) : undefined}
           disabled={busy !== null || heldByClient}

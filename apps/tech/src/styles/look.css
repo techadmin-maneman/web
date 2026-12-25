@@ -1,94 +1,41 @@
 /*
  * The technician app's new look (docs/prompts/tech-redesign.md; docs/decisions/0239-technician-light-look.md): a
- * white ground, navy for what to act on and for titles, IBM Plex Sans throughout, corners a little round. The shared
- * parts draw their paper looks in the --ui-* roles (packages/brand/tokens.css), so here the roles take the brief's
- * colours, and the parts follow.
+ * white ground, navy for what to act on and for titles, IBM Plex Sans throughout, the shared corners. Its colours are
+ * the shared roles (packages/brand/tokens.css): what is set here is only where this app differs.
  *
  * Only the screens already redrawn carry data-look="light"; a screen not yet redrawn keeps the ink it was drawn for,
  * so a technician never meets one screen half in each. When the last old screen goes, the attribute moves to the
  * app's root.
- *
- * A control's edge is darker than the brief draws it: a field's, a box's and a stepper's key's are --stone, 3:1 on the
- * white (WCAG 1.4.11), where the brief's --line-200 is 1.35:1. Rules between rows keep --line-200.
  */
 
 [data-look="light"] {
-  --ui-ground: var(--white-000);
-  --ui-raised: var(--white-000);
-  --ui-tint: var(--grid-100);
-  /* The one note a screen marks warmly, as the prototype draws a reschedule asked. */
-  --ui-wash: var(--wash-100);
+  /* The page is white until its cards stand on the shared grey, so a quiet button on it is tinted, as in a card. */
+  --ui-ground: var(--white);
+  --ui-quiet: var(--ui-tint);
   /* The SOS, as the prototype draws it: the deep red at rest, the error's red sweeping across as it is held. */
   --hold-ground: var(--sos-900);
-  --hold-fill: var(--error);
-  --ui-shade: var(--disabled);
-  --ui-box: var(--white-000);
-  --ui-box-off: var(--disabled);
-  --ui-text: var(--ink-900);
-  --ui-text-soft: var(--ink-500);
-  --ui-text-muted: var(--ink-500);
-  --ui-text-quiet: var(--ink-500);
-  /* A toggle not yet chosen reads in the text's full ink, as the brief's choices do: muted, it read as switched off. */
-  --ui-toggle-text: var(--ink-900);
-  --ui-hint: var(--ink-500);
-  --ui-line: var(--line-200);
-  /* The paper rule a few shared parts draw directly, as a ruled list of choices: grey here, not the paper's warm one. */
-  --paper-line: var(--line-200);
-  --ui-line-control: var(--stone);
-  /* An outlined button's edge, grey as the design draws it, at the 3:1 of a control's (WCAG 1.4.11). */
-  --outline-edge: var(--stone);
-  /* One that cannot be used, filled grey as the prototype draws every button it cannot use. */
-  --outline-off-ground: var(--disabled);
-  --outline-off-edge: var(--disabled);
-  --ui-strong: var(--navy-900);
-  --ui-on-strong: var(--white-000);
-  --ui-strong-pressed: var(--navy-700);
-  --ui-error: var(--error);
-  --ui-attention: var(--gold-700);
-  --ui-accent: var(--brass-500);
+  --hold-fill: var(--status-error);
 
-  /* The roles a part on a ground reads (packages/brand/tokens.css). */
-  --surface: var(--white-000);
-  --on-surface: var(--ink-900);
-  --on-surface-muted: var(--ink-500);
-  --border-subtle: var(--line-200);
-  --border-control: var(--stone);
-  --status-error: var(--error);
-  --status-warning: var(--error);
-  --status-saved: var(--ink-900);
-  --status-done: var(--ink-900);
-  --status-note: var(--ink-500);
-  /* Gold's words are for white alone (4.9:1); on a badge's tint they fall to 4.2:1, so a state to look at is navy. */
-  --status-attention: var(--navy-900);
-
-  /* The brief's corners, faces and sizes: 4 px a button, 2 px a box; titles and actions in Plex's semibold. */
-  --ui-radius-button: var(--sp-4);
-  --ui-radius-box: var(--sp-2);
+  /* The brief's faces and sizes: titles and actions in Plex's semibold. */
   --title-font: var(--font-plex);
   --title-weight: var(--weight-semibold);
   --action-weight: var(--weight-semibold);
-  --focus-colour: var(--navy-900);
   --screen-gutter: var(--sp-20);
-  --action-height: var(--btn-lg);
   --action-text: var(--fs-16);
   /* A section's small capitals (packages/ui/Caps.tsx) as the brief's section titles: Plex's semibold, as written. */
   --caps-font: var(--font-plex);
   --caps-weight: var(--weight-semibold);
   --caps-variant: normal;
   --caps-tracking: normal;
-  /* A control at the app's gloved 48 px (./tokens.css), past the brief's 44. */
-  --control-height: var(--tech-min);
   --control-text: var(--fs-15);
   --control-weight: var(--weight-semibold);
-  --small-height: var(--tap);
   --small-text: var(--fs-15);
-  --field-height: var(--btn-lg);
   --field-text: var(--fs-17);
   --message-size: var(--fs-14);
   --radio-size: var(--sp-24);
   --check-text: var(--fs-16);
   /* A field's label small and quiet, as the design's forms draw them; the sign-in keeps its own bold one. */
-  --label-text: var(--ink-500);
+  --label-text: var(--ui-text-muted);
   --label-weight: var(--weight-regular);
   --check-row-height: var(--tap-row);
   /* A ruled list's choice as the outcome's Result and the language sheet draw them: the prototype's 60 px from rule to
@@ -101,32 +48,38 @@
   --check-box-size: var(--sp-24);
 
   /* The tab bar on white: its current tab in navy, under a 2 px navy mark; and a sheet's panel on white. */
-  --nav-ground: var(--white-000);
-  --nav-rule: var(--line-200);
-  --nav-text: var(--ink-500);
-  --nav-text-current: var(--navy-900);
-  --nav-label: var(--ink-500);
-  --tab-mark: var(--navy-900);
+  --nav-ground: var(--ui-raised);
+  --nav-rule: var(--ui-line);
+  --nav-text: var(--ui-text-muted);
+  --nav-text-current: var(--ui-title);
+  --nav-label: var(--ui-text-muted);
+  --tab-mark: var(--ui-strong);
   --tab-mark-inset: 30%;
   /* Its tabs under the one column, on a screen wider than a phone's. */
   --tab-bar-max: var(--app-column-max);
-  --sheet-ground: var(--white-000);
-  --sheet-text: var(--ink-900);
+  --sheet-ground: var(--ui-raised);
+  --sheet-text: var(--ui-text);
   /* Rows run the column's width under hairlines, with no box, their words on the gutter's line, at the prototype's
      list sizes: a 16 px title; Today's list keeps its rows 16 px in, beside each row's mark. */
   --list-edge: 0;
+  --list-corner: 0;
   --row-pad-x: 0;
   --row-lead-text: var(--fs-15);
-  --row-lead-colour: var(--ink-900);
+  --row-lead-colour: var(--ui-text);
   --row-lead-wrap: normal;
   --row-lead-align: flex-start;
   --row-title-text: var(--fs-16);
   --row-title-weight: var(--weight-semibold);
   --row-meta-text: var(--fs-14);
 
-  background: var(--white-000);
-  color: var(--ink-900);
+  background: var(--ui-ground);
+  color: var(--ui-text);
   font-family: var(--font-plex);
+}
+
+/* A sheet over one of its screens is on the same white page. */
+[data-look="light"] [data-ground="card"] {
+  --ui-ground: var(--white);
 }
 
 /* Plex is loaded at 400, 500 and 600, so the strong words of a line are its semibold. */
@@ -143,24 +96,27 @@
    edge the brief gives a control on the camera and the mist for words beneath words. */
 [data-look="light"] [data-chrome="camera"] {
   --ui-ground: var(--camera-900);
-  --ui-text: var(--white-000);
+  --ui-text: var(--white);
+  --ui-title: var(--white);
   --ui-text-soft: var(--mist-300);
   --ui-text-muted: var(--mist-300);
   --ui-text-quiet: var(--mist-300);
   /* A toggle's words white on its navy edge, as Compare is drawn; chosen, it is filled white (`filled`). */
-  --ui-toggle-text: var(--white-000);
+  --ui-toggle-text: var(--white);
   --ui-hint: var(--mist-300);
   --ui-tint: var(--camera-700);
   --ui-raised: var(--camera-900);
   --ui-box: var(--camera-900);
   --ui-line: var(--navy-700);
   --ui-line-control: var(--navy-700);
-  --ui-strong: var(--white-000);
-  --outline-edge: var(--ui-strong);
+  --ui-strong: var(--white);
+  --ui-quiet: var(--camera-900);
+  --ui-quiet-line: var(--ui-strong);
+  --ui-pressed: var(--camera-700);
   /* A button not usable yet, as Retake before a shot: clear on the dark, edged in its navy, not the paper's grey fill. */
   --outline-off-ground: transparent;
   --outline-off-edge: var(--navy-700);
-  --ui-on-strong: var(--navy-900);
+  --ui-on-strong: var(--ink);
   --ui-strong-pressed: var(--mist-300);
-  --focus-colour: var(--white-000);
+  --focus-colour: var(--white);
 }

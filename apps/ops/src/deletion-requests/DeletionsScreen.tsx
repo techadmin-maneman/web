@@ -188,7 +188,8 @@ function RowDecision({ request, onOpen }: { request: DeletionRequest; onOpen: (i
         <Button
           icon={ACTION_ICONS.trash}
           variant="destructive"
-          size="compact"
+          size="small"
+          inRow
           aria-label={copy.deleteLabel(request.name)}
           onClick={() => {
             onOpen(request.id, "delete");

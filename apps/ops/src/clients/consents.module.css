@@ -4,9 +4,9 @@
   color: var(--ui-text-muted);
 }
 
-/* A consent the client has taken back, in oxblood, as the board marks it. */
+/* A consent the client has taken back, in red: we may not do it. */
 .withdrawn {
-  color: var(--status-warning);
+  color: var(--status-error);
 }
 
 /* The client's own erasure request, which the board draws nowhere and the route answers with. */

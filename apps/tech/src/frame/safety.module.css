@@ -35,7 +35,7 @@
   gap: var(--sp-4);
   padding: calc(var(--sp-12) + var(--sp-2));
   border: var(--rule-strong) solid var(--ui-error);
-  border-radius: var(--ui-radius-button);
+  border-radius: var(--radius-card);
 }
 
 .sentAt {

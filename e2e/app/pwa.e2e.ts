@@ -55,7 +55,7 @@ test("is installable, from a manifest drawn from the brand kit", async ({ page }
     "/icon-512.png": navy,
     "/icon-maskable-512.png": navy,
     "/apple-touch-icon.png": navy,
-    [`/${CHECKOUT_MARK.file}`]: [253, 253, 251, 255],
+    [`/${CHECKOUT_MARK.file}`]: [255, 255, 255, 255],
   };
   const served = await page.evaluate(
     (paths) =>

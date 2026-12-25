@@ -2,7 +2,7 @@
 
 .checking {
   flex: 1;
-  background: var(--ink-deep);
+  background: var(--tech-night);
 }
 
 /* Signing out, on the ground of the screen it was asked from and of the sign-in it opens. */

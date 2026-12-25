@@ -89,7 +89,7 @@ describe("the fields' look", () => {
   it("edges a field at 3:1 against paper and white, as ADR 0025 item 36 rules for every field", () => {
     const tokens = readFileSync("packages/brand/tokens.css", "utf8");
     expect(css).toMatch(/border: var\(--hairline\) solid var\(--ui-line-control\)/);
-    expect(tokens).toContain("--ui-line-control: var(--paper-control);");
+    expect(tokens).toContain("--ui-line-control: var(--stone);");
     expect(css).not.toContain("--ui-line)");
   });
 

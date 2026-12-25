@@ -10,18 +10,19 @@
     justify-content: center;
     min-height: var(--btn-md);
     padding: 0 var(--sp-16);
-    border: var(--hairline) solid var(--paper-control);
-    color: var(--text);
+    border: var(--hairline) solid var(--ui-line-control);
+    color: var(--ui-text);
+    border-radius: var(--radius-control);
   }
 
   .onInk {
     border-color: var(--ink-line-strong);
-    color: var(--paper);
+    color: var(--on-ink);
   }
 
   .label {
     font-size: var(--fs-13);
-    color: var(--text-muted);
+    color: var(--ui-text-muted);
   }
 
   .onInk .label {
@@ -43,7 +44,10 @@
   }
 
   .card:has(.select:focus-visible) {
-    outline: var(--focus-width) solid var(--focus-colour);
+    --focus-ring: 0 0 0 var(--focus-offset) var(--ui-raised), 0 0 0 var(--focus-reach) var(--focus-colour);
+
+    outline: var(--focus-width) solid transparent;
     outline-offset: var(--focus-offset);
+    box-shadow: var(--focus-ring);
   }
 }

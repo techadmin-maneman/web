@@ -24,7 +24,7 @@
     left: var(--sp-4);
     width: var(--sp-12);
     height: var(--sp-12);
-    border: var(--rule-strong) solid var(--ui-strong);
+    border: var(--rule-strong) solid var(--ui-title);
     border-radius: 50%;
     background: var(--ui-ground);
   }
@@ -45,7 +45,7 @@
   }
 
   .ours::before {
-    background: var(--ui-strong);
+    background: var(--ui-title);
   }
 
   .done::before {
@@ -55,7 +55,7 @@
 
   .waiting::before {
     border-style: dashed;
-    border-color: var(--ui-accent);
+    border-color: var(--ui-attention);
   }
 
   .when {

@@ -31,16 +31,16 @@ function sizeAt({ viewBox }: Drawing, height: number): string {
 const STYLES = `@font-face{font-family:"IBM Plex Sans";font-weight:400;src:url(/fonts/plex-400.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"IBM Plex Sans";font-weight:600;src:url(/fonts/plex-600.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:${colour("--ink")};color:${colour("--white-000")}}
+html,body{margin:0;min-height:100%;background:${colour("--ink")};color:${colour("--white")}}
 body{font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:32px 16px}
 main{max-width:560px;text-align:center}
 .brand{display:flex;align-items:center;justify-content:center;gap:${String(Math.round(MARK_HEIGHT * LOCKUP.gap))}px;margin-bottom:48px}
 .brand svg{fill:${colour("--gilt")}}
-.brand .word{fill:${colour("--white-000")}}
+.brand .word{fill:${colour("--white")}}
 h1{font:600 clamp(26px,6vw,44px)/1.15 "IBM Plex Sans",system-ui,sans-serif;letter-spacing:-0.01em;margin:0}
 p{margin:16px 0 0;color:${colour("--mist-300")}}
-a.action{display:inline-flex;align-items:center;min-height:52px;margin-top:32px;padding:0 24px;border:1px solid ${colour("--mist-300")};color:${colour("--white-000")};font-weight:600;text-decoration:none}
-a.action:hover{border-color:${colour("--white-000")}}
+a.action{display:inline-flex;align-items:center;min-height:52px;margin-top:32px;padding:0 24px;border:1px solid ${colour("--mist-300")};color:${colour("--white")};font-weight:600;text-decoration:none}
+a.action:hover{border-color:${colour("--white")}}
 a:focus-visible{outline:2px solid ${colour("--brass")};outline-offset:3px}
 `;
 

@@ -153,7 +153,7 @@ function ShowOnBoard({ visit }: { visit: ClientVisit }) {
   if (!mayOpen) return null;
   return (
     <OpsLink
-      className={buttonLook({ variant: "outline", size: "compact", iconOnly: true })}
+      className={buttonLook({ variant: "outline", size: "small", inRow: true, iconOnly: true })}
       icon={ACTION_ICONS.arrowUpRight}
       to={dispatchPath({ from: visit.date, visit: visit.id })}
       label={copy.onBoardLabel(plainDate(visit.date))}

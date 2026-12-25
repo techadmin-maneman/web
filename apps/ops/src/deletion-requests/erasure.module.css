@@ -1,6 +1,6 @@
 /*
  * A deletion request, opened in its drawer (./DeletionsScreen.tsx). The erasure's confirmation is the Technicians
- * page's revoke carried further: the warning in oxblood, then what is destroyed and what is kept, then a check that the
+ * page's revoke carried further: the warning in red, then what is destroyed and what is kept, then a check that the
  * request came from the client, before the button is usable at all.
  */
 
@@ -33,12 +33,15 @@
   max-width: var(--measure-column);
   margin-top: var(--sp-16);
   padding: var(--sp-16) var(--sp-16);
-  border: var(--hairline) solid var(--status-warning);
+  border: var(--hairline) solid var(--status-error);
+  border-radius: var(--radius-card);
 }
 
 /* The panel takes focus as it opens, so the outline has to be its own. */
 .confirm:focus-visible {
-  outline: var(--focus-width) solid var(--status-warning);
+  --focus-ring: var(--no-ring);
+
+  outline: var(--focus-width) solid var(--status-error);
   outline-offset: var(--focus-offset);
 }
 
@@ -46,7 +49,7 @@
   margin: 0;
   font-size: var(--fs-15);
   line-height: var(--lh-145);
-  color: var(--status-warning);
+  color: var(--status-error);
 }
 
 .checkLine {

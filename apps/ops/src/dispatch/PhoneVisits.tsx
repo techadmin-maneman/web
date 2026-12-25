@@ -45,24 +45,24 @@ const driveOf = ({ drive_minutes: minutes }: Block): string | null =>
 
 interface State {
   readonly words: string;
-  readonly tone: "muted" | "attention" | "warning";
+  readonly tone: "muted" | "attention" | "error";
 }
 
 /** How a visit stands: done or not, begun, asked to move, or past its start with nobody there. */
 function stateOf(block: Block, now: number): State | null {
   const { chips } = dispatch;
   if (block.status === "completed" || block.begun === "closed") return { words: chips.completed, tone: "muted" };
-  if (block.status === "terminated") return { words: chips.terminated, tone: "warning" };
+  if (block.status === "terminated") return { words: chips.terminated, tone: "error" };
   if (block.begun === "arrived" || block.begun === "started")
     return { words: dispatch.board.begun[block.begun], tone: "muted" };
   if (block.proposal !== null) return { words: chips.proposal, tone: "attention" };
   const waiting = block.status === "scheduled" || block.status === "dispatched";
-  return waiting && Date.parse(block.starts_at) < now ? { words: dispatch.day.late, tone: "warning" } : null;
+  return waiting && Date.parse(block.starts_at) < now ? { words: dispatch.day.late, tone: "error" } : null;
 }
 
 /** The rule down a row's edge: pressing where nobody is there yet or it was not done, or the one a search found. */
-function ruleOf(state: State | null, found: boolean): "warning" | "attention" | undefined {
-  if (state?.tone === "warning") return "warning";
+function ruleOf(state: State | null, found: boolean): "error" | "attention" | undefined {
+  if (state?.tone === "error") return "error";
   return found ? "attention" : undefined;
 }
 

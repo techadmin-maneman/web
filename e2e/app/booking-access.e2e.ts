@@ -1,3 +1,4 @@
+import { focusRing } from "../focus-ring.ts";
 import { expect, test } from "../support.ts";
 import { confirmedByRazorpay, fakeCheckout, noRealCheckout } from "./checkout-fakes.ts";
 import { continueToPayment, OPEN_DAYS, OPEN_TIMES } from "./picking.ts";
@@ -77,7 +78,7 @@ test("has a Close anyone can see, a full target, ringed in the ink on the white 
   }
   await expect(close).toBeFocused();
   // The design has no focus ring, so it follows the ground: the ink on the sheet's white.
-  expect(await close.evaluate((button) => getComputedStyle(button).outlineColor)).toBe("rgb(22, 35, 58)");
+  expect(await focusRing(page)).toBe("rgb(22, 35, 58)");
 });
 
 // Axe read the day and time and the review only; the states where a client is told something went wrong went unread.

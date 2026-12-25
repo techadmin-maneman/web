@@ -17,9 +17,9 @@
     height: var(--tap);
     padding: 0;
     border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--ui-radius-box);
+    border-radius: var(--radius-control);
     background: var(--ui-box);
-    color: var(--ui-strong);
+    color: var(--ui-title);
     cursor: pointer;
   }
 
@@ -31,6 +31,20 @@
     border-color: var(--ui-line);
     color: var(--ui-text-quiet);
     cursor: default;
+  }
+
+  /* Under a finger it answers across a finger's reach, though it is drawn lower. */
+  @media (pointer: coarse) {
+    .key {
+      position: relative;
+    }
+
+    .key::after {
+      content: "";
+      position: absolute;
+      inset-block: var(--reach-y);
+      inset-inline: var(--reach-x);
+    }
   }
 
   .figure {

@@ -7,6 +7,7 @@
     --row-pad-x: var(--sp-20);
 
     border: var(--hairline) solid var(--ui-line);
+    border-radius: var(--radius-card);
     background: var(--ui-raised);
   }
 

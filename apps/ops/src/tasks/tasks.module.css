@@ -62,6 +62,11 @@
   }
 }
 
+/* Not loaded yet: the room above and below a cell's buttons (packages/ui/table.module.css), not the more its words have. */
+td > .asked:empty {
+  margin-block: calc(-1 * var(--sp-4)) calc(-1 * (var(--sp-4) + var(--hairline)));
+}
+
 /* Too late, with why on a line beneath the row: the buttons' room, empty. */
 .askedGone {
   visibility: hidden;

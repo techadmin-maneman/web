@@ -32,7 +32,7 @@ export function DecideLink({
   if (where === null || action === undefined || !mayFollow(mayCall, where)) return null;
   return (
     <OpsLink
-      className={buttonLook({ variant: primary ? "primary" : "outline", size: "compact", iconOnly: true })}
+      className={buttonLook({ variant: primary ? "primary" : "outline", size: "small", inRow: true, iconOnly: true })}
       icon={ACTION_ICONS.arrowUpRight}
       to={where}
     >

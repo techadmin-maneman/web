@@ -21,9 +21,14 @@
     margin: 0;
     padding: var(--sp-12) var(--sp-20);
     font-size: var(--fs-15);
-    color: var(--paper);
+    color: var(--on-ink);
+    border-radius: var(--radius-card);
     background: var(--ink);
+    box-shadow: var(--shadow-float);
     pointer-events: auto;
+    animation: var(--fade);
+
+    --less-motion: var(--fade);
   }
 
   /* The phone apps' toast: the column's width less 12 px each side, above the page's bars (--toast-lift). */
@@ -50,19 +55,17 @@
     padding: var(--sp-12) var(--sp-16);
     font-size: var(--fs-15);
     line-height: var(--lh-145);
-    color: var(--white-000);
+    color: var(--on-ink);
+    border-radius: var(--radius-card);
     background: var(--ink-900);
+    box-shadow: var(--shadow-float);
     pointer-events: auto;
-    animation: fade-in var(--duration-toast) var(--ease-house);
+    animation: var(--fade);
+
+    --less-motion: var(--fade);
   }
 
   .full > svg {
     flex: none;
-  }
-
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
   }
 }

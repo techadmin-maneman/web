@@ -295,7 +295,7 @@
   height: var(--marketing-picture);
   box-sizing: border-box;
   border: var(--hairline) solid var(--ui-line);
-  border-radius: var(--sp-4);
+  border-radius: var(--radius-inner);
   background: var(--ui-tint);
   object-fit: cover;
 }

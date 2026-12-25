@@ -31,7 +31,7 @@ export function AddToCalendar({ visit, onInk = false }: { visit: CalendarVisit; 
   const variant = onInk ? "outlineOnInk" : "outline";
   return (
     <div className={styles.calendar}>
-      <p className={capsLook(onInk ? styles.labelOnInk : styles.label)}>{calendar.label}</p>
+      <p className={capsLook(styles.label)}>{calendar.label}</p>
       <div className={styles.links}>
         <ButtonLink
           variant={variant}

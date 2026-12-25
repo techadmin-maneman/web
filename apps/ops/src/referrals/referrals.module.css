@@ -39,12 +39,12 @@
   white-space: nowrap;
 }
 
-/* Held past the Tasks board's allowance, in oxblood, as the Tasks board marks a task that has run over. */
+/* Held past the Tasks board's allowance, in red, as the Tasks board marks a task that has run over. */
 .late {
-  color: var(--status-warning);
+  color: var(--status-error);
 }
 
-/* The rules the grant met, in oxblood behind one rule, as the board marks them. */
+/* The rules the grant met, in amber behind one rule, as the board marks them. */
 .signals {
   margin: var(--sp-8) 0 0;
   padding: 0 0 0 var(--sp-16);

@@ -194,6 +194,7 @@
 .bubble {
   padding: var(--sp-8) var(--sp-12);
   border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--radius-card);
   background: var(--ui-raised);
 }
 
@@ -269,6 +270,7 @@
   width: calc(var(--sp-48) * 4);
   max-width: 100%;
   aspect-ratio: var(--shape);
+  border-radius: var(--radius-card);
   background: var(--ui-tint);
 }
 
@@ -281,10 +283,12 @@
   display: block;
   width: 100%;
   height: 100%;
+  border-radius: inherit;
 }
 
 .photo img {
   display: block;
+  border-radius: inherit;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -301,11 +305,13 @@
 .pickedRoom {
   width: var(--sp-64);
   height: var(--sp-64);
+  border-radius: var(--radius-card);
   background: var(--ui-tint);
 }
 
 .pickedRoom img {
   display: block;
+  border-radius: inherit;
   width: 100%;
   height: 100%;
   object-fit: cover;

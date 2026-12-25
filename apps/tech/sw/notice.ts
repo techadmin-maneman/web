@@ -41,7 +41,7 @@ export interface Notice {
 }
 
 const KINDS = {
-  consultation: "consultation",
+  consultation: "demo",
   first_fit: "first fit",
   service: "service visit",
   replacement: "replacement",
@@ -76,16 +76,16 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const inIndia = (instant: number): Date => new Date(instant + INDIA_MS);
 const dayOf = (instant: number): string => inIndia(instant).toISOString().slice(0, 10);
 
-/** "9:30 am", "4 pm": an instant on India's clock, as the app writes it. */
+/** "9:30 am", "4:00 pm": an instant on India's clock. */
 function clock(instant: number): string {
   const india = inIndia(instant);
   const hours = india.getUTCHours();
   const minutes = india.getUTCMinutes();
   const hour = hours % 12 === 0 ? 12 : hours % 12;
-  return `${String(hour)}${minutes === 0 ? "" : `:${String(minutes).padStart(2, "0")}`} ${hours < 12 ? "am" : "pm"}`;
+  return `${String(hour)}:${String(minutes).padStart(2, "0")} ${hours < 12 ? "am" : "pm"}`;
 }
 
-/** "4 pm" today, "tomorrow 4 pm", or "Thu 12 Nov, 4 pm": when, with the day where it is not today. */
+/** "4:00 pm" today, "tomorrow 4:00 pm", or "Thu 12 Nov, 4:00 pm": when, with the day where it is not today. */
 function at(instant: string | null, now: number): string {
   if (instant === null) return "";
   const when = Date.parse(instant);

@@ -88,6 +88,8 @@
 }
 
 .tools {
+  --reach-x: 0%; /* its buttons stand 4 px apart */
+
   padding: var(--sp-2) var(--sp-12) var(--sp-2) var(--sp-4);
 }
 

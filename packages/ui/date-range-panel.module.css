@@ -18,7 +18,7 @@
     padding: 0;
     overflow: auto;
     border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--ui-radius-box);
+    border-radius: var(--radius-card);
     background: var(--ui-raised);
     color: var(--ui-text);
   }

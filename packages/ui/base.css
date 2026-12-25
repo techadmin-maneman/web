@@ -13,6 +13,16 @@
 @layer base, ui;
 
 @layer base {
+  @property --less-motion {
+    syntax: "*";
+    inherits: false;
+  }
+
+  @property --focus-ring {
+    syntax: "*";
+    inherits: false;
+  }
+
   *,
   *::before,
   *::after {
@@ -24,19 +34,22 @@
     margin: 0;
   }
 
+  html {
+    -webkit-tap-highlight-color: var(--tap-tint);
+  }
+
   /* An element hidden stays hidden, whatever display its component gives it: a file chooser opened by a button. */
   [hidden] {
     display: none !important;
   }
 
   /*
-   * Each app's sizes for a button, by what it is for (./Button.tsx): the
-   * screen's primary action, any other, and a small one inline. These are the
-   * client app's and the console's; the technician app sets its own on its
-   * body, larger for a gloved hand in the sun.
+   * A button's height by what it is for (./Button.tsx): the screen's main action, any other, and a small one in a row
+   * or a card. These are the client app's and the site's. The technician app sets its own, larger for a gloved hand,
+   * and the console a desk's and a phone's.
    */
   :root {
-    --action-height: var(--btn-lg);
+    --action-height: var(--btn-client);
     --action-text: var(--fs-16);
     --control-height: var(--btn-md);
     --control-text: var(--fs-15);
@@ -49,10 +62,12 @@
     --small-pad: var(--sp-16);
     /* An outline's edge on the ink, 3:1 or more on every ink ground (WCAG 1.4.11), where the boards draw a fainter line. */
     --edge-on-ink: var(--ink-line-strong);
-    /* An outlined button that cannot be used (./button.module.css): clear, edged in the paper's line, unless the app
-       fills it, as the technician app's prototype draws every button it cannot use. */
-    --outline-off-ground: transparent;
-    --outline-off-edge: var(--ui-line);
+    /* An outlined button that cannot be used (./button.module.css): filled in the shade, unless a look leaves it
+       clear. */
+    --outline-off-ground: var(--ui-shade);
+    --outline-off-edge: transparent;
+    /* A quiet button's edge: none, its fill parts it from the ground, unless a look draws one. */
+    --ui-quiet-line: transparent;
     /* A text link's underline (./text-link.module.css): unset, so each link draws the line's colour where it
        stands, as the technician app's looks set theirs on a screen rather than the page; an app may set one. */
     --link-underline: initial;
@@ -64,9 +79,8 @@
     --visit-aside: initial;
     /* A visit's words that warn: unset, so they are the warning's, but on a fill it cannot be read on. */
     --visit-warning: initial;
-    /* A person's initials (./Initials.tsx): a square in the serif on the shade, unless the app's look draws a circle
-       in its own type and colours. Unset where they read another role, so each takes the value where it stands. */
-    --initials-radius: 0;
+    /* A person's initials (./Initials.tsx): a circle in the serif on the shade, unless the app's look has its own type
+       and colours. Unset where they read another role, so each takes the value where it stands. */
     --initials-ground: initial;
     --initials-text: initial;
     --initials-font: initial;
@@ -75,11 +89,10 @@
     --initials-type: var(--fs-24);
     --initials-small-size: var(--sp-36);
     --initials-small-type: var(--fs-14);
-    /* A line of steps (./Progress.tsx): those done in the strong ink and those to come on the tint, square, their
+    /* A line of steps (./Progress.tsx): those done in the strong ink and those to come on the tint, their
        names in the 13 px, unless the app's look draws its own. Unset where they read another role. */
     --progress-done: initial;
     --progress-todo: initial;
-    --progress-radius: 0;
     --progress-name-size: var(--fs-13);
     /* A panel's figures (./FigureGrid.tsx): each in the serif over its name, unless the app's look names it first. */
     --figure-direction: initial;
@@ -89,29 +102,28 @@
     --notice-pad-x: var(--sp-16);
     --notice-gap: var(--sp-8);
     --notice-text: var(--fs-14);
-    --notice-radius: var(--ui-radius-box);
+    --notice-radius: var(--radius-card);
     --notice-info-ground: var(--ui-tint);
-    --notice-warning-ground: var(--ui-wash);
-    --notice-bad-ground: var(--red-050);
+    --notice-warning-ground: var(--status-warning-wash);
+    --notice-bad-ground: var(--status-error-wash);
     /* Nothing yet in a panel (./EmptyState.tsx): a tick in a ring of the tint, unless the app's look gives its own. */
     --empty-pad-y: var(--sp-40);
     --empty-pad-x: var(--sp-24);
     --empty-ring: var(--sp-40);
     --empty-ring-ground: var(--ui-tint);
-    --empty-ring-ink: var(--ui-strong);
-    /* A line filling (./Progress.tsx, ProgressLine): a rule's weight on the tint, square, in the strong ink, or the
+    --empty-ring-ink: var(--ui-title);
+    /* A line filling (./Progress.tsx, ProgressLine): a rule's weight on the tint, in the strong ink, or the
        accent for the one thing a screen marks, unless the app's look gives its own. */
     --meter-height: var(--progress-line);
     --meter-track: var(--ui-tint);
-    --meter-radius: 0;
-    --meter-fill: var(--ui-strong);
+    --meter-fill: var(--ui-title);
     --meter-accent: var(--ui-accent);
     --figure-font: initial;
     --figure-weight: initial;
     --figure-size: var(--fs-24);
     --figure-label-size: var(--fs-13);
-    /* A field's box: the tap's height, which the technician app raises on its body. */
-    --field-height: var(--tap);
+    /* A field's box, as tall as the main action beneath it. */
+    --field-height: var(--btn-client);
     --field-text: var(--fs-15);
     /* A box of several lines: the room around its words, and their size. */
     --area-pad: var(--sp-12) var(--sp-16);
@@ -131,25 +143,17 @@
     /* A line of what just happened: the body's 15 px, which the console and the site set smaller and the technician
        app larger. */
     --message-size: var(--fs-15);
-    /* Inside a table row, which keeps the row at the console's row height. */
     /* How far above the window's foot a toast sits (./Toast.tsx): an app with a bar there sets it higher. */
     --toast-lift: var(--sp-24);
-    --compact-height: var(--sp-28);
-    --compact-text: var(--fs-13);
     /* A filled button's edge: none, unless the app draws its filled buttons edged as its outlined ones are. */
     --filled-edge: 0;
-    /* A corner: square, as the brand draws, but where the technician app's look rounds a button's and a box's (a
-       field, a chip, a stepper's key, a card) a little (apps/tech/src/styles/look.css). */
-    --ui-radius-button: 0;
-    --ui-radius-box: 0;
     /* A title's face and weight (./type.module.css), an action's weight (./button.module.css), and a choice's round
        (./field.module.css): the serif's one weight and the sans's medium, which the technician app's look sets in
        Plex's semibold. */
     --title-font: var(--font-serif);
     --title-weight: var(--weight-regular);
     /* A page's title, a drawer's and a section's (./type.module.css): the scale's sizes, unless an app sets its own. */
-    /* A toggle's corner (./ToggleButton.tsx): unset, so it is a box's where it stands, as the technician app sets
-       its box's corner on a screen rather than the page; an app's look may round its chips into pills. */
+    /* A toggle's corner (./ToggleButton.tsx): unset, so it is a control's; an app's look may round its chips into pills. */
     --toggle-radius: initial;
     --title1-size: var(--fs-34);
     --title3-size: var(--fs-22);
@@ -160,16 +164,18 @@
     --stat-min: calc(var(--sp-8) * 17);
     /* A visit's edge and fill by its kind, on the dispatch board's day and week (./DayTimeline.tsx): a consultation
        raised on a line, a service visit set back on the control's line, a replacement shaded on the accent. */
+    --visit-fit-edge: var(--ink-line-strong);
+    --visit-fit-ground: var(--ui-strong);
+    --visit-fit-text: var(--ui-on-strong);
     --visit-consultation-edge: var(--ui-line);
     --visit-consultation-ground: var(--ui-raised);
     --visit-service-edge: var(--ui-line-control);
     --visit-service-ground: var(--ui-box-off);
     --visit-replacement-edge: var(--ui-accent);
     --visit-replacement-ground: var(--ui-shade);
-    /* A state's badge (./Badge.tsx): square, with no dot, unless the app's look draws a pill. */
+    /* A state's badge (./Badge.tsx): with no dot, unless the app's look gives it one. */
     --badge-height: var(--sp-20);
     --badge-text: var(--fs-13);
-    --badge-radius: 0;
     --badge-dot: 0;
     --badge-dot-gap: 0;
     --action-weight: var(--weight-medium);
@@ -237,7 +243,7 @@
     --nav-ground: var(--ink);
     --nav-current: var(--ink-deep);
     --nav-text: var(--ink-soft);
-    --nav-text-current: var(--paper);
+    --nav-text-current: var(--white);
     --nav-label: var(--ink-muted);
     --nav-rule: var(--ink-rule);
     --nav-mark: var(--gilt);
@@ -257,12 +263,15 @@
     --nav-count-text: var(--nav-label);
     --nav-count-weight: var(--weight-regular);
     --tab-count-text: var(--nav-count-text);
+    /* A block standing for what is still loading (./States.tsx). */
+    --loading-ground: var(--ui-shade);
     /* A choice of views (./Segmented.tsx): a quiet track as wide as its words, the chosen one raised on the paper,
        unless the app's look edges the track and fills the chosen one. */
     --segmented-display: inline-flex;
     --segmented-grow: 0 1 auto;
     --segmented-edge: transparent;
     --segmented-track: var(--ui-tint);
+    --segmented-text: var(--ui-text-muted);
     --segmented-weight: inherit;
     --segmented-pad: var(--sp-12);
     /* What of a control's height its edge takes: none, so it stands a hairline past a button, unless the app levels them. */
@@ -275,12 +284,14 @@
     --segmented-on-count: var(--segmented-count);
     /* A document's row (./DocumentLink.tsx): a tinted box, unless the app's look draws it between hairlines. */
     --document-pad: var(--sp-16);
-    --document-edge: var(--hairline) solid var(--paper-line);
-    --document-rule: var(--paper-line);
-    --document-ground: var(--paper-light);
-    --document-hover: var(--paper-shade);
+    --document-edge: var(--hairline) solid var(--ui-line);
+    --document-rule: var(--ui-line);
+    --document-ground: var(--ui-tint);
+    --document-hover: var(--ui-pressed);
     /* A list of rows on a phone (./ListRow.tsx): its edge, and its rows' lead column, title and second line. */
     --list-edge: var(--hairline) solid var(--ui-line);
+    /* Its corner: a card's, but none where a look draws the list as rules with no box. */
+    --list-corner: var(--radius-card);
     /* Its rules above the first row and below the last, where a look draws them apart from its box: unset here, so
        each list falls back to its own edge (./list-row.module.css). */
     --list-edge-block: initial;
@@ -303,8 +314,8 @@
     --scan-height: auto;
     --scan-ground: var(--ink);
     /* A button held to act (./HoldButton.tsx): its ground, and the fill that crosses it as it is held. */
-    --hold-ground: var(--error);
-    --hold-fill: var(--error-on-paper);
+    --hold-ground: var(--sos-900);
+    --hold-fill: var(--red-700);
     --hold-sub-text: var(--fs-15);
     --row-lead-text: var(--fs-13);
     --row-lead-colour: var(--ui-text-muted);
@@ -314,7 +325,7 @@
     /* A choice in a ruled list (./choice-list.module.css): a row the tap's height, unless the app's look sets more;
        the rule over its first row, and its words. */
     --choice-row-height: var(--tap);
-    --choice-rule-top: var(--hairline) solid var(--text);
+    --choice-rule-top: var(--hairline) solid var(--ui-text);
     --choice-text: var(--fs-15);
     --choice-weight: var(--weight-regular);
     /* A fieldset's legend read as a section's title (./Field.tsx). */
@@ -328,7 +339,6 @@
     --compare-knob: var(--ink-deep);
     --compare-knob-edge: var(--gilt);
     --compare-knob-text: var(--gilt);
-    --compare-knob-radius: 0;
     /* A short list's numbers (./NumberedSteps.tsx): muted, unless the app's look marks them. */
     --steps-number: var(--ui-text-muted);
     --steps-number-weight: inherit;
@@ -336,17 +346,17 @@
     --strip-number-size: var(--fs-18);
     --strip-number-weight: inherit;
     /* A day, a time or a card to choose (./DateStrip.tsx, ./TimeChoice.tsx, ./ChoiceCard.tsx): its ground, its words
-       and its quieter words; a chosen card's fill and words, and a chosen one's quieter words. The paper's, unless the
-       app's look sets its own, as the console's dark theme does. */
-    --pick-ground: var(--white);
-    --pick-text: var(--text);
-    --pick-muted: var(--text-muted);
+       and its quieter words; a chosen card's fill and words, and a chosen one's quieter words, unless the app's look
+       sets its own, as the console's dark theme does. */
+    --pick-ground: var(--ui-box);
+    --pick-text: var(--ui-text);
+    --pick-muted: var(--ui-text-muted);
     --pick-on-muted: var(--ink-soft);
     --choice-on: var(--ink);
     --choice-on-text: var(--on-ink);
     /* A day with nothing open: shaded, unless the app's look sets its own. */
-    --strip-off-ground: var(--paper-shade);
-    --strip-off-text: var(--text-muted);
+    --strip-off-ground: var(--ui-shade);
+    --strip-off-text: var(--ui-text-muted);
     /* A day's square: as tall as its width allows, unless the app's look gives its height. */
     --strip-day-height: auto;
     /* A day's times (./TimeChoice.tsx): four to a row a row's height, under small-capital names, a taken one shaded,
@@ -359,13 +369,13 @@
     --time-name-weight: inherit;
     --time-name-caps: all-small-caps;
     --time-name-tracking: var(--tracking-14);
-    --time-name-colour: var(--text-muted);
-    --time-taken-ground: var(--paper-shade);
+    --time-name-colour: var(--ui-text-muted);
+    --time-taken-ground: var(--ui-shade);
     --time-taken-edge: transparent;
-    --time-taken-text: var(--text-muted);
-    /* A sheet's panel (./Sheet.tsx): the paper, unless the app's look sets its own. */
-    --sheet-ground: var(--paper);
-    --sheet-text: var(--text);
+    --time-taken-text: var(--ui-text-muted);
+    /* A sheet's panel (./Sheet.tsx): a card's white, unless the app's look sets its own. */
+    --sheet-ground: var(--ui-raised);
+    --sheet-text: var(--ui-text);
   }
 
   body {
@@ -393,21 +403,48 @@
 
   /* The page behind a dialog that says nothing of its own, as dark as behind a sheet. */
   dialog::backdrop {
-    background: var(--sheet-scrim);
+    background: var(--scrim);
+  }
+
+  /* The one fade, opacity alone. A module's own keyframes are renamed, so a part names this one through --fade. */
+  @keyframes mm-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes mm-dim {
+    to {
+      opacity: var(--off-opacity);
+    }
+  }
+
+  :root {
+    --less-motion: initial;
+    --fade: mm-fade var(--duration-quick) var(--ease-house);
+    --dim: mm-dim calc(var(--duration-dim) / 2) var(--ease-house) infinite alternate;
   }
 
   /*
-   * Keyboard focus. The designs draw none, so it follows the ground, as the
-   * public site's does: ink on paper by default. An app on another ground sets
-   * --focus-colour on its body, and a block on a ground of its own sets it there.
+   * Keyboard focus. The designs draw none, so it follows the ground, as the public site's does: --focus-colour is a
+   * role (packages/brand/tokens.css), navy on white and white on navy.
    */
   :root {
-    --focus-colour: var(--ink);
+    --focus-gap: initial; /* the line within the ring: the card's white, but over a photograph */
   }
 
+  /*
+   * A line of the card's white, then the ring. The outline is unseen until a browser forces its own colours, which
+   * drops every shadow. A part with a shadow of its own writes the ring before it, and one that would cut a ring
+   * outside it takes --no-ring and draws its outline inside.
+   */
   :focus-visible {
-    outline: var(--focus-width) solid var(--focus-colour);
+    --focus-ring:
+      0 0 0 var(--focus-offset) var(--focus-gap, var(--ui-raised)), 0 0 0 var(--focus-reach) var(--focus-colour);
+
+    outline: var(--focus-width) solid transparent;
     outline-offset: var(--focus-offset);
+    box-shadow: var(--focus-ring);
   }
 
   /*
@@ -415,15 +452,21 @@
    * it is not a control, and has no ring. A panel that takes focus keeps its ring.
    */
   :is(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus-visible {
+    --focus-ring: var(--no-ring);
+
     outline: none;
   }
 
-  /* Nothing moves for someone who has asked for less motion (docs/prompts/phase2-frontend.md, "Motion"). */
+  /*
+   * Nothing moves for someone who has asked for less motion (docs/prompts/phase2-frontend.md, "Motion"). A part that
+   * would slide or turn may name what it does instead in --less-motion, which its children do not take: a fade, or a
+   * spinner's dimming.
+   */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
-      animation: none !important;
+      animation: var(--less-motion, none) !important;
       transition: none !important;
     }
   }

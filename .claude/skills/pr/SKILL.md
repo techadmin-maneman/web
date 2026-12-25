@@ -80,8 +80,8 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    reports start the next one. Never add `docs/planner/PLAN.md`: the plan stays on its own local branch. Write the
    description to `.handoff-logs/pr-body.md` and pass it with `gh pr create --body-file`: what refuses a worker the
    labels matches `--label` and ` -l` anywhere in the command, an inline `--body` included. The description follows
-   `.github/pull_request_template.md`: every heading filled in and every box ticked, but the one about a label, which
-   is the owner's. Do not build what a person would notice and the ticket does not give, a new word on screen
+   `.github/pull_request_template.md`: every heading filled in and every box ticked once it is true, but the one
+   about a label, which is the owner's; where one is not true, set `Status: question` or `stuck`. Do not build what a person would notice and the ticket does not give, a new word on screen
    included: set `Status: question` with today's and the new side by side, and stop. Where the ticket's Open says the
    owner looks first, set `Status: question` with the paths of today's and the new pictures, side by side, and wait
    for the yes before opening. Open it ready, not as a draft, and only once the three reviewers have passed: it

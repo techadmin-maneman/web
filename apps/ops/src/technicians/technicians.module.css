@@ -14,7 +14,7 @@
   color: var(--ui-text-muted);
 }
 
-/* A technician with no city takes no bookings until ops set one: said in words, in oxblood, in its column. */
+/* A technician with no city takes no bookings until ops set one: said in words, in amber, in its column. */
 .city.noCity {
   color: var(--status-warning);
 }
@@ -26,7 +26,7 @@
   }
 }
 
-/* A technician who runs over the length their visits were planned for, in the oxblood the board letters it in. */
+/* A technician who runs over the length their visits were planned for, in the amber the board letters it in. */
 .over {
   color: var(--status-warning);
 }
@@ -175,7 +175,7 @@ td:has(.base) {
 
 /* ---- Leave, which the dispatch board and booking both read (ADR 0062) ----- */
 
-/* The jobs still booked on a period's days, behind the oxblood rule the console gives what needs doing. */
+/* The jobs still booked on a period's days, behind the amber rule the console gives what needs doing. */
 .stranded {
   display: flex;
   flex-direction: column;
@@ -233,7 +233,7 @@ td:has(.base) {
   font-size: var(--fs-14);
 }
 
-/* Today's name, in brass, as the redesign draws it. */
+/* Today's name, in amber. */
 .today {
   color: var(--status-attention);
 }
@@ -263,6 +263,7 @@ td:has(.base) {
   min-height: var(--local-day);
   padding: var(--sp-12);
   border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--radius-card);
   background: var(--ui-raised);
 }
 
@@ -279,6 +280,7 @@ td:has(.base) {
 .weekVisit {
   display: block;
   padding: var(--sp-8);
+  border-radius: var(--radius-inner);
   background: var(--ui-tint);
   font-size: var(--fs-13);
   color: var(--ui-text);
