@@ -18,6 +18,7 @@ import {
   SUBSCRIBED,
   type Console,
 } from "./ops-alerts-fixtures.ts";
+import { drawMessages } from "./draw-messages.ts";
 
 const copy = shell.messages;
 
@@ -92,6 +93,7 @@ describe("the priority messages waiting", () => {
 });
 
 describe("this device's alerts", () => {
+  drawMessages();
   const permissions = () => ops.page.querySelector('[role="status"]')?.textContent ?? "";
 
   // First here, as a page gives the subscription again once.
