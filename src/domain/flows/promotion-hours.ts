@@ -19,7 +19,7 @@ import { readOpsInputs } from "../platform/ops-settings.ts";
 import type { OpenRun } from "./open-runs.ts";
 import type { FlowToRun, Pass } from "./pass.ts";
 import { isPromotionSql } from "./promotions.ts";
-import { isPromotional, messageKindOf, type StepKind } from "./step-kinds.ts";
+import { isPromotional, messageKindOf, ownWordsOf, type StepKind } from "./step-kinds.ts";
 
 export const promotionTimesOf = ({ promotionTimes = PROMOTION_TIMES }: Pick<Pass, "promotionTimes">): PromotionTimes =>
   promotionTimes;
@@ -84,9 +84,9 @@ export async function answerOf(
 }
 
 /** Whether a message is one of those that wait while a call nobody has read may hold a wish that we stop. */
-function waitsToGo(step: Action): boolean {
+function waitsToGo(step: Action, reach: OpenRun["reach"]): boolean {
   const kind = messageKindOf(step);
-  return kind !== null && waitsForCalls(kind, step.own?.kind);
+  return kind !== null && waitsForCalls(kind, ownWordsOf(step, reach));
 }
 
 /** Whether a message that is not promotional would go now, were this one let go, and those like it on the way there. */
@@ -95,7 +95,7 @@ async function isInTheWay(step: Action, reach: OpenRun["reach"], pass: Pass, wit
   for (;;) {
     const next = without(letGo).find((due) => !letGo.has(due.step.id))?.step;
     if (next?.kind !== "message") return false;
-    const isToWait = isPromotional(next) || (reach.heldByCall && waitsToGo(next));
+    const isToWait = isPromotional(next) || (reach.heldByCall && waitsToGo(next, reach));
     const answer = isToWait ? "not" : await pass.kinds.message?.ask(next, reach);
     if (answer !== "not") return answer === "goes";
     letGo.set(next.id, "not_sent");

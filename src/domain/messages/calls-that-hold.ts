@@ -1,6 +1,7 @@
 // A call that may hold a wish that we stop, and that nobody has read (docs/decisions/0457-an-agent-for-each-kind-of-call.md).
 // It holds what that wish would stop until Care have reached them, whom the same rule here asks to call.
 
+import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
 import { REACHED_THEM } from "../../policy/leads.ts";
 import { mayBeCalledSql, noStopStandsSql } from "./call-stops.ts";
@@ -32,6 +33,11 @@ export const holdsNextSql = (c: string): string =>
   `(${c}.state IN ('placing', 'placed') OR ${answeredNotKnown(c)})
    AND ${leftToCareSql("call_not_known", c, `${c}.placed_at`)}`;
 
-/** Whether a call to the person whose ID `person` is holds what would promote to them. What tells of a visit goes. */
+/** Whether a call to the person whose ID `person` is holds their messages, but for those that go (src/config/message-kinds.ts). */
 export const heldByCallSql = (person: string): string =>
   `EXISTS (SELECT 1 FROM calls held WHERE held.person_id = ${person} AND ${holdsNextSql("held")})`;
+
+/** Whether the flow's run `r` is about a visit that stands and starts after `now`: ops' own words about it go meanwhile. */
+export const visitAheadSql = (r: string, now: string): string =>
+  `(${r}.subject_kind = 'appointment' AND EXISTS (SELECT 1 FROM appointments ahead WHERE ahead.id = ${r}.subject_id
+     AND ahead.deleted_at IS NULL AND ${statusIn("ahead.status", VISIT_LIVE)} AND ahead.window_start > ${now}))`;

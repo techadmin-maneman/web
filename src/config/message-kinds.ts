@@ -74,9 +74,10 @@ export type MessageKind = (typeof MESSAGE_KINDS)[number];
 
 /**
  * What a kind does while a call of ours nobody has read may hold a wish that we stop (src/domain/messages/calls-that-hold.ts):
- * one goes that is about a visit booked, their money or their safety, or that they asked for; every other waits.
+ * one goes that is about a visit booked, their money or their safety, or that they asked for; every other waits. One that
+ * `invites` waits too, and asks them to book, which is untrue of whoever booked while it waited.
  */
-const WHILE_A_CALL_IS_UNREAD: Readonly<Record<MessageKind, "goes" | "waits">> = {
+const WHILE_A_CALL_IS_UNREAD: Readonly<Record<MessageKind, "goes" | "waits" | "invites">> = {
   tryon_result: "goes",
   consultation_confirmation: "goes",
   visit_reminder: "goes",
@@ -116,22 +117,32 @@ const WHILE_A_CALL_IS_UNREAD: Readonly<Record<MessageKind, "goes" | "waits">> = 
   friend_credited: "waits",
   referral_rejected: "waits",
   credits_expiring: "waits",
-  launch_alert: "waits",
+  launch_alert: "invites",
   consultation_follow_up: "waits",
   fit_aftercare: "waits",
   first_check_in: "waits",
   second_check_in: "waits",
-  fit_nudge: "waits",
-  fit_last_nudge: "waits",
+  fit_nudge: "invites",
+  fit_last_nudge: "invites",
   review_request: "waits",
   referral_nudge: "waits",
-  own_patch_welcome: "waits",
-  own_patch_nudge: "waits",
+  own_patch_welcome: "invites",
+  own_patch_nudge: "invites",
   own_patch_care: "waits",
-  cohort_message: "waits",
-  flow_message: "waits", // but for one ops say is about a visit (`waitsForCalls`)
+  cohort_message: "invites",
+  flow_message: "invites", // but for one ops say is about a visit (below)
 };
 
-/** Whether a message waits then. `own` is what ops say a message of their own is: one about a visit goes. */
-export const waitsForCalls = (kind: MessageKind, own?: "visit" | "promotional" | null): boolean =>
-  WHILE_A_CALL_IS_UNREAD[kind] === "waits" && !(kind === "flow_message" && own === "visit");
+/** What ops say a message of their own is, and whether its run is about a visit that stands and is still to come. */
+interface OwnWords {
+  readonly kind: "visit" | "promotional";
+  readonly visitAhead: boolean;
+}
+
+/** Whether a message waits then. One of ops' own about a visit goes, while there is one ahead for it to be about. */
+export const waitsForCalls = (kind: MessageKind, own?: OwnWords | null): boolean =>
+  WHILE_A_CALL_IS_UNREAD[kind] !== "goes" && !(kind === "flow_message" && own?.kind === "visit" && own.visitAhead);
+
+/** Whether a message that waits asks them to book. */
+export const invitesToBook = (kind: MessageKind, own?: Pick<OwnWords, "kind"> | null): boolean =>
+  WHILE_A_CALL_IS_UNREAD[kind] === "invites" && !(kind === "flow_message" && own?.kind === "visit");

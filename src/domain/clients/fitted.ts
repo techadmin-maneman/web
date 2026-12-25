@@ -64,12 +64,13 @@ export const theirsDueOnSql = (
   WHERE theirs.person_id = ${person} AND theirs.replaced_at IS NULL AND theirs.kind <> 'none'
     AND theirs.ends_month IS NOT NULL AND ${servedSql(person)} AND NOT ${fittedSql(person)})`;
 
-/** Whether the person has had a visit booked since an instant, or done since, that was not called off. */
+/** Whether the person has had a visit booked since an instant, or finished since, that was not called off. */
 export const hasVisitSince = async (db: D1Database, personId: string, since: string): Promise<boolean> =>
   (await db
     .prepare(
       `SELECT 1 FROM appointments a WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND ${statusNotIn("a.status", VISIT_CALLED_OFF)}
-         AND (COALESCE(a.first_seen_at, a.synced_at) > ?2 OR (a.status = 'completed' AND a.window_start > ?2)) LIMIT 1`,
+         AND (COALESCE(a.first_seen_at, a.synced_at) > ?2 OR (a.status = 'completed'
+           AND COALESCE((SELECT MAX(o.ended_at) FROM visit_outcomes o WHERE o.appointment_id = a.id), a.window_start) > ?2)) LIMIT 1`,
     )
     .bind(personId, since)
     .first()) !== null;

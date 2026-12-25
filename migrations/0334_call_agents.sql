@@ -56,5 +56,6 @@ CREATE INDEX call_agent_edits_by_kind ON call_agent_edits (kind_id, found_at);
 ALTER TABLE calls ADD COLUMN kind_id TEXT;
 ALTER TABLE calls ADD COLUMN kind_version INTEGER;
 
--- When a call nobody had read first held the message (src/domain/flows/late-messages.ts); NULL for one no call held.
-ALTER TABLE outbound_messages ADD COLUMN held_since TEXT;
+-- When the hours for promotions next opened after a call nobody had read first held the message: until then it may go
+-- however late, and after by its step's own times (src/domain/flows/late-messages.ts); NULL for one no call held.
+ALTER TABLE outbound_messages ADD COLUMN late_from TEXT;

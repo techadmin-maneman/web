@@ -8,9 +8,13 @@ import { MESSAGE_KINDS, waitsForCalls, type MessageKind } from "../../../src/con
 import { STOP_LINKS } from "../../../src/config/message-templates.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
-import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase } from "../basics.ts";
+import { grantCredits } from "../../../src/domain/money/credits.ts";
+import { createCallBudget } from "../../../src/lib/call-budget.ts";
+import { requeueUnsentMessages } from "../../../src/scheduled/unsent-messages.ts";
+import { captureLogs, fakeDependencies, fakeQueue, LOCAL_CONFIG, markDatabase } from "../basics.ts";
 import { aCallTo, MAY_HOLD_A_WISH, run } from "../calls/someone-to-call.ts";
-import { aConsent, aLead, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { log, message } from "./messaging-fixtures.ts";
 
@@ -40,6 +44,16 @@ const queued = (kind: MessageKind, at: Date) =>
 const send = (now: Date) =>
   sendMessage({ db: env.DB, config: LOCAL_CONFIG, deps: fakeDependencies({ now: () => now }), log, messageId: "m1" });
 const due = () => env.DB.prepare("SELECT due_at FROM outbound_messages WHERE id = 'm1'").first("due_at");
+
+/** The invite the friend's credits come of, and those credits. */
+async function anInvite() {
+  await aPerson({ id: "friend", name: "Kabir Rao", mobile_e164: "+919876544444" });
+  const at = { created_at: NOON.toISOString(), updated_at: NOON.toISOString() };
+  await writeRow("referral_codes", { code: "INVITE1", person_id: "friend", ...at }, {});
+  const invited = { id: "p", code: "INVITE1", referred_person_id: "p", first_touch_at: NOON.toISOString() };
+  await writeRow("referral_attributions", { ...invited, via: "consultation", ...at }, { grant_state: "granted" });
+  await grantCredits(env.DB, { personId: "p", visits: 1, source: "referral", sourceId: "p", now: NOON }).run();
+}
 
 beforeEach(async () => {
   await markDatabase();
@@ -73,7 +87,7 @@ describe.each(PROMOTES)("%s", (kind) => {
     await aCallTo("p", call, later(NOON, -30));
     await send(NOON);
     expect(await message()).toMatchObject({ state: "queued", attempts: 0 });
-    expect(await due()).toBe(later(NOON, 60).toISOString());
+    expect(await due()).toBe(NEXT_OPENING);
     await run(
       `INSERT INTO lead_contacts (id, person_id, way, outcome, logged_by, at)
        VALUES ('l', 'p', 'call', 'spoke', 'ops@maneman.in', ?1)`,
@@ -108,6 +122,12 @@ describe.each(["cohort_message", "launch_alert"] as const)("%s, which invites th
       window_start: later(NOON, start).toISOString(),
     });
   const DAY = 24 * 60;
+  const finished = (id: string, minutes: number) =>
+    run(
+      `INSERT INTO visit_outcomes (id, appointment_id, outcome, started_at, ended_at, duration_minutes, updated_at)
+       VALUES (?1, ?1, 'done', ?2, ?2, 0, ?2)`,
+      ...[id, later(NOON, minutes).toISOString()],
+    );
 
   it.each([60, 2 * DAY, 21 * DAY])("is not sent to one booked while it waited, %d minutes on", async (minutes) => {
     const after = await letGoAfter(minutes, () => visit("scheduled", 16, 3 * DAY));
@@ -117,6 +137,22 @@ describe.each(["cohort_message", "launch_alert"] as const)("%s, which invites th
   it("is not sent to one whose visit, booked before, was done while it waited", async () => {
     const after = await letGoAfter(2 * DAY, () => visit("completed", -5 * DAY, 3 * 60));
     expect(after).toMatchObject({ state: "skipped" });
+  });
+
+  it("is not sent to one whose visit was finished while it waited, before the time it was booked for", async () => {
+    const early = async () => {
+      await visit("completed", -5 * DAY, -30);
+      await finished("since", 20);
+    };
+    expect(await letGoAfter(60, early)).toMatchObject({ state: "skipped" });
+  });
+
+  it("goes where their visit was finished before it was written, though booked for later", async () => {
+    const early = async () => {
+      await visit("completed", -5 * DAY, 30);
+      await finished("since", -20);
+    };
+    expect(await letGoAfter(60, early)).toMatchObject({ state: "sent" });
   });
 
   it.each<readonly [string, () => Promise<unknown>]>([
@@ -138,13 +174,53 @@ it("a cohort's is not sent to one who left the cohort while it waited", async ()
   expect(await message()).toMatchObject({ state: "skipped", last_error: "they left the cohort" });
 });
 
-it("is looked at just before the hours close where an hour on is past them, and then as they open", async () => {
-  await queued("cohort_message", HALF_PAST_EIGHT);
-  await aCallTo("p", { state: "placing" }, later(HALF_PAST_EIGHT, -30));
-  await send(HALF_PAST_EIGHT);
-  const last = later(HALF_PAST_EIGHT, 29);
-  expect(await due()).toBe(last.toISOString());
-  await send(last);
+describe("the sweeper", () => {
+  const DOWN = { open: false, fault: "unreachable", detail: "made up" } as const;
+  const swept = (now: Date, open = true) =>
+    requeueUnsentMessages({
+      ...{ db: env.DB, queue: fakeQueue(), log, now, budget: createCallBudget(50) },
+      deps: fakeDependencies({
+        messaging: {
+          send: () => Promise.reject(new Error("The sweeper sends nothing itself.")),
+          connection: () => Promise.resolve(open ? { open } : DOWN),
+        },
+      }),
+    });
+  const read = () => run("UPDATE calls SET state = 'ended', result = 'done', seconds = 40");
+  beforeEach(async () => {
+    await queued("friend_credited", HALF_PAST_EIGHT);
+    await anInvite();
+    await aCallTo("p", { state: "placing" }, later(HALF_PAST_EIGHT, -30));
+    await send(HALF_PAST_EIGHT);
+  });
+
+  it("takes one no call holds any more at its next pass, once", async () => {
+    expect(await swept(later(HALF_PAST_EIGHT, 5))).toEqual([]);
+    await read();
+    expect(await swept(later(HALF_PAST_EIGHT, 10))).toEqual(["m1"]);
+    expect(await swept(later(HALF_PAST_EIGHT, 15))).toEqual([]);
+  });
+
+  it("leaves it where WhatsApp is down, and takes it once it is back", async () => {
+    await read();
+    expect(await swept(later(HALF_PAST_EIGHT, 5), false)).toEqual([]);
+    expect(await swept(later(HALF_PAST_EIGHT, 10))).toEqual(["m1"]);
+  });
+
+  it("leaves it to the morning where the hours are shut", async () => {
+    await read();
+    expect(await swept(later(HALF_PAST_EIGHT, 45))).toEqual([]);
+    expect(await due()).toBe(NEXT_OPENING);
+    expect(await swept(later(new Date(NEXT_OPENING), 6))).toEqual(["m1"]);
+  });
+});
+
+it("one let go that reaches the sender after the hours close waits for the morning", async () => {
+  await queued("friend_credited", HALF_PAST_EIGHT);
+  await run("UPDATE outbound_messages SET late_from = ?1", NEXT_OPENING);
+  await anInvite();
+  await send(later(HALF_PAST_EIGHT, 45));
+  expect(await message()).toMatchObject({ state: "queued", attempts: 0 });
   expect(await due()).toBe(NEXT_OPENING);
 });
 
@@ -156,50 +232,126 @@ it("is not kept waiting where they no longer agree: it is not sent", async () =>
   expect(await message()).toMatchObject({ state: "skipped" });
 });
 
-/** The database, with something of somebody else's written just before the read or write numbered `nth`. */
-function writtenBefore(nth: number, write: () => Promise<unknown>) {
+/** The database, with something of somebody else's written just before the read or write `at` picks, by its place and SQL. */
+function writtenBefore(at: (nth: number, sql: string) => boolean, write: () => Promise<unknown>) {
   const real = new WeakMap<object, D1PreparedStatement>();
   let count = 0;
-  const begin = async () => {
-    if (count++ === nth) await write();
+  const begin = async (sql: string) => {
+    if (at(count++, sql)) await write();
   };
-  const watched = (statement: D1PreparedStatement): D1PreparedStatement => {
+  const watched = (statement: D1PreparedStatement, sql: string): D1PreparedStatement => {
     const proxy = {
-      bind: (...values: unknown[]) => watched(statement.bind(...values)),
-      first: async (...column: [string]) => (await begin(), statement.first(...column)),
-      all: async () => (await begin(), statement.all()),
-      run: async () => (await begin(), statement.run()),
+      bind: (...values: unknown[]) => watched(statement.bind(...values), sql),
+      first: async (...column: [string]) => (await begin(sql), statement.first(...column)),
+      all: async () => (await begin(sql), statement.all()),
+      run: async () => (await begin(sql), statement.run()),
     } as unknown as D1PreparedStatement;
     real.set(proxy, statement);
     return proxy;
   };
   const db = {
-    prepare: (sql: string) => watched(env.DB.prepare(sql)),
+    prepare: (sql: string) => watched(env.DB.prepare(sql), sql),
     batch: async (statements: D1PreparedStatement[]) => (
-      await begin(),
+      await begin("batch"),
       env.DB.batch(statements.map((each) => real.get(each) ?? each))
     ),
   } as unknown as D1Database;
   return { db, reads: () => count };
 }
 
-describe.each(["cohort_message", "launch_alert", "fit_nudge"] as const)("%s, as its call is read", (kind) => {
-  /** The call read, with a wish that we stop: its end and the consents withdrawn, in one write. */
-  const wish = () =>
-    env.DB.batch([
-      env.DB.prepare(
-        "UPDATE calls SET state = 'ended', ended_at = placed_at, result = 'asked_not_to_be_called', seconds = 9",
-      ),
-      ...toldToStop(env.DB, { personId: "p", source: "on_call", requestId: "made-up", now: NOON }),
-    ]);
+/** The call read, with a wish that we stop: its end and the consents withdrawn, in one write. */
+const wish = () =>
+  env.DB.batch([
+    env.DB.prepare(
+      "UPDATE calls SET state = 'ended', ended_at = placed_at, result = 'asked_not_to_be_called', seconds = 9",
+    ),
+    ...toldToStop(env.DB, { personId: "p", source: "on_call", requestId: "made-up", now: NOON }),
+  ]);
 
+describe("changed just before it is claimed", () => {
+  const atClaim = (_nth: number, sql: string) => sql.includes("attempts = attempts + 1");
+  const sentAs = async (kind: MessageKind, change: () => Promise<unknown>, lateFrom?: string) => {
+    await queued(kind, later(NOON, -1));
+    if (lateFrom !== undefined) await run("UPDATE outbound_messages SET late_from = ?1", lateFrom);
+    let isChanged = false;
+    const { db } = writtenBefore(atClaim, async () => {
+      isChanged = true;
+      await change();
+    });
+    const to: string[] = [];
+    const send = (each: { readonly to: string }) => {
+      to.push(each.to);
+      return Promise.resolve({ ok: true, providerMessageId: "wa-1" } as const);
+    };
+    const connection = () => Promise.resolve({ open: true } as const);
+    const deps = fakeDependencies({ now: () => NOON, messaging: { send, connection } });
+    await sendMessage({ db, config: LOCAL_CONFIG, deps, log, messageId: "m1" });
+    expect(isChanged).toBe(true);
+    return { ...(await message()), to };
+  };
+  const NOT_AGREED = { state: "skipped", last_error: "no consent to its kind of message", attempts: 0, to: [] };
+  const noTo = (purpose: "whatsapp_visits" | "whatsapp_launches") => () =>
+    aConsent("p", { purpose, granted: 0, created_at: NOON.toISOString() });
+
+  it.each(PROMOTES)("%s is not sent where a call is read with a wish that we stop", async (kind) => {
+    const called = async () => {
+      await aCallTo("p", { state: "placed" }, later(NOON, -30));
+      await wish();
+    };
+    expect(await sentAs(kind, called)).toMatchObject(NOT_AGREED);
+  });
+
+  it.each(PROMOTES)("%s is not sent where they take back their consent to it", async (kind) => {
+    expect(await sentAs(kind, noTo("whatsapp_launches"))).toMatchObject(NOT_AGREED);
+  });
+
+  it.each(PROMOTES)("%s is sent where they take back another", async (kind) => {
+    expect(await sentAs(kind, noTo("whatsapp_visits"))).toMatchObject({ state: "sent", to: ["+919810000001"] });
+  });
+
+  it.each(PROMOTES)("%s is not sent to one erased", async (kind) => {
+    const erased = () => run("UPDATE people SET erased_at = ?1", NOON.toISOString());
+    expect(await sentAs(kind, erased)).toMatchObject({ state: "skipped", last_error: "person erased", to: [] });
+  });
+
+  it.each(PROMOTES)("%s waits where another call is placed", async (kind) => {
+    const placed = () => aCallTo("p", { state: "placing" }, NOON);
+    expect(await sentAs(kind, placed)).toMatchObject({ state: "queued", attempts: 0, to: [] });
+    expect(await due()).toBe(NEXT_OPENING);
+  });
+
+  /** Noted by staff as not to be contacted, while their consent stands. */
+  const noted = async () => {
+    await run("UPDATE people SET contactable = 0");
+    await run(
+      `INSERT INTO person_attribution (person_id, lost_no_contact, updated_at) VALUES ('p', 1, ?1)
+       ON CONFLICT DO UPDATE SET lost_no_contact = 1`,
+      NOON.toISOString(),
+    );
+  };
+  it("one a call held is not sent where they are noted as not to be contacted, though they agree", async () => {
+    const after = await sentAs("cohort_message", noted, NEXT_OPENING);
+    expect(after).toMatchObject({ state: "skipped", last_error: "they asked not to be contacted", to: [] });
+  });
+
+  it("one no call held goes by their consent alone, as ever", async () => {
+    expect(await sentAs("cohort_message", noted)).toMatchObject({ state: "sent" });
+  });
+
+  it("is left to whoever has it where another delivery claims it first", async () => {
+    const taken = () => run("UPDATE outbound_messages SET sending_at = ?1", NOON.toISOString());
+    expect(await sentAs("cohort_message", taken)).toMatchObject({ state: "queued", attempts: 0, to: [] });
+  });
+});
+
+describe.each(["cohort_message", "launch_alert", "fit_nudge"] as const)("%s, as its call is read", (kind) => {
   const MOST_READS = 16;
   it.each(Array.from({ length: MOST_READS }, (_, nth) => nth))(
     "is not sent where the wish comes just before the sender's read %d",
     async (nth) => {
       await queued(kind, later(NOON, -1));
       await aCallTo("p", { state: "placed" }, later(NOON, -30));
-      const { db, reads } = writtenBefore(nth, wish);
+      const { db, reads } = writtenBefore((each) => each === nth, wish);
       const deps = fakeDependencies({ now: () => NOON });
       await sendMessage({ db, config: LOCAL_CONFIG, deps, log, messageId: "m1" });
       expect((await message())?.state).not.toBe("sent");

@@ -1547,7 +1547,7 @@ export interface Rows {
     readonly template_version: string | null;
     readonly flow_run_id: string | null;
     readonly flow_step: string | null;
-    readonly held_since: string | null;
+    readonly late_from: string | null;
   };
   readonly own_patch_acceptances: {
     readonly person_id: string;
