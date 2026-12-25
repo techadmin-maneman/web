@@ -18,7 +18,6 @@ import { consentOfOwn, isOwnMessage, type OwnMessageId, type OwnMessageKind } fr
 import type { UntrueNow } from "../../policy/time-words.ts";
 import { isTimed } from "../../policy/timed-messages.ts";
 import { visitAheadSql } from "../messages/calls-that-hold.ts";
-import { isLetGoInTime } from "../messages/send-claim.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import { isOfReplacedSql, isOfStandingSql } from "./made-facts.ts";
 import { versionOf } from "./runs.ts";
@@ -48,7 +47,6 @@ interface Queued {
   readonly flow_run_id: string | null;
   readonly flow_step: string | null;
   readonly created_at: string;
-  readonly queued_at: string | null;
   readonly late_from: string | null;
 }
 
@@ -170,8 +168,8 @@ export async function ownSendOf(db: D1Database, queued: Queued, now: Date): Prom
   // A copy of the code's is held to what it says as the first is, where it is composed.
   if (from === null) {
     const by = { flow: found.flow_id, runId, step: queued.flow_step ?? "" };
-    const held = { wasHeld: queued.late_from !== null, isLetGoInTime: isLetGoInTime(queued) };
-    const refused = await stillGoes(db, { ...by, writtenAt: queued.created_at, ...held }, now);
+    const wasHeld = queued.late_from !== null;
+    const refused = await stillGoes(db, { ...by, writtenAt: queued.created_at, wasHeld }, now);
     if (refused !== null) return { skip: refused };
   }
   if (isOff) return { skip: CALLED_OFF };
@@ -189,11 +187,16 @@ interface Composed {
 
 /**
  * Why its words would be untrue now, by the day of a visit that stands: those of a message before one name its day, and
- * after it "today" is the visit's own. "Soon" and a count of hours are nobody's day, and may be of something else.
+ * after it "today" is the visit's own, but in one written before the visit began. "Soon" and a count of hours are nobody's
+ * day, and may be of something else.
  */
-function untrueOfVisit(start: Date, now: Date): UntrueNow {
+function untrueOfVisit(start: Date, { written, now }: { readonly written: string; readonly now: Date }): UntrueNow {
   const [day, today] = [indiaDate(start), indiaDate(now)];
-  if (start <= now) return day === today ? {} : { today: "the visit was on an earlier day" };
+  if (start <= now) {
+    const begun = { tomorrow: "the visit has begun" };
+    if (day !== today) return { ...begun, today: "the visit was on an earlier day" };
+    return new Date(written) < start ? { ...begun, today: "the visit has begun" } : begun;
+  }
   return {
     ...(day === today ? {} : { today: "the visit is not today" }),
     ...(day === addDays(today, 1) ? {} : { tomorrow: "the visit is not tomorrow" }),
@@ -208,7 +211,11 @@ function untrueOfVisit(start: Date, now: Date): UntrueNow {
 export async function composeOwnMessage(
   db: D1Database,
   { id, kind, visitId }: Pick<OwnSend, "id" | "kind" | "visitId">,
-  { personId, origin, now }: { readonly personId: string; readonly origin: string; readonly now: Date },
+  {
+    personId,
+    origin,
+    ...at
+  }: { readonly personId: string; readonly origin: string; readonly written: string; readonly now: Date },
 ): Promise<Composed | Skip> {
   const person = await db
     .prepare(
@@ -225,7 +232,7 @@ export async function composeOwnMessage(
   const start = person.visit_at === null ? null : new Date(person.visit_at);
   const day = start === null ? null : indiaDate(start);
   return {
-    untrue: start === null || person.stands === 0 ? {} : untrueOfVisit(start, now),
+    untrue: start === null || person.stands === 0 ? {} : untrueOfVisit(start, at),
     template: id,
     params: [firstNameOf(person.name), day === null ? "" : shortDate(day), `${origin}/book`],
     hindi: day === null ? {} : { 2: hindiDate(day) },

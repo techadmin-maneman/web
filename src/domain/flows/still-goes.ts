@@ -6,7 +6,7 @@
 
 import { createLogger } from "../../log.ts";
 import { walkedBy } from "../../policy/flow-after-messages.ts";
-import { holdsPlace, isTakenBack, settle, waitsBefore } from "../../policy/flow-place.ts";
+import { holdsPlace, isTakenBack, settle } from "../../policy/flow-place.ts";
 import { isMet, walk, type Action, type Walkable } from "../../policy/flow-walk.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { sourcesOf } from "./made-flows.ts";
@@ -23,26 +23,6 @@ interface Written {
   readonly writtenAt: string;
   /** Whether a call held it. */
   readonly wasHeld?: boolean;
-  /** Whether it let it go by the next opening, so that a day or so many hours on is not late. */
-  readonly isLetGoInTime?: boolean;
-}
-
-/**
- * The flow with that step's day, or its so many hours, waived. What comes of a time holds as ever: its visit begun, or its
- * next message due. One timed ahead of a moment, such as a visit, goes no later than that.
- */
-function neverLate(flow: FlowToRun, step: string): FlowToRun {
-  const versions = [...flow.versions].map(([number, version]) => {
-    const waits = waitsBefore(version, step);
-    const isAhead = waits.length > 0 && waits.every(({ until }) => "before" in until);
-    const steps = version.steps.map((each) => {
-      if (each.id !== step || each.kind !== "message") return each;
-      if (each.late !== "same_day" && typeof each.late !== "object") return each;
-      return { ...each, late: isAhead ? ("until_moment" as const) : ("any" as const) };
-    });
-    return [number, { ...version, steps }] as const;
-  });
-  return { ...flow, versions: new Map(versions) };
 }
 
 /** The run as it is read now, the first way of its flow's that finds it; null where what it is about no longer stands. */
@@ -116,9 +96,8 @@ function wouldDo(
 /** Why a message no longer goes; null while it does. */
 export async function stillGoes(db: D1Database, written: Written, now: Date): Promise<string | null> {
   const [figures, [loaded]] = await Promise.all([readOpsInputs(db, now), loadFlows(db, [written.flow])]);
-  const own = loaded?.flow ?? null;
-  if (own === null) return "its flow cannot be run";
-  const flow = written.isLetGoInTime === true ? neverLate(own, written.step) : own;
+  const flow = loaded?.flow ?? null;
+  if (flow === null) return "its flow cannot be run";
   const pass: Pass = { db, now, log: createLogger(), hours: 0, valueOf: figuresOf(figures), kinds: {} };
   const found = await readAgain(pass, written);
   if (found === null) return "what it is about has changed";

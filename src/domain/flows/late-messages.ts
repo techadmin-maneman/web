@@ -10,7 +10,7 @@ import { consentOfOwn } from "../../policy/own-messages.ts";
 import { isPromotionTime, nextPromotionTime } from "../../policy/promotion-times.ts";
 import { hasVisitSince } from "../clients/fitted.ts";
 import { heldByCallSql } from "../messages/calls-that-hold.ts";
-import { claimSend, holdUntil, isLetGoInTime } from "../messages/send-claim.ts";
+import { claimSend, holdUntil } from "../messages/send-claim.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import type { OwnSend } from "./own-sends.ts";
 import { stillGoes } from "./still-goes.ts";
@@ -21,8 +21,7 @@ interface Queued {
   readonly kind: MessageKind;
   readonly person_id: string;
   readonly created_at: string;
-  readonly queued_at: string | null;
-  /** When the hours opened after a call first held it; null for one no call held. */
+  /** Set once a call held it; null for one no call held. */
   readonly late_from: string | null;
   readonly flow_id: string | null;
   readonly flow_run_id: string | null;
@@ -64,8 +63,7 @@ async function stepRefused(db: D1Database, queued: Queued, now: Date): Promise<s
   const { kind, flow_id: flow, flow_run_id: runId, flow_step: step, created_at: writtenAt } = queued;
   // One of ops' own is asked that wherever it goes (./own-sends.ts).
   if (kind === "flow_message" || flow === null || runId === null || step === null) return null;
-  const held = { wasHeld: queued.late_from !== null, isLetGoInTime: isLetGoInTime(queued) };
-  return stillGoes(db, { flow, runId, step, writtenAt, ...held }, now);
+  return stillGoes(db, { flow, runId, step, writtenAt, wasHeld: queued.late_from !== null }, now);
 }
 
 /**

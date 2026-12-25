@@ -83,22 +83,12 @@ export async function queueUntil(db: D1Database, messageId: string, due: Date): 
     .run();
 }
 
-/** The same, for one a call holds, until the hours for promotions next open: the first of them is kept. */
+/** The same, for one a call holds, until the hours for promotions next open, and marked as held. */
 export async function holdUntil(db: D1Database, messageId: string, opens: Date): Promise<void> {
   await db
     .prepare(
-      `UPDATE outbound_messages SET due_at = ?2, queued_at = ?2, late_from = COALESCE(late_from, ?2)
-       WHERE id = ?1 AND state = 'queued'`,
+      "UPDATE outbound_messages SET due_at = ?2, queued_at = ?2, late_from = ?2 WHERE id = ?1 AND state = 'queued'",
     )
     .bind(messageId, opens.toISOString())
     .run();
 }
-
-/** Whether a call held a message and let it go by the first opening after it did: it is not late for that. */
-export const isLetGoInTime = (message: {
-  readonly queued_at: string | null;
-  readonly late_from: string | null;
-}): boolean => {
-  const { queued_at: queuedAt, late_from: lateFrom } = message;
-  return lateFrom !== null && queuedAt !== null && queuedAt <= lateFrom;
-};

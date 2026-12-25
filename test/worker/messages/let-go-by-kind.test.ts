@@ -138,8 +138,6 @@ interface Row {
   readonly movedOn: () => Promise<unknown>;
   /** One a referrer is owed, which asks for no consent (docs/decisions/0048-referrals.md). */
   readonly asksNoConsent?: true;
-  /** One whose words are true on the visit's own day alone. */
-  readonly saysToday?: true;
   /** One of ops' own, held to its day wherever it goes late (docs/decisions/0443-messages-and-calls-ops-write.md). */
   readonly keepsToItsDay?: true;
   /** One whose own words ask, call or none, whether a visit is booked. */
@@ -192,7 +190,7 @@ const ROWS: Partial<Record<MessageKind, Row>> = {
   },
   own_patch_welcome: { write: byAct("own_patch_welcome", PERSON, theirOwnPatch), movedOn: wearsNone },
   own_patch_nudge: { write: byItsFlow(OWN_PATCH_NUDGE, welcomed), movedOn: lost, asksBooked: true },
-  own_patch_care: { ...afterVisit(OWN_PATCH_CARE, "service", 0, { tier: "own_patch" }), saysToday: true },
+  own_patch_care: { ...afterVisit(OWN_PATCH_CARE, "service", 0, { tier: "own_patch" }) },
   cohort_message: {
     write: byAct("cohort_message", "send-1", inCohort),
     movedOn: () => run("UPDATE usage_cohort_members SET left_at = ?1", iso(10)),
@@ -308,6 +306,11 @@ const GOES_DAYS_LATE: ReadonlySet<string> = new Set<MessageKind>([
   ...(["next_service_reminder", "credits_expiring", "friend_fitted", "friend_credited", "referral_rejected"] as const),
   ...(["launch_alert", "own_patch_welcome", "cohort_message"] as const),
 ]);
+/** And those whose step gives them 45 hours. */
+const GOES_NEXT_MORNING: ReadonlySet<string> = new Set([
+  ...GOES_DAYS_LATE,
+  ...(["consultation_follow_up", "fit_aftercare", "referral_nudge"] satisfies MessageKind[]),
+]);
 /** Those that ask them to book, which nobody booked is sent. What the others say is as true once they have. */
 const ASKS_TO_BOOK: ReadonlySet<string> = new Set<MessageKind>([
   ...(["fit_nudge", "fit_last_nudge", "own_patch_welcome", "own_patch_nudge", "next_service_reminder"] as const),
@@ -324,9 +327,9 @@ describe.each(Object.entries(ROWS))("%s, held by a call and let go", (kind, row)
     expect(Date.parse(sentAt ?? "")).toBeLessThan(later(2.5 * HOUR + 6).getTime());
   });
 
-  it("goes the next morning where they were reached after them, unless its words were of the day before", async () => {
+  it("is asked its step's own times the next morning, where they were reached after them", async () => {
     const after = await letGoAfter(row, () => Promise.resolve(), 4 * HOUR);
-    expect(after).toEqual(row.saysToday === true ? NOT_SENT : sentTo(SECOND));
+    expect(after).toEqual(GOES_NEXT_MORNING.has(kind) ? sentTo(SECOND) : NOT_SENT);
     expect(await nextLook()).toBe(NINE_AM);
   });
 

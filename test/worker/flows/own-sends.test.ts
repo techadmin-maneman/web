@@ -238,7 +238,12 @@ describe("a message about their visit", () => {
   it("says the day of a visit that was cancelled, where its flow starts from one", async () => {
     await aDemo({ status: "cancelled" });
     const own = { id: await passedAboutVisit(), kind: "visit", visitId: VISIT } as const;
-    const said = await composeOwnMessage(env.DB, own, { personId: PERSON, origin: "https://maneman.in", now: NOW });
+    const said = await composeOwnMessage(env.DB, own, {
+      personId: PERSON,
+      origin: "https://maneman.in",
+      written: NOW.toISOString(),
+      now: NOW,
+    });
     expect(said).toMatchObject({ params: ["Rohit", "Thu 24 Sep", "https://maneman.in/book"] });
   });
 

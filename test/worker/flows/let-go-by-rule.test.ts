@@ -1,6 +1,6 @@
-// A message a call held, let go before or after each time its flow's step may name (src/domain/flows/still-goes.ts). A hold
-// that ends by the next opening of the hours for promotions waives the step's day, or its so many hours, and no other
-// time; one that ends later waives none. The flow is one ops made, whose runs no time closes. Everyone is made up.
+// A message a call held, let go before or after each time its flow's step may name (src/domain/flows/still-goes.ts): it
+// comes to what the same message, held by nothing, comes to at that moment. The flow is one ops made, whose runs no time
+// closes. Everyone is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -29,20 +29,26 @@ const HELD_PAST = OPENING + HOUR;
 const SENT = { state: "sent", why: null };
 const TOO_LATE = { state: "skipped", why: "its step would not go now" };
 
-interface Rule {
+interface Flow {
   /** The wait before the message, and when its visit starts. */
   readonly until: object;
   readonly visit: number;
   /** What the message's step names. */
   readonly step: object;
-  /** The steps after it. */
-  readonly then?: readonly { readonly id: string }[];
+  /** The steps between that wait and it, and those after it. */
+  readonly between?: Steps;
+  /** Set where whoever is in it has one place, as in all that calls. */
+  readonly falls?: readonly object[];
+  readonly then?: Steps;
+}
+interface Rule extends Flow {
   /** What comes to be while it is held. */
   readonly meanwhile?: () => Promise<unknown>;
   /** What it comes to, by when it is let go. */
   readonly comesTo: readonly (readonly [what: string, letGo: number, comesTo: typeof SENT | typeof TOO_LATE])[];
 }
 
+type Steps = readonly { readonly id: string }[];
 const beforeVisit = (by: object) => ({ before: "visit", by });
 const afterVisit = (by: object) => ({ after: "visit", by });
 
@@ -76,7 +82,7 @@ const RULES: Readonly<Record<string, Rule>> = {
     ...{ until: afterVisit({ hours: 1 }), visit: -90, step: { late: "same_day" } },
     comesTo: [
       ["on it", 30, SENT],
-      ["the next morning", NEXT_MORNING, SENT],
+      ["the next morning", NEXT_MORNING, TOO_LATE],
       ["held past it", HELD_PAST, TOO_LATE],
     ],
   },
@@ -84,22 +90,15 @@ const RULES: Readonly<Record<string, Rule>> = {
     ...{ until: beforeVisit({ days: 1 }), visit: 27 * HOUR, step: { late: "same_day" } },
     comesTo: [
       ["on it", 30, SENT],
-      ["the next morning, the visit still ahead", NEXT_MORNING, SENT],
+      ["the next morning, the visit still ahead", NEXT_MORNING, TOO_LATE],
       ["held past it", HELD_PAST, TOO_LATE],
-    ],
-  },
-  "its day, ahead of a visit early the next": {
-    ...{ until: beforeVisit({ days: 1 }), visit: OPENING - 30, step: { late: "same_day" } },
-    comesTo: [
-      ["on it", 30, SENT],
-      ["the next morning, the visit's time come", NEXT_MORNING, TOO_LATE],
     ],
   },
   "so many hours, after a visit": {
     ...{ until: afterVisit({ hours: 1 }), visit: -90, step: { late: { hours: 2 } } },
     comesTo: [
       ["within them", 30, SENT],
-      ["past them", 5 * HOUR, SENT],
+      ["past them", 5 * HOUR, TOO_LATE],
       ["held past the morning", HELD_PAST, TOO_LATE],
     ],
   },
@@ -107,8 +106,7 @@ const RULES: Readonly<Record<string, Rule>> = {
     ...{ until: beforeVisit({ hours: 3 }), visit: 150, step: { late: { hours: 1 } } },
     comesTo: [
       ["within them", 15, SENT],
-      ["past them, the visit still ahead", 120, SENT],
-      ["the visit's time come", 180, TOO_LATE],
+      ["past them, the visit still ahead", 120, TOO_LATE],
     ],
   },
   "until the visit": {
@@ -163,13 +161,13 @@ const RULES: Readonly<Record<string, Rule>> = {
     comesTo: [
       ["ahead of it", 30, SENT],
       ["after it", 7 * HOUR, SENT],
-      ["the next morning, ahead of it again", NEXT_MORNING, SENT],
+      ["the next morning, its day gone", NEXT_MORNING, TOO_LATE],
     ],
   },
 };
 
 /** The message its step wrote at noon, for a run of a flow of ops' own. */
-async function written({ until, visit, step, then = [] }: Rule): Promise<void> {
+async function written({ until, visit, step, between = [], then = [], falls }: Flow): Promise<void> {
   const template = await added();
   await run("UPDATE message_wordings SET name = 'words_w1' WHERE message = ?1", template);
   await passAll(template);
@@ -183,7 +181,8 @@ async function written({ until, visit, step, then = [] }: Rule): Promise<void> {
     LONG_AGO,
   );
   const steps = [
-    { id: "wait", kind: "wait", until, next: "say" },
+    { id: "wait", kind: "wait", until, next: between[0]?.id ?? "say" },
+    ...between,
     { id: "say", kind: "message", template, goes: "any_time", ...step, next: then[0]?.id ?? "end" },
     ...then,
     { id: "end", kind: "end", outcome: "done" },
@@ -192,29 +191,32 @@ async function written({ until, visit, step, then = [] }: Rule): Promise<void> {
   await run(
     `INSERT INTO flow_versions (flow_id, version, live_at, published_at, engine, definition)
      VALUES ('ours', 1, ?1, ?1, ?2, ?3)`,
-    ...[LONG_AGO, ENGINE, JSON.stringify({ starts, only_for: [], leaves: [], steps })],
+    ...[LONG_AGO, ENGINE, JSON.stringify({ starts, only_for: [], leaves: [], falls, steps })],
   );
   await run(
     `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at,
        started_at) VALUES ('r', 'ours', 1, ?1, 'appointment', ?2, 'visit_booked', ?3, ?3, ?3)`,
     ...[PERSON, VISIT, LONG_AGO],
   );
-  await run(
+  await queuedAtNoon();
+}
+
+const queuedAtNoon = () =>
+  run(
     `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at,
        flow_run_id, flow_step) VALUES ('m1', ?1, ?2, 'flow_message', 'appointment', ?3, 'queued', ?1, 'r', 'say')`,
     ...[iso(0), PERSON, VISIT],
   );
-}
 
-async function sentAt(minutes: number) {
+async function sentAt(minutes: number, messageId = "m1") {
   const messaging = {
     send: () => Promise.resolve({ ok: true, providerMessageId: "wa-1" } as const),
     connection: () => Promise.resolve({ open: true } as const),
   };
   const msg91 = { authKey: "key", integratedNumber: "919800000000", webhookToken: null };
   const deps = fakeDependencies({ now: () => at(minutes), messaging });
-  await sendMessage({ db: env.DB, config: config({ msg91 }), deps, log, messageId: "m1" });
-  return env.DB.prepare("SELECT state, last_error AS why FROM outbound_messages WHERE id = 'm1'").first();
+  await sendMessage({ db: env.DB, config: config({ msg91 }), deps, log, messageId });
+  return env.DB.prepare("SELECT state, last_error AS why FROM outbound_messages WHERE id = ?1").bind(messageId).first();
 }
 
 beforeEach(async () => {
@@ -225,16 +227,26 @@ beforeEach(async () => {
   await aConsent(PERSON, { purpose: "whatsapp_launches", created_at: LONG_AGO });
 });
 
+const READ = "UPDATE calls SET state = 'ended', result = 'done', seconds = 40";
+/** What it comes to, held from noon by a call that is read just before it is let go. */
+async function heldTill(letGo: number, meanwhile?: () => Promise<unknown>) {
+  await aCallTo(PERSON, { state: "placed" }, at(-5));
+  // It is asked its step's times at each look, though a call holds it still.
+  for (const look of [0, OPENING].filter((each) => each < letGo - 6)) {
+    const looked = await sentAt(look);
+    if (looked?.state === "skipped") return looked;
+    expect(looked).toMatchObject({ state: "queued" });
+  }
+  await meanwhile?.();
+  await run(READ);
+  expect(await swept(at(letGo))).toEqual([{ id: "m1", seconds: 0 }]);
+  return sentAt(letGo);
+}
+
 describe.each(Object.entries(RULES))("held by a call, its step naming %s", (_rule, rule) => {
   it.each(rule.comesTo)("let go %s", async (_what, letGo, comesTo) => {
     await written(rule);
-    await aCallTo(PERSON, { state: "placed" }, at(-5));
-    expect(await sentAt(0)).toMatchObject({ state: "queued" });
-    if (letGo > NEXT_MORNING) expect(await sentAt(OPENING)).toMatchObject({ state: "queued" });
-    await rule.meanwhile?.();
-    await run("UPDATE calls SET state = 'ended', result = 'done', seconds = 40");
-    expect(await swept(at(letGo))).toEqual([{ id: "m1", seconds: 0 }]);
-    expect(await sentAt(letGo)).toEqual(comesTo);
+    expect(await heldTill(letGo, rule.meanwhile)).toEqual(comesTo);
   });
 });
 
@@ -245,4 +257,116 @@ it("goes though another its step names went meanwhile, where no call held it", a
   });
   await theOther("sent");
   expect(await sentAt(HOUR)).toEqual(SENT);
+});
+
+const LATE = {
+  "any time": "any",
+  "its day": "same_day",
+  "two hours": { hours: 2 },
+  "until the visit": "until_moment",
+};
+const TIMED = {
+  "ahead of a visit that day": { until: beforeVisit({ hours: 3 }), visit: 150 },
+  "ahead of a visit the next": { until: beforeVisit({ days: 1 }), visit: 27 * HOUR },
+  "after a visit": { until: afterVisit({ hours: 1 }), visit: -90 },
+};
+/** A call between them, which ended ten minutes before the message was written. */
+const RING = {
+  ...{ id: "ring", kind: "call", script: { en: "Hello", hi: "" }, asks: [], tries: 1, hours_apart: 1 },
+  ...{ hours: { from: 10, to: 19 } },
+  ...{ longest: { days: 1 }, if_none: "say", next: "say" },
+};
+const wayTo = (paths: readonly object[]) => ({ id: "which", kind: "branch", paths, otherwise: "other_wait" });
+const SHAPES: Readonly<Record<string, (until: object) => Pick<Flow, "between" | "then">>> = {
+  "one wait": () => ({}),
+  "a wait, then a call": () => ({ between: [RING] }),
+  "a wait, then two ways that meet": () => ({
+    between: [
+      wayTo([{ when: [{ fact: "own_patch" }], next: "say" }]),
+      { id: "other_wait", ...{ kind: "wait", until: beforeVisit({ days: 2 }), next: "say" } },
+    ],
+  }),
+  "a wait before it and one after": (until) => ({
+    then: [
+      {
+        ...{ id: "next", kind: "wait", next: "end" },
+        until: "before" in until ? beforeVisit({ hours: 1 }) : afterVisit({ hours: 4 }),
+      },
+    ],
+  }),
+};
+
+describe.each(Object.entries(SHAPES))("held and let go, or never held, in a flow of %s", (_shape, shape) => {
+  describe.each(Object.entries(TIMED))("%s", (_when, timed) => {
+    const rules = Object.entries({
+      ...LATE,
+      ...(shape(timed.until).then && { "until the next wait": "until_next_wait" }),
+    });
+    it.each(rules)("comes to the same, its step naming %s", async (_late, late) => {
+      await written({ ...timed, ...shape(timed.until), falls: [], step: { late } });
+      await run(
+        "INSERT INTO flow_steps_done (run_id, step, kind, state, result, at) VALUES ('r', 'ring', 'call', 'done', 'done', ?1)",
+        iso(-10),
+      );
+      const again = async () => {
+        await run("DELETE FROM outbound_messages");
+        await run("DELETE FROM calls");
+        await queuedAtNoon();
+      };
+      for (const letGo of [30, 2 * HOUR, NEXT_MORNING]) {
+        const never = await sentAt(letGo);
+        expect([SENT, TOO_LATE]).toContainEqual(never);
+        await again();
+        expect({ letGo, ...(await heldTill(letGo)) }).toEqual({ letGo, ...never });
+        await again();
+      }
+    });
+  });
+});
+
+it("let go once the hours are shut waits for them to open, and is asked its day again there", async () => {
+  await written({ until: afterVisit({ hours: 1 }), visit: -90, step: { late: "same_day" } });
+  await aCallTo(PERSON, { state: "placed" }, at(-5));
+  await sentAt(0);
+  await run(READ);
+  expect(await swept(at(10 * HOUR))).toEqual([]);
+  expect(await sentAt(10 * HOUR)).toMatchObject({ state: "queued" });
+  expect(await swept(at(NEXT_MORNING))).toEqual([{ id: "m1", seconds: 0 }]);
+  expect(await sentAt(NEXT_MORNING)).toEqual(TOO_LATE);
+});
+
+it("of two let go in one sweep, the one that names the other is stopped once that has gone", async () => {
+  await written({
+    ...{ until: afterVisit({ hours: 1 }), visit: -90, then: OTHER },
+    step: { late: "any", unless: [{ sent: ["other"], within: { hours: 3 } }] },
+  });
+  await aConsent(PERSON, { purpose: "whatsapp_visits", created_at: LONG_AGO });
+  await theOther("queued", 0);
+  await aCallTo(PERSON, { state: "placed" }, at(-5));
+  for (const id of ["m1", "m2"]) expect(await sentAt(0, id)).toMatchObject({ state: "queued" });
+  await run(READ);
+  expect((await swept(at(HOUR))).map(({ id }) => id).toSorted()).toEqual(["m1", "m2"]);
+  expect(await sentAt(HOUR, "m2")).toEqual(SENT);
+  expect(await sentAt(HOUR)).toEqual(TOO_LATE);
+});
+
+describe("the day its words name, once the visit has begun", () => {
+  const BEGUN = { state: "skipped", why: "the visit has begun" };
+  const saying = (day: string) =>
+    run("UPDATE message_wording_texts SET body = ?1 WHERE language = 'en'", `See you ${day}, {{1}}.`);
+
+  it.each(["today", "tomorrow"])("is untrue in one written before it did: %s", async (day) => {
+    await written({ until: beforeVisit({ hours: 3 }), visit: 150, step: { late: "any" } });
+    await saying(day);
+    expect(await sentAt(3 * HOUR)).toEqual(BEGUN);
+  });
+
+  it.each([
+    ["today", SENT],
+    ["tomorrow", BEGUN],
+  ])("in one written after it did, %s", async (day, comesTo) => {
+    await written({ until: afterVisit({ hours: 1 }), visit: -90, step: { late: "any" } });
+    await saying(day);
+    expect(await sentAt(HOUR)).toEqual(comesTo);
+  });
 });
