@@ -33,7 +33,7 @@ function Faces({ children }: { children: (before: ComparePicture, after: Compare
   return children(both.before, both.after);
 }
 
-/** As wide as a console's panel gives one pair. */
+/** As wide as a phone, or as a console's panel gives one pair. */
 const inPair = (drawn: ReactNode) => <div className={styles.phone}>{drawn}</div>;
 
 const pair = (opens: boolean) =>
@@ -51,22 +51,23 @@ const pair = (opens: boolean) =>
     </Faces>,
   );
 
-const compared = () => (
-  <Faces>
-    {(before, after) => (
-      <Compare label={PICTURES.label} valueText={PICTURES.at} start={30}>
-        <div>
-          <img className={styles.picture} src={after.src} alt={after.alt} />
-          <span className={typeLook("caption", classes(styles.side, styles.sideAfter))}>{after.name}</span>
-        </div>
-        <div className={classes(styles.over, COMPARE_BEFORE)}>
-          <img className={styles.picture} src={before.src} alt={before.alt} />
-          <span className={typeLook("caption", styles.side)}>{before.name}</span>
-        </div>
-      </Compare>
-    )}
-  </Faces>
-);
+const compared = () =>
+  inPair(
+    <Faces>
+      {(before, after) => (
+        <Compare label={PICTURES.label} valueText={PICTURES.at} start={30}>
+          <div>
+            <img className={styles.picture} src={after.src} alt={after.alt} />
+            <span className={typeLook("caption", classes(styles.side, styles.sideAfter))}>{after.name}</span>
+          </div>
+          <div className={classes(styles.over, COMPARE_BEFORE)}>
+            <img className={styles.picture} src={before.src} alt={before.alt} />
+            <span className={typeLook("caption", styles.side)}>{before.name}</span>
+          </div>
+        </Compare>
+      )}
+    </Faces>,
+  );
 
 const talk = () => (
   <TimelineDays
@@ -141,12 +142,12 @@ const visit = (client: string, at: string, what: string) => (
 
 const [EIGHT, NINE, , ELEVEN] = PICTURES.boardHours;
 
-const board = (
+const board = (id: string) => (
   <>
-    <h4 id="library-board">{PICTURES.board}</h4>
+    <h4 id={id}>{PICTURES.board}</h4>
     <DayTimeline
       label={PICTURES.board}
-      labelledBy="library-board"
+      labelledBy={id}
       steps={PICTURES.boardHours.flatMap((label) => [
         { key: label, label },
         { key: `${label}, half past`, label: "" },
@@ -320,7 +321,12 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
       ),
     ],
   ]),
-  ...shown("DayTimeline", [[STATES.rest, () => board]]),
+  ...shown("DayTimeline", [
+    [STATES.rest, () => board("library-board")],
+    // The frame it scrolls in comes first, then a visit past a phone’s edge, then one in sight.
+    over(() => board("library-board-over"), 2),
+    reached(() => board("library-board-reached"), 2),
+  ]),
   ...shown("TimelineLegend", [
     [STATES.rest, () => <TimelineLegend label={PICTURES.legend} kinds={KINDS} nobody={PICTURES.nobody} />],
   ]),

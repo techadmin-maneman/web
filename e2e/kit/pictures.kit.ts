@@ -30,11 +30,15 @@ const TOO_WIDE = [
   ["ChooseRow", "At rest"],
   ["ChosenActions", "At rest"],
   ["TabBar", "Chosen"],
+  ["TabBarItem", "At rest"],
+  ["TabBarItem", "Keyboard focus"],
   ["NavAccount", "At rest"],
   ["NavAccount", "Keyboard focus"],
   ["Badge", "A long name"],
   ["TimelineKinds", "Chosen"],
   ["DayTimeline", "At rest"],
+  ["DayTimeline", "Pointer over"],
+  ["DayTimeline", "Keyboard focus"],
 ].map(([part, state]) => `[data-part="${String(part)}"] [data-state="${String(state)}"]`);
 
 /**

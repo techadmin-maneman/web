@@ -19,8 +19,8 @@ import { STATES } from "./words.ts";
 
 const first = PAYMENTS[0];
 
-/** A table's head and first row, each with its box. */
-const oneToChoose = (rows: Choosing<Payment>) => (
+/** A table's head and first row, each with its box, the row's ticked. */
+export const oneToChoose = (rows: Choosing<Payment>) => (
   <Table>
     <thead>
       <tr>

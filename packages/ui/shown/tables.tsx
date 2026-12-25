@@ -167,8 +167,8 @@ export const choosingTable = (choosing: Choosing<Payment>) => (
   </>
 );
 
-/** Two orders, the second unfolded to its pieces; or the first alone, folded. */
-export function OrdersTable({ first = false }: { first?: boolean }) {
+/** Orders, both unless told: the first folded, the second unfolded to its pieces. */
+export function OrdersTable({ only }: { only?: 0 | 1 }) {
   const opened = useOpened([LISTS.orders[1].name]);
   return (
     <Table fixed>
@@ -181,32 +181,34 @@ export function OrdersTable({ first = false }: { first?: boolean }) {
           </th>
         </tr>
       </thead>
-      {LISTS.orders.slice(0, first ? 1 : 2).map((order) => (
-        <ExpandRows
-          key={order.name}
-          {...opened(order.name)}
-          name={order.name}
-          cells={
-            <>
-              <td>{order.meta}</td>
-              <td className={FIGURE}>{rupees(order.amount)}</td>
-            </>
-          }
-        >
-          {order.pieces.map((piece) => (
-            <ExpandedRow
-              key={piece.name}
-              head={piece.name}
-              cells={
-                <>
-                  <td>{piece.count}</td>
-                  <td />
-                </>
-              }
-            />
-          ))}
-        </ExpandRows>
-      ))}
+      {LISTS.orders
+        .filter((_, at) => only === undefined || at === only)
+        .map((order) => (
+          <ExpandRows
+            key={order.name}
+            {...opened(order.name)}
+            name={order.name}
+            cells={
+              <>
+                <td>{order.meta}</td>
+                <td className={FIGURE}>{rupees(order.amount)}</td>
+              </>
+            }
+          >
+            {order.pieces.map((piece) => (
+              <ExpandedRow
+                key={piece.name}
+                head={piece.name}
+                cells={
+                  <>
+                    <td>{piece.count}</td>
+                    <td />
+                  </>
+                }
+              />
+            ))}
+          </ExpandRows>
+        ))}
     </Table>
   );
 }

@@ -47,7 +47,7 @@ import {
   type Ground,
   type Sample,
 } from "./sample.tsx";
-import { FIELDS, LONG_LINE, LONG_NAME, PEOPLE, STATES } from "./words.ts";
+import { DAYS, FIELDS, LONG_LINE, LONG_NAME, PEOPLE, STATES } from "./words.ts";
 
 /** A box in its field, with what it says beneath or what is wrong with it. */
 const boxed = (
@@ -86,14 +86,14 @@ const tick = (props: { on?: boolean; off?: boolean; label?: string }) => (
 );
 
 const dayAndNote = (
-  <>
+  <div className={styles.form}>
     {boxed(FIELDS.day, (control) => (
       <DateInput {...control} defaultValue="2026-12-26" />
     ))}
     {boxed(FIELDS.note, (control) => (
       <TextInput {...control} defaultValue={FIELDS.noteText} />
     ))}
-  </>
+  </div>
 );
 
 const count = (start: number) => (
@@ -133,12 +133,7 @@ const files = () => boxed(FIELDS.photos, (control) => <FileInput {...control} />
 const picked = () => boxed(FIELDS.photos, (control) => <FilePick {...control} words={FIELDS.file} />);
 
 const days = (off: boolean) =>
-  boxed(FIELDS.every, (control) => (
-    <div className={styles.row}>
-      <NumberInput {...control} disabled={off} width="figure" defaultValue={30} />
-      <span>{FIELDS.days}</span>
-    </div>
-  ));
+  boxed(DAYS.howMany, (control) => <NumberInput {...control} disabled={off} width="figure" defaultValue={30} />);
 
 const dayPill = () => (
   <div className={styles.row}>
@@ -358,11 +353,11 @@ export const boxes: readonly Sample[] = [
   ...shown(
     "Fieldset",
     [
-      [STATES.rest, () => <Fieldset legend={FIELDS.city}>{dayAndNote}</Fieldset>],
+      [STATES.rest, () => <Fieldset legend={DAYS.service}>{dayAndNote}</Fieldset>],
       [
         STATES.off,
         () => (
-          <Fieldset disabled legend={FIELDS.city}>
+          <Fieldset disabled legend={DAYS.service}>
             {dayAndNote}
           </Fieldset>
         ),

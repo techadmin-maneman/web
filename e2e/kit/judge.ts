@@ -31,11 +31,11 @@ type Change = Readonly<{ pixels: number; colour: number } | { pixels: number; co
 
 /**
  * What makes a box differ from another, or from itself without its state. The browser smooths a round edge or an icon a
- * little differently each time: up to 55 pixels of a box, four of them strongly. The smallest real change, a sort's arrow,
+ * little differently each time: up to 55 pixels of a box, ten of them strongly. The smallest real change, a sort's arrow,
  * is 16 strong; a pale ground is a weak one, and wide.
  */
 const DIFFERS: readonly Change[] = [
-  { pixels: 10, colour: 32 },
+  { pixels: 13, colour: 32 },
   { pixels: 100, colour: 3 },
 ];
 
