@@ -94,14 +94,11 @@ export async function holdUntil(db: D1Database, messageId: string, opens: Date):
     .run();
 }
 
-/**
- * The time a message's step is judged by as it is sent: now, but for one a call held and let go by the first opening after
- * it did, which is not late for that.
- */
-export const askedAsOf = (
-  message: { readonly created_at: string; readonly queued_at: string | null; readonly late_from: string | null },
-  now: Date,
-): Date => {
-  const { created_at: writtenAt, queued_at: queuedAt, late_from: lateFrom } = message;
-  return lateFrom !== null && queuedAt !== null && queuedAt <= lateFrom ? new Date(writtenAt) : now;
+/** Whether a call held a message and let it go by the first opening after it did: it is not late for that. */
+export const isLetGoInTime = (message: {
+  readonly queued_at: string | null;
+  readonly late_from: string | null;
+}): boolean => {
+  const { queued_at: queuedAt, late_from: lateFrom } = message;
+  return lateFrom !== null && queuedAt !== null && queuedAt <= lateFrom;
 };

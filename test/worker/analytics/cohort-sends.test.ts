@@ -60,7 +60,7 @@ async function sent(personId: string, template: string, at = NOW.toISOString()):
 
 /** What a send says to this person once its turn comes. */
 const saidTo = (personId: string, sendId: string, environment: EnvironmentName = "staging") =>
-  composeCohortMessage(env.DB, sendId, personId, { environment });
+  composeCohortMessage(env.DB, sendId, personId, { environment, wasHeld: false });
 
 /** Their cohort messages, as the copy of their data gives them. */
 const copyOf = async (personId: string) => (await readPersonData(env.DB, env.BACKUPS, personId)).cohort_sends;

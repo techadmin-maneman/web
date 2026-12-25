@@ -101,7 +101,7 @@ const evened = (text: string): string =>
     .trim()
     .toLowerCase();
 /** A figure said a digit at a time; one in three parts or more, however they are parted; and any other. */
-const FIGURES = /(?<!\d)\d(?:[^\p{L}\p{N}]{1,3}\d(?!\d))+|\d+(?:[ ,.'’_/\-–—]{1,3}\d+){2,}|\d+(?:[, ]+\d+)*/gu;
+const FIGURES = /(?<!\d)\d(?:[^\p{L}\p{N}]{1,3}\d(?!\d))+|\d+(?:[^\p{L}\p{N}]{1,3}\d+){2,}|\d+(?:[, ]+\d+)*/gu;
 /** Every figure of three or more, whatever parts it: "24,500", "24 500", "24.50.0" and "2 4 5 0 0" are 24500. */
 const figuresIn = (text: string): string[] =>
   (evened(text).match(FIGURES) ?? []).map((figure) => figure.replace(/\D/g, "")).filter((all) => all.length > 2);

@@ -10,7 +10,7 @@ import { consentOfOwn } from "../../policy/own-messages.ts";
 import { isPromotionTime, nextPromotionTime } from "../../policy/promotion-times.ts";
 import { hasVisitSince } from "../clients/fitted.ts";
 import { heldByCallSql } from "../messages/calls-that-hold.ts";
-import { askedAsOf, claimSend, holdUntil } from "../messages/send-claim.ts";
+import { claimSend, holdUntil, isLetGoInTime } from "../messages/send-claim.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import type { OwnSend } from "./own-sends.ts";
 import { stillGoes } from "./still-goes.ts";
@@ -64,7 +64,8 @@ async function stepRefused(db: D1Database, queued: Queued, now: Date): Promise<s
   const { kind, flow_id: flow, flow_run_id: runId, flow_step: step, created_at: writtenAt } = queued;
   // One of ops' own is asked that wherever it goes (./own-sends.ts).
   if (kind === "flow_message" || flow === null || runId === null || step === null) return null;
-  return stillGoes(db, { flow, runId, step, writtenAt }, askedAsOf(queued, now));
+  const held = { wasHeld: queued.late_from !== null, isLetGoInTime: isLetGoInTime(queued) };
+  return stillGoes(db, { flow, runId, step, writtenAt, ...held }, now);
 }
 
 /**

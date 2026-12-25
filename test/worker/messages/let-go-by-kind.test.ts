@@ -12,10 +12,8 @@ import { OWN_PATCH_CARE, OWN_PATCH_NUDGE } from "../../../src/domain/flows/own-p
 import type { Source } from "../../../src/domain/flows/pass.ts";
 import { clawBack, grantCredits } from "../../../src/domain/money/credits.ts";
 import { eraseAndQueue } from "../../../src/domain/privacy/erasure.ts";
-import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { ENGINE } from "../../../src/policy/flows.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
-import { requeueUnsentMessages } from "../../../src/scheduled/unsent-messages.ts";
 import { captureLogs, fakeDependencies, fakeQueue, markDatabase } from "../basics.ts";
 import { aCallTo, run } from "../calls/someone-to-call.ts";
 import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
@@ -23,6 +21,7 @@ import { writeRow } from "../fixtures/rows.ts";
 import { passOf } from "../flows/timed-pass.ts";
 import { askToChange, confirmChange, FIRST, KEPT, merge, MERGED, SECOND, twoRecords } from "../merging/merged.ts";
 import { added, passAll, promotional } from "./own-message-fixtures.ts";
+import { swept } from "./messaging-fixtures.ts";
 import { config, log } from "./visit-messages-fixtures.ts";
 
 const MSG91 = { authKey: "key", integratedNumber: "919800000000", webhookToken: null };
@@ -255,12 +254,6 @@ const nextLook = async (): Promise<number> => {
   const at = await env.DB.prepare("SELECT MAX(queued_at) AS at FROM outbound_messages").first<string>("at");
   return (Date.parse(at ?? "") - EVENING.getTime()) / 60_000;
 };
-/** The sweeper's pass so many minutes on, by the IDs it sends to messaging again. */
-const swept = (minutes: number) =>
-  requeueUnsentMessages({
-    ...{ db: env.DB, queue: fakeQueue(), log, now: later(minutes), budget: createCallBudget(50) },
-    deps: fakeDependencies(),
-  });
 const HELD = { state: "queued", to: [] };
 /** Nine the next morning, as the hours for promotions open. */
 const NINE_AM = 15 * HOUR;
@@ -270,7 +263,7 @@ async function letGoAfter({ write }: Row, meanwhile: () => Promise<unknown>, rea
   const id = await write();
   await aCallTo(PERSON, { state: "ended", result: "failed", seconds: 40 }, later(-30));
   expect(await send(id, 1)).toEqual(HELD);
-  expect(await swept(6)).toEqual([]);
+  expect(await swept(later(6))).toEqual([]);
   await meanwhile();
   for (let look = await nextLook(); look < reached; look = await nextLook()) {
     const still = await send(id, look);
@@ -287,7 +280,8 @@ async function letGoAfter({ write }: Row, meanwhile: () => Promise<unknown>, rea
     ...[of ?? "", iso(reached)],
   );
   // One skipped already, as for whoever is erased, is not swept.
-  const at = (await swept(reached + 4)).includes(id) ? reached + 5 : await nextLook();
+  const taken = (await swept(later(reached + 4))).find((each) => each.id === id);
+  const at = taken === undefined ? await nextLook() : reached + 4 + taken.seconds / 60;
   return send(id, at);
 }
 
@@ -326,7 +320,8 @@ describe.each(Object.entries(ROWS))("%s, held by a call and let go", (kind, row)
 
   it("is sent within minutes of Care reaching them, while the hours are open", async () => {
     expect(await letGoAfter(row, () => Promise.resolve(), 2.5 * HOUR)).toEqual(sentTo(SECOND));
-    expect(await nextLook()).toBe(2.5 * HOUR + 4);
+    const sentAt = await env.DB.prepare("SELECT MAX(sent_at) AS at FROM outbound_messages").first<string>("at");
+    expect(Date.parse(sentAt ?? "")).toBeLessThan(later(2.5 * HOUR + 6).getTime());
   });
 
   it("goes the next morning where they were reached after them, unless its words were of the day before", async () => {

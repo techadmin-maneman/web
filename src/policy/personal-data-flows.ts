@@ -4,7 +4,15 @@
 import type { PersonalTable } from "./personal-data.ts";
 
 /** How one of our messages was sent. */
-const MESSAGE_SENDING = ["queued_at", "due_at", "sending_at", "provider_message_id", "attempts", "last_error"];
+const MESSAGE_SENDING = [
+  "queued_at",
+  "due_at",
+  "late_from",
+  "sending_at",
+  "provider_message_id",
+  "attempts",
+  "last_error",
+];
 /** The version of a flow a run is on, what started it, what it is about, and what its waits count from. */
 const RUN_START = [
   "version",

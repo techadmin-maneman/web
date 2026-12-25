@@ -18,7 +18,7 @@ import { consentOfOwn, isOwnMessage, type OwnMessageId, type OwnMessageKind } fr
 import type { UntrueNow } from "../../policy/time-words.ts";
 import { isTimed } from "../../policy/timed-messages.ts";
 import { visitAheadSql } from "../messages/calls-that-hold.ts";
-import { askedAsOf } from "../messages/send-claim.ts";
+import { isLetGoInTime } from "../messages/send-claim.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import { isOfReplacedSql, isOfStandingSql } from "./made-facts.ts";
 import { versionOf } from "./runs.ts";
@@ -169,8 +169,9 @@ export async function ownSendOf(db: D1Database, queued: Queued, now: Date): Prom
   }
   // A copy of the code's is held to what it says as the first is, where it is composed.
   if (from === null) {
-    const message = { flow: found.flow_id, runId, step: queued.flow_step ?? "", writtenAt: queued.created_at };
-    const refused = await stillGoes(db, message, askedAsOf(queued, now));
+    const by = { flow: found.flow_id, runId, step: queued.flow_step ?? "" };
+    const held = { wasHeld: queued.late_from !== null, isLetGoInTime: isLetGoInTime(queued) };
+    const refused = await stillGoes(db, { ...by, writtenAt: queued.created_at, ...held }, now);
     if (refused !== null) return { skip: refused };
   }
   if (isOff) return { skip: CALLED_OFF };
