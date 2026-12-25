@@ -20,6 +20,7 @@ const CALL = {
   language: "en",
   script: "Hello",
   asks: [],
+  about: '- First name: "Karan"',
 } as const;
 const spoken: ReadonlySet<CallResult> = new Set(CALL_RESULTS.slice(0, 5));
 
@@ -195,6 +196,29 @@ describe("our own provider", () => {
     expect(read).toHaveProperty("answers", { moves: "true", day: "2026-10-09", before });
   });
 
+  it("reads the first name they gave as it was heard, and none where it is empty or of another key", async () => {
+    const named = (key: string, given: string) => {
+      const answers = { [key]: { objective: null, subjective: given, status: "completed" } };
+      return readAs({ status: "completed", conversation_duration: 20, extracted_data: { ...nested("done"), answers } });
+    };
+    expect(await named("their_name", "Kabir")).toMatchObject({ saidName: "Kabir", answers: {} });
+    expect(await named("their_name", "")).toMatchObject({ saidName: null });
+    expect(await named("name", "Kabir")).toMatchObject({ saidName: null });
+  });
+
+  it.each([
+    ["them", "them"],
+    ["somebody_else", "somebody_else"],
+    ["not_known", null],
+    ["the wife", null],
+    ["", null],
+  ])("reads who spoke: %s", async (given, spoke) => {
+    const answers = { who_spoke: { objective: given, subjective: null, status: "completed" } };
+    const extracted_data = { ...nested("done"), answers };
+    expect(await readAs({ status: "completed", conversation_duration: 20, extracted_data })).toMatchObject({ spoke });
+    expect(await readAs({ status: "completed", conversation_duration: 20 })).toMatchObject({ spoke: null });
+  });
+
   describe("a call read by the questions of the version it went on", () => {
     const line = (key: string, yes_when = "It did") => ({ key, question: `Was it ${key}?`, yes_when });
     const asked: ReadFor = {
@@ -290,7 +314,7 @@ describe("our own provider", () => {
         agent_id: "agent-1",
         agent_version_id: "version-4",
         agent_data: { language: "hi" },
-        user_data: { first_name: "Karan" },
+        user_data: { first_name: "Karan", about: CALL.about },
       },
     ]);
   });

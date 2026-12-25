@@ -106,13 +106,29 @@ export interface CallWordsGiven extends CallAt {
   readonly revision: string | null;
 }
 
+/** What else a write waits on, its places numbered from the one given. */
+export type Only = (from: number) => { readonly sql: string; readonly binds: readonly (string | number)[] };
+
 export type CallWordsSet =
   { readonly outcome: "set" | "conflict" } | { readonly outcome: "refused"; readonly why: CallWordRefusal };
 
 const subjectOf = ({ flow }: CallAt) => ({ kind: "call_words", id: flow });
 
+/** What lands with new words, or not at all: writes that wait on the revision the words are given, while `only` holds. */
+export interface WithWords {
+  readonly revision: string;
+  readonly only: Only;
+  readonly writes: readonly D1PreparedStatement[];
+}
+const ALONE: Only = () => ({ sql: "1", binds: [] });
+
 /** Gives a call new words: into the draft there is, else as the next version. Ones back at those approved are let go. */
-export async function setCallWords(db: D1Database, given: CallWordsGiven, written: Written): Promise<CallWordsSet> {
+export async function setCallWords(
+  db: D1Database,
+  given: CallWordsGiven,
+  written: Written,
+  { revision, only, writes }: WithWords = { revision: crypto.randomUUID(), only: ALONE, writes: [] },
+): Promise<CallWordsSet> {
   const { flow, step } = given;
   const { approved, draft } = await callWordings(db, given);
   const newest = draft ?? approved;
@@ -120,7 +136,8 @@ export async function setCallWords(db: D1Database, given: CallWordsGiven, writte
   const words = callWordsOf(given.words);
   const why = callWordRefusal(words);
   if (why !== null) return { outcome: "refused", why };
-  if (newest !== null && sameCallWords(newest.words, words)) return { outcome: "set" };
+  // The same words may still have a kind to put back in the flow's draft, discarded since without them.
+  if (newest !== null && writes.length === 0 && sameCallWords(newest.words, words)) return { outcome: "set" };
 
   const { now } = written;
   const entry = opsEntry(written, "call_words.set", subjectOf(given), { step });
@@ -135,27 +152,28 @@ export async function setCallWords(db: D1Database, given: CallWordsGiven, writte
     return { outcome: gone?.meta.changes === 1 ? "set" : "conflict" };
   }
 
-  const revision = crypto.randomUUID();
+  const { sql, binds } = only(draft === null ? 9 : 6);
   const by = [JSON.stringify(words), revision, written.actor.id, now.toISOString()];
   const [kept] = await db.batch([
     draft === null
       ? db
           .prepare(
             `INSERT INTO call_wordings (words, revision, set_by, set_at, id, flow_id, step, version)
-             SELECT ?1, ?2, ?3, ?4, ?5, id, ?7, ?8 FROM flows WHERE id = ?6
+             SELECT ?1, ?2, ?3, ?4, ?5, id, ?7, ?8 FROM flows WHERE id = ?6 AND ${sql}
              ON CONFLICT (flow_id, step, version) DO NOTHING`,
           )
-          .bind(...by, crypto.randomUUID(), flow, step, (approved?.version ?? 0) + 1)
+          .bind(...by, crypto.randomUUID(), flow, step, (approved?.version ?? 0) + 1, ...binds)
       : db
           .prepare(
             `UPDATE call_wordings SET words = ?1, revision = ?2, set_by = ?3, set_at = ?4
-             WHERE revision = ?5 AND approved_at IS NULL`,
+             WHERE revision = ?5 AND approved_at IS NULL AND ${sql}`,
           )
-          .bind(...by, draft.revision),
+          .bind(...by, draft.revision, ...binds),
     auditStatementWhen(db, entry, now, {
       sql: "EXISTS (SELECT 1 FROM call_wordings WHERE revision = ?10)",
       binds: [revision],
     }),
+    ...writes,
   ]);
   return { outcome: kept?.meta.changes === 1 ? "set" : "conflict" };
 }

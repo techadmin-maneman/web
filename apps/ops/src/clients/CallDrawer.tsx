@@ -8,6 +8,7 @@ import form from "@maneman/ui/forms.module.css";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
+import { clockAt } from "@maneman/web-kit/dates";
 import { quantity } from "@maneman/web-kit/figures";
 import { useCallback } from "react";
 import { timeline } from "../content/timeline.ts";
@@ -24,6 +25,7 @@ function answerWords({ type, answer }: Call["found"][number]): string {
   if (answer === null) return copy.answers.notKnown;
   if (typeof answer === "boolean") return answer ? copy.answers.yes : copy.answers.no;
   if (typeof answer === "number") return quantity(answer);
+  if (type === "time") return clockAt(answer);
   return type === "day" ? dayOf(answer) : answer;
 }
 

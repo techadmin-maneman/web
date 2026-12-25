@@ -35,7 +35,7 @@ function TimeRows({ page, step }: { page: FlowPage; step: Message }) {
     until_next_wait: words.untilNextWait,
     until_moment: words.untilMoment,
   };
-  const lates = latesOf(definition, step.id).map((late): Pick => [
+  const lates = latesOf(definition, step.id, flow.made).map((late): Pick => [
     late,
     saysLate[late],
     messageLate(definition, step.id, late),
@@ -138,11 +138,20 @@ function ForYesRow({ page, id }: { page: FlowPage; id: string }) {
   return <ReadRow label={copy.waitingNow} value={value} />;
 }
 
-/** A call's rows but its words and what it finds out, around who approved those (./CallDrawer.tsx). */
-export function CallRows(props: { page: FlowPage; step: Call; late: ReactNode; tries: ReactNode; stands: ReactNode }) {
-  const { page, step, late, tries, stands } = props;
+interface CallRowsProps {
+  readonly page: FlowPage;
+  readonly step: Call;
+  readonly told: ReactNode;
+  readonly late: ReactNode;
+  readonly tries: ReactNode;
+  readonly stands: ReactNode;
+}
+
+/** A call's rows but its kind, its words and what it finds out, around who approved those (./CallDrawer.tsx). */
+export function CallRows({ page, step, told, late, tries, stands }: CallRowsProps) {
   return (
     <div className={form.record}>
+      {told}
       {late}
       {tries}
       <ReadRow label={copy.hours} value={upper(callHoursWords(page.flow, step))} />

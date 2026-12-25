@@ -8,6 +8,15 @@ export interface OwedUpdate {
   readonly inviteAttached: boolean;
 }
 
+/** The same, with no invite, owed where `condition` holds of person ?1. */
+export const oweContactUpdateWhen = (db: D1Database, personId: string, now: Date, condition: string) =>
+  db
+    .prepare(
+      `INSERT INTO crm_contact_updates (person_id, owed_at, changed_at, invite_attached) SELECT ?1, ?2, ?2, 0 WHERE ${condition}
+       ON CONFLICT (person_id) DO UPDATE SET changed_at = excluded.changed_at, tried_at = NULL`,
+    )
+    .bind(personId, now.toISOString());
+
 /** The change owed from now, or from when an earlier one still owed was made, with an invite once one is attached. */
 export function oweContactUpdate(
   db: D1Database,

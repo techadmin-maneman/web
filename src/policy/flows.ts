@@ -4,13 +4,12 @@
 
 import { z } from "zod";
 
-import { CALL_HOURS, CALL_RESULTS, NOT_CALLED } from "./calls.ts";
-import { Ask } from "./flow-asks.ts";
+import { CALL_HOURS, CALL_RESULTS, LONGEST_CALL_NAME, MOST_TRIES, NOT_CALLED } from "./calls.ts";
+import { Ask, Id, mayBeAnswer } from "./flow-asks.ts";
 import { nightProblems } from "./flow-daytime.ts";
 import { FLOW_CHANGES } from "./flow-changes.ts";
 import { isReadable } from "./word-checks.ts";
 
-const Id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
 /** A fall-off's own: its branch's ID, a dot and a name; or a name alone, for one of the whole flow or of a path aside. */
 const FallId = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}(\.[a-z0-9_-]{1,63})?$/);
 
@@ -191,9 +190,9 @@ const STEP_RESULTS = {
 /**
  * What this release can run, and what any release still in use can: 1 is messages, waits, checks and fall-offs, 2 calls
  * too, 3 the messages ops write themselves, 4 what ops publish, with waits of their own, 5 a reply and a time of day too,
- * 6 a call's own name, 7 a check of whether they were not called.
+ * 6 a call's own name, 7 a check of whether they were not called, 8 the kind a call is of.
  */
-export const ENGINE = 7;
+export const ENGINE = 8;
 export const ENGINE_BEFORE = 1;
 /** The first that has calls. */
 export const ENGINE_OF_CALLS = 2;
@@ -230,17 +229,16 @@ const Message = z.strictObject({
   off: z.literal(true).optional(),
   next: Id,
 });
-/** The most times one call is tried. */
-export const MOST_TRIES = 10;
-/** The longest name of a call, as its box on the page holds it to too. */
-export const LONGEST_CALL_NAME = 60;
 const Call = z.strictObject({
   id: Id,
   kind: z.literal("call"),
   /** What ops call it on the page; none for one a release brought. Nobody rung hears it. */
   name: z.string().trim().min(1).max(LONGEST_CALL_NAME).refine(isReadable, "not a name that can be read").optional(),
+  /** The kind of call it is (./call-kinds.ts), whose agent places it; none for one written before there were kinds. */
+  call_kind: Id.optional(),
   /** What it says; empty in a language not written yet. */
   script: z.strictObject({ en: z.string(), hi: z.string() }),
+  /** What it finds out: its kind's answers, as they stood when the step was last kept. */
   asks: z.array(Ask),
   tries: z.int().min(1).max(MOST_TRIES),
   /** How long after a try that reached nobody the next one is due. */
@@ -257,8 +255,12 @@ const Call = z.strictObject({
 });
 /** A time of day in India, "HH:MM". */
 const TimeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
-/** What of a call is approved: all that its person hears or is asked, how often they are rung and how long it waits. */
-export const CallWords = Call.pick({ script: true, asks: true, tries: true, hours_apart: true, longest: true });
+const NOT_SAID = { id: true, kind: true, name: true, hours: true, if_none: true, off: true, next: true } as const;
+/**
+ * What of a call is approved: all that its person hears or is asked, how often they are rung and how long it waits, and
+ * the kind it was read for.
+ */
+export const CallWords = Call.omit(NOT_SAID);
 export type CallWords = z.infer<typeof CallWords>;
 const Wait = z.strictObject({
   id: Id,
@@ -385,14 +387,17 @@ function conditionProblem(steps: Steps, at: string, condition: Condition): strin
     const results: readonly string[] = STEP_RESULTS[read.kind];
     return results.includes(condition.result) ? null : `${at} reads ${condition.result}, no result of ${read.id}`;
   }
+  return answerProblem(read, at, condition);
+}
+
+type ReadsAnswer = Extract<Condition, { answer: string }>;
+/** What is wrong with a condition that reads what a call found out; null where nothing is. */
+export function answerProblem(read: FlowStep, at: string, condition: ReadsAnswer): string | null {
   const ask = read.kind === "call" ? read.asks.find((each) => each.key === condition.answer) : undefined;
   if (ask === undefined) return `${at} reads ${condition.answer}, which ${read.id} does not ask`;
-  if ("known" in condition) return null;
-  const fits =
-    ask.type === "yes_no"
-      ? typeof condition.is === "boolean"
-      : ask.type === "one_of" && ask.options.some((option) => option === condition.is);
-  return fits ? null : `${at} reads an answer ${condition.answer} cannot have`;
+  return "known" in condition || mayBeAnswer(ask, condition.is)
+    ? null
+    : `${at} reads an answer ${condition.answer} cannot have`;
 }
 
 /** Whether a path taken because a message went leads to a step: it may count from that message, whichever run sent it. */

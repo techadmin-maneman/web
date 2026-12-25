@@ -2,9 +2,6 @@
 // so a demo done this morning or a visit booked for next week is in none. Each is counted at the wait they will be
 // entered at, for showing; and as a draft is published each is entered, to finish on the version they started on.
 
-import type { Logger } from "../../log.ts";
-import type { ValueOf } from "../../policy/flow-times.ts";
-import { DAY_BEFORE_REMINDER_HOUR } from "../../policy/job-visibility.ts";
 import { problemsOf, type FlowDefinition } from "../../policy/flows.ts";
 import { enteredIn, spanOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { ENTERED_PER_PASS, entering, enterRuns, MAY_ENTER } from "./runs.ts";
@@ -14,12 +11,8 @@ import { TIMED_SOURCES } from "./sources.ts";
 /** Past any visit booked, service due or credit's end. */
 const AHEAD_MS = 2 * 365 * 86_400_000;
 
-export interface ComingReads {
-  readonly db: D1Database;
-  readonly now: Date;
-  readonly log: Logger;
-  readonly valueOf: ValueOf;
-}
+/** What the console reads flows with: the figures and the hours are ops' own, as each pass has them. */
+export type ComingReads = Pick<Pass, "db" | "now" | "log" | "valueOf" | "hours" | "promotionTimes">;
 
 /** Someone a pass will enter, and the wait they will stand at. */
 export interface Coming {
@@ -74,8 +67,7 @@ const startedOn = (
   reads: ComingReads,
   { id, version, definition }: OneVersion,
 ): { readonly pass: Pass; readonly flow: FlowToRun; readonly sources: readonly Source[] } => ({
-  // No start asks the hour.
-  pass: { ...reads, hours: DAY_BEFORE_REMINDER_HOUR, kinds: {} },
+  pass: { ...reads, kinds: {} },
   flow: { id, version, versions: new Map([[version, definition]]) },
   sources: problemsOf(definition).length > 0 ? [] : TIMED_SOURCES.filter((source) => source.flow === id),
 });

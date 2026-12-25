@@ -93,6 +93,8 @@ export interface RunNow {
 export interface Clock {
   readonly now: Date;
   readonly valueOf: ValueOf;
+  /** India's day that what a step sends may first go on, once due; without it, the day it falls due. */
+  readonly firstDay?: (step: Action, came: Date) => string;
 }
 
 /** What may be done now, with the wait it follows, or the step whose result let it go on, and when that came. */
@@ -178,11 +180,41 @@ interface Placed {
   readonly following: Step | undefined;
 }
 
+/**
+ * Whether the run's own day, such as its visit, has begun for a message that may go until then after a wait that counts
+ * from something else; null where the run has no such day. False for any other, as its wait's span says how late it is.
+ */
+export function hasDayGone({ late }: Action, { until }: Wait, { moments }: RunNow, now: Date): boolean | null {
+  if (late !== "until_moment" || "before" in until) return false;
+  const day = moments.visit ?? moments.service_due ?? moments.credits_end;
+  return day === undefined ? null : day <= now;
+}
+
+/**
+ * How late a step due at `came` may go. One for that day only whose day is over before it may first go, as a promotional
+ * message due once the day's hours for those are, has the day it first may instead, until a visit it was ahead of begins,
+ * or the free visits it was ahead of end.
+ */
+export function lateFrom(step: Action, came: Date | null, { moments, facts }: RunNow, at: Clock): Late {
+  const { now, firstDay } = at;
+  const late = step.late ?? "any";
+  if (late !== "same_day" || came === null || firstDay === undefined) return late;
+  // One called off never begins, and a service is due still once it has come to be.
+  const day = facts.has("visit_cancelled") ? undefined : (moments.visit ?? moments.credits_end);
+  if (day !== undefined && came < day && day <= now) return late;
+  const first = firstDay(step, came);
+  return first > indiaDate(came) && indiaDate(now) <= first ? "any" : late;
+}
+
 /** Whether a step may be done now: its wait has come, it is not late, and nothing holds it back. */
 function mayGo({ step, wait, moment, following }: Placed, run: RunNow, at: Clock): boolean {
-  if (run.waiting.has(step.id)) return false;
+  if (run.waiting.has(step.id) || hasDayGone(step, wait, run, at.now) !== false) return false;
   const next = following !== undefined && isWait(following) ? following : undefined;
-  const span = openSpan({ wait, late: step.late ?? "any", next }, at.now, at.valueOf);
+  const span = openSpan(
+    { wait, late: lateFrom(step, cameAt(wait, moment, at.valueOf), run, at), next },
+    at.now,
+    at.valueOf,
+  );
   if (span === null) return false;
   const instant = moment.toISOString();
   const inTime = instant < span.to && (span.from === null || instant >= span.from);

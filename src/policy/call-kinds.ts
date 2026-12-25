@@ -17,8 +17,8 @@ const AREA_OF: Readonly<Record<Team, Area>> = { growth: "growth", care: "clients
 /** What changing or approving a team's kind asks: managing that team's area, everywhere. */
 export const managingKindsOf = (team: Team): RouteNeed => need(AREA_OF[team], "manage");
 
-/** What an answer may be: a flow's own types, and a time. */
-export const FIND_TYPES = [...ASK_TYPES, "time"] as const;
+/** What an answer may be: what a step's own copy of it may. */
+export const FIND_TYPES = ASK_TYPES;
 const Find = z.discriminatedUnion("type", [
   z.strictObject({ key: Key, name: z.string().min(1), type: z.enum(["yes_no", "day", "time", "number", "words"]) }),
   z.strictObject({

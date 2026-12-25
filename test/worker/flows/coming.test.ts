@@ -119,6 +119,31 @@ describe("who has started a flow", () => {
     expect(await counted("credits")).toEqual([1, { first_days: 1 }]);
   });
 
+  it.each([
+    ["the hours ops set were over as it fell due", 1110, [1, { few_days: 1 }]],
+    ["they were not, as its day has passed", 1260, [0, {}]],
+  ])("waits for the morning's promotions only where %s", async (_which, closes, who) => {
+    await run(
+      "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('promotion_hours', ?1, 'neha@example.com', ?2)",
+      ...[JSON.stringify({ opens: 540, closes }), "2026-09-01T06:30:00.000Z"],
+    );
+    await opsPublish("own", (flow) => ({
+      ...flow,
+      steps: flow.steps.map((step) =>
+        step.id === "few_days" && step.kind === "wait"
+          ? { ...step, until: { ...step.until, by: { days: 2 }, at: "19:00" } as typeof step.until }
+          : step,
+      ),
+    }));
+    // Welcomed on the 18th, so the nudge fell due last evening at seven.
+    await run(
+      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
+       VALUES ('w1', ?1, ?2, 'own_patch_welcome', 'person', ?2, 'sent', ?1)`,
+      ...["2026-09-18T06:30:00.000Z", PERSON],
+    );
+    expect(await counted("own", new Date("2026-09-21T02:30:00.000Z"))).toEqual(who);
+  });
+
   it("is in it as a longer first wait is published, who would have come later by the one before", async () => {
     // The flow began yesterday: by 45 days a visit that ends in 40 began to run out before that.
     await run("UPDATE flows SET begins_at = '2026-09-20T06:30:00.000Z'");

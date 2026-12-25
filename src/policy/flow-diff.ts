@@ -8,8 +8,8 @@ import { followsOf, type Fall, type FlowDefinition, type FlowStep } from "./flow
 
 type Branch = Extract<FlowStep, { kind: "branch" }>;
 
-/** What of a step may be told apart: how long it waits, when it goes, until when it may, whether it is on; or its rest. */
-const PARTS = ["until", "goes", "late", "unless", "off", "call"] as const;
+/** What of a step may be told apart: how long it waits, when it goes, until when it may, whether it is on, its kind; or its rest. */
+const PARTS = ["until", "goes", "late", "unless", "off", "call_kind", "call"] as const;
 type Part = (typeof PARTS)[number];
 
 /**
@@ -313,9 +313,11 @@ const NOT_REST: ReadonlySet<string> = new Set([
 
 /** The parts of a step that differ. */
 function partsOf(was: FlowStep, now: FlowStep): Part[] {
+  // What a call of a kind finds out is its kind's, and no change of the flow's.
+  const isOfKind = now.kind === "call" && now.call_kind !== undefined;
   const of = (step: FlowStep, part: Part): unknown =>
     part === "call"
-      ? Object.fromEntries(Object.entries(step).filter(([key]) => !NOT_REST.has(key)))
+      ? Object.fromEntries(Object.entries(step).filter(([key]) => !NOT_REST.has(key) && !(isOfKind && key === "asks")))
       : (Object.entries(step).find(([key]) => key === part)?.[1] ?? null);
   // Where a wait sends someone it comes too late for is a way of its own.
   const bare = (value: unknown): unknown =>

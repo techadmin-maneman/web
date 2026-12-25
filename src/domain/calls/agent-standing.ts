@@ -98,6 +98,19 @@ export async function agentStandings(db: D1Database, keeper: AgentKeeper): Promi
   );
 }
 
+/** Kinds of call with whether the calls of each wait, as its agent is not ready to place them; none does with no provider. */
+export async function withWaits<Kind extends { readonly id: string }>(
+  db: D1Database,
+  keeper: AgentKeeper | null,
+  kinds: readonly Kind[],
+): Promise<(Kind & { waits: boolean })[]> {
+  const rows = keeper === null ? null : await agentRows(db, keeper.name);
+  return kinds.map((kind) => {
+    const row = rows?.get(kind.id);
+    return { ...kind, waits: rows !== null && (row === undefined || isWaiting(row)) };
+  });
+}
+
 const Parts = z.array(z.object({ part: z.enum(["opening_en", "opening_hi", "brief", "other"]), now: z.string() }));
 
 export interface ChangedOutside {

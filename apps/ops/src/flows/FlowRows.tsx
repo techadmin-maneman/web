@@ -14,6 +14,7 @@ import {
   fallWords,
   Folded,
   Held,
+  KindLine,
   lineOf,
   Lock,
   PathHead,
@@ -27,7 +28,16 @@ import { askWords, nameWords, placeWords, startWords, waitWords } from "./step-w
 import styles from "./flow-rows.module.css";
 
 function StepWords({ page, step, hasPaths }: { page: FlowPage; step: WorkStep; hasPaths: boolean }) {
-  if (step.kind === "branch") return <span className={styles.title}>{askWords(page.flow, step.id)}</span>;
+  if (step.kind === "branch") {
+    return (
+      <span>
+        <span className={styles.title}>{askWords(page.flow, step.id)}</span>
+        <span className={styles.badge}>
+          <StepBadge page={page} step={step} />
+        </span>
+      </span>
+    );
+  }
   if (step.kind === "wait") {
     const here = page.flow.waiting[step.id] ?? 0;
     return (
@@ -42,6 +52,7 @@ function StepWords({ page, step, hasPaths }: { page: FlowPage; step: WorkStep; h
   return (
     <span className={step.off === true ? styles.off : undefined}>
       <span className={styles.title}>{nameWords(page.flow, step)}</span>
+      <KindLine page={page} step={step} className={styles.line} />
       <span className={styles.line}>{lineOf(page, step)}</span>
       <Held page={page} step={step} className={styles.held} />
       <span className={styles.badge}>

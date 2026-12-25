@@ -48,6 +48,8 @@ const theParts = (parts: readonly KindChange["part"][]): string =>
 /** Of the library files of a kind, which may be so before it is approved, or once a longer one takes a place. */
 const TOO_LONG_TOGETHER = "The library items are too long together";
 
+const CHOICES = "Give two choices or more, with commas between.";
+
 export const callKinds = {
   title: "Kinds of call",
   columns: { kind: "Kind", toDo: "To do", actions: "Actions" },
@@ -121,6 +123,13 @@ export const callKinds = {
     staff_notes: "Staff notes",
     chats: "Last 50 chat messages",
   } satisfies Record<Detail, string>,
+  /** Those that need their group over them to be clear, where they stand in a line without it. */
+  detailsAlone: {
+    area_served: "Whether we serve their area",
+    visit_day: "Visit day",
+    visit_time: "Visit time",
+    hair_profile: "Hair profile (no skin or allergies)",
+  } as Partial<Record<Detail, string>>,
   library: { title: "Library", retired: (name: string) => `${name}, retired` },
   setUp: { title: "Set up", columns: ["Setting", "Now"] },
   setUpRows: { voice: "Voice", model: "Model", books: "May book", team: "Reviewed by" },
@@ -339,10 +348,13 @@ export const callKinds = {
   /** Of a change to a kind: by its box and why, "name_twice", else by why alone, "price". */
   changeErrors: {
     ...callSaid.errors,
+    needs_name: "Put {first name} after a greeting, with a comma: “Hi {first name}, this is Asha”.",
     name_twice: "This call already finds that out.",
-    choices_empty: callSaid.errors.choices,
-    choices_twice: callSaid.errors.choice_twice,
-    choices_too_many: callSaid.errors.too_many_choices,
+    name: "Name the answer.",
+    choices: CHOICES,
+    choices_empty: CHOICES,
+    choices_twice: "That choice is there twice.",
+    choices_too_many: "Too many choices for one answer.",
     question_empty: "Enter the question.",
     question_twice: "This scorecard already asks that.",
     question_length: "Give it a shorter question.",

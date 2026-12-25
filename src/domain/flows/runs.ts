@@ -4,6 +4,7 @@
 
 import type { MessageKind } from "../../config/message-kinds.ts";
 import type { SqlValue } from "../../lib/sql.ts";
+import { NOT_CALLED } from "../../policy/calls.ts";
 import { NOTHING_CAME } from "../../policy/flow-walk.ts";
 import { ENGINE, ENGINE_BEFORE, type FlowDefinition, type FlowStep } from "../../policy/flows.ts";
 import { PERSON_LIMITS } from "../../policy/person-limits.ts";
@@ -368,6 +369,11 @@ export async function recordResult(
 /** How many steps past their longest a pass lets go on; the next pass takes the rest. */
 const LET_GO_PER_PASS = 100;
 
+/** That step `w` is a call that was never placed: there is none, or it has come to nothing and is not under way. */
+const neverRungSql = (w: string): string =>
+  `(${w}.kind = 'call' AND NOT EXISTS (SELECT 1 FROM calls c WHERE c.id = ${w}.made_id
+     AND (c.result IS NOT NULL OR c.state IN ('placing', 'placed'))))`;
+
 /**
  * Lets each run go on whose step has waited its longest, as of the moment that ended, so a pass that comes late makes
  * what follows no less late. It answers the runs.
@@ -375,7 +381,8 @@ const LET_GO_PER_PASS = 100;
 export async function letGoPastLongest(db: D1Database, now: Date): Promise<string[]> {
   const { results } = await db
     .prepare(
-      `UPDATE flow_steps_done SET state = 'done', result = ?2, at = due_at
+      `UPDATE flow_steps_done
+       SET state = 'done', result = IIF(${neverRungSql("flow_steps_done")}, '${NOT_CALLED}', ?2), at = due_at
        WHERE state = 'waiting' AND (run_id, step) IN (SELECT w.run_id, w.step FROM flow_steps_done w
          WHERE w.state = 'waiting' AND w.due_at <= ?1 ORDER BY w.due_at LIMIT ?3)
        RETURNING run_id`,

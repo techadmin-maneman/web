@@ -2,6 +2,7 @@
 // and what stops it going live.
 
 import { z } from "@hono/zod-openapi";
+import { CallKindShape } from "../../policy/call-kinds.ts";
 import { MESSAGE_CONSENTS } from "../../policy/consents.ts";
 import { WORDING_STANDINGS } from "../../policy/wording-standings.ts";
 
@@ -20,7 +21,18 @@ const ChangeSchema = z
     z.object({ change: z.enum(["added", "moved"]), step: Named, on: PutOnSchema }).strict(),
     z
       .object({
-        change: z.enum(["removed", "until", "past", "goes", "late", "unless", "off", "call", "paths_order"]),
+        change: z.enum([
+          "removed",
+          "until",
+          "past",
+          "goes",
+          "late",
+          "unless",
+          "off",
+          "call_kind",
+          "call",
+          "paths_order",
+        ]),
         step: Named,
       })
       .strict(),
@@ -37,9 +49,17 @@ const FaultSchema = z
   .union([
     z.object({ check: z.literal("waits"), step: Named, before: Named }).strict(),
     z.object({ check: z.literal("nowhere"), of: z.enum(["step", "fall", "aside"]), id: Named }).strict(),
-    z.object({ check: z.enum(["unreached", "launches", "approved", "day"]), step: Named }).strict(),
+    z.object({ check: z.enum(["unreached", "launches", "approved", "day", "no_kind"]), step: Named }).strict(),
     z.object({ check: z.enum(["empty", "calls_off"]) }).strict(),
     z.object({ check: z.literal("new_words"), step: Named, standing: z.enum(WORDING_STANDINGS) }).strict(),
+    z
+      .object({
+        ...{ check: z.literal("answer_gone"), step: Named, call: Named, answer: Named },
+        choice: z.union([z.string(), z.null()]).openapi({
+          description: "The choice of that answer the kind has not; null where it has not the answer at all.",
+        }),
+      })
+      .strict(),
     z.object({ check: z.literal("untrue"), step: Named, word: z.string(), wait: z.union([Named, z.null()]) }).strict(),
     z.object({ check: z.literal("words"), step: Named, problem: z.string() }).strict(),
     z.object({ check: z.literal("whole"), problem: z.string() }).strict(),
@@ -93,3 +113,24 @@ export const DraftStateSchema = z
   })
   .strict()
   .openapi("FlowDraft");
+
+/** A kind a flow's call may be of. */
+const CallKindNow = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    finds: CallKindShape.shape.finds,
+    told: CallKindShape.shape.told,
+    waits: z.boolean().openapi({ description: "Whether its calls wait, as its agent at the provider is not ready." }),
+  })
+  .strict();
+
+/** The kinds as a flow's page reads them. */
+export const FlowKindsShape = {
+  call_kinds: z.array(CallKindNow).openapi({
+    description: "The kinds a call of it may be of, in their list's order: those approved and not retired.",
+  }),
+  retired_kinds: z.array(z.object({ id: z.string(), name: z.string() }).strict()).openapi({
+    description: "The kinds retired since, which words before may still be of.",
+  }),
+};

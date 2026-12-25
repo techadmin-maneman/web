@@ -64,7 +64,10 @@ export function cameIfBefore(wait: Wait, now: Date, valueOf: ValueOf): string | 
   return iso(now.getTime() - offset.ms + (offset.ms <= 0 ? 1 : 0));
 }
 
-/** The span for a message after `wait` that may go as late as `late`, `next` the wait after it. Null as above. */
+/**
+ * The span for a message after `wait` that may go as late as `late`, `next` the wait after it. Null as above. One that may
+ * go until a moment its wait does not count down to is held to that by whoever has the run (`hasDayGone`).
+ */
 export function openSpan(
   { wait, late, next }: { readonly wait: Wait; readonly late: Late; readonly next?: Wait | undefined },
   now: Date,
@@ -86,7 +89,7 @@ export function openSpan(
     case "any":
       return { from: null, to };
     case "until_moment":
-      return { from: iso(now.getTime() + 1), to };
+      return { from: "before" in wait.until ? iso(now.getTime() + 1) : null, to };
     case "until_next_wait":
       return { from: next === undefined ? null : cameIfBefore(next, now, valueOf), to };
     case "same_day":
