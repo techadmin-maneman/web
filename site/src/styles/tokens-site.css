@@ -28,16 +28,15 @@
 
   /* ---- Type ------------------------------------------------------------------------------ */
   --site-font: var(--font-plex);
-  --site-fs-turning: clamp(
-    var(--fs-40),
-    calc(var(--fs-16) * 1.57125 + 3.81vw),
-    calc(var(--fs-40) * 2)
+  --site-turning-max: 16vw; /* as far as the hero's line grows with a reader's text on a phone: its longest word whole */
+  --site-fs-turning: min(
+    var(--site-turning-max),
+    clamp(var(--fs-40), calc(var(--fs-16) * 1.57125 + 3.81vw), calc(var(--fs-40) * 2))
   ); /* the hero's turning line */
   --site-fs-hero-title: clamp(var(--fs-20), calc(var(--fs-16) * 1.11062 + 0.571vw), var(--fs-26));
-  --site-fs-section: clamp(
-    var(--fs-26),
-    calc(var(--fs-16) * 1.20687 + 1.714vw),
-    calc(var(--fs-22) * 2)
+  --site-fs-section: min(
+    var(--type-title-max),
+    clamp(var(--fs-26), calc(var(--fs-16) * 1.20687 + 1.714vw), calc(var(--fs-22) * 2))
   ); /* a section's or a page's title */
   --site-fs-statement: clamp(
     var(--fs-20),
@@ -75,7 +74,10 @@
     calc(var(--fs-16) * 1.09625 + 1.143vw),
     var(--fs-34)
   ); /* "at your own table" */
-  --site-fs-closing: clamp(var(--fs-26), calc(var(--fs-16) * 1.43938 + 0.762vw), var(--fs-34));
+  --site-fs-closing: min(
+    var(--type-title-max),
+    clamp(var(--fs-26), calc(var(--fs-16) * 1.43938 + 0.762vw), var(--fs-34))
+  );
   --site-fs-caption: clamp(
     var(--fs-20),
     calc(var(--fs-16) * 1.15688 + 0.381vw),
@@ -118,7 +120,10 @@
   --site-lockup-footer: var(--sp-36);
 
   /* ---- The pages of text: the guides, the cities, the policies, the notices, /stop and the 404 ---- */
-  --site-fs-page-title: clamp(var(--fs-30), calc(var(--fs-16) * 1.55 + 1.333vw), calc(var(--fs-22) * 2));
+  --site-fs-page-title: min(
+    var(--type-title-max),
+    clamp(var(--fs-30), calc(var(--fs-16) * 1.55 + 1.333vw), calc(var(--fs-22) * 2))
+  );
   --site-lh-page-title: 1.12;
   --site-fs-page-lede: clamp(var(--fs-17), calc(var(--fs-16) * 1.01625 + 0.19vw), calc(var(--fs-16) * 1.1875));
   --site-fs-article: clamp(
@@ -237,7 +242,10 @@
   ); /* a step's title, 26 on a phone and 34 on a laptop */
   --flow-lead: clamp(var(--fs-15), calc(var(--fs-16) * 0.89125 + 0.19vw), var(--fs-17));
   --flow-mark: var(--sp-64); /* the done screens' ringed tick */
-  --flow-done-title: clamp(var(--fs-30), calc(var(--fs-16) * 1.64312 + 0.952vw), var(--fs-40)); /* the day booked */
+  --flow-done-title: min(
+    var(--type-title-max),
+    clamp(var(--fs-30), calc(var(--fs-16) * 1.64312 + 0.952vw), var(--fs-40))
+  ); /* the day booked */
   --flow-done-max: 680px; /* a laptop's confirmation panel */
   --flow-action-min: 240px; /* a laptop's step button, at its narrowest */
   /* Time and a whole day's starts, half an hour apart from 9 am to 6:30 pm, as the working hours first set give, with
@@ -324,6 +332,8 @@
   --try-camera-line: 1.2; /* the empty picture's camera, drawn at 64 px */
   --try-column-w: var(--measure-form); /* a laptop's step beside its picture: 440 px */
   --try-screen-h: calc(100svh - var(--site-header-h)); /* the try-on's first step: the screen under the header */
+  /* The two ways' own padding, given up before their words where larger text leaves a phone too little. */
+  --try-ways-pad: clamp(var(--sp-8), calc(100vw - var(--fs-16) * 11), var(--sp-28));
   --try-pair-min: 120px; /* its before and after on a phone, at the least */
   --try-pair-h: min(600px, calc(var(--try-screen-h) - 2 * var(--sp-48))); /* and on a laptop, at the most */
   --try-look-ratio: 648 / 467; /* the look beside the photograph, as the boards draw it */

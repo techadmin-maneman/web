@@ -134,9 +134,9 @@
        console sets smaller and the site, for its titles, larger. */
     --type-display-size: var(--fs-56);
     --type-display-line: var(--lh-100);
-    --type-page-size: var(--fs-28);
+    --type-page-size: min(var(--fs-28), var(--type-title-max));
     --type-page-line: calc(34 / 28);
-    --type-section-size: var(--fs-20);
+    --type-section-size: min(var(--fs-20), var(--type-title-max));
     --type-section-line: calc(26 / 20);
     --type-card-size: var(--fs-17);
     --type-card-line: calc(24 / 17);
@@ -146,7 +146,7 @@
     --type-secondary-line: calc(21 / 15);
     --type-caption-size: var(--fs-13);
     --type-caption-line: calc(18 / 13);
-    --type-figure-size: var(--fs-28);
+    --type-figure-size: min(var(--fs-28), var(--type-title-max));
     --type-figure-line: calc(34 / 28);
     /* A toggle's corner (./ToggleButton.tsx): unset, so it is a control's; an app's look may round its chips into pills. */
     --toggle-radius: initial;
@@ -336,6 +336,8 @@
     /* A day's times (./TimeChoice.tsx): four to a row a row's height, a taken one shaded, unless the app's look sets its
        own. */
     --time-columns: 4;
+    /* The narrowest a time goes: fewer stand to a row where larger text needs more. */
+    --time-min: calc(var(--fs-16) * 4.75);
     --time-height: var(--tap-row);
     --time-name-colour: var(--ui-text-muted);
     --time-taken-ground: var(--ui-shade);
@@ -352,6 +354,8 @@
     font-size: var(--type-body-size);
     line-height: var(--type-body-line);
     font-variant-numeric: tabular-nums;
+    /* A word wider than its room, as larger text makes one, runs on to the next line and is never cut. */
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
   }
 

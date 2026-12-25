@@ -82,6 +82,7 @@
   --strip-off-ground: var(--ui-tint);
   --strip-off-text: var(--ui-line-control);
   --time-columns: 3;
+  --time-min: calc(var(--fs-16) * 5.25); /* "Recommended" whole beneath a time */
   --time-height: calc(var(--sp-48) - var(--sp-2));
   --time-name-colour: var(--ui-text);
   --time-taken-ground: var(--ui-raised);

@@ -173,17 +173,16 @@
   flex-wrap: wrap;
 }
 
-/* On a phone they share the row: the stepper takes what Day or Week leaves, its day or week at the middle. */
+/* On a phone they share the row, while a reader's text leaves both the room: the stepper takes what Day or Week leaves, its day or week at the middle. */
 @media (max-width: 600px) {
   .controls {
     --segmented-pad: var(--sp-8);
 
-    flex-wrap: nowrap;
     gap: var(--sp-8);
   }
 
   .stepper {
-    flex: 1;
+    flex: 1 1 calc(var(--fs-16) * 9.5);
     min-width: 0;
   }
 

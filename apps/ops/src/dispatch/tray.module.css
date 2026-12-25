@@ -63,9 +63,15 @@
 
 .trayTop {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--sp-8);
+  gap: 0 var(--sp-8);
+}
+
+/* The name, over the kind of visit where larger text leaves the two no room side by side. */
+.trayTop > :first-child {
+  flex: 1 1 calc(var(--fs-16) * 5);
 }
 
 .trayType {

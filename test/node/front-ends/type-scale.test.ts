@@ -63,9 +63,11 @@ describe("the type scale", () => {
       expect(css, style).toContain(
         `font-size: var(--type-${style}-size);\n    line-height: var(--type-${style}-line);`,
       );
-      expect(scale.has(new RegExp(`--type-${style}-size: var\\((--fs-\\d+)\\)`).exec(base)?.[1] ?? ""), style).toBe(
-        true,
-      );
+      // A step of the scale, a title's or a figure's with a phone's ceiling on how far larger text takes it.
+      expect(
+        scale.has(new RegExp(`--type-${style}-size: (?:min\\()?var\\((--fs-\\d+)\\)`).exec(base)?.[1] ?? ""),
+        style,
+      ).toBe(true);
     }
   });
 

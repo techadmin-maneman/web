@@ -83,7 +83,8 @@
     left: 75%;
     min-width: var(--sp-20);
     padding: 0 var(--sp-4);
-    font-size: var(--fs-13);
+    /* It grows no further than the name, so it never covers the next tab. */
+    font-size: min(var(--fs-13), var(--type-tab-max));
     font-weight: var(--weight-regular);
     line-height: var(--lh-145);
     text-align: center;

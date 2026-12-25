@@ -114,6 +114,11 @@ export interface TextSize {
   readonly text: number;
 }
 
+/** Both text sizes a first page is held at, on an ordinary phone and on the narrowest. */
+export const LARGER_TEXT: readonly TextSize[] = [390, 320].flatMap((width) =>
+  [1.3, 2].map((text) => ({ width, text })),
+);
+
 /** The boxes that hide words, or that words run out of the foot of, each by its place and what it says. */
 const short = (page: Page) =>
   page.evaluate(() => {

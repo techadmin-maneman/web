@@ -63,6 +63,7 @@
 
 .waysRow {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-8);
 }
 

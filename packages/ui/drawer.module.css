@@ -79,6 +79,8 @@
     top: 0;
     z-index: calc(var(--z-sticky-corner) + 1);
     display: flex;
+    /* The cross and what stands beside it go above the title where larger text leaves the title too little. */
+    flex-wrap: wrap-reverse;
     align-items: center;
     justify-content: space-between;
     gap: var(--sp-16);
@@ -93,6 +95,12 @@
     align-items: center;
     gap: var(--sp-8);
     margin-right: calc(-1 * var(--sp-8));
+    margin-left: auto;
+  }
+
+  .head > :first-child:not(.aside) {
+    flex: 1 1 calc(var(--fs-16) * 7);
+    min-width: 0;
   }
 
   /* The cross's room while the drawer must stay open, so its head and what it holds stand where they stood. */

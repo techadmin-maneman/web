@@ -100,8 +100,12 @@
   /* Two tiles to a phone's row, and one where a reader's text leaves two no room: the figure smaller, and the tile closer about it, so an amount stays whole, its words
      still as far in as a panel's beneath. An odd tile left at the end takes the row, so the strip has no empty room. */
   @media (max-width: 600px) {
-    .stripRow {
-      grid-template-columns: repeat(auto-fit, minmax(max(calc(var(--fs-16) * 8.75), calc(50% - var(--hairline))), 1fr));
+    .stripRow,
+    .stripRow:not(.pairs):has(> .tile:nth-child(4):last-child) {
+      grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, max(calc(var(--fs-16) * 8.75), calc(50% - var(--hairline)))), 1fr)
+      );
     }
 
     .stripRow > .tile:last-child:nth-child(odd) {

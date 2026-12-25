@@ -13,6 +13,7 @@
 
 .head {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-12);
   align-items: flex-start;
   justify-content: space-between;
@@ -106,6 +107,7 @@
 
 .nextActions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-8);
   margin-top: var(--sp-16);
 }

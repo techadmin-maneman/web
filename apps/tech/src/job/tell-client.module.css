@@ -3,7 +3,8 @@
 
 .actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  /* Three to a row, and two where larger text leaves a word less than its tile. */
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--fs-16) * 4.25), 1fr));
   gap: var(--sp-8);
   margin-top: var(--sp-16);
 }

@@ -30,7 +30,16 @@
 
   .times {
     display: grid;
-    grid-template-columns: repeat(var(--time-columns), minmax(0, 1fr));
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(
+        max(
+          var(--time-min),
+          calc((100% - (var(--time-columns) - 1) * var(--sp-8)) / var(--time-columns) - var(--hairline))
+        ),
+        1fr
+      )
+    );
     gap: var(--sp-8);
   }
 

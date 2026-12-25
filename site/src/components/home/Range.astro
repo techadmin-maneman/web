@@ -21,8 +21,9 @@ import { range } from "../../content/site.ts";
 </section>
 
 <style>
-  /* Its words never part, leaving one alone on a line. */
+  /* Its words go to the next line together, leaving none alone. */
   .lead a {
-    white-space: nowrap;
+    display: inline-block;
+    text-wrap: balance;
   }
 </style>

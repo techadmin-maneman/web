@@ -20,7 +20,7 @@
   /* In the app's title font (./base.css), its figures lining: the client's Plex, where the serif's sat old-style. */
   .number {
     flex-shrink: 0;
-    width: var(--sp-16);
+    width: calc(var(--fs-16) * 1);
     font-variant-numeric: lining-nums tabular-nums;
     font-weight: var(--weight-semibold);
     color: var(--steps-number);

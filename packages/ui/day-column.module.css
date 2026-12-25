@@ -189,6 +189,7 @@
 
   .drive .title {
     min-width: 0;
+    font-size: min(var(--type-caption-size), var(--type-drive-max));
     overflow-x: clip;
     text-overflow: ellipsis;
   }

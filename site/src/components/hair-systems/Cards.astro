@@ -40,7 +40,8 @@ const { priority = false } = Astro.props;
 <style>
   .cards {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Two to a row, and one where larger text leaves a name less than its card. */
+    grid-template-columns: repeat(auto-fill, minmax(max(calc(var(--fs-16) * 4.6), calc(50% - var(--sp-8))), 1fr));
     gap: var(--sp-24) var(--sp-16);
     margin: var(--site-gap-list) 0 0;
     padding: 0;

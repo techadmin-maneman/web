@@ -45,19 +45,24 @@
 /* A figure's name and its value on one line, split by a hairline from the next. */
 .line {
   display: flex;
-  gap: var(--sp-16);
+  flex-wrap: wrap;
+  gap: 0 var(--sp-16);
   justify-content: space-between;
   padding: var(--sp-12) 0;
   border-bottom: var(--hairline) solid var(--ui-line);
   color: var(--ui-text);
 }
 
+/* Its value drops beneath it where larger text leaves the name too little. */
 .line dt {
+  flex: 1 1 calc(var(--fs-16) * 6);
   color: var(--ui-text-soft);
 }
 
 .line dd {
   margin: 0;
+  max-width: 100%;
+  margin-left: auto;
   text-align: end;
   white-space: nowrap;
 }

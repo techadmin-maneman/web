@@ -143,11 +143,16 @@
   --fs-40: 2.5rem;
   --fs-56: 3.5rem;
 
+  /* As far as a title and a card's one figure grow with a reader's text on a phone: a long word whole, and still the
+     largest words there. */
+  --type-title-max: 11vw;
+
   /* As far as three words grow with a reader's text, where a phone's width is shared out among them: a tab's name,
      and in a week of days the day and its number. */
   --type-tab-max: 4.1vw;
   --type-weekday-max: 5vw;
   --type-day-max: 8vw;
+  --type-drive-max: 4.4vw; /* a drive's one line on a day's hours */
 
   /* ---- Fixed spaces: a 4-point scale, and a 2 px step for what sits against a line ---------------- */
   --sp-2: 2px;

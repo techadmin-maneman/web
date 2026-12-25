@@ -254,6 +254,10 @@ const year = new Date().getFullYear();
     color: var(--site-on-navy-muted);
     text-wrap: balance;
   }
+  /* An address longer than the line breaks within it. */
+  .registered > * {
+    min-width: 0;
+  }
   .officer {
     white-space: nowrap;
   }

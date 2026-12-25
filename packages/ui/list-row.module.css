@@ -221,6 +221,20 @@
   /* A phone's row has no room to cut a line short in, and a finger cannot point at one to read it whole: what it says
      runs on to the next line, on a phone's width or any touch screen (the client app's column at a tablet's). */
   @media (max-width: 600px), (pointer: coarse) {
+    /* Its figure drops beneath them where larger text leaves the words too little to be read. */
+    .row {
+      flex-wrap: wrap;
+    }
+
+    .words {
+      flex-basis: calc(var(--fs-16) * 5);
+    }
+
+    .end {
+      max-width: 100%;
+      margin-left: auto;
+    }
+
     .title,
     .meta {
       overflow: visible;

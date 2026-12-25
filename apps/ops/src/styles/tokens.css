@@ -117,9 +117,9 @@
    * sets again (./theme.css): what is set here is only where the console differs.
    */
   /* The text styles, each a step smaller than the apps'. */
-  --type-page-size: var(--fs-24);
+  --type-page-size: min(var(--fs-24), var(--type-title-max));
   --type-page-line: calc(30 / 24);
-  --type-section-size: var(--fs-18);
+  --type-section-size: min(var(--fs-18), var(--type-title-max));
   --type-section-line: calc(24 / 18);
   --type-card-size: var(--fs-15);
   --type-card-line: calc(20 / 15);
@@ -127,9 +127,10 @@
   --type-body-line: calc(20 / 14);
   --type-secondary-size: var(--fs-13);
   --type-secondary-line: calc(18 / 13);
+  --type-tab-max: 3.8vw; /* five tabs to a phone's bar, "Messages" whole */
   --type-caption-size: var(--fs-12);
   --type-caption-line: calc(16 / 12);
-  --type-figure-size: var(--fs-24);
+  --type-figure-size: min(var(--fs-24), var(--type-title-max));
   --type-figure-line: calc(30 / 24);
   /* A fact's name and value at a row's two ends, read as the words of the page. */
   --facts-ends-size: var(--type-body-size);

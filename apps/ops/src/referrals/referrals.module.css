@@ -15,13 +15,15 @@
 
 .grantHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--sp-20);
+  gap: 0 var(--sp-20);
 }
 
-/* The pair at a size of its own, so each name breaks as a whole. */
+/* The pair at a size of its own, so each name breaks as a whole; how long it is held drops beneath with larger text. */
 .pair {
+  flex: 1 1 calc(var(--fs-16) * 6);
   font-size: var(--fs-15);
 }
 
@@ -35,8 +37,9 @@
 
 .when,
 .late {
+  flex-shrink: 0;
+  max-width: 100%;
   color: var(--ui-text-muted);
-  white-space: nowrap;
 }
 
 /* Held past the Tasks board's allowance, in red, as the Tasks board marks a task that has run over. */
