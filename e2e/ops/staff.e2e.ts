@@ -256,7 +256,8 @@ test("starts enforcing only once asked, for someone who may switch it", async ({
   const enforcing = changedBy(BOOK, { ...BOOK, enforced: { on: true, set_by: "owner@maneman.in", set_at: AT } });
   await open(page, { "GET /api/staff": enforcing.read, "POST /api/staff/enforcement": enforcing.write });
   await page.getByRole("button", { name: copy.enforcement.starting.label() }).click();
-  await expect(page.getByText(copy.enforcement.starting.warning())).toBeVisible();
+  const [title = "", detail = ""] = copy.enforcement.starting.warning().split("? ");
+  await expect(page.getByRole("dialog", { name: `${title}?` })).toContainText(detail);
   const request = posted(page, "/api/staff/enforcement");
   await page.getByRole("button", { name: copy.enforcement.starting.confirm, exact: true }).click();
   expect((await request).postDataJSON()).toEqual({ on: true });
@@ -285,7 +286,8 @@ test("shows how enforcing stands once read again, where a change was answered as
   const panel = page.getByRole("region", { name: copy.enforcement.title });
   await panel.getByRole("button", { name: copy.enforcement.starting.label() }).click();
   const before = read;
-  await panel.getByRole("button", { name: copy.enforcement.starting.confirm, exact: true }).click();
+  const question = page.getByRole("dialog");
+  await question.getByRole("button", { name: copy.enforcement.starting.confirm, exact: true }).click();
   await expect.poll(() => read).toBeGreaterThan(before);
   await expect(panel.getByText(copy.enforcement.off, { exact: true })).toBeVisible();
   await expect(panel.getByText(copy.enforcement.on, { exact: true })).toBeHidden();

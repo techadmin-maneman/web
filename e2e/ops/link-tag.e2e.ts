@@ -138,13 +138,16 @@ for (const size of [
     await drawer(page)
       .getByRole("button", { name: /^Remove/ })
       .click();
-    const asked = drawer(page).getByRole("group", { name: removing.warning(RECORDED) });
-    await asked.getByRole("button", { name: removing.confirm }).click();
+    await expect(drawer(page).getByRole("group", { name: asks(RECORDED) })).toBeVisible();
+    await drawer(page).getByRole("button", { name: removing.confirm, exact: true }).click();
     await expect(page.getByText(copy.removed)).toBeVisible();
     await expect(page.getByRole("button", { name: copy.open })).toBeVisible();
     await expect(page.getByText(copy.was(RECORDED))).toHaveCount(0);
   });
 }
+
+/** The question on taking the tag off, by its title alone. */
+const asks = (recorded: string) => `${copy.removing.warning(recorded).split("?")[0] ?? ""}?`;
 
 test("lets go of a link its search hides, and marks the retired ones", async ({ page }) => {
   await openTab(page);
@@ -202,7 +205,7 @@ test("brings a refusal into view above the drawer's foot, however long the list 
 
   // The question on taking the tag off makes the foot taller: it takes the refusal's place, and a save closes it.
   const remove = drawer(page).getByRole("button", { name: copy.removing.label(CLIENT.name) });
-  const question = drawer(page).getByRole("group", { name: copy.removing.warning(RECORDED) });
+  const question = drawer(page).getByRole("group", { name: asks(RECORDED) });
   await remove.click();
   await expect(question).toBeVisible();
   await expect(drawer(page).getByRole("alert")).toHaveCount(0);

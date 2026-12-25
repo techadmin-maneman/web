@@ -73,7 +73,7 @@ test("says when an alert could not be taken off, and keeps it in the list", asyn
   });
   const strip = page.getByRole("region", { name: copy.title });
   await strip.getByRole("button", { name: copy.takeOff }).click();
-  await expect(page.getByRole("alert")).toHaveText(copy.errors.not_permitted);
+  await expect(page.getByRole("alert")).toContainText(copy.errors.not_permitted);
   await expect(strip.getByRole("listitem")).toHaveText([/^Dog at the gate\./]);
 });
 

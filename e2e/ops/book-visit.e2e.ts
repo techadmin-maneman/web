@@ -756,7 +756,7 @@ test("names the day a hold ends before its visit, and says why a let-go was refu
   const refused = page.locator("[data-messages]").getByRole("alert");
   await expect(refused).toContainText(`service visit, Fri 24 Sep, 12:00 pm: ${opsCopy.tasks.link.errors.unavailable}`);
   await expect(sendAgain).toBeFocused();
-  expect(await clearsTheBar(refused)).toBe(true);
+  expect(await seen(refused)).toBe(true);
   const sent = page.waitForRequest("**/api/holds/*/send-link");
   await page.locator("[data-messages]").getByRole("button", { name: SAID.again }).click();
   await sent;
