@@ -71,6 +71,12 @@ test("is refused outside the years we take, with nothing sent, and says so where
     await box(page).press("Enter");
     await expect(dialog(page)).toContainText(RANGE);
   }
+  // The refusal has its mark, which the narrow column leaves out, and stands as far beneath its box as any other.
+  const refusal = dialog(page).getByRole("alert");
+  await expect(refusal.locator("svg")).toBeVisible();
+  const under = await refusal.boundingBox();
+  const typed = await box(page).boundingBox();
+  expect((under?.y ?? 0) - (typed?.y ?? 0) - (typed?.height ?? 0)).toBeCloseTo(8, 0);
   expect(sent).toEqual([]);
   cut = true;
   await box(page).fill("1984");

@@ -263,6 +263,10 @@
     margin: 0 0 var(--sp-16);
   }
 
+  .dialog .refusal {
+    margin-top: var(--sp-8);
+  }
+
   .now {
     margin: var(--sp-12) 0 0;
     color: var(--ui-text-muted);
