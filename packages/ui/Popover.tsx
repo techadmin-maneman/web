@@ -159,7 +159,9 @@ export function Popover({
           if (event.key !== "ArrowDown" || busy) return;
           event.preventDefault();
           byKey.current = true;
-          setOpen(true);
+          const shown = open ? document.getElementById(id) : null;
+          if (shown === null) setOpen(true);
+          else focusMenu(shown);
         }}
         onClick={({ detail }) => {
           byKey.current = detail === 0;

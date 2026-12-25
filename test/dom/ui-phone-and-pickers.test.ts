@@ -311,6 +311,18 @@ describe("the keyboard in a menu", () => {
     expect(on()).toBe("Mumbai");
   });
 
+  it("takes the down arrow on its button once the mouse has opened it", () => {
+    menu();
+    const button = page.querySelector("button");
+    button?.focus();
+    act(() => {
+      button?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    });
+    expect(on()).toBe("City");
+    key("ArrowDown");
+    expect(on()).toBe("Delhi");
+  });
+
   it("moves along the items by the arrows, Home and End, and to the next that starts with a letter", () => {
     menu();
     open();
@@ -486,6 +498,12 @@ describe("a long list to choose one from", () => {
     key("Enter");
     expect(went).toEqual(["closed", "Bharat Sen"]);
   });
+
+  it("takes the one marked by Space, where there is no box to type one in", () => {
+    list(FEW, "Bharat Sen");
+    key(" ");
+    expect(went).toEqual(["closed", "Bharat Sen"]);
+  });
 });
 
 describe("a drawer's foot", () => {
@@ -608,6 +626,23 @@ describe("a search with its results beneath", () => {
     expect(marked()).toBeUndefined();
     key("Enter");
     expect(opened).toEqual([]);
+  });
+
+  it("marks the row the mouse is over, so Enter opens the one that looks chosen", () => {
+    draw("a", [{ key: "clients", name: "Clients", results: [result("Arif"), result("Arjun")] }]);
+    act(() => {
+      box()?.focus();
+    });
+    expect(marked()).toBe("Arif");
+    const over = new MouseEvent("pointermove", { bubbles: true });
+    Object.defineProperty(over, "pointerType", { value: "mouse" });
+    act(() => {
+      [...page.querySelectorAll('[role="option"]')].at(1)?.dispatchEvent(over);
+    });
+    expect(marked()).toBe("Arjun");
+    expect(css("search-menu.module.css")).not.toContain(".option:hover");
+    key("Enter");
+    expect(opened).toEqual(["Arjun"]);
   });
 
   it("says nothing was found only once it is answered, and says when it could not ask", () => {
