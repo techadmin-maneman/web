@@ -7311,6 +7311,19 @@
    "added": "2026-12-25",
    "ref": "test/worker/calls/lost-placings.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M637",
+   "class": "consent",
+   "triggers": [
+    "person"
+   ],
+   "check": "automated",
+   "text": "a new reason to hold or stop a message covers exactly what the recorded wish it stands for would stop, by the same test as the consent, at every place that sends one (a flow, a cohort, a launch, one written before): never a visit's own message; and whatever holds somebody is asked of a person by the same rule, so that nobody is held with no open task",
+   "source": "PR 50, audit of a3de53a86",
+   "added": "2026-12-25",
+   "ref": "test/worker/messages/held-by-call-sends.test.ts",
+   "automate": "test"
   }
  ]
 }
