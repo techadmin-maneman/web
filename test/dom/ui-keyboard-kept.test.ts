@@ -97,6 +97,16 @@ describe("the keyboard, once a pressed button has gone", () => {
     expect(document.activeElement).toBe(byId("other"));
   });
 
+  it("is left on the page's content by a screen that puts it there", async () => {
+    const content = document.querySelector("main") ?? document.body;
+    content.tabIndex = -1;
+    byId("out").focus();
+    byId("row").remove();
+    content.focus();
+    await settled();
+    expect(document.activeElement).toBe(content);
+  });
+
   it("is left alone where the person has pressed elsewhere since", async () => {
     byId("out").focus();
     document.dispatchEvent(new Event("pointerdown"));

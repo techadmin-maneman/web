@@ -37,7 +37,8 @@ export function keepTheKeyboard(): () => void {
 
   const had = (event: Event) => {
     const on = event.target instanceof Element ? event.target.closest("a, button, input, select, textarea") : null;
-    if (on !== null) last = { on, parts: partsAround(on) };
+    // On anything else, as the page's own content after "Try again", a screen has put it there.
+    last = on === null ? null : { on, parts: partsAround(on) };
   };
   // Safari gives a button pressed no focus, so its click counts as well.
   document.addEventListener("focusin", had, { capture: true, signal: stop.signal });
