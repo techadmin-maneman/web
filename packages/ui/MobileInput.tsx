@@ -38,11 +38,10 @@ export function MobileInput({
   className,
   id: named,
   value,
-  onBeforeInput,
   onInput,
   ref,
   ...rest
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "inputMode" | "autoComplete" | "value"> & {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "inputMode" | "autoComplete" | "value" | "onBeforeInput"> & {
   /** "+91", in the app's words. */
   readonly prefix: string;
   /** The number, spaced or not. */
