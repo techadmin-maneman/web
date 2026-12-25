@@ -257,6 +257,8 @@ test("logs a call unanswered, and offers to mark lost once ops’ number of trie
   await expect(contact.getByLabel(copy.log.followUp)).not.toHaveAttribute("aria-invalid", "true");
   expect(sent).toEqual([]);
   await contact.getByLabel(copy.log.time, { exact: true }).fill("18:30");
+  // The times offered stand over Save until the box is left.
+  await page.keyboard.press("Tab");
   expect(await axeViolations(page)).toEqual([]);
   await save.click();
   await expect(contact).toHaveCount(0);
