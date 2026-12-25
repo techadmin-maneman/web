@@ -101,7 +101,7 @@
      still as far in as a panel's beneath. An odd tile left at the end takes the row, so the strip has no empty room. */
   @media (max-width: 600px) {
     .stripRow {
-      grid-template-columns: repeat(auto-fit, minmax(max(calc(var(--fs-16) * 7.5), calc(50% - var(--hairline))), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(max(calc(var(--fs-16) * 8.75), calc(50% - var(--hairline))), 1fr));
     }
 
     .stripRow > .tile:last-child:nth-child(odd) {
