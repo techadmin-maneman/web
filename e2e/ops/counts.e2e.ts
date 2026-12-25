@@ -171,9 +171,11 @@ test("counts again what differed, in the same panel, once the recount's figure i
   const recount = panel.getByRole("button", { name: copy.saveRecount });
   await expect(panel.getByLabel(copy.inSkus(PIECE))).toHaveValue("");
   await expect(panel.getByLabel(copy.why)).toHaveCount(0);
-  await expect(recount).toBeDisabled();
+  // Pressed with nothing counted, it goes to the box and sends nothing.
+  await recount.click();
+  await expect(panel.getByLabel(copy.inSkus(PIECE))).toBeFocused();
+  await expect(panel.getByLabel(copy.inSkus(PIECE))).toHaveAttribute("aria-invalid", "true");
   await panel.getByLabel(copy.inSkus(PIECE)).fill("1");
-  await expect(recount).toBeEnabled();
   const request = posted(page, "/api/count-tasks/ct-1/recounts");
   await recount.click();
   expect((await request).postDataJSON()).toEqual({ lines: [{ consumable_code: "hs-1", counted: 1 }] });
