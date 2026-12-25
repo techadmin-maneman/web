@@ -55,9 +55,12 @@ interface Allowed {
  */
 function Standard({ rule, onSaved }: { readonly rule: OpsSetting; readonly onSaved: (saved: OpsSetting) => void }) {
   const [busy, once] = useOneAtATime();
-  const [refused, setRefused] = useState<{ readonly said: string; readonly value: OpsSetting["value"] | null } | null>(
-    null,
-  );
+  /** Refused of the rule as it stood: changed since in its row, there is nothing to try again. */
+  const [refused, setRefused] = useState<{
+    readonly said: string;
+    readonly value: OpsSetting["value"] | null;
+    readonly of: OpsSetting;
+  } | null>(null);
   const [undo, setUndo] = useState<OpsSetting["value"] | null>(null);
   const send = (value: OpsSetting["value"] | null) =>
     once(async () => {
@@ -65,7 +68,7 @@ function Standard({ rule, onSaved }: { readonly rule: OpsSetting; readonly onSav
       const held = rule.value;
       const said = await saveRule(rule, value, onSaved);
       if (said === null) setUndo(value === null ? held : null);
-      else setRefused({ said, value });
+      else setRefused({ said, value, of: rule });
     });
   if (rule.set_by === null && undo === null) return null;
   return (
@@ -91,7 +94,9 @@ function Standard({ rule, onSaved }: { readonly rule: OpsSetting; readonly onSav
           </Button>
         </>
       )}
-      {refused !== null && <RefusedPress row={rule.title} said={refused.said} again={() => void send(refused.value)} />}
+      {refused?.of === rule && (
+        <RefusedPress row={rule.title} said={refused.said} again={() => void send(refused.value)} />
+      )}
     </div>
   );
 }

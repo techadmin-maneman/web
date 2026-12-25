@@ -15,7 +15,7 @@ import styles from "./launch-panel.module.css";
 const copy = areas.launch;
 const bookingUrl = BOOKING_URL[import.meta.env.MM_ENV];
 
-interface Props extends Pick<QuestionProps, "busy" | "refused" | "ready"> {
+interface Props extends Pick<QuestionProps, "busy" | "refused" | "press"> {
   /** Its title, which names what goes live. */
   readonly label: string;
   /** How many people it messages. */

@@ -124,7 +124,7 @@
   background: var(--ui-ground);
 }
 
-/* A page with no tabs: a toast, drawn outside the page (@maneman/ui/Toast), over the page's action and its price. */
+/* A page with no tabs: a message, drawn outside the page (@maneman/ui/Messages), over the page's action and its price. */
 :root:has(.noTabs) {
   --toast-lift: calc(2 * var(--sp-72) + var(--sp-24) + env(safe-area-inset-bottom));
 }

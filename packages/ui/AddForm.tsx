@@ -1,5 +1,5 @@
 // A new record's few boxes and its Add (docs/decisions/0212-editing-in-place.md): Enter or Add sends it, Cancel puts
-// it away. A refusal is said on the box it names, else under the form, and nothing typed is lost.
+// it away. A refusal is said on the box it names, else above its buttons, and nothing typed is lost.
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "./Button.tsx";

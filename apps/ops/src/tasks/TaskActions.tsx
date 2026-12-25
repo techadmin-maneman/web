@@ -96,7 +96,11 @@ function useOwning(
   const refusal = refused !== null && (
     <RefusedPress row={subject} said={refused.said} again={() => void setOwner(refused.owner)} />
   );
-  return { busy, setOwner, refusal };
+  /** Something else is being done with the task: trying the last press again would undo it. */
+  const forget = () => {
+    setRefused(null);
+  };
+  return { busy, setOwner, forget, refusal };
 }
 
 export function TaskActions(props: TaskActionsProps) {
@@ -117,10 +121,14 @@ export function TaskActions(props: TaskActionsProps) {
     requestAnimationFrame(() => button.current?.focus());
   };
 
-  const { setOwner, refusal } = useOwning(props, (next) => {
+  const { setOwner, forget, refusal } = useOwning(props, (next) => {
     onOwner(next);
     backTo(mineButton);
   });
+  const opens = (drawer: Open) => () => {
+    forget();
+    setOpen(drawer);
+  };
 
   return (
     <>
@@ -142,9 +150,7 @@ export function TaskActions(props: TaskActionsProps) {
             icon={VERBS.assign}
             actRef={giveButton}
             opens
-            onClick={() => {
-              setOpen("give");
-            }}
+            onClick={opens("give")}
           />
         )}
         {closing !== null && (
@@ -154,9 +160,7 @@ export function TaskActions(props: TaskActionsProps) {
             icon={VERBS.done}
             actRef={closeButton}
             opens
-            onClick={() => {
-              setOpen("close");
-            }}
+            onClick={opens("close")}
           />
         )}
       </span>

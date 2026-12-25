@@ -151,8 +151,11 @@ function SendLink({ order, onAnswer }: { order: Order; onAnswer: (answer: Answer
     once(async () => {
       setFailure(null);
       const answer = await clientsApi.sendCustomOrderLink(order.id);
-      if (answer.ok) onAnswer(answer, copy.sent);
-      else setFailure({ code: answer.code, fields: answer.fields });
+      if (!answer.ok) setFailure({ code: answer.code, fields: answer.fields });
+      // Answered, and still never sent: Razorpay would not make the link.
+      else if (answer.body.orders.some((each) => each.id === order.id && each.link_sent_at === null))
+        setFailure({ code: "unknown" });
+      else onAnswer(answer, copy.sent);
     });
   return (
     <>

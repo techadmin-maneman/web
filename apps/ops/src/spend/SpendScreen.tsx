@@ -214,12 +214,12 @@ function Spend(props: { onImported: (rows: number, already: number) => void }) {
   }
   const takeOff = (ids: ReadonlySet<string>) => {
     setList((now) => ({ ...now, entries: now.entries.filter((entry) => !ids.has(entry.id)) }));
-    say({ words: SAID.removed });
   };
   const remove = (entry: SpendEntry) =>
     once(async () => {
       setKept(null);
       const answer = await spendApi.remove(entry.id);
+      if (answer.ok) say({ words: SAID.removed });
       if (answer.ok) takeOff(new Set([entry.id]));
       else setKept({ entry, failure: { code: answer.code, fields: answer.fields } });
     });

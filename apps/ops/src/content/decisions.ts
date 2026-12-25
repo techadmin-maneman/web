@@ -54,7 +54,6 @@ export const deletions = {
      */
     deleteLabel: (name: string) => keptWhole(`Erase client: ${name}`),
     rejectLabel: (name: string) => keptWhole(`Keep, with reason: ${name}`),
-    confirmLabel: (name: string) => keptWhole(`Erasing ${name}`),
     warning: "This can’t be undone. They’re told on WhatsApp.",
     /** What the erasure destroys, in the order src/domain/privacy/erasure.ts destroys it. */
     deleted: {

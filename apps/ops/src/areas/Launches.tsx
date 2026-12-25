@@ -246,10 +246,12 @@ function PauseForm(props: {
       props.onDone(until, until === null ? words.resumed(count) : words.paused(count, plainDay(until)));
     });
   const pressed = usePressed(busy);
+  const missing = useMissing({ day: day === "" ? "" : null });
+  const pause = pressed("pause", () => send(day));
   return (
     <Fieldset className={form.group} legend={words.title(props.pincodes.length)} legendLook="title">
       <div className={form.fields}>
-        <Field label={words.until}>
+        <Field label={words.until} error={missing.at("day")}>
           {(control) => (
             <DateInput
               {...control}
@@ -270,7 +272,7 @@ function PauseForm(props: {
             {words.resume}
           </Button>
         )}
-        <Button variant="primary" busyLabel={words.pausing} {...pressed("pause", () => send(day), day === "")}>
+        <Button variant="primary" busyLabel={words.pausing} {...pause} onClick={missing.press(pause.onClick)}>
           {words.pause}
         </Button>
       </FormActions>

@@ -17,6 +17,7 @@ import { Split } from "@maneman/ui/Layout";
 import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { indiaDate, listDate, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
+import { useMissing } from "@maneman/ui/useMissing";
 import { Suspense, useState } from "react";
 import { type Area, type Launch, type ServedPincode } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -93,13 +94,14 @@ function LaunchOne({ launching, today, launchOn, mayRename, onLaunchOn, onCancel
   const nothingToSend = area.served && preview.alerts === 0;
   // Those waiting who never agreed to a message.
   const quiet = preview.waiting + preview.in_city - preview.alerts;
+  const missing = useMissing({ date: launchOn === "" || launchOn > today ? "" : null });
   return (
     <LaunchPanel
       label={area.served ? copy.tellLabel(area.pincode) : copy.label(area.pincode)}
       alerts={preview.alerts}
       area={areaName(area)}
       sendLabel={nothingToSend ? null : copy.send(preview.alerts)}
-      ready={launchOn !== "" && launchOn <= today}
+      press={missing.press}
       note={area.served || quiet === 0 ? null : copy.note(quiet)}
       onSend={onSend}
       onCancel={onCancel}
@@ -133,7 +135,7 @@ function LaunchOne({ launching, today, launchOn, mayRename, onLaunchOn, onCancel
         </p>
       )}
       {!area.served && (
-        <Field label={waitlist.date} className={shared.field}>
+        <Field label={waitlist.date} className={shared.field} error={missing.at("date")}>
           {(control) => (
             <DateInput
               {...control}

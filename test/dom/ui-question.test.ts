@@ -99,6 +99,29 @@ afterEach(() => {
   page.remove();
 });
 
+describe("a question's act", () => {
+  it("is red for what cannot be put back, and the house's own for the rest", () => {
+    draw(question({ tone: "danger" }));
+    expect(button(YES)?.className).toMatch(/destructive/);
+    draw(question());
+    expect(button(YES)?.className).not.toMatch(/destructive/);
+    expect(button(YES)?.className).toMatch(/primary/);
+  });
+
+  it("waits for a box it needs, and sends once that is filled", () => {
+    let filled = false;
+    const press_ = (send: () => void) => () => {
+      if (filled) send();
+    };
+    draw(question({ press: press_ }));
+    press(YES);
+    expect(said).toEqual([]);
+    filled = true;
+    press(YES);
+    expect(said).toEqual(["yes"]);
+  });
+});
+
 describe("a question in a sheet", () => {
   it("is named by its act, and opens on No, which comes first", () => {
     draw(question());

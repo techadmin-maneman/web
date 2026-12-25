@@ -114,6 +114,7 @@
   .said .act.act {
     --button-fill: var(--navy-700);
     --button-edge: transparent;
+    --small-weight: var(--weight-semibold);
 
     flex: none;
     min-height: var(--touch);

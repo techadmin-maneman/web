@@ -256,6 +256,14 @@ describe("the client’s custom orders", () => {
     expect(document.activeElement).toBe(page.querySelector("#custom-orders"));
   });
 
+  it("says a link was not sent where Razorpay would not make it, though the API answered", async () => {
+    serve(() => BOOK, [() => Response.json(BOOK)]);
+    await show();
+    await press(copy.sendAgain);
+    expect(document.body.textContent).not.toContain(copy.sent);
+    expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toContain(copy.errors.unknown);
+  });
+
   it("says in the cancel's ask that the order has moved on, and gives the focus back from it", async () => {
     serve(() => BOOK, [() => Response.json({ error: { code: "order_state", request_id: "r-1" } }, { status: 409 })]);
     await show();

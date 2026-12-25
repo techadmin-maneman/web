@@ -11,7 +11,7 @@
 // (./QuestionDrawer.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useId, useLayoutEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { Button } from "./Button.tsx";
 import { Field, TextInput } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
@@ -48,6 +48,8 @@ export interface QuestionProps {
   /** Null once done, or why it was refused. One that gives nothing back is over as it is pressed. */
   readonly onYes: (() => Promise<string | null>) | (() => void);
   readonly onNo: () => void;
+  /** Its act's press, where a box among `children` must be filled first (./useMissing.ts). */
+  readonly press?: ((act: () => void) => (event: SyntheticEvent) => void) | undefined;
   /** Where its caller sends it instead: whether it is on its way, why it was refused, and whether there is anything to send. */
   readonly busy?: boolean | undefined;
   readonly refused?: string | null | undefined;
@@ -168,6 +170,7 @@ export function ConfirmSheet({
   sending,
   onYes,
   onNo,
+  press,
   busy = false,
   refused = null,
   settle,
@@ -227,7 +230,7 @@ export function ConfirmSheet({
             busy={held}
             busyLabel={sending}
             disabled={!ready}
-            onClick={act}
+            onClick={press === undefined ? act : press(act)}
           >
             {yes}
           </Button>

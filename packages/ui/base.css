@@ -125,7 +125,7 @@
     --check-box-size: var(--sp-36);
     /* A day's column of hours (./DayColumn.tsx): as narrow as its widest time, unless the app gives its own. */
     --day-column-hour: 0;
-    /* How far above the window's foot a toast sits (./Toast.tsx): an app with a bar there sets it higher. */
+    /* How far above the window's foot a toast sits (./Messages.tsx): an app with a bar there sets it higher. */
     --toast-lift: var(--sp-24);
     /* The eight text styles' sizes, and their lines as a ratio of them (./type.module.css): both apps', which the
        console sets smaller and the site, for its titles, larger. */

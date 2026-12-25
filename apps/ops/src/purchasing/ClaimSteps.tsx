@@ -211,14 +211,21 @@ function useSettling(claim: Claim, onDone: OnDone) {
 }
 
 /** What the supplier credits; empty, it asks for itself, and out of range it says the most it takes. */
-function Credit(props: { currency: string; value: string; fits: boolean; onValue: (value: string) => void }) {
+function Credit(props: {
+  currency: string;
+  value: string;
+  fits: boolean;
+  /** That it is empty, once Credited was pressed so. */
+  missing: string | null;
+  onValue: (value: string) => void;
+}) {
   const { currency, value, fits } = props;
   const most = inCurrency(SUPPLIER_BOUNDS.claimCredit, currency);
   return (
     <Field
       label={copy.claims.credit(currency)}
       className={form.field}
-      error={value.trim() === "" || fits ? undefined : copy.claims.creditUpTo(most)}
+      error={value.trim() === "" || fits ? props.missing : copy.claims.creditUpTo(most)}
     >
       {(control) => (
         <TextInput
@@ -241,7 +248,9 @@ function Sent({ claim, onDone, onClose }: StepProps) {
   const fits = amount >= 1 && amount <= SUPPLIER_BOUNDS.claimCredit;
   const { step, settle } = useSettling(claim, onDone);
   const pressed = usePressed(step.busy);
+  const missing = useMissing({ credit: fits ? null : "" });
   const decide = (outcome: Outcome) => () => settle(outcome, amount, note.trim());
+  const credited = pressed("credit", decide("credit"));
   return (
     <>
       <Fieldset
@@ -250,7 +259,13 @@ function Sent({ claim, onDone, onClose }: StepProps) {
         legendLook="hidden"
         disabled={step.busy}
       >
-        <Credit currency={claim.currency} value={credit} fits={fits} onValue={setCredit} />
+        <Credit
+          currency={claim.currency}
+          value={credit}
+          fits={fits}
+          missing={missing.at("credit")}
+          onValue={setCredit}
+        />
         <Field label={copy.claims.note} className={classes(form.field, form.wide)}>
           {(control) => (
             <TextInput
@@ -273,7 +288,7 @@ function Sent({ claim, onDone, onClose }: StepProps) {
         <Button words variant="secondary" {...pressed("rejected", decide("rejected"))}>
           {copy.claims.rejected}
         </Button>
-        <Button variant="primary" {...pressed("credit", decide("credit"), !fits)}>
+        <Button variant="primary" {...credited} onClick={missing.press(credited.onClick)}>
           {copy.claims.credited}
         </Button>
       </FormActions>

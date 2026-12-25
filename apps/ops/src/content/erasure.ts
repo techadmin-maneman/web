@@ -11,7 +11,6 @@ export const erasure = {
   title: "Erase client",
   open: "Erase",
   openLabel: (name: string) => keptWhole(`Erase ${name}`),
-  confirmLabel: (name: string) => keptWhole(`Erasing ${name}`),
   warning: "This can’t be undone.",
   /** The runbook's first step, "Check the request comes from the number's owner". */
   checked: "I’ve confirmed this with them, on their own number.",

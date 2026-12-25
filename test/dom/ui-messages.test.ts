@@ -116,6 +116,17 @@ describe("what is said", () => {
     expect(words()).toBe("Saved");
   });
 
+  it("keeps its Try again on its own page alone, whose screen would say what came of another press", () => {
+    const again = vi.fn();
+    draw(createElement(Toast, { key: "said", tone: "failed", again, children: "Couldn’t save." }));
+    expect(button()?.textContent).toBe("Try again");
+    window.history.pushState(null, "", "/elsewhere");
+    draw(null);
+    expect(words()).toBe("Couldn’t save.");
+    expect(button() === null).toBe(true);
+    window.history.back();
+  });
+
   it("goes with the app that drew it, so nobody signed in next reads it", () => {
     tell(() => {
       say({ words: "Saved" });

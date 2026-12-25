@@ -8,8 +8,10 @@ import { DateInput, Field, Select } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { Button, RowButton } from "@maneman/ui/Button";
+import { useRefreshPage } from "@maneman/ui/refresh";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { SAID } from "@maneman/ui/words";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -133,8 +135,8 @@ export function PieceFailure(props: {
   const { clientId, piece, reasons, onChanged } = props;
   const access = useAccess();
   const [marking, setMarking] = useState(false);
-  /** Undo refused, or done and the tab not read again since, which another press would not mend. */
-  const [refused, setRefused] = useState<{ readonly failure: Failure; readonly undone: boolean } | null>(null);
+  const [refused, setRefused] = useState<Failure | null>(null);
+  const refresh = useRefreshPage();
   const [busy, once] = useOneAtATime();
   const failed = piece.failed_at !== null;
   const mayUndo = failed && access.mayCall("DELETE /api/clients/{id}/pieces/{code}/failure");
@@ -148,13 +150,13 @@ export function PieceFailure(props: {
       setRefused(null);
       const answer = await clientsApi.undoPieceFailure(clientId, piece.piece_code);
       if (!answer.ok) {
-        setRefused({ failure: { code: answer.code }, undone: false });
+        setRefused({ code: answer.code });
         return;
       }
-      // Taken back: the tab is read again, as it now stands, or says why it could not be.
+      // Taken back: the tab is read again as it now stands, and where that fails the page is, which says why itself.
       const now = await clientsApi.clientPieces(clientId);
       if (now.ok) onChanged(now.body);
-      else setRefused({ failure: { code: now.code }, undone: true });
+      else refresh(SAID.saved);
     });
   return (
     <>
@@ -181,11 +183,7 @@ export function PieceFailure(props: {
         </RowButton>
       )}
       {refused !== null && (
-        <RefusedPress
-          row={piece.piece_code}
-          said={errorText(copy.errors, refused.failure)}
-          again={refused.undone ? undefined : () => void undo()}
-        />
+        <RefusedPress row={piece.piece_code} said={errorText(copy.errors, refused)} again={() => void undo()} />
       )}
       {marking && (
         <MarkForm

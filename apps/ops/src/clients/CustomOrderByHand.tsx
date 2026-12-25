@@ -38,7 +38,7 @@ export const paidByHand = (order: Order): boolean => WAYS.some((way) => way === 
 /** Editing the boxes, reviewing what sending them does, or sending them. */
 export type Step = "editing" | "checking" | "saving";
 
-/** A reference used already is said on its box; any other refusal by the box it names, else under the form. */
+/** A reference used already is said on its box; any other refusal by the box it names, else above its buttons. */
 export function refusedAt(errors: Readonly<Record<string, string>>, failure: Failure | null) {
   return (box: string) =>
     box === "reference" && failure?.code === "reference_used"

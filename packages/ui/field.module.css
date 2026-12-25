@@ -553,7 +553,7 @@
     cursor: pointer;
   }
 
-  .file:hover:not(:disabled) {
+  .file:hover:not(:disabled, [aria-invalid="true"]) {
     border-color: var(--ui-strong);
   }
 

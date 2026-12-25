@@ -228,7 +228,7 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
     [
       STATES.wrong,
       () => (
-        <ErrorBoundary fallback={<Notice tone="bad">{SAID.stopped}</Notice>}>
+        <ErrorBoundary fallback={<Broken title={SAID.stopped} main={ways.main} other={ways.other} />}>
           <Breaks />
         </ErrorBoundary>
       ),

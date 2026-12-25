@@ -1,4 +1,4 @@
-/* What ./ErrorBoundary.tsx alone draws; what it shares is in ./states.module.css. */
+/* What ./ErrorBoundary.tsx alone draws. */
 
 /* A screen that failed to draw: the new look's paper, filling the column as every screen does. */
 .broken {

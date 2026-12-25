@@ -5,7 +5,7 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
-import { RefusedPress } from "@maneman/ui/Refusal";
+import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
 import { useRefreshPage } from "@maneman/ui/refresh";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -19,11 +19,18 @@ import { tasksApi } from "./tasks-api.ts";
 
 const copy = tasks.link;
 
+/** Answers that nothing went to the client. */
+const NOT_SENT: ReadonlySet<string> = new Set(["refused", "not_texted"]);
+
 const errorLine = (code: string): string => errorText(copy.errors, { code });
 
 export function PaymentLinkActions({ task, subject }: { task: Task; subject: string }) {
   const [said, say] = useSaid();
   const [failed, setFailed] = useState<string | null>(null);
+  /** An answer that nothing went, which another press would not change. */
+  const [unsent, setUnsent] = useState<string | null>(null);
+  /** The address, where the browser would not copy it: shown to copy by hand. */
+  const [byHand, setByHand] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   const refresh = useRefreshPage();
   const mayResend = useAccess().mayCall("POST /api/payment-links/{id}/resend");
@@ -33,13 +40,15 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
   const { url } = link;
 
   const copyLink = async (address: string) => {
+    say(null);
     setFailed(null);
+    setUnsent(null);
+    setByHand(null);
     try {
       await navigator.clipboard.writeText(address);
       say(copy.copied);
     } catch {
-      // The browser would not copy it, so the address is shown to copy by hand.
-      say(address);
+      setByHand(address);
     }
   };
 
@@ -47,6 +56,7 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
     once(async () => {
       say(null);
       setFailed(null);
+      setUnsent(null);
       const answer = await tasksApi.resendPaymentLink(task.id);
       if (!answer.ok) setFailed(errorLine(answer.code));
       // A link that closed meanwhile is read again, so its row says so and offers nothing more to send.
@@ -55,6 +65,7 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
         // An outcome this build does not know yet is shown as a failure, never as done.
         const known = (copy.outcomes as Partial<Record<string, string>>)[answer.body.outcome];
         if (known === undefined) setFailed(errorLine(answer.body.outcome));
+        else if (NOT_SENT.has(answer.body.outcome)) setUnsent(known);
         else say(known);
       }
     });
@@ -80,7 +91,9 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
           />
         )}
       </span>
+      {byHand !== null && <Refusal inline said={byHand} />}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
+      <RefusedPress row={subject} said={unsent} />
       <RefusedPress row={subject} said={failed} again={() => void resend()} />
     </>
   );

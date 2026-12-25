@@ -4,7 +4,7 @@
 // payment link or a code just made, stays beside its form (./InlineMessage.tsx).
 
 import { useEffect, useRef } from "react";
-import { hush, say, type Saying } from "./say.ts";
+import { hush, offerNoMore, say, type Saying } from "./say.ts";
 
 export function Toast({
   tone,
@@ -24,10 +24,11 @@ export function Toast({
   useEffect(() => {
     const said = say({ words: children, tone, again: offers ? () => latest.current?.() : undefined });
     if (tone !== "failed") return undefined;
-    // Pressed again, what failed is no longer so; on a page left behind it still is.
+    // Pressed again, what failed is no longer so; on a page left behind it still is, with nobody to try it again.
     const { href } = window.location;
     return () => {
       if (window.location.href === href) hush(said);
+      else offerNoMore(said);
     };
   }, [children, tone, offers]);
   return null;

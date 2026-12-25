@@ -72,6 +72,13 @@ export function hush({ nth }: Said): void {
   tell();
 }
 
+/** Leaves one message up without its Try again, whose screen has gone and could not say what came of another press. */
+export function offerNoMore({ nth }: Said): void {
+  if (last?.nth !== nth || last.again === undefined) return;
+  last = { ...last, again: undefined };
+  tell();
+}
+
 /** Takes down what was said, as the app that drew it goes: the next person signed in never reads it. */
 export function forgetSaid(): void {
   last = null;

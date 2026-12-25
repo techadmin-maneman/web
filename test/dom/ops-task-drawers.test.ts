@@ -13,6 +13,7 @@ import { rupees } from "../../packages/web-kit/money.ts";
 import { CLOSABLE_TASK_GROUPS, TASK_GROUPS, type TaskGroup } from "../../src/policy/tasks.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { drawMessages } from "./draw-messages.ts";
 import { answered } from "./render-hook.ts";
 
 const ID = "96000000-0000-4000-8000-000000000071";
@@ -42,6 +43,8 @@ const taskOf = (facts: Task["facts"]): Task => ({
 /** A task of the group: its drawers read nothing else of its facts, but a refund's. */
 const oneOf = (group: TaskGroup): Task =>
   taskOf(group === "payment_to_refund" ? REFUND_LEFT : ({ group } as Task["facts"]));
+
+drawMessages();
 
 let page: HTMLDivElement;
 let root: Root;
@@ -124,6 +127,31 @@ afterEach(() => {
   page.remove();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
+});
+
+describe("a press that was refused", () => {
+  it("is not offered again once the task is being given to someone", async () => {
+    act(() => {
+      root.render(
+        createElement(TaskActions, {
+          ...{
+            group: "recall_call",
+            task: oneOf("recall_call"),
+            subject: SUBJECT,
+            owner: null,
+            me: ANIL,
+            staff: [ANIL],
+          },
+          ...{ mayOwn: true, closable: true, onOwner, onClosed },
+        }),
+      );
+    });
+    refusal = { status: 503, code: "unavailable" };
+    await press(opener(tasks.owner.take));
+    expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toContain(SUBJECT);
+    await press(opener(tasks.owner.give));
+    expect(document.querySelector("[data-messages] [role=alert]")).toBeNull();
+  });
 });
 
 describe("a task’s own drawers", () => {

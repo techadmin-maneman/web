@@ -244,6 +244,9 @@
 
   /* Change's own dialog, small and in the middle of the window, its box, the value now, and Cancel and Save. */
   .dialog {
+    /* A refusal here has room for its mark, whatever the row leaves out of its Saved. */
+    --message-mark: flex;
+
     width: min(var(--drawer-width), calc(100% - 2 * var(--sp-16)));
     padding: var(--sp-20);
     border: var(--hairline) solid var(--ui-line);
