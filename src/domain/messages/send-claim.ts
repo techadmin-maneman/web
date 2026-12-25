@@ -45,18 +45,22 @@ export async function claimSend(
   now: Date,
   asked: AskedAtClaim | null,
 ): Promise<Claimed> {
-  const isFree = "m.id = ?1 AND m.state = 'queued' AND (m.sending_at IS NULL OR m.sending_at < ?2)";
   const free = [messageId, new Date(now.getTime() - SENDING_LEASE_MS).toISOString()];
   const claim = await db
     .prepare(
       `UPDATE outbound_messages AS m SET attempts = attempts + 1, sending_at = ?3
-       WHERE ${isFree} ${asked === null ? "" : `AND ${refusalSql(asked, "m")} = ''`} RETURNING attempts`,
+       WHERE m.id = ?1 AND m.state = 'queued' AND (m.sending_at IS NULL OR m.sending_at < ?2)
+         AND ${asked === null ? "''" : refusalSql(asked, "m")} = ''
+       RETURNING attempts`,
     )
     .bind(...free, now.toISOString())
     .first<{ attempts: number }>();
   if (claim !== null || asked === null) return claim;
   const refused = await db
-    .prepare(`SELECT ${refusalSql(asked, "m")} AS why FROM outbound_messages m WHERE ${isFree}`)
+    .prepare(
+      `SELECT ${refusalSql(asked, "m")} AS why FROM outbound_messages m
+       WHERE m.id = ?1 AND m.state = 'queued' AND (m.sending_at IS NULL OR m.sending_at < ?2)`,
+    )
     .bind(...free)
     .first<string>("why");
   // Another has it, or what refused it is over: the sweeper takes it from there.
