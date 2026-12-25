@@ -6,11 +6,16 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { aConsent, aPerson, aVisit } from "../fixtures/index.ts";
-import { markDatabase, NOW } from "../basics.ts";
+import { fakeDependencies, markDatabase, NOW } from "../basics.ts";
+import { config, log } from "../messages/visit-messages-fixtures.ts";
+import { words } from "../messages/wording-fixtures.ts";
+import { sendMessage } from "../../../src/queues/messaging.ts";
+import { opsPublish } from "./edits.ts";
 import { nudgeOwnPatch } from "./timed-pass.ts";
 
 const PERSON = "99999999-9999-4999-8999-999999999999";
 const HOUR = 3_600_000;
+const MSG91 = { authKey: "key", integratedNumber: "919800000000", webhookToken: null };
 /** 6 pm in India so many days after the welcome, and so many hours after that. */
 const evening = (days: number, hours = 0) => new Date(Date.parse("2026-09-21T12:30:00Z") + (days * 24 + hours) * HOUR);
 
@@ -71,6 +76,32 @@ describe("the own patch nudge", () => {
     expect(await nudgeOwnPatch(evening(3), 5, 18)).toEqual([]);
     expect(await nudgeOwnPatch(evening(4), 3, 18)).toEqual([]);
     expect(await nudgeOwnPatch(evening(5), 5, 18)).toHaveLength(1);
+  });
+
+  it.each([
+    ["It is yours today.", "it fell due the day before"],
+    ["It is yours.", null],
+  ])("in words of ops' own, due once the hours are over, says no day the wait made untrue: %s", async (said, why) => {
+    await opsPublish("own", (flow) => ({
+      ...flow,
+      steps: flow.steps.map((step) => {
+        if (step.id !== "few_days" || step.kind !== "wait")
+          return step.kind === "message" && step.late === "same_day" ? { ...step, goes: "any_time" as const } : step;
+        return { ...step, until: { ...step.until, by: { days: 3 }, at: "21:00" } as typeof step.until };
+      }),
+    }));
+    await welcomed("w1", PERSON);
+    const morning = evening(4, -9);
+    const [messageId = ""] = await nudgeOwnPatch(morning, 3, 18);
+    const buttons = '[{"kind":"stop","label":"Stop messages"}]';
+    const name = await words({ message: "own_patch_nudge_v1", category: "marketing", buttons });
+    await run("UPDATE message_wording_texts SET body = body || ' ' || ?1", said);
+    const deps = fakeDependencies({ now: () => morning });
+    await sendMessage({ db: env.DB, config: config({ msg91: MSG91 }), deps, log, messageId });
+    const sent = env.DB.prepare(
+      "SELECT template_version AS words, last_error AS why FROM outbound_messages WHERE id = ?1",
+    );
+    expect(await sent.bind(messageId).first()).toEqual({ words: why === null ? name : null, why });
   });
 
   it("goes once to a client merged with another who was welcomed that day, about the one kept", async () => {

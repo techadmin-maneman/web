@@ -43,6 +43,9 @@ const ASKED_IN_HINDI =
   "(?:^|[.!?,;:।—–\\n]\\s*|(?<!\\p{L})कृपया )(?:हमें |अपन(?:ी|ा) (?:(?:मुफ़?्त|फ़?्री|अगल(?:ी|ा)) )?(?:विज़?िट|डेमो|फ़?िट|फ़?िटिंग) )?";
 const ASKED_WHOLE_IN_HINDI = " ही (?:(?:हमें )?(?:कॉल|मैसेज) करें|बुक करें|जवाब दें)\\s*(?:$|[.!;।\\n])";
 
+/** The word for tomorrow too, and named as that: which it is, only the day it is read on says. */
+const YESTERDAY_IN_HINDI = whole("कल");
+
 const PATTERNS: Readonly<Record<TimeNamed, RegExp>> = {
   tomorrow: whole("tomorrow|कल"),
   today: whole(
@@ -55,7 +58,6 @@ const PATTERNS: Readonly<Record<TimeNamed, RegExp>> = {
     `(?:in|within) (?:about |around |the next )?(?:${MANY}) (?:${UNITS})|(?:${MANY}) (?:${UNITS}) (?:to go|from now)|` +
       `(?:${MANY_IN_HINDI}) (?:घंटे|घंटों|मिनट)(?: के अंदर| के भीतर| में)`,
   ),
-  /** In Hindi it is the word for tomorrow. */
   yesterday: whole("yesterday"),
   // Hindi is written with the dot under फ and without.
   since: whole(
@@ -80,18 +82,20 @@ export function timesNamed(text: string): TimeSaid[] {
 
 /**
  * What is untrue of a message that goes the day after it fell due, though it was true then: "today", but where that is
- * the day it is about, "tomorrow" once that day has come, and "yesterday" once it is two days gone. In Hindi one word is
- * both. Without a day of theirs, "tomorrow" may be of anything.
+ * the day it is about, "tomorrow" once that day has come, and "yesterday" once it is two days gone. Any other "tomorrow"
+ * may be of anything.
  */
 export function untrueADayOn(day: string | null, today: string): UntrueNow {
   const why = "it fell due the day before";
   return {
     ...(day === today ? {} : { today: why }),
-    ...(day === today || day === addDays(today, -2) ? { tomorrow: why } : {}),
+    ...(day === today ? { tomorrow: why } : {}),
     ...(day === addDays(today, -2) ? { yesterday: why } : {}),
   };
 }
 
 /** Why a text is not sent now: the first time it names that no longer holds; undefined where all do. */
-export const untrueNow = (text: string, untrue: UntrueNow): string | undefined =>
-  timesNamed(text).flatMap(({ time }) => untrue[time] ?? [])[0];
+export function untrueNow(text: string, untrue: UntrueNow): string | undefined {
+  const [first] = timesNamed(text).flatMap(({ time }) => untrue[time] ?? []);
+  return first ?? (YESTERDAY_IN_HINDI.test(text.normalize("NFC")) ? untrue.yesterday : undefined);
+}

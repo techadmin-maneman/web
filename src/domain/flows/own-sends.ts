@@ -22,7 +22,7 @@ import { latestConsentSql } from "../privacy/consents.ts";
 import { isOfReplacedSql, isOfStandingSql } from "./made-facts.ts";
 import { versionOf } from "./runs.ts";
 import { definitionOf } from "./sharing.ts";
-import { messageKindOf } from "./step-kinds.ts";
+import { isPromotional, messageKindOf } from "./step-kinds.ts";
 import { stillGoes } from "./still-goes.ts";
 
 /** The message ops wrote that a queued one goes in the words of. */
@@ -168,8 +168,8 @@ export async function ownSendOf(db: D1Database, queued: Queued, now: Date): Prom
     return { skip: "its step now sends another message" };
   }
   let untrue: UntrueNow = {};
-  // A copy of the code's is held to what it says as the first is, where it is composed.
-  if (from === null) {
+  // A copy of one of the code's that tells of a visit is held to its day as the first is, where it is composed.
+  if (from === null || isPromotional({ template: id, own: { ...own, hasWords: true } })) {
     const by = { flow: found.flow_id, runId, step: queued.flow_step ?? "" };
     const wasHeld = queued.late_from !== null;
     const stands = await stillGoes(db, { ...by, writtenAt: queued.created_at, wasHeld }, now);
@@ -213,7 +213,7 @@ function untrueOfVisit(start: Date, { written, now }: { readonly written: string
  */
 export async function composeOwnMessage(
   db: D1Database,
-  { id, kind, visitId, untrue = {} }: Pick<OwnSend, "id" | "kind" | "visitId"> & Partial<Pick<OwnSend, "untrue">>,
+  { id, kind, visitId }: Pick<OwnSend, "id" | "kind" | "visitId">,
   {
     personId,
     origin,
@@ -235,7 +235,7 @@ export async function composeOwnMessage(
   const start = person.visit_at === null ? null : new Date(person.visit_at);
   const day = start === null ? null : indiaDate(start);
   return {
-    untrue: { ...untrue, ...(start === null || person.stands === 0 ? {} : untrueOfVisit(start, at)) },
+    untrue: start === null || person.stands === 0 ? {} : untrueOfVisit(start, at),
     template: id,
     params: [firstNameOf(person.name), day === null ? "" : shortDate(day), `${origin}/book`],
     hindi: day === null ? {} : { 2: hindiDate(day) },

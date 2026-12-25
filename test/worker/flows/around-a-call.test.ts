@@ -13,6 +13,7 @@ import { passOf } from "../../../src/domain/flows/timed.ts";
 import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
+import { copyMessage } from "../../../src/domain/messages/own-messages.ts";
 import { ENGINE, type FlowDefinition, type FlowStep } from "../../../src/policy/flows.ts";
 import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
@@ -20,7 +21,7 @@ import { captureLogs, fakeDependencies, markDatabase } from "../basics.ts";
 import { LIMITS, run } from "../calls/someone-to-call.ts";
 import { LINES, type Line } from "../calls/two-providers.ts";
 import { aChat, aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
-import { aboutTheirVisit, added, passAll, promotional } from "../messages/own-message-fixtures.ts";
+import { ASHA, aboutTheirVisit, added, passAll, promotional } from "../messages/own-message-fixtures.ts";
 import { config, log } from "../messages/visit-messages-fixtures.ts";
 import { FIGURES, passOf as timedPass } from "./timed-pass.ts";
 
@@ -358,6 +359,51 @@ describe("a promotional message for that day only, carried to the day after in a
       expect(await sent()).toEqual(["theirs 24 09:00"]);
       expect(await sentAt(on(24, "09:00"))).toEqual(comesTo);
     });
+  });
+
+  /** A copy of one of ours, in words of ops' own, passed in both languages. */
+  const copied = async (from: string, words: string) => {
+    const copy = await copyMessage(env.DB, { from, name: "A copy" }, ASHA);
+    if (copy.outcome !== "copied") throw new Error(copy.outcome);
+    await run(
+      `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, status)
+       SELECT wording_id, 'hi', body, takes, buttons, status FROM message_wording_texts t
+       WHERE NOT EXISTS (SELECT 1 FROM message_wording_texts o WHERE o.wording_id = t.wording_id AND o.language = 'hi')`,
+    );
+    await run("UPDATE message_wording_texts SET body = body || ?1", ` ${words}`);
+    return { ...say(await passed(Promise.resolve(copy.id)), { late: "same_day" }) };
+  };
+  const eveAt = (at: string): FlowStep => ({
+    ...{ id: "eve", kind: "wait", next: "theirs" },
+    until: { before: "visit", by: { days: 1 }, at },
+  });
+  describe.each(["fit_nudge_v1", "referral_nudge_v1", "review_request_v1"])("in a copy of %s", (from) => {
+    it.each([
+      ["says no tomorrow on the day of the visit", "21:00", "It is tomorrow.", on(24, "09:00"), LATE_FOR_ITS_WORDS],
+      ["goes the next morning with no day in its words", "21:00", "See you.", on(24, "09:00"), SENT],
+      ["does not go once the visit has begun", "21:00", "See you.", on(24, "12:01"), TOO_LATE],
+      ["says tomorrow the evening before", "20:00", "It is tomorrow.", on(23, "20:00"), SENT],
+    ])("%s", async (_what, due, words, at, comesTo) => {
+      await flowOf(eveAt(due), await copied(from, words));
+      await booked(on(21, "10:00"), on(24, "12:00"));
+      await minutes(on(21, "10:01"), on(23, due), on(24, "09:00"));
+      expect(await sent()).toHaveLength(1);
+      expect(await sentAt(at)).toEqual(comesTo);
+    });
+  });
+
+  it.each([
+    ["en", SENT],
+    ["hi", LATE_FOR_ITS_WORDS],
+  ])("in %s, may say tomorrow the day after a visit, and not a yesterday gone by", async (language, comesTo) => {
+    const [english, hindi] = ["book tomorrow, we have room", "कल की विज़िट कैसी रही"];
+    await aChat({ mobile_e164: "+919810000001", language, last_inbound_at: on(23, "12:00").toISOString() });
+    const until = { after: "visit", by: { days: 1 }, at: "21:00" } as const;
+    await flowOf({ id: "eve", kind: "wait", until, next: "theirs" }, await theirs("any_time", english, hindi));
+    await booked(on(21, "10:00"), on(22, "12:00"));
+    await minutes(on(21, "10:01"), on(23, "21:00"), on(24, "09:00"));
+    expect(await sent()).toEqual(["theirs 24 09:00"]);
+    expect(await sentAt(on(24, "09:00"))).toEqual(comesTo);
   });
 
   it("does not go once their free visits have ended", async () => {

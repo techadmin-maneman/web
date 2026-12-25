@@ -7787,6 +7787,20 @@
    "added": "2026-12-25",
    "ref": "test/worker/flows/around-a-call.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M672",
+   "class": "state",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a rule about what a flow's message may say is tried on every kind of message a flow sends: ops' own from scratch, a copy of one of ours, and one of ours reworded in a release's flow",
+   "source": "PR 51, tenth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/flows/around-a-call.test.ts",
+   "automate": "test"
   }
  ]
 }

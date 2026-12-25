@@ -10,7 +10,7 @@ describe("a message that goes the day after it fell due", () => {
   it.each([
     ["the day itself", "2026-09-24", { today: false, tomorrow: true, yesterday: false, कल: true }],
     ["the day before", "2026-09-23", { today: true, tomorrow: false, yesterday: false, कल: false }],
-    ["two days before", "2026-09-22", { today: true, tomorrow: true, yesterday: true, कल: true }],
+    ["two days before", "2026-09-22", { today: true, tomorrow: false, yesterday: true, कल: true }],
     ["a week on", "2026-10-01", { today: true, tomorrow: false, yesterday: false, कल: false }],
     ["about no day", null, { today: true, tomorrow: false, yesterday: false, कल: false }],
   ])("may not say what the wait made untrue, %s", (_which, day, untrue) => {

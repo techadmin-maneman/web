@@ -192,7 +192,8 @@ export function hasDayGone({ late }: Action, { until }: Wait, { moments }: RunNo
 
 /**
  * How late a step due at `came` may go. One for that day only whose day is over before it may first go, as a promotional
- * message due once the day's hours for those are, has the day it first may instead, until a visit it was ahead of begins, or the free visits it was ahead of end.
+ * message due once the day's hours for those are, has the day it first may instead, until a visit it was ahead of begins,
+ * or the free visits it was ahead of end.
  */
 export function lateFrom(step: Action, came: Date | null, { moments, facts }: RunNow, at: Clock): Late {
   const { now, firstDay } = at;
