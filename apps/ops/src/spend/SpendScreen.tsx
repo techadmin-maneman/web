@@ -191,12 +191,31 @@ function SpendForm({
 
 const latestFirst = (one: SpendEntry, other: SpendEntry) => dayOf(other).localeCompare(dayOf(one));
 
-function Spend(props: { onImported: (rows: number, already: number) => void }) {
-  const [loaded, retry, setList] = useLoad(spendApi.list);
-  const list = valueOfLoad(loaded);
+/** One entry taken off by its own row, and the last that was refused. */
+function useRemoving(takeOff: (ids: ReadonlySet<string>) => void) {
   const [kept, setKept] = useState<{ readonly entry: SpendEntry; readonly failure: Failure } | null>(null);
   // Those on their way, each pressed once: another's Remove goes beside it.
   const going = useRef(new Set<string>());
+  const remove = async (entry: SpendEntry) => {
+    if (going.current.has(entry.id)) return;
+    going.current.add(entry.id);
+    setKept(null);
+    const answer = await spendApi.remove(entry.id);
+    going.current.delete(entry.id);
+    if (answer.ok) say({ words: SAID.removed });
+    if (answer.ok) takeOff(new Set([entry.id]));
+    else setKept({ entry, failure: { code: answer.code, fields: answer.fields } });
+  };
+  return { kept, remove };
+}
+
+function Spend(props: { onImported: (rows: number, already: number) => void }) {
+  const [loaded, retry, setList] = useLoad(spendApi.list);
+  const list = valueOfLoad(loaded);
+  const takeOff = (ids: ReadonlySet<string>) => {
+    setList((now) => ({ ...now, entries: now.entries.filter((entry) => !ids.has(entry.id)) }));
+  };
+  const { kept, remove } = useRemoving(takeOff);
   const access = useAccess();
   if (loaded.state !== "loaded" || list === null) {
     return (
@@ -213,19 +232,6 @@ function Spend(props: { onImported: (rows: number, already: number) => void }) {
       </>
     );
   }
-  const takeOff = (ids: ReadonlySet<string>) => {
-    setList((now) => ({ ...now, entries: now.entries.filter((entry) => !ids.has(entry.id)) }));
-  };
-  const remove = async (entry: SpendEntry) => {
-    if (going.current.has(entry.id)) return;
-    going.current.add(entry.id);
-    setKept(null);
-    const answer = await spendApi.remove(entry.id);
-    going.current.delete(entry.id);
-    if (answer.ok) say({ words: SAID.removed });
-    if (answer.ok) takeOff(new Set([entry.id]));
-    else setKept({ entry, failure: { code: answer.code, fields: answer.fields } });
-  };
   return (
     <>
       {access.mayCall("POST /api/spend") && (
