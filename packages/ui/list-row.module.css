@@ -225,6 +225,8 @@
     .meta {
       overflow: visible;
       white-space: normal;
+      /* Words kept on one line, as a date and its time, part where larger text leaves them no room. */
+      overflow-wrap: break-word;
     }
   }
 
