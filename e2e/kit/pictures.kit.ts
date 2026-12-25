@@ -48,6 +48,12 @@ const TOO_WIDE = [
 const WHOLE = `#root { height: auto !important; overflow: visible !important; }
   body:has([data-library]) > :is(header, footer) { display: none !important; }`;
 
+/**
+ * An icon's words (packages/ui/ActionTips.tsx), out of every picture but their own: what opens takes the keyboard to its
+ * cross, whose words show until the panel scrolls or is sized, which may be before the picture or after it.
+ */
+const NO_TIP = `[popover="manual"][aria-hidden="true"] { visibility: hidden !important; }`;
+
 const lookOf = (name: string) => {
   const look = KIT_LOOKS.find((each) => each.name === name);
   if (look === undefined) throw new Error(`no look is named ${name}`);
@@ -100,7 +106,7 @@ async function open(page: Page, look: string, asked: Readonly<Record<string, str
   await page.clock.setFixedTime(new Date("2026-12-23T10:00:00+05:30"));
   const query = new URLSearchParams({ ...asked, ...(theme === "" ? {} : { theme }) });
   await page.goto(`/_kit?${query.toString()}`);
-  await page.addStyleTag({ content: `${STILL} ${WHOLE}` });
+  await page.addStyleTag({ content: `${STILL} ${WHOLE} ${asked.open === "tip" ? "" : NO_TIP}` });
   await page.locator("[data-library]").waitFor();
   await page.evaluate(async () => {
     await document.fonts.ready;
