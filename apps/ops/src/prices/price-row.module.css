@@ -63,15 +63,6 @@
   grid-column: 1;
 }
 
-/* Why one could not be withdrawn, beneath the list on its inset; on a page at the row's end, as the list is. */
-.refused {
-  margin: var(--sp-8) var(--row-inset);
-}
-
-.refusedOnPage {
-  text-align: end;
-}
-
 @media (max-width: 760px) {
   .list {
     grid-template-columns: minmax(0, 1fr);
@@ -84,9 +75,5 @@
   /* Short of a desk a setting's value stands under its name, from its start: so do those to come. */
   .onPage {
     justify-items: start;
-  }
-
-  .refusedOnPage {
-    text-align: start;
   }
 }

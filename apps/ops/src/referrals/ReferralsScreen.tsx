@@ -29,7 +29,7 @@ import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./referrals.module.css";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { WAITING_FOR } from "../content/common.ts";
 import { referralsApi } from "./referrals-api.ts";
@@ -197,9 +197,7 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
           </Button>
         </div>
       )}
-      {decision.step === "failed" && (
-        <Refusal className={styles.error} said={errorText(copy.errors, { code: decision.code })} />
-      )}
+      {decision.step === "failed" && <RefusedPress said={errorText(copy.errors, { code: decision.code })} />}
     </>
   );
 }

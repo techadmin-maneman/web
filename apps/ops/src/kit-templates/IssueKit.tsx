@@ -217,6 +217,12 @@ function IssueForm({ kits: first, ...props }: Props & { readonly kits: Kits }) {
         }}
       />
       {count > 0 && <Note>{copy.send.toSend(count)}</Note>}
+      {issuing.partly !== null && (
+        <InlineMessage tone="error" className={form.error}>
+          {issuing.partly}
+        </InlineMessage>
+      )}
+      <Refused errors={copy.sendErrors} failed={failure} boxes={["from"]} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button
@@ -230,12 +236,6 @@ function IssueForm({ kits: first, ...props }: Props & { readonly kits: Kits }) {
         </Button>
       </FormActions>
       <Missing id="issue-waits" what={waits} />
-      {issuing.partly !== null && (
-        <InlineMessage tone="error" className={form.error}>
-          {issuing.partly}
-        </InlineMessage>
-      )}
-      <Refused errors={copy.sendErrors} failed={failure} boxes={["from"]} />
     </form>
   );
 }

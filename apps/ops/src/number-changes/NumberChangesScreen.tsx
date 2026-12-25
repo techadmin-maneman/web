@@ -31,7 +31,7 @@ import { personPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./number-changes.module.css";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { Changes, ROW, type Refused } from "./ChangeRows.tsx";
 import { numberChangesApi } from "./number-changes-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -201,9 +201,7 @@ function Change({ change, now, mayDecide, startAsking, onDecided }: ChangeProps)
           </div>
         </div>
       )}
-      {deciding.step === "failed" && (
-        <Refusal className={styles.error} said={errorText(copy.errors, { code: deciding.code })} />
-      )}
+      {deciding.step === "failed" && <RefusedPress said={errorText(copy.errors, { code: deciding.code })} />}
     </>
   );
 }

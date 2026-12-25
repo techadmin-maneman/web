@@ -8,6 +8,7 @@ import { packagesCopy as packages } from "../../apps/ops/src/content/packages.ts
 import { PriceRow } from "../../apps/ops/src/prices/PriceRow.tsx";
 import type { Price } from "../../apps/ops/src/api.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { drawMessages } from "./draw-messages.ts";
 import { answered } from "./render-hook.ts";
 
 const price = (valid_from: string, amount: number, in_force: boolean): Price => ({
@@ -24,6 +25,8 @@ const TO_COME = price("2026-10-01", 120_000, false);
 
 let page: HTMLDivElement;
 let root: Root;
+
+drawMessages();
 
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -80,6 +83,6 @@ describe("a price to come that can no longer be withdrawn", () => {
     });
     expect(reads).toBe(1);
     expect(withdraw()).toBeNull();
-    expect(page.querySelector('[role="alert"]')?.textContent).toBe(words);
+    expect(document.querySelector('[data-messages] [role="alert"]')?.textContent).toBe(words);
   });
 });

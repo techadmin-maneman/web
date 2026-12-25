@@ -19,7 +19,7 @@ import { useSaid } from "../lib/said.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./technicians.module.css";
 import styles from "./technician-phones.module.css";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { dayTime } from "@maneman/web-kit/plain-date";
 import { techniciansApi } from "./technicians-api.ts";
 
@@ -148,9 +148,7 @@ function SignInStopped(props: {
           </Button>
         </div>
       )}
-      {allowing.step === "failed" && (
-        <Refusal className={shared.error} said={errorText(copy.errors, { code: allowing.code })} />
-      )}
+      {allowing.step === "failed" && <RefusedPress said={errorText(copy.errors, { code: allowing.code })} />}
     </div>
   );
 }
