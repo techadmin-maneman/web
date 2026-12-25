@@ -7,9 +7,7 @@
 
 @layer ui {
   .frame {
-    /* How far a finger has dragged it, and how long it takes to go back (./useDragShut.ts). */
-    --local-dragged: 0;
-    --local-move: var(--duration-travel);
+    --local-away: translateY(100%);
 
     /* From the dialog's own edges, not in dvh: a page drawn larger by zoom grows a dvh with it, and the sheet's foot,
        its choices, went below the screen. */
@@ -23,67 +21,13 @@
     overflow: visible;
     border: 0;
     background: none;
-    transform: translateY(100%);
-    transition: transform var(--local-move) var(--ease-house);
   }
 
   /* Only while open: a closed dialog stays hidden as the browser hides it. */
   .frame:is([open], [data-leaving]) {
-    --less-motion: var(--fade);
-
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    transform: none;
-  }
-
-  .frame:focus {
-    --focus-ring: var(--no-ring);
-
-    outline: none;
-  }
-
-  @starting-style {
-    .frame[open] {
-      transform: translateY(100%);
-    }
-  }
-
-  .frame::backdrop {
-    background: var(--scrim);
-    opacity: calc(1 - var(--local-dragged));
-  }
-
-  .frame[open]::backdrop {
-    animation: var(--fade);
-  }
-
-  /* Under the finger there is nothing to ease: it is where the finger is. */
-  .frame[data-dragging] {
-    transition: none;
-  }
-
-  /* Its copy, going (./overlay-leave.ts): from where it was, back below the foot. */
-  .frame[data-leaving] {
-    --less-motion: var(--fade-out);
-
-    animation: sink var(--duration-travel) var(--ease-house) forwards;
-  }
-
-  .frame[data-leaving]::backdrop {
-    animation: clear var(--duration-travel) var(--ease-house) forwards;
-  }
-
-  @keyframes sink {
-    to {
-      transform: translateY(100%);
-    }
-  }
-
-  @keyframes clear {
-    to {
-      opacity: 0;
-    }
   }
 
   .panel {
@@ -132,24 +76,5 @@
 
   .foot > * {
     flex: 1 1 auto;
-  }
-
-  /* A step in comes from the side it is on, and the step before from the other (./PanelHead.tsx, useStep). */
-  .body[data-step] {
-    --less-motion: var(--fade);
-    --local-from: var(--sp-24);
-
-    animation: step var(--duration-travel) var(--ease-house);
-  }
-
-  .body[data-step="back"] {
-    --local-from: calc(-1 * var(--sp-24));
-  }
-
-  @keyframes step {
-    from {
-      opacity: 0;
-      transform: translateX(var(--local-from));
-    }
   }
 }

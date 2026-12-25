@@ -1,8 +1,94 @@
-/* The head of a sheet or a drawer, and the handle over it on a phone (./PanelHead.tsx). */
+/* What a sheet and a drawer share: how each comes in, follows the finger and goes, and how a step moves in it; its head,
+   and the handle over it on a phone (./PanelHead.tsx). */
 
 @layer base, ui;
 
 @layer ui {
+  /* The dialog itself. Each says where it goes, --local-away: off the foot, or off the side. */
+  .moving {
+    /* How far a finger has dragged it, and how long it takes to go back (./useDragShut.ts). */
+    --local-dragged: 0;
+    --local-move: var(--duration-travel);
+
+    transform: var(--local-away);
+    transition: transform var(--local-move) var(--ease-house);
+  }
+
+  .moving:is([open], [data-leaving]) {
+    --less-motion: var(--fade);
+
+    transform: none;
+  }
+
+  @starting-style {
+    .moving[open] {
+      transform: var(--local-away);
+    }
+  }
+
+  .moving:focus {
+    --focus-ring: var(--no-ring);
+
+    outline: none;
+  }
+
+  /* The page stays in view, dimmed a little, so the panel reads as on top of it. */
+  .moving::backdrop {
+    background: var(--scrim);
+    opacity: calc(1 - var(--local-dragged));
+  }
+
+  .moving[open]::backdrop {
+    animation: var(--fade);
+  }
+
+  /* Under the finger there is nothing to ease: it is where the finger is. */
+  .moving[data-dragging] {
+    transition: none;
+  }
+
+  /* Its copy, going the way it came (./overlay-leave.ts), from where it was. */
+  .moving[data-leaving] {
+    --less-motion: var(--fade-out);
+
+    animation: go var(--duration-travel) var(--ease-house) forwards;
+  }
+
+  .moving[data-leaving]::backdrop {
+    animation: clear var(--duration-travel) var(--ease-house) forwards;
+  }
+
+  @keyframes go {
+    to {
+      transform: var(--local-away);
+    }
+  }
+
+  @keyframes clear {
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* Its body. A step in comes from the side it is on, and the step before from the other (useStep). */
+  .stepping[data-step] {
+    --less-motion: var(--fade);
+    --local-from: var(--sp-24);
+
+    animation: step var(--duration-travel) var(--ease-house);
+  }
+
+  .stepping[data-step="back"] {
+    --local-from: calc(-1 * var(--sp-24));
+  }
+
+  @keyframes step {
+    from {
+      opacity: 0;
+      transform: translateX(var(--local-from));
+    }
+  }
+
   .grip {
     flex-shrink: 0;
     /* The finger drags the panel from here, and scrolls nothing. */

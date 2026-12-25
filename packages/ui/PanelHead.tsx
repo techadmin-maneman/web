@@ -11,6 +11,9 @@ import { typeLook } from "./type.ts";
 import type { DragHandlers } from "./useDragShut.ts";
 import styles from "./panel-head.module.css";
 
+/** How a panel comes in, follows the finger and goes, for its dialog; and how a step moves in it, for its body. */
+export const PANEL = { moving: styles.moving, stepping: styles.stepping };
+
 /** The handle alone, over a panel that draws its own head. */
 export function PanelHandle({ drag }: { readonly drag: DragHandlers }) {
   return (

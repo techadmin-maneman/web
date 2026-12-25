@@ -15,7 +15,7 @@ import { createContext, useContext, useId, useRef, type ReactNode, type RefObjec
 import { classes } from "./classes.ts";
 import { Held } from "./hold-open.ts";
 import { IconButton } from "./IconButton.tsx";
-import { markScrolled, PanelHandle, PanelHead, useStep } from "./PanelHead.tsx";
+import { markScrolled, PANEL, PanelHandle, PanelHead, useStep } from "./PanelHead.tsx";
 import { useDragShut, type DragHandlers } from "./useDragShut.ts";
 import { useWaysOut } from "./useWaysOut.ts";
 import { DISMISS } from "./words.ts";
@@ -89,7 +89,7 @@ function Framed(props: {
       />
       <div
         ref={body}
-        className={styles.body}
+        className={classes(PANEL.stepping, styles.body)}
         onScroll={(event) => {
           markScrolled(event.currentTarget);
         }}
@@ -161,7 +161,7 @@ export function Sheet({
     <dialog
       ref={dialog}
       tabIndex={-1}
-      className={classes(styles.frame, className)}
+      className={classes(PANEL.moving, styles.frame, className)}
       aria-labelledby={labelledBy ?? titleId}
       aria-busy={busy ? true : undefined}
       {...listens}

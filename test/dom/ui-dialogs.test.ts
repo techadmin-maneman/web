@@ -51,12 +51,12 @@ describe("a sheet", () => {
     expect(css("base.css")).toMatch(
       /prefers-reduced-motion: reduce[\s\S]*animation: var\(--less-motion, none\) !important/,
     );
-    expect(css("sheet.module.css")).toMatch(/\[data-leaving\] \{\s*--less-motion: var\(--fade-out\)/);
+    expect(css("panel-head.module.css")).toMatch(/\[data-leaving\] \{\s*--less-motion: var\(--fade-out\)/);
   });
 
   it("sits at the foot of the column, over a dark thin enough to keep the page in sight", () => {
     expect(css("sheet.module.css")).toMatch(/inset: auto 0 0;/);
-    expect(css("sheet.module.css")).toMatch(/::backdrop \{\s*background: var\(--scrim\)/);
+    expect(css("panel-head.module.css")).toMatch(/::backdrop \{\s*background: var\(--scrim\)/);
   });
 });
 

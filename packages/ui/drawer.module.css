@@ -5,10 +5,6 @@
 
 @layer ui {
   .drawer {
-    /* How far a finger has dragged it, and how long it takes to go back (./useDragShut.ts). */
-    --local-dragged: 0;
-    --local-move: var(--duration-travel);
-
     /* A box is as wide as the drawer or its cell of a form's grid, not its own width, so boxes one under another end
        together; a figure alone keeps its own, with its unit beside it. */
     --box-amount: 100%;
@@ -32,65 +28,11 @@
     border-radius: var(--radius-sheet);
     background: var(--surface);
     color: var(--on-surface);
-    transform: var(--local-away);
-    transition: transform var(--local-move) var(--ease-house);
   }
 
   .drawer:is([open], [data-leaving]) {
-    --less-motion: var(--fade);
-
     display: flex;
     flex-direction: column;
-    transform: none;
-  }
-
-  @starting-style {
-    .drawer[open] {
-      transform: var(--local-away);
-    }
-  }
-
-  /* The page stays in view, dimmed a little, so the drawer reads as on top of it. */
-  .drawer::backdrop {
-    background: var(--scrim);
-    opacity: calc(1 - var(--local-dragged));
-  }
-
-  .drawer[open]::backdrop {
-    animation: var(--fade);
-  }
-
-  .drawer[data-dragging] {
-    transition: none;
-  }
-
-  /* Its copy, going (./overlay-leave.ts), the way it came. */
-  .drawer[data-leaving] {
-    --less-motion: var(--fade-out);
-
-    animation: go var(--duration-travel) var(--ease-house) forwards;
-  }
-
-  .drawer[data-leaving]::backdrop {
-    animation: clear var(--duration-travel) var(--ease-house) forwards;
-  }
-
-  @keyframes go {
-    to {
-      transform: var(--local-away);
-    }
-  }
-
-  @keyframes clear {
-    to {
-      opacity: 0;
-    }
-  }
-
-  .drawer:focus {
-    --focus-ring: var(--no-ring);
-
-    outline: none;
   }
 
   /* For a table of many columns: past a phone, where it is a table, as wide as the app gives it. */
@@ -132,25 +74,6 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scroll-padding-block: var(--sp-16);
-  }
-
-  /* A step in comes from the side it is on, and the step before from the other (./PanelHead.tsx, useStep). */
-  .body[data-step] {
-    --less-motion: var(--fade);
-    --local-from: var(--sp-24);
-
-    animation: step var(--duration-travel) var(--ease-house);
-  }
-
-  .body[data-step="back"] {
-    --local-from: calc(-1 * var(--sp-24));
-  }
-
-  @keyframes step {
-    from {
-      opacity: 0;
-      transform: translateX(var(--local-from));
-    }
   }
 
   .foot,

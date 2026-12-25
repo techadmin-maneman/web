@@ -26,7 +26,7 @@ import { classes } from "./classes.ts";
 import { CloseDrawer, Held, HoldOpen, useHolds } from "./hold-open.ts";
 import { IconButton } from "./IconButton.tsx";
 import { useIsPhone } from "./media.ts";
-import { markScrolled, PanelHead, useStep } from "./PanelHead.tsx";
+import { markScrolled, PANEL, PanelHead, useStep } from "./PanelHead.tsx";
 import { typeLook } from "./type.ts";
 import { useDragShut } from "./useDragShut.ts";
 import { CLOSE, DISMISS } from "./words.ts";
@@ -90,7 +90,7 @@ function Body(props: {
     <DrawerFoot value={given}>
       <div
         ref={props.body}
-        className={styles.body}
+        className={classes(PANEL.stepping, styles.body)}
         data-drawer-body=""
         onScroll={(event) => {
           markScrolled(event.currentTarget);
@@ -156,6 +156,7 @@ function Panel(props: DrawerProps) {
     <Dialog
       ref={dialog}
       className={classes(
+        PANEL.moving,
         typeLook("body", styles.drawer),
         props.wide === true && styles.wide,
         props.tall === true && styles.tall,
