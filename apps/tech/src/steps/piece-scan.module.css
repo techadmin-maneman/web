@@ -33,12 +33,20 @@
   margin-top: var(--sp-4);
 }
 
-/* With larger text the buttons wrap whole, never one broken across two lines. */
+/* On one line, three as two: where they have not the room each takes its words on two lines, and none drops beneath
+   another. */
 .links {
   display: flex;
-  flex-wrap: wrap;
+  gap: var(--sp-8);
   justify-content: space-between;
-  column-gap: var(--sp-16);
+  margin-top: var(--sp-4);
+}
+
+/* At text a third larger there is no room for a word of each: then they wrap whole. */
+@media (max-width: 340px) {
+  .links {
+    flex-wrap: wrap;
+  }
 }
 
 .typedLabel {
