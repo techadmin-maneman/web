@@ -3,7 +3,7 @@
 
 import { askedNotSql } from "../../lib/asked-not.ts";
 import { REACHED_THEM } from "../../policy/leads.ts";
-import { mayBeCalledSql } from "./call-stops.ts";
+import { mayBeCalledSql, noStopStandsSql } from "./call-stops.ts";
 
 const reachedThem = REACHED_THEM.map((outcome) => `'${outcome}'`).join(", ");
 
@@ -11,11 +11,12 @@ const reachedThem = REACHED_THEM.map((outcome) => `'${outcome}'`).join(", ");
 export type CallGroup = "asked_for_person" | "call_not_known";
 
 /**
- * That call `c` is left to Care: its person may be called, and since `from` nobody has reached them, nor closed its task.
- * One who asked us to stop is stopped by that, so nothing is left to ask of them.
+ * That call `c` is left to Care: its person has not asked us to stop, and since `from` nobody has reached them, nor closed
+ * its task. A call nobody can tell of stays theirs whatever bars our calls alone, as the tick about a patch or a number
+ * found to be somebody else's: neither stops our messages.
  */
 export const leftToCareSql = (group: CallGroup, c: string, from: string): string =>
-  `NOT ${askedNotSql(`${c}.person_id`)} AND ${mayBeCalledSql(`${c}.person_id`)} AND NOT EXISTS (SELECT 1 FROM lead_contacts l
+  `NOT ${askedNotSql(`${c}.person_id`)} AND ${(group === "call_not_known" ? noStopStandsSql : mayBeCalledSql)(`${c}.person_id`)} AND NOT EXISTS (SELECT 1 FROM lead_contacts l
        WHERE l.person_id = ${c}.person_id AND l.at >= ${from} AND l.outcome IN (${reachedThem}))
      AND NOT EXISTS (SELECT 1 FROM task_closures t WHERE t.task_group = '${group}' AND t.subject_id = ${c}.id)`;
 

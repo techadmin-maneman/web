@@ -17,7 +17,7 @@ import { MAX_SEND_ATTEMPTS } from "../config/pipeline.ts";
 import { type MessagingSettings } from "../config/settings.ts";
 import type { Dependencies } from "../dependencies.ts";
 import type { StaticConfig } from "../guard.ts";
-import type { MessageKind } from "../config/message-kinds.ts";
+import { waitsForCalls, type MessageKind } from "../config/message-kinds.ts";
 import { isMessageHeldBack } from "../policy/staging-test-records.ts";
 
 import { composeBookingRefunded } from "../domain/money/auto-refunds.ts";
@@ -63,6 +63,7 @@ import { isSwitchedOff } from "../domain/flows/switched-off.ts";
 import { composeFollowUp, heldToVisitDay } from "../domain/visits/follow-ups.ts";
 import { composeNudge } from "../domain/visits/nudges.ts";
 import { composeOwnPatchMessage } from "../domain/visits/own-patch-messages.ts";
+import { hasVisitSince } from "../domain/clients/fitted.ts";
 import { hasNumber } from "../lib/has-number.ts";
 import { composeUpiReceived } from "../domain/money/upi-payments.ts";
 import { composeCustomOrderPaid } from "../domain/money/custom-order-payments.ts";
@@ -350,6 +351,20 @@ async function markSent(
   ]);
 }
 
+/**
+ * Whether a message waits for a call nobody has read, or is not to go for what came to be since it was
+ * written: it may have waited days for one, and Care who reached them may have booked them.
+ */
+async function lateOf(
+  { db, log }: { readonly db: D1Database; readonly log: Logger },
+  { messageId, row, own }: { readonly messageId: string; readonly row: MessageRow; readonly own: OwnSend | null },
+  now: Date,
+): Promise<"waits" | { readonly skip: string } | null> {
+  if (!waitsForCalls(row.kind, own?.kind)) return null;
+  if (await hasVisitSince(db, row.person_id, row.created_at)) return { skip: "they booked since it was written" };
+  return (await waitsForCall({ db, log }, { messageId, personId: row.person_id }, now)) ? "waits" : null;
+}
+
 export async function sendMessage({
   db,
   config,
@@ -392,8 +407,9 @@ export async function sendMessage({
   const composed = await composedOf(db, config, row, { now, paysInApp });
   if ("skip" in composed) return skip(composed.skip);
   if (await isSwitchedOff(db, { messageId, template: composed.template })) return skip("switched off in its flow");
-  const isPromotional = stopsBy(row.kind, composed.own ?? null) === "whatsapp_launches";
-  if (isPromotional && (await waitsForCall({ db, log }, { messageId, personId: row.person_id }, now))) return {};
+  const late = await lateOf({ db, log }, { messageId, row, own: composed.own ?? null }, now);
+  if (late === "waits") return {};
+  if (late !== null) return skip(late.skip);
   const sending = { db, deps, log, messaging };
   const content = await inItsTemplate(sending, row.person_id, composed);
   if ("skip" in content) return skip(content.skip);

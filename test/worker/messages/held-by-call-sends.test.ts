@@ -49,7 +49,10 @@ beforeEach(async () => {
   await aConsent("p", { purpose: "whatsapp_visits", created_at: at });
   await aLead("p", {});
   await aTechnician({ id: "t1" });
-  await aVisit({ id: "demo", person_id: "p", type: "consultation", status: "completed", technician_id: "t1" });
+  await aVisit({
+    ...{ id: "demo", person_id: "p", type: "consultation", status: "completed", technician_id: "t1" },
+    ...{ first_seen_at: at, window_start: later(NOON, -8 * 60).toISOString() },
+  });
   await run("INSERT INTO current_patches (id, person_id, kind, recorded_at) VALUES ('p', 'p', 'mono', ?1)", at);
   await run(
     `INSERT INTO serviceable_pincodes (pincode, city, area, served) VALUES ('400050', 'Mumbai', 'Bandra', 1)
@@ -80,6 +83,60 @@ describe.each(PROMOTES)("%s", (kind) => {
   });
 });
 
+describe.each(["cohort_message", "launch_alert"] as const)("%s, which invites them to book", (kind) => {
+  const booked = { person_id: "p", type: "consultation", technician_id: "t1" } as const;
+  /** Held, then let go as Care reach them, with what else came to be meanwhile. */
+  const letGoAfter = async (minutes: number, meanwhile: () => Promise<unknown>) => {
+    await queued(kind, later(NOON, -1));
+    await run("UPDATE cohort_sends SET created_at = ?1", later(NOON, -1).toISOString());
+    await aCallTo("p", { state: "ended", result: "failed", seconds: 40 }, later(NOON, -30));
+    await send(NOON);
+    expect(await message()).toMatchObject({ state: "queued" });
+    await run(
+      `INSERT INTO lead_contacts (id, person_id, way, outcome, logged_by, at)
+       VALUES ('l', 'p', 'call', 'spoke', 'ops@maneman.in', ?1)`,
+      later(NOON, 15).toISOString(),
+    );
+    await meanwhile();
+    await send(later(NOON, minutes));
+    return message();
+  };
+  const visit = (status: "scheduled" | "cancelled" | "completed", seen: number, start: number) =>
+    aVisit({
+      ...{ ...booked, id: "since", status, first_seen_at: later(NOON, seen).toISOString() },
+      window_start: later(NOON, start).toISOString(),
+    });
+  const DAY = 24 * 60;
+
+  it.each([60, 2 * DAY, 21 * DAY])("is not sent to one booked while it waited, %d minutes on", async (minutes) => {
+    const after = await letGoAfter(minutes, () => visit("scheduled", 16, 3 * DAY));
+    expect(after).toMatchObject({ state: "skipped", last_error: "they booked since it was written" });
+  });
+
+  it("is not sent to one whose visit, booked before, was done while it waited", async () => {
+    const after = await letGoAfter(2 * DAY, () => visit("completed", -5 * DAY, 3 * 60));
+    expect(after).toMatchObject({ state: "skipped" });
+  });
+
+  it.each<readonly [string, () => Promise<unknown>]>([
+    ["called off", () => visit("cancelled", 16, 3 * DAY)],
+    ["booked before it was written", () => visit("scheduled", -5 * DAY, 3 * DAY)],
+  ])("goes where their visit was %s", async (_what, meanwhile) => {
+    expect(await letGoAfter(60, meanwhile)).toMatchObject({ state: "sent" });
+  });
+});
+
+it("a cohort's is not sent to one who left the cohort while it waited", async () => {
+  await queued("cohort_message", later(NOON, -1));
+  await run("UPDATE cohort_sends SET created_at = ?1", later(NOON, -1).toISOString());
+  await run(
+    "INSERT INTO usage_cohort_members (cohort_id, person_id, joined_at, left_at) VALUES (41, 'p', ?1, ?2)",
+    ...[later(NOON, -99).toISOString(), later(NOON, 5).toISOString()],
+  );
+  await send(later(NOON, 60));
+  expect(await message()).toMatchObject({ state: "skipped", last_error: "they left the cohort" });
+});
+
 it("is looked at again as the hours open where an hour on is past them", async () => {
   await queued("cohort_message", HALF_PAST_EIGHT);
   await aCallTo("p", { state: "placing" }, later(HALF_PAST_EIGHT, -30));
@@ -95,9 +152,9 @@ it("is not kept waiting where they no longer agree: it is not sent", async () =>
   expect(await message()).toMatchObject({ state: "skipped" });
 });
 
-it.each(["own_patch_care", "next_service_reminder"] as const)("holds back no %s", async (kind) => {
-  await queued(kind, NOON);
+it("sends the answer to a STOP, which they asked for", async () => {
+  await queued("messages_stopped", NOON);
   await aCallTo("p", { state: "placing" }, later(NOON, -30));
   await send(NOON);
-  expect(await message()).not.toMatchObject({ state: "queued" });
+  expect(await message()).toMatchObject({ state: "sent" });
 });

@@ -85,18 +85,25 @@ const inOneText = (words: readonly AgentWords[]): string => {
   const slotted = (slot: CallSlot) => (slot === "first_name" ? FIRST_NAME : `{${slot}}`);
   return words.map((part) => ("text" in part ? part.text : slotted(part.slot))).join("");
 };
-/** A text by which two are compared: one way to write each letter, and Hindi's figures as English has them. */
+/** What a figure of any script counts: each has its ten in a row, from nought. */
+function valueOf(figure: string): string {
+  let nought = figure.codePointAt(0) ?? 0;
+  const own = nought;
+  while (/\p{Nd}/u.test(String.fromCodePoint(nought - 1))) nought -= 1;
+  return String((own - nought) % 10);
+}
+/** A text by which two are compared: one way to write each letter, and every script's figures as English has them. */
 const evened = (text: string): string =>
   text
     .normalize("NFKC")
-    .replace(/[०-९]/g, (figure) => String(figure.charCodeAt(0) - 0x0966))
+    .replace(/[^\P{Nd}0-9]/gu, valueOf)
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase();
-/** Every figure of three or more, its commas and spaces left out: "24,500" and "24 500" are 24500. */
+/** Every figure of three or more, whatever parts it: "24,500", "24 500" and "2 4 5 0 0" are 24500. */
 const figuresIn = (text: string): string[] =>
-  (evened(text).match(/\d[\d,]*(?: \d{3}(?!\d))*/g) ?? [])
-    .map((figure) => figure.replace(/[, ]/g, ""))
+  (evened(text).match(/(?<!\d)\d(?:[^\p{L}\p{N}]{1,3}\d(?!\d))+|\d+(?:[, ]+\d+)*/gu) ?? [])
+    .map((figure) => figure.replace(/\D/g, ""))
     .filter((all) => all.length > 2);
 const SHORT_SUM = new RegExp(`\\d+[\\s-]?(?:k|${SUM_UNITS})(?![\\p{L}\\p{M}])`, "gu");
 /** Every sum said short: "18k", "2 lakh" and "18 हज़ार" have no figure of three. */

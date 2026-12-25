@@ -1,7 +1,7 @@
 // What a run can do (docs/decisions/0439-the-flow-engine.md): each kind of step that reaches a person behind one small
 // interface, which the pass (./pass.ts) asks and starts without knowing what it is. The messages are one such kind.
 
-import type { MessageKind } from "../../config/message-kinds.ts";
+import { waitsForCalls, type MessageKind } from "../../config/message-kinds.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { GOOGLE_REVIEW_LINK } from "../../config/reviews.ts";
 import { actionsAfter, isWait, type Action, type Walkable } from "../../policy/flow-walk.ts";
@@ -142,8 +142,9 @@ function agreesTo(step: Action, reach: Reach): boolean {
 
 /**
  * A message. Its row is written without consent or a number too, and the consumer skips it: the client's app is told by
- * that row, and what is once a client counts it. One who asked not to be contacted is still told of their visits; the
- * messages they are not sent say so in their own flow. A call that may hold that wish holds no more than those.
+ * that row, and what is once a client counts it. A wish not to be contacted takes back both consents, so
+ * it stops what tells of their visits too, until they agree anew. A call that may hold that wish, and that nobody has
+ * read, holds less: what is about a visit booked goes (src/config/message-kinds.ts).
  */
 export function messageStep(db: D1Database, held: Held = {}): StepKind {
   const { reviewLink = GOOGLE_REVIEW_LINK } = held;
@@ -163,7 +164,7 @@ export function messageStep(db: D1Database, held: Held = {}): StepKind {
         if ((await awaiting()).has(step.template)) return "held";
       }
       if (!agreesTo(step, reach) || !reach.hasNumber || reach.erased) return "not";
-      return reach.heldByCall && isPromotional(step) ? "held" : "goes";
+      return reach.heldByCall && waitsForCalls(kind, own?.kind) ? "held" : "goes";
     },
     start: (step, answer) => ({ result: answer === "goes" ? "sent" : "not_sent", message: messageKindOf(step) }),
   };

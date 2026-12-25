@@ -157,7 +157,7 @@ export async function waitsForHours(
 }
 
 /**
- * Leaves a promotional message queued while a call may hold a wish that we stop, and says whether it did. It is looked at
+ * Leaves a message queued while a call may hold a wish that we stop, and says whether it did. It is looked at
  * again an hour on, or as the hours open, so that it never goes at night.
  */
 export async function waitsForCall(
@@ -174,6 +174,6 @@ export async function waitsForCall(
   const next = new Date(now.getTime() + HOUR_MS);
   const until = isPromotionTime(promotionTimes, next) ? next : nextPromotionTime(promotionTimes, next);
   await queueUntil(db, messageId, until);
-  log.info("promotion_waits_for_call", { until: until.toISOString() });
+  log.info("message_waits_for_call", { until: until.toISOString() });
   return true;
 }

@@ -71,3 +71,67 @@ export const MESSAGE_KINDS = [
   "flow_message", // one ops wrote themselves, which goes only in a flow (src/policy/own-messages.ts)
 ] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
+
+/**
+ * What a kind does while a call of ours nobody has read may hold a wish that we stop (src/domain/messages/calls-that-hold.ts):
+ * one goes that is about a visit booked, their money or their safety, or that they asked for; every other waits.
+ */
+const WHILE_A_CALL_IS_UNREAD: Readonly<Record<MessageKind, "goes" | "waits">> = {
+  tryon_result: "goes",
+  consultation_confirmation: "goes",
+  visit_reminder: "goes",
+  waitlist_confirmation: "goes",
+  payment_receipt: "goes",
+  nothing_to_pay: "goes",
+  link_paid: "goes",
+  fit_refunded: "goes",
+  upi_received: "goes",
+  custom_order_paid: "goes",
+  custom_order_refunded: "goes",
+  payment_link: "goes",
+  advance_link: "goes",
+  reschedule_confirmation: "goes",
+  cancel_confirmation: "goes",
+  visit_cancelled: "goes",
+  visit_moved: "goes",
+  move_proposed: "goes",
+  arrival_notice: "goes",
+  technician_update: "goes",
+  no_show_decided: "goes",
+  no_show_dispute_ruled: "goes",
+  booking_refunded: "goes",
+  consultation_exists: "goes",
+  book_in_app: "goes",
+  address_on_account: "goes",
+  address_not_served: "goes",
+  deletion_rejected: "goes",
+  concern_received: "goes",
+  concern_answered: "goes",
+  recall_notice: "goes",
+  messages_stopped: "goes",
+  consultation_soon: "goes",
+  hair_questions: "goes",
+  next_service_reminder: "waits",
+  friend_fitted: "waits",
+  friend_credited: "waits",
+  referral_rejected: "waits",
+  credits_expiring: "waits",
+  launch_alert: "waits",
+  consultation_follow_up: "waits",
+  fit_aftercare: "waits",
+  first_check_in: "waits",
+  second_check_in: "waits",
+  fit_nudge: "waits",
+  fit_last_nudge: "waits",
+  review_request: "waits",
+  referral_nudge: "waits",
+  own_patch_welcome: "waits",
+  own_patch_nudge: "waits",
+  own_patch_care: "waits",
+  cohort_message: "waits",
+  flow_message: "waits", // but for one ops say is about a visit (`waitsForCalls`)
+};
+
+/** Whether a message waits then. `own` is what ops say a message of their own is: one about a visit goes. */
+export const waitsForCalls = (kind: MessageKind, own?: "visit" | "promotional" | null): boolean =>
+  WHILE_A_CALL_IS_UNREAD[kind] === "waits" && !(kind === "flow_message" && own === "visit");
