@@ -41,7 +41,7 @@ import { stalenessOf, VISIT_MESSAGE_KINDS, type VisitMessageKind } from "../doma
 import { composeVisitMessage, paidInApp } from "../domain/messages/visit-message-text.ts";
 import { composeTechnicianUpdate } from "../domain/messages/technician-updates.ts";
 import { alertFailed } from "./message-failed.ts";
-import { claimSend, keepQueued } from "../domain/messages/send-claim.ts";
+import { keepQueued } from "../domain/messages/send-claim.ts";
 import { resultContent } from "./result-message.ts";
 import { friendErased, inItsTemplate, sendInItsWords, type Content, type Said } from "./send-content.ts";
 import { messageInChat } from "../domain/care/automatic-messages.ts";
@@ -54,8 +54,10 @@ import { MessagingMessageSchema } from "../config/pipeline.ts";
 import { runConsumer, type Settle } from "./consumer.ts";
 import { beginAfter } from "../domain/flows/after-messages.ts";
 import { stoodAt } from "../domain/flows/once-an-evening.ts";
+import { claimAsked, isHeldByCall, lateOf } from "../domain/flows/late-messages.ts";
 import { waitsForHours } from "../domain/flows/promotion-hours.ts";
 import { composeOwnMessage, ownSendOf, type OwnSend } from "../domain/flows/own-sends.ts";
+import type { MessagePurpose } from "../policy/consents.ts";
 import { consentOfOwn } from "../policy/own-messages.ts";
 import { composeRecallNotice } from "../domain/inventory/recall-notice.ts";
 import { isSwitchedOff } from "../domain/flows/switched-off.ts";
@@ -146,6 +148,9 @@ interface MessageRow {
   /** The flow's run that sends it, and its step; null for one no flow does. */
   flow_run_id: string | null;
   flow_step: string | null;
+  flow_id: string | null;
+  /** When the hours next opened after a call last held it; null for one no call held. */
+  late_from: string | null;
   /** What it went as, where it was sent before; null for one never sent. */
   template_version: string | null;
   /** When its visit was to start, as the flow's run that sends it had it; null for one no run sends. */
@@ -263,12 +268,19 @@ async function contentOf(
     case "technician_update":
       return composeTechnicianUpdate(db, row.subject_id, row.person_id, now);
     case "cohort_message":
-      return composeCohortMessage(db, row.subject_id, row.person_id, { environment: config.environment });
+      return composeCohortMessage(db, row.subject_id, row.person_id, {
+        environment: config.environment,
+        wasHeld: row.late_from !== null,
+      });
     case "flow_message":
       if (own === null) return { skip: "no flow sends it" };
-      return composeOwnMessage(db, own, { personId: row.person_id, origin, now });
+      return composeOwnMessage(db, own, { personId: row.person_id, written: row.created_at, origin, now });
   }
 }
+
+/** The consent a message's stop link withdraws, by its kind, or by what ops say theirs is; null for one that carries none. */
+const stopsBy = (kind: MessageKind, own: OwnSend | null): MessagePurpose | null =>
+  kind === "flow_message" && own?.kind === "promotional" ? consentOfOwn(own.kind) : stopLinkPurpose(kind);
 
 /**
  * The link a reminder or the launch alert ends with, which stops them, and a promotional message of ops' own; none on
@@ -280,8 +292,7 @@ async function stopLinkOf(
   own: OwnSend | null,
   now: Date,
 ): Promise<string | undefined> {
-  const isOpsOwn = row.kind === "flow_message" && own?.kind === "promotional";
-  const purpose = isOpsOwn ? consentOfOwn(own.kind) : stopLinkPurpose(row.kind);
+  const purpose = stopsBy(row.kind, own);
   if (purpose === null) return undefined;
   const origin = PUBLIC_ORIGIN[config.environment];
   return stopLink(origin, config.settings.tryon.linkSigningKey, { personId: row.person_id, purpose }, now);
@@ -292,13 +303,14 @@ async function composedOf(
   db: D1Database,
   config: StaticConfig,
   row: MessageRow,
-  at: { readonly now: Date; readonly paysInApp: boolean },
+  { now, payments }: Pick<Dependencies, "payments"> & { readonly now: Date },
 ): Promise<Content> {
-  const own = await ownSendOf(db, row, at.now);
+  const own = await ownSendOf(db, row, now);
   if (own !== null && "skip" in own) return own;
-  const says = await heldToVisitDay(db, row, await contentOf(db, config, row, { ...at, own }), at.now);
+  const paysInApp = config.settings.payBeforeFit && takesPaymentsOnline(payments);
+  const says = await heldToVisitDay(db, row, await contentOf(db, config, row, { now, paysInApp, own }), now);
   if ("skip" in says) return says;
-  const stopLink = await stopLinkOf(config, row, own, at.now);
+  const stopLink = await stopLinkOf(config, row, own, now);
   return { ...says, stopLink, ...(own === null ? {} : { own }) };
 }
 
@@ -384,16 +396,20 @@ export async function sendMessage({
   if (!messaging.enabled) return skip("messaging is off");
   if (messageHeldBack(messaging, row)) return skip("number not on the allowlist");
   if (await waitsForHours({ db, log }, messageId, now)) return {};
-  const paysInApp = config.settings.payBeforeFit && takesPaymentsOnline(deps.payments);
-  const composed = await composedOf(db, config, row, { now, paysInApp });
+  // Before consent is read, below.
+  const isHeld = await isHeldByCall(db, row);
+  const composed = await composedOf(db, config, row, { now, payments: deps.payments });
   if ("skip" in composed) return skip(composed.skip);
   if (await isSwitchedOff(db, { messageId, template: composed.template })) return skip("switched off in its flow");
+  const queued = { ...row, id: messageId, own: composed.own ?? null };
+  const late = await lateOf({ db, log }, { ...queued, isHeld }, now);
+  if (late !== null) return late === "waits" ? {} : skip(late.skip);
   const sending = { db, deps, log, messaging };
   const content = await inItsTemplate(sending, row.person_id, composed);
   if ("skip" in content) return skip(content.skip);
 
-  const claim = await claimSend(db, messageId, now);
-  if (claim === null) return {};
+  const claim = await claimAsked({ db, log }, { ...queued, template: composed.template }, now);
+  if (claim === null || "skip" in claim) return claim === null ? {} : skip(claim.skip);
 
   const to = { personId: row.person_id, mobileE164: row.mobile_e164, subjectId: row.subject_id };
   const { result, said, templateVersion } = await sendInItsWords(sending, to, composed, {
@@ -442,7 +458,7 @@ function messageRowOf(db: D1Database, messageId: string): Promise<MessageRow | n
   return db
     .prepare(
       `SELECT m.state, m.attempts, m.created_at, m.kind, m.subject_id, m.person_id, m.flow_run_id, m.flow_step,
-         m.template_version, CASE WHEN f.made_at IS NULL THEN r.counted_from ELSE ${stoodAt("m.created_at")} END AS visit_was,
+         r.flow_id, m.late_from, m.template_version, CASE WHEN f.made_at IS NULL THEN r.counted_from ELSE ${stoodAt("m.created_at")} END AS visit_was,
          p.mobile_e164, p.name, p.test_record, p.erased_at
        FROM outbound_messages m JOIN people p ON p.id = m.person_id LEFT JOIN flow_runs r ON r.id = m.flow_run_id
          LEFT JOIN flows f ON f.id = r.flow_id LEFT JOIN appointments a ON m.subject_kind = 'appointment' AND a.id = m.subject_id

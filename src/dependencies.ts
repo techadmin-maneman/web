@@ -10,7 +10,9 @@ import { createAlert, createLeadNotice, type Alert, type LeadNotice } from "./pr
 import { createBooksProvider, type BooksProvider } from "./providers/books/index.ts";
 import { createExpenseProvider, type ExpenseProvider } from "./providers/expense/index.ts";
 import { createCodeSender, type CodeSender } from "./providers/codes.ts";
-import { createCallingProvider, type CallingProvider } from "./providers/calling/index.ts";
+import { agentsInUse } from "./domain/calls/call-agents.ts";
+import type { AgentKeeper } from "./providers/calling/agents.ts";
+import { createAgentKeeper, createCallingProvider, type CallingProvider } from "./providers/calling/index.ts";
 import { createCardComposer, type CardComposer } from "./providers/cards.ts";
 import { createCrmProvider, type CrmProvider } from "./providers/crm/index.ts";
 import { createFormPhotos, type FormPhotos } from "./providers/form-photos.ts";
@@ -33,6 +35,8 @@ export interface Dependencies {
   readonly messaging: MessagingProvider;
   /** Whoever places the calls of a flow; null where CALLING_PROVIDER is "none". */
   readonly calling: CallingProvider | null;
+  /** Where our agents for the calls are kept, whether or not any call is placed; null where CALL_AGENTS_PROVIDER is "none". */
+  readonly callAgents: AgentKeeper | null;
   /** Our Instagram account's messages; null where it is not linked (src/config/instagram.ts). */
   readonly instagram: InstagramProvider | null;
   readonly alert: Alert;
@@ -99,15 +103,17 @@ function alertsFor(config: StaticConfig, deps: { db: D1Database; fetch: typeof f
 }
 
 /** The vendors a key, a token or a site's address picks, each made when first used: places, drive times, HR, calls, Instagram. */
-function keyedVendorsFor(config: StaticConfig, deps: { fetch: typeof fetch; log: Logger }) {
-  const { settings, providers } = config;
+function keyedVendorsFor(config: StaticConfig, deps: { db: D1Database; fetch: typeof fetch; log: Logger }) {
+  const { settings, providers, environment } = config;
+  const { CALLING_PROVIDER: places, CALL_AGENTS_PROVIDER: keeps } = providers;
   return {
     geocode: lazily(() => createGeocodeProvider(providers.GEOCODE_PROVIDER, settings.geocode.apiKey, deps)),
     routes: lazily(() => createRoutesProvider(providers.ROUTES_PROVIDER, settings.routes.apiKey, deps)),
     hr: lazily(() => createHrProvider(providers.HR_PROVIDER, settings.frappe, deps)),
     // Made at once, as making either costs nothing.
     ready: {
-      calling: createCallingProvider(providers.CALLING_PROVIDER, settings.calling, deps),
+      calling: createCallingProvider(places, settings.calling, { ...deps, agents: () => agentsInUse(deps.db, places) }),
+      callAgents: createAgentKeeper(keeps, settings.calling && { ...settings.calling, environment }, deps),
       instagram: settings.instagram === null ? null : createInstagram(settings.instagram.token, deps),
     },
   };
@@ -140,7 +146,7 @@ export function productionDependencies(config: StaticConfig): DependencyFactory 
     const cards = lazily(() => createCardComposer(env.IMAGES));
     const formPhotos = lazily(() => createFormPhotos(env.IMAGES, http));
     const push = lazily(() => createPush({ keys: settings.push, fetch: httpFetch, log, now }));
-    const { geocode, routes, hr, ready } = keyedVendorsFor(config, http);
+    const { geocode, routes, hr, ready } = keyedVendorsFor(config, { ...http, db: env.DB });
     return {
       fetch: httpFetch,
       now,

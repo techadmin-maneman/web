@@ -73,15 +73,29 @@
       font-size: var(--fs-18);
     }
 
-    /* Beside a mark or an action a phone's line is this short, and at text a third larger shorter still: its longest word
-       is still whole. "Technicians" and "commission" are 8rem wide, a phone number 10rem. */
+    /* Beside a mark or an action a phone's line is short, and at text a third larger shorter still. A title keeps the
+       common size while its longest word stands whole at it, on two lines if it must: a name of eleven or twelve letters
+       is up to 10.3rem wide, "Purchasing" 7.6rem, "Packages" 6.5rem, "Library" 4.75rem; a phone number is 10rem. */
     @container page-heading (width < 10.5rem) {
-      .heading .title:is(.long, .number) {
+      .heading .title:is(.eleven, .number) {
         font-size: var(--fs-18);
       }
     }
 
-    @container page-heading (width < 7rem) {
+    @container page-heading (width < 7.75rem) {
+      .heading .title.ten {
+        font-size: var(--fs-18);
+      }
+    }
+
+    /* An action leaves a title 7rem at the least, less a fraction of a pixel. */
+    @container page-heading (width < 6.9rem) {
+      .heading .title:not(.short) {
+        font-size: var(--fs-18);
+      }
+    }
+
+    @container page-heading (width < 5.25rem) {
       .heading .title {
         font-size: var(--fs-18);
       }
@@ -101,6 +115,15 @@
 
     .lead:has(.number) {
       gap: var(--sp-8);
+    }
+  }
+
+  /* On the smallest phones a title of short words would take three lines beside an action, so it is smaller there too. */
+  @media (max-width: 375px) {
+    @container page-heading (width < 7rem) {
+      .heading .title {
+        font-size: var(--fs-18);
+      }
     }
   }
 
@@ -190,6 +213,16 @@
     .under {
       flex: 0 0 calc(100% + var(--page-head-right));
       margin-right: calc(var(--page-head-right) * -1);
+    }
+  }
+
+  /* Where the title's line is narrower than a badge may be, the badges too run on under what stands at its right. */
+  @media (max-width: 600px) {
+    @container page-heading (width < 7rem) {
+      .beside {
+        flex: 0 0 calc(100% + var(--page-head-right));
+        margin-right: calc(var(--page-head-right) * -1);
+      }
     }
   }
 

@@ -321,6 +321,24 @@ describe("rows chosen together", () => {
     expect(button("Delete 2")).toBeDefined();
   });
 
+  it("keeps another action's question open, its yes waiting, while the rows are sent", async () => {
+    let answer: (code: string) => void = () => undefined;
+    waits = new Promise((resolve) => {
+      answer = resolve;
+    });
+    press(box("Choose every row shown"));
+    press(button("Switch off 1"));
+    press(button("Delete 2"));
+    press(button("Delete"));
+    press(button("Switch off"));
+    expect(button("Switch off")?.getAttribute("aria-disabled")).toBe("true");
+    expect(sent.some((each) => each.startsWith("Switch off"))).toBe(false);
+    answer("in_use");
+    await answered();
+    await answered();
+    expect(button("Switch off")?.getAttribute("aria-disabled")).toBeNull();
+  });
+
   it("offers no box over the rows once none is left to choose", async () => {
     press(box("Choose every row shown"));
     await send("Delete 2", "Delete");

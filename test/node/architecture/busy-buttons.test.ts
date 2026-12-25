@@ -54,7 +54,6 @@ const ONLY_WAITS: Readonly<Record<string, readonly string[]>> = {
     "() => { onFrom(firstDay === undefined ? undefined : addDays(firstDay, -STRIP_DAYS)); }",
     "() => { onFrom(firstDay === undefined ? undefined : addDays(firstDay, STRIP_DAYS)); }",
   ],
-  "apps/ops/src/library/ItemDrawer.tsx": ["onReplace", "onRetire"],
   "apps/ops/src/number-changes/ChangeRows.tsx": ["() => { onOpen(change.id, true); }"],
   "apps/ops/src/partner-commission/PartnerCommission.tsx": ["() => { act(kind); }"],
   "apps/ops/src/purchasing/ClaimSteps.tsx": ["() => { onWithdrawing(true); }"],
@@ -333,6 +332,17 @@ function busyTogether(file: string, source: string): string[] {
     .map(({ node }) => `${file} ${textOf(node.tagName)} ${textOf(given(node, "onClick") ?? node.tagName)}`);
 }
 
+/** Every panel's button told of a send and not whether it was its own: it turns busy for one chosen beside it. */
+const busyForAny = (file: string, source: string): string[] =>
+  parsed(file, source).flatMap((node) =>
+    isDrawn(node) &&
+    node.tagName.getText() === "Popover" &&
+    given(node, "busy") !== undefined &&
+    given(node, "settling") === undefined
+      ? [`${file} ${textOf(node)}`]
+      : [],
+  );
+
 const FOUND = FILES.flatMap((file) => offWhileSending(file, readFileSync(file, "utf8")));
 
 describe("a button whose press is being sent", () => {
@@ -420,6 +430,16 @@ describe("a button beside one whose press is being sent", () => {
     const found = FILES.flatMap((file) => busyTogether(file, readFileSync(file, "utf8")));
     expect(found.filter((each) => !each.startsWith(NEVER_TOGETHER))).toEqual(ON_ONE_ROW);
     expect(found.filter((each) => each.startsWith(NEVER_TOGETHER))).toHaveLength(2);
+  });
+
+  it("is not busy with it, where it opens a panel", () => {
+    expect(FILES.flatMap((file) => busyForAny(file, readFileSync(file, "utf8")))).toEqual([]);
+    expect(
+      busyForAny("example.tsx", `<Popover label={words} busy={props.busy !== null}>{items}</Popover>`),
+    ).toHaveLength(1);
+    expect(busyForAny("example.tsx", `<Popover label={words} busy={own} settling={other}>{items}</Popover>`)).toEqual(
+      [],
+    );
   });
 
   it.each([

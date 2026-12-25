@@ -1,11 +1,14 @@
 // Kinds of call as the console's page of them shows them (docs/decisions/0453-kinds-of-call.md): one on calls with a
-// draft over it, one added and not written yet, and one with the longest words it may have. Every person, word and date is made up.
+// draft over it, one added and not written yet, and one with the longest words it may have; how the agent of one stands;
+// and the list of them. Every person, word and date is made up.
 
 import type { OpsReply } from "../answer.ts";
 import { newKind } from "../../../src/policy/call-kinds.ts";
 
 export type Kind = OpsReply<"/api/call-kinds/{kind}">["kind"];
 type Shape = NonNullable<Kind["live"]>["shape"];
+type Agent = NonNullable<Kind["agent"]>;
+export type KindList = OpsReply<"/api/call-kinds">;
 
 const NEHA = { by: "neha.kapoor@maneman.test", at: "2027-08-31T06:00:00.000Z" };
 const ARJUN = { by: "arjun.rao@maneman.test", at: "2027-08-24T06:00:00.000Z" };
@@ -59,6 +62,7 @@ export const DEMO_BOOKING: Kind = {
   held_by: [],
   files: FILES,
   too_long: null,
+  agent: null,
   revision: "11111111-1111-4111-8111-000000000003",
   history: [
     { version: 2, approved: NEHA, changes: [{ part: "brief" }] },
@@ -105,3 +109,71 @@ export const LONG_KIND: Kind = {
   draft: { version: 3, shape: LONG, set: NEHA, approved: null },
   files: [...FILES, file("library_long", "What people ask us most before a first demo, and what we say", "script")],
 };
+
+const [DAWN, LUNCH, TEATIME] = ["2027-08-31T00:31:00.000Z", "2027-08-31T09:10:00.000Z", "2027-08-31T10:42:00.000Z"];
+const UP_TO_DATE: Agent = { state: "up_to_date", waits: false, synced: TEATIME, fault: null, changed_outside: null };
+const FIRST: Agent = { ...UP_TO_DATE, state: "getting_ready", waits: true, synced: null };
+const failed = (why: NonNullable<Agent["fault"]>["why"], since: string, again = false) => ({
+  fault: {
+    ...{ why, again, since },
+    too_long: why === "too_long" ? { pages: 3, longest: { id: "library_questions", name: "Demo questions" } } : null,
+  },
+});
+/** How an agent may stand, each as the page is to say it later that same day. */
+export const AGENTS = {
+  current: UP_TO_DATE,
+  updating: { ...UP_TO_DATE, state: "updating" },
+  ready: FIRST,
+  late: { ...FIRST, ...failed("unreachable", LUNCH) },
+  refused: { ...UP_TO_DATE, state: "not_updated", ...failed("refused", TEATIME) },
+  refusedAgain: { ...UP_TO_DATE, state: "not_updated", ...failed("refused", "2027-08-31T11:10:00.000Z", true) },
+  tooLong: { ...UP_TO_DATE, state: "not_updated", ...failed("too_long", TEATIME) },
+  outside: {
+    ...UP_TO_DATE,
+    synced: DAWN,
+    changed_outside: {
+      found: DAWN,
+      put_back: DAWN,
+      parts: [
+        { part: "opening_en", now: "Hi {{1}}, Asha here from Mane Man. Do you have two minutes?" },
+        {
+          part: "brief",
+          now: DRAFT.brief.replace("book a free demo at their home", "ask when we can call them back"),
+        },
+      ],
+    },
+  },
+} satisfies Record<string, Agent>;
+
+/** A kind with its draft approved, and its agent as given. */
+export const withAgent = (agent: Agent, kind: Kind = DEMO_BOOKING): Kind => ({
+  ...kind,
+  live: kind.draft && { ...kind.draft, approved: NEHA },
+  draft: null,
+  history: [{ version: 3, approved: NEHA, changes: [{ part: "opening_en" }, { part: "brief" }] }, ...kind.history],
+  agent,
+});
+
+type Listed = KindList["kinds"][number];
+const listed = (id: string, name: string, team: Listed["team"], changes: Partial<Listed> = {}): Listed => ({
+  ...{ id, name, team, retired: false, approved: true, changed: false, missing: [] },
+  agent: { state: "up_to_date", why: null, changed_outside: false },
+  ...changes,
+});
+/** The five that come ready, all well but one not written yet. */
+export const KINDS: KindList = {
+  teams: ["growth", "care"],
+  kinds: [
+    listed("demo_booking", "Demo booking", "growth"),
+    listed("reminder", "Visit reminder", "care"),
+    listed("after_fit", "Check after a fit", "care", { changed: true }),
+    listed("due", "Service due", "care"),
+    listed("to_us", "Calls to us", "care", { approved: false, changed: true, missing: ["opening_hi"], agent: null }),
+  ],
+};
+/** The same with how the agents of some stand, by the kind's ID. */
+export const kindsWith = (agents: Readonly<Record<string, Listed["agent"]>>): KindList => ({
+  ...KINDS,
+  kinds: KINDS.kinds.map((kind) => ({ ...kind, agent: agents[kind.id] ?? kind.agent })),
+});
+export const REFUSED_IN_LIST = { state: "not_updated", why: "refused", changed_outside: false } as const;

@@ -1,16 +1,18 @@
 // Whether a message ops wrote still goes, asked as it is sent, which may be long after its step was reached, as when
-// WhatsApp was down (docs/decisions/0443-messages-and-calls-ops-write.md). Nothing reads what its words say, so it is held
-// to all that held its step: its run is read again and judged by the engine's own code, as though the step were not done.
-// Its reminder hour alone is not asked again. In a flow ops made it is asked too whether a later run has said it since.
+// WhatsApp was down (docs/decisions/0443-messages-and-calls-ops-write.md), and one of the code's that waited for a call
+// (./late-messages.ts). Nothing reads what ops' words say, so it is held to all that held its step: its run is read again
+// and judged by the engine's own code, as though the step were not done. Its reminder hour alone is not asked again. In a
+// flow ops made it is asked too whether a later run has said it since.
 
 import { createLogger } from "../../log.ts";
 import { walkedBy } from "../../policy/flow-after-messages.ts";
 import { holdsPlace, isTakenBack, settle } from "../../policy/flow-place.ts";
-import { walk } from "../../policy/flow-walk.ts";
+import { isMet, walk, type Action, type Walkable } from "../../policy/flow-walk.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { sourcesOf } from "./made-flows.ts";
 import { openRuns, type OpenRun } from "./open-runs.ts";
 import { closingBefore, nowOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
+import { onceBy } from "./step-kinds.ts";
 import { figuresOf, loadFlows } from "./timed.ts";
 
 /** A queued message, by the step of the run that wrote it. */
@@ -19,14 +21,16 @@ interface Written {
   readonly runId: string;
   readonly step: string;
   readonly writtenAt: string;
+  /** Whether a call held it. */
+  readonly wasHeld?: boolean;
 }
 
 /** The run as it is read now, the first way of its flow's that finds it; null where what it is about no longer stands. */
-async function readAgain(pass: Pass, { flow, runId, writtenAt }: Written) {
+async function readAgain(pass: Pass, { flow, runId, writtenAt, wasHeld = false }: Written) {
   const sources = await sourcesOf(pass.db, flow);
   const ways = new Map(sources.map((each) => [each.reads, each]));
   for (const source of ways.values()) {
-    const [run] = await openRuns(pass, source, { sending: runId, writtenAt });
+    const [run] = await openRuns(pass, source, { sending: runId, writtenAt, wasHeld });
     if (run !== undefined) return { run, source };
   }
   return null;
@@ -56,6 +60,15 @@ function isClosed(
   return before !== null && moment !== undefined && moment < before;
 }
 
+/** Whether another message that left while a call held this one holds it back, by the step's own `unless`. */
+function isHeldBack({ steps }: Walkable, step: string, { lastLeft, now: facts }: OpenRun, now: Date): boolean {
+  const kinds = new Map(steps.map((each) => [each.id, onceBy(each as Action)]));
+  const sentAt = (other: string) => lastLeft.get(kinds.get(other) ?? "") ?? null;
+  const read = { ...facts, sentAt, gone: () => false };
+  const said = steps.find(({ id }) => id === step) as Action | undefined;
+  return (said?.unless ?? []).some((each) => "sent" in each && isMet(each, read, now));
+}
+
 /** Whether the run would do the step now, from where it was as the step was reached, with every fact as it stands. */
 function wouldDo(
   pass: Pass,
@@ -71,6 +84,7 @@ function wouldDo(
   const doneBefore = new Map([...run.now.done].filter(([id, { at }]) => id !== step && at <= written));
   const then = { ...run, now: { ...run.now, done: doneBefore } };
   const facts = nowOf(then, { flow: version, gone: source.gone, now: pass.now });
+  if (isHeldBack(version, step, run, pass.now)) return false;
   if (holdsPlace(version)) {
     // The step a path aside goes back to is not known here: a run that ended has lost it.
     if (isTakenBack(version, step, facts)) return false;
@@ -79,7 +93,7 @@ function wouldDo(
   return walk(version, facts, pass, run.from).open.some((open) => open.step.id === step);
 }
 
-/** Why a message ops wrote no longer goes; null while it does. */
+/** Why a message no longer goes; null while it does. */
 export async function stillGoes(db: D1Database, written: Written, now: Date): Promise<string | null> {
   const [figures, [loaded]] = await Promise.all([readOpsInputs(db, now), loadFlows(db, [written.flow])]);
   const flow = loaded?.flow ?? null;

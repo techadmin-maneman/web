@@ -28,6 +28,8 @@ export const kindsApi = {
     client.post("/api/call-kinds/{kind}/go-back", { path: { kind }, body: { revision, version } }),
   retire: (kind: string) => client.post("/api/call-kinds/{kind}/retire", { path: { kind } }),
   restore: (kind: string) => client.post("/api/call-kinds/{kind}/restore", { path: { kind } }),
+  /** Has its agent sent to the call provider again, where it was refused. */
+  tryAgain: (kind: string) => client.post("/api/call-kinds/{kind}/try-again", { path: { kind } }),
   /** Once a kind is seen as it stands, a change of it made again word for word is a new one. */
   letGo: (kind: string) => {
     client.letGo(urlOf("/api/call-kinds/{kind}", { kind }, undefined));

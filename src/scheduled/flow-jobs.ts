@@ -110,8 +110,14 @@ async function placeCalls(context: CronContext, made: readonly Source[]): Promis
   for (const { id, never, waiting } of done.hours) {
     if (never) await deps.alertOnce({ key: keyOf(id), message: ALERT_WORDS.flow_hours({ flow: id, waiting }) });
   }
+  // The alert the agents' own jobs give (./call-agent-jobs.ts), so that one dead key is told of once.
+  if (done.isKeyTaken === false)
+    await deps.alertOnce({ key: "call_agents_key", message: ALERT_WORDS.call_agents_key() });
   const met = done.hours.flatMap(({ id, never }) => (never ? [] : [keyOf(id)]));
-  const count = await finish({ env, deps, log }, done, calling.requestId, met);
+  const count = await finish({ env, deps, log }, done, calling.requestId, [
+    ...met,
+    ...(done.isKeyTaken === true ? ["call_agents_key"] : []),
+  ]);
   if (count > 0) log.info("messages_after_calls_queued", { count });
 }
 

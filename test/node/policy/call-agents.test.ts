@@ -1,0 +1,74 @@
+// What the agent of a kind of call carries (src/policy/call-agents.ts). Every word is made up.
+
+import { describe, expect, it } from "vitest";
+import { AGENT_WORDS_AT_MOST, agentOf, type AgentFile, type AgentSpec } from "../../../src/policy/call-agents.ts";
+import { newKind, type CallKindShape } from "../../../src/policy/call-kinds.ts";
+
+const SHAPE: CallKindShape = {
+  ...newKind("care"),
+  opening_en: "Hello {{1}}, is now a good time?",
+  opening_hi: "नमस्ते {{1}}, क्या अभी बात हो सकती है?",
+  brief: "Ask how the week went.",
+  voice: "asha",
+};
+const FILES: readonly AgentFile[] = [
+  { id: "autumn", own: 0, name: "Autumn list", role: "prices", text: "A made-up list" },
+  { id: "voice", own: 0, name: "Voice", role: "tone", text: "Short turns." },
+  { id: "own", own: 1, name: "Mane Man", role: "knowledge", text: "Open every day." },
+];
+
+function specOf(shape: CallKindShape = SHAPE, files: readonly AgentFile[] = FILES): AgentSpec {
+  const made = agentOf("check_after_fit", shape, files);
+  if (made.state !== "made") throw new Error(made.state);
+  return made.spec;
+}
+const textOf = ({ words }: AgentSpec) => words.map((part) => ("text" in part ? part.text : `<${part.slot}>`)).join("");
+
+describe("what an agent carries", () => {
+  it("is told who it is, its brief, its files by their role, then what this call is for", () => {
+    const text = textOf(specOf());
+    const order = ["not a person", "Ask how the week went.", "Short turns.", "Open every day.", "A made-up list"];
+    const places = [...order, "<script>", "<questions>"].map((part) => text.indexOf(part));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual(places.toSorted((one, other) => one - other));
+  });
+
+  it("is told never to say a price just before the price files, and what else it must never do", () => {
+    const text = textOf(specOf());
+    expect(text).toMatch(/Never say a price or a range[^#]*## Autumn list/);
+    for (const rule of SHAPE.never) expect(text).toContain(`- ${rule}`);
+  });
+
+  it("has no part for a role no file has", () => {
+    expect(textOf(specOf(SHAPE, []))).not.toMatch(/How you speak|What you know|Prices, for you/);
+  });
+
+  it("takes out the braces a provider would read as what the call brings", () => {
+    const text = textOf(
+      specOf({ ...SHAPE, brief: "Say {{script}} twice." }, [
+        { id: "x", own: 0, name: "A {x} file", role: "script", text: "Hello {first_name}" },
+      ]),
+    );
+    expect(text).not.toMatch(/[{}]/);
+    expect(text).toContain("Say ((script)) twice.");
+  });
+
+  it("says by how much its files are too long together, and which picked is the longest, not at the most they may be", () => {
+    const spare = AGENT_WORDS_AT_MOST - Array.from(textOf(specOf()).replace(/<\w+>/g, "")).length;
+    const [list, ...others] = FILES;
+    const longer = (by: number) =>
+      agentOf("k", SHAPE, [{ ...list, text: `${list?.text ?? ""}${"य".repeat(spare + by)}` } as AgentFile, ...others]);
+    expect(longer(0).state).toBe("made");
+    expect(longer(3)).toEqual({ state: "too_long", over: 3, longest: { id: "autumn", name: "Autumn list" } });
+  });
+
+  it("is not made without a voice, a model, a brief or an opening line", () => {
+    const without = [{ voice: null }, { model: null }, { brief: " " }, { opening_en: "" }, { opening_hi: "" }];
+    for (const part of without) expect(agentOf("k", { ...SHAPE, ...part }, [])).toEqual({ state: "unfinished" });
+  });
+
+  it("is the same where nothing it carries changed: the team that reviews it, or what counts as low", () => {
+    expect(specOf({ ...SHAPE, team: "growth", low_below: 40, told: ["address"] })).toEqual(specOf());
+    expect(specOf({ ...SHAPE, brief: "Ask about the fit." })).not.toEqual(specOf());
+  });
+});

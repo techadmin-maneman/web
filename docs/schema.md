@@ -69,6 +69,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | The messages and calls ops wrote for the flows | `flow_messages`, `call_wordings` | One written since is gone, and what was approved of a call since is as it was; a flow published since goes back with it | Writing it and approving it again |
 | The kinds of call ops set up | `call_kinds`, `call_kind_versions` | A kind added since is gone, and one changed, approved or retired since is as it was | Setting it up again on the console and approving it |
 | The call library | `library_items`, `library_versions`, `library_files` | A file added or replaced since is as it was, and its original waits in the bucket under a name we no longer hold; our own item is made again by itself | Adding or replacing the file again |
+| The agents of the kinds of call at the calling provider | `call_agents`, `call_agent_edits` | One made since is still at the provider, where it is found by its name; one updated since is looked at the next morning, and what was changed there since is not kept to read | Nothing: the job brings each in step by itself |
 
 ## Tables
 
@@ -87,6 +88,8 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [audience_members](#audience_members): Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased, ask us to stop, or their first fit's payment is refunded in full (ADR 0355).
 - [audit_log](#audit_log): Every ops action that reads or changes a client's data, and who took it. An entry is never changed (ADR 0031).
 - [board_version](#board_version): One row: a number that triggers raise whenever a visit, a move, leave, a technician or the day's slot times change, so the open dispatch board reads itself again only then (ADR 0069).
+- [call_agent_edits](#call_agent_edits): What somebody changed of an agent at the calling provider, kept to read once ours was put back (ADR 0457).
+- [call_agents](#call_agents): The calling provider's agent for each kind of call: its ID there, the version calls go by, what that was made from, and how far a change to it has got (ADR 0457).
 - [call_asks](#call_asks): Each time a call waited for Growth to say whether a number nobody has proved may be rung, how that ended and who decided (ADR 0446).
 - [call_kind_versions](#call_kind_versions): Each version of a kind of call: what it says, finds out and is told, how its calls are scored, and who approved it; the newest approved is the one calls go by (ADR 0453).
 - [call_kinds](#call_kinds): Each kind of AI call: its name, the team that reviews its calls, and whether it is retired (ADR 0453).
@@ -690,6 +693,54 @@ Made by `0090_board_version.sql`.
 | `id` | INTEGER | no |  | primary key |  |
 | `version` | INTEGER | no |  |  |  |
 
+## call_agent_edits
+
+What somebody changed of an agent at the calling provider, kept to read once ours was put back (ADR 0457).
+
+Made by `0334_call_agents.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `kind_id` | TEXT | no |  | → `call_kinds.id` |  |
+| `provider` | TEXT | no |  |  |  |
+| `edits` | TEXT | no |  |  | Each thing changed: where, and what it said there (JSON). |
+| `parts` | TEXT | no |  |  | The same by our own names: an opening line, the brief, or `other` for all else (JSON). |
+| `found_at` | TEXT | no |  |  |  |
+| `put_back_at` | TEXT | yes |  |  | When ours was live again; NULL until then. |
+
+Indexes:
+
+- `call_agent_edits_by_kind`: on (`kind_id`, `found_at`)
+
+## call_agents
+
+The calling provider's agent for each kind of call: its ID there, the version calls go by, what that was made from, and how far a change to it has got (ADR 0457).
+
+Made by `0334_call_agents.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `kind_id` | TEXT | no |  | primary key; → `call_kinds.id` |  |
+| `provider` | TEXT | no |  | primary key | As CALLING_PROVIDER names it: a change of provider begins again. |
+| `agent_id` | TEXT | yes |  |  | The provider's own IDs of it, and of the version new calls go by; NULL until each is known. |
+| `live_version` | TEXT | yes |  |  |  |
+| `live_hash` | TEXT | yes |  |  | What that version was made from: a hash of all that was sent, and the kind's version. NULL until one is live. |
+| `kind_version` | INTEGER | yes |  |  |  |
+| `synced_at` | TEXT | yes |  |  |  |
+| `next_hash` | TEXT | yes |  |  | A change under way: what it brings, and the version saved for it that no call goes by yet. |
+| `next_version` | TEXT | yes |  |  |  |
+| `fault` | TEXT | yes |  |  | Since when its last tries failed, and why; NULL while all is well. |
+| `fault_detail` | TEXT | yes |  |  | The provider's code, or how many characters too long. |
+| `fault_since` | TEXT | yes |  |  |  |
+| `try_at` | TEXT | yes |  |  | Not tried again before this. |
+| `again_hash` | TEXT | yes |  |  | What was refused and somebody had sent again, as next_hash names it: refused once more, it is told so. |
+| `asks_old` | INTEGER | no | `0` |  | 1 while it still has questions of the words before, for the calls that went on them. |
+| `not_heard_since` | TEXT | yes |  |  | Since when a wish not to be called would not be heard on its calls, which wait; NULL while it would. |
+| `looked_at` | TEXT | yes |  |  | When the daily check last looked at it whole, so that one cut short goes on with the others. |
+| `held_by` | TEXT | yes |  |  | The job that has it, and until when no other may take it. |
+| `held_until` | TEXT | yes |  |  |  |
+
 ## call_asks
 
 Each time a call waited for Growth to say whether a number nobody has proved may be rung, how that ended and who decided (ADR 0446).
@@ -803,7 +854,7 @@ Indexes:
 
 Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).
 
-Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`.
+Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`, `0334_call_agents.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -831,6 +882,8 @@ Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`.
 | `number_left_at` | TEXT | yes |  |  | When the number a call's last try rang stopped being its person's, so that a wrong number is not rung again and the next one may be. Kept by the database, since a number changes in many places. NULL while the number is still theirs. |
 | `missed` | INTEGER | no | `0` |  | How many tries of a call nobody took on the last day it had one, and that day in India, for how many a person may have in a day across the flows. |
 | `missed_on` | TEXT | yes |  |  |  |
+| `kind_id` | TEXT | yes |  |  | The kind of call a try went by, and the version its agent carried as it was placed; NULL where it needed no agent. |
+| `kind_version` | INTEGER | yes |  |  |  |
 
 Indexes:
 
@@ -3264,7 +3317,7 @@ Indexes:
 
 Each WhatsApp message, from queued to sent, delivered and read, with its words and buttons as it went (ADR 0041, ADR 0388).
 
-Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`, `0294_own_patch_messages.sql`, `0304_advance_links.sql`, `0313_message_templates.sql`, `0316_flow_runs.sql`, `0326_own_messages.sql`.
+Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`, `0294_own_patch_messages.sql`, `0304_advance_links.sql`, `0313_message_templates.sql`, `0316_flow_runs.sql`, `0326_own_messages.sql`, `0334_call_agents.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3289,6 +3342,7 @@ Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand
 | `template_version` | TEXT | yes |  |  | NULL where it went as a message with buttons in the chat, or before versions were kept. No foreign key: a message already sent must be marked so even where its template's row is missing, or it would go again. |
 | `flow_run_id` | TEXT | yes |  | → `flow_runs.id` | The run and step a message was sent by; NULL for one sent by the write it tells of. |
 | `flow_step` | TEXT | yes |  |  |  |
+| `late_from` | TEXT | yes |  |  | The mark of a message a call nobody had read held: when the hours for promotions next opened after it last did (src/domain/flows/late-messages.ts); NULL for one no call held. |
 
 Indexes:
 

@@ -1,6 +1,7 @@
 // The lint, in six runs (`npm run lint`). ESLint checks each file through its TypeScript project, loading those
 // eslint.config.ts lists before it too, and keeps what it has worked out of each file's types: one run over the whole
-// repository, or over all the front ends, is past 4 GB, all of CI's heap. Together they lint every file `eslint .` would.
+// repository would hold every part's at once. Each part keeps within the 6 GB CI gives it (ci.yml, "Lint"); the console's
+// alone is past 4. Together they lint every file `eslint .` would.
 //
 //   node scripts/ci/lint.ts [--fix]
 //

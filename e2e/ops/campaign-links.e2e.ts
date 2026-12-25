@@ -248,6 +248,8 @@ for (const size of [
       const account = page.getByRole("button", { name: shell.account.named("") });
       const menuButton = size.width > 600 ? account : daysButton(page.getByRole("main"), tables.period);
       await menuButton.filter({ visible: true }).click();
+      const opened = page.locator("dialog[open], [popover]:popover-open").last();
+      await expect(opened).toHaveCSS("animation-name", "mm-fade");
       const menu = await leavingOf(page, () => page.keyboard.press("Escape"));
       expect(menu).toMatchObject({ moves: "mm-fade", moved: [] });
       await expectNoPanel(page);

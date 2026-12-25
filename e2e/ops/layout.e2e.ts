@@ -4,15 +4,21 @@
 import type { Locator } from "@playwright/test";
 import { focusRing } from "../focus-ring.ts";
 import { expect, test } from "../support.ts";
-import { openClient } from "./clients-fixtures.ts";
-import { answer, CLIENT, json, signedInLocally, TASKS, TASKS_READ_ON } from "./fixtures.ts";
+import { openClient, READ_RECORD } from "./clients-fixtures.ts";
+import { answer, CLIENT, json, RECORD, signedInLocally, TASKS, TASKS_READ_ON } from "./fixtures.ts";
 import { leadsFound, LEADS_READ_AT, OPEN_LEADS } from "./fixtures/leads.ts";
 import { open } from "./settings-fixtures.ts";
 import { open as openTechnicians } from "./technicians-fixtures.ts";
-import { tasks, shell } from "../../apps/ops/src/content.ts";
+import { clients, tasks, shell } from "../../apps/ops/src/content.ts";
+import { callKinds } from "../../apps/ops/src/content/call-kinds.ts";
+import { cities } from "../../apps/ops/src/content/cities.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { foundUs } from "../../apps/ops/src/content/found-us.ts";
+import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
+import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
+import { birthYear } from "../../apps/ops/src/content/birth-year.ts";
 import { serviceEvery } from "../../apps/ops/src/content/service-every.ts";
+import { settings } from "../../apps/ops/src/content/settings.ts";
 import { technicians } from "../../apps/ops/src/content/technicians.ts";
 import { staffName } from "../../apps/ops/src/lib/who.ts";
 
@@ -111,6 +117,54 @@ test("keeps a page's main act on one line at 390 px, and never breaks a title's 
   expect(await linesOf(page.getByRole("button", { name: technicians.add.open, exact: true }))).toBeLessThanOrEqual(2);
 });
 
+// One size from tab to tab: a title is smaller only where its longest word is wider than the line its page's act leaves
+// it, as "Technicians" and "Packages" are; one of short words takes a second line instead, as "Kinds of call".
+for (const [path, act, size] of [
+  ["/purchasing", purchasing.draft.title, "24px"],
+  ["/suppliers", settings.suppliers.form.addTitle, "24px"],
+  ["/items", settings.consumables.add, "24px"],
+  ["/technicians", technicians.add.open, "18px"],
+  ["/settings/kinds-of-call", callKinds.add, "24px"],
+  ["/settings/cities", cities.list.add, "24px"],
+  ["/settings/packages", packagesCopy.add, "18px"],
+] as const) {
+  test(`titles ${path} at ${size} on a phone, each word whole beside its page's act`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    // A page's act comes with what it read, and takes its room from the title once its own letters have loaded.
+    await expect(page.getByRole("button", { name: act, exact: true }).first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.fonts.ready);
+    const title = page.getByRole("heading", { level: 1 });
+    // And where a window's own scroll bar takes some of the line.
+    for (const width of [390, 380]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(title, `at ${String(width)} px`).toHaveCSS("font-size", size);
+      const words = (await title.innerText()).trim().split(/\s+/).length;
+      expect(await linesOf(title), "a word of the title is broken").toBeLessThanOrEqual(words);
+    }
+  });
+}
+
+test("keeps a client's long name whole on a phone, and Book a visit out to the line's end", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 844 });
+  await openClient(page, `/clients/${CLIENT.id}`, { [READ_RECORD]: json({ ...RECORD, name: "Ramachandran Iyer" }) });
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toHaveText("Ramachandran Iyer");
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [390, 375, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await linesOf(title), `at ${String(width)} px`).toBeLessThanOrEqual(2);
+    const ends = await page.getByRole("button", { name: clients.visits.book.open }).evaluate((button) => {
+      let line = button.parentElement;
+      // What holds the acts draws no box of its own.
+      while (line !== null && getComputedStyle(line).display === "contents") line = line.parentElement;
+      return Math.abs((line?.getBoundingClientRect().right ?? 0) - button.getBoundingClientRect().right);
+    });
+    expect(ends, `at ${String(width)} px`).toBeLessThanOrEqual(1);
+  }
+});
+
 test("draws a row's Change at the middle of its value, inside its card", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}`);
   const change = page.getByRole("button", { name: new RegExp(`${serviceEvery.label}$`) });
@@ -125,6 +179,23 @@ test("draws a row's Change at the middle of its value, inside its card", async (
   });
   expect(place.off).toBeLessThanOrEqual(1);
   expect(place.past).toBeLessThanOrEqual(0);
+});
+
+test("stands the pencils beside a client's tabs in one line at a desk, the last clear of its card's edge", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openClient(page, `/clients/${CLIENT.id}`);
+  const pencil = (label: string) => page.getByRole("button", { name: `${EDITING.change} ${label}`, exact: true });
+  const every = pencil(serviceEvery.label);
+  await expect(pencil(birthYear.label)).toBeVisible();
+  const right = (at: Locator) => at.evaluate((element) => element.getBoundingClientRect().right);
+  expect(Math.abs((await right(pencil(birthYear.label))) - (await right(every)))).toBeLessThanOrEqual(1);
+  const beneath = await every.evaluate(
+    (button) =>
+      (button.closest("section")?.getBoundingClientRect().bottom ?? 0) - button.getBoundingClientRect().bottom,
+  );
+  expect(beneath).toBeGreaterThanOrEqual(8);
 });
 
 for (const width of [390, 320]) {

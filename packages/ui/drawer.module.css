@@ -76,6 +76,14 @@
     scroll-padding-block: var(--sp-16);
   }
 
+  /* Where it is a stop of its own (./useScrollStop.ts): the ring inside it, as the panel cuts what is outside. */
+  .body[tabindex]:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
+    outline-offset: var(--focus-inset);
+  }
+
   .foot,
   .acts {
     display: flex;

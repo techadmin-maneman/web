@@ -33,9 +33,10 @@
     position: relative;
   }
 
-  /* The arrow has room of its own inside its box, so on a line of its own the link's gap is half as wide before it. */
-  .words:not(.inline) > .out {
-    margin-inline-start: calc(var(--sp-4) * -1);
+  /* The arrow has room of its own inside its box, so the link's gap is half as wide before it. Never a pull back: where
+     a screen's own class sets the link in a sentence there is no gap to pull it over, and it would stand on the words. */
+  .words:has(> .out) {
+    column-gap: var(--sp-4);
   }
 
   /* The arrow out of a page, after the words of a link that opens a new tab, but on the site. */

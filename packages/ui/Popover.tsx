@@ -17,7 +17,18 @@
 
 import { quantity } from "@maneman/web-kit/figures";
 import { ICONS } from "@maneman/brand/icons";
-import { Suspense, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  Suspense,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type Dispatch,
+  type ReactNode,
+  type RefObject,
+  type SetStateAction,
+} from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { lazyScreen } from "./lazyScreen.ts";
@@ -105,6 +116,27 @@ function focusOpen(id: string): boolean {
   return shown !== null;
 }
 
+/** What opens it: a press on its button, or the down arrow, which goes on into it. Neither does while the button waits. */
+function openers(
+  id: string,
+  waits: boolean,
+  byKey: RefObject<boolean>,
+  setOpen: Dispatch<SetStateAction<boolean>>,
+): Pick<ButtonHTMLAttributes<HTMLButtonElement>, "onKeyDown" | "onClick"> {
+  return {
+    onKeyDown: (event) => {
+      if (event.key !== "ArrowDown" || waits) return;
+      event.preventDefault();
+      byKey.current = true;
+      if (!focusOpen(id)) setOpen(true);
+    },
+    onClick: ({ detail }) => {
+      byKey.current = detail === 0;
+      if (!waits) setOpen((now) => !now);
+    },
+  };
+}
+
 export function Popover({
   label,
   title,
@@ -114,6 +146,7 @@ export function Popover({
   icon,
   count,
   busy = false,
+  settling = false,
   className,
   children,
 }: {
@@ -142,6 +175,8 @@ export function Popover({
   readonly count?: number | undefined;
   /** Working on what was last chosen in it: drawn dimmed, said to a screen reader, and a press does nothing. */
   readonly busy?: boolean;
+  /** Another beside it is working: it keeps its look, and a press does nothing. */
+  readonly settling?: boolean;
   readonly className?: string | undefined;
   readonly children: (close: () => void, button: RefObject<HTMLButtonElement | null>) => ReactNode;
 }) {
@@ -162,16 +197,8 @@ export function Popover({
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         aria-busy={busy ? true : undefined}
-        onKeyDown={(event) => {
-          if (event.key !== "ArrowDown" || busy) return;
-          event.preventDefault();
-          byKey.current = true;
-          if (!focusOpen(id)) setOpen(true);
-        }}
-        onClick={({ detail }) => {
-          byKey.current = detail === 0;
-          if (!busy) setOpen(!open);
-        }}
+        {...(settling ? { "aria-disabled": true, "data-settling": true } : {})}
+        {...openers(id, busy || settling, byKey, setOpen)}
       >
         <Shown look={look} icon={icon} count={count}>
           {button}

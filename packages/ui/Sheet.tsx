@@ -4,19 +4,21 @@
 //
 // It opens as it is drawn and is seen to go as it leaves the page (./useModal.ts). A caller that closes it itself --
 // Done -- keeps a ref to it. The cross, Escape, a phone's Back, a tap outside and a drag down all end the same way
-// (./useWaysOut.ts). One whose answer is on its way is `held`: no way out of it works until that is done.
+// (./useWaysOut.ts). One whose answer is on its way is `held`: no way out of it works until that is done. One that says
+// what must not be lost to a stray tap is `crossOnly`.
 //
 //   <Sheet title={copy.title} closeLabel={copy.close} onClose={close} foot={<Button ...>{copy.next}</Button>}>
 //
 // A sheet that draws its own head gives `labelledBy` instead of a title, and holds a SheetPanel or a screen of its own.
 
 import { ICONS } from "@maneman/brand/icons";
-import { createContext, useContext, useId, useRef, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { classes } from "./classes.ts";
 import { Held } from "./hold-open.ts";
 import { IconButton } from "./IconButton.tsx";
 import { markScrolled, PANEL, PanelHandle, PanelHead, useStep } from "./PanelHead.tsx";
 import { useDragShut, type DragHandlers } from "./useDragShut.ts";
+import { useScrollStop } from "./useScrollStop.ts";
 import { useWaysOut } from "./useWaysOut.ts";
 import { DISMISS } from "./words.ts";
 import styles from "./sheet.module.css";
@@ -78,6 +80,7 @@ function Framed(props: {
   const { onBack, held } = props;
   const body = useRef<HTMLDivElement>(null);
   useStep(body, props.titleId, props.title, onBack !== undefined);
+  useScrollStop(body, props.titleId);
   return (
     <div className={styles.panel} data-ground="card">
       <PanelHead
@@ -105,6 +108,40 @@ function Framed(props: {
   );
 }
 
+/** How long after a sheet becomes `crossOnly` a press on its cross is taken as meant for what was there before. */
+const UNREAD_MS = 500;
+
+/** What the cross does: nothing, where it was pressed too soon to have read what the sheet says. A press counts from its start. */
+function useCross(crossOnly: boolean, way: () => void, onClose: (() => void) | undefined) {
+  const readable = useRef(false);
+  const pressedEarly = useRef(false);
+  const unread = useRef(false);
+  useLayoutEffect(() => {
+    if (!crossOnly) return undefined;
+    const read = window.setTimeout(() => {
+      readable.current = true;
+    }, UNREAD_MS);
+    return () => {
+      window.clearTimeout(read);
+      readable.current = false;
+    };
+  }, [crossOnly]);
+  const listens = {
+    onPointerDownCapture: () => {
+      pressedEarly.current = !readable.current;
+    },
+    onClickCapture: () => {
+      unread.current = !readable.current || pressedEarly.current;
+      pressedEarly.current = false;
+    },
+  };
+  const cross = () => {
+    if (!crossOnly) way();
+    else if (!unread.current) onClose?.();
+  };
+  return [cross, listens] as const;
+}
+
 export function Sheet({
   ref,
   title,
@@ -117,6 +154,7 @@ export function Sheet({
   busy = false,
   held = false,
   outsideTapCloses = true,
+  crossOnly = false,
   onClose,
   onCancel,
   children,
@@ -136,6 +174,11 @@ export function Sheet({
   readonly held?: boolean;
   /** False where a tap outside, or a drag, should do nothing, as on a question that wants an answer. */
   readonly outsideTapCloses?: boolean;
+  /**
+   * What it says must be known to have been read: only its cross closes it, by a press begun half a second or more after
+   * it says so. Its caller takes it away, in `onClose`.
+   */
+  readonly crossOnly?: boolean;
   /** The sheet has closed, by any way out of it. Not as it leaves the page. */
   readonly onClose?: () => void;
   /** Escape, a phone's Back or a drag down, where they are an answer rather than a close: "No" on a question. */
@@ -148,8 +191,10 @@ export function Sheet({
   const titleId = useId();
   const close = () => dialog.current?.close();
   const way = onCancel ?? close;
+  const [cross, crossed] = useCross(crossOnly, way, onClose);
+  const stays = held || crossOnly;
   const listens = useWaysOut(dialog, {
-    held,
+    held: stays,
     way,
     asks: onCancel !== undefined,
     outside: () => outsideTapCloses,
@@ -158,8 +203,7 @@ export function Sheet({
     keepsEscape: true,
     onClosed: () => onClose?.(),
   });
-  const mayDrag = outsideTapCloses && !held;
-  const drag = useDragShut(dialog, mayDrag ? way : null);
+  const drag = useDragShut(dialog, outsideTapCloses && !stays ? way : null);
 
   return (
     <dialog
@@ -169,6 +213,7 @@ export function Sheet({
       aria-labelledby={labelledBy ?? titleId}
       aria-busy={busy ? true : undefined}
       {...listens}
+      {...crossed}
     >
       <Held value={held}>
         {title === undefined ? (
@@ -183,7 +228,7 @@ export function Sheet({
             held={held}
             foot={foot}
             drag={drag}
-            onCross={way}
+            onCross={cross}
           >
             {children}
           </Framed>

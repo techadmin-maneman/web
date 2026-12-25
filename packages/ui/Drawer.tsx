@@ -29,6 +29,7 @@ import { useIsPhone } from "./media.ts";
 import { markScrolled, PANEL, PanelHead, useStep } from "./PanelHead.tsx";
 import { typeLook } from "./type.ts";
 import { useDragShut } from "./useDragShut.ts";
+import { useScrollStop } from "./useScrollStop.ts";
 import { CLOSE, DISMISS } from "./words.ts";
 import styles from "./drawer.module.css";
 
@@ -156,6 +157,7 @@ function Panel(props: DrawerProps) {
   };
   const drag = useDragShut(dialog, isPhone && !held ? dragged : null);
   useStep(body, titleId, typeof props.title === "string" ? props.title : titleId, onBack !== undefined);
+  useScrollStop(body, titleId);
   return (
     <Dialog
       ref={dialog}

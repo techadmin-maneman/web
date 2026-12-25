@@ -28295,6 +28295,162 @@ Retire a kind no flow uses; its calls and its versions stay
 }
 ```
 
+### POST /api/call-kinds/{kind}/try-again
+
+Send a kind's agent to the call provider again, where it was refused
+
+**200**: The kind as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindAnswer"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: not_permitted: another team has this kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: nothing of it is refused any more, it is retired, or it went to another team
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/call-kinds/{kind}/restore
 
 Bring a retired kind back as it was
@@ -88655,6 +88811,52 @@ Request body:
               ]
             },
             "description": "What its draft cannot be approved without."
+          },
+          "agent": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "up_to_date",
+                      "updating",
+                      "getting_ready",
+                      "not_updated"
+                    ]
+                  },
+                  "why": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "unreachable",
+                          "refused",
+                          "too_long"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "changed_outside": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "state",
+                  "why",
+                  "changed_outside"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How its agent stands, why its last try failed, and whether somebody changed our words of it at the call provider, for its page to show; null while it has none."
           }
         },
         "required": [
@@ -88664,7 +88866,8 @@ Request body:
           "retired",
           "approved",
           "changed",
-          "missing"
+          "missing",
+          "agent"
         ],
         "additionalProperties": false
       }
@@ -88896,6 +89099,17 @@ Request body:
       ],
       "description": "By about how many pages the files its draft uses are too long together, and the longest: it is not approved then."
     },
+    "agent": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/CallKindAgent"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How its agent at the call provider stands; null while it has none: not approved, retired, or no provider is set up."
+    },
     "revision": {
       "type": "string",
       "format": "uuid",
@@ -89000,6 +89214,7 @@ Request body:
     "held_by",
     "files",
     "too_long",
+    "agent",
     "revision",
     "history"
   ],
@@ -89297,6 +89512,182 @@ Request body:
   ],
   "additionalProperties": false,
   "description": "What a version of a kind holds. A text is empty, and the voice null, until someone gives it. The opening lines say the first name as {{1}}. A flow and a past call read an answer by its key, which stays as its name changes."
+}
+```
+
+### CallKindAgent
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "state": {
+      "type": "string",
+      "enum": [
+        "up_to_date",
+        "updating",
+        "getting_ready",
+        "not_updated"
+      ],
+      "description": "`not_updated` waits for somebody; every other comes right by itself."
+    },
+    "waits": {
+      "type": "boolean",
+      "description": "Whether its calls wait, as no words are live yet or a wish not to be called would not be heard; else they go by the words before."
+    },
+    "synced": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When it was last brought up to date."
+    },
+    "fault": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "why": {
+              "type": "string",
+              "enum": [
+                "unreachable",
+                "refused",
+                "too_long"
+              ]
+            },
+            "too_long": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "pages": {
+                      "type": "integer"
+                    },
+                    "longest": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "pages",
+                    "longest"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "By about how many pages the files its calls go by are too long together, and the longest."
+            },
+            "again": {
+              "type": "boolean",
+              "description": "Whether it was refused, sent again as it was by somebody, and refused once more."
+            },
+            "since": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "why",
+            "too_long",
+            "again",
+            "since"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Why its last try failed; one unreachable is tried again by itself."
+    },
+    "changed_outside": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "found": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "put_back": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "parts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "part": {
+                    "type": "string",
+                    "enum": [
+                      "opening_en",
+                      "opening_hi",
+                      "brief",
+                      "other"
+                    ]
+                  },
+                  "now": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "part",
+                  "now"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "found",
+            "put_back",
+            "parts"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What somebody last changed of it at the call provider, and what it said there; `other` says nothing. For a week, or until the kind is changed."
+    }
+  },
+  "required": [
+    "state",
+    "waits",
+    "synced",
+    "fault",
+    "changed_outside"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -90002,6 +90393,7 @@ Request body:
         "call_kind.back",
         "call_kind.retire",
         "call_kind.restore",
+        "call_kind.try_again",
         "message_words.set",
         "message_words.approve",
         "message_words.give_up",

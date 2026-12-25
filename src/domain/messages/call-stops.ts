@@ -14,14 +14,17 @@ const agreedAt = (person: string): string => `COALESCE((SELECT MAX(agreed.create
     WHERE agreed.person_id = ${person} AND agreed.purpose = 'contact' AND agreed.granted = 1
       AND agreed.source = '${PROVED}'), '')`;
 
+/** That no STOP of the person whose ID `person` is stands, by whichever way: it ends our promotional messages too. */
+export const noStopStandsSql = (person: string): string => `NOT EXISTS (SELECT 1 FROM call_stops stopped
+  WHERE stopped.person_id = ${person} AND stopped.at >= ${agreedAt(person)})`;
+
 /**
  * That the person whose ID `person` is has not asked us to stop calling, or has agreed since to be contacted. Care's tick
  * that they asked not to be called about their patch counts too, whatever they agreed to since, until it is taken off or
  * we have fitted them: it was about the patch they wore before ours. Nor may one whose number a call found to be somebody
  * else's, until it changes.
  */
-export const mayBeCalledSql = (person: string): string => `(NOT EXISTS (SELECT 1 FROM call_stops stopped
-  WHERE stopped.person_id = ${person} AND stopped.at >= ${agreedAt(person)})
+export const mayBeCalledSql = (person: string): string => `(${noStopStandsSql(person)}
   AND NOT EXISTS (SELECT 1 FROM current_patches worn WHERE worn.person_id = ${person} AND worn.replaced_at IS NULL
     AND worn.calls_stopped_at IS NOT NULL AND NOT ${fittedSql(person)})
   AND NOT EXISTS (SELECT 1 FROM calls rung WHERE rung.person_id = ${person} AND rung.state = 'ended'

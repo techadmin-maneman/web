@@ -30,10 +30,13 @@ let reference: string | null;
 let now: CallNow | null;
 const provider: CallingProvider = {
   name: "bolna",
+  kindsReady: () => Promise.resolve(null),
+  hearsStop: () => Promise.resolve({ state: "yes" }),
   place: (call) => {
     reference = call.reference;
-    return Promise.resolve({ state: "placed", id: placedAs });
+    return Promise.resolve({ state: "placed", id: placedAs, kindVersion: null });
   },
+  find: () => Promise.resolve([]),
   stop: () => Promise.resolve(false),
   read: () =>
     Promise.resolve(
@@ -45,12 +48,13 @@ const provider: CallingProvider = {
         transcript: [{ who: "person", said: "Yes." }],
         note: "Wants a demo.",
         answers: { wants: true },
+        scored: { lines: {}, broken: [] },
       },
     ),
   newsOf: () => null,
 };
 
-const CALLING = { apiKey: "made-up", agentId: "made-up", fromNumber: null, webhookToken: null };
+const CALLING = { apiKey: "made-up", fromNumber: null, webhookToken: null };
 let ops: App;
 const opsWith = (calling: CallingProvider | null, allowlist: string[] = []): App =>
   appFor("local", fakeDependencies({ calling }), { calling: { ...CALLING, allowlist } }, "ops");

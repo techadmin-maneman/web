@@ -116,8 +116,10 @@
     --icon-button-md: var(--tap);
 
     display: flex;
+    /* The cross and what stands beside it go above the title where larger text leaves the title too little. */
+    flex-wrap: wrap-reverse;
     /* The cross stays by the first line of a title of several. */
-    align-items: flex-start;
+    align-items: start;
     gap: var(--sp-8);
     box-sizing: content-box;
     min-height: calc(var(--tap) + var(--sp-12));
@@ -139,7 +141,7 @@
   }
 
   .words {
-    flex: 1;
+    flex: 1 1 calc(var(--fs-16) * 7);
     align-self: center;
     min-width: 0;
     padding-block: var(--sp-8);
@@ -160,5 +162,6 @@
     flex-shrink: 0;
     align-items: center;
     gap: var(--sp-8);
+    margin-left: auto;
   }
 }

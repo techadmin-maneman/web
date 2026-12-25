@@ -60,7 +60,8 @@ const output = {
         ),
       },
       // The shared parts the first page draws, one file rather than twenty: they compress together. A drawer and a sheet,
-      // with what they alone need, are not among them, and load as one opens.
+      // with what they alone need, are not among them, and load as one opens. A part with styles, added here, moves them
+      // in the console's one stylesheet, and the last of two equal rules wins.
       {
         name: "kit",
         test: new RegExp(`[\\\\/]packages[\\\\/]ui[\\\\/](?:${firstParts.join("|")})\\.(?:tsx?|module\\.css)$`),

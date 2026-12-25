@@ -1,5 +1,5 @@
-// What the library and a kind of call say of a change: no file is said to be used by calls where no kind uses it, and
-// a part said in the plural is spoken of as many.
+// What the library and a kind of call say of a change: no file is said to be used by calls where no kind uses it, none
+// is said to take a change at once, and a part said in the plural is spoken of as many.
 
 import { describe, expect, it } from "vitest";
 import { callKinds } from "../../../../apps/ops/src/content/call-kinds.ts";
@@ -14,6 +14,12 @@ describe("the library's words", () => {
       expect(words(true)).toMatch(/\bcalls\b/i);
       expect(words(false)).not.toMatch(/\bcalls\b/i);
     }
+  });
+
+  it("say calls take a change in a few minutes, as they wait for the agents to be brought up to date", () => {
+    const { replace, history } = library;
+    for (const words of [callKinds.approve.done, replace.done(true), history.body(true), history.opens(true)])
+      expect(words).toMatch(/^(?!.*from now).*in a few minutes/);
   });
 });
 
