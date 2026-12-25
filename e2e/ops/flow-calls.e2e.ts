@@ -376,11 +376,18 @@ for (const size of SIZES)
     }));
     const drawer = drawerOf(page);
     await expect(drawer.getByRole("link", { name: "Demo booking" })).toBeVisible();
+    // First under the drawer's head while nothing is said over it, with neither room nor a line above.
+    const row = drawer.locator('[role="status"]:first-child + *');
+    await expect(row).toContainText(callSaid.kind.label);
+    await expect(row).toHaveCSS("border-top-width", "0px");
+    const top = async (of: Locator) => (await of.boundingBox())?.y;
+    expect(await top(row)).toBe(await top(drawer.locator("[data-drawer-body]")));
     await button(drawer, `${EDITING.change} ${callSaid.kind.label}`).click();
     await drawer.getByRole("combobox", { name: callSaid.kind.label }).selectOption({ label: "Service due" });
     await button(drawer, EDITING.save).click();
     const lost = [{ answer: "Wants a fit", choice: null }];
     await expect(drawer).toContainText(callSaid.kind.notes.lost("Service due", lost, 1, "Demo booking"));
+    await expect(row).toHaveCSS("border-top-width", "1px");
     expect(sent).toMatchObject([{ words: { call_kind: "service_due", script: HEARD.script }, revision: GOING }]);
     await expect(drawer).toContainText("Wants a service");
     expect(await axeViolations(page)).toEqual([]);
