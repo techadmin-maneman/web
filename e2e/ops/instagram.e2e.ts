@@ -184,7 +184,7 @@ test("saves whoever writes as someone new, once there is a name and a number", a
   await side(page).getByLabel(words.heard).selectOption("friend");
   const sent = page.waitForRequest((request) => request.url().endsWith("/client"));
   await save.click();
-  expect((await sent).postDataJSON()).toEqual({ name: "Rohit Malhotra", mobile: "98100 04417", heard_from: "friend" });
+  expect((await sent).postDataJSON()).toEqual({ name: "Rohit Malhotra", mobile: "9810004417", heard_from: "friend" });
   await expect(page.getByText(words.saved)).toBeVisible();
 });
 
