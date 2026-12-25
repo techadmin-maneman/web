@@ -2,6 +2,7 @@
 // the person, and its set up, folded to a line. A row's name opens what changes it (./KindEdits.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { typeLook } from "@maneman/ui/type";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { Disclosure } from "@maneman/ui/Disclosure";
@@ -197,7 +198,7 @@ export function KindKnows({ shape, files, onEdit }: PartProps & { readonly files
           className={styles.fold}
           summary={
             <>
-              <strong>{copy.setUp.title}</strong> <span className={styles.quiet}>{saysSetUp(shape)}</span>
+              <strong>{copy.setUp.title}</strong> <span className={typeLook("secondary")}>{saysSetUp(shape)}</span>
             </>
           }
         >

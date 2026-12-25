@@ -16,6 +16,7 @@ import { CardFrame } from "../frame/CardFrame.tsx";
 import { RowEnd } from "../frame/RowEnd.tsx";
 import { Failed, Loading } from "../frame/States.tsx";
 import { sayNow } from "../lang/index.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./payslips.module.css";
 
 function Slips({ slips }: { readonly slips: readonly Payslip[] }) {
@@ -27,7 +28,7 @@ function Slips({ slips }: { readonly slips: readonly Payslip[] }) {
       setFailed(null);
       if ((await openDocument(payslipUrl(slip.id))) !== "opened") setFailed(slip.id);
     });
-  if (slips.length === 0) return <p className={styles.quiet}>{copy.none}</p>;
+  if (slips.length === 0) return <p className={typeLook("secondary", styles.quiet)}>{copy.none}</p>;
   return (
     <ListRows className={styles.rows} label={copy.title}>
       {slips.map((slip) => {

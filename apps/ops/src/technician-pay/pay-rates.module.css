@@ -7,15 +7,11 @@
 /* A rate set to start later, beneath the one in force. */
 .later {
   display: block;
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 /* The heading over a grade's rates in its record. */
 .ratesTitle {
   margin: var(--sp-24) 0 0;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-medium);
 }
 
 /* A record's history beneath its rows: the grades a technician held, the rates a grade paid. */
@@ -36,6 +32,5 @@
 
 /* "Starts", before a grade's day in its row's box, as a price's From stands before its day. */
 .starts {
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }

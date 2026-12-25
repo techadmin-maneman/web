@@ -13,16 +13,11 @@
 .greeting {
   margin: 0;
   color: var(--ui-title);
-  font-size: var(--fs-28);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-115);
 }
 
 /* A section's title on white, as "What to expect" and "We missed you". */
 .label {
   margin: 0;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
 }
 
 /* The card on navy, its words white, what is beneath them in mist. */
@@ -40,40 +35,35 @@
 .eyebrow {
   margin: 0;
   color: var(--ui-text-muted);
-  font-size: var(--fs-13);
   font-weight: var(--weight-medium);
 }
 
 .date {
   margin-top: var(--sp-4);
-  font-size: var(--fs-28);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-115);
+  color: inherit;
 }
 
 .card .away {
   margin-top: var(--sp-2);
   color: var(--ui-strong);
-  font-size: var(--fs-14);
-  font-weight: var(--weight-semibold);
 }
 
 .card .window {
   margin-top: var(--sp-8);
   color: var(--ui-text);
-  font-size: var(--fs-15);
 }
 
 /* When, what and how long, where, and what it costs: a line each, beside its icon. */
+/* At a size of its own, so the hours and how long the visit takes stand on one line. */
 .facts {
   display: flex;
   flex-direction: column;
   gap: var(--sp-8);
   margin: var(--sp-16) 0 0;
   padding: 0;
+  font-size: var(--fs-14);
   list-style: none;
   color: var(--ui-text);
-  font-size: var(--fs-14);
 }
 
 .fact {
@@ -97,7 +87,6 @@
 .card .place {
   margin-top: var(--sp-16);
   color: var(--ui-text);
-  font-size: var(--fs-14);
 }
 
 /* Who is coming, under a rule. */
@@ -115,8 +104,8 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: var(--sp-40);
-  height: var(--sp-40);
+  width: calc(var(--fs-16) * 2.5);
+  height: calc(var(--fs-16) * 2.5);
   border-radius: 50%;
   background: var(--ui-pressed);
   color: var(--ui-text);
@@ -130,14 +119,12 @@
 
 .card .length {
   color: var(--ui-text-muted);
-  font-size: var(--fs-13);
 }
 
 .card .free {
   margin-top: var(--sp-16);
   padding-top: var(--sp-16);
   border-top: var(--hairline) solid var(--ui-line);
-  font-size: var(--fs-15);
 }
 
 /* A consultation and fit in one visit: its price once fitted, as the consultation's Free line stands, then how. */
@@ -145,13 +132,12 @@
   margin-top: var(--sp-16);
   padding-top: var(--sp-16);
   border-top: var(--hairline) solid var(--ui-line);
-  font-size: var(--fs-15);
+  color: inherit;
 }
 
 .card .termsMore {
   margin-top: var(--sp-4);
   color: var(--ui-text-muted);
-  font-size: var(--fs-14);
 }
 
 /* A move to another day ops asked of the client, above Change, which offers another time beside it. */
@@ -159,13 +145,12 @@
   margin-top: var(--sp-16);
   padding-top: var(--sp-16);
   border-top: var(--hairline) solid var(--ui-line);
-  font-size: var(--fs-15);
+  color: inherit;
 }
 
 .proposalNote {
   margin-top: var(--sp-8);
   color: var(--ui-text-muted);
-  font-size: var(--fs-14);
 }
 
 .accept {
@@ -197,7 +182,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-12);
-  font-size: var(--fs-15);
+  color: inherit;
 }
 
 /* The card's own lines only: the booking sheet opens inside it, and draws its own. */
@@ -234,13 +219,11 @@
 /* A one visit's payment owed, drawn as the prompt is: what for and how much, then the link or word of it. */
 .owedLine {
   margin-top: var(--sp-8);
-  font-size: var(--fs-16);
 }
 
 .owedWait {
   margin-top: var(--sp-8);
   color: var(--ui-text-muted);
-  font-size: var(--fs-14);
 }
 
 /* Rows straight under rows (a prompt's, an invoice's, Home's own): one list, a rule between them, not two rules a gap
@@ -271,13 +254,6 @@
 /* The title over a line the client answers here (./OwnPatchCard.tsx). */
 .promptTitle {
   margin: 0 0 var(--sp-4);
-  font-size: var(--fs-16);
-  font-weight: var(--weight-semibold);
-}
-
-/* Home's one prompt: a line, and a quiet way on. */
-.promptLine {
-  font-size: var(--fs-16);
 }
 
 .promptLink {

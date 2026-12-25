@@ -8,6 +8,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Field, type FieldControl } from "./Field.tsx";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./setting-row.module.css";
 
 export function SettingRow({
@@ -53,7 +54,7 @@ export function SettingRow({
         {(control) => (
           <div className={styles.control}>
             {children(control)}
-            {unit !== undefined && <span className={styles.unit}>{unit}</span>}
+            {unit !== undefined && <span className={typeLook("body", styles.unit)}>{unit}</span>}
           </div>
         )}
       </Field>
@@ -77,7 +78,7 @@ export function SettingValue({
     <div className={classes(styles.row, className)} id={id} tabIndex={id === undefined ? undefined : -1} data-roomed="">
       <div className={styles.field}>
         <span className={styles.label}>{label}</span>
-        <span className={styles.value}>{value}</span>
+        <span className={typeLook("body", styles.value)}>{value}</span>
       </div>
     </div>
   );

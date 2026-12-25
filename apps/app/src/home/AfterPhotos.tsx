@@ -6,6 +6,7 @@ import { useCallback, useState } from "react";
 import { api } from "../api.ts";
 import { live } from "../content.ts";
 import { LINKS_FRESH_MS, type OpenPhoto, PhotoRow, PhotoSheet, useRelink } from "../photos/index.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./live-card.module.css";
 
 export function AfterPhotos({ visitId }: { visitId: string }) {
@@ -19,7 +20,7 @@ export function AfterPhotos({ visitId }: { visitId: string }) {
   const visit = loaded.value;
   return (
     <div className={styles.photos}>
-      <p className={styles.panelLine}>{live.signOff.photos}</p>
+      <p className={typeLook("secondary", styles.panelLine)}>{live.signOff.photos}</p>
       <PhotoRow set={{ before: [], after: visit.photos.after }} date={visit.date} onOpen={setOpen} relink={relink} />
       {open !== null && (
         <PhotoSheet

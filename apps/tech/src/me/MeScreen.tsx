@@ -23,6 +23,7 @@ import { useOutbox } from "../lib/useOutbox.ts";
 import { useScreen } from "../lib/useScreen.ts";
 import { useSession } from "../session.ts";
 import { Incentives, Quality } from "./Standing.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./me.module.css";
 
 /** Pending uploads' count: in the error's colour where the API stopped some, else quiet. */
@@ -64,7 +65,7 @@ function ContactSheet({ city, onClose }: { readonly city: string | null; readonl
     <Sheet labelledBy={titleId} rises={false} onClose={onClose}>
       <SheetClose onClose={onClose}>{copy.closeContact}</SheetClose>
       <SheetPanel className={styles.contact}>
-        <h2 className={styles.contactTitle} id={titleId}>
+        <h2 className={typeLook("section", styles.contactTitle)} id={titleId}>
           {city === null ? copy.contact : copy.contactTitle(city)}
         </h2>
         <ReachOps named />
@@ -130,13 +131,13 @@ export function MeScreen() {
   return (
     <main className={styles.screen} data-look="light">
       <header className={styles.head}>
-        <h1 className={styles.title} ref={heading} tabIndex={-1}>
+        <h1 className={typeLook("page", styles.title)} ref={heading} tabIndex={-1}>
           {copy.title}
         </h1>
         <SyncLabel />
       </header>
       <p className={styles.name}>{me.name}</p>
-      <p className={styles.who}>
+      <p className={typeLook("secondary", styles.who)}>
         {copy.who(me.grade, me.city, me.mobile === null ? null : `+91 ${formatMobileField(me.mobile)}`)}
       </p>
       <Quality />
@@ -153,7 +154,7 @@ export function MeScreen() {
         }}
       />
       {leaving === "stayed" && (
-        <p className={styles.stayed} role="status">
+        <p className={typeLook("secondary", styles.stayed)} role="status">
           {leavingCopy.stayed}
         </p>
       )}

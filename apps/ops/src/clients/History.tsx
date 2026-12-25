@@ -12,6 +12,7 @@ import { plainDate } from "@maneman/web-kit/plain-date";
 import type { ClientRecord } from "../api.ts";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./history.module.css";
 
 const copy = clients.history;
@@ -20,7 +21,7 @@ const RecordActivity = lazyScreen(() => import("../activity/index.ts").then((mod
 
 function HistoryRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className={styles.historyRow}>
+    <div className={typeLook("body", styles.historyRow)}>
       <dt className={styles.historyKey}>{label}</dt>
       <dd className={styles.historyValue}>{value}</dd>
     </div>

@@ -24,6 +24,8 @@ import { screensOf } from "../visit/index.ts";
 import { ClientRecord } from "./ClientRecord.tsx";
 import { Reschedule } from "./Reschedule.tsx";
 import { TellClient } from "./TellClient.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./job-card.module.css";
 import { Chevron } from "../frame/Chevron.tsx";
 
@@ -136,7 +138,9 @@ function MapSlot({ job }: { job: Job }) {
   return (
     <div className={styles.map} role="img" aria-label={pinned ? copy.map.label : copy.map.noPin}>
       <Icon className={styles.mapIcon} d={GLYPHS.navigate} size="md" />
-      <span className={styles.mapLine}>{pinned ? copy.map.line(drive.minutes, drive.km) : copy.map.noPin}</span>
+      <span className={typeLook("secondary", styles.mapLine)}>
+        {pinned ? copy.map.line(drive.minutes, drive.km) : copy.map.noPin}
+      </span>
     </div>
   );
 }
@@ -146,7 +150,7 @@ function WayIn({ notes }: { notes: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className={styles.wayIn}>
-      <p className={styles.wayInText}>{notes}</p>
+      <p className={typeLook("secondary", classes(strong, styles.wayInText))}>{notes}</p>
       <IconButton
         className={styles.copy}
         d={GLYPHS.copy}
@@ -158,7 +162,7 @@ function WayIn({ notes }: { notes: string }) {
           });
         }}
       />
-      <span className={styles.copied} role="status">
+      <span className={typeLook("secondary", styles.copied)} role="status">
         {copied ? copy.copied : ""}
       </span>
     </div>
@@ -182,9 +186,9 @@ export function JobCard({ job }: { job: Job }) {
     const past = job.day === "past";
     return (
       <section className={styles.locked}>
-        <p className={styles.lockedTitle}>{past ? copy.locked.pastTitle : copy.locked.title}</p>
-        {!past && <p className={styles.lockedBody}>{copy.locked.opens(job.unlocks_at)}</p>}
-        <p className={styles.sector}>{where(job.sector)}</p>
+        <p className={typeLook("card", styles.lockedTitle)}>{past ? copy.locked.pastTitle : copy.locked.title}</p>
+        {!past && <p className={typeLook("secondary", styles.lockedBody)}>{copy.locked.opens(job.unlocks_at)}</p>}
+        <p className={typeLook("body", styles.sector)}>{where(job.sector)}</p>
       </section>
     );
   }
@@ -195,11 +199,11 @@ export function JobCard({ job }: { job: Job }) {
     <>
       <MapSlot job={job} />
       <section className={styles.place}>
-        <p className={styles.address}>{addressLine(job.address)}</p>
-        {landmark !== "" && <p className={styles.landmark}>{landmark}</p>}
+        <p className={typeLook("card", styles.address)}>{addressLine(job.address)}</p>
+        {landmark !== "" && <p className={typeLook("secondary", styles.landmark)}>{landmark}</p>}
         {job.access_notes !== null && <WayIn notes={job.access_notes} />}
         {client !== null && note !== null && (
-          <p className={styles.note}>
+          <p className={typeLook("secondary", styles.note)}>
             <span className={styles.noteFrom}>{copy.noteFrom(theirs(firstNameOf(client.name)))}</span>
             {note}
           </p>

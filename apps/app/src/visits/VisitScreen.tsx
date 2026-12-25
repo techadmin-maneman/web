@@ -31,14 +31,15 @@ import { Loading } from "@maneman/ui/States";
 import { NotFound } from "../frame/NotFound.tsx";
 import { go } from "../route.ts";
 import { PageFailed } from "../frame/PageFailed.tsx";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./visits.module.css";
 import styles from "./visit-screen.module.css";
 
-function Fact({ name, value, numeric = false }: { name: string; value: string; numeric?: boolean }) {
+function Fact({ name, value }: { name: string; value: string }) {
   return (
-    <div className={shared.fact}>
+    <div className={typeLook("body", shared.fact)}>
       <dt>{name}</dt>
-      <dd className={numeric ? shared.numeric : undefined}>{value}</dd>
+      <dd>{value}</dd>
     </div>
   );
 }
@@ -48,7 +49,7 @@ function AskForInvoice({ visit, line }: { visit: VisitDetail; line: string }) {
   const message = messages.lateInvoice(visitName(visit.type), shortDate(visit.date));
   return (
     <div className={styles.late}>
-      <p className={styles.invoiceLine}>{line}</p>
+      <p className={typeLook("body", styles.invoiceLine)}>{line}</p>
       <ButtonLink variant="outline" size="small" className={styles.message} href={whatsappWith(message)} rel="noopener">
         {visits.detail.invoice.message}
       </ButtonLink>
@@ -64,11 +65,11 @@ function Invoice({ visit }: { visit: VisitDetail }) {
     case "none":
       return null;
     case "free":
-      return <p className={styles.invoiceLine}>{copy.free}</p>;
+      return <p className={typeLook("body", styles.invoiceLine)}>{copy.free}</p>;
     case "generating":
-      return <p className={styles.invoiceLine}>{copy.generating}</p>;
+      return <p className={typeLook("body", styles.invoiceLine)}>{copy.generating}</p>;
     case "credit":
-      return <p className={styles.invoiceLine}>{copy.credit}</p>;
+      return <p className={typeLook("body", styles.invoiceLine)}>{copy.credit}</p>;
     case "checking":
     case "delayed":
     case "late":
@@ -98,7 +99,7 @@ function rulingOf(note: NoShowNote): string {
 function MissedNotice({ note }: { note: NoShowNote }) {
   const copy = visits.detail.noShow;
   return (
-    <div className={styles.missed} role="note">
+    <div className={typeLook("secondary", styles.missed)} role="note">
       <Icon className={styles.missedIcon} d={CLIENT_ICONS.alert} size="md" />
       <p className={styles.missedWords}>
         <strong>{copy.label}</strong>
@@ -128,10 +129,12 @@ function Dispute({ visitId, note, onDisputed }: { visitId: string; note: NoShowN
   return (
     <div className={styles.noShow}>
       {note.dispute_closed_at !== null && (
-        <p className={styles.noShowLine}>{copy.disputeClosed(shortDate(indiaDate(note.dispute_closed_at)))}</p>
+        <p className={typeLook("body", styles.noShowLine)}>
+          {copy.disputeClosed(shortDate(indiaDate(note.dispute_closed_at)))}
+        </p>
       )}
       {note.disputable && note.dispute_until !== null && (
-        <p className={styles.noShowLine}>
+        <p className={typeLook("body", styles.noShowLine)}>
           {copy.disputeUntil(`${dayMonth(indiaDate(note.dispute_until))}, ${indiaClock(note.dispute_until)}`)}
         </p>
       )}
@@ -174,7 +177,7 @@ function FitFacts({ visit }: { visit: VisitDetail }) {
         />
       )}
       {until !== null && (
-        <div className={shared.fact}>
+        <div className={typeLook("body", shared.fact)}>
           <dt>{copy.guarantee}</dt>
           <dd>
             {copy.guaranteeUntil(dayMonth(until))}
@@ -200,7 +203,7 @@ function Photographs({ visit, relink }: { visit: VisitDetail; relink: Relink }) 
   return (
     <section aria-label={visits.detail.photographs}>
       <PhotoRow set={visit.photos} date={visit.date} onOpen={setOpen} relink={relink} />
-      <p className={styles.private}>
+      <p className={typeLook("caption", styles.private)}>
         <Icon d={CLIENT_ICONS.lock} size="xs" />
         {visits.detail.private}
       </p>
@@ -221,15 +224,15 @@ function PastVisit({ visit, onChanged, relink }: { visit: VisitDetail; onChanged
   const copy = visits.detail;
   return (
     <div className={shared.detail}>
-      <p className={styles.kind}>{visitTitle(visit)}</p>
-      {visit.status === "cancelled" && <p className={styles.cancelled}>{copy.cancelled}</p>}
+      <p className={typeLook("secondary", styles.kind)}>{visitTitle(visit)}</p>
+      {visit.status === "cancelled" && <p className={typeLook("body", styles.cancelled)}>{copy.cancelled}</p>}
       {visit.no_show !== null && <MissedNotice note={visit.no_show} />}
       <Photographs visit={visit} relink={relink} />
       <dl className={shared.facts}>
         <FitFacts visit={visit} />
         {visit.technician !== null && <Fact name={copy.technician} value={visit.technician.name} />}
         {visit.duration_minutes !== null && visit.duration_minutes > 0 && (
-          <Fact name={copy.duration} value={visitLength(visit.duration_minutes)} numeric />
+          <Fact name={copy.duration} value={visitLength(visit.duration_minutes)} />
         )}
         {visit.paid !== null && <Paid paid={visit.paid} />}
         {visit.no_show !== null && <ChargeFacts note={visit.no_show} />}
@@ -237,7 +240,7 @@ function PastVisit({ visit, onChanged, relink }: { visit: VisitDetail; onChanged
       {visit.no_show !== null && <Dispute visitId={visit.id} note={visit.no_show} onDisputed={onChanged} />}
       {visit.what_was_done !== null && visit.what_was_done.length > 0 && (
         <section aria-labelledby="done">
-          <h2 className={styles.section} id="done">
+          <h2 className={typeLook("card", styles.section)} id="done">
             {copy.done}
           </h2>
           <ul className={styles.doneList}>
@@ -267,9 +270,9 @@ function PastVisit({ visit, onChanged, relink }: { visit: VisitDetail; onChanged
 /** What was paid, on a row as every other fact is. Its receipt is a document beside the invoice. */
 function Paid({ paid }: { paid: NonNullable<VisitDetail["paid"]> }) {
   return (
-    <div className={shared.fact}>
+    <div className={typeLook("body", shared.fact)}>
       <dt>{visits.detail.paid}</dt>
-      <dd className={shared.numeric}>{rupees(paid.amount)}</dd>
+      <dd>{rupees(paid.amount)}</dd>
     </div>
   );
 }

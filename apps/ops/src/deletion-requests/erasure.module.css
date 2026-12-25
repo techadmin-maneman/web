@@ -15,16 +15,13 @@
 
 /* The client's name, which reaches their record; opening it is audited. */
 .name {
-  font-size: var(--fs-15);
   color: var(--ui-text);
   text-decoration: underline;
 }
 
 .who {
   margin: var(--sp-4) 0 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ---- The confirmation ------------------------------------------------------ */
@@ -47,8 +44,6 @@
 
 .warning {
   margin: 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-145);
   color: var(--status-error);
 }
 

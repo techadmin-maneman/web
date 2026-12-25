@@ -2,6 +2,8 @@
 // The Norwood scale, on white (ADR 0263): stages III–VII, the ones we fit, then a hairline restored. A laptop shows the
 // six in one row beneath the heading and the way to book; a phone chooses a stage above two pictures
 // (../../islands/home/NorwoodPicker.tsx). Where the photographs are not shown, the design's line drawings stand in.
+import { classes } from "@maneman/ui/classes";
+import { strong, typeLook } from "@maneman/ui/type";
 import { getImage } from "astro:assets";
 import { buttonLook } from "@maneman/ui/Button";
 import NorwoodPicker, { type PickerPicture } from "../../islands/home/NorwoodPicker.tsx";
@@ -44,9 +46,9 @@ const restoredPicture = showRestored ? await picture(norwoodRestored.image.file,
   <div class="container">
     <div class="head">
       <div>
-        <h2 class="section-title">{norwood.title}</h2>
+        <h2 class={typeLook("section", "section-title")}>{norwood.title}</h2>
         <p class="lead">{norwood.intro}</p>
-        <p class="stages">{norwood.label}</p>
+        <p class={typeLook("secondary", classes(strong, "stages"))}>{norwood.label}</p>
       </div>
       <a class={buttonLook({ variant: "primary", size: "action", className: "book wide" })} href="/book" data-filled>
         {norwood.book}
@@ -65,14 +67,14 @@ const restoredPicture = showRestored ? await picture(norwoodRestored.image.file,
                   <path d={stage.bald} />
                 </svg>
               )}
-              <span class="label numeral">{stage.numeral}</span>
+              <span class={typeLook("caption", classes(strong, "label numeral"))}>{stage.numeral}</span>
               {isTaggedPlaceholder(norwoodPhotos) && showPhotos && (
-                <span class="label placeholder">{placeholderTag}</span>
+                <span class={typeLook("caption", classes(strong, "label placeholder"))}>{placeholderTag}</span>
               )}
             </div>
             <figcaption class="caption">
-              <span class="name">{stage.name}</span>
-              <span class="sub">{stage.tag}</span>
+              <span class={typeLook("body", classes(strong, "name"))}>{stage.name}</span>
+              <span class={typeLook("secondary", "sub")}>{stage.tag}</span>
             </figcaption>
           </figure>
         </li>
@@ -87,11 +89,11 @@ const restoredPicture = showRestored ? await picture(norwoodRestored.image.file,
                 sizes={sizes}
                 widths={widths}
               />
-              <span class="label numeral">{results.after}</span>
+              <span class={typeLook("caption", classes(strong, "label numeral"))}>{results.after}</span>
             </div>
             <figcaption class="caption">
-              <span class="name">{norwood.restored}</span>
-              {norwoodRestored.illustration && <span class="sub">{illustrationTag}</span>}
+              <span class={typeLook("body", classes(strong, "name"))}>{norwood.restored}</span>
+              {norwoodRestored.illustration && <span class={typeLook("secondary", "sub")}>{illustrationTag}</span>}
             </figcaption>
           </figure>
         </li>
@@ -125,8 +127,6 @@ const restoredPicture = showRestored ? await picture(norwoodRestored.image.file,
   }
   .stages {
     margin: var(--sp-12) 0 0;
-    font-size: var(--site-fs-label);
-    font-weight: var(--weight-semibold);
     color: var(--site-text-muted);
   }
   /* Two to a row on a phone, where the drawings stand in for the photographs; six on a laptop. */
@@ -178,12 +178,9 @@ const restoredPicture = showRestored ? await picture(norwoodRestored.image.file,
     padding-top: var(--sp-12);
   }
   .name {
-    font-size: var(--site-fs-body);
-    font-weight: var(--weight-semibold);
     color: var(--site-navy);
   }
   .sub {
-    font-size: var(--site-fs-label);
     color: var(--site-text-muted);
   }
   .narrow {

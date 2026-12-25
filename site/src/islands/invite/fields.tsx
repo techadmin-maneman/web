@@ -20,6 +20,8 @@ import type { PincodeAnswer, ReferralReward } from "../../lib/api.ts";
 import { fill } from "../../lib/text.ts";
 import { LegalLinks } from "../LegalLinks.tsx";
 import { MobileField, NameField } from "../PersonFields.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import shared from "./Invite.module.css";
 import styles from "./fields.module.css";
 import type { PersonField, PersonFields } from "./useTurnstileForm.ts";
@@ -44,7 +46,13 @@ export interface FormProps {
  */
 export function ForPincode(props: { text: string; onChange: () => void; wide?: boolean }) {
   return (
-    <p class={props.wide === true ? `${shared.forPincode ?? ""} ${shared.forPincodeWide ?? ""}` : shared.forPincode}>
+    <p
+      class={
+        props.wide === true
+          ? `${typeLook("secondary", shared.forPincode)} ${shared.forPincodeWide ?? ""}`
+          : typeLook("secondary", shared.forPincode)
+      }
+    >
       {/* Theirs, so never in a recording of the page (site/src/lib/usage.ts). */}
       <span class={NOT_RECORDED}>{props.text}</span>
       {" · "}
@@ -137,9 +145,9 @@ export function AgreementBox(props: {
         props.onChange(event.currentTarget.checked);
       }}
       label={
-        <span class={shared.consentText}>
+        <span class={typeLook("secondary", shared.consentText)}>
           <NoticeLine line={props.label} href={props.label.href} more={CLIENT_WORDS.noticeMore} />
-          {props.note !== "" && <span class={shared.consentNote}>{` ${props.note}`}</span>}
+          {props.note !== "" && <span class={typeLook("caption", shared.consentNote)}>{` ${props.note}`}</span>}
         </span>
       }
     />
@@ -204,7 +212,7 @@ function TermsBox({ idPrefix, tick }: { idPrefix: string; tick: TermsTick }) {
           tick.onChange(event.currentTarget.checked);
         }}
         label={
-          <span class={shared.consentText}>
+          <span class={typeLook("secondary", shared.consentText)}>
             {words.before}
             <TextLink inline newTab href="/terms">
               {words.terms}
@@ -242,7 +250,12 @@ export function StepLine(props: { at: number; name: string; focus: boolean }) {
     line.current?.scrollIntoView({ block: "start" });
   }, [props.focus]);
   return (
-    <p ref={line} tabIndex={-1} data-says-where class={`${shared.stepLine ?? ""} ${hiddenOnPhoneLook ?? ""}`}>
+    <p
+      ref={line}
+      tabIndex={-1}
+      data-says-where
+      class={`${typeLook("secondary", classes(strong, shared.stepLine))} ${hiddenOnPhoneLook ?? ""}`}
+    >
       {fill(booking.step, { at: String(props.at), name: props.name })}
     </p>
   );
@@ -251,7 +264,7 @@ export function StepLine(props: { at: number; name: string; focus: boolean }) {
 /** "For Karan Bhatia, +91 98100 00002 · Change": the name and number /book kept first, and the way back to them. */
 export function BookingFor(props: { person: PersonFields; onChange: () => void }) {
   return (
-    <p class={shared.forPincode}>
+    <p class={typeLook("secondary", shared.forPincode)}>
       {/* Theirs, so never in a recording of the page (site/src/lib/usage.ts). */}
       <span class={NOT_RECORDED}>
         {keptWhole(fill(booking.bookingFor, { name: props.person.name.trim(), mobile: props.person.mobile }))}
@@ -341,7 +354,7 @@ export function FailureWords(props: { line: string; onInk?: boolean }) {
 export function RememberedInvite(props: { line: string; without: string; onWithout: () => void }) {
   return (
     <div class={shared.remembered}>
-      <p class={shared.told}>{keptWhole(props.line)}</p>
+      <p class={typeLook("secondary", shared.told)}>{keptWhole(props.line)}</p>
       <TextButton onClick={props.onWithout}>{props.without}</TextButton>
     </div>
   );

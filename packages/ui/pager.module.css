@@ -7,7 +7,6 @@
     display: inline-flex;
     align-items: center;
     gap: var(--sp-4);
-    font-variant-numeric: tabular-nums;
   }
 
   /* The one chevron, turned to point back. */

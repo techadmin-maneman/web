@@ -10,6 +10,7 @@ import { ICONS } from "@maneman/brand/icons";
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./toast.module.css";
 
 /** How long a toast stays before it goes: the console's, and the phone apps' full-width one. */
@@ -64,12 +65,12 @@ export function Toast({
   if (!shown || host === null) return null;
   return createPortal(
     fullWidth ? (
-      <p className={styles.full} role="status">
+      <p className={typeLook("body", styles.full)} role="status">
         <Icon d={icon} size="sm" />
         <span>{children}</span>
       </p>
     ) : (
-      <p className={styles.toast} role="status">
+      <p className={typeLook("body", styles.toast)} role="status">
         {children}
       </p>
     ),

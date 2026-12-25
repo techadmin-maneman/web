@@ -22,7 +22,6 @@
 }
 
 .figure {
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   text-align: right;
 }
@@ -68,7 +67,7 @@
   grid-template-columns: var(--setting-label-width) minmax(0, 1fr);
   gap: var(--sp-8) var(--sp-12);
   margin: 0;
-  font-size: var(--fs-13);
+  color: inherit;
 }
 
 .facts dt {
@@ -89,9 +88,7 @@
 /* Their use of the site and the app named over it, as a field's label names its box ("Move to" just above). */
 .useTitle {
   margin: 0;
-  font-size: var(--fs-14);
-  font-weight: var(--label-weight);
-  color: var(--label-text);
+  color: var(--ui-text);
 }
 
 /* What Care do for them, a row of icons that wraps, one gap between: the parts of their page, free service visits and
@@ -126,8 +123,6 @@
 
 .photoFigure {
   margin: 0;
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 .photo {
@@ -294,7 +289,6 @@
 /* Beside a client's name, the number their chat is on where it is not the one they sign in with. */
 .secondNumber {
   font-weight: var(--weight-regular);
-  font-variant-numeric: tabular-nums;
   color: var(--ui-text-muted);
   white-space: nowrap;
 }

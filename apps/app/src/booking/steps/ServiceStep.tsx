@@ -2,16 +2,20 @@
 
 import { CARD_NOTE, ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { classes } from "@maneman/ui/classes";
-import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import type { Me, OfferedService, Wanted } from "../../api.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { rupees } from "@maneman/web-kit/money";
 import { booking, home, missing, ONE_VISIT, pricesIncludeGst, VISIT_TYPES } from "../../content.ts";
+import { strong, typeLook } from "@maneman/ui/type";
 import bookingSheet from "../booking.module.css";
 import styles from "./service-step.module.css";
 import { Frame, type StepAt } from "./shared.tsx";
 import { AddOnChoice, type AddOnsTicked } from "./AddOnChoice.tsx";
+
+const NAME_LOOK = typeLook("body", bookingSheet.windowName);
+const TIME_LOOK = classes(typeLook("secondary", bookingSheet.serviceTime), CARD_NOTE);
+const LINE_LOOK = classes(typeLook("secondary", bookingSheet.serviceLine), CARD_NOTE);
 
 /** A service the sheet offers: one ops offer, or the consultation and fit in one visit, offered beside the consultation. */
 export type SheetService = OfferedService & { readonly oneVisit?: true };
@@ -62,21 +66,17 @@ function ServicePrice({ price, parts }: Pick<OfferedService, "price" | "parts">)
   if (price.amount === 0) {
     return (
       <span className={styles.serviceMoney}>
-        <span className={bookingSheet.windowName}>{booking.service.free}</span>
+        <span className={NAME_LOOK}>{booking.service.free}</span>
       </span>
     );
   }
   return (
     <span className={styles.serviceMoney}>
-      <span className={bookingSheet.windowName}>{rupees(price.amount)}</span>
+      <span className={NAME_LOOK}>{rupees(price.amount)}</span>
       {parts !== null && (
         <>
-          <span className={classes(bookingSheet.serviceTime, CARD_NOTE)}>
-            {booking.service.hairSystemPart(rupees(parts.hair_system.amount))}
-          </span>
-          <span className={classes(bookingSheet.serviceTime, CARD_NOTE)}>
-            {booking.service.serviceVisitPart(rupees(parts.service_visit.amount))}
-          </span>
+          <span className={TIME_LOOK}>{booking.service.hairSystemPart(rupees(parts.hair_system.amount))}</span>
+          <span className={TIME_LOOK}>{booking.service.serviceVisitPart(rupees(parts.service_visit.amount))}</span>
         </>
       )}
     </span>
@@ -127,10 +127,12 @@ export function ServiceStep(props: {
         </>
       }
     >
-      {props.services.some((service) => service.price.amount > 0) && <p className={styles.gst}>{pricesIncludeGst}</p>}
+      {props.services.some((service) => service.price.amount > 0) && (
+        <p className={typeLook("caption", styles.gst)}>{pricesIncludeGst}</p>
+      )}
       {kinds.map((kind) => (
         <div key={kind} className={bookingSheet.kind}>
-          <h3 className={capsLook(bookingSheet.label)} id={`booking-kind-${kind}`}>
+          <h3 className={typeLook("secondary", classes(strong, bookingSheet.label))} id={`booking-kind-${kind}`}>
             {VISIT_TYPES[kind]}
           </h3>
           <div className={bookingSheet.windows} role="radiogroup" aria-labelledby={`booking-kind-${kind}`}>
@@ -147,19 +149,15 @@ export function ServiceStep(props: {
                   }}
                 >
                   <span>
-                    <span className={bookingSheet.windowName}>{service.name}</span>
+                    <span className={NAME_LOOK}>{service.name}</span>
                     {service.type === "first_fit" && service.tier === props.recommended?.tier && (
-                      <span className={capsLook(styles.recommended)}>{booking.recommended(props.recommended.by)}</span>
+                      <span className={typeLook("caption", classes(strong, styles.recommended))}>
+                        {booking.recommended(props.recommended.by)}
+                      </span>
                     )}
-                    {service.description !== null && (
-                      <span className={classes(bookingSheet.serviceLine, CARD_NOTE)}>{service.description}</span>
-                    )}
-                    <span className={classes(bookingSheet.serviceTime, CARD_NOTE)}>
-                      {booking.length(service.minutes)}
-                    </span>
-                    {service.oneVisit === true && (
-                      <span className={classes(bookingSheet.serviceTime, CARD_NOTE)}>{home.oneVisit.unpriced}</span>
-                    )}
+                    {service.description !== null && <span className={LINE_LOOK}>{service.description}</span>}
+                    <span className={TIME_LOOK}>{booking.length(service.minutes)}</span>
+                    {service.oneVisit === true && <span className={TIME_LOOK}>{home.oneVisit.unpriced}</span>}
                   </span>
                   {service.oneVisit !== true && <ServicePrice price={service.price} parts={service.parts} />}
                 </ChoiceCard>

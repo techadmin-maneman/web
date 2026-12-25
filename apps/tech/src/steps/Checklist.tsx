@@ -31,6 +31,7 @@ import { ServiceInstead } from "./ServiceInstead.tsx";
 import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
 import { stoppedOf } from "./stopped.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./steps.module.css";
 
 /** The list's title: a declined one visit's, a one visit's, the visit's kind, or the step's where it is not known. */
@@ -158,8 +159,8 @@ function Task(props: { job: Job; item: { readonly id: string; readonly label: st
   return (
     <section className={styles.task} aria-labelledby="task-title">
       {props.at === 0 && <Agreed job={props.job} />}
-      <p className={styles.taskCount}>{visit.task(props.at + 1, props.total)}</p>
-      <h2 className={styles.taskTitle} id="task-title">
+      <p className={typeLook("secondary", styles.taskCount)}>{visit.task(props.at + 1, props.total)}</p>
+      <h2 className={typeLook("section", styles.taskTitle)} id="task-title">
         {words.title}
       </h2>
       <Alerts job={props.job} />

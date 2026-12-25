@@ -20,6 +20,8 @@ import { sameHands } from "../store/db.ts";
 import { dropFinishAsk, keepFinishAsk } from "../store/finish-asks.ts";
 import { clock } from "../lib/when.ts";
 import { changedAt } from "./own-patch-standing.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./close-out.module.css";
 
 const ASKS: readonly FinishAsk[] = ["tomorrow_morning", "tomorrow_evening", "ops_call"];
@@ -90,7 +92,15 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
     <section className={styles.section} aria-labelledby="closed-payment">
       <SectionHead id="closed-payment" size="list" title={copy.payment.title} />
       <div className={styles.linkLine}>
-        <span className={link.paid ? styles.paid : styles.notPaid}>{state}</span>
+        <span
+          className={
+            link.paid
+              ? typeLook("secondary", classes(strong, styles.paid))
+              : typeLook("secondary", classes(strong, styles.notPaid))
+          }
+        >
+          {state}
+        </span>
         {!link.paid && !closed && (
           <Button variant="outline" size="control" busy={busy} onClick={() => void resend()}>
             {busy ? copy.payment.sending : again}
@@ -99,7 +109,11 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
       </div>
       {/* Here before anything is said, so a screen reader hears each answer; its words are new each time, so one the
           same as the last is heard too. */}
-      <p className={sends.wrong ? messageLook({ tone: "error" }) : styles.said} role="status" ref={line}>
+      <p
+        className={sends.wrong ? messageLook({ tone: "error" }) : typeLook("secondary", styles.said)}
+        role="status"
+        ref={line}
+      >
         {told !== null && <span key={told.time}>{told.words}</span>}
       </p>
     </section>
@@ -145,7 +159,7 @@ export function FinishTheWork({ job, closing }: { job: Job; closing: boolean }) 
   return (
     <section className={styles.section} aria-labelledby="closed-finish">
       <SectionHead id="closed-finish" size="list" title={copy.finish.title} />
-      <p className={styles.finishAsk}>{copy.finish.ask}</p>
+      <p className={typeLook("caption", styles.finishAsk)}>{copy.finish.ask}</p>
       <div className={styles.asks}>
         {ASKS.map((each) => (
           <ToggleButton key={each} filled pressed={asked === each} disabled={busy} onClick={() => void ask(each)}>
@@ -154,7 +168,7 @@ export function FinishTheWork({ job, closing }: { job: Job; closing: boolean }) 
         ))}
       </div>
       {said !== null && (
-        <p className={styles.said} role="status">
+        <p className={typeLook("secondary", styles.said)} role="status">
           {said}
         </p>
       )}
@@ -177,8 +191,10 @@ export function NextUp({ next, name }: { next: JobSummary; name: string }) {
           )
         }
       />
-      <p className={styles.nextWho}>{`${clock(next.starts_at)} · ${name}`}</p>
-      <p className={styles.note}>{meta.filter((part) => part !== null && part !== "").join(" · ")}</p>
+      <p className={typeLook("card", styles.nextWho)}>{`${clock(next.starts_at)} · ${name}`}</p>
+      <p className={typeLook("secondary", styles.note)}>
+        {meta.filter((part) => part !== null && part !== "").join(" · ")}
+      </p>
     </section>
   );
 }
@@ -193,8 +209,8 @@ export function DoneForToday({ first }: { first: JobSummary }) {
         title={copy.next.title}
         end={<span className={styles.leaveBy}>{copy.next.doneForToday}</span>}
       />
-      <p className={styles.nextWho}>{copy.next.tomorrow(clock(first.starts_at))}</p>
-      <p className={styles.note}>
+      <p className={typeLook("card", styles.nextWho)}>{copy.next.tomorrow(clock(first.starts_at))}</p>
+      <p className={typeLook("secondary", styles.note)}>
         {[kindName(first), first.sector].filter((part) => part !== null && part !== "").join(" · ")}
       </p>
     </section>

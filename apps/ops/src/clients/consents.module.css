@@ -12,8 +12,6 @@
 /* The client's own erasure request, which the board draws nowhere and the route answers with. */
 .deletion {
   margin: var(--sp-16) 0 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-160);
   color: var(--status-warning);
 }
 

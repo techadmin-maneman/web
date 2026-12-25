@@ -5,7 +5,6 @@
 
 /* A number in a row, whole on one line. */
 .number {
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -26,14 +25,12 @@
 
 /* The client's name, which reaches their record; opening it is audited. */
 .name {
-  font-size: var(--fs-15);
   color: var(--ui-text);
   text-decoration: underline;
 }
 
 .when {
   margin: var(--sp-4) 0 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 
@@ -44,12 +41,10 @@
   border-top: var(--hairline) solid var(--ui-line);
   border-bottom: var(--hairline) solid var(--ui-line);
   font-size: var(--fs-16);
-  font-variant-numeric: tabular-nums;
 }
 
 .proven {
   margin: var(--sp-8) 0 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 

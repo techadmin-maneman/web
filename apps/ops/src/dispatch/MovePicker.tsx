@@ -16,6 +16,7 @@ import { useState } from "react";
 import type { MoveReason } from "../api.ts";
 import type { Sent } from "./useMove.ts";
 import { dispatch } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./move-picker.module.css";
 import { phoneWords } from "../lib/phone.ts";
 import {
@@ -157,10 +158,10 @@ export function MovePicker({ job, to, starts, blackout, sending, clearingCheckIn
       canClose={!sending}
       onDismiss={onCancel}
     >
-      <h2 className={styles.pickerTitle} id="move-title">
+      <h2 className={typeLook("section", styles.pickerTitle)} id="move-title">
         {copy.title(fullNameOf(job), to.technician.name)}
       </h2>
-      <p className={styles.pickerWhen}>{whenWords(stood, lands)}</p>
+      <p className={typeLook("body", styles.pickerWhen)}>{whenWords(stood, lands)}</p>
       {starts.length > 1 && <StartChoice starts={starts} chosen={landsAt} sending={sending} onChoose={setLandsAt} />}
       <ChoiceGroup className={styles.reasons} legend={copy.legend} disabled={sending} ruled>
         {copy.reasons.map((each) => (
@@ -178,7 +179,7 @@ export function MovePicker({ job, to, starts, blackout, sending, clearingCheckIn
       </ChoiceGroup>
       {blackout && (
         <>
-          <p className={styles.consequence}>{copy.blackout(shortDate(to.date))}</p>
+          <p className={typeLook("body", styles.consequence)}>{copy.blackout(shortDate(to.date))}</p>
           <Field className={styles.blackoutReason} label={copy.blackoutReason}>
             {(control) => (
               <TextArea
@@ -194,9 +195,9 @@ export function MovePicker({ job, to, starts, blackout, sending, clearingCheckIn
           </Field>
         </>
       )}
-      <p className={styles.consequence}>{asking ? askLine(job) : notice.line}</p>
-      {inside !== null && <p className={styles.consequence}>{copy.soon(inside)}</p>}
-      {clearingCheckIn && <p className={styles.consequence}>{copy.checkInCleared}</p>}
+      <p className={typeLook("body", styles.consequence)}>{asking ? askLine(job) : notice.line}</p>
+      {inside !== null && <p className={typeLook("body", styles.consequence)}>{copy.soon(inside)}</p>}
+      {clearingCheckIn && <p className={typeLook("body", styles.consequence)}>{copy.checkInCleared}</p>}
       <div className={styles.actions}>
         <Button
           icon={ACTION_ICONS.calendarSync}

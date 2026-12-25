@@ -28,14 +28,11 @@
 
 .barText {
   margin: 0;
-  font-size: var(--fs-14);
 }
 
 .barNote {
   align-self: center;
   margin: 0;
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 /* The keyboard's way to a destination: a list, and a button to take the one chosen, as tall as the list's box. */

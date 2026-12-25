@@ -21,6 +21,7 @@ import { clients } from "../content.ts";
 import { FormActions } from "@maneman/ui/FormActions";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { useAccess } from "../lib/access.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./clients.module.css";
 import styles from "./visit-code.module.css";
 import { clientsApi } from "./clients-api.ts";
@@ -58,7 +59,9 @@ export function CodeLines({ visit, onCode }: OnVisit) {
   const mayRemove = useAccess().mayCall("POST /api/visits/{id}/discount-code/remove") && visit.price_open;
   if (code === null) {
     const requested = visit.requested_code;
-    return requested === null ? null : <span className={shared.closedLine}>{copy.requested(requested)}</span>;
+    return requested === null ? null : (
+      <span className={typeLook("secondary", shared.closedLine)}>{copy.requested(requested)}</span>
+    );
   }
 
   const remove = () =>
@@ -71,7 +74,7 @@ export function CodeLines({ visit, onCode }: OnVisit) {
   const off = code.amount_off === null ? null : rupees(code.amount_off);
   return (
     <>
-      <span className={styles.codeLine}>
+      <span className={typeLook("secondary", styles.codeLine)}>
         <span>
           {copy.applied(code.code, off)} · {copy.givenBy[code.given_by]}
         </span>

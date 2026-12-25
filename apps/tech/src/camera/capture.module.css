@@ -43,8 +43,6 @@
 
 .title {
   margin: 0;
-  font-size: var(--fs-16);
-  font-weight: var(--weight-semibold);
 }
 
 .title:focus {
@@ -55,7 +53,6 @@
 
 .count {
   margin: 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 
@@ -80,7 +77,6 @@
   padding: var(--sp-8) var(--sp-16);
   background: var(--status-error);
   color: var(--on-ink);
-  font-size: var(--fs-14);
 }
 
 .stage {
@@ -176,8 +172,8 @@
   padding: var(--sp-8) var(--sp-12);
   border-radius: var(--radius-card);
   background: var(--camera-900);
-  font-size: var(--fs-15);
   text-align: center;
+  color: inherit;
 }
 
 /* No camera: the chrome's dark fills everything under the head, the way on at its top. */
@@ -198,14 +194,10 @@
 
 .unavailableTitle {
   margin: 0;
-  font-size: var(--fs-20);
-  font-weight: var(--weight-semibold);
 }
 
 .unavailableLine {
   margin: 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-145);
   color: var(--ui-text-muted);
 }
 
@@ -266,7 +258,6 @@
   padding: 0 0 var(--sp-4);
   border: 0;
   background: none;
-  font: inherit;
   color: inherit;
   cursor: pointer;
 }
@@ -284,7 +275,7 @@
   padding: 0 var(--sp-4);
   border-radius: var(--radius-inner);
   background: var(--camera-900);
-  font-size: var(--fs-13);
+  color: inherit;
 }
 
 .controls {

@@ -23,6 +23,7 @@ import { dispatch } from "../content.ts";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { itemsApi } from "./items-api.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./consumables.module.css";
 
 const copy = settings.consumables;
@@ -112,7 +113,7 @@ export function ServiceUsage({
                     {!item.offered && (
                       <>
                         {" "}
-                        <span className={styles.retired}>{words.retired}</span>
+                        <span className={typeLook("secondary", styles.retired)}>{words.retired}</span>
                       </>
                     )}
                   </th>

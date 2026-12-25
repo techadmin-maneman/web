@@ -13,7 +13,6 @@
     border: 0;
     border-bottom: var(--hairline) solid var(--ui-line);
     background: transparent;
-    font: inherit;
     text-align: left;
     cursor: pointer;
   }
@@ -43,7 +42,6 @@
   }
 
   .words {
-    font-size: var(--fs-18);
     color: var(--ui-text);
   }
 

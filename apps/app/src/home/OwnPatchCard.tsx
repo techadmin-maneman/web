@@ -3,11 +3,11 @@
 // to with the line, and its payment takes the line's place (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md).
 
 import { Button, ButtonLink } from "@maneman/ui/Button";
-import { capsLook } from "@maneman/ui/Caps";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { rupees } from "@maneman/web-kit/money";
 import { home } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./home.module.css";
 import live from "./live-card.module.css";
 import { useSession } from "../session.ts";
@@ -40,11 +40,11 @@ function Price({ ask, className }: { readonly ask: OwnPatchAsk; readonly classNa
 export function OwnPatchCard({ ask }: { readonly ask: OwnPatchAsk }) {
   return (
     <section className={styles.prompt} aria-labelledby="own-patch">
-      <h2 className={capsLook(styles.promptTitle)} id="own-patch">
+      <h2 className={typeLook("card", styles.promptTitle)} id="own-patch">
         {copy.title}
       </h2>
-      <Price ask={ask} className={styles.promptLine} />
-      <p className={styles.promptLine}>{copy.line}</p>
+      <Price ask={ask} className={typeLook("body")} />
+      <p className={typeLook("body")}>{copy.line}</p>
       {ask.failed && <InlineMessage tone="error">{copy.failed}</InlineMessage>}
       <Agree ask={ask} className={styles.accept} />
     </section>
@@ -55,11 +55,11 @@ export function OwnPatchCard({ ask }: { readonly ask: OwnPatchAsk }) {
 export function OwnPatchPanel({ ask }: { readonly ask: OwnPatchAsk }) {
   return (
     <div className={live.panel} data-ground="card">
-      <Price ask={ask} className={live.panelLine} />
-      <p className={live.panelLine}>{copy.line}</p>
+      <Price ask={ask} className={typeLook("secondary", live.panelLine)} />
+      <p className={typeLook("secondary", live.panelLine)}>{copy.line}</p>
       <Agree ask={ask} />
       {ask.failed && (
-        <p className={live.problem} role="alert">
+        <p className={typeLook("secondary", live.problem)} role="alert">
           {copy.failed}
         </p>
       )}
@@ -81,11 +81,15 @@ export function ChangedPayment({ servicing }: { readonly servicing: string | nul
   const amount = rupees(changed.price);
   if (changed.payment === "paid" || changed.payment === "free") {
     if (servicing === null) return null;
-    return <p className={live.line}>{changed.payment === "paid" ? copy.paid(servicing) : copy.free(servicing)}</p>;
+    return (
+      <p className={typeLook("secondary", live.line)}>
+        {changed.payment === "paid" ? copy.paid(servicing) : copy.free(servicing)}
+      </p>
+    );
   }
   return (
     <div className={live.panel} data-ground="card">
-      <p className={live.panelLine}>{changed.url === null ? copy.noLink(amount) : copy.sent}</p>
+      <p className={typeLook("secondary", live.panelLine)}>{changed.url === null ? copy.noLink(amount) : copy.sent}</p>
       {changed.url !== null && (
         <ButtonLink variant="primary" size="action" href={changed.url} target="_blank" rel="noopener">
           {copy.pay(amount)}

@@ -7,10 +7,10 @@ import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { MessagePreview } from "@maneman/ui/MessagePreview";
 import { Toast } from "@maneman/ui/Toast";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { type ReactNode } from "react";
 import { areas, BOOKING_URL } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./areas.module.css";
 import styles from "./launch-panel.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -48,12 +48,12 @@ export function LaunchPanel(props: Props) {
   // It opens beneath a list, so it is brought into view and read from its head.
   return (
     <section className={shared.launch} aria-labelledby="launch" ref={panel} tabIndex={-1}>
-      <p className={capsLook(shared.launchLabel)} id="launch">
+      <p className={typeLook("body", shared.launchLabel)} id="launch">
         {label}
       </p>
-      <p className={shared.launchTitle}>{copy.title(alerts)}</p>
+      <p className={typeLook("section", shared.launchTitle)}>{copy.title(alerts)}</p>
       {lines !== undefined && (
-        <ul className={styles.lines}>
+        <ul className={typeLook("body", styles.lines)}>
           {lines.map((line) => (
             <li key={line}>{line}</li>
           ))}
@@ -79,7 +79,7 @@ export function LaunchPanel(props: Props) {
         </div>
       )}
       {error !== null && <Refusal className={shared.error} said={error} />}
-      {note !== null && <p className={shared.note}>{note}</p>}
+      {note !== null && <p className={typeLook("body", shared.note)}>{note}</p>}
     </section>
   );
 }

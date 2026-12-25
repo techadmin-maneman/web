@@ -23,13 +23,7 @@
 }
 
 .meta {
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
-}
-
-.name {
-  font-size: var(--fs-16);
-  font-weight: var(--weight-semibold);
 }
 
 .label {
@@ -71,7 +65,6 @@
   display: flex;
   justify-content: space-between;
   margin: var(--sp-8) 0 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 

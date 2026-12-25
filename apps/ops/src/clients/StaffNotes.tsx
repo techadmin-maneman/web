@@ -24,6 +24,7 @@ import { FormRefusal } from "@maneman/ui/Refusal";
 import { staffNotes } from "../content/client-notes.ts";
 import { useAccess } from "../lib/access.ts";
 import { staffName } from "../lib/who.ts";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./clients.module.css";
 import { clientsApi } from "./clients-api.ts";
@@ -176,8 +177,8 @@ function NoteList(props: {
             </li>
           ) : (
             <li key={note.id} className={styles.noteItem}>
-              <p className={styles.noteBody}>{note.body}</p>
-              <span className={styles.noteBy}>
+              <p className={typeLook("body", styles.noteBody)}>{note.body}</p>
+              <span className={typeLook("secondary")}>
                 {copy.by(staffName(note.written_by), plainDate(todayInIndia(Date.parse(note.written_at))))}
               </span>
               {mayWrite && (

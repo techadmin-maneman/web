@@ -65,7 +65,7 @@ function StripButtons(props: {
 /** A step's name, numbered, over what it asks. */
 function Step({ id, number, name }: { id: string; number: number; name: string }) {
   return (
-    <h3 id={id} className={typeLook("title-4", styles.step)}>
+    <h3 id={id} className={typeLook("card", styles.step)}>
       {copy.step(number, name)}
     </h3>
   );
@@ -243,7 +243,7 @@ export function WhenAndWho({
       <section inert={reading.finding || busy} className={timeLook} aria-labelledby="book-time">
         <Step id="book-time" number={3} name={copy.time} />
         {day === undefined ? (
-          <p className={styles.note}>{copy.noDays}</p>
+          <p className={typeLook("body", styles.note)}>{copy.noDays}</p>
         ) : (
           <>
             <TimeChoice

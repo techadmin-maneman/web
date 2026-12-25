@@ -1,4 +1,4 @@
-// One figure that matters, large in the serif under its name, a short line beneath it where there is one, the whole
+// One figure that matters, large under its name, a short line beneath it where there is one, the whole
 // tile a link to where it is acted on. A figure to act on takes the warning's tone; one to look at, the attention's.
 //
 //   <StatTile label={copy.overdue} value={4} tone="warning" to="/tasks" />
@@ -8,6 +8,7 @@ import { Link } from "./router.tsx";
 import { classes } from "./classes.ts";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import { states } from "./words.ts";
+import { typeLook } from "./type.ts";
 import styles from "./stat-tile.module.css";
 
 export type StatTone = "plain" | "attention" | "warning" | "error";
@@ -32,8 +33,8 @@ export function StatTile({
 }) {
   const body = (
     <>
-      <span className={styles.label}>{label}</span>
-      <span className={classes(styles.value, styles[tone])}>
+      <span className={typeLook("secondary", styles.label)}>{label}</span>
+      <span className={classes(typeLook("figure", styles.value), styles[tone])}>
         {value ?? (
           <>
             <span className={styles.pending} aria-hidden="true">
@@ -44,7 +45,7 @@ export function StatTile({
         )}
       </span>
       {note !== undefined && (
-        <span className={styles.note} title={note === "" ? undefined : note}>
+        <span className={typeLook("secondary", styles.note)} title={note === "" ? undefined : note}>
           {note}
         </span>
       )}

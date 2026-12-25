@@ -2,7 +2,6 @@
 
 /* A label is read whole, never broken at its hyphens. */
 .code {
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 

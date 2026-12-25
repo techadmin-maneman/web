@@ -134,7 +134,7 @@ export function Erase({ clientId, name, requested, onErased }: EraseProps) {
 
   return (
     <section className={styles.erase} aria-label={copy.title}>
-      <h3 className={typeLook("title-4", styles.eraseTitle)}>{copy.title}</h3>
+      <h3 className={typeLook("card", styles.eraseTitle)}>{copy.title}</h3>
       {erasing.step === "confirming" && (
         <Confirm
           name={name}
@@ -187,8 +187,8 @@ export function Erase({ clientId, name, requested, onErased }: EraseProps) {
 export function NoClient() {
   return (
     <section className={styles.erased} aria-label={clients.missing}>
-      <h2 className={shared.name}>{clients.missing}</h2>
-      <OpsLink className={styles.erasedBack} to="/clients">
+      <h2 className={typeLook("page", shared.name)}>{clients.missing}</h2>
+      <OpsLink className={typeLook("body", styles.erasedBack)} to="/clients">
         {copy.done.back}
       </OpsLink>
     </section>
@@ -199,9 +199,9 @@ export function NoClient() {
 export function Erased() {
   return (
     <section className={styles.erased} aria-label={copy.done.title}>
-      <h2 className={shared.name}>{copy.done.title}</h2>
-      <p className={shared.note}>{copy.done.body}</p>
-      <OpsLink className={styles.erasedBack} to="/clients">
+      <h2 className={typeLook("page", shared.name)}>{copy.done.title}</h2>
+      <p className={typeLook("body", shared.note)}>{copy.done.body}</p>
+      <OpsLink className={typeLook("body", styles.erasedBack)} to="/clients">
         {copy.done.back}
       </OpsLink>
     </section>
@@ -217,8 +217,8 @@ export function ErasedRecord(props: { record: ErasedClientRecord; onCode: OnCode
   return (
     <div className={shared.client}>
       <div className={shared.head}>
-        <h2 className={shared.name}>{copy.record.title}</h2>
-        <p className={shared.note}>{copy.record.on(longDate(record.erased_at))}</p>
+        <h2 className={typeLook("page", shared.name)}>{copy.record.title}</h2>
+        <p className={typeLook("body", shared.note)}>{copy.record.on(longDate(record.erased_at))}</p>
       </div>
       <div className={classes(shared.panel, shared.visits)}>
         <VisitRecords

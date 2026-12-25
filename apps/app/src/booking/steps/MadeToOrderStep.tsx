@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { api, type OfferedService } from "../../api.ts";
 import { booking } from "../../content.ts";
 import { whatsappWith } from "../../lib/whatsapp.ts";
+import { typeLook } from "@maneman/ui/type";
 import bookingSheet from "../booking.module.css";
 import styles from "./outcome-steps.module.css";
 import { Frame, TITLE_ID } from "./shared.tsx";
@@ -72,7 +73,7 @@ export function MadeToOrderStep(props: {
           {copy.title}
         </h2>
         {ask === "asked" && (
-          <p className={styles.line}>
+          <p className={typeLook("secondary", styles.line)}>
             {`${copy.ordering} `}
             <TextLink inline href={whatsappWith(copy.about(name))}>
               {copy.questions}

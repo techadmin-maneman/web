@@ -7,12 +7,13 @@
 import { Field, TextInput } from "@maneman/ui/Field";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { TextButton } from "@maneman/ui/TextLink";
-import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { useEffect, useState, type ReactNode } from "react";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { booking, missing } from "../content.ts";
 import { amountOff } from "../lib/money.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import shared from "./booking.module.css";
 import styles from "./code-box.module.css";
 
@@ -54,7 +55,9 @@ function Applied(props: {
   return (
     <div className={styles.code}>
       {coded.listPrice !== null && (
-        <p className={styles.codeApplied}>{copy.applied(props.code, amountOff(coded.listPrice, coded.price))}</p>
+        <p className={typeLook("secondary", styles.codeApplied)}>
+          {copy.applied(props.code, amountOff(coded.listPrice, coded.price))}
+        </p>
       )}
       <TextButton tone="muted" disabled={props.busy} onClick={props.onRemove}>
         {props.removing ? copy.removing : copy.remove}
@@ -86,7 +89,10 @@ function CodeForm(props: {
         label={copy.label}
         error={props.problem}
         announce
-        look={{ label: capsLook(shared.label), error: shared.problem }}
+        look={{
+          label: typeLook("secondary", classes(strong, shared.label)),
+          error: typeLook("secondary", shared.problem),
+        }}
       >
         {(control) => (
           <div className={styles.codeRow}>
@@ -155,7 +161,7 @@ export function CodeBox(props: {
     });
 
   const shown = problem !== null && (
-    <p className={shared.problem} role="alert">
+    <p className={typeLook("secondary", shared.problem)} role="alert">
       {problem}
     </p>
   );

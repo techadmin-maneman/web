@@ -12,7 +12,7 @@
     border-collapse: separate;
     border-spacing: 0;
     table-layout: fixed;
-    font-size: var(--fs-13);
+    color: inherit;
   }
 
   .names {
@@ -38,7 +38,7 @@
 
   .head {
     border-top: var(--hairline) solid var(--ui-line);
-    font-size: var(--fs-14);
+    font-size: var(--type-body-size);
   }
 
   /* The mark, their initials, beside the name, its line and the day's load. */
@@ -59,7 +59,6 @@
   }
 
   .meta {
-    font-size: var(--fs-13);
     color: var(--ui-text-muted);
   }
 
@@ -316,7 +315,6 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: var(--fs-13);
     color: var(--ui-text-soft);
   }
 

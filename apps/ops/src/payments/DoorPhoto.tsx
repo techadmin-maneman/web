@@ -6,6 +6,7 @@ import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useState } from "react";
 import { noShows } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./no-shows.module.css";
 import { paymentsApi } from "./payments-api.ts";
 
@@ -34,7 +35,7 @@ export function DoorPhoto({ caseId }: { caseId: string }) {
       <Button icon={ACTION_ICONS.eye} variant="outline" size="small" busy={busy} onClick={() => void show()}>
         {copy.show}
       </Button>
-      {failed && <span className={styles.doorFailed}>{copy.failed}</span>}
+      {failed && <span className={typeLook("secondary", styles.doorFailed)}>{copy.failed}</span>}
     </>
   );
 }

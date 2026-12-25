@@ -1,4 +1,4 @@
-/* A person's initials (./Initials.tsx): a square in the serif on the shade, or the app's own look (./base.css). */
+/* A person's initials (./Initials.tsx): a square on the shade, or the app's own look (./base.css). */
 
 @layer base, ui;
 
@@ -11,9 +11,9 @@
     height: var(--initials-size);
     border-radius: 50%;
     background: var(--initials-ground, var(--ui-shade));
-    font-family: var(--initials-font, var(--font-serif));
-    font-size: var(--initials-type);
-    font-weight: var(--initials-weight, normal);
+    /* Inside its circle, where a screen holds the circle to a size. */
+    font-size: min(var(--initials-type), calc(var(--initials-size) * 0.5));
+    font-weight: var(--weight-semibold);
     color: var(--initials-text, var(--ui-text));
   }
 

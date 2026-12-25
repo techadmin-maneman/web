@@ -1,71 +1,83 @@
-/* The named text styles every surface shares (./type.ts): each a size from the one scale (packages/brand/tokens.css)
-   with its leading, its tracking and its family. A screen picks a style rather than a size. */
+/* The eight text styles every surface shares (./type.ts): each a size, its leading, its weight and its colour. The sizes
+   are roles (./base.css), which the console and the site set for themselves. They stand in a layer beneath the
+   library's parts, so what a part or a screen says of its words wins, whichever stylesheet a browser meets first. */
 
 @layer base, ui;
 
-@layer ui {
+@layer ui.type {
   .display,
-  .title1,
-  .title2,
-  .title3,
-  .title4,
-  .label {
-    font-family: var(--title-font);
-    font-weight: var(--title-weight);
+  .page,
+  .section,
+  .card,
+  .figure {
+    font-weight: var(--weight-semibold);
+  }
+
+  .page,
+  .section,
+  .card,
+  .figure {
+    color: var(--ui-title);
+  }
+
+  .body,
+  .secondary,
+  .caption {
+    font-weight: var(--weight-regular);
+  }
+
+  .secondary,
+  .caption {
+    color: var(--ui-text-muted);
   }
 
   .display {
-    font-size: var(--fs-56);
-    line-height: var(--lh-100);
+    font-size: var(--type-display-size);
+    line-height: var(--type-display-line);
     letter-spacing: var(--tracking-display);
   }
 
-  .title1 {
-    font-size: var(--title1-size);
-    line-height: var(--lh-115);
+  .page {
+    font-size: var(--type-page-size);
+    line-height: var(--type-page-line);
     letter-spacing: var(--tracking-title);
   }
 
-  .title2 {
-    font-size: var(--fs-28);
-    line-height: var(--lh-115);
+  .section {
+    font-size: var(--type-section-size);
+    line-height: var(--type-section-line);
     letter-spacing: var(--tracking-heading);
   }
 
-  .title3 {
-    font-size: var(--title3-size);
-    line-height: var(--lh-130);
-  }
-
-  .title4 {
-    font-size: var(--title4-size);
-    line-height: var(--lh-130);
-  }
-
-  .bodyLarge {
-    font-size: var(--fs-17);
-    line-height: var(--lh-145);
+  .card {
+    font-size: var(--type-card-size);
+    line-height: var(--type-card-line);
   }
 
   .body {
-    font-size: var(--fs-15);
-    line-height: var(--lh-160);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-line);
   }
 
-  .label {
-    font-size: var(--fs-14);
-    font-variant-caps: all-small-caps;
-    letter-spacing: var(--tracking-14);
+  .secondary {
+    font-size: var(--type-secondary-size);
+    line-height: var(--type-secondary-line);
   }
 
   .caption {
-    font-size: var(--fs-13);
-    line-height: var(--lh-145);
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-line);
   }
 
   .figure {
-    font-size: var(--fs-15);
-    line-height: var(--lh-145);
+    font-size: var(--type-figure-size);
+    line-height: var(--type-figure-line);
+    letter-spacing: var(--tracking-heading);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* After the styles, whose weight it changes. */
+  .strong {
+    font-weight: var(--weight-semibold);
   }
 }

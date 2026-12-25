@@ -5,9 +5,10 @@
 @layer ui {
   .head {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: var(--sp-12);
+    gap: 0 var(--sp-12);
   }
 
   .ruled {
@@ -20,26 +21,14 @@
     padding-top: var(--sp-20);
   }
 
-  .section,
-  .list {
+  /* What stands at the line's end drops beneath the title where larger text leaves the title too little. */
+  .title {
+    flex: 1 1 calc(var(--fs-16) * 6);
     margin: 0;
-    font-family: var(--title-font);
-    font-weight: var(--title-weight);
-    line-height: var(--lh-130);
-    color: var(--ui-title);
-  }
-
-  .section {
-    font-size: var(--fs-20);
-  }
-
-  .list {
-    font-size: var(--fs-15);
   }
 
   .end {
     flex-shrink: 0;
-    font-size: var(--fs-14);
     color: var(--ui-text-muted);
   }
 }

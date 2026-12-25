@@ -52,6 +52,7 @@ import { PhoneTabs } from "./PhoneTabs.tsx";
 import { HeaderSearch, PhoneSearch } from "./Search.tsx";
 import { PageHead, type RecordHead } from "./PageHead.tsx";
 import { GroupTabs } from "./SectionGroups.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./shell.module.css";
 
 /**
@@ -76,7 +77,7 @@ export function OpsLink(props: ComponentProps<typeof Link>) {
 function Lapsed() {
   return (
     <div className={styles.lapsed} role="alert">
-      <p className={styles.lapsedLine}>{shell.lapsed}</p>
+      <p className={typeLook("body", styles.lapsedLine)}>{shell.lapsed}</p>
       <Button
         icon={ACTION_ICONS.refreshCw}
         variant="primary"
@@ -104,7 +105,7 @@ function NotListed() {
   if (!useNotListed()) return null;
   return (
     <div className={styles.lapsed} role="status">
-      <p className={styles.lapsedLine}>{shell.notListed}</p>
+      <p className={typeLook("body", styles.lapsedLine)}>{shell.notListed}</p>
     </div>
   );
 }

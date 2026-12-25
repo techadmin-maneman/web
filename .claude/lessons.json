@@ -7064,6 +7064,45 @@
   },
   {
    "id": "M619",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a sweep that swaps typed sizes for shared styles lists every size it moves by more than 1 px, one drawn only in a state no picture has included, and shows it or puts it back",
+   "source": "PR 63 review round 1: the amount owed on Payments, 22 to 16 px",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/type-scale.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M620",
+   "class": "test",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a set of shared sizes is held by its numbers, weights and colours, and by which pages take which, not only by its names",
+   "source": "PR 63 review round 1: a style's size could change with every test green",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/type-scale.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M621",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row that wraps at larger text is measured for what drops alone and for a word broken inside itself: neither is cut, covered or scrolled, so the larger-text check passes both",
+   "source": "PR 63 review round 1: a payment's arrow alone on a line, and January 2027 broken in its year",
+   "added": "2026-12-25",
+   "ref": "e2e/app/text-grows.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M622",
    "class": "security",
    "triggers": [
     "vendor",
@@ -7078,7 +7117,7 @@
    "automate": "test"
   },
   {
-   "id": "M620",
+   "id": "M623",
    "class": "security",
    "triggers": [
     "vendor",
@@ -7092,7 +7131,7 @@
    "automate": "test"
   },
   {
-   "id": "M621",
+   "id": "M624",
    "class": "concurrency",
    "triggers": [
     "jobs",
@@ -7106,7 +7145,7 @@
    "automate": "test"
   },
   {
-   "id": "M622",
+   "id": "M625",
    "class": "logic",
    "triggers": [
     "messaging",
@@ -7120,7 +7159,7 @@
    "automate": "test"
   },
   {
-   "id": "M623",
+   "id": "M626",
    "class": "ui",
    "triggers": [
     "ui",
@@ -7134,7 +7173,7 @@
    "automate": "test"
   },
   {
-   "id": "M624",
+   "id": "M627",
    "class": "logic",
    "triggers": [
     "jobs",
@@ -7148,7 +7187,7 @@
    "automate": "test"
   },
   {
-   "id": "M625",
+   "id": "M628",
    "class": "ui",
    "triggers": [
     "ui",
@@ -7162,7 +7201,7 @@
    "automate": "test"
   },
   {
-   "id": "M626",
+   "id": "M629",
    "class": "logic",
    "triggers": [
     "vendor",
@@ -7176,7 +7215,7 @@
    "automate": "test"
   },
   {
-   "id": "M627",
+   "id": "M630",
    "class": "logic",
    "triggers": [
     "jobs",
@@ -7190,7 +7229,7 @@
    "automate": "test"
   },
   {
-   "id": "M628",
+   "id": "M631",
    "class": "ui",
    "triggers": [
     "ui",

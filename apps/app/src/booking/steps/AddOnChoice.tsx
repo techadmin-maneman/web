@@ -4,13 +4,13 @@
 // the consultation.
 
 import { CARD_NOTE } from "@maneman/ui/ChoiceCard";
-import { capsLook } from "@maneman/ui/Caps";
 import { classes } from "@maneman/ui/classes";
 import { Checkbox } from "@maneman/ui/Field";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import type { Hold, OfferedService } from "../../api.ts";
 import { booking } from "../../content.ts";
+import { strong, typeLook } from "@maneman/ui/type";
 import bookingSheet from "../booking.module.css";
 import styles from "./service-step.module.css";
 import { Fact } from "./Fact.tsx";
@@ -35,7 +35,7 @@ export function AddOnChoice({
   if (offered.length === 0) return null;
   return (
     <div className={bookingSheet.kind}>
-      <h3 className={capsLook(bookingSheet.label)}>{copy.addToVisit}</h3>
+      <h3 className={typeLook("secondary", classes(strong, bookingSheet.label))}>{copy.addToVisit}</h3>
       {offered.map((addOn) => {
         const checked = ticked.includes(addOn.code);
         return (
@@ -49,13 +49,13 @@ export function AddOnChoice({
               label={
                 <span className={styles.addOnWords}>
                   <span>
-                    <span className={bookingSheet.windowName}>{addOn.name}</span>
-                    <span className={classes(bookingSheet.serviceTime, CARD_NOTE)}>
+                    <span className={typeLook("body", bookingSheet.windowName)}>{addOn.name}</span>
+                    <span className={classes(typeLook("secondary", bookingSheet.serviceTime), CARD_NOTE)}>
                       {copy.addOnMinutes(addOn.minutes)}
                     </span>
                   </span>
                   {chosen?.oneVisit !== true && (
-                    <span className={classes(bookingSheet.windowName, styles.addOnPrice)}>
+                    <span className={classes(typeLook("body", bookingSheet.windowName), styles.addOnPrice)}>
                       {keptWhole(rupees(addOn.price.amount))}
                     </span>
                   )}

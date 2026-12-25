@@ -36,8 +36,6 @@
     padding: var(--sp-4) var(--sp-12);
     border: 0;
     background: none;
-    font: inherit;
-    font-size: var(--fs-13);
     color: var(--ui-text-muted);
     text-align: start;
     cursor: pointer;
@@ -77,7 +75,6 @@
     padding: var(--sp-4) var(--sp-12) var(--sp-4)
       calc(var(--sp-12) + var(--local-fold) + var(--sp-8) - var(--rule-strong));
     border-left: var(--rule-strong) solid transparent;
-    font-size: var(--fs-14);
     color: var(--ui-text);
     text-decoration: none;
   }
@@ -100,7 +97,7 @@
     }
   }
 
-  /* A flat menu's group: its name in small capitals, then its pages, a step between groups. */
+  /* A flat menu's group: its name, then its pages, a step between groups. */
   .flatGroup {
     display: flex;
     flex-direction: column;
@@ -135,7 +132,6 @@
   }
 
   .count {
-    font-size: var(--fs-14);
     color: var(--ui-text);
   }
 

@@ -9,8 +9,6 @@
 .group {
   margin: var(--sp-16) 0 var(--sp-4);
   color: var(--ui-text-muted);
-  font-size: var(--fs-14);
-  font-weight: var(--weight-semibold);
 }
 
 /* The rows start straight under their label, with no rule between: the label heads them. */
@@ -21,7 +19,6 @@
 .note {
   margin: var(--sp-20) 0 0;
   color: var(--ui-text-muted);
-  font-size: var(--fs-13);
 }
 
 /* What the alert is about, in a wash square. */
@@ -56,5 +53,4 @@
 .when {
   display: block;
   margin-top: var(--sp-2);
-  font-size: var(--fs-13);
 }

@@ -30,6 +30,8 @@ import { pendingInviteOf, rewardOf } from "./reward.ts";
 import { CardPreview } from "./CardPreview.tsx";
 import { sentCard } from "./share-flow.ts";
 import { ShareSheet } from "./ShareSheet.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import shared from "./refer.module.css";
 import styles from "./refer-screen.module.css";
 
@@ -66,7 +68,7 @@ function Fitted({ state }: { state: Refer }) {
   if (state.fitted.length === 0) return null;
   return (
     <section aria-labelledby="fitted">
-      <h2 className={styles.section} id="fitted">
+      <h2 className={typeLook("secondary", classes(strong, styles.section))} id="fitted">
         {refer.fittedTitle}
       </h2>
       <ListRows>
@@ -75,7 +77,13 @@ function Fitted({ state }: { state: Refer }) {
             key={`${friend.month}-${String(index)}`}
             title={friend.first_name ?? refer.fitted.unnamed}
             meta={refer.fitted.when(listMonth(friend.month, yearInIndia(apiNow())))}
-            end={friend.visits > 0 ? <span className={styles.plus}>{refer.plusVisits(friend.visits)}</span> : undefined}
+            end={
+              friend.visits > 0 ? (
+                <span className={typeLook("secondary", classes(strong, styles.plus))}>
+                  {refer.plusVisits(friend.visits)}
+                </span>
+              ) : undefined
+            }
           />
         ))}
       </ListRows>
@@ -160,18 +168,18 @@ function FriendSees({ state, onChange }: { state: Refer; onChange: () => void })
   const { me } = useSession();
   return (
     <section aria-labelledby="friend-sees">
-      <h2 className={styles.section} id="friend-sees">
+      <h2 className={typeLook("secondary", classes(strong, styles.section))} id="friend-sees">
         {refer.sees.title}
       </h2>
       <div className={styles.preview}>
         <CardPreview shown={sentCard(state, null)} />
-        <div className={styles.previewText}>
+        <div className={typeLook("secondary", styles.previewText)}>
           <p className={styles.previewTitle}>{refer.preview.heading(state.named ? me.first_name : null)}</p>
           <p className={styles.previewLine}>{refer.preview.body(rewardOf(me))}</p>
           <p className={styles.previewLine}>{state.link.replace(/^https?:\/\//, "")}</p>
         </div>
       </div>
-      <p className={styles.note}>{refer.sees.note}</p>
+      <p className={typeLook("caption", styles.note)}>{refer.sees.note}</p>
       <TextButton className={styles.change} onClick={onChange}>
         {refer.sees.change}
       </TextButton>
@@ -184,7 +192,7 @@ function HowItWorks() {
   const { me } = useSession();
   return (
     <section aria-labelledby="how">
-      <h2 className={styles.section} id="how">
+      <h2 className={typeLook("secondary", classes(strong, styles.section))} id="how">
         {refer.how.label}
       </h2>
       <NumberedSteps steps={refer.how.steps(rewardOf(me))} />
@@ -204,7 +212,7 @@ function Invite({ state, onChanged }: { state: Refer; onChanged: () => void }) {
     <div className={styles.page}>
       <RewardCard state={state} />
       {state.invite_credits !== null && (
-        <p className={styles.inviteCredits}>{refer.inviteCredits[state.invite_credits]}</p>
+        <p className={typeLook("secondary", styles.inviteCredits)}>{refer.inviteCredits[state.invite_credits]}</p>
       )}
       <ShareActions link={state.link} onShare={share} />
       <FriendSees state={state} onChange={share} />

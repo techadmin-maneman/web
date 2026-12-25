@@ -25,6 +25,7 @@ import { LinkAccount } from "./LinkAccount.tsx";
 import { RemedyForm } from "./Remedies.tsx";
 import { ReportPhotos } from "./ReportPhotos.tsx";
 import { UnlinkAccount } from "./UnlinkAccount.tsx";
+import { typeLook } from "@maneman/ui/type";
 import care from "./care.module.css";
 import styles from "./thread.module.css";
 
@@ -37,7 +38,7 @@ function TechnicianSide({ id }: { id: string }) {
   return (
     <>
       {city !== undefined && (
-        <dl className={care.facts}>
+        <dl className={typeLook("secondary", care.facts)}>
           <dt>{copy.panel.city}</dt>
           <dd>{city ?? copy.panel.noAddress}</dd>
         </dl>

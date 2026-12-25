@@ -3,6 +3,7 @@
 // once its wording is shown (site/astro.config.ts): for staging under the design's "Placeholder" tag until it is
 // approved, for production then.
 import { buttonLook } from "@maneman/ui/Button";
+import { typeLook } from "@maneman/ui/type";
 import LinkRows from "../components/LinkRows.astro";
 import { areasPage, cityPage, guidesPage } from "../content/guides.ts";
 import TextPage from "../layouts/TextPage.astro";
@@ -35,7 +36,7 @@ const trail = [
   </a>
   {isShown(cityPage) && SERVED_CITIES.length > 0 && (
     <nav class="cities" aria-labelledby="city-pages">
-      <h2 id="city-pages" class="list-head">
+      <h2 id="city-pages" class={typeLook("card", "list-head")}>
         {areasPage.cityPages}
       </h2>
       <LinkRows

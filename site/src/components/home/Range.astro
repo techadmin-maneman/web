@@ -2,13 +2,14 @@
 // The range, on the cool ground: the four hair systems' cards, each the way to its own page, and the way to all four
 // side by side (ADR 0380).
 import { textLinkLook } from "@maneman/ui/TextLink";
+import { typeLook } from "@maneman/ui/type";
 import Cards from "../hair-systems/Cards.astro";
 import { range } from "../../content/site.ts";
 ---
 
 <section id="range" class="band ground-cool" data-section="range">
   <div class="container">
-    <h2 class="section-title">{range.title}</h2>
+    <h2 class={typeLook("section", "section-title")}>{range.title}</h2>
     <p class="lead">
       {range.intro}{" "}
       <a class={textLinkLook({ inline: true, tight: true })} href="/hair-patches#side-by-side">
@@ -20,8 +21,9 @@ import { range } from "../../content/site.ts";
 </section>
 
 <style>
-  /* Its words never part, leaving one alone on a line. */
+  /* Its words go to the next line together, leaving none alone. */
   .lead a {
-    white-space: nowrap;
+    display: inline-block;
+    text-wrap: balance;
   }
 </style>

@@ -2,7 +2,6 @@
 // (docs/decisions/0049-dpdp.md).
 
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { capsLook } from "@maneman/ui/Caps";
 import { GRIEVANCE_MAX_CHARS } from "@rules/policy/grievances.ts";
 import { CLIENT_ICONS, ICONS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
@@ -13,6 +12,8 @@ import { useState, type ReactNode } from "react";
 import { api, EXPORT_URL, type Profile } from "../api.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { missing, profile } from "../content.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./profile.module.css";
 import { WordsField } from "@maneman/ui/WordsField";
 
@@ -29,9 +30,13 @@ function Concern({ grievance }: { grievance: Grievance }) {
   const copy = profile.data;
   return (
     <li className={styles.concern}>
-      <p className={styles.concernHead}>{copy.concern(longDate(grievance.raised_at), concernStatus(grievance))}</p>
-      <blockquote className={styles.concernWords}>{grievance.text}</blockquote>
-      {grievance.response !== null && <p className={styles.concernAnswer}>{copy.answer(grievance.response)}</p>}
+      <p className={typeLook("secondary", styles.concernHead)}>
+        {copy.concern(longDate(grievance.raised_at), concernStatus(grievance))}
+      </p>
+      <blockquote className={typeLook("body", classes(strong, styles.concernWords))}>{grievance.text}</blockquote>
+      {grievance.response !== null && (
+        <p className={typeLook("body", styles.concernAnswer)}>{copy.answer(grievance.response)}</p>
+      )}
     </li>
   );
 }
@@ -111,7 +116,7 @@ export function DataCard({ grievances, answerDays, onRaised }: DataCardProps) {
   function concern(): ReactNode {
     if (state === "sent") {
       return (
-        <p className={styles.cardHint} role="status">
+        <p className={typeLook("secondary", styles.cardHint)} role="status">
           {copy.sent(answerDays)}
         </p>
       );
@@ -145,7 +150,7 @@ export function DataCard({ grievances, answerDays, onRaised }: DataCardProps) {
 
   return (
     <section className={styles.card} aria-labelledby="data">
-      <h2 className={capsLook(styles.cardLabel)} id="data">
+      <h2 className={typeLook("secondary", classes(strong, styles.cardLabel))} id="data">
         {copy.label}
       </h2>
       <ListRows className={styles.rows}>

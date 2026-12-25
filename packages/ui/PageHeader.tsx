@@ -1,4 +1,4 @@
-// The head of a console page: where it sits (Breadcrumbs), its title in the serif, a line of figures beneath the
+// The head of a console page: where it sits (Breadcrumbs), its title, a line of figures beneath the
 // title or the day and place above it, a record's initials, badges and facts where the page is one, the page's actions at the right, and its tabs beneath. Every page has it, so
 // every page reads alike.
 //
@@ -60,10 +60,10 @@ export function PageHeader({
         <div className={styles.lead}>
           {mark}
           <div className={styles.heading}>
-            {over !== undefined && over !== null && <span className={styles.over}>{over}</span>}
+            {over !== undefined && over !== null && <span className={typeLook("secondary", styles.over)}>{over}</span>}
             <h1
               className={typeLook(
-                "title-1",
+                "page",
                 classes(styles.title, isNumber(title) && styles.number, smallTitle && styles[smallTitle]),
               )}
               ref={titleRef}
@@ -72,8 +72,8 @@ export function PageHeader({
               {typeof title === "string" ? <WholeWords text={title} /> : title}
             </h1>
             {beside !== undefined && beside !== null && <span className={styles.beside}>{beside}</span>}
-            {meta !== undefined && meta !== null && <span className={styles.meta}>{meta}</span>}
-            {under !== undefined && under !== null && <span className={styles.under}>{under}</span>}
+            {meta !== undefined && meta !== null && <span className={typeLook("body", styles.meta)}>{meta}</span>}
+            {under !== undefined && under !== null && <span className={typeLook("body", styles.under)}>{under}</span>}
           </div>
         </div>
         {actions !== undefined && <div className={styles.actions}>{actions}</div>}

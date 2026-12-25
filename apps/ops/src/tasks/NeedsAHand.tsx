@@ -20,6 +20,7 @@ import { needsAHand as copy } from "../content.ts";
 import { alertNeed, markDoneNeed, useAccess, type Access } from "../lib/access.ts";
 import { alertTitle } from "../lib/alert-title.ts";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./tasks.module.css";
 import styles from "./needs-ahand.module.css";
 import { alertDrawn, headlineOf } from "./alert-headline.ts";
@@ -56,15 +57,17 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
   return (
     <li className={shared.alert}>
       <div className={classes(shared.what, styles.what)}>
-        <span className={styles.message}>{alertDrawn(headlineOf(alert.message))}</span>
-        {alert.about !== null && <span className={shared.sub}>{alertDrawn(alert.about)}</span>}
+        <span className={typeLook("body", styles.message)}>{alertDrawn(headlineOf(alert.message))}</span>
+        {alert.about !== null && <span className={typeLook("body", shared.sub)}>{alertDrawn(alert.about)}</span>}
         {headlineOf(alert.message) !== alert.message && (
           <Disclosure summary={copy.details}>
-            <span className={shared.sub}>{alertDrawn(alert.message)}</span>
+            <span className={typeLook("body", shared.sub)}>{alertDrawn(alert.message)}</span>
           </Disclosure>
         )}
       </div>
-      <span className={styles.sla}>{copy.seen(alert.count, shortDate(indiaDate(alert.told_at)))}</span>
+      <span className={typeLook("body", styles.sla)}>
+        {copy.seen(alert.count, shortDate(indiaDate(alert.told_at)))}
+      </span>
       {acts && (
         <div className={styles.foot}>
           <span className={classes(shared.acts, styles.acts)}>
@@ -139,7 +142,7 @@ function AlertList({ access, onCount }: { access: Access; onCount: (count: numbe
     <Panel titleId="needs-a-hand" title={copy.title} count={waiting.count} headingRef={heading}>
       {[...groups].map(([title, kind]) => (
         <section key={title} className={styles.group} aria-label={title}>
-          <h3 className={styles.groupTitle}>{copy.group(title, kind.length)}</h3>
+          <h3 className={typeLook("body", styles.groupTitle)}>{copy.group(title, kind.length)}</h3>
           <ul className={shared.tasks} data-roomed="">
             {kind.map((alert) => (
               <AlertRow
@@ -155,7 +158,9 @@ function AlertList({ access, onCount }: { access: Access; onCount: (count: numbe
           </ul>
         </section>
       ))}
-      {waiting.count > alerts.length && <p className={shared.shown}>{copy.shown(alerts.length, waiting.count)}</p>}
+      {waiting.count > alerts.length && (
+        <p className={typeLook("secondary", shared.shown)}>{copy.shown(alerts.length, waiting.count)}</p>
+      )}
     </Panel>
   );
 }

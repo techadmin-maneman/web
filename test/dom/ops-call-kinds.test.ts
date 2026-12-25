@@ -98,7 +98,7 @@ describe("the kinds of call", () => {
     });
     await answered();
     const rows = [...page.querySelectorAll("tbody tr")].map((row) =>
-      [...row.querySelectorAll("a, [class*=team], td")].map((each) => each.textContent),
+      [...row.querySelectorAll("a, [class*=secondary], td")].map((each) => each.textContent),
     );
     expect(rows).toEqual([
       ["Demo booking", "Growth", copy.toApprove],

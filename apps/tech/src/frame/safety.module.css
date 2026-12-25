@@ -8,14 +8,11 @@
 
 .title {
   margin: 0;
-  font-size: var(--fs-20);
-  font-weight: var(--weight-semibold);
   color: var(--ui-strong);
 }
 
 .note {
   margin: 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-soft);
 }
 
@@ -24,8 +21,6 @@
   min-height: calc(var(--sp-64) + var(--sp-12));
   font-size: var(--fs-18);
   font-weight: var(--weight-semibold);
-
-  --hold-sub-text: var(--fs-14);
 }
 
 /* Sent: a box ruled in the error's red, when in red and what now in the ink. */
@@ -40,27 +35,21 @@
 
 .sentAt {
   margin: 0;
-  font-size: var(--fs-17);
-  font-weight: var(--weight-semibold);
   color: var(--ui-error);
 }
 
 .sentBody {
   margin: 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ui-text);
 }
 
 .sending {
   margin: 0;
-  font-size: var(--fs-15);
   color: var(--ui-text);
 }
 
 .failed {
   margin: 0;
-  font-size: var(--fs-15);
   color: var(--ui-error);
 }
 

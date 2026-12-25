@@ -6,6 +6,7 @@
 import { classes } from "@maneman/ui/classes";
 import { waiting } from "../content.ts";
 import { daysUntil } from "./due.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./left.module.css";
 
 function wordsOf(days: number): string {
@@ -16,6 +17,13 @@ function wordsOf(days: number): string {
 export function Left({ due, now, beneath = false }: { due: string; now: Date; beneath?: boolean }) {
   const days = daysUntil(due, now);
   return (
-    <span className={classes(days < 0 ? styles.late : styles.left, beneath && styles.beneath)}>{wordsOf(days)}</span>
+    <span
+      className={classes(
+        days < 0 ? typeLook("body", styles.late) : typeLook("body", styles.left),
+        beneath && styles.beneath,
+      )}
+    >
+      {wordsOf(days)}
+    </span>
   );
 }

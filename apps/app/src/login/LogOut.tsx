@@ -11,6 +11,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { profile } from "../content.ts";
 import { useSession } from "../session.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./logout.module.css";
 
 export function LogOut({ className }: { className?: string }) {
@@ -34,7 +35,7 @@ export function LogOut({ className }: { className?: string }) {
         {profile.logout}
       </Button>
       {failed && (
-        <p className={styles.problem} role="alert">
+        <p className={typeLook("secondary", styles.problem)} role="alert">
           {profile.logoutFailed}
         </p>
       )}

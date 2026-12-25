@@ -14,8 +14,6 @@
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
-    font-size: var(--fs-14);
-    line-height: var(--lh-115);
   }
 
   .plain {
@@ -69,7 +67,9 @@
     height: var(--sp-40);
     border-bottom-color: transparent;
     background: var(--ui-ground);
-    font-size: var(--fs-13);
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-line);
+    font-weight: var(--weight-semibold);
     color: var(--ui-text-muted);
     white-space: nowrap;
     /* Each head's ground reaches over its neighbours' edges: at a scaled screen's part pixels, the panel would show
@@ -235,7 +235,6 @@
     border: 0;
     background: none;
     color: inherit;
-    font: inherit;
     text-align: left;
     cursor: pointer;
   }
@@ -252,8 +251,6 @@
   /* Its line of detail a step below the name, at the body's leading, as a row head's line beneath a name is. */
   .openerMeta {
     margin-top: var(--sp-2);
-    font-size: var(--fs-13);
-    line-height: var(--lh-145);
     color: var(--ui-text-muted);
   }
 
@@ -367,7 +364,6 @@
 
   /* A figure never breaks across lines: one that wraps reads as two. A table too wide for its figures scrolls. */
   .table .figure {
-    font-variant-numeric: tabular-nums;
     text-align: right;
     white-space: nowrap;
   }
@@ -580,7 +576,6 @@
     border: 0;
     background: transparent;
     color: inherit;
-    font: inherit;
     cursor: pointer;
   }
 
@@ -804,7 +799,7 @@
     flex: none;
     margin-right: auto;
     content: attr(data-label);
-    font-size: var(--fs-13);
+    font-size: var(--type-secondary-size);
     color: var(--ui-text-muted);
     text-align: left;
   }
@@ -843,8 +838,8 @@
     display: block;
     width: auto;
     margin-top: var(--sp-2);
-    font-size: var(--fs-13);
-    line-height: var(--lh-145);
+    font-size: var(--type-secondary-size);
+    line-height: var(--type-secondary-line);
   }
 
   /* A long name runs on beneath itself, so the figure beside it is seen whole. */
@@ -875,7 +870,7 @@
 
   .table[data-cards] tfoot tr:has(td:not(:empty, .noSum) ~ td:not(:empty, .noSum)) td:not(:empty, .noSum)::before {
     content: attr(data-label);
-    font-size: var(--fs-13);
+    font-size: var(--type-secondary-size);
     font-weight: var(--weight-regular);
     color: var(--ui-text-muted);
   }

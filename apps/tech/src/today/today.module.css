@@ -13,6 +13,7 @@
 
 .head {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-12);
   align-items: flex-start;
   justify-content: space-between;
@@ -33,16 +34,11 @@
 
 .date {
   margin: 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ui-text-soft);
 }
 
 .count {
   margin: 0;
-  font-size: var(--fs-28);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-115);
 }
 
 .problems {
@@ -70,9 +66,6 @@
 }
 
 .nextLine {
-  font-size: var(--fs-14);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-145);
   color: var(--ui-attention);
 }
 
@@ -86,44 +79,35 @@
 .nextTime {
   font-size: var(--fs-34);
   font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
   line-height: var(--lh-115);
 }
 
 .nextLength {
-  font-size: var(--fs-15);
   color: var(--ui-text-soft);
 }
 
 .nextWho {
   margin-top: var(--sp-4);
-  font-size: var(--fs-20);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-130);
+  color: var(--ui-text);
 }
 
 .nextWhat {
-  font-size: var(--fs-15);
-  line-height: var(--lh-145);
   color: var(--ui-text-soft);
 }
 
 .nextWhere {
-  font-size: var(--fs-15);
-  line-height: var(--lh-145);
+  color: var(--ui-text);
 }
 
 /* A job under way that runs into the next: said in the error's colour, under where it is. */
 .nextOver {
   margin: var(--sp-8) 0 0;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-145);
   color: var(--ui-error);
 }
 
 .nextActions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-8);
   margin-top: var(--sp-16);
 }
@@ -150,8 +134,6 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--tech-min);
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
   color: var(--ui-text);
 }
 
@@ -199,6 +181,7 @@
   color: var(--ui-text-soft);
 }
 
+/* How long a job takes, at a size of its own, so it stands on one line beside the job. */
 .rowLength {
   font-size: var(--fs-14);
 }
@@ -210,7 +193,6 @@
 
 .none {
   margin: var(--sp-12) 0;
-  font-size: var(--fs-15);
   color: var(--ui-text-soft);
 }
 
@@ -223,7 +205,6 @@
   min-height: var(--tech-min);
   padding: var(--sp-12) var(--screen-gutter);
   color: var(--ui-text-soft);
-  font-size: var(--fs-15);
   text-decoration: none;
 }
 

@@ -7,6 +7,7 @@ import { Tile } from "@maneman/ui/Tile";
 import { shortDate } from "@maneman/web-kit/dates";
 import type { BookingWindow, Unassigned } from "../api.ts";
 import { dispatch } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./tray.module.css";
 import { nameOf, type Job, windowWord } from "./job.ts";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -76,10 +77,10 @@ export function Tray({ unassigned, onOpen }: Props) {
   return (
     <aside className={styles.tray} aria-labelledby="unassigned">
       <div className={styles.trayHead}>
-        <h2 className={styles.trayTitle} id="unassigned">
+        <h2 className={typeLook("card", styles.trayTitle)} id="unassigned">
           {dispatch.tray.title}
         </h2>
-        <span className={styles.count}>{unassigned.length}</span>
+        <span className={typeLook("secondary")}>{unassigned.length}</span>
       </div>
       <ul className={styles.trayList}>
         {unassigned.map((each) => (

@@ -19,6 +19,7 @@ import { useCity } from "../lib/city.ts";
 import { useSaid } from "../lib/said.ts";
 import { AddGrade, GradeRecord } from "./PayForms.tsx";
 import { rateLines } from "./pay-rates.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./technician-pay.module.css";
 import styles from "./pay-rates.module.css";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -34,7 +35,7 @@ function RateLines({ lines }: { lines: readonly string[] }) {
     index === 0 ? (
       line
     ) : (
-      <span key={line} className={styles.later}>
+      <span key={line} className={typeLook("secondary", styles.later)}>
         {line}
       </span>
     ),

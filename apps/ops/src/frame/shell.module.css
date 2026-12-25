@@ -98,7 +98,6 @@
 
 .lapsedLine {
   margin: 0;
-  font-size: var(--fs-14);
   color: var(--status-error);
 }
 
@@ -291,6 +290,5 @@
 
 .closed {
   margin: 0;
-  font-size: var(--fs-15);
   color: var(--ui-text-muted);
 }

@@ -3,6 +3,7 @@
 // or a city the others. In the guides' list each name is larger, in navy, with a line beneath it; a row underlines only
 // its name when pointed at.
 import { textLinkLook } from "@maneman/ui/TextLink";
+import { typeLook } from "@maneman/ui/type";
 import Icon from "./Icon.astro";
 
 interface Row {
@@ -34,7 +35,7 @@ const { rows, look = "others", ruled = look === "guides" } = Astro.props;
       <a class={textLinkLook({ quiet: true, className: "row" })} href={row.href}>
         <span class="words">
           <span class="name">{row.title}</span>
-          {row.summary !== undefined && <span class="summary">{row.summary}</span>}
+          {row.summary !== undefined && <span class={typeLook("secondary", "summary")}>{row.summary}</span>}
         </span>
         <span class="chevron">
           <Icon name="chevron" size="sm" />
@@ -90,7 +91,6 @@ const { rows, look = "others", ruled = look === "guides" } = Astro.props;
   }
   .summary {
     margin-top: var(--sp-4);
-    font-size: var(--fs-15);
     color: var(--site-text-muted);
   }
   .chevron {

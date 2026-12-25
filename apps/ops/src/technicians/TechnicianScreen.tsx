@@ -25,6 +25,7 @@ import { Leave } from "./TechnicianLeave.tsx";
 import { Phones, type OnTechnician } from "./TechnicianPhones.tsx";
 import { TechnicianWeek } from "./TechnicianWeek.tsx";
 import { ToCollect } from "./ToCollect.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./technicians.module.css";
 import { techniciansApi } from "./technicians-api.ts";
 
@@ -179,7 +180,7 @@ function NotOnRoster() {
   return (
     <div className={styles.page}>
       <EmptyState look="panel" line={technicians.page.notFound} />
-      <OpsLink className={styles.back} to="/technicians">
+      <OpsLink className={typeLook("body", styles.back)} to="/technicians">
         {technicians.page.back}
       </OpsLink>
     </div>

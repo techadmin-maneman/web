@@ -2,7 +2,7 @@
 // label in its corner, inside its own layer, so the divider wipes a label away with its picture and the label fades as
 // the picture narrows. The stylesheet draws the divider at 46% before the page runs, so the first paint matches.
 
-import { capsLook } from "@maneman/ui/Caps";
+import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import { Compare, COMPARE_BEFORE } from "@maneman/ui/Compare";
 import type { ComponentChildren } from "preact";
@@ -39,13 +39,19 @@ export default function BeforeAfter(props: Props) {
     >
       <div class={styles.layer}>
         {props.after}
-        <span class={capsLook(`label ${styles.corner} ${styles.right}`)}>{props.afterLabel}</span>
+        <span class={typeLook("caption", classes(strong, "label", styles.corner, styles.right))}>
+          {props.afterLabel}
+        </span>
       </div>
       <div class={classes(styles.layer, COMPARE_BEFORE)}>
         {props.before}
-        <span class={capsLook(`label ${styles.corner} ${styles.left}`)}>{props.beforeLabel}</span>
+        <span class={typeLook("caption", classes(strong, "label", styles.corner, styles.left))}>
+          {props.beforeLabel}
+        </span>
       </div>
-      {props.tag !== undefined && <span class={capsLook(`label ${styles.tag}`)}>{props.tag}</span>}
+      {props.tag !== undefined && (
+        <span class={typeLook("caption", classes(strong, "label", styles.tag))}>{props.tag}</span>
+      )}
     </Compare>
   );
 }

@@ -5,6 +5,7 @@ import { focusIfLost } from "@maneman/ui/arrival";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
 import { useCallback } from "react";
 import { reference } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./kit.module.css";
 
 /** Why a write did not go through; `requestId` is the API's, to quote to ops, and null when the phone said it. */
@@ -17,7 +18,7 @@ export function NotDone({ problem }: { readonly problem: Problem | null }) {
   if (problem === null) return null;
   return (
     <div role="alert">
-      <p className={styles.problem}>{problem.words}</p>
+      <p className={typeLook("secondary", styles.problem)}>{problem.words}</p>
       {problem.requestId !== null && <ErrorRef requestId={problem.requestId} words={reference} />}
     </div>
   );
@@ -29,7 +30,7 @@ export function Done({ words }: { readonly words: string }) {
     focusIfLost(here, { preventScroll: true });
   }, []);
   return (
-    <p className={styles.done} role="status" ref={line}>
+    <p className={typeLook("secondary", styles.done)} role="status" ref={line}>
       {words}
     </p>
   );

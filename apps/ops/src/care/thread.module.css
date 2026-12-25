@@ -69,8 +69,6 @@
 
 .state {
   margin: 0;
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 /* When our reply is due, on one line where it fits. */
@@ -140,8 +138,6 @@
 /* A day's name over what was said on it. */
 .day {
   align-self: center;
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 .day:not(:first-child) {
@@ -205,7 +201,6 @@
   gap: var(--sp-2);
   padding: var(--sp-2) 0 var(--sp-2) var(--sp-12);
   border-left: var(--rule-strong) solid var(--ui-line);
-  font-size: var(--fs-13);
   color: var(--ui-text-soft);
 }
 
@@ -221,13 +216,8 @@
   margin-top: var(--sp-8);
   padding-top: var(--sp-8);
   border-top: var(--hairline) solid var(--ui-line);
-  font-size: var(--fs-13);
   font-weight: var(--weight-medium);
-}
-
-.when {
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
+  color: inherit;
 }
 
 .text {
@@ -236,7 +226,6 @@
 }
 
 .failed {
-  font-size: var(--fs-13);
   color: var(--status-error);
 }
 
@@ -324,7 +313,6 @@
   align-items: center;
   gap: var(--sp-8);
   padding: var(--sp-8);
-  font-size: var(--fs-13);
   text-align: center;
   color: var(--ui-text-soft);
 }

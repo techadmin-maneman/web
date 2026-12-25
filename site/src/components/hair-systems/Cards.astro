@@ -1,6 +1,8 @@
 ---
 // The four hair systems, each a photograph and its name that open its own page: on /hair-patches and the home page.
 import { textLinkLook } from "@maneman/ui/TextLink";
+import { classes } from "@maneman/ui/classes";
+import { strong, typeLook } from "@maneman/ui/type";
 import { hairSystems } from "../../content/hair-systems.ts";
 import { hairSystemPath } from "../../lib/hair-systems.ts";
 import { closeUpQuality } from "../../lib/images.ts";
@@ -28,8 +30,8 @@ const { priority = false } = Astro.props;
             priority={priority}
           />
         </span>
-        <span class="name">{system.name}</span>
-        <span class="made-for">{system.madeFor}</span>
+        <span class={typeLook("body", classes(strong, "name"))}>{system.name}</span>
+        <span class={typeLook("secondary", "made-for")}>{system.madeFor}</span>
       </a>
     </li>
   ))}
@@ -38,7 +40,8 @@ const { priority = false } = Astro.props;
 <style>
   .cards {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Two to a row, and one where larger text leaves a name less than its card. */
+    grid-template-columns: repeat(auto-fill, minmax(max(calc(var(--fs-16) * 4.6), calc(50% - var(--sp-8))), 1fr));
     gap: var(--sp-24) var(--sp-16);
     margin: var(--site-gap-list) 0 0;
     padding: 0;
@@ -62,13 +65,11 @@ const { priority = false } = Astro.props;
   }
   .name {
     margin-top: var(--sp-8);
-    font-size: var(--site-fs-body);
-    font-weight: var(--weight-semibold);
     color: var(--site-navy);
   }
   .made-for {
     margin-top: var(--sp-2);
-    font-size: var(--site-fs-label);
+    font-size: var(--fs-14); /* so that it stands on one line of a phone's card */
     color: var(--site-text-muted);
     text-wrap: balance;
   }

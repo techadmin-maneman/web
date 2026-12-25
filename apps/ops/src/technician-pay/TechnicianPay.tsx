@@ -22,6 +22,7 @@ import { shortDate } from "@maneman/web-kit/dates";
 import { GradeFromRow, GradeHistory } from "./GradeFrom.tsx";
 import { PayRates } from "./PayRates.tsx";
 import { PayStatement } from "./PayStatement.tsx";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./technician-pay.module.css";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -63,7 +64,11 @@ function LaterGrade({ pay, technician }: { pay: Pay; technician: PayTechnician }
     .at(-1);
   if (next === undefined) return null;
   const name = pay.grades.find((grade) => grade.id === next.grade_id)?.name ?? technicianPay.grading.none;
-  return <span className={styles.later}>{technicianPay.grading.later(name, shortDate(next.effective_from))}</span>;
+  return (
+    <span className={typeLook("secondary", styles.later)}>
+      {technicianPay.grading.later(name, shortDate(next.effective_from))}
+    </span>
+  );
 }
 
 /** A technician's grade by its name, or none. */

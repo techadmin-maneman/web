@@ -12,6 +12,7 @@ import { TextButton } from "./TextLink.tsx";
 import { clockAt, columnsOf, QUARTER, timeAt } from "./times-of-day.ts";
 import { useBeside } from "./useBeside.ts";
 import { timeNow, type PickingTime } from "./usePickingTime.ts";
+import { typeLook } from "./type.ts";
 import styles from "./time-grid.module.css";
 
 interface GridProps {
@@ -61,7 +62,7 @@ function Foot({ picking, over, now, onChoose }: Omit<GridProps, "id"> & { readon
       {start === null && now && (
         <button
           type="button"
-          className={styles.now}
+          className={typeLook("body", styles.now)}
           onClick={() => {
             onChoose(time);
           }}
@@ -99,7 +100,7 @@ function Grid({ id, picking, now, onChoose }: GridProps) {
         aria-selected={minutes === chosen}
         aria-disabled={off || undefined}
         className={classes(
-          styles.time,
+          typeLook("body", styles.time),
           minutes % 60 === 0 && styles.hour,
           lookOf(minutes, picking, over),
           minutes === picking.at && styles.at,
@@ -149,7 +150,7 @@ export function TimePopover({ box, ...grid }: GridProps & { readonly box: RefObj
   const panel = useRef<HTMLDivElement>(null);
   useBeside(true, box, panel);
   return (
-    <div ref={panel} popover="manual" className={styles.popover}>
+    <div ref={panel} popover="manual" className={typeLook("body", styles.popover)}>
       <Grid {...grid} />
     </div>
   );
@@ -165,7 +166,7 @@ export function TimeSheet({
   return (
     <PickerSheet title={title} onClose={grid.picking.close}>
       {(close) => (
-        <div className={styles.inSheet}>
+        <div className={typeLook("body", styles.inSheet)}>
           {children(close)}
           <Grid
             {...grid}

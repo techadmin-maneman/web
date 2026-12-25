@@ -58,11 +58,6 @@
   margin-inline-end: var(--sp-8);
 }
 
-.quiet {
-  color: var(--ui-text-muted);
-  font-size: var(--fs-13);
-}
-
 /* What each version changed starts at one line down the list, whoever approved it. */
 .past ol {
   display: grid;
@@ -100,15 +95,11 @@
 
 .words h3 {
   margin: 0;
-  color: var(--ui-text-muted);
-  font-size: var(--fs-13);
-  font-weight: var(--weight-regular);
 }
 
 .words p {
   max-width: var(--kind-words);
   margin: var(--sp-4) 0 0;
-  font-size: var(--fs-15);
   line-height: var(--lh-160);
   white-space: pre-line;
 }

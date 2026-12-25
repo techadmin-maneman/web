@@ -41,7 +41,6 @@
     padding: 0;
     list-style: none;
     color: var(--ui-text-muted);
-    font-size: var(--progress-name-size);
   }
 
   .reached {

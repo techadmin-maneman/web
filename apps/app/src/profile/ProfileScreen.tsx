@@ -14,6 +14,7 @@ import type { Profile } from "../api.ts";
 import { useSession } from "../session.ts";
 import { helpLine } from "./help-line.ts";
 import { useProfile } from "./useProfile.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./profile-screen.module.css";
 
 export function ProfileScreen() {
@@ -29,15 +30,15 @@ export function ProfileScreen() {
             {me.initials}
           </span>
           <div>
-            <h1 className={styles.name}>{me.name}</h1>
-            {now !== null && <p className={styles.mobile}>{now.mobile}</p>}
+            <h1 className={typeLook("page", styles.name)}>{me.name}</h1>
+            {now !== null && <p className={typeLook("secondary", styles.mobile)}>{now.mobile}</p>}
           </div>
         </div>
         <div className={styles.signOut}>
           <ProfileRows now={now} />
           <LogOut />
         </div>
-        <p className={styles.legal}>
+        <p className={typeLook("caption", styles.legal)}>
           <TextLink href={legal.terms} newTab>
             {profileMenu.terms}
           </TextLink>
@@ -80,7 +81,7 @@ function ProfileRows({ now }: { now: Profile | null }) {
       <ListRow
         icon={CLIENT_ICONS.chat}
         title={profileMenu.help}
-        meta={now === null ? undefined : helpLine(now)}
+        meta={now === null ? undefined : <span className={styles.help}>{helpLine(now)}</span>}
         href={whatsappChat(whatsapp.number)}
         chevron
       />

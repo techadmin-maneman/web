@@ -11,7 +11,6 @@ import { Badge } from "@maneman/ui/Badge";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { TileLink } from "@maneman/ui/Tile";
-import { capsLook } from "@maneman/ui/Caps";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useLoad } from "@maneman/ui/useLoad";
 import { fullMonth, listDate, yearInIndia } from "@maneman/web-kit/dates";
@@ -39,6 +38,8 @@ import {
   paymentsAndCredits,
   type PaymentsRow,
 } from "./entry.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./payments-screen.module.css";
 
 /** A row's figure and its state beneath it. */
@@ -53,7 +54,7 @@ function Figure({
 }) {
   return (
     <span className={styles.figure}>
-      {amount !== null && <span className={styles.amount}>{amount}</span>}
+      {amount !== null && <span className={typeLook("body", styles.amount)}>{amount}</span>}
       <Badge tone={tone}>{status}</Badge>
     </span>
   );
@@ -105,17 +106,23 @@ function OwedRow({ owed, thisYear }: { owed: OwedPayment; thisYear: number }) {
   const body = (
     <>
       <span className={styles.entryText}>
-        <span className={styles.what}>{advance ? home.owed.advanceFor(owed.product) : owed.product}</span>
-        <span className={styles.meta}>{(advance ? copy.sent : copy.meta)(listDate(owed.date, thisYear))}</span>
+        <span className={typeLook("body", styles.what)}>
+          {advance ? home.owed.advanceFor(owed.product) : owed.product}
+        </span>
+        <span className={typeLook("secondary", styles.meta)}>
+          {(advance ? copy.sent : copy.meta)(listDate(owed.date, thisYear))}
+        </span>
         {owed.url === null ? (
-          <span className={styles.status}>{copy.onItsWay}</span>
+          <span className={typeLook("secondary", styles.status)}>{copy.onItsWay}</span>
         ) : (
-          <span className={textLinkLook({ tone: "brass", className: styles.payNow })}>{copy.pay}</span>
+          <span className={textLinkLook({ tone: "brass", className: typeLook("secondary", styles.payNow) })}>
+            {copy.pay}
+          </span>
         )}
       </span>
       <span className={styles.money}>
-        <span className={styles.amount}>{rupees(owed.amount)}</span>
-        {!advance && <span className={styles.meta}>{includingGst}</span>}
+        <span className={typeLook("body", styles.amount)}>{rupees(owed.amount)}</span>
+        {!advance && <span className={typeLook("secondary", styles.meta)}>{includingGst}</span>}
       </span>
     </>
   );
@@ -136,7 +143,7 @@ function OwedRow({ owed, thisYear }: { owed: OwedPayment; thisYear: number }) {
 function Owed({ owed, thisYear }: { owed: readonly OwedPayment[]; thisYear: number }) {
   return (
     <section aria-labelledby="owed">
-      <h2 className={capsLook(styles.owedLabel)} id="owed">
+      <h2 className={typeLook("secondary", classes(strong, styles.owedLabel))} id="owed">
         {payments.owed.label}
       </h2>
       <ul className={styles.list}>
@@ -192,7 +199,7 @@ export function PaymentsScreen() {
         <div className={styles.page}>
           {byMonth(rows).map(([month, each]) => (
             <section key={month} aria-labelledby={`month-${month}`}>
-              <h2 className={styles.month} id={`month-${month}`}>
+              <h2 className={typeLook("secondary", classes(strong, styles.month))} id={`month-${month}`}>
                 {fullMonth(month)}
               </h2>
               <ListRows>
@@ -202,7 +209,7 @@ export function PaymentsScreen() {
               </ListRows>
             </section>
           ))}
-          <p className={styles.note}>{payments.note}</p>
+          <p className={typeLook("caption", styles.note)}>{payments.note}</p>
         </div>
       )}
     </Shell>

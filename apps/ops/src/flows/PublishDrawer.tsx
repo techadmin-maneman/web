@@ -10,6 +10,7 @@ import { Icon } from "@maneman/ui/Icon";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Notice } from "@maneman/ui/Notice";
 import { ReadRow } from "@maneman/ui/RecordRows";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { useRef, useState } from "react";
 import { drawers, editing } from "../content/flow-drawers.ts";
@@ -55,7 +56,7 @@ function Moved({ state: { edited_by: who, edited_at: at }, live }: Pick<Props, "
 function Changes({ state, live, draft }: Pick<Props, "state" | "draft"> & { readonly live: FlowView }) {
   return (
     <section className={form.group}>
-      <h3 className={form.ruleTitle}>{copy.changes}</h3>
+      <h3 className={typeLook("card", form.ruleTitle)}>{copy.changes}</h3>
       <ul className={styles.changes}>
         {changesSaid(live, draft, state.changes).map((words, at) => (
           <li key={`${String(at)} ${words}`}>{words}</li>
@@ -71,7 +72,7 @@ function TheFlow({ draft }: Pick<Props, "draft">) {
   const { starts, only_for: only, steps } = draft.definition;
   return (
     <section className={form.group}>
-      <h3 className={form.ruleTitle}>{firstPublish.flow}</h3>
+      <h3 className={typeLook("card", form.ruleTitle)}>{firstPublish.flow}</h3>
       <div className={styles.rows}>
         <ReadRow label={drawers.titles.start} value={startsWords({ id, starts: starts.map(({ event }) => event) })} />
         <ReadRow label={drawers.onlyFor} value={onlyWords(only, links)} />
@@ -85,7 +86,7 @@ function TheFlow({ draft }: Pick<Props, "draft">) {
 function Checks({ checks }: { checks: readonly Check[] }) {
   return (
     <section className={form.group}>
-      <h3 className={form.ruleTitle}>{copy.checks}</h3>
+      <h3 className={typeLook("card", form.ruleTitle)}>{copy.checks}</h3>
       <ul className={styles.checks}>
         {checks.map(({ isMet, words }) => (
           <li key={words} className={styles.check}>

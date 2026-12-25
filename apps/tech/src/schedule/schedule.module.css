@@ -19,15 +19,10 @@
 
 .title {
   margin: 0;
-  font-size: var(--fs-17);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-130);
 }
 
 .range {
   margin: 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ui-text-soft);
 }
 
@@ -79,9 +74,6 @@
 
 .dayTitle {
   margin: var(--sp-20) 0 0;
-  font-size: var(--fs-20);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-130);
   color: var(--ui-title);
 }
 
@@ -91,8 +83,6 @@
 
 .daySub {
   margin: var(--sp-2) 0 var(--sp-16);
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ui-text-soft);
 }
 
@@ -103,8 +93,6 @@
 /* Beneath the facts, as far from their last rule as How this visit is done's rule stands beneath it: midway between. */
 .note {
   margin: var(--sp-20) 0 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ui-text-soft);
 }
 
@@ -148,9 +136,9 @@
   vertical-align: middle;
 }
 
-/* Hindi's line is the longer: on the narrowest phone, or with its text at 130%, the words keep the icon's room. */
+/* The words keep the icon's room where larger text leaves them too little. */
 @container drive (width < 12.5rem) {
-  .driveIcon:lang(hi) {
+  .driveIcon {
     display: none;
   }
 }

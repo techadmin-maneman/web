@@ -16,6 +16,7 @@ import { callLink, wayTo } from "../lib/navigate.ts";
 import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
 import { clock } from "../lib/when.ts";
 import { queue, replay } from "../store/outbox.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./tell-client.module.css";
 
 type Preset = "on_the_way" | "running_late";
@@ -73,7 +74,7 @@ export function MessageSheet({
         {copy.tell.close}
       </SheetClose>
       <SheetPanel className={styles.panel}>
-        <h2 className={styles.title} id={titleId}>
+        <h2 className={typeLook("section", styles.title)} id={titleId}>
           {copy.tell.title(who)}
         </h2>
         <div className={styles.minutes} role="group" aria-label={copy.tell.minutes}>
@@ -151,10 +152,10 @@ export function TellClient({ job }: { job: Job }) {
         )}
       </div>
       {client !== null && who !== null && !client.whatsapp && job.progress.outcome === null && (
-        <p className={styles.said}>{copy.tell.noWhatsApp(who)}</p>
+        <p className={typeLook("secondary", styles.said)}>{copy.tell.noWhatsApp(who)}</p>
       )}
       {last !== undefined && client?.whatsapp !== false && (
-        <p className={styles.said} role="status">
+        <p className={typeLook("secondary", styles.said)} role="status">
           {copy.tell.sent(last.words)}
         </p>
       )}

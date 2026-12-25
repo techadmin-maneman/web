@@ -13,7 +13,7 @@ const CONTROLS = ["a", "button", "input", "select", "textarea", "label", "fields
 const OTHERS = ["table", "dialog", "progress", "meter"];
 const TAG = new RegExp(`<(${[...CONTROLS, ...OTHERS].join("|")})(?=[\\s>/])`, "g");
 const SHARED_LOOK =
-  /^<\w+\s[^>]*?\bclass=\{(buttonLook|textLinkLook|iconButtonLook|skipLinkLook|tableLook|panelDisclosureLook|ruled\.\w+)\b/s;
+  /^<\w+\s[^>]*?\bclass=\{(?:typeLook\("\w+", )?(buttonLook|textLinkLook|iconButtonLook|skipLinkLook|tableLook|panelDisclosureLook|ruled\.\w+)\b/s;
 
 function filesUnder(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -73,6 +73,11 @@ describe("the controls the apps and the site draw", () => {
   it("would catch one that is not", () => {
     const tags = openingTags(`<div><button type="button">Go</button><a class={buttonLook({ variant: "primary" })}>`);
     expect(tags.map(({ tag }) => SHARED_LOOK.test(tag))).toEqual([false, true]);
+    // In a text style, the shared look still has to be there.
+    const styled = openingTags(
+      `<summary class={typeLook("body", ruled.summary)}><summary class={typeLook("body", own)}>`,
+    );
+    expect(styled.map(({ tag }) => SHARED_LOOK.test(tag))).toEqual([true, false]);
   });
 
   it("choose a period in the date range and a time in the time picker", () => {

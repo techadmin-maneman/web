@@ -6,7 +6,6 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { errorText } from "@maneman/web-kit/refusal";
-import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { indiaClock, longDate } from "@maneman/web-kit/dates";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -14,6 +13,7 @@ import { type ClientTryOn, type Photo, type PhotoView, type PhotoVisit } from ".
 import { clients } from "../content.ts";
 import { whoWords } from "../lib/who.ts";
 import { PanelLoading } from "@maneman/ui/States";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./clients.module.css";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -154,7 +154,7 @@ function Tile({ shown, visit }: { shown: Shown; visit: PhotoVisit }) {
   const angle = copy.angles[shown.photo.angle];
   if (shown.url === null) {
     return (
-      <p className={styles.tileFailed} role="alert">
+      <p className={typeLook("body", styles.tileFailed)} role="alert">
         {errorText(copy.errors, { code: shown.code ?? "unknown" })}
       </p>
     );
@@ -176,7 +176,7 @@ function VisitPhotos({ visit, shown }: Visit) {
         if (ofPhase.length === 0) return null;
         return (
           <div key={phase}>
-            <p className={capsLook(styles.phase)}>{copy.phases[phase]}</p>
+            <p className={typeLook("body", styles.phase)}>{copy.phases[phase]}</p>
             <div className={styles.grid}>
               {ofPhase.map((each) => (
                 <Tile key={each.photo.id} shown={each} visit={visit} />
@@ -185,7 +185,7 @@ function VisitPhotos({ visit, shown }: Visit) {
           </div>
         );
       })}
-      <p className={styles.caption}>{captionOf(visit)}</p>
+      <p className={typeLook("body", styles.caption)}>{captionOf(visit)}</p>
     </div>
   );
 }
@@ -194,15 +194,15 @@ function VisitPhotos({ visit, shown }: Visit) {
 function Before({ view }: { view: PhotoView }) {
   return (
     <section className={styles.before} aria-labelledby="photos-before">
-      <h4 className={capsLook(styles.phase)} id="photos-before">
+      <h4 className={typeLook("body", styles.phase)} id="photos-before">
         {copy.before}
       </h4>
       {view.before.length === 0 ? (
-        <p className={styles.caption}>{copy.neverBefore}</p>
+        <p className={typeLook("body", styles.caption)}>{copy.neverBefore}</p>
       ) : (
         <ul className={styles.beforeList}>
           {view.before.map((each) => (
-            <li className={styles.caption} key={each.at}>
+            <li className={typeLook("body", styles.caption)} key={each.at}>
               {copy.beforeRow(whoWords(each.by), longDate(each.at), indiaClock(each.at))}
             </li>
           ))}
@@ -243,7 +243,7 @@ export function Photos({ photos, name }: { photos: ReturnType<typeof usePhotos>;
   if (state.step === "open") {
     return (
       <section className={styles.photos} aria-label={copy.title(name)}>
-        <p className={capsLook(styles.eyebrow)}>{copy.opened(indiaClock(state.view.logged_at))}</p>
+        <p className={typeLook("body", styles.eyebrow)}>{copy.opened(indiaClock(state.view.logged_at))}</p>
         {state.shown.map((each) => (
           <VisitPhotos key={each.visit.visit_id} visit={each.visit} shown={each.shown} />
         ))}
@@ -256,9 +256,9 @@ export function Photos({ photos, name }: { photos: ReturnType<typeof usePhotos>;
 
   return (
     <section className={styles.photos} aria-label={copy.title(name)}>
-      <p className={capsLook(styles.eyebrow)}>{copy.locked}</p>
-      <h3 className={styles.photosTitle}>{copy.title(name)}</h3>
-      <p className={styles.warning}>{copy.warning(firstNameOf(name))}</p>
+      <p className={typeLook("body", styles.eyebrow)}>{copy.locked}</p>
+      <h3 className={typeLook("section", styles.photosTitle)}>{copy.title(name)}</h3>
+      <p className={typeLook("body", styles.warning)}>{copy.warning(firstNameOf(name))}</p>
       {state.step === "opening" ? (
         <PanelLoading />
       ) : (

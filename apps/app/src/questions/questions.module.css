@@ -8,7 +8,6 @@
 .problem {
   margin: 0 0 var(--sp-8);
   color: var(--status-error);
-  font-size: var(--fs-14);
 }
 
 .sent:focus {
@@ -40,12 +39,9 @@
 
 .hairPatchTitle {
   margin: 0;
-  font-size: var(--fs-18);
-  font-weight: var(--weight-semibold);
 }
 
 .hairPatchHint {
   margin: 0;
   color: var(--ui-text-muted);
-  font-size: var(--fs-14);
 }

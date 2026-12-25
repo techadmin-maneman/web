@@ -1,4 +1,4 @@
-// Nothing to show yet. On a page, the client app's design: one line in the serif and any more beneath it, a glyph above
+// Nothing to show yet. On a page, the client app's design: one large line and any more beneath it, a glyph above
 // where Photos draws one, and a way on beneath. In a console panel, a table or a record's tab, the console redesign's
 // one look (docs/decisions/0328-a-notice-in-its-own-wash.md): a glyph in a ring, a tick unless the caller names
 // another, what there is none of, why beneath where it says, and the way to add the first beneath that, all at the
@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { ICONS } from "@maneman/brand/icons";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
+import { strong, typeLook } from "./type.ts";
 import styles from "./empty-state.module.css";
 
 export function EmptyState(
@@ -32,7 +33,7 @@ export function EmptyState(
 ) {
   if (props.look === "line") {
     return (
-      <p className={styles.quiet} data-roomed="">
+      <p className={typeLook("body", styles.quiet)} data-roomed="">
         {props.line}
       </p>
     );
@@ -43,8 +44,10 @@ export function EmptyState(
         <span className={styles.ring}>
           <Icon d={props.icon ?? ICONS.tick} size="sm" />
         </span>
-        <p className={styles.title}>{props.line}</p>
-        {props.look === "next" && props.detail !== undefined && <p className={styles.detail}>{props.detail}</p>}
+        <p className={typeLook("body", classes(strong, styles.title))}>{props.line}</p>
+        {props.look === "next" && props.detail !== undefined && (
+          <p className={typeLook("secondary", styles.detail)}>{props.detail}</p>
+        )}
         {props.action}
       </div>
     );
@@ -54,7 +57,7 @@ export function EmptyState(
     <div className={classes(styles.page, props.tight === true ? styles.tight : undefined)}>
       {props.icon !== undefined && <Icon className={styles.icon} d={props.icon} size="lg" />}
       <p className={styles.first}>{first}</p>
-      {second !== undefined && <p className={styles.line}>{second}</p>}
+      {second !== undefined && <p className={typeLook("body", styles.line)}>{second}</p>}
       {props.action}
     </div>
   );

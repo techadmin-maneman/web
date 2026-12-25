@@ -1,6 +1,7 @@
 import { Button } from "@maneman/ui/Button";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { dispatch } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./notice-line.module.css";
 import type { Notice } from "./landing.ts";
 
@@ -14,7 +15,10 @@ export function NoticeLine({
 }) {
   const done = notice.tone === "done";
   return (
-    <div className={done ? styles.done : styles.refusal} role={done ? "status" : "alert"}>
+    <div
+      className={done ? typeLook("body", styles.done) : typeLook("body", styles.refusal)}
+      role={done ? "status" : "alert"}
+    >
       <p className={styles.noticeText}>{notice.text}</p>
       {notice.call !== null && (
         <Button

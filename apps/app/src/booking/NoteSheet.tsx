@@ -13,6 +13,7 @@ import { booking, missing, note as copy } from "../content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { whatsappWith } from "../lib/whatsapp.ts";
 import { useSession } from "../session.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./booking.module.css";
 import { WordsField } from "@maneman/ui/WordsField";
 
@@ -78,7 +79,7 @@ export function NoteSheet(props: {
               onText={setText}
             />
             {offline && (
-              <p className={styles.offlineLine} role="status">
+              <p className={typeLook("body", styles.offlineLine)} role="status">
                 {copy.offline}
               </p>
             )}

@@ -1,20 +1,9 @@
-/* The small-caps serif, or a look's own titles. A caller's own class sets the size and the colour, and may space it closer. */
+/* A state named in the caption style beside what it is about, in its tone (./Caps.tsx). */
 
 @layer base, ui;
 
 @layer ui {
-  /* A look may set its own: the technician app's new look writes these as its section titles. */
-  .caps {
-    font-family: var(--caps-font);
-    font-weight: var(--caps-weight);
-    font-variant-caps: var(--caps-variant);
-    letter-spacing: var(--caps-tracking);
-  }
-
-  /* A badge: a state named in small capitals beside what it is about, a little closer set and in its tone. */
   .badge {
-    letter-spacing: var(--tracking-12);
-    font-size: var(--fs-14);
     white-space: nowrap;
   }
 

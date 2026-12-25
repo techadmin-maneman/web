@@ -2,6 +2,7 @@
 // The privacy policy or the terms, as counsel's documents lay them out: the version, the opening paragraphs, the
 // numbered sections and their clauses, and a table after them where there is one.
 import { tableLook } from "@maneman/ui/Table";
+import { typeLook } from "@maneman/ui/type";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { LegalPage } from "../content/site.ts";
 import TextPage from "../layouts/TextPage.astro";
@@ -25,7 +26,7 @@ const anchorOf = (heading: string): string =>
 ---
 
 <TextPage pageTitle={pageTitle} description={description} title={page.title} publish={page.publish}>
-  <table class={tableLook({ plain: true, className: "version" })}>
+  <table class={tableLook({ plain: true, className: typeLook("secondary", "version") })}>
     <tbody>
       <tr>
         <th scope="row">Version Number</th>
@@ -51,7 +52,7 @@ const anchorOf = (heading: string): string =>
   {page.annex !== undefined && (
     <section>
       <h2>{keptWhole(page.annex.heading)}</h2>
-      <table class={tableLook({ plain: true, className: "annex" })}>
+      <table class={tableLook({ plain: true, className: typeLook("secondary", "annex") })}>
         <thead>
           <tr>
             {page.annex.head.map((cell) => (
@@ -92,7 +93,8 @@ const anchorOf = (heading: string): string =>
   .version {
     margin: var(--site-gap-near) 0 var(--sp-24);
     border-top: var(--hairline) solid var(--site-line);
-    font-size: var(--fs-14);
+    font-size: var(--fs-14); /* so that each name stands on one line */
+    color: inherit;
   }
   .version th {
     width: var(--site-version-label);
@@ -104,7 +106,7 @@ const anchorOf = (heading: string): string =>
      is two fifths of the table, its figures of one width. */
   .annex {
     margin: 0 0 var(--site-gap-paragraph);
-    font-size: var(--fs-15);
+    color: inherit;
   }
   .annex th,
   .annex td {
@@ -120,6 +122,5 @@ const anchorOf = (heading: string): string =>
   .annex th:last-child,
   .annex td:last-child {
     width: 40%;
-    font-variant-numeric: tabular-nums;
   }
 </style>

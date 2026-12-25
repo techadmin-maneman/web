@@ -36,8 +36,6 @@
     align-items: center;
     gap: var(--sp-12);
     margin-left: auto;
-    font-size: var(--fs-13);
-    font-variant-numeric: tabular-nums;
     color: var(--ui-text-muted);
   }
 

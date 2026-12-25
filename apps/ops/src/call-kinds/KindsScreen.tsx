@@ -2,6 +2,7 @@
 // (docs/decisions/0453-kinds-of-call.md).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { typeLook } from "@maneman/ui/type";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { ViewRows } from "@maneman/ui/ListRow";
@@ -119,7 +120,7 @@ function KindTable({ list: { kinds, teams }, onSent }: TableProps) {
                   </OpsLink>
                   {statusOf(kind)}
                 </span>
-                <span className={styles.team}>{copy.teams[kind.team]}</span>
+                <span className={typeLook("secondary")}>{copy.teams[kind.team]}</span>
               </th>
               <td>{toDoOf(kind)}</td>
               {hasActs && <td className={ACTIONS}>{canSend(kind) && <TryAgain kind={kind} onSent={onSent} />}</td>}

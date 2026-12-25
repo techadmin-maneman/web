@@ -15,6 +15,7 @@ import { classes } from "./classes.ts";
 import { Held } from "./hold-open.ts";
 import { enterSheet } from "./sheetHistory.ts";
 import { topmost, useModal } from "./useModal.ts";
+import { typeLook } from "./type.ts";
 import styles from "./sheet.module.css";
 
 /** Back closes the sheet, or answers it where Back is an answer, as Escape does. */
@@ -94,7 +95,7 @@ export function SheetClose({
   return (
     <button
       type="button"
-      className={classes(styles.close, quiet && styles.closeQuiet)}
+      className={classes(typeLook("secondary", styles.close), quiet && styles.closeQuiet)}
       disabled={held}
       onClick={onClose}
     >

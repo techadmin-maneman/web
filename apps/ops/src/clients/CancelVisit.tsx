@@ -18,6 +18,7 @@ import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useEffect, useState } from "react";
 import { type CancelOutcome, type CancelTerms } from "../api.ts";
 import { clients, CLOSE } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./visit-dialog.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { clientsApi } from "./clients-api.ts";
@@ -90,8 +91,8 @@ function CancelForm({
         void cancel();
       }}
     >
-      <p className={styles.done}>{paidLine(terms)}</p>
-      <p className={styles.done}>{copy.terms(onClientTerms ? copy.clientTerms : copy.free, gives)}</p>
+      <p className={typeLook("body", styles.done)}>{paidLine(terms)}</p>
+      <p className={typeLook("body", styles.done)}>{copy.terms(onClientTerms ? copy.clientTerms : copy.free, gives)}</p>
       {offerLateTerms && (
         <div className={styles.field}>
           <Checkbox
@@ -172,7 +173,7 @@ function Body({ visitId, onCancelled }: { visitId: string; onCancelled: (gives: 
   const [changed, setChanged] = useState(false);
   // Kept here, as the form goes while changed terms are read again.
   const [reason, setReason] = useState("");
-  if (terms.state === "loading") return <p className={styles.note}>{copy.loading}</p>;
+  if (terms.state === "loading") return <p className={typeLook("body", styles.note)}>{copy.loading}</p>;
   if (terms.state === "failed") {
     const unreadable = unreadableOf(terms.code);
     return (

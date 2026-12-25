@@ -56,9 +56,6 @@
 
 .title {
   margin: 0;
-  font-size: var(--fs-17);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-130);
 }
 
 .title:focus {
@@ -69,7 +66,6 @@
 
 .sub {
   margin: 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-soft);
 }
 
@@ -81,7 +77,6 @@
   padding: var(--sp-12) var(--screen-gutter);
   border-bottom: var(--hairline) solid var(--ui-line);
   color: var(--ui-text-soft);
-  font-size: var(--fs-14);
   text-decoration: none;
 }
 
@@ -121,7 +116,5 @@
 
 .count {
   margin: var(--sp-16) var(--screen-gutter) 0;
-  font-size: var(--fs-14);
-  font-variant-numeric: tabular-nums;
   color: var(--ui-text-soft);
 }

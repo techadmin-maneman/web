@@ -7,6 +7,7 @@ import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
 import { care } from "../content/care.ts";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { Toast } from "@maneman/ui/Toast";
 import { Field, ChoiceGroup, Radio, TextInput } from "@maneman/ui/Field";
@@ -59,21 +60,21 @@ function Balance({ credits }: { credits: Credits }) {
   const expiry = credits?.earliest_expiry ?? null;
   return (
     <dl className={styles.address}>
-      <div className={styles.addressRow}>
-        <dt className={styles.metaKey}>{creditCopy.left}</dt>
+      <div className={typeLook("body", styles.addressRow)}>
+        <dt className={typeLook("secondary", styles.metaKey)}>{creditCopy.left}</dt>
         <dd className={styles.addressValue}>
           {credits === null ? creditCopy.none : creditCopy.visits(credits.visits)}
         </dd>
       </div>
       {expiry !== null && (
-        <div className={styles.addressRow}>
-          <dt className={styles.metaKey}>{creditCopy.useBy}</dt>
+        <div className={typeLook("body", styles.addressRow)}>
+          <dt className={typeLook("secondary", styles.metaKey)}>{creditCopy.useBy}</dt>
           <dd className={styles.addressValue}>{longDate(expiry)}</dd>
         </div>
       )}
       {credits !== null && credits.from.length > 0 && (
-        <div className={styles.addressRow}>
-          <dt className={styles.metaKey}>{creditCopy.from}</dt>
+        <div className={typeLook("body", styles.addressRow)}>
+          <dt className={typeLook("secondary", styles.metaKey)}>{creditCopy.from}</dt>
           <dd className={styles.addressValue}>{credits.from.map(originWords).join("; ")}</dd>
         </div>
       )}

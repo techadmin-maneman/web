@@ -8,6 +8,7 @@ import { NumberCodeField, type CodeFieldClasses } from "../NumberCodeField.tsx";
 import { MobileField, NameField } from "../PersonFields.tsx";
 import type { FormRef } from "../useInvalidFocus.ts";
 import { Title, type HeadingRef } from "./Title.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./gate.module.css";
 import shared from "./TryOn.module.css";
 import { LegalLinks } from "../LegalLinks.tsx";
@@ -35,7 +36,7 @@ function submitLabel(code: GateCode | null, sending: boolean): string {
 function GateSaid({ photoOnItsWay, failure }: { photoOnItsWay: boolean; failure: string | null }) {
   return (
     <div aria-live="polite">
-      {photoOnItsWay && <p class={styles.reassurance}>{tryOn.gate.photoOnItsWay}</p>}
+      {photoOnItsWay && <p class={typeLook("caption", styles.reassurance)}>{tryOn.gate.photoOnItsWay}</p>}
       {failure !== null && <div class={messageLook({ tone: "error", className: styles.gateFailure })}>{failure}</div>}
     </div>
   );
@@ -103,7 +104,7 @@ export function Gate(props: {
             {submitLabel(code, props.sending)}
           </Button>
           {props.notice.line !== undefined && (
-            <p class={styles.reassurance}>
+            <p class={typeLook("caption", styles.reassurance)}>
               <NoticeLine line={props.notice.line} href={props.notice.line.href} more={CLIENT_WORDS.noticeMore} />
             </p>
           )}

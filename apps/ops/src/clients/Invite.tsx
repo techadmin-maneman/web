@@ -9,6 +9,7 @@ import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FormActions } from "@maneman/ui/FormActions";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { Toast } from "@maneman/ui/Toast";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
@@ -62,8 +63,8 @@ function Details({ invite, news }: { invite: ClientInvite; news: InviteNews | nu
     <>
       <dl className={shared.address}>
         {rows.map((row) => (
-          <div className={shared.addressRow} key={row.key}>
-            <dt className={shared.metaKey}>{row.key}</dt>
+          <div className={typeLook("body", shared.addressRow)} key={row.key}>
+            <dt className={typeLook("secondary", shared.metaKey)}>{row.key}</dt>
             <dd className={shared.addressValue}>{row.value}</dd>
           </div>
         ))}

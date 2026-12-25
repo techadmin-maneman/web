@@ -9,8 +9,6 @@
   margin: 0;
   padding: var(--sp-16) 0 var(--sp-8);
   color: var(--ui-text-muted);
-  font-size: var(--fs-14);
-  font-weight: var(--weight-semibold);
 }
 
 /* The amount over its state, at the row's right. */
@@ -21,16 +19,9 @@
   gap: var(--sp-4);
 }
 
-.figure .amount {
-  font-size: var(--fs-16);
-  line-height: var(--lh-130);
-}
-
 .note {
   margin: var(--sp-20) 0 0;
   color: var(--ui-text-muted);
-  font-size: var(--fs-13);
-  line-height: var(--lh-145);
 }
 
 .list {
@@ -63,13 +54,8 @@
   display: block;
 }
 
-.what {
-  font-size: var(--fs-16);
-}
-
 .meta,
 .status {
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 
@@ -86,7 +72,6 @@
   display: block;
   min-height: 0;
   margin-top: var(--sp-8);
-  font-size: var(--fs-14);
 }
 
 .money {
@@ -95,16 +80,18 @@
 }
 
 .amount {
+  font-weight: var(--weight-semibold);
+}
+
+/* What is still to pay is the figure its row is read for, larger than a payment made. */
+.money .amount {
   font-size: var(--fs-22);
   line-height: var(--lh-100);
-  font-variant-numeric: lining-nums tabular-nums;
-  font-weight: var(--weight-semibold);
 }
 
 /* A payment owed, above the payments made. */
 .owedLabel {
   margin: var(--sp-24) var(--sp-20) 0;
-  font-size: var(--fs-15);
   color: var(--ui-text-muted);
 }
 

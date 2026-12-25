@@ -10,6 +10,8 @@ import { api } from "../api.ts";
 import { profile } from "../content.ts";
 import { resumeUsage, stopUsage } from "@maneman/web-kit/usage";
 import { usage } from "../lib/usage.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import shared from "./profile.module.css";
 import styles from "./consent-list.module.css";
 
@@ -52,17 +54,17 @@ export function UsageLine({ measured, onSwitched }: { measured: boolean; onSwitc
 
   return (
     <section aria-labelledby="usage" aria-busy={busy}>
-      <h2 className={styles.group} id="usage">
+      <h2 className={typeLook("secondary", classes(strong, styles.group))} id="usage">
         {copy.group}
       </h2>
       <ul className={shared.consents}>
         <li className={shared.consent}>
           <div className={shared.consentRow}>
             <div>
-              <p className={shared.consentName} id="usage-measured">
+              <p className={typeLook("body")} id="usage-measured">
                 {copy.name}
               </p>
-              <p className={shared.consentWhen}>{copy.note}</p>
+              <p className={typeLook("secondary", shared.consentWhen)}>{copy.note}</p>
             </div>
             <Switch checked={now} labelledBy="usage-measured" onToggle={() => void switchTo(!now)} />
           </div>

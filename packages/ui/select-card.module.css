@@ -21,16 +21,11 @@
   }
 
   .label {
-    font-size: var(--fs-13);
     color: var(--ui-text-muted);
   }
 
   .onInk .label {
     color: var(--ink-muted);
-  }
-
-  .shown {
-    font-size: var(--fs-16);
   }
 
   .select {
@@ -39,7 +34,6 @@
     width: 100%;
     height: 100%;
     opacity: 0;
-    font-size: var(--fs-16);
     cursor: pointer;
   }
 

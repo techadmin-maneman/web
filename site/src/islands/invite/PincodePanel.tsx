@@ -11,11 +11,13 @@ import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { SuggestionList } from "@maneman/ui/AddressSearch";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { TextButton } from "@maneman/ui/TextLink";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./Invite.module.css";
 import type { PincodeCheck } from "./usePincode.ts";
 
 /** The answer names the visitor's area and pincode, which no recording of usage shows. */
-const ANSWER = `${styles.answer ?? ""} ${NOT_RECORDED}`;
+const ANSWER = `${typeLook("body", classes(strong, styles.answer))} ${NOT_RECORDED}`;
 
 /** Where we come to: the area once ops have named it, its city until then. */
 const placeOf = (answer: PincodeAnswer): string => answer.area ?? answer.city ?? answer.pincode;
@@ -56,7 +58,7 @@ export function PincodeAnswerBlock(props: {
       <h2 ref={props.heading} tabIndex={-1} class={ANSWER}>
         {answer.area === null ? referral.waitlist.titleUnknown : fill(referral.waitlist.title, { area: answer.area })}
       </h2>
-      <p class={styles.answerBody}>{referral.waitlist.body}</p>
+      <p class={typeLook("secondary", styles.answerBody)}>{referral.waitlist.body}</p>
     </>
   );
 }
@@ -153,7 +155,7 @@ export function PincodePanel(props: PanelProps) {
         <PincodeAnswerBlock answer={answer} heading={props.check.answerHeading} onChange={props.check.change} />
       ) : (
         <>
-          <h2 class={styles.panelTitle}>{referral.pincode.title}</h2>
+          <h2 class={typeLook("section", styles.panelTitle)}>{referral.pincode.title}</h2>
           {/* The island wakes once the page is idle; until then a dialog's method sends the form nowhere, so a tap on
               Check neither reloads the page nor loses what was typed. */}
           <form class={styles.pincodeForm} method="dialog" onSubmit={checkThen(props)} noValidate>

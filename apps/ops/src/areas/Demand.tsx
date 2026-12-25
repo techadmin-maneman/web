@@ -8,6 +8,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { useLoad } from "@maneman/ui/useLoad";
 import { shortDate } from "@maneman/web-kit/dates";
 import { areas } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./areas.module.css";
 import { areasApi } from "./areas-api.ts";
 
@@ -29,7 +30,7 @@ export function NextToOpen() {
               <p className={shared.launchLine}>
                 {each.pincode} {copy.place(each.city, each.area, each.district, each.state)}
               </p>
-              <p className={shared.note}>{copy.figures(each.waiting, each.looked)}</p>
+              <p className={typeLook("body", shared.note)}>{copy.figures(each.waiting, each.looked)}</p>
             </li>
           ))}
         </ul>
@@ -45,14 +46,14 @@ export function RecentLaunches() {
   const { launches } = loaded.value;
   return (
     <AreaSection id="area-recent" title={copy.recentTitle}>
-      {launches.length === 0 && <p className={shared.note}>{copy.recentNone}</p>}
+      {launches.length === 0 && <p className={typeLook("body", shared.note)}>{copy.recentNone}</p>}
       <ul className={shared.launchList}>
         {launches.map((each) => (
           <li key={each.pincode} className={shared.launchItem}>
             <p className={shared.launchLine}>
               {copy.recent(each.pincode, each.area, each.city, shortDate(each.launched_on))}
             </p>
-            <p className={shared.note}>{copy.recentFigures(each.told, each.booked)}</p>
+            <p className={typeLook("body", shared.note)}>{copy.recentFigures(each.told, each.booked)}</p>
           </li>
         ))}
       </ul>

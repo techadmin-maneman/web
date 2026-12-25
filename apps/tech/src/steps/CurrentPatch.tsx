@@ -10,6 +10,8 @@ import type { Job } from "../api.ts";
 import { steps } from "../content.ts";
 import { todayInIndia } from "../lib/when.ts";
 import { patchTypes, type WornType } from "./patch-types.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import shared from "./steps.module.css";
 
 const copy = steps.currentPatch;
@@ -85,7 +87,7 @@ function Worn({ form, onChange }: { form: PatchForm; onChange: (form: PatchForm)
           />
         )}
       </Field>
-      <p className={shared.reasonHead} id={typeId}>
+      <p className={typeLook("secondary", classes(strong, shared.reasonHead))} id={typeId}>
         {copy.type}
       </p>
       <ul className={shared.chips} aria-labelledby={typeId}>

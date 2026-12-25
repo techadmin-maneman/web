@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from "react";
 import { careApi, type ReportPhoto } from "./care-api.ts";
 import { care } from "../content/care.ts";
 import { useAccess } from "../lib/access.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./care.module.css";
 
 const copy = care.reportPhotos;
@@ -77,7 +78,7 @@ function Photos({ conversationId, only }: Props) {
         <ul className={styles.photoList} aria-label={copy.list}>
           {shown.map(({ photo, url }) => (
             <li key={`${photo.report_id}-${String(photo.n)}`}>
-              <figure className={styles.photoFigure}>
+              <figure className={typeLook("secondary", styles.photoFigure)}>
                 <img className={styles.photo} src={url} alt={copy.alt(photo.reference, photo.n)} />
                 <figcaption>{copy.caption(photo.reference, photo.n)}</figcaption>
               </figure>
