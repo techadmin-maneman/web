@@ -27,6 +27,17 @@
     min-width: var(--sp-24);
   }
 
+  /* Holds the words only read out in their place: with nothing to hold them they stand past the page's own scroll, and
+     the window scrolls to reach them. */
+  .out {
+    position: relative;
+  }
+
+  /* The arrow has room of its own inside its box, so on a line of its own the link's gap is half as wide before it. */
+  .words:not(.inline) > .out {
+    margin-inline-start: calc(var(--sp-4) * -1);
+  }
+
   /* The arrow out of a page, after the words of a link that opens a new tab, but on the site. */
   .mark {
     display: var(--link-mark, inline);

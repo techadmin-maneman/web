@@ -1,11 +1,18 @@
 // What axe cannot see in the console: a control that takes the keyboard without drawing that it has (WCAG
 // 2.4.7). The skip link that comes first is console.e2e.ts's.
 
+import type { Locator } from "@playwright/test";
 import { focusRing } from "../focus-ring.ts";
 import { expect, test } from "../support.ts";
-import { answer, json, TASKS, TASKS_READ_ON } from "./fixtures.ts";
+import { openClient } from "./clients-fixtures.ts";
+import { answer, CLIENT, json, signedInLocally, TASKS, TASKS_READ_ON } from "./fixtures.ts";
+import { leadsFound, LEADS_READ_AT, OPEN_LEADS } from "./fixtures/leads.ts";
 import { open } from "./settings-fixtures.ts";
+import { open as openTechnicians } from "./technicians-fixtures.ts";
 import { tasks, shell } from "../../apps/ops/src/content.ts";
+import { foundUs } from "../../apps/ops/src/content/found-us.ts";
+import { serviceEvery } from "../../apps/ops/src/content/service-every.ts";
+import { technicians } from "../../apps/ops/src/content/technicians.ts";
 import { staffName } from "../../apps/ops/src/lib/who.ts";
 
 test("draws where the keyboard is on the navigation and the Tasks board, in the order they come", async ({ page }) => {
@@ -75,4 +82,46 @@ test("draws the brand's wordmark in the navigation's head, read out as the conso
   // Once the foot names who is signed in, "Ops" here too: the product is the one beside the drawing.
   await expect(head.getByRole("button", { name: shell.account.named("") })).toBeVisible();
   await expect(name.locator("..").getByText(shell.product, { exact: true })).toBeVisible();
+});
+
+/** How many lines a button's words, or a title's, stand on. */
+const linesOf = (at: Locator) =>
+  at.evaluate((element) => {
+    const words = document.createRange();
+    words.selectNodeContents(element);
+    return new Set([...words.getClientRects()].map(({ top }) => Math.round(top / 8))).size;
+  });
+
+test("keeps a page's main act on one line at 390 px, and never breaks a title's word for it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(LEADS_READ_AT);
+  await answer(page, {
+    "GET /api/whoami": signedInLocally(["Gurgaon", "Delhi"]),
+    "POST /api/leads/find": json(leadsFound(OPEN_LEADS)),
+  });
+  await page.goto("/leads");
+  expect(await linesOf(page.getByRole("button", { name: foundUs.call.open, exact: true }))).toBe(1);
+
+  // The longest pair of the console's: the act takes two lines, the title's one word none but its own.
+  await openTechnicians(page);
+  const title = page.getByRole("heading", { level: 1, name: technicians.title });
+  await expect(title).toBeVisible();
+  expect(await linesOf(title)).toBe(1);
+  expect(await linesOf(page.getByRole("button", { name: technicians.add.open, exact: true }))).toBeLessThanOrEqual(2);
+});
+
+test("draws a row's Change at the middle of its value, inside its card", async ({ page }) => {
+  await openClient(page, `/clients/${CLIENT.id}`);
+  const change = page.getByRole("button", { name: new RegExp(`${serviceEvery.label}$`) });
+  const place = await change.evaluate((button) => {
+    const middle = (box: DOMRect | undefined) => (box === undefined ? 0 : box.top + box.height / 2);
+    const row = button.closest("[data-roomed]")?.getBoundingClientRect();
+    const own = button.getBoundingClientRect();
+    return {
+      off: Math.abs(middle(own) - middle(button.previousElementSibling?.getBoundingClientRect())),
+      past: own.bottom - (row?.bottom ?? 0),
+    };
+  });
+  expect(place.off).toBeLessThanOrEqual(1);
+  expect(place.past).toBeLessThanOrEqual(0);
 });

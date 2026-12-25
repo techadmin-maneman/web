@@ -95,14 +95,14 @@ export function TextLink({
     >
       {children}
       {newTab && (
-        <>
+        <span className={styles.out}>
           {/* Joined to the last word, so it never starts a line alone. */}
           <span className={styles.mark}>
             {"\u2060"}
             <Icon d={ARROW_OUT} size="xs" />
           </span>
           <VisuallyHidden>{`, ${NEW_TAB}`}</VisuallyHidden>
-        </>
+        </span>
       )}
     </a>
   );

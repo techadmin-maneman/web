@@ -139,6 +139,21 @@
       flex-wrap: nowrap;
     }
 
+    /* The action's words stand on one line where the title keeps room for its longest word beside them, and on two
+       where it would not. */
+    .row:not(:has(> .actions > * > :is(a, button) ~ :is(a, button))) > .lead {
+      flex: 1 1 7rem;
+    }
+
+    .row:not(:has(> .actions > * > :is(a, button) ~ :is(a, button))) > .lead:has(> :not(.heading)) {
+      flex-basis: 10rem;
+    }
+
+    .row:not(:has(> .actions > * > :is(a, button) ~ :is(a, button))) > .actions {
+      flex: 0 100 auto;
+      min-width: min-content;
+    }
+
     /* The title takes what the action leaves of its line; its figures and facts, beneath, run on under what stands at
        the line's right. */
     .heading {

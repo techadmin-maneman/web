@@ -118,7 +118,16 @@
   }
 
   .row:not(.editing) .change {
-    margin-block: calc((var(--sp-20) - var(--tap)) / 2);
+    --change-height: var(--small-height);
+
+    margin-block: calc((var(--sp-20) - var(--change-height)) / 2);
+  }
+
+  /* An icon's square under a finger, on a wide screen too (./button.module.css). */
+  @media (pointer: coarse) {
+    .row:not(.editing) .change {
+      --change-height: var(--tap);
+    }
   }
 
   /* At the value's middle and no taller than its words, so the two share a line and the row keeps its height. */

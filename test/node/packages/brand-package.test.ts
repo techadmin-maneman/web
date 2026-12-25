@@ -174,7 +174,6 @@ const OFF_THE_SCALE = [
   "--tech-row",
   "--tech-time",
   "--tech-time-today",
-  "--tech-reach-ops",
   "--tech-column-figure",
   "--tech-column-status",
   "--tech-count-label",
