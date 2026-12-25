@@ -18,7 +18,7 @@ import {
   type OpsReply,
 } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
-import { askedIn, DISMISS } from "../../packages/ui/words.ts";
+import { askedIn, DISMISS, SAID } from "../../packages/ui/words.ts";
 import { CLOSABLE, PLAIN } from "./tasks-fixtures.ts";
 import {
   AVAILABILITY,
@@ -560,7 +560,7 @@ test("says a link that was not texted, and sends it again on asking", async ({ p
   await panel(page).getByRole("button", { name: opsCopy.tasks.link.resend }).click();
   await expect(panel(page)).toContainText(opsCopy.tasks.link.outcomes.not_texted);
 
-  // Copied, it says so beneath the buttons, in no toast.
+  // Copied, it says so at the foot of the window.
   await page.evaluate(() => {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -568,10 +568,10 @@ test("says a link that was not texted, and sends it again on asking", async ({ p
     });
   });
   await panel(page).getByRole("button", { name: opsCopy.tasks.link.copy, exact: true }).click();
-  await expect(panel(page).getByRole("status").filter({ hasText: opsCopy.tasks.link.copied })).toBeVisible();
-  expect(await panel(page).locator("[data-toasts] [role=status]").count()).toBe(0);
+  const message = page.locator("[data-messages]");
+  await expect(message.getByRole("status").filter({ hasText: opsCopy.tasks.link.copied })).toBeVisible();
 
-  // The browser will not copy it: beneath the buttons, it says so, the link being written out above; no toast.
+  // The browser will not copy it: beneath the buttons, it says so, the link being written out above.
   await page.evaluate(() => {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -582,17 +582,12 @@ test("says a link that was not texted, and sends it again on asking", async ({ p
   await expect(
     panel(page).getByRole("alert").filter({ hasText: opsCopy.clients.visits.book.inTheWay.notCopied }),
   ).toBeVisible();
-  expect(await panel(page).locator("[data-toasts] [role=status]").count()).toBe(0);
 
-  // Sent again once the booking has closed: why, in the booking's own words, beneath the buttons.
+  // Sent again once the booking has closed: why, in the booking's own words, and the way to try again.
   await page.route("**/api/holds/*/send-link", fails(409, "hold_expired"));
   const sendAgain = panel(page).getByRole("button", { name: opsCopy.tasks.link.resend, exact: true });
   await sendAgain.click();
-  const refused = panel(page)
-    .getByRole("alert")
-    .filter({ hasText: opsCopy.clients.visits.book.inTheWay.errors.hold_expired });
-  await expect(refused).toBeVisible();
-  expect(await beneath(refused, sendAgain)).toBe(true);
+  await expect(message.getByRole("alert")).toContainText(opsCopy.clients.visits.book.inTheWay.errors.hold_expired);
   await expect(sendAgain).toBeFocused();
 });
 
@@ -723,7 +718,7 @@ test("names the day a hold ends before its visit, and says why a let-go was refu
   await expect(panel(page)).not.toContainText(inTheWay.letGone);
 
   // The browser will not copy its link: the link on its own line beneath the buttons, brought into view clear of the
-  // Book bar with the buttons still in view, and in no toast.
+  // Book bar with the buttons still in view.
   await page.evaluate(() => {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -746,28 +741,23 @@ test("names the day a hold ends before its visit, and says why a let-go was refu
   expect(await clearsTheBar(line)).toBe(true);
   expect(await seen(line)).toBe(true);
   await expect(copyLink).toBeInViewport();
-  expect(await panel(page).locator("[data-toasts] [role=status]").count()).toBe(0);
   // Pressed again, it is said again: a new message, the last one gone.
   const first = await line.elementHandle();
   await copyLink.click();
   await expect.poll(() => first.evaluate((node) => node.isConnected)).toBe(false);
   await expect(line).toBeVisible();
 
-  // Sent again while Razorpay does not answer: why, beneath the buttons, brought into view clear of the bar.
+  // Sent again while Razorpay does not answer: which booking and why, at the foot of the window, and sent again from it.
   const sendAgain = panel(page).getByRole("button", {
     name: `${opsCopy.tasks.link.resend} · service visit, Fri 24 Sep, 12:00 pm`,
     exact: true,
   });
   await sendAgain.click();
-  const refused = panel(page).getByRole("alert").filter({ hasText: opsCopy.tasks.link.errors.unavailable });
-  await expect(refused).toBeVisible();
+  const refused = page.locator("[data-messages]").getByRole("alert");
+  await expect(refused).toContainText(`service visit, Fri 24 Sep, 12:00 pm: ${opsCopy.tasks.link.errors.unavailable}`);
   await expect(sendAgain).toBeFocused();
-  expect(await beneath(refused, sendAgain)).toBe(true);
-  expect(await broughtIntoView(page)).toContain(opsCopy.tasks.link.errors.unavailable);
   expect(await clearsTheBar(refused)).toBe(true);
-  expect(await seen(refused)).toBe(true);
-  await expect(sendAgain).toBeInViewport();
-  // The next press says only what it came to.
-  await copyLink.click();
-  await expect(refused).toHaveCount(0);
+  const sent = page.waitForRequest("**/api/holds/*/send-link");
+  await page.locator("[data-messages]").getByRole("button", { name: SAID.again }).click();
+  await sent;
 });

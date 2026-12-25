@@ -74,6 +74,7 @@ function HairSystemFoot(props: {
   const deleteErrors = { ...errors, ...(piece.offered ? ITEM_KEPT : RETIRED_ITEM_KEPT) };
   const restore = () =>
     once(async () => {
+      setRefused(null);
       const answer = await itemsApi.restoreConsumable(piece.code);
       if (!answer.ok) {
         setRefused(errorText(errors, answer));
@@ -115,7 +116,7 @@ function HairSystemFoot(props: {
           }}
         />
       )}
-      <RefusedPress said={refused} />
+      <RefusedPress row={piece.name} said={refused} again={() => void restore()} />
     </div>
   );
 }

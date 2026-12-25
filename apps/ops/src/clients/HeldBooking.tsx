@@ -6,9 +6,9 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { classes } from "@maneman/ui/classes";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Toast } from "@maneman/ui/Toast";
 import { IconButton } from "@maneman/ui/IconButton";
-import { Refusal } from "@maneman/ui/Refusal";
+import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { askedIn, DISMISS } from "@maneman/ui/words";
@@ -20,6 +20,7 @@ import type { VisitType } from "../api.ts";
 import type { components } from "../api-schema.ts";
 import { dispatch, tasks } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { clients } from "../content/clients.ts";
 import { clientsApi } from "./clients-api.ts";
 import styles from "./book-visit.module.css";
@@ -40,45 +41,24 @@ const untilOf = (instant: string, visitDate: string) =>
 
 const named = (type: VisitType) => dispatch.typeNames[type].toLowerCase();
 
-/** What a press came to, counted, so a second press says it again. */
-interface Said {
-  readonly text: string;
-  readonly count: number;
-}
-
-/** What copying or sending came to, on a line of its own, brought into view as it is said. */
-function CameTo({ said, failed }: { said: Said | null; failed: Said | null }) {
+/** A link the browser would not copy, on a line of its own to copy by hand from, brought into view as it is said. */
+function NotCopied({ said }: { readonly said: string }) {
   const line = useRef<HTMLSpanElement>(null);
-  const refused = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    if (said !== null) line.current?.scrollIntoView({ block: "nearest" });
-  }, [said]);
-  useEffect(() => {
-    if (failed !== null) refused.current?.scrollIntoView({ block: "nearest" });
-  }, [failed]);
+    line.current?.scrollIntoView({ block: "nearest" });
+  }, []);
   return (
-    <>
-      <span role="status" ref={line} className={styles.said}>
-        {said !== null && (
-          <InlineMessage key={said.count} tone="note" inline className={styles.link}>
-            {said.text}
-          </InlineMessage>
-        )}
-      </span>
-      {failed !== null && (
-        <span key={failed.count} ref={refused} className={classes(styles.said, styles.link)}>
-          <Refusal inline said={failed.text} />
-        </span>
-      )}
-    </>
+    <span ref={line} className={classes(styles.said, styles.link)}>
+      <Refusal inline said={said} />
+    </span>
   );
 }
 
 /**
  * Copy a held booking's link, or have Razorpay text it again. `subject` names the booking to a screen reader where
  * several are listed; `shown` says the link is written out above already; `lead` goes first in the row, as letting
- * the booking go. What a press came to is said on its own line beneath the buttons, never in a toast, which would
- * cover them at a phone's width; counted, so a second press says it again.
+ * the booking go. What a press came to is said at the foot of the window, but for a link to copy by hand, which stays
+ * beneath the buttons.
  */
 export function HeldLinkActions({
   holdId,
@@ -93,34 +73,29 @@ export function HeldLinkActions({
   shown?: boolean;
   lead?: ReactNode;
 }) {
-  const [said, setSaid] = useState<Said | null>(null);
-  const [failed, setFailed] = useState<Said | null>(null);
+  const [said, say] = useSaid();
+  /** How many copies were refused since one was not, so another is said as the first was; 0 for none. */
+  const [uncopied, setUncopied] = useState(0);
+  const [failed, setFailed] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   const maySend = useAccess().mayCall("POST /api/holds/{id}/send-link");
-  const say = (text: string) => {
-    setFailed(null);
-    setSaid((last) => ({ text, count: (last?.count ?? 0) + 1 }));
-  };
-  const refuse = (text: string) => {
-    setSaid(null);
-    setFailed((last) => ({ text, count: (last?.count ?? 0) + 1 }));
-  };
   const copyLink = async () => {
+    setFailed(null);
     try {
       await navigator.clipboard.writeText(url);
+      setUncopied(0);
       say(linkCopy.copied);
     } catch {
       // The browser would not copy it: said so, with the link to copy by hand where it is not written out above.
-      refuse(shown ? copy.notCopied : copy.notCopiedHere(url));
+      setUncopied((times) => times + 1);
     }
   };
   const send = () =>
     once(async () => {
-      setSaid(null);
       setFailed(null);
       const answer = await clientsApi.sendHeldLink(holdId);
       if (answer.ok) say(linkCopy.outcomes[answer.body.outcome]);
-      else refuse(errorText({ ...copy.errors, ...linkCopy.errors }, { code: answer.code }));
+      else setFailed(errorText({ ...copy.errors, ...linkCopy.errors }, { code: answer.code }));
     });
   const about = subject === "" ? "" : ` · ${subject}`;
   return (
@@ -138,7 +113,9 @@ export function HeldLinkActions({
           />
         )}
       </span>
-      <CameTo said={said} failed={failed} />
+      {uncopied > 0 && <NotCopied key={uncopied} said={shown ? copy.notCopied : copy.notCopiedHere(url)} />}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
+      <RefusedPress row={subject === "" ? undefined : subject} said={failed} again={() => void send()} />
     </div>
   );
 }

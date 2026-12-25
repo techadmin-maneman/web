@@ -53,12 +53,25 @@ export function Refusal({
   );
 }
 
-/** What one press outside a form was refused: the message at the window's foot, the page read again as above. */
-export function RefusedPress({ said, again }: { readonly said: string | null; readonly again?: () => void }) {
+/**
+ * What one press outside a form was refused: the message at the window's foot, after the name of the row pressed, with
+ * the way to send it again. One refused because its record had changed is not sent again unread: the page is, as above.
+ */
+export function RefusedPress({
+  said,
+  row,
+  again,
+}: {
+  readonly said: string | null;
+  /** The row pressed, where a page has many. */
+  readonly row?: string | undefined;
+  readonly again?: (() => void) | undefined;
+}) {
   useRereadOnChange(said);
-  return said === null ? null : (
-    <Toast tone="failed" again={again}>
-      {said}
+  if (said === null) return null;
+  return (
+    <Toast tone="failed" again={isChanged(said) ? undefined : again}>
+      {row === undefined ? said : `${row}: ${said}`}
     </Toast>
   );
 }

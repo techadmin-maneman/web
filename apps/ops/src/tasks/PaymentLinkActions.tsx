@@ -5,7 +5,7 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { useRefreshPage } from "@maneman/ui/refresh";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -81,7 +81,7 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
         )}
       </span>
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      {failed !== null && <Refusal inline said={failed} />}
+      <RefusedPress row={subject} said={failed} again={() => void resend()} />
     </>
   );
 }

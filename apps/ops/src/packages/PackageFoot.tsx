@@ -17,21 +17,24 @@ import styles from "./packages.module.css";
 
 type Sent = Awaited<ReturnType<typeof packagesApi.restore>>;
 
-/** What a press asks: sent once at a time, its refusal said beside it, the page following its answer. */
-function useSend(onChanged: (body: Packages) => void) {
+/** What a press asks: sent once at a time, its refusal said with the way to send it again, the page following its answer. */
+function useSend(chosen: Package, onChanged: (body: Packages) => void) {
   const [busy, once] = useOneAtATime();
-  const [refused, setRefused] = useState<string | null>(null);
+  const [refused, setRefused] = useState<{ readonly said: string; readonly call: () => Promise<Sent> } | null>(null);
   const send = (call: () => Promise<Sent>) =>
     once(async () => {
+      setRefused(null);
       const answer = await call();
       if (!answer.ok) {
-        setRefused(errorText(copy.errors, answer));
+        setRefused({ said: errorText(copy.errors, answer), call });
         return;
       }
-      setRefused(null);
       onChanged(answer.body);
     });
-  return { busy, refused, send };
+  const refusal = refused !== null && (
+    <RefusedPress row={chosen.name} said={refused.said} again={() => void send(refused.call)} />
+  );
+  return { busy, refusal, send };
 }
 
 /** Up and down the order, as the console, the app and the site list the packages. */
@@ -40,7 +43,7 @@ function Order(props: {
   readonly packages: Packages;
   readonly onChanged: (body: Packages) => void;
 }) {
-  const { busy, refused, send } = useSend(props.onChanged);
+  const { busy, refusal, send } = useSend(props.chosen, props.onChanged);
   const pressed = usePressed(busy);
   const codes = props.packages.packages.map((each) => each.code);
   const at = codes.indexOf(props.chosen.code);
@@ -68,14 +71,14 @@ function Order(props: {
       >
         {copy.foot.down}
       </Button>
-      <RefusedPress said={refused} />
+      {refusal}
     </div>
   );
 }
 
 /** Selling a retired package again, in one press: retiring it again is as easy. */
 function SellAgain(props: { readonly chosen: Package; readonly onChanged: (body: Packages) => void }) {
-  const { busy, refused, send } = useSend(props.onChanged);
+  const { busy, refusal, send } = useSend(props.chosen, props.onChanged);
   return (
     <>
       <Button
@@ -87,7 +90,7 @@ function SellAgain(props: { readonly chosen: Package; readonly onChanged: (body:
       >
         {copy.foot.restore}
       </Button>
-      <RefusedPress said={refused} />
+      {refusal}
     </>
   );
 }

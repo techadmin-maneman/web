@@ -32,7 +32,7 @@ import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./number-changes.module.css";
 import { RefusedPress } from "@maneman/ui/Refusal";
-import { Changes, ROW, type Refused } from "./ChangeRows.tsx";
+import { Changes, ROW } from "./ChangeRows.tsx";
 import { numberChangesApi } from "./number-changes-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 
@@ -43,7 +43,7 @@ type Deciding =
   | { readonly step: "open" }
   | { readonly step: "asking" }
   | { readonly step: "sending"; readonly choice: Choice }
-  | { readonly step: "failed"; readonly code: string };
+  | { readonly step: "failed"; readonly code: string; readonly choice: Choice };
 
 const copy = numberChanges.queue;
 
@@ -147,7 +147,7 @@ function Change({ change, now, mayDecide, startAsking, onDecided }: ChangeProps)
       choice === "reject" ? reason.trim() : null,
     );
     if (answer.ok) onDecided(choice);
-    else setDeciding({ step: "failed", code: answer.code });
+    else setDeciding({ step: "failed", code: answer.code, choice });
   };
 
   const sending = deciding.step === "sending";
@@ -201,7 +201,13 @@ function Change({ change, now, mayDecide, startAsking, onDecided }: ChangeProps)
           </div>
         </div>
       )}
-      {deciding.step === "failed" && <RefusedPress said={errorText(copy.errors, { code: deciding.code })} />}
+      {deciding.step === "failed" && (
+        <RefusedPress
+          row={change.name}
+          said={errorText(copy.errors, { code: deciding.code })}
+          again={() => void decide(deciding.choice)}
+        />
+      )}
     </>
   );
 }
@@ -212,7 +218,7 @@ export function NumberChangesScreen() {
   const [decided, setDecided] = useState<readonly string[]>([]);
   const [open, setOpen] = useState<{ readonly id: string; readonly asking: boolean } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [refused, setRefused] = useState<Refused | null>(null);
+  const [refused, setRefused] = useState<{ readonly change: NumberChange; readonly said: string } | null>(null);
   // Keyed by how many were said, so the same words said again show again.
   const [said, setSaid] = useState<{ readonly words: string; readonly count: number } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -232,7 +238,7 @@ export function NumberChangesScreen() {
   const now = new Date(apiNow());
   const leave = (change: NumberChange, choice: Choice) => {
     setDecided((already) => [...already, change.id]);
-    setRefused((was) => (was?.id === change.id ? null : was));
+    setRefused((was) => (was?.change.id === change.id ? null : was));
     const words = choice === "confirm" ? copy.confirmed(change.name) : copy.rejected(change.name);
     setSaid((was) => ({ words, count: (was?.count ?? 0) + 1 }));
     focusHeading(change.id);
@@ -244,7 +250,7 @@ export function NumberChangesScreen() {
     const answer = await numberChangesApi.decideNumberChange(change.id, "confirm", null);
     setBusy(null);
     if (answer.ok) leave(change, "confirm");
-    else setRefused({ id: change.id, said: errorText(copy.errors, { code: answer.code }) });
+    else setRefused({ change, said: errorText(copy.errors, { code: answer.code }) });
   };
   const opened = changes.find((each) => each.id === open?.id) ?? null;
   return (
@@ -258,7 +264,6 @@ export function NumberChangesScreen() {
           now={now}
           mayDecide={mayDecide}
           busy={busy}
-          refused={refused}
           onOpen={(id, asking) => {
             setOpen({ id, asking });
           }}
@@ -266,6 +271,9 @@ export function NumberChangesScreen() {
         />
       )}
       {said !== null && <Toast key={said.count}>{said.words}</Toast>}
+      {refused !== null && (
+        <RefusedPress row={refused.change.name} said={refused.said} again={() => void confirm(refused.change)} />
+      )}
       {opened !== null && (
         <Drawer
           title={opened.name}

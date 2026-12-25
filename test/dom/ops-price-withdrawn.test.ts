@@ -10,6 +10,7 @@ import type { Price } from "../../apps/ops/src/api.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { answered } from "./render-hook.ts";
+import { plain } from "../node/front-ends/plain-text.ts";
 
 const price = (valid_from: string, amount: number, in_force: boolean): Price => ({
   item: "consultation",
@@ -83,6 +84,10 @@ describe("a price to come that can no longer be withdrawn", () => {
     });
     expect(reads).toBe(1);
     expect(withdraw()).toBeNull();
-    expect(document.querySelector('[data-messages] [role="alert"]')?.textContent).toBe(words);
+    const said = document.querySelector('[data-messages] [role="alert"]')?.textContent ?? "";
+    expect(plain(said)).toMatch(/^Rs\. 1,200 .* from Thu 1 Oct/);
+    expect(said.endsWith(`: ${words}`)).toBe(true);
+    // Another press would be refused for the same reason.
+    expect(document.querySelector("[data-messages] button")).toBeNull();
   });
 });

@@ -31,7 +31,7 @@ import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { RaiseCustomOrder, type CustomOrders } from "./RaiseCustomOrder.tsx";
-import { Refusal } from "@maneman/ui/Refusal";
+import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
 import { clientsApi } from "./clients-api.ts";
@@ -143,6 +143,33 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
   );
 }
 
+/** Sends the payment link again, for one the client was never sent. */
+function SendLink({ order, onAnswer }: { order: Order; onAnswer: (answer: Answer, said: string) => void }) {
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const [busy, once] = useOneAtATime();
+  const send = () =>
+    once(async () => {
+      setFailure(null);
+      const answer = await clientsApi.sendCustomOrderLink(order.id);
+      if (answer.ok) onAnswer(answer, copy.sent);
+      else setFailure({ code: answer.code, fields: answer.fields });
+    });
+  return (
+    <>
+      <RowButton icon={VERBS.send} busy={busy} onClick={() => void send()}>
+        {copy.sendAgain}
+      </RowButton>
+      {failure !== null && (
+        <RefusedPress
+          row={copy.number(order.number)}
+          said={errorText(copy.errors, failure)}
+          again={() => void send()}
+        />
+      )}
+    </>
+  );
+}
+
 /** Whether the order is free and nothing of it ordered yet: its purchase order still a draft, so it may be cancelled. */
 const freeUnsent = (order: Order) => order.paid_by === "free" && order.may_cancel;
 
@@ -162,16 +189,7 @@ function Steps(props: { order: Order; supplier: string; onAnswer: (answer: Answe
   return (
     <RowActions>
       {order.link_sent_at === null && access.mayCall("POST /api/custom-orders/{id}/send-link") && (
-        <RowButton
-          icon={VERBS.send}
-          onClick={() =>
-            void clientsApi.sendCustomOrderLink(order.id).then((answer) => {
-              onAnswer(answer, copy.sent);
-            })
-          }
-        >
-          {copy.sendAgain}
-        </RowButton>
+        <SendLink order={order} onAnswer={onAnswer} />
       )}
       {access.mayCall("POST /api/custom-orders/{id}/payment") && <RecordPayment {...props} />}
       {mayCancel && <Cancel order={order} onAnswer={onAnswer} />}
@@ -315,7 +333,6 @@ export function CustomOrders({ clientId }: { clientId: string }) {
   const [loaded, retry, setCustomOrders] = useLoad(load);
   const [raising, setRaising] = useState(false);
   const [said, say] = useSaid();
-  const [failure, setFailure] = useState<Failure | null>(null);
   const access = useAccess();
   const current = loaded.state === "loaded" ? loaded.value : null;
   // A change takes the button that made it with it, as Cancel the order or Send the link: the focus lands on the
@@ -326,12 +343,10 @@ export function CustomOrders({ clientId }: { clientId: string }) {
   const changed = (next: CustomOrders, words: string) => {
     setCustomOrders(next);
     say(words);
-    setFailure(null);
     setRaising(false);
   };
   const answered = (answer: Answer, words: string) => {
     if (answer.ok) changed(answer.body, words);
-    else setFailure({ code: answer.code, fields: answer.fields });
   };
   return (
     <Panel titleId={TITLE_ID} title={copy.title}>
@@ -376,7 +391,6 @@ export function CustomOrders({ clientId }: { clientId: string }) {
           </FormActions>
         )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
     </Panel>
   );
 }

@@ -54,14 +54,17 @@ interface Allowed {
  */
 function Standard({ rule, onSaved }: { readonly rule: OpsSetting; readonly onSaved: (saved: OpsSetting) => void }) {
   const [busy, once] = useOneAtATime();
-  const [refused, setRefused] = useState<string | null>(null);
+  const [refused, setRefused] = useState<{ readonly said: string; readonly value: OpsSetting["value"] | null } | null>(
+    null,
+  );
   const [undo, setUndo] = useState<OpsSetting["value"] | null>(null);
   const send = (value: OpsSetting["value"] | null) =>
     once(async () => {
+      setRefused(null);
       const held = rule.value;
       const said = await saveRule(rule, value, onSaved);
-      setRefused(said);
       if (said === null) setUndo(value === null ? held : null);
+      else setRefused({ said, value });
     });
   if (rule.set_by === null && undo === null) return null;
   return (
@@ -87,7 +90,7 @@ function Standard({ rule, onSaved }: { readonly rule: OpsSetting; readonly onSav
           </Button>
         </>
       )}
-      <RefusedPress said={refused} />
+      {refused !== null && <RefusedPress row={rule.title} said={refused.said} again={() => void send(refused.value)} />}
     </div>
   );
 }

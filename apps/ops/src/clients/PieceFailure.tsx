@@ -6,13 +6,13 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DateInput, Field, Select } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
-import { Refused } from "@maneman/ui/Refusal";
+import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { FormActions } from "@maneman/ui/FormActions";
-import { boxError, type Failure } from "@maneman/web-kit/refusal";
+import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import type { Success } from "@maneman/web-kit/api";
 import type { paths } from "../api-schema.ts";
@@ -133,13 +133,13 @@ export function PieceFailure(props: {
   readonly clientId: string;
   readonly piece: Piece;
   readonly reasons: readonly Reason[];
-  /** Undo refused, or null as it is pressed again: said beneath the table, where there is room for it. */
-  readonly onRefused: (failure: Failure | null) => void;
   readonly onChanged: (pieces: ClientPieces) => void;
 }) {
-  const { clientId, piece, reasons, onRefused, onChanged } = props;
+  const { clientId, piece, reasons, onChanged } = props;
   const access = useAccess();
   const [marking, setMarking] = useState(false);
+  /** Undo refused, or done and the tab not read again since, which another press would not mend. */
+  const [refused, setRefused] = useState<{ readonly failure: Failure; readonly undone: boolean } | null>(null);
   const [busy, once] = useOneAtATime();
   const failed = piece.failed_at !== null;
   const mayUndo = failed && access.mayCall("DELETE /api/clients/{id}/pieces/{code}/failure");
@@ -150,16 +150,16 @@ export function PieceFailure(props: {
     access.mayCall("POST /api/clients/{id}/pieces/{code}/failure");
   const undo = () =>
     once(async () => {
-      onRefused(null);
+      setRefused(null);
       const answer = await clientsApi.undoPieceFailure(clientId, piece.piece_code);
       if (!answer.ok) {
-        onRefused({ code: answer.code });
+        setRefused({ failure: { code: answer.code }, undone: false });
         return;
       }
       // Taken back: the tab is read again, as it now stands, or says why it could not be.
       const now = await clientsApi.clientPieces(clientId);
       if (now.ok) onChanged(now.body);
-      else onRefused({ code: now.code });
+      else setRefused({ failure: { code: now.code }, undone: true });
     });
   return (
     <>
@@ -184,6 +184,13 @@ export function PieceFailure(props: {
         >
           {copy.mark}
         </RowButton>
+      )}
+      {refused !== null && (
+        <RefusedPress
+          row={piece.piece_code}
+          said={errorText(copy.errors, refused.failure)}
+          again={refused.undone ? undefined : () => void undo()}
+        />
       )}
       {marking && (
         <MarkForm

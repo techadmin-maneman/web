@@ -58,7 +58,7 @@ export function Restoring({ consumable, onSaved }: Props) {
       >
         {copy.restore}
       </Button>
-      <RefusedPress said={refused} />
+      <RefusedPress row={consumable.name} said={refused} again={() => void restore()} />
     </>
   );
 }

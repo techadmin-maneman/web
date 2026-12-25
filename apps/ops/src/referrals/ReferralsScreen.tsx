@@ -43,7 +43,7 @@ type Decision =
   | { readonly step: "open" }
   | { readonly step: "asking" }
   | { readonly step: "sending"; readonly choice: Choice }
-  | { readonly step: "failed"; readonly code: string };
+  | { readonly step: "failed"; readonly code: string; readonly choice: Choice };
 
 const HOUR = 3_600_000;
 
@@ -143,7 +143,7 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
     setDecision({ step: "sending", choice });
     const answer = await referralsApi.decideReferral(grant.id, choice, choice === "reject" ? reason.trim() : null);
     if (answer.ok) onDecided();
-    else setDecision({ step: "failed", code: answer.code });
+    else setDecision({ step: "failed", code: answer.code, choice });
   };
 
   // Released at once; refused only once ops have said why.
@@ -197,7 +197,13 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
           </Button>
         </div>
       )}
-      {decision.step === "failed" && <RefusedPress said={errorText(copy.errors, { code: decision.code })} />}
+      {decision.step === "failed" && (
+        <RefusedPress
+          row={grant.referrer.name}
+          said={errorText(copy.errors, { code: decision.code })}
+          again={() => void decide(decision.choice)}
+        />
+      )}
     </>
   );
 }

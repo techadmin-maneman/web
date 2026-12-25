@@ -83,6 +83,9 @@ const COLUMNS: readonly Column<SpendEntry>[] = [
   { label: copy.columns.by, sort: (entry) => whoWords(entry.entered_by), width: "amount", givesWay: ADDED_BY },
 ];
 
+/** An entry as its row is named to a person who cannot see it. */
+export const entryName = (entry: SpendEntry): string => copy.entry(...nameOf(entry));
+
 /** The entries chosen are taken off one by one, each the same change as its own button's. */
 const removing = (onRemoved: (ids: ReadonlySet<string>) => void): ChosenAction<SpendEntry> => ({
   icon: VERBS.delete,
@@ -137,7 +140,7 @@ export function SpendTable(props: {
   entries: readonly SpendEntry[];
   mayRemove: boolean;
   /** One entry's own button. */
-  onRemove: (id: string) => void;
+  onRemove: (entry: SpendEntry) => void;
   /** Those chosen that are off the figures now. */
   onRemoved: (ids: ReadonlySet<string>) => void;
 }) {
@@ -173,7 +176,7 @@ export function SpendTable(props: {
               <tbody>
                 {view.shown.map((entry) => (
                   <tr key={entry.id}>
-                    <ChooseRow choosing={choosing} row={entry} name={copy.entry(...nameOf(entry))} />
+                    <ChooseRow choosing={choosing} row={entry} name={entryName(entry)} />
                     <EntryCells entry={entry} />
                     {mayRemove && (
                       <td className={ACTIONS}>
@@ -181,7 +184,7 @@ export function SpendTable(props: {
                           icon={VERBS.delete}
                           aria-label={copy.removeLabel(...nameOf(entry))}
                           onClick={() => {
-                            props.onRemove(entry.id);
+                            props.onRemove(entry);
                           }}
                         >
                           {copy.remove}

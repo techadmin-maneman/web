@@ -8,7 +8,7 @@ import { ListRow, ListRows, ViewRows } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { Note } from "@maneman/ui/Note";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { ACTIONS, columnWidth, FIGURE, RowActions, Table } from "@maneman/ui/Table";
 import { SortHeads, TableEnd } from "@maneman/ui/TableTools";
@@ -309,14 +309,18 @@ export function NotReceived(props: Props & Emptied & { readonly items: readonly 
   const heading = useRef<HTMLHeadingElement>(null);
   const settled = useHeadingAfter(heading);
   const [busy, once] = useOneAtATime();
-  const [failure, setFailure] = useState<Failure | null>(null);
+  const [failed, setFailed] = useState<{
+    readonly item: NotReceivedItem;
+    readonly outcome: Outcome;
+    readonly failure: Failure;
+  } | null>(null);
   const maySettle = useAccess().mayCall("POST /api/technicians/{id}/kit/not-received/{transfer}");
   const settle = (item: NotReceivedItem, outcome: Outcome) =>
     once(async () => {
-      setFailure(null);
+      setFailed(null);
       const answer = await kitsApi.settle(technician.id, item.transfer_id, outcome);
       if (!answer.ok) {
-        setFailure({ code: answer.code, fields: answer.fields });
+        setFailed({ item, outcome, failure: { code: answer.code, fields: answer.fields } });
         return;
       }
       props.onKit(answer.body, outcome === "lost" ? copy.lostSaid : copy.backSaid);
@@ -329,7 +333,13 @@ export function NotReceived(props: Props & Emptied & { readonly items: readonly 
   return (
     <Panel titleId="kit-not-received" title={copy.notReceived} count={items.length} headingRef={heading}>
       <NotReceivedTable items={items} buttons={maySettle ? buttons : null} />
-      {failure !== null && <Refusal className={styles.refusal} said={errorText(copy.settleErrors, failure)} />}
+      {failed !== null && (
+        <RefusedPress
+          row={nameOf(failed.item)}
+          said={errorText(copy.settleErrors, failed.failure)}
+          again={() => void settle(failed.item, failed.outcome)}
+        />
+      )}
     </Panel>
   );
 }

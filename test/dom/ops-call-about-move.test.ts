@@ -10,6 +10,7 @@ import { tasks } from "../../apps/ops/src/content/tasks.ts";
 import { CallAboutMove } from "../../apps/ops/src/tasks/CallAboutMove.tsx";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { drawMessages } from "./draw-messages.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 
 const MOVE = "55555555-5555-4555-8555-555555555555";
@@ -95,6 +96,8 @@ async function pressTold() {
 }
 
 describe("a move the client has not heard of, on its task", () => {
+  drawMessages();
+
   it("gives the number to call, as a link a phone dials", async () => {
     await show(UNTOLD);
     const call = page.querySelector("a");
@@ -122,7 +125,9 @@ describe("a move the client has not heard of, on its task", () => {
     await show(UNTOLD);
     await pressTold();
     expect(closed).toBe(0);
-    expect(page.querySelector("[role=alert]")?.textContent).toBe("That didn’t work. Try again.");
+    expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toContain(
+      `Rohit Malhotra: ${tasks.call.failed}`,
+    );
   });
 
   it("shows nothing on a task with no number to call, or of another group", async () => {

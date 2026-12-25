@@ -14,6 +14,7 @@ import { useState } from "react";
 import type { Task, TaskGroup } from "../api.ts";
 import { RefusedPress } from "@maneman/ui/Refusal";
 import { tasks } from "../content.ts";
+import { subjectOf } from "../lib/task-links.ts";
 import { useAccess } from "../lib/access.ts";
 import { LeaveKindField, type LeaveKind } from "../lib/LeaveKind.tsx";
 import shared from "./tasks.module.css";
@@ -21,20 +22,22 @@ import { tasksApi } from "./tasks-api.ts";
 
 const copy = tasks.leave;
 
+type Decision = "approved" | "declined";
+
 export function LeaveDecision(props: { group: TaskGroup["group"]; task: Task; onDecided: () => void }) {
   const mayDecide = useAccess().mayCall("POST /api/leave-requests/{id}/decision");
   const [busy, once] = useOneAtATime();
   const pressed = usePressed(busy);
-  const [refused, setRefused] = useState<string | null>(null);
+  const [refused, setRefused] = useState<{ readonly said: string; readonly decision: Decision } | null>(null);
   const asked = props.task.facts.group === "leave_request" ? props.task.facts.leave_type : null;
   const [kind, setKind] = useState<LeaveKind>(asked ?? "casual");
   if (props.group !== "leave_request" || !mayDecide) return null;
-  const decide = (decision: "approved" | "declined") =>
+  const decide = (decision: Decision) =>
     once(async () => {
       setRefused(null);
       const answer = await tasksApi.decideLeave(props.task.id, decision, kind);
       if (answer.ok) props.onDecided();
-      else setRefused(errorText(copy.errors, answer));
+      else setRefused({ said: errorText(copy.errors, answer), decision });
     });
   return (
     <>
@@ -53,7 +56,13 @@ export function LeaveDecision(props: { group: TaskGroup["group"]; task: Task; on
         <Button icon={VERBS.decline} variant="secondary" size="small" {...pressed("decline", () => decide("declined"))}>
           {copy.decline}
         </Button>
-        <RefusedPress said={refused} />
+        {refused !== null && (
+          <RefusedPress
+            row={subjectOf(props.group, props.task)}
+            said={refused.said}
+            again={() => void decide(refused.decision)}
+          />
+        )}
       </div>
     </>
   );

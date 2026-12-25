@@ -3,12 +3,13 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import type { Task, TaskGroup } from "../api.ts";
 import { tasks } from "../content.ts";
+import { subjectOf } from "../lib/task-links.ts";
 import { tasksApi } from "./tasks-api.ts";
 
 const copy = tasks.snooze;
@@ -36,7 +37,13 @@ export function SnoozeButton(props: {
       <Button icon={VERBS.snooze} variant="secondary" size="small" busy={busy} onClick={() => void snooze()}>
         {copy.button}
       </Button>
-      {failed !== null && <Refusal inline said={errorText(copy.errors, { code: failed })} />}
+      {failed !== null && (
+        <RefusedPress
+          row={subjectOf(props.group, props.task)}
+          said={errorText(copy.errors, { code: failed })}
+          again={() => void snooze()}
+        />
+      )}
     </>
   );
 }

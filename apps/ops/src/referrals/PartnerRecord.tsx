@@ -90,7 +90,7 @@ function PartnerFoot({ partner, site, onSaved }: Omit<Props, "list">) {
           {copy.resume}
         </Button>
       )}
-      <RefusedPress said={refused} />
+      <RefusedPress row={partner.name} said={refused} again={() => void resume()} />
     </div>
   );
 }

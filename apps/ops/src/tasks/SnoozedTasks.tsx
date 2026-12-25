@@ -9,7 +9,7 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { ACTIONS, RowActions, Table } from "@maneman/ui/Table";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -63,7 +63,7 @@ interface Props {
   readonly onBack: (snoozed: SnoozedTask) => void;
 }
 
-/** Putting one back now: the press, what is on its way, and the refusal's code. */
+/** Putting one back now: the press, what is on its way, and the refusal. */
 function useUnsnooze({ group, task }: SnoozedTask, onBack: () => void) {
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
@@ -74,7 +74,14 @@ function useUnsnooze({ group, task }: SnoozedTask, onBack: () => void) {
       if (answer.ok) onBack();
       else setFailed(answer.code);
     });
-  return { unsnooze, busy, refused: failed === null ? null : errorText(copy.errors, { code: failed }) };
+  const refusal = failed !== null && (
+    <RefusedPress
+      row={subjectOf(group, task)}
+      said={errorText(copy.errors, { code: failed })}
+      again={() => void unsnooze()}
+    />
+  );
+  return { unsnooze, busy, refusal };
 }
 
 /** The button that puts it back, for a person who may act on its kind. */
@@ -121,7 +128,7 @@ function SnoozedDrawer(props: Omit<Props, "snoozed"> & { readonly snoozed: Snooz
       foot={
         <div className={styles.snoozedFoot}>
           <Unsnooze snoozed={snoozed} primary waking={waking} />
-          {waking.refused !== null && <Refusal inline said={waking.refused} />}
+          {waking.refusal}
         </div>
       }
     >
@@ -139,34 +146,26 @@ function SnoozedDrawer(props: Omit<Props, "snoozed"> & { readonly snoozed: Snooz
   );
 }
 
-/** One task's row; a refusal on a line of its own beneath it, as wide as the table. */
+/** One task's row. */
 function SnoozedRow(props: Pick<Props, "me" | "now"> & { readonly snoozed: SnoozedTask; readonly onBack: () => void }) {
   const { snoozed, me, now } = props;
   const waking = useUnsnooze(snoozed, props.onBack);
   const sub = subOf(snoozed.task, now);
   return (
-    <>
-      <tr>
-        <RowHead meta={sub === "" ? undefined : sub}>{tasks.groups[snoozed.group]}</RowHead>
-        <td>
-          <Subject snoozed={snoozed} />
-        </td>
-        <td>{backWords(snoozed.until)}</td>
-        <td>{byWords(snoozed.snoozed_by, me)}</td>
-        <td className={ACTIONS}>
-          <RowActions>
-            <Unsnooze snoozed={snoozed} waking={waking} />
-          </RowActions>
-        </td>
-      </tr>
-      {waking.refused !== null && (
-        <tr>
-          <td colSpan={5}>
-            <Refusal inline said={waking.refused} />
-          </td>
-        </tr>
-      )}
-    </>
+    <tr>
+      <RowHead meta={sub === "" ? undefined : sub}>{tasks.groups[snoozed.group]}</RowHead>
+      <td>
+        <Subject snoozed={snoozed} />
+      </td>
+      <td>{backWords(snoozed.until)}</td>
+      <td>{byWords(snoozed.snoozed_by, me)}</td>
+      <td className={ACTIONS}>
+        <RowActions>
+          <Unsnooze snoozed={snoozed} waking={waking} />
+        </RowActions>
+        {waking.refusal}
+      </td>
+    </tr>
   );
 }
 

@@ -16,7 +16,7 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
-import { Refusal } from "@maneman/ui/Refusal";
+import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
 import { useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
@@ -156,17 +156,25 @@ function PieceActs(props: { piece: ReturnedPiece; onAnswer: (answer: ClaimAnswer
   const { piece, onAnswer } = props;
   const access = useAccess();
   const [busy, once] = useOneAtATime();
-  const claim = async () => {
-    onAnswer(await purchasingApi.claimReturned(piece.id), copy.returns.claimed);
-  };
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const claim = () =>
+    once(async () => {
+      setFailure(null);
+      const answer = await purchasingApi.claimReturned(piece.id);
+      if (answer.ok) onAnswer(answer, copy.returns.claimed);
+      else setFailure({ code: answer.code, fields: answer.fields });
+    });
   return (
     <RowActions>
+      {failure !== null && (
+        <RefusedPress row={piece.piece_code} said={errorText(copy.errors, failure)} again={() => void claim()} />
+      )}
       {piece.in_warranty && access.mayCall(CLAIMING) && (
         <RowButton
           words
           aria-label={copy.returns.claimLabel(piece.piece_code)}
           busy={busy}
-          onClick={() => void once(claim)}
+          onClick={() => void claim()}
         >
           {copy.returns.claim}
         </RowButton>

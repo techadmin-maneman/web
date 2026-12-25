@@ -102,4 +102,13 @@ describe("one press refused, outside a form", () => {
     });
     expect(again).toHaveBeenCalledTimes(1);
   });
+
+  it("names the row pressed, and offers no second try at a record that had changed", () => {
+    act(() => {
+      const press = createElement(RefusedPress, { said: "Unknown place.", row: "Store room", again: vi.fn() });
+      root.render(createElement(PageRefresh.Provider, { value: refresh }, press));
+    });
+    expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toBe("Store room: Unknown place.");
+    expect(document.querySelector("[data-messages] button")).toBeNull();
+  });
 });

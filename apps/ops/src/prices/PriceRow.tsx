@@ -201,6 +201,9 @@ export function PriceBoxes(props: {
   );
 }
 
+/** A price that can be withdrawn no more: gone already, or in force by now. */
+const isGone = ({ code }: Failure): boolean => code === "not_found" || code === "invalid_request";
+
 /**
  * Each price still to come, a way to withdraw it beside it, for a person who may change prices. One that can be
  * withdrawn no more says why, with the prices read again, so it may be said with none left to come.
@@ -214,36 +217,33 @@ export function PricesToCome(props: {
 }) {
   const [busy, once] = useOneAtATime();
   const pressed = usePressed(busy);
-  const [refused, setRefused] = useState<Failure | null>(null);
+  const [refused, setRefused] = useState<{ readonly price: Price; readonly failure: Failure } | null>(null);
   // On a page the price reads at its row's end, as a setting does; those to come stand beneath it there.
   const onPage = useContext(ChangeInDialog);
   const toCome = props.prices.filter((price) => price.valid_from > props.today).reverse();
   if (toCome.length === 0 && refused === null) return null;
+  const nameOf = (price: Price) => copy.upcoming(priceText(price), plainDay(price.valid_from));
+  const withdraw = (price: Price) =>
+    once(async () => {
+      setRefused(null);
+      const { item, tier } = props;
+      const answer = await pricesApi.withdrawPrice({ item, tier, valid_from: price.valid_from });
+      if (!answer.ok) setRefused({ price, failure: answer });
+      if (answer.ok || isGone(answer)) await props.onSaved();
+    });
   return (
     <>
       {toCome.length > 0 && (
         <ul className={classes(styles.list, onPage && styles.onPage)}>
           {toCome.map((price) => (
             <li key={price.valid_from} className={typeLook("body", styles.line)}>
-              <span>{copy.upcoming(priceText(price), plainDay(price.valid_from))}</span>
+              <span>{nameOf(price)}</span>
               <Button
                 variant="secondary"
                 size="small"
                 words
                 aria-label={copy.takeBack(plainDay(price.valid_from))}
-                {...pressed(price.valid_from, () =>
-                  once(async () => {
-                    setRefused(null);
-                    const answer = await pricesApi.withdrawPrice({
-                      item: props.item,
-                      tier: props.tier,
-                      valid_from: price.valid_from,
-                    });
-                    if (!answer.ok) setRefused(answer);
-                    if (answer.ok || answer.code === "not_found" || answer.code === "invalid_request")
-                      await props.onSaved();
-                  }),
-                )}
+                {...pressed(price.valid_from, () => withdraw(price))}
               >
                 {copy.withdraw}
               </Button>
@@ -251,7 +251,13 @@ export function PricesToCome(props: {
           ))}
         </ul>
       )}
-      {refused !== null && <RefusedPress said={errorText(withdrawErrors, refused)} />}
+      {refused !== null && (
+        <RefusedPress
+          row={nameOf(refused.price)}
+          said={errorText(withdrawErrors, refused.failure)}
+          again={isGone(refused.failure) ? undefined : () => void withdraw(refused.price)}
+        />
+      )}
     </>
   );
 }

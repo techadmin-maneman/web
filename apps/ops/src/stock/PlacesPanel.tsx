@@ -187,7 +187,7 @@ function PlaceFoot(props: { place: Place; name: string; onChanged: (stock: Stock
           {copy.change.open}
         </Button>
       )}
-      <RefusedPress said={refused} />
+      <RefusedPress row={props.name} said={refused} again={() => void reopen()} />
     </div>
   );
 }

@@ -81,7 +81,7 @@ function SupplierFoot({ supplier, onSaved }: Props) {
           {copy.restore}
         </Button>
       )}
-      <RefusedPress said={refused} />
+      <RefusedPress row={supplier.name} said={refused} again={() => void restore()} />
     </div>
   );
 }
