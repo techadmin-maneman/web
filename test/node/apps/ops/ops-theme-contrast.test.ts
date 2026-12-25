@@ -67,6 +67,8 @@ const PAIRS = [
   ...["--on-surface-muted", "--status-done", "--status-attention", "--status-warning", "--status-error"].map(
     (words) => [words, "--ui-ground"] as const,
   ),
+  // The words a draft adds to a kind of call (apps/ops/src/call-kinds/kind-screen.module.css).
+  ["--ui-text", "--kind-new-ground"] as const,
   // A state's words on its own wash.
   ...["--status-error", "--status-warning", "--status-done", "--status-note"].map(
     (words) => [words, `${words}-wash`] as const,

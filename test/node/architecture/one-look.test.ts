@@ -52,7 +52,8 @@ const screens: readonly Screen[] = SURFACES.flatMap((surface) =>
 );
 
 /** The palette: each name of the brand's file written as a colour, above the roles that point at it. A scrim, what a tap
- *  tints and the camera's dark are drawn by name. */
+ *  tints and the camera's dark are drawn by name. The console's own names (--console-) are a palette too: they stay as
+ *  they are in its dark theme. */
 function palette(): string[] {
   const [colours = ""] = readFileSync("packages/brand/tokens.css", "utf8").split("* Roles: what a colour is for");
   return [...plain(`${colours}*/`).matchAll(/(--[\w-]+):\s*(?:#|rgba?\(|var\(--ink\))/g)]
@@ -61,7 +62,7 @@ function palette(): string[] {
 }
 
 it("draws no screen in a colour of the palette, only in roles", () => {
-  const names = new RegExp(`var\\((${palette().join("|")})[,)]`, "g");
+  const names = new RegExp(`var\\((${palette().join("|")}|--console-[\\w-]+)[,)]`, "g");
   expect(
     screens.flatMap(({ path, css }) => [...css.matchAll(names)].map(([, name = ""]) => `${path}: ${name}`)),
     "A palette's name says a colour, not what it is for: use the role that does (--ui-text, --ui-raised, --status-error and the rest, under Roles in packages/brand/tokens.css).",
