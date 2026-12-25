@@ -44,6 +44,7 @@ checkout: a database, an org, Cloudflare or GitHub. A script that reads a secret
 | `generate-schema-doc.ts`                        | `docs/schema.md`, from the migrations                                       | `npm run schema`         | `docs/schema.md`                      |
 | `generate-settings-doc.ts`                      | `docs/settings.md`, every setting and where it lives                        | `npm run settings`       | `docs/settings.md`                    |
 | `generate-upkeep-sql.ts`                        | the SQL the seeds run after the visits they write, from the domain's upkeep | `npm run upkeep-sql`     | `scripts/lib/every-visit-upkeep.ts`   |
+| `library-build.ts`                              | the library's page, `/_kit`, a build of its own beside a local one          | each surface's build     | `_kit.html` and `_kit/` in its `dist` |
 | `make-brand.ts`                                 | every drawing of the logo, from the owner's kit in `design/brand/kit`       | by hand                  | `design/brand/`, `marks.ts`           |
 | `make-care-card.ts`                             | the printed care card, A6, from `care-card-words.ts`                        | by hand                  | the PDF and the mark of its words     |
 | `make-house-card.ts`                            | the house referral card                                                     | by hand                  | the image                             |

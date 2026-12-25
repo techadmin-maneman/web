@@ -2,6 +2,8 @@
 // (apps/app/sw/requests.ts, apps/tech/sw/requests.ts). The client app's keeps one API answer of its own; everything
 // else is the same rule. Kept apart from the workers so it can be read and tested on its own.
 
+/// <reference types="vite/types/importMeta.d.ts" />
+
 /**
  * `shell`: a page, which is always the app itself. `file`: one of the app's own scripts, styles, fonts and icons.
  * `Kept`: the one API answer the worker keeps a copy of, by the name the worker gives it. `null`: the worker stays out
@@ -26,6 +28,8 @@ export function answerFor<Kept extends string = never>(
   if (url.pathname === kept?.path) return kept.answer;
   // Before the pages: a document's own address is opened as one, and is the API's to answer.
   if (url.pathname.startsWith("/api/")) return null;
+  // The library's page is a page of its own beside a local build (scripts/build/library-build.ts).
+  if (import.meta.env.MM_ENV === "local" && url.pathname === "/_kit") return null;
   if (request.mode === "navigate") return url.searchParams.has(SIGN_IN_AGAIN) ? null : "shell";
   return "file";
 }
