@@ -17,7 +17,7 @@ export const everyDays = (days: number): string =>
   keptWhole(days === 1 ? "every day" : `every ${counted(days, "day", "days")}`);
 
 /** Words that end in a day, on one line but for a year at their end, which may stand beneath: "Ended Thu 31 Dec 2026". */
-export const yearBeneath = (words: string): string => keptWhole(words).replace(/\u00a0(\d{4})$/, " $1");
+export const yearBeneath = (words: string): string => words.replaceAll(" ", "\u00a0").replace(/\u00a0(\d{4})$/, " $1");
 
 /** "9:00 am to 12:00 pm". */
 export const hoursFromTo = (from: string, to: string): string => keptWhole(clockRange(from, to, "to"));
