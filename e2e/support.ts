@@ -67,7 +67,7 @@ export const test = base.extend<{
     async ({ page }, use) => {
       // A panel that closes is seen going for a moment as a copy of itself (packages/ui/overlay-leave.ts), its words on
       // the page twice: each step and each check waits for it to go, as a person does, and one that never goes fails.
-      await page.addLocatorHandler(page.locator("[data-leaving]").first(), () => undefined);
+      await page.addLocatorHandler(page.locator("[data-leaving]").first(), () => Promise.resolve());
       await use(undefined);
     },
     { auto: true },

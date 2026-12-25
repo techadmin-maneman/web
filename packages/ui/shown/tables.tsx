@@ -12,7 +12,8 @@ import {
   type Choosing,
 } from "../ChosenActions.tsx";
 import { ExpandedRow, ExpandRows, useOpened } from "../ExpandRows.tsx";
-import { FIGURE, RowOpener, Table } from "../Table.tsx";
+import { classes } from "../classes.ts";
+import { columnWidth, FIGURE, RowOpener, SortButton, Table } from "../Table.tsx";
 import { SortHeads, TableTotal } from "../TableTools.tsx";
 import { useTableView, type Column, type TableView } from "../useTableView.ts";
 import { FRAME, LISTS } from "./page-words.ts";
@@ -34,8 +35,8 @@ export const PAYMENTS: readonly [Payment, ...Payment[]] = [
   { id: "c", client: PEOPLE.rohan, visit: DAYS.service, rupees: 2000, status: "error", day: "2026-12-19" },
 ];
 
-/** Enough payments that a list of them has a search and pages. */
-export const MANY_PAYMENTS: readonly Payment[] = Array.from({ length: 60 }, (_, at) => ({
+/** The fewest payments that a list has a search for. */
+export const MANY_PAYMENTS: readonly Payment[] = Array.from({ length: 11 }, (_, at) => ({
   ...(PAYMENTS[at % PAYMENTS.length] ?? PAYMENTS[0]),
   id: `many-${String(at)}`,
 }));
@@ -116,10 +117,10 @@ export const paymentsTable = (view: TableView<Payment>) => (
 
 export const DELETE_ACTION: ChosenAction<Payment> = {
   icon: ACTION_ICONS.trash,
-  tone: "danger",
+  tone: "destructive",
   open: LISTS.delete.open,
   sending: LISTS.delete.sending,
-  ask: (rows) => LISTS.delete.ask(rows.length),
+  ask: (rows) => LISTS.delete.ask(rows.map(({ client }) => client)),
   done: LISTS.delete.done,
   notDone: LISTS.delete.notDone,
   reaches: () => true,
@@ -140,6 +141,7 @@ export function WithChoosing({ children }: { children: (choosing: Choosing<Payme
 
 export const choosingTable = (choosing: Choosing<Payment>) => (
   <>
+    <ChosenActions choosing={choosing} />
     <Table>
       <thead>
         <tr>
@@ -162,15 +164,14 @@ export const choosingTable = (choosing: Choosing<Payment>) => (
         ))}
       </tbody>
     </Table>
-    <ChosenActions choosing={choosing} />
   </>
 );
 
-/** Two orders, the second unfolded to its pieces; or the first alone, folded. */
-export function OrdersTable({ first = false }: { first?: boolean }) {
+/** Orders, both unless told: the first folded, the second unfolded to its pieces. */
+export function OrdersTable({ only }: { only?: 0 | 1 }) {
   const opened = useOpened([LISTS.orders[1].name]);
   return (
-    <Table>
+    <Table fixed>
       <thead>
         <tr>
           <th scope="col">{LISTS.order}</th>
@@ -180,32 +181,95 @@ export function OrdersTable({ first = false }: { first?: boolean }) {
           </th>
         </tr>
       </thead>
-      {LISTS.orders.slice(0, first ? 1 : 2).map((order) => (
-        <ExpandRows
-          key={order.name}
-          {...opened(order.name)}
-          name={order.name}
-          cells={
-            <>
-              <td>{order.meta}</td>
-              <td className={FIGURE}>{rupees(order.amount)}</td>
-            </>
-          }
-        >
-          {order.pieces.map((piece) => (
-            <ExpandedRow
-              key={piece.name}
-              head={piece.name}
-              cells={
-                <>
-                  <td>{piece.count}</td>
-                  <td />
-                </>
-              }
-            />
-          ))}
-        </ExpandRows>
-      ))}
+      {LISTS.orders
+        .filter((_, at) => only === undefined || at === only)
+        .map((order) => (
+          <ExpandRows
+            key={order.name}
+            {...opened(order.name)}
+            name={order.name}
+            cells={
+              <>
+                <td>{order.meta}</td>
+                <td className={FIGURE}>{rupees(order.amount)}</td>
+              </>
+            }
+          >
+            {order.pieces.map((piece) => (
+              <ExpandedRow
+                key={piece.name}
+                head={piece.name}
+                cells={
+                  <>
+                    <td>{piece.count}</td>
+                    <td />
+                  </>
+                }
+              />
+            ))}
+          </ExpandRows>
+        ))}
     </Table>
   );
 }
+
+const heads = (
+  <thead>
+    <tr>
+      <th scope="col">{LISTS.client}</th>
+      <th scope="col">{LISTS.status}</th>
+    </tr>
+  </thead>
+);
+
+/** A row of a table, with its head and cell. */
+export const oneRow = (
+  head: ReactNode,
+  cell: ReactNode,
+  { rule, look }: { readonly rule?: string | undefined; readonly look?: string | undefined } = {},
+) => (
+  <Table>
+    {heads}
+    <tbody>
+      <tr className={rule}>
+        <th scope="row">{head}</th>
+        <td className={look}>{cell}</td>
+      </tr>
+    </tbody>
+  </Table>
+);
+
+/** A row of a table whose head is the part itself. */
+export const headed = (head: ReactNode) => (
+  <Table>
+    {heads}
+    <tbody>
+      <tr>
+        {head}
+        <td>{LISTS.first.end}</td>
+      </tr>
+    </tbody>
+  </Table>
+);
+
+/** A head that sorts its column. */
+export const sorted = (direction: "ascending" | "descending") => (
+  <Table>
+    <thead>
+      <tr>
+        <th scope="col">{LISTS.client}</th>
+        <th scope="col" aria-sort={direction} className={classes(FIGURE, columnWidth("amount"))}>
+          <SortButton direction={direction} onSort={nothing}>
+            {LISTS.amount}
+          </SortButton>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">{PEOPLE.rohan}</th>
+        <td className={FIGURE}>{LISTS.first.end}</td>
+      </tr>
+    </tbody>
+  </Table>
+);

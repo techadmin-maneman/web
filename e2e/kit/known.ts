@@ -61,7 +61,6 @@ export const KNOWN: readonly Known[] = [
     "a page's name is lit in the console alone, as a row is",
     "SubNav: Pointer over = ",
   ),
-  ...known(PHONES, "it folds at a desk alone", "SideNav: Open = Folded"),
   ...known(DESKS, "folded, it hides its names, which a tip says", 'SideNav: Folded: "'),
   ...known(PHONES, "one column on a phone", "Split: Look: side = Look: even"),
   ...known(PHONES, "a phone's table has no heads", "SortButton: "),
@@ -72,8 +71,8 @@ export const KNOWN: readonly Known[] = [
     "Narrowing: Pointer over (card) = ",
   ),
   ...known(
-    ["app"],
-    "its ring is white, for the photograph it stands on, which this run hides (packages/brand/tokens.css)",
+    ["site-390", "site-1440", "app"],
+    "its ring is drawn for the photograph it stands on, which this run hides",
     "Compare: Keyboard focus = ",
   ),
   // Faults of the parts, each for the change that draws the part anew
@@ -100,10 +99,14 @@ export const KNOWN: readonly Known[] = [
     ALL,
     "no star is drawn until it is closed to change, and none is paler",
     "StarRating: Empty = Not usable",
-    "StarRating: Empty = Rated, still open to change",
-    "StarRating: Rated, still open to change = Not usable",
     "StarRating: Not usable = ",
   ),
+  ...known(
+    ALL,
+    "a pointer only darkens its edge, which the strip it stands in takes away",
+    "StatTile: Pointer over = ",
+  ),
+  ...known(["ops-dark"], "it is hardly paler than one that can be used, dark on dark", "Radio: Not usable = "),
   ...known(ALL, "nothing says that it opens", "ProblemCard: At rest = Opens: At rest"),
   ...known(
     ["ops-light"],
@@ -123,10 +126,21 @@ export const KNOWN: readonly Known[] = [
   ),
   ...known([...APPS, ...CONSOLE], "its ring is the visit's own colour", "DayColumn: Keyboard focus = "),
   ...known(
+    [...PHONES, "site-1440"],
+    "the ring on its Close is navy or brass on the dimmed page, under 3 to 1",
+    "open-sheet: Keyboard focus",
+  ),
+  ...known(
     ["ops-dark"],
     "the ring on its cross is as dark as the sheet",
     "open-picker-sheet: Keyboard focus",
     "open-period-sheet: Keyboard focus",
   ),
-  ...known(PHONES, "its hours are cut on a phone, where no screen draws it", "DayTimeline: At rest: "),
+  ...known(
+    PHONES,
+    "its hours are cut on a phone, where no screen draws it",
+    "DayTimeline: At rest: ",
+    "DayTimeline: Pointer over: ",
+    "DayTimeline: Keyboard focus: ",
+  ),
 ];

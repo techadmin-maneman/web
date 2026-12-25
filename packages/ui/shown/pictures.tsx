@@ -1,17 +1,21 @@
 // The library page's pictures, charts and visits (./LibraryPage.tsx). Their faces are drawn (./faces.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { BarChart } from "../BarChart.tsx";
 import { classes } from "../classes.ts";
 import { Compare, COMPARE_BEFORE } from "../Compare.tsx";
 import { CompareLarge, ComparePair, type ComparePicture } from "../ComparePair.tsx";
 import { DayColumn } from "../DayColumn.tsx";
 import { DayTimeline, DriveSwatch, KindSwatch, TimelineLegend, type TimelineKind } from "../DayTimeline.tsx";
+import { Icon } from "../Icon.tsx";
+import { Initials } from "../Initials.tsx";
 import { PhotoCapture } from "../PhotoCapture.tsx";
 import { QrCamera } from "../ScanField.tsx";
+import { TextButton } from "../TextLink.tsx";
 import { Timeline } from "../Timeline.tsx";
 import { TimelineDays, TimelineKinds } from "../TimelineDays.tsx";
+import { typeLook } from "../type.ts";
 import { faceWithHair, faceWithout } from "./faces.tsx";
 import styles from "./library-page.module.css";
 import { PICTURES } from "./page-words.ts";
@@ -21,7 +25,7 @@ import { DAYS, FIELDS, LONG_LINE, PEOPLE, STATES } from "./words.ts";
 const gone = (what: string) => ({ icon: ACTION_ICONS.eyeOff, gone: what });
 
 /** The two faces, drawn once a sample: their colours are the page's own. */
-function Faces({ children }: { children: (before: ComparePicture, after: ComparePicture) => React.ReactNode }) {
+function Faces({ children }: { children: (before: ComparePicture, after: ComparePicture) => ReactNode }) {
   const [both] = useState(() => ({
     before: { src: faceWithout(), alt: PICTURES.before, name: PICTURES.before },
     after: { src: faceWithHair(), alt: PICTURES.after, name: PICTURES.after },
@@ -29,30 +33,41 @@ function Faces({ children }: { children: (before: ComparePicture, after: Compare
   return children(both.before, both.after);
 }
 
-const pair = (opens: boolean) => (
-  <Faces>
-    {(before, after) => (
-      <ComparePair
-        before={before}
-        after={after}
-        caption={PICTURES.caption}
-        aside={PICTURES.aside}
-        {...(opens ? { open: { label: PICTURES.label, onOpen: nothing } } : {})}
-      />
-    )}
-  </Faces>
-);
+/** As wide as a phone, or as a console's panel gives one pair. */
+const inPair = (drawn: ReactNode) => <div className={styles.phone}>{drawn}</div>;
 
-const compared = () => (
-  <Faces>
-    {(before, after) => (
-      <Compare label={PICTURES.label} valueText={PICTURES.at} start={30}>
-        <img className={styles.picture} src={after.src} alt={after.alt} />
-        <img className={classes(styles.picture, styles.over, COMPARE_BEFORE)} src={before.src} alt={before.alt} />
-      </Compare>
-    )}
-  </Faces>
-);
+const pair = (opens: boolean) =>
+  inPair(
+    <Faces>
+      {(before, after) => (
+        <ComparePair
+          before={before}
+          after={after}
+          caption={PICTURES.caption}
+          aside={PICTURES.aside}
+          {...(opens ? { open: { label: PICTURES.label, onOpen: nothing } } : {})}
+        />
+      )}
+    </Faces>,
+  );
+
+const compared = () =>
+  inPair(
+    <Faces>
+      {(before, after) => (
+        <Compare label={PICTURES.label} valueText={PICTURES.at} start={30}>
+          <div>
+            <img className={styles.picture} src={after.src} alt={after.alt} />
+            <span className={typeLook("caption", classes(styles.side, styles.sideAfter))}>{after.name}</span>
+          </div>
+          <div className={classes(styles.over, COMPARE_BEFORE)}>
+            <img className={styles.picture} src={before.src} alt={before.alt} />
+            <span className={typeLook("caption", styles.side)}>{before.name}</span>
+          </div>
+        </Compare>
+      )}
+    </Faces>,
+  );
 
 const talk = () => (
   <TimelineDays
@@ -74,7 +89,6 @@ const talk = () => (
             key: "note",
             icon: ACTION_ICONS.stickyNote,
             what: PICTURES.note,
-            onOpen: nothing,
             text: PICTURES.noteText,
             time: PICTURES.talk[0].when,
             tone: "ours",
@@ -89,6 +103,8 @@ const talk = () => (
             key: "booked",
             icon: ACTION_ICONS.calendar,
             what: PICTURES.booked,
+            to: "#library",
+            by: PEOPLE.rohan,
             time: PICTURES.talk[1].when,
             tone: "theirs",
           },
@@ -116,33 +132,83 @@ const KINDS = (Object.keys(PICTURES.kindNames) as TimelineKind[]).map((kind) => 
   name: PICTURES.kindNames[kind],
 }));
 
-const board = (
+/** A visit as the day's board writes it: a name to press, and beneath it when and what. */
+const visit = (client: string, at: string, what: string) => (
+  <span className={styles.visit}>
+    <TextButton compact>{client}</TextButton>
+    <span className={typeLook("caption", styles.state)}>{`${at} · ${what}`}</span>
+  </span>
+);
+
+const [EIGHT, NINE, , ELEVEN] = PICTURES.boardHours;
+
+const board = (id: string) => (
   <>
-    <h4 id="library-board">{PICTURES.board}</h4>
+    <h4 id={id}>{PICTURES.board}</h4>
     <DayTimeline
       label={PICTURES.board}
-      labelledBy="library-board"
-      steps={PICTURES.boardHours.map((label) => ({ key: label, label }))}
-      now={2}
+      labelledBy={id}
+      steps={PICTURES.boardHours.flatMap((label) => [
+        { key: label, label },
+        { key: `${label}, half past`, label: "" },
+      ])}
+      now={4}
       rows={[
         {
-          key: "karan",
-          head: PEOPLE.karan,
-          meta: PICTURES.jobs,
-          load: 0.8,
+          key: "nobody",
+          head: PICTURES.nobody,
+          mark: <Icon d={ACTION_ICONS.triangleExclamationPoint} size="sm" />,
+          meta: PICTURES.oneJob,
+          tone: "warning",
           cells: [
-            { key: "fit", span: 1, look: "done", kind: "fit", children: PEOPLE.rohan },
-            { key: "late", span: 1, look: "late", kind: "service", children: PEOPLE.rohan },
-            { key: "idle", span: 1, look: "idle" },
-            { key: "next", span: 2, look: "busy", kind: "replacement", drive: 0.3, children: PEOPLE.rohan },
+            { key: "before", span: 6, look: "idle" },
+            {
+              key: "waits",
+              span: 3,
+              look: "unassigned",
+              children: visit(PICTURES.clients[3], ELEVEN, PICTURES.kindNames.service),
+            },
+            { key: "after", span: 1, look: "idle" },
           ],
         },
         {
-          key: "rohan",
-          head: PEOPLE.rohan,
-          meta: PICTURES.leave,
-          tone: "warning",
-          cells: [{ key: "leave", span: 5, look: "leave", children: PICTURES.leave }],
+          key: "karan",
+          head: PEOPLE.karan,
+          mark: <Initials small name={PEOPLE.karan} />,
+          meta: PICTURES.jobs,
+          load: 0.8,
+          cells: [
+            {
+              key: "fit",
+              span: 2,
+              look: "done",
+              kind: "fit",
+              children: visit(PICTURES.clients[0], EIGHT, PICTURES.kindNames.fit),
+            },
+            {
+              key: "late",
+              span: 2,
+              look: "late",
+              kind: "service",
+              children: visit(PICTURES.clients[1], NINE, PICTURES.kindNames.service),
+            },
+            { key: "idle", span: 2, look: "idle" },
+            {
+              key: "next",
+              span: 4,
+              look: "busy",
+              kind: "replacement",
+              drive: 1,
+              children: visit(PICTURES.clients[2], ELEVEN, PICTURES.kindNames.replacement),
+            },
+          ],
+        },
+        {
+          key: "leave",
+          head: PICTURES.onLeave,
+          mark: <Initials small name={PICTURES.onLeave} />,
+          meta: PICTURES.noJobs,
+          cells: [{ key: "leave", span: 10, look: "leave", children: PICTURES.leave }],
         },
       ]}
     />
@@ -168,8 +234,9 @@ const column = () => (
           look: "done",
           title: PEOPLE.karan,
           meta: PICTURES.kindNames.fit,
+          to: "#library",
         },
-        { key: "drive", start: 10 * HOUR + 8, minutes: 20, look: "drive", title: PICTURES.drive },
+        { key: "drive", start: 10 * HOUR + 10, minutes: 20, look: "drive", title: PICTURES.drive },
         {
           key: "visit",
           start: 10.5 * HOUR,
@@ -196,15 +263,17 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
     ),
     [
       "One picture deleted",
-      () => (
-        <Faces>
-          {(before) => <ComparePair before={before} after={gone(PICTURES.noLook)} aside={PICTURES.aside} />}
-        </Faces>
-      ),
+      () =>
+        inPair(
+          <Faces>
+            {(before) => <ComparePair before={before} after={gone(PICTURES.noLook)} aside={PICTURES.aside} />}
+          </Faces>,
+        ),
     ],
     [
       "Both deleted",
-      () => <ComparePair before={gone(PICTURES.noPhoto)} after={gone(PICTURES.noLook)} aside={PICTURES.aside} />,
+      () =>
+        inPair(<ComparePair before={gone(PICTURES.noPhoto)} after={gone(PICTURES.noLook)} aside={PICTURES.aside} />),
     ],
   ]),
   ...shown("CompareLarge", [
@@ -238,6 +307,7 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
   )),
   ...shown("Timeline", [
     [STATES.rest, () => <Timeline items={PICTURES.talk} />],
+    ["Still waiting", () => <Timeline items={[...PICTURES.talk.slice(0, 3), PICTURES.waiting]} />],
     [STATES.lines, () => <Timeline items={[{ key: "long", who: PEOPLE.rohan, text: LONG_LINE, tone: "theirs" }]} />],
   ]),
   ...shown("TimelineDays", [[STATES.rest, talk], over(talk), reached(talk)]),
@@ -251,7 +321,12 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
       ),
     ],
   ]),
-  ...shown("DayTimeline", [[STATES.rest, () => board]]),
+  ...shown("DayTimeline", [
+    [STATES.rest, () => board("library-board")],
+    // The frame it scrolls in comes first, then a visit past a phone’s edge, then one in sight.
+    over(() => board("library-board-over"), 2),
+    reached(() => board("library-board-reached"), 2),
+  ]),
   ...shown("TimelineLegend", [
     [STATES.rest, () => <TimelineLegend label={PICTURES.legend} kinds={KINDS} nobody={PICTURES.nobody} />],
   ]),
@@ -268,9 +343,9 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
     ],
   ]),
   ...shown("DriveSwatch", [[STATES.rest, () => <DriveSwatch />]]),
-  ...shown("DayColumn", [[STATES.rest, column], reached(column)]),
+  ...shown("DayColumn", [[STATES.rest, column], reached(column, 1)]),
   ...shown("BarChart", [
-    [STATES.rest, () => <BarChart label={PICTURES.sources} bars={PICTURES.bars} />],
+    [STATES.rest, () => <BarChart label={PICTURES.reasons} bars={PICTURES.chats} />],
     ["Out of a whole", () => <BarChart label={PICTURES.sources} bars={PICTURES.bars} outOf={100} />],
   ]),
 ]);

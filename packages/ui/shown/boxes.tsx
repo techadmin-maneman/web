@@ -47,7 +47,7 @@ import {
   type Ground,
   type Sample,
 } from "./sample.tsx";
-import { FIELDS, LONG_LINE, LONG_NAME, PEOPLE, STATES } from "./words.ts";
+import { DAYS, FIELDS, LONG_LINE, LONG_NAME, PEOPLE, STATES } from "./words.ts";
 
 /** A box in its field, with what it says beneath or what is wrong with it. */
 const boxed = (
@@ -64,32 +64,34 @@ const amount = (value: string) => (control: FieldControl) => (
   <TextInput {...control} width="amount" defaultValue={value} />
 );
 
-const text = (ground: Ground, extra: { label?: string; error?: string; value?: string; off?: boolean } = {}) => (
+const text = (
+  ground: Ground,
+  extra: { label?: string; error?: string; value?: string; off?: boolean; width?: "amount" } = {},
+) => (
   <Field label={extra.label ?? FIELDS.name} onInk={ground === "ink"} error={extra.error}>
     {(control) => (
       <TextInput
         {...control}
         onInk={ground === "ink"}
         disabled={extra.off}
+        {...(extra.width === undefined ? {} : { width: extra.width })}
         defaultValue={extra.value ?? PEOPLE.rohan}
       />
     )}
   </Field>
 );
 
-const tick = (props: { on?: boolean; some?: boolean; off?: boolean; label?: string }) => (
-  <Checkbox
-    label={props.label ?? FIELDS.tick}
-    defaultChecked={props.on}
-    some={props.some ?? false}
-    disabled={props.off}
-  />
+const tick = (props: { on?: boolean; off?: boolean; label?: string }) => (
+  <Checkbox label={props.label ?? FIELDS.tick} defaultChecked={props.on} disabled={props.off} />
 );
 
-const cities = (
-  <div className={styles.row}>
-    {FIELDS.cities.map((city) => (
-      <Checkbox key={city} label={city} />
+const dayAndNote = (
+  <div className={styles.form}>
+    {boxed(FIELDS.day, (control) => (
+      <DateInput {...control} defaultValue="2026-12-26" />
+    ))}
+    {boxed(FIELDS.note, (control) => (
+      <TextInput {...control} defaultValue={FIELDS.noteText} />
     ))}
   </div>
 );
@@ -127,13 +129,35 @@ function Flip({ start = false, off = false }: { start?: boolean; off?: boolean }
   );
 }
 
-const files = () => <FileInput aria-label={FIELDS.file} />;
-const picked = () => <FilePick words={FIELDS.file} />;
+const files = () => boxed(FIELDS.photos, (control) => <FileInput {...control} />);
+const picked = () => boxed(FIELDS.photos, (control) => <FilePick {...control} words={FIELDS.file} />);
+
+const days = (off: boolean) =>
+  boxed(DAYS.howMany, (control) => <NumberInput {...control} disabled={off} width="figure" defaultValue={30} />);
+
+const dayPill = () => (
+  <div className={styles.row}>
+    <DayInput pill aria-label={FIELDS.day} shown="Sat 26 Dec" defaultValue="2026-12-26" />
+  </div>
+);
+
+const mobile = (ground: Ground, error?: string) => (
+  <Field label={FIELDS.mobile} onInk={ground === "ink"} error={error}>
+    {(control) => (
+      <MobileInput
+        {...control}
+        prefix="+91"
+        onInk={ground === "ink"}
+        defaultValue={error === undefined ? PEOPLE.mobileDigits : ""}
+      />
+    )}
+  </Field>
+);
 
 const photos = (look: "button" | "tile" | "words") => (
   <PhotoPick
     look={look}
-    {...(look === "words" ? {} : { icon: ACTION_ICONS.plus })}
+    {...(look === "button" ? { icon: ACTION_ICONS.plus } : {})}
     label={FIELDS.photos}
     onPick={nothing}
   >
@@ -152,39 +176,24 @@ export const boxes: readonly Sample[] = [
     [
       ...focused((ground) => text(ground)),
       [STATES.empty, (ground) => text(ground, { value: "" })],
-      [STATES.wrong, (ground) => text(ground, { label: FIELDS.price, value: "0", error: FIELDS.zero })],
+      [
+        STATES.wrong,
+        (ground) => text(ground, { label: FIELDS.price, value: "0", width: "amount", error: FIELDS.zero }),
+      ],
       [STATES.off, (ground) => text(ground, { off: true })],
       [STATES.long, (ground) => text(ground, { value: LONG_NAME })],
     ],
     EVERY_GROUND,
   ),
   ...shown("NumberInput", [
-    [
-      STATES.rest,
-      () => boxed(FIELDS.every, (control) => <NumberInput {...control} width="figure" defaultValue={30} />),
-    ],
-    [
-      STATES.off,
-      () => boxed(FIELDS.every, (control) => <NumberInput {...control} disabled width="figure" defaultValue={30} />),
-    ],
+    [STATES.rest, () => days(false)],
+    [STATES.off, () => days(true)],
   ]),
   ...shown("DateInput", [
     [STATES.rest, () => boxed(FIELDS.day, (control) => <DateInput {...control} defaultValue="2026-12-26" />)],
     [STATES.off, () => boxed(FIELDS.day, (control) => <DateInput {...control} disabled defaultValue="2026-12-26" />)],
   ]),
-  ...shown("DayInput", [
-    ...focused(() =>
-      boxed(FIELDS.day, (control) => <DayInput {...control} shown="Sat 26 Dec" defaultValue="2026-12-26" />),
-    ),
-    [
-      "As a pill",
-      () => (
-        <div className={styles.row}>
-          <DayInput pill aria-label={FIELDS.day} shown="Sat 26 Dec" defaultValue="2026-12-26" />
-        </div>
-      ),
-    ],
-  ]),
+  ...shown("DayInput", [["As a pill", dayPill], ...named("As a pill", [reached(dayPill)])]),
   ...shown("Select", [
     ...focused(() =>
       boxed(FIELDS.city, (control) => (
@@ -203,11 +212,12 @@ export const boxes: readonly Sample[] = [
     ],
     [
       STATES.off,
-      () => (
-        <Select disabled aria-label={FIELDS.city}>
-          <option>{FIELDS.cities[0]}</option>
-        </Select>
-      ),
+      () =>
+        boxed(FIELDS.city, (control) => (
+          <Select {...control} disabled>
+            <option>{FIELDS.cities[0]}</option>
+          </Select>
+        )),
     ],
   ]),
   ...shown("ChoiceOptions", [
@@ -215,7 +225,9 @@ export const boxes: readonly Sample[] = [
       "In groups",
       () => (
         <Select aria-label={FIELDS.city}>
-          <ChoiceOptions choices={FIELDS.cities.map((city, at) => [city, city, at === 0 ? FIELDS.city : FIELDS.day])} />
+          <ChoiceOptions
+            choices={FIELDS.cities.map((city, at) => (at < 2 ? [city, city] : [city, city, FIELDS.notYet]))}
+          />
         </Select>
       ),
     ],
@@ -281,20 +293,7 @@ export const boxes: readonly Sample[] = [
   ]),
   ...shown(
     "MobileInput",
-    [
-      ...focused((ground) => (
-        <MobileInput
-          prefix="+91"
-          onInk={ground === "ink"}
-          aria-label={FIELDS.mobile}
-          defaultValue={PEOPLE.mobileDigits}
-        />
-      )),
-      [
-        STATES.wrong,
-        (ground) => <MobileInput prefix="+91" onInk={ground === "ink"} aria-label={FIELDS.mobile} aria-invalid />,
-      ],
-    ],
+    [...focused((ground) => mobile(ground)), [STATES.wrong, (ground) => mobile(ground, FIELDS.noMobile)]],
     EVERY_GROUND,
   ),
   ...shown(
@@ -316,7 +315,6 @@ export const boxes: readonly Sample[] = [
   ...shown("Checkbox", [
     ...focused(() => tick({})),
     [STATES.chosen, () => tick({ on: true })],
-    ["Some of them", () => tick({ some: true, label: FIELDS.some })],
     [STATES.off, () => tick({ on: true, off: true })],
     [STATES.lines, () => tick({ label: LONG_LINE })],
   ]),
@@ -355,12 +353,12 @@ export const boxes: readonly Sample[] = [
   ...shown(
     "Fieldset",
     [
-      [STATES.rest, () => <Fieldset legend={FIELDS.city}>{cities}</Fieldset>],
+      [STATES.rest, () => <Fieldset legend={DAYS.service}>{dayAndNote}</Fieldset>],
       [
         STATES.off,
         () => (
-          <Fieldset disabled legend={FIELDS.city}>
-            {cities}
+          <Fieldset disabled legend={DAYS.service}>
+            {dayAndNote}
           </Fieldset>
         ),
       ],

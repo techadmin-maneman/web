@@ -11,6 +11,7 @@ import { HoldButton } from "../HoldButton.tsx";
 import { Icon } from "../Icon.tsx";
 import { IconActions } from "../icon-actions.ts";
 import { IconButton } from "../IconButton.tsx";
+import { Panel } from "../Panel.tsx";
 import { Pressable } from "../Pressable.tsx";
 import { Link } from "../router.tsx";
 import { SearchInput } from "../SearchInput.tsx";
@@ -37,7 +38,8 @@ import {
   type Ground,
   type Sample,
 } from "./sample.tsx";
-import { ACTS, FIELDS, LIBRARY, LONG_LINE, LONG_NAME, STATES } from "./words.ts";
+import { FRAME } from "./page-words.ts";
+import { ACTS, FIELDS, LIBRARY, LONG_LINE, LONG_NAME, PEOPLE, STATES } from "./words.ts";
 
 /** The looks made for navy; every other is drawn on the page and on a card. */
 const ON_INK: readonly ButtonVariant[] = ["gold", "onNavy"];
@@ -184,8 +186,8 @@ export const buttons: readonly Sample[] = [
       [STATES.off, () => <IconButton disabled d={ICONS.cross} label={ACTS.close} />],
       [STATES.busy, () => <IconButton busy d={ICONS.cross} label={ACTS.close} />],
       ["Small", () => <IconButton size="small" d={ICONS.cross} label={ACTS.close} />],
-      [STATES.count, () => <IconButton to={here} d={GLYPHS.bell} label={ACTS.all} count={4} />],
-      ["A count past 99", () => <IconButton to={here} d={GLYPHS.bell} label={ACTS.all} count={120} />],
+      [STATES.count, () => <IconButton to={here} d={GLYPHS.bell} label={`${ACTS.all}, 4`} count={4} />],
+      ["A count past 99", () => <IconButton to={here} d={GLYPHS.bell} label={`${ACTS.all}, 120`} count={120} />],
     ],
     EVERY_GROUND,
   ),
@@ -196,9 +198,7 @@ export const buttons: readonly Sample[] = [
   ),
   ...shown("TextLink", [
     ...touched(() => <TextLink href={here}>{ACTS.all}</TextLink>),
-    ...(["plain", "muted"] as const).map(
-      (tone) => [`Tone: ${tone}`, () => toned(tone)] as const,
-    ),
+    ...(["plain", "muted"] as const).map((tone) => [`Tone: ${tone}`, () => toned(tone)] as const),
     ...named("Tone: muted", [over(() => toned("muted"))]),
     [
       "In a new tab",
@@ -236,7 +236,7 @@ export const buttons: readonly Sample[] = [
   ]),
   ...shown("HoldButton", [
     ...focused(() => (
-      <HoldButton sub={ACTS.holdSub} holdingSub={ACTS.holding} onHeld={nothing}>
+      <HoldButton sub={ACTS.holdSub} holdingLabel={ACTS.holding} onHeld={nothing}>
         {ACTS.hold}
       </HoldButton>
     )),
@@ -245,7 +245,7 @@ export const buttons: readonly Sample[] = [
       () => (
         <Held>
           {(again) => (
-            <HoldButton sub={ACTS.holdSub} holdingSub={ACTS.holding} onHeld={again}>
+            <HoldButton sub={ACTS.holdSub} holdingLabel={ACTS.holding} onHeld={again}>
               {ACTS.hold}
             </HoldButton>
           )}
@@ -279,11 +279,14 @@ export const buttons: readonly Sample[] = [
     [
       STATES.rest,
       () => (
-        <Kept start="">
+        <Kept<string> start={PEOPLE.rohan}>
           {(find, keep) => (
-            <Toolbar label={ACTS.search} end={FIELDS.stripsSaid(4)} onClear={nothing}>
-              <SearchInput label={FIELDS.find} value={find} onChange={keep} />
-            </Toolbar>
+            <Panel titleId="library-toolbar" title={FRAME.clients}>
+              <Toolbar label={ACTS.search} end={FIELDS.found} onClear={nothing}>
+                <SearchInput label={FIELDS.find} value={find} onChange={keep} />
+              </Toolbar>
+              <p className={styles.roomed}>{PEOPLE.rohan}</p>
+            </Panel>
           )}
         </Kept>
       ),

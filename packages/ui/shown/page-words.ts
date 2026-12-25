@@ -18,6 +18,8 @@ export const LISTS = {
   payments: "Payments",
   nothing: "No payments yet",
   order: "Order",
+  hyphened:
+    "Each no-show has a follow-up on the same day, and orders PO-117 and PO-118 are held until the re-count is in.",
   orders: [
     {
       name: "Order PO-118",
@@ -44,7 +46,10 @@ export const LISTS = {
   delete: {
     open: "Delete",
     sending: "Deleting…",
-    ask: (count: number) => keptWhole(`Delete ${String(count)} payments?`),
+    ask: (clients: readonly string[]) =>
+      clients.length === 1
+        ? `Delete the payment from ${clients.join("")}?`
+        : keptWhole(`Delete ${String(clients.length)} payments?`),
     done: (count: number) => keptWhole(`${String(count)} deleted`),
     notDone: (count: number) => keptWhole(`${String(count)} not deleted`),
     refused: "This one is already paid.",
@@ -112,8 +117,9 @@ export const FRAME = {
     { name: "Messages", count: 2 },
     { name: "Clients", count: 0 },
   ],
-  people: ["Leads", "Clients"],
+  people: ["Chats", "Care team"],
   fold: "Fold the menu",
+  unfold: "Open the menu",
   account: "Account",
   signedIn: "karan@example.com",
   signOut: "Sign out",
@@ -122,6 +128,7 @@ export const FRAME = {
     { name: "Visits", items: ["Moves and no-shows", "Reminders"] },
     { name: "Prices", items: ["Services", "Discount codes"] },
   ],
+  settingsLine: keptWhole("Free to move until 24 hours before"),
   badges: { neutral: "Closed", done: "Paid", attention: "Unpaid", warning: "Late", error: "Failed" },
   tiles: [
     { label: "Visits", value: 14 },
@@ -137,7 +144,7 @@ export const FRAME = {
   unsentBody: "It goes by itself once there is signal.",
 } as const;
 
-const HOURS = [keptWhole("9:00 am"), keptWhole("10:00 am"), keptWhole("11:00 am"), keptWhole("12:00 pm")];
+const HOURS = [keptWhole("9:00 am"), keptWhole("10:00 am"), keptWhole("11:00 am"), keptWhole("12:00 pm")] as const;
 
 export const PICTURES = {
   label: "Compare before and after",
@@ -170,9 +177,10 @@ export const PICTURES = {
   talk: [
     { key: "asked", when: keptWhole("9:12 am"), who: "Rohan M.", text: "Can I come in the afternoon?", tone: "theirs" },
     { key: "told", when: keptWhole("9:14 am"), who: "Karan B.", text: "Yes, at 2:30 pm.", tone: "ours" },
-    { key: "waits", when: keptWhole("9:20 am"), who: "Payment link", tone: "waiting" },
+    { key: "sent", when: keptWhole("9:20 am"), who: "Payment link", tone: "ours" },
     { key: "done", when: keptWhole("9:30 am"), who: "Moved to the afternoon", tone: "done" },
   ],
+  waiting: { key: "waits", who: "Payment", tone: "waiting" },
   today: "Today",
   yesterday: "Yesterday",
   finished: "Service visit finished",
@@ -182,7 +190,7 @@ export const PICTURES = {
   board: "Technicians’ day",
   legend: "Key",
   nobody: "No technician",
-  jobs: keptWhole("3 jobs"),
+  jobs: keptWhole("3 visits"),
   hours: HOURS,
   boardHours: [keptWhole("8:00 am"), ...HOURS],
   kindNames: {
@@ -193,13 +201,23 @@ export const PICTURES = {
     one_visit: "One visit",
   },
   leave: "On leave",
+  noJobs: keptWhole("0 visits"),
+  oneJob: keptWhole("1 visit"),
+  onLeave: "Sanjay T.",
+  clients: ["Rohan M.", "Imran K.", "Dev P.", "Arjun S."],
   day: "Your day",
   now: "Now",
   drive: keptWhole("20 min"),
+  reasons: "What chats were about",
+  chats: [
+    { key: "move", label: "Moving a visit", value: 24, shown: "24" },
+    { key: "care", label: "Care at home", value: 11, shown: "11" },
+    { key: "bill", label: "A payment", value: 5, shown: "5" },
+  ],
   sources: "Bookings by source",
   bars: [
-    { key: "search", label: "Search", value: 48, shown: "48" },
-    { key: "social", label: "Social", value: 31, shown: "31" },
-    { key: "referral", label: "Referral", value: 14, shown: "14" },
+    { key: "search", label: "Search", value: 48, shown: "48%" },
+    { key: "social", label: "Social", value: 31, shown: "31%" },
+    { key: "referral", label: "Referral", value: 14, shown: "14%" },
   ],
 } as const;

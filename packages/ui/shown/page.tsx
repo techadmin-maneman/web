@@ -14,13 +14,15 @@ import { Panel } from "../Panel.tsx";
 import { PopoverItem } from "../Popover.tsx";
 import { SectionHead } from "../SectionHead.tsx";
 import { ChangeBar, SettingsLayout, SubNav } from "../SettingsLayout.tsx";
-import { FOLDS, NavAccount, NavButton, NavGroup, NavItem, NavSubItem, NavSubItems, SideNav } from "../SideNav.tsx";
+import { NavAccount, NavButton, NavGroup, NavItem, NavSubItem, NavSubItems } from "../SideNav.tsx";
 import { StatTile } from "../StatTile.tsx";
 import { TabBar, TabBarItem } from "../TabBar.tsx";
 import { TabButton, Tabs } from "../Tabs.tsx";
 import { TextButton } from "../TextLink.tsx";
 import { typeLook, type TextStyle } from "../type.ts";
+import { ICONS_OF, nav, navItems } from "./menu.tsx";
 import { FACTS, FRAME, LISTS } from "./page-words.ts";
+import { PAYMENTS, paymentsTable, WithView } from "./tables.tsx";
 import styles from "./library-page.module.css";
 import { marks } from "./marks.tsx";
 import {
@@ -40,7 +42,6 @@ import { ACTS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
 const here = "#library";
 const TEXT: readonly TextStyle[] = ["display", "page", "section", "card", "body", "secondary", "caption", "figure"];
-const ICONS_OF = [ACTION_ICONS.house, ACTION_ICONS.listChecks, ACTION_ICONS.squareKanban, ACTION_ICONS.user] as const;
 
 const tabs = (
   <Kept<string> start={FRAME.tabNames[0]}>
@@ -72,54 +73,6 @@ const crumbs = (
   <Breadcrumbs label={FRAME.where} crumbs={[{ label: FRAME.clients, to: here }, { label: PEOPLE.rohan }]} />
 );
 
-const navItems = FRAME.items.map((item, at) => (
-  <NavItem
-    key={item.name}
-    to={here}
-    icon={ICONS_OF[at] ?? ACTION_ICONS.user}
-    name={item.name}
-    current={at === 1}
-    count={item.count}
-    urgent={"urgent" in item}
-  />
-));
-
-const nav = (folded: boolean) => (
-  <Stage tall>
-    <SideNav
-      open
-      folded={folded}
-      label={folded ? STATES.folded : FRAME.nav}
-      head={
-        <>
-          <Mark className={styles.navMark} />
-          <span className={FOLDS}>
-            <Wordmark className={styles.navBrand} />
-          </span>
-        </>
-      }
-      foot={
-        <>
-          <NavButton icon={ACTION_ICONS.panelLeft} name={FRAME.fold} onClick={nothing} />
-          <NavAccount label={FRAME.account} initials="KB" name={PEOPLE.karan} detail={FRAME.signedIn}>
-            {(close) => <PopoverItem onClick={close}>{FRAME.signOut}</PopoverItem>}
-          </NavAccount>
-        </>
-      }
-    >
-      <NavGroup label={FRAME.groups[0]}>{navItems.slice(0, 2)}</NavGroup>
-      <NavGroup label={FRAME.groups[1]}>
-        {navItems.slice(2)}
-        <NavSubItems label={FRAME.groups[1]}>
-          {FRAME.people.map((name, at) => (
-            <NavSubItem key={name} to={here} name={name} current={at === 1} />
-          ))}
-        </NavSubItems>
-      </NavGroup>
-    </SideNav>
-  </Stage>
-);
-
 const settingsMenu = (
   <SubNav
     label={FRAME.settings}
@@ -146,8 +99,8 @@ const changes = (
 );
 
 const apart = (id: string) => (
-  <Apart id={id} title={FRAME.older} count={12} line={FRAME.olderLine}>
-    <p>{FRAME.hairLine}</p>
+  <Apart id={id} title={LISTS.payments} count={PAYMENTS.length}>
+    <WithView>{paymentsTable}</WithView>
   </Apart>
 );
 
@@ -161,6 +114,25 @@ const texts = (
   </>
 );
 
+/** A phone's bar, its second tab the one open. */
+const tabBar = (
+  <Stage>
+    <TabBar label={FRAME.nav}>
+      {FRAME.items.map((item, at) => (
+        <TabBarItem
+          key={item.name}
+          to={here}
+          icon={ICONS_OF[at] ?? ACTION_ICONS.user}
+          name={item.name}
+          current={at === 1}
+          count={item.count}
+          urgent={"urgent" in item}
+        />
+      ))}
+    </TabBar>
+  </Stage>
+);
+
 /** The menu's own parts stand on its navy. */
 const ON_INK = ["ink"] as const;
 
@@ -171,27 +143,38 @@ const twoTiles = (
   </>
 );
 
+const twoPanels = (look: string) => (
+  <>
+    <Panel titleId={`library-split-${look}`} title={LISTS.payments}>
+      <WithView>{paymentsTable}</WithView>
+    </Panel>
+    <Panel titleId={`library-split-${look}-hair`} title={FRAME.hair}>
+      <p className={styles.roomed}>{FRAME.hairLine}</p>
+    </Panel>
+  </>
+);
+
 export const page: readonly Sample[] = [
   ...shown("PageHeader", [
-    [
-      "Every part of it",
-      () => <PageHeader title={PEOPLE.rohan} meta={FRAME.meta} crumbs={crumbs} actions={book} tabs={tabs} />,
-    ],
+    ["Every part of it", () => <PageHeader title={PEOPLE.rohan} under={FRAME.meta} actions={book} tabs={tabs} />],
     ["A title alone", () => <PageHeader title={LISTS.payments} />],
     ["With a mark", () => <PageHeader title={PEOPLE.rohan} mark={<Initials name={PEOPLE.rohan} />} />],
-    [STATES.long, () => <PageHeader title={LONG_NAME} smallTitle="long" />],
+    [STATES.long, () => <PageHeader title={LONG_NAME} smallTitle="smaller" />],
   ]),
   ...shown("Breadcrumbs", [[STATES.rest, () => crumbs], over(() => crumbs), reached(() => crumbs)]),
   ...shown("SectionHead", [
-    [STATES.rest, () => <SectionHead title={LISTS.visits} />],
-    ["With an action", () => <SectionHead title={LISTS.visits} end={<TextButton>{ACTS.all}</TextButton>} />],
-    ["Over a list", () => <SectionHead level={3} size="list" ruled={false} title={LISTS.visits} />],
+    [STATES.rest, () => <SectionHead size="list" title={LISTS.visits} />],
+    [
+      "With an action",
+      () => <SectionHead size="list" title={LISTS.visits} end={<TextButton>{ACTS.all}</TextButton>} />,
+    ],
+    ["Over a list", () => <SectionHead size="list" ruled={false} title={LISTS.visits} />],
   ]),
   ...shown("Panel", [
     [
       STATES.rest,
       () => (
-        <Panel titleId="library-panel" title={FRAME.hair} count={3} actions={<TextButton>{ACTS.change}</TextButton>}>
+        <Panel titleId="library-panel" title={FRAME.hair} actions={<TextButton>{ACTS.change}</TextButton>}>
           <p className={styles.roomed}>{FRAME.hairLine}</p>
         </Panel>
       ),
@@ -212,40 +195,22 @@ export const page: readonly Sample[] = [
   ]),
   ...shown("Tabs", [[STATES.chosen, () => tabs]]),
   ...shown("TabButton", [
-    ...focused(() => <TabButton current={false}>{FRAME.tabNames[1]}</TabButton>),
-    [STATES.chosen, () => <TabButton current>{FRAME.tabNames[1]}</TabButton>],
-  ]),
-  ...shown("TabBar", [
+    ...focused(() => (
+      <Tabs label={FRAME.tabs}>
+        <TabButton current={false}>{FRAME.tabNames[1]}</TabButton>
+      </Tabs>
+    )),
     [
       STATES.chosen,
       () => (
-        <Stage>
-          <TabBar label={FRAME.nav}>
-            {FRAME.items.map((item, at) => (
-              <TabBarItem
-                key={item.name}
-                to={here}
-                icon={ICONS_OF[at] ?? ACTION_ICONS.user}
-                name={item.name}
-                current={at === 1}
-                count={item.count}
-                urgent={"urgent" in item}
-              />
-            ))}
-          </TabBar>
-        </Stage>
+        <Tabs label={FRAME.tabs}>
+          <TabButton current>{FRAME.tabNames[1]}</TabButton>
+        </Tabs>
       ),
     ],
   ]),
-  ...shown("TabBarItem", [
-    ...focused(() => (
-      <Stage>
-        <TabBar label={FRAME.nav}>
-          <TabBarItem to={here} icon={ACTION_ICONS.house} name={FRAME.items[0].name} current={false} />
-        </TabBar>
-      </Stage>
-    )),
-  ]),
+  ...shown("TabBar", [[STATES.chosen, () => tabBar]]),
+  ...shown("TabBarItem", [...focused(() => tabBar)]),
   ...shown("ActionBar", [
     [
       STATES.rest,
@@ -276,17 +241,14 @@ export const page: readonly Sample[] = [
   ]),
   ...shown(
     "NavGroup",
-    [[STATES.rest, () => <NavGroup label={FRAME.groups[0]}>{navItems.slice(0, 2)}</NavGroup>]],
+    [[STATES.rest, () => <NavGroup label={FRAME.groups[0]}>{navItems(FRAME.items[1].name).slice(0, 2)}</NavGroup>]],
     ON_INK,
   ),
   ...shown(
     "NavItem",
     [
       ...touched(() => <NavItem to={here} icon={ACTION_ICONS.house} name={FRAME.items[0].name} current={false} />),
-      [
-        STATES.chosen,
-        () => <NavItem current to={here} icon={ACTION_ICONS.house} name={FRAME.items[0].name} count={4} />,
-      ],
+      [STATES.chosen, () => <NavItem current to={here} icon={ICONS_OF[1]} name={FRAME.items[1].name} count={4} />],
     ],
     ON_INK,
   ),
@@ -296,8 +258,10 @@ export const page: readonly Sample[] = [
       [
         STATES.rest,
         () => (
-          <NavSubItems label={FRAME.groups[1]}>
-            <NavSubItem to={here} name={FRAME.people[0]} current={false} />
+          <NavSubItems label={FRAME.items[2].name}>
+            {FRAME.people.map((name, at) => (
+              <NavSubItem key={name} to={here} name={name} current={at === 1} />
+            ))}
           </NavSubItems>
         ),
       ],
@@ -320,7 +284,7 @@ export const page: readonly Sample[] = [
   ...shown(
     "NavAccount",
     focused(() => (
-      <NavAccount label={FRAME.account} initials="KB" name={PEOPLE.karan} detail={FRAME.signedIn}>
+      <NavAccount label={`${FRAME.account}, ${PEOPLE.karan}`} initials="KB" name={PEOPLE.karan} detail={FRAME.signedIn}>
         {(close) => <PopoverItem onClick={close}>{FRAME.signOut}</PopoverItem>}
       </NavAccount>
     )),
@@ -332,7 +296,7 @@ export const page: readonly Sample[] = [
       () => (
         <SettingsLayout menu={settingsMenu}>
           <Panel titleId="library-settings" title={FRAME.settingsGroups[0].items[0]}>
-            <p className={styles.roomed}>{FRAME.hairLine}</p>
+            <p className={styles.roomed}>{FRAME.settingsLine}</p>
           </Panel>
         </SettingsLayout>
       ),
@@ -382,7 +346,10 @@ export const page: readonly Sample[] = [
   ...shown("Columns", [[STATES.rest, () => <Columns>{twoTiles}</Columns>]]),
   ...shown(
     "Split",
-    (["side", "wide", "even"] as const).map((look) => [`Look: ${look}`, () => <Split look={look}>{twoTiles}</Split>]),
+    (["side", "wide", "even"] as const).map((look) => [
+      `Look: ${look}`,
+      () => <Split look={look}>{twoPanels(look)}</Split>,
+    ]),
   ),
   ...shown("Mark", [[STATES.rest, () => <Mark className={styles.mark} />]], EVERY_GROUND),
   ...shown("Wordmark", [[STATES.rest, () => <Wordmark className={styles.mark} />]], EVERY_GROUND),

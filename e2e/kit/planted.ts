@@ -9,8 +9,8 @@ interface Planted {
   readonly change: string;
   readonly group: string;
   readonly css: string;
-  /** For a change that takes a state's look away: how the judge's own line on it begins (./judge.ts). */
-  readonly unshown?: string;
+  /** For a change that the judge must name as well: how its line begins (./judge.ts). */
+  readonly named?: string;
 }
 
 export const PLANTED: readonly Planted[] = [
@@ -48,12 +48,18 @@ export const PLANTED: readonly Planted[] = [
     change: "a box without its ring",
     group: "boxes",
     css: '[data-part="TextInput"] [data-force="focus-visible"] { outline: none; }',
-    unshown: "TextInput: Keyboard focus = ",
+    named: "TextInput: Keyboard focus = ",
   },
   {
     change: "a row's ground under a pointer as its card's",
     group: "lists",
     css: '[data-part="ListRow"] [data-force="hover"] { background: var(--ui-raised); }',
-    unshown: "ListRow: Pointer over = ",
+    named: "ListRow: Pointer over = ",
+  },
+  {
+    change: "a pill as wide as its page",
+    group: "boxes",
+    css: '[data-part="DayInput"] [data-state="As a pill"] > div > div > * { flex: 1; }',
+    named: "DayInput: As a pill: ",
   },
 ];

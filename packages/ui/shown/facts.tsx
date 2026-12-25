@@ -1,7 +1,8 @@
 // The library page's facts, and the step that changes one (./LibraryPage.tsx).
 
+import form from "../forms.module.css";
 import { AddForm } from "../AddForm.tsx";
-import { DescriptionList, Fact } from "../DescriptionList.tsx";
+import { DescriptionList, endsLook, Fact } from "../DescriptionList.tsx";
 import { EditableRow, OpenRow } from "../EditableRow.tsx";
 import { NumberInput, TextInput } from "../Field.tsx";
 import { TextField } from "../FieldRows.tsx";
@@ -42,7 +43,7 @@ const price = (opened: boolean) =>
       now={opened ? FACTS.price : undefined}
       words={FACTS.editing}
       opened={opened}
-      start={() => "2200"}
+      start={(): string => (opened ? "2200" : "2000")}
       save={kept}
     >
       {(control, draft, setDraft) => (
@@ -70,7 +71,9 @@ const adding = (wrong: boolean) => (
         onAdded={nothing}
         onCancel={nothing}
       >
-        <TextField label={FIELDS.name} value={name} onChange={keep} maxLength={40} />
+        <div className={form.fields}>
+          <TextField label={FIELDS.name} value={name} onChange={keep} maxLength={40} />
+        </div>
       </AddForm>
     )}
   </Kept>
@@ -117,7 +120,7 @@ export const facts: readonly Sample[] = onCards(IN_PANELS, [
     [
       STATES.rest,
       () => (
-        <dl>
+        <dl className={endsLook}>
           <Fact term={FIELDS.mobile} details={PEOPLE.mobile} />
         </dl>
       ),
