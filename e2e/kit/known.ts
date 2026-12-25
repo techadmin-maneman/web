@@ -131,12 +131,6 @@ export const KNOWN: readonly Known[] = [
     "open-sheet: Keyboard focus",
   ),
   ...known(
-    ["ops-dark"],
-    "the ring on its cross is as dark as the sheet",
-    "open-picker-sheet: Keyboard focus",
-    "open-period-sheet: Keyboard focus",
-  ),
-  ...known(
     PHONES,
     "its hours are cut on a phone, where no screen draws it",
     "DayTimeline: At rest: ",

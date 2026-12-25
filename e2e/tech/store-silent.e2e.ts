@@ -451,6 +451,7 @@ test("asks for the photograph of the door again where the phone did not keep it"
   await shutter.click();
   await expect(shutter).toHaveAttribute("aria-busy", "true");
   await expect(page.getByText(onePhoto.missed, { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(shutter).not.toHaveAttribute("aria-busy");
   await expect(shutter).toBeEnabled();
   // The camera covers the app's own line, so it says why as well, with the way on.
   const camera = page.getByRole("dialog", { name: notHome.camera.title });
