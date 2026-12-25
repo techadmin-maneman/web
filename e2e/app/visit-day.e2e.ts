@@ -4,7 +4,7 @@
 // answer is held to the API's contract (e2e/support.ts).
 
 import type { Page } from "@playwright/test";
-import { addDays, indiaClock, indiaDate } from "../../packages/web-kit/dates.ts";
+import { addDays, clockOf, indiaDate } from "../../packages/web-kit/dates.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answerAgain, onTheDay, type Visit } from "./on-the-day.ts";
@@ -22,10 +22,10 @@ test("puts a technician running late after the arrival window, never at a time a
     latest_update: { kind: "running_late", minutes: 15, at: said },
   }));
   await expect(page.getByText(live.runningLate("Imran"))).toBeVisible();
-  const around = indiaClock(new Date(Date.parse(said) + 15 * MINUTE_MS).toISOString());
+  const around = clockOf(new Date(Date.parse(said) + 15 * MINUTE_MS).toISOString());
   await expect(page.getByText(live.arrivingAround(around))).toBeVisible();
   // Their word as their app sent it, and a note or a message still to send.
-  await expect(page.getByText(`Imran, ${indiaClock(said)}: “${live.word.running_late(15)}”`)).toBeVisible();
+  await expect(page.getByText(`Imran, ${clockOf(said)}: “${live.word.running_late(15)}”`)).toBeVisible();
   await expect(page.getByRole("button", { name: appCopy.home.note })).toBeVisible();
   await expect(page.getByRole("link", { name: live.messageUs })).toHaveAttribute(
     "href",

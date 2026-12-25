@@ -5,7 +5,7 @@
 // is held for them here.
 
 import type { Page } from "@playwright/test";
-import { indiaClock, listMonth, shortDate, weekdayDate } from "../../packages/web-kit/dates.ts";
+import { clockOf, listMonth, shortDate, weekdayDate } from "../../packages/web-kit/dates.ts";
 import { indiaDate } from "../../src/lib/india-time.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
@@ -116,7 +116,7 @@ test("Home offers the next service on the day it falls due, and the sheet opens 
   // The due day at a tap, at the first start of the morning offered.
   const firstMorning = startsOn(due.date)[0]?.starts_at ?? "";
   await when
-    .getByRole("button", { name: appCopy.booking.when.dueOn(shortDate(due.date), indiaClock(firstMorning)) })
+    .getByRole("button", { name: appCopy.booking.when.dueOn(shortDate(due.date), clockOf(firstMorning)) })
     .click();
   await expect(when.locator(CHOSEN_DAY)).toHaveAccessibleName(dayNamed(weekdayDate(due.date)));
   await expect(when.locator(CHOSEN_TIME)).toHaveAccessibleName("9:00 am");
