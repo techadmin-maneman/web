@@ -49,6 +49,7 @@ const NAMED: Readonly<Record<Detail, string>> = {
 /** The details somebody typed, which a stranger may have. */
 const TYPED: ReadonlySet<Detail> = new Set<Detail>(["first_name", "full_name", "area", "address"]);
 /** The details whose own words may stand in a note or a message, a name's capital with them. */
+const THEIR_NAMES = ["first_name", "full_name"] as const;
 const EXPLAINS = ["first_name", "full_name", "area", "address", "patch_range", "bought"] as const;
 /** Whom we call, when we come and what is due: never cut, however long. */
 const WHOLE: ReadonlySet<Detail> = new Set<Detail>([
@@ -78,11 +79,16 @@ function cut(text: string): string {
 const quoted = (text: string): string => `"${text}"`;
 
 const BY = { client: "They wrote", staff: "We wrote" } as const;
-const lineOf = ({ on, by, text }: Written): string => `  - ${plain(on)}. ${BY[by]}: ${quoted(cut(plain(text)))}`;
+const lineOf = ({ on, by, text }: Written): string => `  - ${plain(on)}. ${BY[by]}: ${quoted(plain(text))}`;
 
-/** The notes or messages that may go, each whole. */
+/** The notes or messages that may go, each whole: one longer than a detail may be is left out, as its end may be the point. */
 const mayGo = (all: readonly Written[] | null | undefined, others: Names, known: Names): string[] =>
-  (all ?? []).filter(({ text }) => plain(text) !== "" && mayBeTold(text, others, known)).map(lineOf);
+  (all ?? [])
+    .filter(({ text }) => {
+      const { length } = Array.from(plain(text));
+      return length > 0 && length <= DETAIL_AT_MOST && mayBeTold(text, others, known);
+    })
+    .map(lineOf);
 
 const NOT_KNOWN = "not known";
 
@@ -103,8 +109,11 @@ export function toldOfThem(
 ): string {
   const picked = DETAILS.filter((detail) => told.includes(detail));
   // Only what this call is told already explains a name in what they wrote.
-  const known = namesOf(EXPLAINS.filter((detail) => told.includes(detail)).map((detail) => theirs[detail] ?? ""));
-  const names = namesOf(others, known);
+  const wordsOf = (details: readonly Exclude<Detail, Lists>[]) =>
+    namesOf(details.filter((detail) => told.includes(detail)).map((detail) => theirs[detail] ?? ""));
+  const known = wordsOf(EXPLAINS);
+  // A place of theirs that is also a name we hold is that name.
+  const names = namesOf(others, wordsOf(THEIR_NAMES));
   const lists: Record<Lists, string[]> = {
     staff_notes: picked.includes("staff_notes") ? mayGo(theirs.staff_notes, names, known) : [],
     chats: picked.includes("chats") ? mayGo(theirs.chats, names, known).slice(-CHATS_AT_MOST) : [],

@@ -1,8 +1,8 @@
 // Whether what somebody wrote names a person who is not the one it was written of (docs/decisions/0461-what-a-call-is-told.md).
-// It is for a text in English letters, as ./free-text.ts gives it one. A name we hold is known in either script, and one we
-// do not by its capital or a list of common ones. A word taken for a name wrongly costs one line, so it errs that way.
+// It is for a text in English letters, as ./free-text.ts gives it one. A name we hold is known in either script, and any word
+// that is no everyday one is taken for a name. One taken for a name wrongly costs one line, so it errs that way.
 
-import { COMMON_NAMES } from "./common-names.ts";
+import { isEveryday } from "./everyday-words.ts";
 
 /** Words that may have a capital in the middle of a sentence and name nobody. */
 const NOBODY = new Set(
@@ -26,6 +26,8 @@ const TITLES = new Set("mr mrs ms dr smt shri sri".split(" "));
 const SHORTENED = new Set([...TITLES, ..."sh prof capt col maj adv er st".split(" ")]);
 /** What is put on the end of a name in one word with it: "Kabirji". */
 const COURTESY = /(?<=^.{3,})(?:ji|jee|bhai|bhaiya|uncle|aunty|didi|saab|sahab)$/;
+/** The rest of a word cut short by a mark before it: the "t" of "don't". */
+const AFTER_MARK = /['\u2019]$/;
 
 /** Every word of a text, in small letters with no accents. */
 const wordsIn = (text: string): string[] =>
@@ -116,8 +118,8 @@ const begins = (gap: string, before: string | null): boolean =>
   (/[.!?]\s+$/.test(gap) && !(gap.trimEnd() === "." && (before.length === 1 || SHORTENED.has(before))));
 
 /**
- * Whether a text in English letters names somebody else: one of `others`, a common name, whoever a title is of, or a word
- * with a capital that begins no sentence, unless it is in `known` or names nobody.
+ * Whether a text in English letters may name somebody else: one of `others`, whoever a title is of, a word that is no
+ * everyday one, or one with a capital that begins no sentence, unless it is in `known` or names nobody.
  */
 export function namesAnother(text: string, others: Names, known: Names): boolean {
   let before: string | null = null;
@@ -127,11 +129,13 @@ export function namesAnother(text: string, others: Names, known: Names): boolean
     const bare = word.replace(COURTESY, "");
     const isFirst = begins(text.slice(from, index), before);
     const isTitled = before !== null && TITLES.has(before);
+    const isRest = AFTER_MARK.test(text.slice(from, index));
     before = word;
     from = index + said.length;
-    if ([word, bare].some((each) => isIn(others, each))) return true;
+    if (isTitled || [word, bare].some((each) => isIn(others, each))) return true;
     if (isIn(known, word) || isIn(known, bare)) continue;
-    if (isTitled || COMMON_NAMES.has(word) || COMMON_NAMES.has(bare)) return true;
+    if (word.length === 1 && !isRest && !["a", "i", "x"].includes(word)) return true;
+    if (!NOBODY.has(word) && !isEveryday(word)) return true;
     const hasCapital = said !== word && !(isFirst && said.slice(1) === word.slice(1));
     if (hasCapital && !NOBODY.has(word)) return true;
   }

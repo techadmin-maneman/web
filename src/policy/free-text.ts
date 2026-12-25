@@ -13,7 +13,7 @@ const HEALTH = new RegExp(
   [
     "allerg|elerg[iy]|alerg|rash|(?<![a-z])itch|eczema|psoria|dermat|dandruff|seborr|fung(?:al|us)|infect|irritat|inflam|blister",
     "swell(?:ing|s)|swollen|redness|hives|sores?\\b|burning|steroid|skin (?:condition|problem|issue|disease|reaction)",
-    "sensitive (?:skin|scalp)|react(?:s|ed|ion)|khujli|khujali|kharish|daane|chakatt|rusi\\b|jalan|acne|pimple|bleed|scab",
+    "sensitive (?:skin|scalp)|react(?:s|ed|ion)|khujli|khujali|kharish|daane|chakatt|rusi\\b|jalan|acne|pimple|bleed|scab|burn(?:s|ed)|vitiligo|ringworm|follicul|alopecia|boils?\\b|red patch|peel|flak[ey]|khujlee|psoras|eczma|ecxema|turn(?:s|ed) red",
     "एलर्ज|ऐलर्ज|अलर्ज|खुजली|खारिश|दाने|चकत्त|रूसी|जलन|सूजन|संक्रमण|एक्ज़?िमा|सोरायसिस|फंगल|इन्फ़?ेक्शन|त्वचा",
   ].join("|"),
   "iu",
@@ -58,20 +58,35 @@ const PRIVATE = [
   /\p{Sc}|\b(?:rs|inr|rupees?|rupaye|rupaya|paise|paisa|grand|k)\b/iu,
   new RegExp(`(?<![\\p{L}\\p{M}])(?:${SUM_UNITS})(?![\\p{L}\\p{M}])`, "iu"),
   /\d\s?-?(?:k|l|t|cr)\b/i,
-  new RegExp(`\\b(?:${NUMBER_WORDS}|do)(?:[^A-Za-z\\d]{1,3}(?:${NUMBER_WORDS}|do)){2,}\\b`, "i"),
+  new RegExp(`\\b(?:${NUMBER_WORDS}|${TENS}|do)(?:[^A-Za-z\\d]{1,3}(?:${NUMBER_WORDS}|${TENS}|do)){2,}\\b`, "i"),
 ];
+/** How many of a thing that is counted aloud and is no money: "30%", "5 by 8 inches", "2 or 3 days". */
+const COUNT = `(?:\\d{1,3}(?:\\.\\d)?|${NUMBER_WORDS}|${TENS})`;
+const COUNTED = new RegExp(
+  `(?<![\\p{L}\\d.,])${COUNT}(?:\\s?(?:-|to|or|by|x)\\s?${COUNT})?\\s?(?:%|percent\\b|(?:inch(?:es)?|cms?|mm|min(?:ute)?s?|hours?|hrs?|days?|weeks?|months?|years?|times|baje|o'clock|visits?|patch(?:es)?|photos?|pictures?|people)\\b)`,
+  "giu",
+);
+/** An hour as it is said: "after 6", "between 4 and 6". "At 6" may be a price, so it is not one. */
+const HOUR = `(?:1[0-2]|[1-9]|${NUMBER_WORDS}|eleven|twelve)`;
+const HOURS = new RegExp(
+  `\\b(?:after|before|till|until|between) ${HOUR}(?: (?:and|to|or) ${HOUR})?\\b(?![\\d:.,]*\\d)`,
+  "gi",
+);
+/** Any number left once those are out, but for "one" and the "do" and "ek" that are words of their own. */
+const LEFT_OVER = new RegExp(`\\d|\\b(?!(?:one|ek|char)\\b)(?:${NUMBER_WORDS}|${TENS})\\b`, "i");
 const OF_MONEY =
-  /\b(?:prices?|rates?|costs?|quoted?|quotes|charged?|charges|paid|pay|payment|refund(?:ed)?|discount|budget|emi|advance|deposit|amount|bill|offer(?:ed)?|balance|dues?)\b/i;
+  /\b(?:owe[sd]?|owing|fees?|total|sold|worth|spent|spend|prices?|rates?|costs?|quoted?|quotes|charged?|charges|paid|pay|payment|refund(?:ed)?|discount|budget|emi|advance|deposit|amount|bill|offer(?:ed)?|balance|dues?)\b/i;
 const ANY_NUMBER = new RegExp(`\\d|\\b(?:${NUMBER_WORDS}|${TENS})\\b`, "i");
 
-/** Whether a text has a figure that is no small one, or any beside a word of money. A day and a time are none. */
+/** Whether a text has a number that is no day, no time and no count of a thing, or any beside a word of money. */
 function hasFigure(text: string): boolean {
   const figures = text.match(/\d+/g) ?? [];
   const joined = (text.match(JOINED) ?? []).map((all) => all.replace(/\D/g, ""));
   return (
     [...figures, ...joined].some((figure) => figure.length > FIGURES_AT_MOST) ||
     figures.join("").length > FIGURES_TOGETHER ||
-    (OF_MONEY.test(text) && ANY_NUMBER.test(text))
+    (OF_MONEY.test(text) && ANY_NUMBER.test(text)) ||
+    LEFT_OVER.test(text.replace(COUNTED, " ").replace(HOURS, " "))
   );
 }
 

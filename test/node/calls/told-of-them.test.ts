@@ -16,6 +16,11 @@ const PAST = "2026-09-01T06:00:00.000Z";
 const NEXT = "2026-10-09T06:00:00.000Z";
 
 type Value = string | number | null;
+/** The marks of what somebody wrote, which goes in everyday words alone. */
+const WRITTEN = new Map([
+  ["staff_notes.body", "mirror"],
+  ["chat_messages.text", "helmet"],
+]);
 /** What a row needs to be found at all: every other text and number is a mark. */
 const HELD: Readonly<Record<string, Readonly<Record<string, Value>>>> = {
   people: { id: PERSON, erased_at: null, merged_into: null, not_client_at: null, client_since: null, package: "tier" },
@@ -75,7 +80,7 @@ function marked(): World {
     if (name === "technician_id") return "tech";
     if (/(?:_at|_on|_until|^date|^day|^month|since)$/.test(name)) return PAST;
     const at = marks.size + 1;
-    const mark = type === "TEXT" ? `zq${lettersOf(at)}qz` : 7_000_011 + at * 100;
+    const mark = type === "TEXT" ? (WRITTEN.get(`${table}.${name}`) ?? `zq${lettersOf(at)}qz`) : 7_000_011 + at * 100;
     marks.set(String(mark), `${table}.${name}`);
     return mark;
   };
@@ -112,7 +117,10 @@ async function toldOf(world: World, told: readonly Detail[], db = asD1(world.db)
 /** Each column whose mark is in a text, a sum of rupees read back as the paise it is. */
 function columnsIn({ marks }: World, text: string): string[] {
   const words = new Set(
-    [...(text.match(/zq[a-z]+qz/g) ?? []), ...text.replace(/[,.]/g, "").matchAll(/\d{7,}/g)].map(String),
+    [
+      ...(text.match(/zq[a-z]+qz|\b(?:mirror|helmet|umbrella)\b/g) ?? []),
+      ...text.replace(/[,.]/g, "").matchAll(/\d{7,}/g),
+    ].map(String),
   );
   return [...marks].flatMap(([mark, column]) => (words.has(mark) ? [column] : [])).toSorted();
 }

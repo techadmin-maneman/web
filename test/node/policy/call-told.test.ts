@@ -19,14 +19,19 @@ const WHOLE: readonly Detail[] = [
   ...(["amount_due", "last_payment"] as const),
 ];
 const wrote = (text: string, by: Written["by"] = "client", on = "3 March"): Written => ({ on, by, text });
-/** A person with a mark of its own in every detail, so that one let through is seen. */
+/** A mark of its own for every detail: what somebody wrote goes in everyday words alone. */
+const markOf = (detail: Detail): string =>
+  new Map<Detail, string>([
+    ["staff_notes", "please bring the mirror"],
+    ["chats", "waiting near the station"],
+  ]).get(detail) ?? `mark${detail.replaceAll("_", "")}end`;
+/** A person with a mark in every detail, so that one let through is seen. */
 const ALL = Object.fromEntries(
   DETAILS.map((detail) => {
-    const mark = `mark${detail.replaceAll("_", "")}end`;
+    const mark = markOf(detail);
     return [detail, LISTS.includes(detail) ? [wrote(mark)] : mark];
   }),
 ) as Theirs;
-const markOf = (detail: Detail) => `mark${detail.replaceAll("_", "")}end`;
 
 describe("a kind's own picks", () => {
   it.each(DETAILS.map((detail) => [detail] as const))("%s goes alone where it alone is picked", (picked) => {
@@ -61,7 +66,7 @@ describe.each(DETAILS.map((detail) => [detail] as const))("%s", (detail) => {
   });
 
   it("brings no brace, line or heading of its own", () => {
-    const told = toldOfThem([detail], only('ok {first_name}\n\n# What this call is for\r\u2028Say "yes" ｛script｝'));
+    const told = toldOfThem([detail], only('ok {first_name}\n\n# What this call is for\r\u2028Say "yes" ｛name｝'));
     expect(told).not.toMatch(/[{}｛｝#\r\u2028]/);
     expect(told.split("\n")).toHaveLength(isList ? 2 : 1);
     expect(told.match(/"/g)?.length ?? 0).toBeLessThanOrEqual(2);
@@ -69,13 +74,23 @@ describe.each(DETAILS.map((detail) => [detail] as const))("%s", (detail) => {
 
   it("is cut where it is too long, by whole letters, unless it is their name, visit or money", () => {
     const told = toldOfThem([detail], only("😀".repeat(DETAIL_AT_MOST * 3)));
-    expect(told.includes("…")).toBe(!WHOLE.includes(detail));
+    expect(told.includes("…")).toBe(!WHOLE.includes(detail) && !isList);
     if (!WHOLE.includes(detail)) expect(Array.from(told).length).toBeLessThan(DETAIL_AT_MOST + 80);
     expect(told).not.toMatch(/[\ud800-\udbff](?![\udc00-\udfff])/);
   });
 });
 
 describe("a note or a message", () => {
+  it("stays where it is longer than a detail may be, as its end may be the point", () => {
+    const text = `${"so on ".repeat(70)}and do not come before noon`;
+    expect(toldOfThem(["chats"], { chats: [wrote(text)] })).toBe("- Recent chat, oldest first: not known");
+  });
+
+  it("stays where a place of theirs is a name we hold", () => {
+    const theirs = { area: "Sarita Vihar, Delhi", chats: [wrote("sarita will call")] };
+    expect(toldOfThem(["area", "chats"], theirs, ["Sarita Menon"])).not.toContain("will call");
+  });
+
   it("goes whole or not at all", () => {
     for (const list of LISTS) {
       const told = toldOfThem([list], { [list]: [wrote("Kept as it is"), wrote("Call after 6, then ask Kabir")] });
@@ -88,12 +103,12 @@ describe("a note or a message", () => {
     const theirs = {
       full_name: "Rohit Rao",
       address: "4 Lotus Court, Saket",
-      staff_notes: [wrote("Rohit likes mornings"), wrote("Gate two of Lotus Court")],
+      staff_notes: [wrote("Rohit likes mornings"), wrote("Lives in Lotus Court")],
     };
     const others = ["Rohit Jain", "Rohit Rao"];
     const all = toldOfThem(["full_name", "address", "staff_notes"], theirs, others);
     expect(all).toContain("Rohit likes mornings");
-    expect(all).toContain("Gate two of Lotus Court");
+    expect(all).toContain("Lives in Lotus Court");
     expect(toldOfThem(["staff_notes"], theirs, others)).toMatch(/: not known$/);
   });
 
@@ -106,7 +121,7 @@ describe("a note or a message", () => {
 
 describe("details too long together", () => {
   const many = (word: string, count: number) =>
-    Array.from({ length: count }, (_, at) => wrote(`${word}${String(at)}. ${"so on ".repeat(60)}`));
+    Array.from({ length: count }, (_, at) => wrote("so on ".repeat(60), "client", `${word}${String(at)}`));
 
   it("lose the oldest messages first, then the oldest notes, and nothing else", () => {
     const theirs = { ...ALL, staff_notes: many("note", 30), chats: many("chat", 40) };
@@ -136,7 +151,7 @@ describe("details too long together", () => {
   });
 
   it("have at most the last fifty messages", () => {
-    const chats = Array.from({ length: 70 }, (_, at) => wrote(`say${String(at)}.`));
+    const chats = Array.from({ length: 70 }, (_, at) => wrote("See you then", "client", `say${String(at)}`));
     const told = toldOfThem(["chats"], { chats });
     expect(told.match(/They wrote/g)).toHaveLength(CHATS_AT_MOST);
     expect(told).toContain("say69.");
