@@ -91,3 +91,72 @@ for (const language of ["en", "hi"] as const)
     await expect(said(scanInstead)).toBeVisible();
     await standApart(page, [said(scanInstead)], said(cannotFit.action));
   });
+
+/** The camera reads this once the page is told `label-shown`: a fake camera shows its decoder no label. */
+async function cameraReads(page: Page, label: string): Promise<void> {
+  await page.addInitScript((read) => {
+    let isShown = false;
+    window.addEventListener("label-shown", () => {
+      isShown = true;
+    });
+    window.Worker = class extends EventTarget {
+      postMessage({ id }: { id: number }) {
+        const data = isShown ? read : null;
+        isShown = false;
+        setTimeout(() => this.dispatchEvent(new MessageEvent("message", { data: { id, type: "qrResult", data } })), 50);
+      }
+      terminate() {
+        // Nothing to stop.
+      }
+    } as unknown as typeof Worker;
+  }, label);
+}
+
+const { malformed, offline, typedLabel } = techCopy.steps.piece;
+for (const { name, label, isOnline, says } of [
+  { name: "is not checked for want of signal", label: "MM-STD-7193-C", isOnline: false, says: offline },
+  { name: "is no label", label: "MM-STD-71", isOnline: true, says: malformed },
+])
+  test(`says above the foot that a code read ${name}`, async ({ page }) => {
+    for (const { width, height, text } of [
+      { width: 360, height: 844, text: 130 },
+      { width: 390, height: 664, text: 100 },
+    ]) {
+      await page.setViewportSize({ width, height });
+      const fake = await fakeTech(page);
+      fake.type = "replacement";
+      fake.pieces = [{ ...ROHITS_PIECE, fitted_at: "2020-07-02" }];
+      fake.kitHairSystems = holding("standard", "MM-STD-5120-A");
+      startedThrough(fake, "before_photos");
+      await page.addInitScript((by) => {
+        document.documentElement.style.fontSize = `${String(by)}%`;
+      }, text);
+      await cameraReads(page, label);
+      await page.goto(`/jobs/${JOB_ID}/piece`);
+      await expect(page.getByRole("button", { name: typeCode, exact: true })).toBeVisible();
+      fake.online = isOnline;
+      await page.evaluate(() => window.dispatchEvent(new Event("label-shown")));
+      const said = page.getByText(says, { exact: true });
+      await expect(said).toBeVisible();
+      const size = `${String(width)} by ${String(height)}`;
+      await expect
+        .poll(
+          () =>
+            said.evaluate((each) => {
+              const { left, bottom } = each.getBoundingClientRect();
+              return document.elementFromPoint(left + 4, bottom - 4) === each;
+            }),
+          { message: `in sight at ${size}` },
+        )
+        .toBe(true);
+      const box = page.getByRole("textbox", { name: typedLabel });
+      if (isOnline) {
+        // The keyboard is not the read's to move; asked for, it goes to the box, which stays once emptied.
+        await expect(box).not.toBeFocused();
+        await page.getByRole("button", { name: typeCode, exact: true }).click();
+        await expect(box).toBeFocused();
+        await box.fill("");
+        await expect(box).toBeFocused();
+      }
+    }
+  });
