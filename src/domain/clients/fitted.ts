@@ -69,7 +69,7 @@ export const hasVisitSince = async (db: D1Database, personId: string, since: str
   (await db
     .prepare(
       `SELECT 1 FROM appointments a WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND ${statusNotIn("a.status", VISIT_CALLED_OFF)}
-         AND (COALESCE(a.first_seen_at, a.synced_at) >= ?2 OR (a.status = 'completed' AND a.window_start >= ?2)) LIMIT 1`,
+         AND (COALESCE(a.first_seen_at, a.synced_at) > ?2 OR (a.status = 'completed' AND a.window_start > ?2)) LIMIT 1`,
     )
     .bind(personId, since)
     .first()) !== null;
