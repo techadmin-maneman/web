@@ -4,6 +4,7 @@
 
 import type { Ref } from "react";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
+import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { classes } from "./classes.ts";
 import { strong, typeLook } from "./type.ts";
 import styles from "./code-field.module.css";
@@ -71,7 +72,8 @@ export function CodeField(props: Props) {
         aria-describedby={describedBy}
         autoFocus={autoFocus}
       />
-      <div className={classes(strong, styles.boxes)} aria-hidden="true">
+      {/* The digits stand here as words, which a recording would keep where it hides what is typed. */}
+      <div className={classes(strong, styles.boxes, NOT_RECORDED)} aria-hidden="true">
         {Array.from({ length: ONE_TIME_CODE.digits }, (_, index) => (
           <div
             key={index}

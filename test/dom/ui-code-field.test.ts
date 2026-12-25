@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CodeField } from "../../packages/ui/CodeField.tsx";
+import { NOT_RECORDED } from "../../packages/web-kit/usage.ts";
 
 /** The code field's rules, as their selectors and their declarations. */
 const rules = [
@@ -71,6 +72,14 @@ describe("CodeField", () => {
 
   it("holds typing while the code is checked", () => {
     expect(pasted("123456", true)).toMatchObject({ heard: [], done: [] });
+  });
+
+  it("keeps the digits it draws out of a recording", () => {
+    const html = renderToStaticMarkup(
+      createElement(CodeField, { value: "48", label: "Code", onChange: () => undefined }),
+    );
+    const drawn = new DOMParser().parseFromString(html, "text/html").querySelector("[data-next]");
+    expect(drawn?.closest(`.${NOT_RECORDED}`)).not.toBeNull();
   });
 
   it("marks the first box next while nothing is typed", () => {
