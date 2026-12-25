@@ -79,7 +79,7 @@
 
   /* The panel (SheetPanel), at the client app's boards' padding, clear of the home bar. */
   .panel {
-    --focus-colour: var(--ink);
+    --focus-colour: var(--sheet-ring);
 
     min-height: 0;
     padding: var(--sp-24) var(--sp-20) calc(var(--sp-24) + env(safe-area-inset-bottom));

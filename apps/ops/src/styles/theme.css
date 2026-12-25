@@ -43,6 +43,7 @@
   --status-note: var(--console-dark-muted);
   --status-note-wash: var(--console-dark-tint);
   --focus-colour: var(--gilt);
+  --sheet-ring: var(--gilt);
   --scrim: var(--console-dark-scrim);
   --shadow-float: var(--console-dark-float);
   --nav-ground: var(--console-dark-nav);
@@ -105,6 +106,7 @@
     --status-note: var(--console-dark-muted);
     --status-note-wash: var(--console-dark-tint);
     --focus-colour: var(--gilt);
+    --sheet-ring: var(--gilt);
     --scrim: var(--console-dark-scrim);
     --shadow-float: var(--console-dark-float);
     --nav-ground: var(--console-dark-nav);

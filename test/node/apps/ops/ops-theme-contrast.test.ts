@@ -135,6 +135,15 @@ describe.each([
     },
   );
 
+  // The keyboard's ring, on a panel that sets its own too (packages/ui/sheet.module.css).
+  it.each([
+    ["--focus-colour", "--ui-ground"],
+    ["--focus-colour", "--ui-raised"],
+    ["--sheet-ring", "--sheet-ground"],
+  ])("%s, the ring, on %s clears 3:1", (ring, ground) => {
+    expect(ratio(hexOf(theme, ring), hexOf(theme, ground))).toBeGreaterThanOrEqual(3);
+  });
+
   // They have no edge: on the page's own grey a screen still loading would look empty.
   it.each(["--loading-ground", "--segmented-track"])("%s is seen on the page and on a card", (fill) => {
     for (const ground of ["--ui-ground", "--ui-raised"]) {
