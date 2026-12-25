@@ -237,7 +237,9 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
   opening("ConfirmSheet", "A change", "question-change", () => question({ change: [SAID.moved] })),
   opening("ConfirmSheet", "A word to type", "question-typed", () => question({ typed: ACTS.yes })),
   opening("ConfirmSheet", STATES.busy, "question-busy", () => question({ body: SAID.refundBody, busy: true })),
-  opening("ConfirmSheet", STATES.wrong, "question-refused", () => question({ refused: SAID.refundRefused })),
+  opening("ConfirmSheet", STATES.wrong, "question-refused", () =>
+    question({ body: SAID.refundBody, refused: SAID.refundRefused }),
+  ),
   opening("ConfirmSheet", "Long words", "question-long", () => question({ title: LONG_LINE, yes: LONG_LINE })),
   opening("QuestionDrawer", "None open", "question-drawer", () => (
     <QuestionPlace value={QuestionDrawer}>{question({ body: SAID.refundBody })}</QuestionPlace>

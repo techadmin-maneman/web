@@ -235,12 +235,23 @@
     color: var(--ui-error);
   }
 
-  .box[aria-invalid="true"] {
+  .box[aria-invalid="true"],
+  .day:has([aria-invalid="true"]) {
     border-color: var(--ui-error);
   }
 
   .onInk[aria-invalid="true"] {
     border-color: var(--error-on-ink);
+  }
+
+  /* Typed in while it is wrong, it stays the red its words are, as a code's boxes do (./code-field.module.css). */
+  .box[aria-invalid="true"]:focus-visible,
+  .day:has([aria-invalid="true"]):focus-within {
+    outline-color: var(--ui-error);
+  }
+
+  .onInk[aria-invalid="true"]:focus-visible {
+    outline-color: var(--error-on-ink);
   }
 
   /* ---- A box to tick ------------------------------------------------------- */
@@ -404,7 +415,7 @@
     cursor: pointer;
   }
 
-  .filePick:hover:not(:has(:disabled)) {
+  .filePick:hover:not(:has(:disabled, [aria-invalid="true"])) {
     border-color: var(--ui-strong);
   }
 
@@ -420,6 +431,11 @@
   .filePick:focus-within {
     outline: var(--focus-width) solid var(--focus-colour);
     outline-offset: var(--focus-inset);
+  }
+
+  .filePick:has([aria-invalid="true"]) {
+    border-color: var(--ui-error);
+    outline-color: var(--ui-error);
   }
 
   .filePickInput {
@@ -543,6 +559,7 @@
 
   .file[aria-invalid="true"] {
     border-color: var(--ui-error);
+    outline-color: var(--ui-error);
   }
 
   .file:disabled {

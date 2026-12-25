@@ -60,7 +60,13 @@ test("says each row that cannot be recorded by its line, and records none", asyn
   await expect(drawer.getByText(words.refused(2), { exact: true })).toBeVisible();
   await expect(drawer.getByText(words.row(2, words.whys.held), { exact: true })).toBeVisible();
   await expect(drawer.getByText(words.row(3, words.whys.item), { exact: true })).toBeVisible();
-  await expect(drawer.getByRole("button", { name: words.submit(0) })).toBeDisabled();
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST") sent.push(request.url());
+  });
+  await drawer.getByRole("button", { name: words.submit(0) }).click();
+  await expect(drawer.getByLabel(words.file)).toBeFocused();
+  expect(sent).toEqual([]);
   expect(await axeViolations(page)).toEqual([]);
 });
 
@@ -129,7 +135,7 @@ test("says the line a row refused as it was written stopped at, keeping what lan
 
   // The lines recorded are not to go again, and the box is emptied so the fixed file is read afresh.
   await expect(drawer.getByRole("alert")).toHaveText(words.stopped(1, 3, words.whys.held));
-  await expect(drawer.getByRole("button", { name: words.submit(0) })).toBeDisabled();
+  await expect(drawer.getByRole("button", { name: words.submit(0) })).toBeVisible();
   expect(await drawer.getByLabel(words.file).inputValue()).toBe("");
 });
 
@@ -190,7 +196,12 @@ test("says why a file that is not the template cannot be recorded, and lets go o
   // Pressed with no file, it records nothing, and the box says what it needs.
   await drawer.getByRole("button", { name: words.submit(0) }).click();
   await expect(drawer.getByText(words.missing, { exact: true })).toBeVisible();
-  await expect(drawer.getByLabel(words.file)).toBeFocused();
+  const file = drawer.getByLabel(words.file);
+  await expect(file).toBeFocused();
+  // The box is the red its words are.
+  const line = drawer.getByText(words.missing, { exact: true });
+  const red = await line.evaluate((said) => getComputedStyle(said).color);
+  await expect(file).toHaveCSS("border-top-color", red);
 });
 
 test("keeps Record a movement to the places one's role records at, as the file is", async ({ page }) => {

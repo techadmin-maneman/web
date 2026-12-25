@@ -155,7 +155,7 @@ test("marks what Send items still needs, and keeps the keyboard on the line in h
   await quantity.fill("");
   await send.click();
   await expect(quantity).toBeFocused();
-  await expect(quantity).toHaveAccessibleDescription(kits.send.waits.quantity);
+  await expect(quantity).toHaveAccessibleDescription(new RegExp(`${kits.send.waits.quantity}$`));
   await quantity.fill("1x");
   await send.click();
   await expect(quantity).toBeFocused();

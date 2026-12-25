@@ -229,7 +229,7 @@ test("deletes a template once sure", async ({ page }) => {
   const form = page.getByRole("dialog", { name: "Starter kit" });
   await form.getByRole("button", { name: deleting.label("Starter kit") }).click();
   const sent = posted(page, `/api/kit-templates/${STARTER}`, "DELETE");
-  await form.getByRole("button", { name: deleting.confirm }).click();
+  await form.getByRole("button", { name: deleting.confirm, exact: true }).click();
   await sent;
   await expect(row(page, "Starter kit")).toHaveCount(0);
   await expect(row(page, "Senior kit")).toBeVisible();
@@ -318,7 +318,7 @@ test("marks what Send still needs: a technician, a quantity, or one put right", 
   const send = form.getByRole("button", { name: kits.send.send });
   await form.getByRole("checkbox", { name: "Faizan Ali" }).uncheck();
   await send.click();
-  await expect(form.getByRole("group", { name: kits.issue.people })).toHaveAccessibleDescription(
+  await expect(form.getByRole("group", { name: kits.issue.people, exact: true })).toHaveAccessibleDescription(
     kits.issue.waits.technician,
   );
   await form.getByRole("checkbox", { name: "Faizan Ali" }).check();
