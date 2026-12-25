@@ -1,5 +1,5 @@
 // A refusal in the console names every rule that what was typed can break, and what greys a button is said beside it: a
-// shorter line that a refused value already meets leaves nobody a way on.
+// shorter line that a refused value already meets leaves nobody a way on. And a message only queued is not said to be sent.
 
 import { describe, expect, it } from "vitest";
 import { neighbourhoodsAllowed } from "../../../../apps/ops/src/areas/rules.ts";
@@ -42,6 +42,20 @@ describe("a refusal says the rule that was broken", () => {
     ["the tools to add", tools.countUpTo(500)],
   ])("of %s: a whole number", (_, line) => {
     expect(plain(line)).toMatch(/whole number/);
+  });
+});
+
+describe("a message that is queued is on its way, not sent", () => {
+  it.each([
+    [0, "Live."],
+    [1, "Live. 1 message on its way."],
+    [2, "Live. 2 messages on their way."],
+  ])("of a launch with %i to tell", (alerts, line) => {
+    expect(plain(areas.launch.done(alerts))).toBe(line);
+  });
+
+  it("of an account kept, whose client is told why", () => {
+    expect(deletions.queue.done.reject).toContain("on its way");
   });
 });
 

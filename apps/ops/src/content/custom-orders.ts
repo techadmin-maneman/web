@@ -129,7 +129,9 @@ export const customOrders = {
     promised: "Promised by (optional)",
     note: "Note (optional)",
     send: "Raise and send the link",
+    /** Said once it is raised, by what the answer shows was done: a link or a purchase order that failed is not claimed. */
     raised: "Raised. Payment link sent.",
+    raisedAlone: "Raised.",
     /** For a client whose first fit is paid: what they pay, in the price's place. */
     priceLabel: "Price to the client",
     /** "Free, first fit paid Sun 12 Sep" */

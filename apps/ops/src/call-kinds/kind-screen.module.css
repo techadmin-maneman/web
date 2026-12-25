@@ -33,19 +33,6 @@
   flex: none;
 }
 
-/* What a notice says, with what may be done about it beside it, or beneath where there is no room. */
-.says {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-8) var(--sp-16);
-  align-items: center;
-  justify-content: space-between;
-}
-
-.says > button {
-  flex: none;
-}
-
 .inset {
   padding: var(--sp-16) var(--row-inset);
 }

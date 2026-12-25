@@ -8,9 +8,7 @@ import { firstNameOf } from "../../lib/names.ts";
 import { standingRecord } from "../../lib/second-numbers.ts";
 import { scriptFor } from "../../policy/call-words.ts";
 import { answersOf, isTriedAgain, keptNote, type CallResult } from "../../policy/calls.ts";
-import { saysName } from "../../policy/call-agents.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
-import type { CallKindShape } from "../../policy/call-kinds.ts";
 import type { FlowStep } from "../../policy/flows.ts";
 import type { CallingProvider } from "../../providers/calling/index.ts";
 import { goOn, letGo, type Pass, type Source } from "../flows/pass.ts";
@@ -18,9 +16,7 @@ import { loadFlows, type TimedDone } from "../flows/timed.ts";
 import { leadStopStatements } from "../leads/stopped.ts";
 import { readsHindi } from "../messages/message-language.ts";
 import { toldToStop } from "../messages/stop-messages.ts";
-import { agentMissing } from "./call-agents.ts";
 import { passAsks, settleAsks } from "./call-asks.ts";
-import { versionShapes } from "./call-kinds.ts";
 import {
   askAgain,
   callPlaced,
@@ -31,7 +27,6 @@ import {
   dropCalls,
   endTry,
   endUnanswered,
-  giveBack,
   giveResults,
   makeCalls,
   referenceOf,
@@ -56,18 +51,7 @@ export interface Calling {
   readonly budget: CallBudget;
 }
 
-/** A step names its kind of call beside the rest of its shape, as src/domain/calls/kind-uses.ts reads it. */
-type CallStep = Extract<FlowStep, { kind: "call" }> & { readonly call_kind?: string };
-
-/** The version of its kind a call went on; null where it named none. */
-async function versionOfCall(
-  db: D1Database,
-  { kind_id: kind, kind_version: version }: Pick<PlacedCallRow, "kind_id" | "kind_version">,
-): Promise<CallKindShape | null> {
-  if (kind === null || version === null) return null;
-  const [found] = await versionShapes(db, [{ kind, version }]);
-  return found?.shape ?? null;
-}
+type CallStep = Extract<FlowStep, { kind: "call" }>;
 
 async function readBack(
   pass: Pass,
@@ -76,7 +60,7 @@ async function readBack(
 ): Promise<void> {
   const { db, now, log } = pass;
   if (!budget.spend(1)) return;
-  const found = await provider.read(call.provider_call_id, await versionOfCall(db, call));
+  const found = await provider.read(call.provider_call_id);
   const isOurs = found.state === "ended" && (found.reference === null || found.reference === referenceOf(call));
   if (!isOurs) {
     if (found.state === "ended") log.error("call_not_ours", { call: call.id });
@@ -109,78 +93,47 @@ async function readBack(
 
 const REACHED_NOBODY = { result: "failed" as CallResult, seconds: 0, transcript: [], note: null, answers: {} };
 
-/** Places one, and answers whether the provider took our key; null where it was not asked, or did not say. */
-async function place(
-  served: Served,
-  calling: Calling & { readonly provider: CallingProvider },
-  due: Try,
-): Promise<boolean | null> {
+async function place(served: Served, calling: Calling & { readonly provider: CallingProvider }, due: Try) {
   const { db, now, log } = served.pass;
   const { provider, settings, budget } = calling;
-  if (!budget.spend(1)) return null;
+  if (!budget.spend(1)) return;
   const call: Claimed | null = await claimCall(served, due, provider.name);
-  if (call === null) return null;
-  const { script, asks, hours_apart: hoursApart, call_kind: kind = null } = JSON.parse(call.step) as CallStep;
+  if (call === null) return;
+  const { script, asks, hours_apart: hoursApart } = JSON.parse(call.step) as CallStep;
   const theirs = (await readsHindi(db, call.person_id)) ? "hi" : "en";
   const other = theirs === "hi" ? "en" : "hi";
   const language = script[theirs].trim() === "" ? other : theirs;
   const end = (again: number | null) =>
     endTry(db, { ...call, from: "placing" }, { ...REACHED_NOBODY, again }, now).run();
-  const firstName = firstNameOf(call.name);
-  const said = scriptFor(script[language], firstName);
-  const version = await versionOfCall(db, call);
-  const isNameless = firstName.trim() === "" && version !== null && saysName(version);
-  if (said === null || said.trim() === "" || isNameless || !mayCallNumber(settings, call.mobile_e164)) {
+  const said = scriptFor(script[language], firstNameOf(call.name));
+  if (said === null || said.trim() === "" || !mayCallNumber(settings, call.mobile_e164)) {
     await end(null);
-    return null;
+    return;
   }
   const placed = await provider.place({
     reference: referenceOf(call),
-    kind,
-    firstName,
     mobileE164: call.mobile_e164,
     language,
     script: said,
     asks,
   });
-  if (placed.state === "placed" && !(await callPlaced(db, { ...call, kind }, placed, now)))
-    await provider.stop(placed.id);
+  if (placed.state === "placed" && !(await callPlaced(db, call, placed.id, now))) await provider.stop(placed.id);
   if (placed.state === "unknown") log.error("call_not_known", { call: call.id });
-  if (placed.state === "no_agent") {
-    log.warn("call_agent_missing", { call: call.id, kind });
-    await db.batch([
-      giveBack(db, call),
-      ...(placed.missing === null ? [] : [agentMissing(db, provider.name, placed.missing)]),
-    ]);
-  }
-  if (placed.state === "key_refused") {
-    log.error("call_key_refused", { call: call.id });
-    await giveBack(db, call).run();
-    return false;
-  }
   if (placed.state === "refused") {
     log.error("call_refused", { call: call.id, code: placed.code });
     await end(isTriedAgain(REACHED_NOBODY, { made: call.tries, most: call.tries_most }) ? hoursApart : null);
   }
-  return placed.state === "placed" ? true : null;
 }
 
-/** Does one thing for each, side by side, for what each came to: one that fails is logged, and holds up no other. */
-async function each<Item, Came>(
-  { log }: Pass,
-  items: readonly Item[],
-  work: (item: Item) => Promise<Came>,
-): Promise<readonly Came[]> {
-  const all = await Promise.allSettled(items.map(work));
-  for (const done of all) if (done.status === "rejected") log.error("call_failed", { error: done.reason });
-  return all.flatMap((done) => (done.status === "fulfilled" ? [done.value] : []));
+/** Does one thing for each, side by side: one that fails is logged, and holds up no other. */
+async function each<Item>({ log }: Pass, items: readonly Item[], work: (item: Item) => Promise<void>): Promise<void> {
+  for (const done of await Promise.allSettled(items.map(work)))
+    if (done.status === "rejected") log.error("call_failed", { error: done.reason });
 }
 
 interface CallsDone extends TimedDone {
   /** Each flow with a call, and whether the hours ops set leave it no time for one. */
   readonly hours: readonly FlowHours[];
-  /** Whether the provider took our key for the calls placed; null where none was, or it did not say. */
-  readonly isKeyTaken: boolean | null;
 }
 
 /**
@@ -195,7 +148,7 @@ export async function serveCalls(
 ): Promise<CallsDone> {
   const { provider } = calling;
   const { flows: ids, open } = await callsToLookAt(db);
-  if (ids.length === 0 && !open) return { messages: [], flows: [], hours: [], isKeyTaken: null };
+  if (ids.length === 0 && !open) return { messages: [], flows: [], hours: [] };
   const pass = await makePass();
   const { now } = pass;
   const served = { pass, sources, limits: await calling.limits() };
@@ -221,15 +174,13 @@ export async function serveCalls(
   if (provider !== null) await makeCalls(db, now);
   await dropCalls(pass);
   await settleAsks(pass, provider !== null);
-  let taken: readonly (boolean | null)[] = [];
   if (provider !== null) {
-    const due = await callsToPlace(served, await provider.kindsReady());
-    taken = await each(pass, due, (call) => place(served, { ...calling, provider }, call));
+    const due = await callsToPlace(served);
+    await each(pass, due, (call) => place(served, { ...calling, provider }, call));
   }
   return {
     messages,
     flows: flows.map(({ id, name, problems }) => ({ id, name, problems })),
     hours: await neverRung(db, flows, { times: served.limits, valueOf: pass.valueOf }),
-    isKeyTaken: taken.includes(false) ? false : (taken.find((is) => is !== null) ?? null),
   };
 }

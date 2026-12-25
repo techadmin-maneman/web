@@ -49,11 +49,9 @@ export const FLOW_TABLES: Readonly<Record<string, PersonalTable>> = {
       "missed",
       "missed_on",
       "created_at",
-      "kind_id",
-      "kind_version",
     ],
     whyLeftOut:
-      "Our and the provider's keys, the kind of call among them, when each try was due and asked about, and when the number called stopped being theirs; the export names the flow.",
+      "Our and the provider's keys, when each try was due and asked about, and when the number called stopped being theirs; the export names the flow.",
     erasure: { deletes: true, why: "Deleted, with what was said: no call is owed to an erased record." },
   },
   call_stops: {

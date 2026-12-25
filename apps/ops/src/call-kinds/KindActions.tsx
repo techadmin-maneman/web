@@ -110,14 +110,6 @@ export function useKindActs(kind: Kind, onKind: (kind: Kind) => void) {
       send({ write: () => kindsApi.retire(id), isIn: (now) => now.retired !== null, done: copy.retire.done }),
     restore: () =>
       send({ write: () => kindsApi.restore(id), isIn: (now) => now.retired === null, done: copy.restore.done }),
-    tryAgain: () =>
-      send({
-        write: () => kindsApi.tryAgain(id),
-        // On its way, or refused once more by now.
-        isIn: ({ agent }) =>
-          agent !== null && (agent.state !== "not_updated" || agent.fault?.since !== kind.agent?.fault?.since),
-        done: null,
-      }),
   };
 }
 export type KindActs = ReturnType<typeof useKindActs>;
