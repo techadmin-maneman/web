@@ -149,8 +149,7 @@ interface MessageRow {
   flow_run_id: string | null;
   flow_step: string | null;
   flow_id: string | null;
-  queued_at: string | null;
-  /** When the hours opened after a call first held it; null for one no call held. */
+  /** When the hours next opened after a call last held it; null for one no call held. */
   late_from: string | null;
   /** What it went as, where it was sent before; null for one never sent. */
   template_version: string | null;
@@ -275,7 +274,7 @@ async function contentOf(
       });
     case "flow_message":
       if (own === null) return { skip: "no flow sends it" };
-      return composeOwnMessage(db, own, { personId: row.person_id, origin, now });
+      return composeOwnMessage(db, own, { personId: row.person_id, written: row.created_at, origin, now });
   }
 }
 
@@ -459,7 +458,7 @@ function messageRowOf(db: D1Database, messageId: string): Promise<MessageRow | n
   return db
     .prepare(
       `SELECT m.state, m.attempts, m.created_at, m.kind, m.subject_id, m.person_id, m.flow_run_id, m.flow_step,
-         r.flow_id, m.queued_at, m.late_from, m.template_version, CASE WHEN f.made_at IS NULL THEN r.counted_from ELSE ${stoodAt("m.created_at")} END AS visit_was,
+         r.flow_id, m.late_from, m.template_version, CASE WHEN f.made_at IS NULL THEN r.counted_from ELSE ${stoodAt("m.created_at")} END AS visit_was,
          p.mobile_e164, p.name, p.test_record, p.erased_at
        FROM outbound_messages m JOIN people p ON p.id = m.person_id LEFT JOIN flow_runs r ON r.id = m.flow_run_id
          LEFT JOIN flows f ON f.id = r.flow_id LEFT JOIN appointments a ON m.subject_kind = 'appointment' AND a.id = m.subject_id
