@@ -81,12 +81,15 @@ async function heldNoLonger({ db, now, log }: UnsentMessagesRun): Promise<Unsent
   return isPromotionTime((await readOpsInputs(db, now, log)).promotionTimes, now) ? results : [];
 }
 
-/** Queued from now, so that the next run does not take them again before they are overdue. */
+/**
+ * Queued and due from now: the next run does not take them again before they are overdue, and none stands in the paced line
+ * at the opening it waited for, behind which it and every other would queue.
+ */
 async function queuedNow({ db, now }: UnsentMessagesRun, messages: readonly UnsentMessage[]): Promise<void> {
   if (messages.length === 0) return;
   await db
     .prepare(
-      "UPDATE outbound_messages SET queued_at = ?2 WHERE id IN (SELECT value FROM json_each(?1)) AND state = 'queued'",
+      "UPDATE outbound_messages SET queued_at = ?2, due_at = ?2 WHERE id IN (SELECT value FROM json_each(?1)) AND state = 'queued'",
     )
     .bind(JSON.stringify(messages.map(({ id }) => id)), now.toISOString())
     .run();

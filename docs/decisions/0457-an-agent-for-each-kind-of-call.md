@@ -38,7 +38,7 @@ called would have stopped nothing.
    told us to stop. Every other message waits, and every other call. Each kind of message says which it is (`src/config/message-kinds.ts`). The
    same holds for one placed that is not read yet. Ops' own words about a visit go only while the visit they are about stands and is still to come.
    **One a call held goes within minutes of the hold ending**, while the hours for promotions are open, or as they next open. Until they have
-   opened once it is not late, however long its step gives it; held past that, it goes by its step's own times. It is asked everything again as
+   opened once a day or some hours on is not late, though a visit begun or its next message due still ends it; held past that, it goes by its step's own times. It is asked everything again as
    it goes, and one that asks them to book goes to nobody who booked since. One no call held goes as it always has.
    Whether a call holds it is asked before consent is read, as the call's end and the wish are written together. The write that claims a message
    to send asks once more whether a call holds it, they still agree, they have asked us to stop, or they were erased.

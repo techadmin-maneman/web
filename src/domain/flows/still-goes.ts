@@ -20,6 +20,20 @@ interface Written {
   readonly runId: string;
   readonly step: string;
   readonly writtenAt: string;
+  /** Whether a call held it and let it go by the next opening, so that a day or so many hours on is not late. */
+  readonly isLetGoInTime?: boolean;
+}
+
+/** The flow with that step as late as it likes, but for what comes of a time: its visit begun, or its next message due. */
+function neverLate(flow: FlowToRun, step: string): FlowToRun {
+  const isOfTime = (late: unknown) => late === "until_moment" || late === "until_next_wait";
+  const versions = [...flow.versions].map(([number, version]) => {
+    const steps = version.steps.map((each) =>
+      each.id === step && each.kind === "message" && !isOfTime(each.late) ? { ...each, late: "any" as const } : each,
+    );
+    return [number, { ...version, steps }] as const;
+  });
+  return { ...flow, versions: new Map(versions) };
 }
 
 /** The run as it is read now, the first way of its flow's that finds it; null where what it is about no longer stands. */
@@ -83,8 +97,9 @@ function wouldDo(
 /** Why a message no longer goes; null while it does. */
 export async function stillGoes(db: D1Database, written: Written, now: Date): Promise<string | null> {
   const [figures, [loaded]] = await Promise.all([readOpsInputs(db, now), loadFlows(db, [written.flow])]);
-  const flow = loaded?.flow ?? null;
-  if (flow === null) return "its flow cannot be run";
+  const own = loaded?.flow ?? null;
+  if (own === null) return "its flow cannot be run";
+  const flow = written.isLetGoInTime === true ? neverLate(own, written.step) : own;
   const pass: Pass = { db, now, log: createLogger(), hours: 0, valueOf: figuresOf(figures), kinds: {} };
   const found = await readAgain(pass, written);
   if (found === null) return "what it is about has changed";

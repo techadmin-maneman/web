@@ -9,14 +9,13 @@ import { STOP_LINKS } from "../../../src/config/message-templates.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
-import { createCallBudget } from "../../../src/lib/call-budget.ts";
-import { requeueUnsentMessages } from "../../../src/scheduled/unsent-messages.ts";
-import { captureLogs, fakeDependencies, fakeQueue, LOCAL_CONFIG, markDatabase } from "../basics.ts";
+import { joinPacedLine } from "../../../src/domain/messages/paced-line.ts";
+import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase } from "../basics.ts";
 import { aCallTo, MAY_HOLD_A_WISH, run } from "../calls/someone-to-call.ts";
 import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
-import { log, message } from "./messaging-fixtures.ts";
+import { log, message, swept } from "./messaging-fixtures.ts";
 
 /** Noon in India, and half past eight that evening, half an hour before the hours for promotions close. */
 const NOON = new Date("2026-09-21T06:30:00.000Z");
@@ -176,16 +175,7 @@ it("a cohort's is not sent to one who left the cohort while it waited", async ()
 
 describe("the sweeper", () => {
   const DOWN = { open: false, fault: "unreachable", detail: "made up" } as const;
-  const swept = (now: Date, open = true) =>
-    requeueUnsentMessages({
-      ...{ db: env.DB, queue: fakeQueue(), log, now, budget: createCallBudget(50) },
-      deps: fakeDependencies({
-        messaging: {
-          send: () => Promise.reject(new Error("The sweeper sends nothing itself.")),
-          connection: () => Promise.resolve(open ? { open } : DOWN),
-        },
-      }),
-    });
+  const AT_ONCE = [{ id: "m1", seconds: 0 }];
   const read = () => run("UPDATE calls SET state = 'ended', result = 'done', seconds = 40");
   beforeEach(async () => {
     await queued("friend_credited", HALF_PAST_EIGHT);
@@ -197,21 +187,29 @@ describe("the sweeper", () => {
   it("takes one no call holds any more at its next pass, once", async () => {
     expect(await swept(later(HALF_PAST_EIGHT, 5))).toEqual([]);
     await read();
-    expect(await swept(later(HALF_PAST_EIGHT, 10))).toEqual(["m1"]);
+    expect(await swept(later(HALF_PAST_EIGHT, 10))).toEqual(AT_ONCE);
     expect(await swept(later(HALF_PAST_EIGHT, 15))).toEqual([]);
+  });
+
+  it("gives those behind it their turns from then, not from the opening it waited for", async () => {
+    await read();
+    const at = later(HALF_PAST_EIGHT, 10);
+    await swept(at);
+    const [launch] = await joinPacedLine(env.DB, later(at, 1), [{ id: "launch" }]);
+    expect(launch?.delaySeconds).toBe(0);
   });
 
   it("leaves it where WhatsApp is down, and takes it once it is back", async () => {
     await read();
-    expect(await swept(later(HALF_PAST_EIGHT, 5), false)).toEqual([]);
-    expect(await swept(later(HALF_PAST_EIGHT, 10))).toEqual(["m1"]);
+    expect(await swept(later(HALF_PAST_EIGHT, 5), DOWN)).toEqual([]);
+    expect(await swept(later(HALF_PAST_EIGHT, 10))).toEqual(AT_ONCE);
   });
 
   it("leaves it to the morning where the hours are shut", async () => {
     await read();
     expect(await swept(later(HALF_PAST_EIGHT, 45))).toEqual([]);
     expect(await due()).toBe(NEXT_OPENING);
-    expect(await swept(later(new Date(NEXT_OPENING), 6))).toEqual(["m1"]);
+    expect(await swept(later(new Date(NEXT_OPENING), 6))).toEqual(AT_ONCE);
   });
 });
 

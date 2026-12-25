@@ -433,3 +433,33 @@ describe("one about their visit, while a call may hold a wish that we stop", () 
     expect(await sending({ now: new Date(NOW.getTime() + 60 * 60_000) })).toMatchObject({ state: "sent" });
   });
 });
+
+describe.each([
+  ["ends with it", '"next":"end"}'],
+  [
+    "goes on two days after the visit",
+    '"next":"on"},{"id":"on","kind":"wait","until":{"after":"visit","by":{"days":2}},"next":"end"}',
+  ],
+])("one that goes until the visit begins, held by a call and let go that day, where its flow %s", (_what, then) => {
+  const minutes = (count: number) => new Date(NOW.getTime() + count * 60_000);
+  /** Held at noon for a visit at one, the call read since, and sent so many minutes on. */
+  const letGoAt = async (count: number) => {
+    await agreesToLaunches();
+    await aDemo({ window_start: minutes(60).toISOString() });
+    await queued(await passedPromotional(), { visit: true });
+    await run('UPDATE flow_versions SET definition = replace(definition, \'"next":"end"}\', ?1)', then);
+    await run("UPDATE flow_runs SET counted_from = ?1, moment_at = ?1", minutes(60).toISOString());
+    await aCallTo(PERSON, { state: "ended", result: "failed", seconds: 40 }, minutes(-1));
+    expect(await sending()).toMatchObject({ sent: [], state: "queued" });
+    await run("UPDATE calls SET result = 'done'");
+    return sending({ now: minutes(count) });
+  };
+
+  it("goes while it is still to come", async () => {
+    expect(await letGoAt(30)).toMatchObject({ state: "sent" });
+  });
+
+  it("does not go once its time has come, though nobody has begun it", async () => {
+    expect(await letGoAt(120)).toMatchObject({ ...SKIPPED, why: "its step would not go now" });
+  });
+});

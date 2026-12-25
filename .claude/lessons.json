@@ -7405,6 +7405,19 @@
    "added": "2026-12-25",
    "ref": "test/worker/messages/let-go-by-kind.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M644",
+   "class": "state",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a job that puts something back on the queue is tested by the delay it hands over, with the queue's longest, and by the clock a minute at a time: the IDs alone say nothing of when, nor of what waits behind",
+   "source": "PR 50, seventh review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/messages/held-by-chance.test.ts",
+   "automate": "test"
   }
  ]
 }
