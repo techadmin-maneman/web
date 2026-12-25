@@ -80,13 +80,13 @@ describe("a form's refusal", () => {
 describe("one press refused, outside a form", () => {
   drawMessages();
 
-  it("is said at the foot of the window as a failure, and reads the page again where it had changed", () => {
+  it("reads the page again where it had changed, for the frame to say, and says nothing at the foot", () => {
     act(() => {
       const press = createElement(RefusedPress, { said: "Unknown place." });
       root.render(createElement(PageRefresh.Provider, { value: refresh }, press));
     });
     expect(page.textContent).toBe("");
-    expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toBe("Unknown place.");
+    expect(document.querySelector("[data-messages] [role=alert]")).toBeNull();
     expect(refresh).toHaveBeenCalledWith("Unknown place.");
   });
 
@@ -108,7 +108,7 @@ describe("one press refused, outside a form", () => {
       const press = createElement(RefusedPress, { said: "Unknown place.", row: "Store room", again: vi.fn() });
       root.render(createElement(PageRefresh.Provider, { value: refresh }, press));
     });
-    expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toBe("Store room: Unknown place.");
-    expect(document.querySelector("[data-messages] button")).toBeNull();
+    expect(refresh).toHaveBeenCalledWith("Store room: Unknown place.");
+    expect(document.querySelector("[data-messages] [role=alert]")).toBeNull();
   });
 });

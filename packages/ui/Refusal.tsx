@@ -56,7 +56,8 @@ export function Refusal({
 
 /**
  * What one press outside a form was refused: the message at the window's foot, after the name of the row pressed, with
- * the way to send it again. One refused because its record had changed is not sent again unread: the page is, as above.
+ * the way to send it again. One refused because its record had changed is not sent again unread: the page is read again,
+ * as above, and the frame says it there, the row's name with it.
  */
 export function RefusedPress({
   said,
@@ -68,11 +69,17 @@ export function RefusedPress({
   readonly row?: string | undefined;
   readonly again?: (() => void) | undefined;
 }) {
-  useRereadOnChange(said);
-  if (said === null) return null;
+  const refresh = useRefreshPage();
+  const isOld = said !== null && isChanged(said);
+  const words = row === undefined ? said : `${row}: ${said ?? ""}`;
+  useEffect(() => {
+    if (isOld && words !== null) refresh(words);
+  }, [refresh, isOld, words]);
+  // One whose record had changed is said by the frame, over the page as it is read again: not a second time here.
+  if (said === null || isOld) return null;
   return (
-    <Toast tone="failed" again={isChanged(said) ? undefined : again}>
-      {row === undefined ? said : `${row}: ${said}`}
+    <Toast tone="failed" again={again}>
+      {words}
     </Toast>
   );
 }
