@@ -374,8 +374,8 @@ export async function claimCall(served: Served, call: Try, provider: string): Pr
 }
 
 /**
- * Gives back a call that was claimed and could ring nobody, as its kind has no agent: due still, its try unspent. One
- * tried before was placed last when that try ended, as near as is kept.
+ * Gives back a call that was claimed and could ring nobody, as its kind has no agent or our key was refused: due still,
+ * its try unspent. One tried before was placed last when that try ended, as near as is kept.
  */
 export const giveBack = (db: D1Database, call: Try): D1PreparedStatement =>
   db

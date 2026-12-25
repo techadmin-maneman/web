@@ -65,6 +65,9 @@ describe.each(LINES)("calls placed by %s", (_name, line) => {
     const refused = line();
     refused.answers = "refused";
     expect(await refused.provider.place(CALL)).toMatchObject({ state: "refused" });
+    const keyless = line();
+    keyless.answers = "key";
+    expect(await keyless.provider.place(CALL)).toEqual({ state: "key_refused" });
   });
 
   it("reads which call a message is about, and nothing from one that names none", async () => {

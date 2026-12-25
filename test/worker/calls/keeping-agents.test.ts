@@ -135,7 +135,12 @@ describe("an agent kept in step", () => {
     await approve(DEMO);
     line.fails = () => "unreachable";
     for (const minutes of [0, 15, 60])
-      expect(await keep(later(minutes))).toEqual({ kind: DEMO, state: "unreachable", since: NOW.toISOString() });
+      expect(await keep(later(minutes))).toEqual({
+        kind: DEMO,
+        state: "unreachable",
+        isAnswered: false,
+        since: NOW.toISOString(),
+      });
     line.fails = () => null;
     expect(await keep(later(75))).toMatchObject({ state: "in_step", since: null });
     expect(await rowOf(DEMO)).toMatchObject({ fault: null, fault_since: null, try_at: null, held_by: null });

@@ -20,8 +20,11 @@ export interface Line {
   readonly provider: CallingProvider;
   /** Every call that was asked for, whatever was answered. */
   readonly asked: Pick<CallToPlace, "reference" | "mobileE164" | "script" | "language">[];
-  /** What placing a call is answered with from now on: `lost` is placed, and the answer never comes. */
-  answers: "placed" | "refused" | "lost";
+  /**
+   * What placing a call is answered with from now on: `lost` is placed, and the answer never comes. `key` is our key no
+   * longer taken.
+   */
+  answers: "placed" | "refused" | "lost" | "key";
   /** The provider's ID of the call with a reference. */
   readonly idOf: (reference: string) => string;
   readonly ends: (reference: string, ending: Ending) => void;
@@ -102,6 +105,7 @@ function ours(): Line {
       language: language === "hi" ? "hi" : "en",
     });
     if (line.answers === "refused") return json({ message: "no" }, 400);
+    if (line.answers === "key") return json({ message: "no" }, 401);
     const id = line.idOf(reference);
     held.set(id, { id, status: "queued", context_details: { recipient_data: { reference } } });
     if (line.answers === "lost") throw new DOMException("late", "TimeoutError");
@@ -111,7 +115,7 @@ function ours(): Line {
     { apiKey: "a-key", fromNumber: null },
     { fetch: vi.fn(answer), log: createLogger(), agents: ANY_KIND },
   );
-  // Its steps name no kind, so any agent will do; ./call-agents-in-use.test.ts has those that must be ready.
+  // Its steps name no kind, so any agent will do; ./agents-in-use.test.ts has those that must be ready.
   provider.kindsReady = () => Promise.resolve(null);
   return Object.assign(line, { provider });
 }
@@ -144,6 +148,7 @@ function madeUp(): Line {
     place: ({ reference, mobileE164, script, language }) => {
       line.asked.push({ reference, mobileE164, script, language });
       if (line.answers === "refused") return Promise.resolve({ state: "refused", code: "NO" });
+      if (line.answers === "key") return Promise.resolve({ state: "key_refused" });
       held.set(line.idOf(reference), { reference, now: { state: "under_way" } });
       return Promise.resolve(
         line.answers === "lost"

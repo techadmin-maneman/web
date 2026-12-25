@@ -154,6 +154,16 @@ describe("a call of a kind whose agent is live", () => {
     expect(await theCall()).toMatchObject({ state: "due", tries: 1, result: "no_answer" });
   });
 
+  it("keeps what the try before came to, and its agent, where our key is refused for the next", async () => {
+    await minute(1, provider());
+    read = { id: "exec-1", status: "no-answer" };
+    await minute(3, provider());
+    answer = () => Response.json({ message: "Unauthorized" }, { status: 401 });
+    for (const at of [130, 131]) expect(await minute(at, provider())).toMatchObject({ isKeyTaken: false });
+    expect(await theCall()).toMatchObject({ state: "due", tries: 1, result: "no_answer" });
+    expect(await inUse()).toMatchObject({ live_version: "version-1" });
+  });
+
   it("leaves one brought live meanwhile as it is", async () => {
     isThere = false;
     const line = provider();

@@ -22,11 +22,11 @@ called would have stopped nothing.
    What a call is read for has no versions at the provider, so each question is named by its key and a mark of its text: one asked another way
    is another question. The new go in before the words are live. The old come out once no call that went on them is open, or after three days.
    A call keeps its kind's version from the moment it is claimed, and is read by that version's questions alone.
-4. **One kind at a time**, held by one job, as a minute's run may make 40 outside calls.
+4. **One kind at a time**, held by one job, as a minute's run may make 40 outside calls. It takes 25 of them at most.
 5. **A call names its agent and the version live as it is placed**, and keeps its kind and the kind's version. One whose kind has no agent
    ready waits, for as long as its step does. One the provider answers has no such agent is given back, its try unspent, and its kind's calls
-   wait for the daily check. None is placed to someone with no first name where the kind's opening line or brief says one
-   ([0443](0443-messages-and-calls-ops-write.md), point 8).
+   wait for the daily check. One refused as our key is no longer taken is given back too, and tried each minute, with one alert. None is
+   placed to someone with no first name where the kind's opening line or brief says one ([0443](0443-messages-and-calls-ops-write.md), point 8).
 6. **Once a day each agent is read back.** One changed there is put back, and what was changed is kept to read. That takes in what was added: a
    tool, a language, a rule that skips some calls. One deleted is made again, whatever state its last change is in, and one of ours made twice
    is deleted, each with an alert. A retired kind's agent is deleted after 30 days. A check that could not be finished stays due that day. An alert says

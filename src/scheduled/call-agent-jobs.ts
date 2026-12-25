@@ -4,11 +4,23 @@
 import { ALERT_WORDS } from "../config/alert-words.ts";
 import { checkAgents } from "../domain/calls/checking-agents.ts";
 import { keepAgents, TOLD_AFTER_MS, type Keeping } from "../domain/calls/keeping-agents.ts";
+import { partOfBudget } from "../lib/call-budget.ts";
 import type { CronContext, CronJob } from "./cron.ts";
 import { STILL_RUNNING } from "./schedule.ts";
 
+/** Enough to make one agent whole; the rest of the run's outside calls are for the jobs that share its minute. */
+const CALLS_AT_MOST = 25;
+
 const keepingOf = ({ env, deps, log, budget }: CronContext): Keeping | null =>
-  deps.callAgents === null ? null : { db: env.DB, keeper: deps.callAgents, budget, now: deps.now(), log };
+  deps.callAgents === null
+    ? null
+    : {
+        db: env.DB,
+        keeper: deps.callAgents,
+        budget: partOfBudget(budget, CALLS_AT_MOST),
+        now: deps.now(),
+        log,
+      };
 
 const tellOfKey = ({ deps }: CronContext) =>
   deps.alertOnce({ key: "call_agents_key", message: ALERT_WORDS.call_agents_key() });
@@ -21,9 +33,10 @@ async function callAgentsJob(context: CronContext): Promise<void> {
   const kept = keeping === null ? null : await keepAgents(keeping);
   if (keeping === null || kept === null) return;
   const { deps } = context;
-  const { kind, state, since } = kept;
+  const { kind, state, since, isAnswered } = kept;
   const key = `call_agent_not_updated:${kind}`;
-  if (state === "in_step") await deps.resolveAlert(key, "call_agents_unreachable", "call_agents_key");
+  if (state === "in_step")
+    await deps.resolveAlert(key, ...(isAnswered ? ["call_agents_unreachable", "call_agents_key"] : []));
   if (state === "key_refused") await tellOfKey(context);
   if (state === "refused" || state === "too_long")
     await deps.alertOnce({ key, message: ALERT_WORDS.call_agent_not_updated({ kind, why: state }) });

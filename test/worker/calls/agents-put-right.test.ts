@@ -7,7 +7,7 @@ import { agentStandings, changedOutside, tryAgentAgain } from "../../../src/doma
 import { listCallKinds } from "../../../src/domain/calls/call-kinds.ts";
 import { checkAgents } from "../../../src/domain/calls/checking-agents.ts";
 import { agentRows, keepAgents } from "../../../src/domain/calls/keeping-agents.ts";
-import { createCallBudget } from "../../../src/lib/call-budget.ts";
+import { createCallBudget, type CallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { AGENT_WORDS_AT_MOST } from "../../../src/policy/call-agents.ts";
 import { kindRefusal } from "../../../src/policy/call-kind-words.ts";
@@ -50,14 +50,18 @@ const check = (minutes = 0, calls = 40, since: Date | null = null) => {
   return checkAgents(keeping(calls), since);
 };
 /** A run of the job that brings agents in step, or of the daily one, whose slot began so many minutes before. */
-const job = (name: "call_agents" | "call_agents_check", minutes = 0, begun = 52) => {
+const job = (
+  name: "call_agents" | "call_agents_check",
+  minutes = 0,
+  { begun = 52, budget = createCallBudget(40) }: { begun?: number; budget?: CallBudget } = {},
+) => {
   clock += minutes;
   const deps = { calling: null, callAgents: world.keeper, now: () => later(clock), alertOnce, resolveAlert };
   const context = {
     env,
     deps,
     log: createLogger(),
-    budget: createCallBudget(40),
+    budget,
     slot: { start: later(clock - begun) },
   };
   return CALL_AGENT_JOBS.find((each) => each.name === name)?.run(context as unknown as CronContext);
@@ -274,6 +278,28 @@ describe("the questions of the words before", () => {
     expect(await keep(20)).toBeNull();
   });
 
+  it("leave an outage told of open, where taking them out fails or nothing was asked of the provider", async () => {
+    await approve(DEMO, BEFORE);
+    await keep();
+    await rings();
+    await approve(DEMO, AFTER);
+    await keep(5);
+    await run("UPDATE calls SET state = 'ended', result = 'done'");
+    world.fails = () => "down";
+    await job("call_agents", 5);
+    expect(resolveAlert).toHaveBeenLastCalledWith(`call_agent_not_updated:${DEMO}`);
+    await approve(DEMO, AFTER);
+    await job("call_agents", 5);
+    expect(resolveAlert).toHaveBeenLastCalledWith(`call_agent_not_updated:${DEMO}`);
+    world.fails = () => null;
+    await job("call_agents", 15);
+    expect(resolveAlert).toHaveBeenLastCalledWith(
+      `call_agent_not_updated:${DEMO}`,
+      "call_agents_unreachable",
+      "call_agents_key",
+    );
+  });
+
   it("stay while the new words cannot be made live, as every call goes by the words before", async () => {
     await approve(DEMO, BEFORE);
     await keep();
@@ -362,10 +388,10 @@ describe("a daily look that cannot be finished", () => {
     world.fails = () => "down";
     expect(await job("call_agents_check", DAY)).toBe(STILL_RUNNING);
     expect(told()).toEqual([]);
-    expect(await job("call_agents_check", 60, 112)).toBe(STILL_RUNNING);
+    expect(await job("call_agents_check", 60, { begun: 112 })).toBe(STILL_RUNNING);
     expect(told()).toEqual(["call_agents_unreachable"]);
     world.fails = () => null;
-    expect(await job("call_agents_check", 60, 172)).toBeUndefined();
+    expect(await job("call_agents_check", 60, { begun: 172 })).toBeUndefined();
     expect(resolveAlert).toHaveBeenCalledWith("call_agents_unreachable", "call_agents_key");
   });
 
@@ -391,6 +417,21 @@ describe("a daily look that cannot be finished", () => {
     expect(new Set(looks()).size).toBe(2);
     expect(looks()).toHaveLength(2);
   });
+});
+
+it("leaves the other jobs of its minute their outside calls, however much there is to send", async () => {
+  const finds = Array.from({ length: 30 }, (_, at) => ({
+    key: `q${String(at)}`,
+    name: "Asked",
+    type: "yes_no" as const,
+  }));
+  await approve(DEMO, { finds });
+  const budget = createCallBudget(40);
+  await job("call_agents", 0, { budget });
+  expect(budget.left()).toBe(15);
+  expect(await standing()).toMatchObject({ state: "getting_ready", fault: null });
+  await job("call_agents", 5);
+  expect(await standing()).toMatchObject({ state: "up_to_date" });
 });
 
 it("tells of a key no longer taken as the key, and never as the words", async () => {

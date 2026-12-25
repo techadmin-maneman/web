@@ -231,6 +231,7 @@ export function createBolnaCalling(
       // "A version that doesn't exist, belongs to another agent or was deleted returns 404":
       // https://www.bolna.ai/docs/api-reference/calls/make.md
       if (response.status === 404) return { state: "no_agent", missing: agent };
+      if (response.status === 401) return { state: "key_refused" };
       if (!response.ok) return { state: "refused", code: String(response.status) };
       const placed = Placed.safeParse(await read(response));
       return placed.success

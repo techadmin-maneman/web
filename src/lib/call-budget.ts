@@ -37,3 +37,13 @@ export function createCallBudget(calls: number, deadline?: CallDeadline): CallBu
     ranOut: () => refused,
   };
 }
+
+/** So many of a budget's calls at most, for a job that could take what the others of its minute need. */
+export function partOfBudget(budget: CallBudget, most: number): CallBudget {
+  const own = createCallBudget(most);
+  return {
+    spend: (wanted) => (own.left() < wanted ? own.spend(wanted) : budget.spend(wanted) && own.spend(wanted)),
+    left: () => Math.min(own.left(), budget.left()),
+    ranOut: () => own.ranOut() || budget.ranOut(),
+  };
+}

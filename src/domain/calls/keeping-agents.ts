@@ -36,6 +36,8 @@ export interface Kept {
   readonly kind: string;
   /** `key_refused` is of our key and no kind's fault: its row says unreachable. */
   readonly state: "in_step" | "stopped" | "gone" | "key_refused" | Fault;
+  /** Whether the provider answered all it was asked, and was asked something: only that says it can be reached. */
+  readonly isAnswered: boolean;
   /** Since when it has failed; null where it did not. */
   readonly since: string | null;
 }
@@ -234,18 +236,23 @@ async function hasOldToForget(keeping: Keeping, row: AgentRow | undefined, { spe
   return [...(await askedInCalls(keeping, spec.kind))].every((name) => own.has(name));
 }
 
-/** Takes those questions out. Its words are in step meanwhile, so one that fails is no fault: it is tried again later. */
-async function forgetOld(keeping: Keeping, { spec }: ToBring, row: AgentRow, job: string): Promise<void> {
+/**
+ * Takes those questions out, and says whether it could. Its words are in step meanwhile, so one that fails is no fault:
+ * it is tried again later.
+ */
+async function forgetOld(keeping: Keeping, { spec }: ToBring, row: AgentRow, job: string): Promise<boolean> {
   const { agent_id: agent } = row;
-  if (agent === null) return;
+  if (agent === null) return false;
   const { keeper, now } = keeping;
   const at = { kind: spec.kind, job };
   try {
     const changes = await askOf(keeping, agent, () => keeper.resultChanges(agent, spec));
     await write(keeping, at, { asks_old: await takeOut(keeping, { kind: spec.kind, agent }, changes) });
+    return true;
   } catch (error) {
     if (!(error instanceof Stopped) || error.why.state === "gone") throw error;
     await write(keeping, at, { try_at: new Date(now.getTime() + TRY_AGAIN_MS).toISOString(), ...LET_GO });
+    return false;
   }
 }
 
@@ -293,7 +300,7 @@ export async function keepAgents(keeping: Keeping): Promise<Kept | null> {
       // A change given up half way may have its words live already: nothing is as `live_hash` says until all is sent again.
       const dropped = held.next_hash === null ? {} : { next_hash: null, next_version: null, live_hash: null };
       await write(keeping, { kind: kind.id, job }, { ...fault, ...dropped, ...LET_GO });
-      return { kind: kind.id, state: "too_long", since };
+      return { kind: kind.id, state: "too_long", isAnswered: false, since };
     }
     const wanted = { spec: made.spec, version, hash: await hashOf(keeper, made.spec) };
     const isInStep = !isDue(row, wanted, now);
@@ -301,18 +308,21 @@ export async function keepAgents(keeping: Keeping): Promise<Kept | null> {
     const held = await hold(keeping, kind.id, job);
     if (held === null) continue;
     try {
-      if (held.live_hash !== wanted.hash || held.next_hash !== null) await bringInStep(keeping, wanted, held, job);
-      else if (isInStep) await forgetOld(keeping, wanted, held, job);
+      let isAnswered = false;
+      if (held.live_hash !== wanted.hash || held.next_hash !== null) {
+        await bringInStep(keeping, wanted, held, job);
+        isAnswered = true;
+      } else if (isInStep) isAnswered = await forgetOld(keeping, wanted, held, job);
       // Approved again with nothing it carries changed: there is nothing to send.
       else await write(keeping, { kind: kind.id, job }, { kind_version: version });
       await write(keeping, { kind: kind.id, job }, { ...WELL, ...LET_GO });
-      return { kind: kind.id, state: "in_step", since: null };
+      return { kind: kind.id, state: "in_step", isAnswered, since: null };
     } catch (error) {
       if (!(error instanceof Stopped)) throw error;
       const { state, since, changes } = leaves(error.why, held, now);
       await write(keeping, { kind: kind.id, job }, { ...changes, ...LET_GO });
       log.warn("call_agent_not_in_step", { kind: kind.id, state });
-      return { kind: kind.id, state, since };
+      return { kind: kind.id, state, isAnswered: false, since };
     }
   }
   return null;

@@ -27,11 +27,13 @@ export interface CallToPlace {
 /**
  * `unknown` where no answer came: the call may have been placed, so it is never placed again. `no_agent` where nobody
  * was called as its kind has none: `missing` is the one the provider no longer has, null where we have none either.
+ * `key_refused` is of our key, whoever was to be called.
  */
 type PlacedCall =
   | { readonly state: "placed"; readonly id: string; readonly kindVersion: number | null }
   | { readonly state: "refused"; readonly code: string }
   | { readonly state: "no_agent"; readonly missing: AgentInUse | null }
+  | { readonly state: "key_refused" }
   | { readonly state: "unknown" };
 
 export interface Turn {
