@@ -6787,6 +6787,20 @@
    "added": "2026-12-25",
    "ref": "test/node/front-ends/css-file-order.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M599",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a panel's corners are handed on by inherit only where nothing stands between: a fold's own box (details) is square, so what it opens to names the corner; each part that draws a card of its own, not Panel alone, is opened and its last row measured",
+   "source": "PR 49, main's one set of corners merged in: the Retired fold's last row was square",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/corners.e2e.ts",
+   "automate": "test"
   }
  ]
 }
