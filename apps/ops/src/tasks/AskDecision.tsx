@@ -96,13 +96,7 @@ export function AskDecision(props: AskStepProps) {
         <Button variant="primary" size="small" disabled={busy} onClick={decide("call")}>
           {copy.call}
         </Button>
-        <Button
-          icon={VERBS.decline}
-          variant="secondary"
-          size="small"
-          disabled={busy}
-          onClick={decide("dont_call")}
-        >
+        <Button icon={VERBS.decline} variant="secondary" size="small" disabled={busy} onClick={decide("dont_call")}>
           {copy.dontCall}
         </Button>
         {why}
@@ -112,12 +106,7 @@ export function AskDecision(props: AskStepProps) {
   // the one pressed is gone from the page and the keyboard goes on.
   return (
     <span key={String(isLate)} className={classes(shared.asked, isLate && shared.askedGone)}>
-      <RowButton
-        icon={VERBS.approve}
-        aria-label={copy.callLabel(subject)}
-        disabled={busy}
-        onClick={decide("call")}
-      >
+      <RowButton icon={VERBS.approve} aria-label={copy.callLabel(subject)} disabled={busy} onClick={decide("call")}>
         {copy.call}
       </RowButton>
       <RowButton

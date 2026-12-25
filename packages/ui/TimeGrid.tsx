@@ -70,9 +70,16 @@ function Foot({ picking, over, now, onChoose }: Omit<GridProps, "id"> & { readon
           {TIMES.now} <span className={styles.quiet}>{keptWhole(dayClock(time))}</span>
         </button>
       )}
-      <Button variant="secondary" size="small" words inRow className={styles.more} onClick={() => {
+      <Button
+        variant="secondary"
+        size="small"
+        words
+        inRow
+        className={styles.more}
+        onClick={() => {
           picking.setWhole(!whole);
-        }}>
+        }}
+      >
         {whole ? TIMES.fewer : TIMES.more}
       </Button>
     </div>

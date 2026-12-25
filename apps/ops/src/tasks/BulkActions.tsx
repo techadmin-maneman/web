@@ -105,14 +105,7 @@ function CloseAll({
   const words = closeWords(group);
   const waiting = reason.trim() === "";
   return (
-    <Popover
-      look="field"
-      align="start"
-      icon={VERBS.done}
-      label={words.open}
-      button={words.open}
-      busy={busy}
-    >
+    <Popover look="field" align="start" icon={VERBS.done} label={words.open} button={words.open} busy={busy}>
       {(close) => (
         <form
           className={styles.closeAll}

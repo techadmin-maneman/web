@@ -147,13 +147,7 @@ export function PickedPhoto(props: {
       <span className={styles.pickedRoom}>{photo !== null && url !== null && <img src={url} alt="" />}</span>
       {photo === null && <Note role="status">{copy.compose.photoComing}</Note>}
       {photo !== null && (
-        <Button
-          icon={VERBS.delete}
-          variant="secondary"
-          size="small"
-          disabled={props.disabled}
-          onClick={props.onRemove}
-        >
+        <Button icon={VERBS.delete} variant="secondary" size="small" disabled={props.disabled} onClick={props.onRemove}>
           {copy.compose.removePhoto}
         </Button>
       )}

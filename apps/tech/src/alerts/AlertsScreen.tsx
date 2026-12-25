@@ -71,9 +71,14 @@ function OnPhone({ pushKey }: { readonly pushKey: string }) {
   return (
     <p className={typeLook("secondary", styles.phone)} role={here === "failed" ? "alert" : undefined}>
       {here === "failed" ? copy.turnOnFailed : copy.phoneOff}{" "}
-      <Button variant="secondary" size="small" inRow onClick={() => {
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        onClick={() => {
           void turnOnNotifications(pushKey).then(setHere);
-        }}>
+        }}
+      >
         {copy.turnOn}
       </Button>
     </p>

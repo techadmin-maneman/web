@@ -109,11 +109,7 @@ export function TechnicianHead(props: {
       )}
       {/* The board lists only those taking visits. */}
       {active !== null && (
-        <OpsButtonLink
-          variant="secondary"
-          icon={VERBS.goTo}
-          to={dispatchPath({ find: summary.name })}
-        >
+        <OpsButtonLink variant="secondary" icon={VERBS.goTo} to={dispatchPath({ find: summary.name })}>
           {technicians.week.open}
         </OpsButtonLink>
       )}

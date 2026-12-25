@@ -28,7 +28,8 @@ export function FileText({ text, look = "plain" }: { text: string; look?: "boxed
       </p>
       {cut < text.length && (
         <Button
-          variant="secondary" words
+          variant="secondary"
+          words
           size="small"
           className={styles.all}
           onClick={() => {

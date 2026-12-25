@@ -80,7 +80,14 @@ function Another(props: {
   const copy = login.code;
   if (props.closed) {
     return (
-      <Button variant="secondary" size="small" inRow className={styles.link} onClick={props.onFresh} disabled={props.busy}>
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        className={styles.link}
+        onClick={props.onFresh}
+        disabled={props.busy}
+      >
         {copy.fresh}
       </Button>
     );
@@ -94,7 +101,14 @@ function Another(props: {
     );
   }
   return (
-    <Button variant="secondary" size="small" inRow className={styles.link} onClick={props.onResend} disabled={props.busy}>
+    <Button
+      variant="secondary"
+      size="small"
+      inRow
+      className={styles.link}
+      onClick={props.onResend}
+      disabled={props.busy}
+    >
       {copy.resend}
     </Button>
   );
@@ -105,7 +119,14 @@ function Links(props: Props & { offerSms: boolean; closed: boolean; resendIn: nu
   return (
     <div className={styles.links}>
       {props.offerSms && (
-        <Button variant="secondary" size="small" inRow className={styles.link} onClick={props.onSms} disabled={props.busy}>
+        <Button
+          variant="secondary"
+          size="small"
+          inRow
+          className={styles.link}
+          onClick={props.onSms}
+          disabled={props.busy}
+        >
           {login.code.sms}
         </Button>
       )}

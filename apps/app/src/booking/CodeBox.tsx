@@ -58,7 +58,15 @@ function Applied(props: {
           {copy.applied(props.code, amountOff(coded.listPrice, coded.price))}
         </p>
       )}
-      <Button variant="secondary" size="small" inRow busy={props.removing} busyLabel={copy.removing} disabled={props.busy && !props.removing} onClick={props.onRemove}>
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        busy={props.removing}
+        busyLabel={copy.removing}
+        disabled={props.busy && !props.removing}
+        onClick={props.onRemove}
+      >
         {copy.remove}
       </Button>
       {props.children}
@@ -178,9 +186,15 @@ export function CodeBox(props: {
   if (!open) {
     return (
       <div className={styles.code}>
-        <Button variant="secondary" size="small" inRow disabled={busy} onClick={() => {
+        <Button
+          variant="secondary"
+          size="small"
+          inRow
+          disabled={busy}
+          onClick={() => {
             setOpen(true);
-          }}>
+          }}
+        >
           {copy.open}
         </Button>
       </div>

@@ -114,9 +114,14 @@ function Decline({ job }: { job: Job }) {
   };
   return (
     <div className={styles.ways}>
-      <Button variant="secondary" size="small" inRow onClick={() => {
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        onClick={() => {
           setOpen(true);
-        }}>
+        }}
+      >
         {copy.declineOpen}
       </Button>
       {open && <DeclineSheet job={job} onDone={shut} onClose={shut} />}

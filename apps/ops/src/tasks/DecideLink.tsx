@@ -30,13 +30,7 @@ export function DecideLink({
   // Where the person may not open the section it is decided in, there is no way to it to offer.
   if (where === null || action === undefined || !mayFollow(mayCall, where)) return null;
   return (
-    <OpsButtonLink
-      variant={primary ? "primary" : "secondary"}
-      size="small"
-      inRow
-      icon={VERBS.goTo}
-      to={where}
-    >
+    <OpsButtonLink variant={primary ? "primary" : "secondary"} size="small" inRow icon={VERBS.goTo} to={where}>
       {action}
       {/* Every row of a group links the same words, so each says whose it is to a screen reader. */}
       <VisuallyHidden>{` · ${subject}`}</VisuallyHidden>

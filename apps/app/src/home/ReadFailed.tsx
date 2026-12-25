@@ -33,7 +33,16 @@ export function ReadFailed({
   return (
     <div className={styles.prompt} role="alert">
       <p className={typeLook("body")}>{line}</p>
-      <Button variant="secondary" size="small" inRow ref={button} className={styles.promptLink} busy={busy} busyLabel={home.heldBooking.retrying} onClick={onRetry}>
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        ref={button}
+        className={styles.promptLink}
+        busy={busy}
+        busyLabel={home.heldBooking.retrying}
+        onClick={onRetry}
+      >
         {errors.retry}
       </Button>
     </div>

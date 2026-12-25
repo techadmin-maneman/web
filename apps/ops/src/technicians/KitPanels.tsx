@@ -76,9 +76,7 @@ export function SendAction(
 ) {
   const { technician } = props;
   if (props.kit.has_kit) {
-    return (
-      <SendButton icon={VERBS.send} label={kits.send.open} technician={technician} onKit={props.onKit} />
-    );
+    return <SendButton icon={VERBS.send} label={kits.send.open} technician={technician} onKit={props.onKit} />;
   }
   return (
     <DrawerButton icon={VERBS.issue} label={kits.issue.title} title={kits.issue.to(technician.name)}>

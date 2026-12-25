@@ -52,7 +52,8 @@ export function BoardControls({ view, onView, day, dates, today, onDay, onWeek }
           }}
         />
         <Button
-          variant="secondary" words
+          variant="secondary"
+          words
           size="control"
           onClick={() => {
             onWeek(null);

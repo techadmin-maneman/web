@@ -46,9 +46,15 @@ function RevokeCard({ onRevoked }: { onRevoked: () => void }) {
 
   if (!asking) {
     return (
-      <Button variant="secondary" size="small" inRow className={styles.quiet} onClick={() => {
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        className={styles.quiet}
+        onClick={() => {
           setAsking(true);
-        }}>
+        }}
+      >
         {copy.open}
       </Button>
     );

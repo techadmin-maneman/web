@@ -337,9 +337,17 @@ export const Grid = memo(function Grid({ board, rows, found, onOpen, onRoutes }:
                   {percent >= dispatch.peak && <VisuallyHidden>, {dispatch.peakDay}</VisuallyHidden>}
                 </span>
                 {onRoutes !== null && (
-                  <Button variant="secondary" size="small" words inRow className={styles.dayMap} aria-label={dispatch.routes.openLabel(dayHead(date))} onClick={() => {
+                  <Button
+                    variant="secondary"
+                    size="small"
+                    words
+                    inRow
+                    className={styles.dayMap}
+                    aria-label={dispatch.routes.openLabel(dayHead(date))}
+                    onClick={() => {
                       onRoutes(date);
-                    }}>
+                    }}
+                  >
                     {dispatch.routes.open}
                   </Button>
                 )}

@@ -59,7 +59,11 @@ function StrandedJob({ job, technician }: { job: JobOnLeave; technician: Technic
   return (
     <li className={typeLook("secondary", styles.jobRow)}>
       <span>{words.job(when, client)}</span>
-      <OpsLink className={textLinkLook({ className: typeLook("secondary") })} to={onBoard} label={words.showLabel(when, client)}>
+      <OpsLink
+        className={textLinkLook({ className: typeLook("secondary") })}
+        to={onBoard}
+        label={words.showLabel(when, client)}
+      >
         {words.show}
       </OpsLink>
     </li>

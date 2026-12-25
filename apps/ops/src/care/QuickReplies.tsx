@@ -58,7 +58,8 @@ export function QuickReplyPick(props: {
       {loaded.value.replies.map((reply) => (
         <Button
           key={reply.id}
-          variant="secondary" words
+          variant="secondary"
+          words
           size="small"
           onClick={() => {
             void filled(reply.text, props).then(props.onPick);
@@ -143,7 +144,8 @@ function ReplyForm({ reply, onAdded, onCancel }: { reply?: Reply; onAdded: () =>
         {HOLES.map(([hole, label]) => (
           <Button
             key={hole}
-            variant="secondary" words
+            variant="secondary"
+            words
             size="small"
             onClick={() => {
               insert(hole);

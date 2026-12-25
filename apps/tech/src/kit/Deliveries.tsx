@@ -60,9 +60,15 @@ function SentLine(props: {
               {line.quantity > 1 ? copy.some(line.quantity - came) : copy.notReceived}
             </p>
           )}
-          <Button variant="secondary" size="small" inRow aria-describedby={nameId} onClick={() => {
+          <Button
+            variant="secondary"
+            size="small"
+            inRow
+            aria-describedby={nameId}
+            onClick={() => {
               props.onMark(came === undefined ? line.quantity - 1 : null);
-            }}>
+            }}
+          >
             {came === undefined ? copy.notReceived : copy.undo}
           </Button>
         </div>

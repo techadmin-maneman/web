@@ -70,7 +70,14 @@ export function OwnPatchAsk(props: {
       <div role="status">
         <AskWaiting jobId={job.id} title={copy.waiting} line={copy.waitingLine} unsent={unsent} />
       </div>
-      <Button variant="secondary" size="small" inRow className={styles.again} disabled={held || busy} onClick={() => void once(askAgain)}>
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        className={styles.again}
+        disabled={held || busy}
+        onClick={() => void once(askAgain)}
+      >
         {copy.sendAgain}
       </Button>
       <h2 className={typeLook("card", styles.title)}>{copy.accepts}</h2>

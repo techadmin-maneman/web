@@ -69,13 +69,7 @@ function Standard({ rule, onSaved }: { readonly rule: OpsSetting; readonly onSav
       {rule.set_by === null ? (
         <>
           <span className={typeLook("body", styles.wasReset)}>{copy.wasReset}</span>
-          <Button
-            icon={VERBS.undo}
-            variant="secondary"
-            size="small"
-            busy={busy}
-            onClick={() => void send(undo)}
-          >
+          <Button icon={VERBS.undo} variant="secondary" size="small" busy={busy} onClick={() => void send(undo)}>
             {copy.undo}
           </Button>
         </>

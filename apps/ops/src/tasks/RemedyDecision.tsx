@@ -33,13 +33,7 @@ export function RemedyDecision(props: { group: TaskGroup["group"]; task: Task; o
       <Button variant="primary" size="small" busy={busy} busyLabel={copy.sending} onClick={() => void decide(true)}>
         {copy.approve}
       </Button>
-      <Button
-        icon={VERBS.decline}
-        variant="secondary"
-        size="small"
-        disabled={busy}
-        onClick={() => void decide(false)}
-      >
+      <Button icon={VERBS.decline} variant="secondary" size="small" disabled={busy} onClick={() => void decide(false)}>
         {copy.decline}
       </Button>
       {refused !== null && <Refusal said={refused} />}

@@ -217,13 +217,7 @@ function Earlier({ waiting, fetching, onMore }: { waiting: number; fetching: boo
   if (waiting === 0) return null;
   if (fetching) return <PanelLoading />;
   return (
-    <Button
-      icon={VERBS.showMore}
-      variant="secondary"
-      size="small"
-      className={styles.secondary}
-      onClick={onMore}
-    >
+    <Button icon={VERBS.showMore} variant="secondary" size="small" className={styles.secondary} onClick={onMore}>
       {copy.earlier(Math.min(waiting, VISITS_AT_ONCE))}
     </Button>
   );

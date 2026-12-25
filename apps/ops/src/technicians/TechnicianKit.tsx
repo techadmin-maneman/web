@@ -131,13 +131,7 @@ function KitRow({
 function AskCount({ name, onAsk }: { name: string; onAsk: () => Promise<void> }) {
   const [busy, once] = useOneAtATime();
   return (
-    <Button
-      variant="secondary"
-      size="small"
-      icon={VERBS.count}
-      busy={busy}
-      onClick={() => void once(onAsk)}
-    >
+    <Button variant="secondary" size="small" icon={VERBS.count} busy={busy} onClick={() => void once(onAsk)}>
       {copy.askCount(name)}
     </Button>
   );

@@ -132,9 +132,15 @@ export function Reschedule({ job }: { readonly job: Job }) {
   if (job.progress.outcome !== null) return null;
   return (
     <>
-      <Button variant="secondary" size="small" inRow className={styles.ask} onClick={() => {
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        className={styles.ask}
+        onClick={() => {
           setOpen(true);
-        }}>
+        }}
+      >
         {copy.open}
       </Button>
       {!open && problem !== null && (

@@ -78,18 +78,30 @@ export function AddressSection({
               {!pinned && (
                 <p className={MUTED_LOOK}>
                   {copy.unpinned}{" "}
-                  <Button variant="secondary" size="small" inRow className={styles.link} onClick={() => {
+                  <Button
+                    variant="secondary"
+                    size="small"
+                    inRow
+                    className={styles.link}
+                    onClick={() => {
                       setEditing(true);
-                    }}>
+                    }}
+                  >
                     {copy.findBuilding}
                   </Button>
                 </p>
               )}
             </>
           )}
-          <Button variant="secondary" size="small" inRow className={styles.link} onClick={() => {
+          <Button
+            variant="secondary"
+            size="small"
+            inRow
+            className={styles.link}
+            onClick={() => {
               setEditing(true);
-            }}>
+            }}
+          >
             <span>{address === null ? copy.addAddress : copy.editAddress}</span>
           </Button>
         </div>

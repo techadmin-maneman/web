@@ -129,11 +129,17 @@ function Chooser({ b, then }: { b: Brought; then: string | null }) {
             </p>
           )}
           {b.changed && (
-            <Button variant="secondary" size="small" words inRow onClick={() => {
+            <Button
+              variant="secondary"
+              size="small"
+              words
+              inRow
+              onClick={() => {
                 b.reset();
                 // The button goes with what it undid: the focus moves to the first column's box, not to the page.
                 box.current?.querySelector<HTMLInputElement>("input[type='checkbox']")?.focus();
-              }}>
+              }}
+            >
               {copy.brought.reset}
             </Button>
           )}

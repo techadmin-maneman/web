@@ -130,9 +130,15 @@ export function CannotService({
   return (
     <>
       {offered && (
-        <Button variant="secondary" size="small" inRow className={styles.action} onClick={() => {
+        <Button
+          variant="secondary"
+          size="small"
+          inRow
+          className={styles.action}
+          onClick={() => {
             setShowing("sheet");
-          }}>
+          }}
+        >
           {copy.action}
         </Button>
       )}

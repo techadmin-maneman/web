@@ -29,9 +29,16 @@ function WeekDay({ onRoutes, ...day }: Omit<Props, "board"> & { readonly days: D
           {name}
         </h3>
         {onRoutes !== null && (
-          <Button variant="secondary" size="small" words inRow aria-label={dispatch.routes.openLabel(name)} onClick={() => {
+          <Button
+            variant="secondary"
+            size="small"
+            words
+            inRow
+            aria-label={dispatch.routes.openLabel(name)}
+            onClick={() => {
               onRoutes(day.date);
-            }}>
+            }}
+          >
             {dispatch.routes.open}
           </Button>
         )}

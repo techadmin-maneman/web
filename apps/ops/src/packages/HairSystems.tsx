@@ -96,13 +96,7 @@ function HairSystemFoot(props: {
         />
       )}
       {!piece.offered && access.mayCall("POST /api/consumables/{code}/restore") && (
-        <Button
-          icon={VERBS.restore}
-          variant="secondary"
-          size="small"
-          busy={busy}
-          onClick={() => void restore()}
-        >
+        <Button icon={VERBS.restore} variant="secondary" size="small" busy={busy} onClick={() => void restore()}>
           {copy.restore}
         </Button>
       )}

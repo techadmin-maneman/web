@@ -33,7 +33,9 @@ function Waiting(props: { readonly loaded: Loaded<unknown>; readonly failed: str
   return (
     <div className={typeLook("secondary", styles.quiet)} role="alert">
       <p className={styles.failedLine}>{props.failed}</p>
-      <Button variant="secondary" size="small" inRow onClick={props.onRetry}>{me.retry}</Button>
+      <Button variant="secondary" size="small" inRow onClick={props.onRetry}>
+        {me.retry}
+      </Button>
       {props.loaded.requestId !== null && <ErrorRef requestId={props.loaded.requestId} words={reference} />}
     </div>
   );

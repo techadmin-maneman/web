@@ -88,7 +88,9 @@ function verdictOf(answer: Awaited<ReturnType<typeof api.verify>> | null): Verdi
 function Again(props: { resendIn: number; busy: boolean; onChangeNumber: () => void; onResend: () => void }) {
   return (
     <div className={styles.again}>
-      <Button variant="secondary" size="small" inRow onClick={props.onChangeNumber}>{copy.changeNumber}</Button>
+      <Button variant="secondary" size="small" inRow onClick={props.onChangeNumber}>
+        {copy.changeNumber}
+      </Button>
       {props.resendIn > 0 ? (
         <p className={typeLook("secondary", styles.countdown)}>{copy.resendIn(props.resendIn)}</p>
       ) : (

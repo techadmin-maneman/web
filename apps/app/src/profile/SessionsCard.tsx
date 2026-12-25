@@ -83,7 +83,15 @@ function Sessions(props: {
                 </p>
               </div>
               {!session.this_device && (
-                <Button variant="secondary" size="small" inRow className={styles.withdraw} disabled={props.busy} aria-label={copy.signOutOf(device)} onClick={() => void props.signOut(() => api.signOutSession(session.id))}>
+                <Button
+                  variant="secondary"
+                  size="small"
+                  inRow
+                  className={styles.withdraw}
+                  disabled={props.busy}
+                  aria-label={copy.signOutOf(device)}
+                  onClick={() => void props.signOut(() => api.signOutSession(session.id))}
+                >
                   {copy.signOut}
                 </Button>
               )}

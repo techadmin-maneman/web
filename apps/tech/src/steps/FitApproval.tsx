@@ -122,7 +122,14 @@ function CheckPayment({ job, asked, readAgain }: { job: Job; asked: boolean; rea
     });
   return (
     <>
-      <Button variant="secondary" size="small" inRow busy={busy} disabled={offline || !asked} onClick={() => void check()}>
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        busy={busy}
+        disabled={offline || !asked}
+        onClick={() => void check()}
+      >
         {offline ? copy.needsSignal : words}
       </Button>
       {said !== null && (

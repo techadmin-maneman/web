@@ -97,12 +97,7 @@ export function AsideList(props: {
       titleId={props.id}
       title={props.title}
       actions={
-        <OpsButtonLink
-          to={sectionOf(props.page).path}
-          variant="secondary"
-          size="small"
-          icon={VERBS.goTo}
-        >
+        <OpsButtonLink to={sectionOf(props.page).path} variant="secondary" size="small" icon={VERBS.goTo}>
           {copy.openPage(SECTION_NAMES[props.page])}
         </OpsButtonLink>
       }

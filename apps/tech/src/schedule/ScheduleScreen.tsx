@@ -195,7 +195,9 @@ function DayFailed({ day, onRetry }: { readonly day: DayAhead; readonly onRetry:
   return (
     <div className={typeLook("secondary", styles.daySub)} role="alert">
       <p className={styles.dayFailed}>{copy.dayFailed}</p>
-      <Button variant="secondary" size="small" inRow onClick={onRetry}>{copy.retry}</Button>
+      <Button variant="secondary" size="small" inRow onClick={onRetry}>
+        {copy.retry}
+      </Button>
       {day.requestId !== null && <ErrorRef requestId={day.requestId} words={reference} />}
     </div>
   );

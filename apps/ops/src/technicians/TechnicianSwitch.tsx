@@ -147,13 +147,7 @@ export function Returned({ visits }: { visits: readonly ReturnedVisit[] }) {
           </li>
         ))}
       </ul>
-      <OpsButtonLink
-        variant="secondary"
-        size="small"
-        className={styles.quiet}
-        icon={VERBS.goTo}
-        to="/dispatch"
-      >
+      <OpsButtonLink variant="secondary" size="small" className={styles.quiet} icon={VERBS.goTo} to="/dispatch">
         {copy.move}
       </OpsButtonLink>
     </div>

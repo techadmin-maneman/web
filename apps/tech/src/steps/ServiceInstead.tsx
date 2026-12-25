@@ -123,7 +123,15 @@ export function ServiceInstead({ job, readAgain }: { readonly job: Job; readonly
   const offer = said?.offer ?? null;
   return (
     <>
-      <Button variant="secondary" size="small" inRow className={styles.action} busy={busy} busyLabel={said === null ? copy.checking : undefined} onClick={() => void open()}>
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        className={styles.action}
+        busy={busy}
+        busyLabel={said === null ? copy.checking : undefined}
+        onClick={() => void open()}
+      >
         {copy.action}
       </Button>
       {said !== null && !sure && (

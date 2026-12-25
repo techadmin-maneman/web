@@ -81,9 +81,14 @@ export function CannotFit({
   const [asking, setAsking] = useState(false);
   return (
     <>
-      <Button variant="secondary" size="small" inRow onClick={() => {
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        onClick={() => {
           setAsking(true);
-        }}>
+        }}
+      >
         {copy.action}
       </Button>
       {asking && (

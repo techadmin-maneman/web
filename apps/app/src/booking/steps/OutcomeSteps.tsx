@@ -167,9 +167,15 @@ function ConfirmedNote({ hold, technician }: { hold: Hold; technician: string | 
   }
   return (
     <>
-      <Button variant="onNavy" size="small" inRow className={styles.note} onClick={() => {
+      <Button
+        variant="onNavy"
+        size="small"
+        inRow
+        className={styles.note}
+        onClick={() => {
           setOpen(true);
-        }}>
+        }}
+      >
         {booking.confirmed.note(technician)}
       </Button>
       {open && (

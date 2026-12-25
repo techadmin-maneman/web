@@ -107,7 +107,8 @@ export function NoteForm(props: {
         <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button
           type="submit"
-          variant="secondary" words
+          variant="secondary"
+          words
           tone="danger"
           busy={busy}
           disabled={waiting}

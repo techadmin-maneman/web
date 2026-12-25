@@ -155,10 +155,7 @@ function Foot(props: { tool: Tool; tools: Tools; onSaved: (tools: Tools, said: s
           {copy.found.open}
         </Button>
       )}
-      {held &&
-        places.length > 0 &&
-        access.mayCall("POST /api/tools/{id}/move") &&
-        opener("move", VERBS.transfer)}
+      {held && places.length > 0 && access.mayCall("POST /api/tools/{id}/move") && opener("move", VERBS.transfer)}
       {held && access.mayCall("POST /api/tools/{id}/lost") && opener("lost", VERBS.writeOff)}
       {held && access.mayCall("POST /api/tools/{id}/retire") && opener("retire", VERBS.retire)}
       {found.failure !== null && <Refusal said={errorText(copy.errors, found.failure)} />}

@@ -197,11 +197,27 @@ function AddedRow(props: {
       end={
         <span className={own.ends}>
           {mayResend(addOn) && (
-            <Button variant="secondary" size="small" inRow aria-label={copy.resendOne(addOn.name)} disabled={busy} onClick={props.onResend}>
+            <Button
+              variant="secondary"
+              size="small"
+              inRow
+              aria-label={copy.resendOne(addOn.name)}
+              disabled={busy}
+              onClick={props.onResend}
+            >
               {copy.resend}
             </Button>
           )}
-          <Button variant="secondary" size="small" inRow aria-label={removing ? copy.removingOne(addOn.name) : copy.removeOne(addOn.name)} busy={removing} busyLabel={copy.removing} disabled={busy && !removing} onClick={props.onRemove}>
+          <Button
+            variant="secondary"
+            size="small"
+            inRow
+            aria-label={removing ? copy.removingOne(addOn.name) : copy.removeOne(addOn.name)}
+            busy={removing}
+            busyLabel={copy.removing}
+            disabled={busy && !removing}
+            onClick={props.onRemove}
+          >
             {copy.remove}
           </Button>
         </span>

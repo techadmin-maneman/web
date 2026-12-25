@@ -62,13 +62,7 @@ export function ListPages(props: {
   const first = ((page ?? 1) - 1) * shown.perPage + 1;
   return (
     <div className={styles.pages}>
-      <Button
-        icon={VERBS.previous}
-        variant="secondary"
-        size="small"
-        disabled={!pages.later}
-        onClick={pages.previous}
-      >
+      <Button icon={VERBS.previous} variant="secondary" size="small" disabled={!pages.later} onClick={pages.previous}>
         {copy.previous}
       </Button>
       {page !== null && (

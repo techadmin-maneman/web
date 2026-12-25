@@ -55,7 +55,15 @@ export function Requested(props: {
         ))}
       </ul>
       <NotDone problem={problem} />
-      <Button variant="secondary" size="small" inRow className={styles.rest} busy={busy} disabled={offline} onClick={() => void cancel()}>
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        className={styles.rest}
+        busy={busy}
+        disabled={offline}
+        onClick={() => void cancel()}
+      >
         {offline ? kitCopy.needsSignal : copy.cancel}
       </Button>
     </section>
