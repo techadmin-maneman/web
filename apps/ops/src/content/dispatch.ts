@@ -91,7 +91,11 @@ export const dispatch = {
     /** Beneath a technician's name: where they work, their visits and the hours booked, "Sec 40–65 · 4 visits · 6 h booked". */
     rowMeta: (zone: string | null, visits: number, minutes: number) =>
       keptWhole(
-        [zone, `${String(visits)} ${visits === 1 ? "visit" : "visits"}`, `${lengthShort(minutes)} booked`]
+        [
+          zone,
+          `${String(visits)} ${visits === 1 ? "visit" : "visits"}`,
+          `${lengthShort(minutes).replaceAll(" ", "\u00a0")} booked`,
+        ]
           .filter((part) => part !== null)
           .join(" · "),
       ),

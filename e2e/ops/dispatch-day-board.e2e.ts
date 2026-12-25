@@ -131,6 +131,22 @@ test("begins the day where its first drive does, and never before midnight", asy
   await opensAt("12:00 am");
 });
 
+// Each half hour's head is painted after the hour's before it, over the end of "12:00 pm".
+test("shows each hour's words whole over the half hour after it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await answer(page, { [READ_BOARD]: json(BOARD), [READ_ROOM]: json(ROOM) });
+  await page.goto("/dispatch");
+  const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
+  const noon = day.getByRole("columnheader", { name: "12:00 pm", exact: true });
+  const covered = await noon.evaluate((head) => {
+    const words = document.createRange();
+    words.selectNodeContents(head);
+    const { right, top, height } = words.getClientRects()[0] ?? new DOMRect();
+    return document.elementFromPoint(right - 1, top + height / 2)?.closest("th") !== head;
+  });
+  expect(covered).toBe(false);
+});
+
 // A visit late in the day was pinned to the board's right edge, over the afternoon, as a table keeps its buttons in view.
 test("keeps the day's last hours where they fall when the hours scroll", async ({ page }) => {
   const [imran, ...others] = BOARD.technicians;
