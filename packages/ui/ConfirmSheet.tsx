@@ -117,6 +117,28 @@ const Changes = ({ change }: { readonly change: readonly Change[] }) =>
     </p>
   ));
 
+/** What stands between the title and the two answers: a refusal last, above them. */
+function Words(props: {
+  readonly body: ReactNode;
+  readonly change: readonly Change[];
+  readonly children: ReactNode;
+  readonly field: ReactNode;
+  readonly said: string | null;
+  readonly settle: ReactNode;
+}) {
+  const inSheet = useContext(QuestionPlace) === null;
+  const { body, said } = props;
+  return (
+    <div className={styles.words}>
+      {isSomething(body) && <div className={typeLook(inSheet ? "body" : "secondary", styles.body)}>{body}</div>}
+      <Changes change={props.change} />
+      {props.children}
+      {props.field}
+      {said !== null && <Refusal said={said}>{props.settle}</Refusal>}
+    </div>
+  );
+}
+
 /** Whether the word asked for is typed, its box, and what marks the box where it is not. */
 function useTyped(word: string | undefined) {
   const [text, setText] = useState("");
@@ -155,6 +177,11 @@ function useTyped(word: string | undefined) {
 let asked = 0;
 /** Which question this is of all asked, in the order they were. */
 const nextAsked = () => (asked += 1);
+
+type AnswerSize = Parameters<PlacedQuestion["answers"]>[0];
+
+/** In a sheet the two halve the row; at a drawer's foot each is as wide as the longer of its words. */
+const share = (size: AnswerSize) => ({ size, inPair: size === "action" });
 
 const isSomething = (part: ReactNode) => part !== undefined && part !== null && part !== false;
 
@@ -201,13 +228,9 @@ export function ConfirmSheet({
 
   const hasWords = [body, children].some(isSomething) || change.length > 0 || typed !== undefined || said !== null;
   const words = hasWords ? (
-    <div className={styles.words}>
-      {isSomething(body) && <div className={typeLook(place === null ? "body" : "secondary", styles.body)}>{body}</div>}
-      <Changes change={change} />
+    <Words body={body} change={change} field={word.field} said={said} settle={settle}>
       {children}
-      {word.field}
-      {said !== null && <Refusal said={said}>{settle}</Refusal>}
-    </div>
+    </Words>
   ) : null;
 
   return (
@@ -220,22 +243,12 @@ export function ConfirmSheet({
       onNo={onNo}
       answers={(size) => (
         <>
-          <Button
-            ref={safe}
-            variant="secondary"
-            words
-            size={size}
-            inPair={size === "action"}
-            settling={held}
-            onClick={onNo}
-          >
+          <Button ref={safe} variant="secondary" words {...share(size)} settling={held} onClick={onNo}>
             {no}
           </Button>
           <Button
             variant={tone === "danger" ? "destructive" : "primary"}
-            size={size}
-            // In a sheet the two halve the row; at a drawer's foot it is as wide as the longer of its words.
-            inPair={size === "action"}
+            {...share(size)}
             busy={held}
             busyLabel={sending}
             disabled={!ready}
