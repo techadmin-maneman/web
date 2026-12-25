@@ -1,5 +1,6 @@
 // What a person should know or do about a kind's agent, over the page's words; nothing where all is well or on its way.
 
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Notice, type NoticeTone } from "@maneman/ui/Notice";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -51,7 +52,7 @@ function Fault({ agent, acts, kind: { mine, draft } }: { agent: Agent } & Pick<P
             <Button
               variant="secondary"
               size="small"
-              words
+              icon={VERBS.retry}
               busy={acts.trying}
               settling={acts.busy && !acts.trying}
               onClick={() => void acts.tryAgain()}

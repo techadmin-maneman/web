@@ -29,6 +29,11 @@
   padding-inline: 0;
 }
 
+/* As tall as Approve beside it. */
+.more {
+  min-height: var(--control-height);
+}
+
 .foot .more {
   flex: none;
 }

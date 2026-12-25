@@ -234,6 +234,21 @@ test("picks the library files a kind uses, our own item fixed among them", async
   expect(sent).toEqual([["library_prices", "library_tone"]]);
 });
 
+test("stands More as tall as Approve beside it, at a desk and at a phone's foot", async ({ page }) => {
+  await answer(page, { [KIND]: json({ kind: DEMO_BOOKING }) });
+  for (const size of [{ width: 1440, height: 900 }, PHONE]) {
+    await page.setViewportSize(size);
+    await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+    const place = (name: string) =>
+      button(page, name).evaluate((each) => {
+        const { top, height } = each.getBoundingClientRect();
+        return { top, height };
+      });
+    await expect(button(page, copy.approve.button)).toBeVisible();
+    expect(await place(copy.more), `at ${String(size.width)} px`).toEqual(await place(copy.approve.button));
+  }
+});
+
 test("names the library files that keep a kind from its approval", async ({ page }) => {
   const server = {
     kind: { ...DEMO_BOOKING, too_long: { pages: 3, longest: { id: "library_questions", name: "Demo questions" } } },
