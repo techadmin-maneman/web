@@ -63,6 +63,10 @@ const ChangeSchema = z
   })
   .strict();
 
+const TooLongSchema = z
+  .object({ pages: z.number().int(), longest: z.object({ id: z.string(), name: z.string() }).strict() })
+  .strict();
+
 const STATES = ["up_to_date", "updating", "getting_ready", "not_updated"] as const;
 const AgentSchema = z
   .object({
@@ -70,7 +74,7 @@ const AgentSchema = z
       .enum(STATES)
       .openapi({ description: "`not_updated` waits for somebody; every other comes right by itself." }),
     waits: z.boolean().openapi({
-      description: "Whether its calls wait, as no words are live yet; else they go by the words before.",
+      description: "Whether its calls wait, as no words are live yet or a wish not to be called would not be heard; else they go by the words before.",
     }),
     synced: z.union([z.iso.datetime(), z.null()]).openapi({ description: "When it was last brought up to date." }),
     fault: z
@@ -78,8 +82,8 @@ const AgentSchema = z
         z
           .object({
             why: z.enum(FAULTS),
-            over: z.union([z.number().int(), z.null()]).openapi({
-              description: "How many characters too long its words are, for too_long.",
+            too_long: z.union([TooLongSchema, z.null()]).openapi({
+              description: "By about how many pages the files its calls go by are too long together, and the longest.",
             }),
             again: z.boolean().openapi({
               description: "Whether it was refused, sent again as it was by somebody, and refused once more.",
@@ -141,12 +145,7 @@ const KindSchema = z
       )
       .openapi({ description: "What is in the library, A to Z, those retired included: `library` names them by ID." }),
     too_long: z
-      .union([
-        z
-          .object({ pages: z.number().int(), longest: z.object({ id: z.string(), name: z.string() }).strict() })
-          .strict(),
-        z.null(),
-      ])
+      .union([TooLongSchema, z.null()])
       .openapi({
         description:
           "By about how many pages the files its draft uses are too long together, and the longest: it is not approved then.",

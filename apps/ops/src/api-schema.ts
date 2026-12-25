@@ -48447,7 +48447,7 @@ export interface components {
              * @enum {string}
              */
             state: "up_to_date" | "updating" | "getting_ready" | "not_updated";
-            /** @description Whether its calls wait, as no words are live yet; else they go by the words before. */
+            /** @description Whether its calls wait, as no words are live yet or a wish not to be called would not be heard; else they go by the words before. */
             waits: boolean;
             /** @description When it was last brought up to date. */
             synced: string | null;
@@ -48455,8 +48455,14 @@ export interface components {
             fault: {
                 /** @enum {string} */
                 why: "unreachable" | "refused" | "too_long";
-                /** @description How many characters too long its words are, for too_long. */
-                over: number | null;
+                /** @description By about how many pages the files its calls go by are too long together, and the longest. */
+                too_long: {
+                    pages: number;
+                    longest: {
+                        id: string;
+                        name: string;
+                    };
+                } | null;
                 /** @description Whether it was refused, sent again as it was by somebody, and refused once more. */
                 again: boolean;
                 /** Format: date-time */

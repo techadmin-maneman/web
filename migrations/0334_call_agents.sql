@@ -26,6 +26,8 @@ CREATE TABLE call_agents (
   again_hash TEXT,
   -- 1 while it still has questions of the words before, for the calls that went on them.
   asks_old INTEGER NOT NULL DEFAULT 0,
+  -- Since when a wish not to be called would not be heard on its calls, which wait; NULL while it would.
+  not_heard_since TEXT,
   -- When the daily check last looked at it whole, so that one cut short goes on with the others.
   looked_at TEXT,
   -- The job that has it, and until when no other may take it.

@@ -23,11 +23,7 @@ import {
 } from "./keeping-agents.ts";
 
 /** The texts of some library items, and of our own, as they were in use at a time. */
-async function filesAt(
-  db: D1Database,
-  at: string,
-  picked: readonly string[],
-): Promise<readonly (AgentFile & { id: string; own: number })[]> {
+async function filesAt(db: D1Database, at: string, picked: readonly string[]): Promise<readonly AgentFile[]> {
   const { results } = await db
     .prepare(
       `SELECT i.id, i.name, v.role, i.added_by IS NULL AS own, v.text FROM library_items i
@@ -35,7 +31,7 @@ async function filesAt(
        WHERE i.id IN (SELECT value FROM json_each(?2)) AND (i.retired_at IS NULL OR i.retired_at > ?1)`,
     )
     .bind(at, JSON.stringify([OWN_ITEM, ...picked]))
-    .all<AgentFile & { id: string; own: number }>();
+    .all<AgentFile>();
   return results;
 }
 

@@ -43,13 +43,13 @@ async function callAgentsJob(context: CronContext): Promise<void> {
   const kept = keeping === null ? null : await keepAgents(keeping);
   if (keeping === null || kept === null) return;
   const { deps } = context;
-  const { kind, state, since, isAnswered } = kept;
+  const { kind, state, since, isAnswered, waits } = kept;
   const key = `call_agent_not_updated:${kind}`;
   if (state === "in_step")
     await deps.resolveAlert(key, ...(isAnswered ? ["call_agents_unreachable", "call_agents_key"] : []));
   if (state === "key_refused") await tellOfKey(context);
   if (state === "refused" || state === "too_long")
-    await deps.alertOnce({ key, message: ALERT_WORDS.call_agent_not_updated({ kind, why: state }) });
+    await deps.alertOnce({ key, message: ALERT_WORDS.call_agent_not_updated({ kind, why: state, waits }) });
   if (state === "gone")
     await deps.alertOnce({
       key: `call_agent_found:${kind}`,

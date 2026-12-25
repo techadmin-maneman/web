@@ -235,6 +235,7 @@ export interface Rows {
     readonly try_at: string | null;
     readonly again_hash: string | null;
     readonly asks_old: number;
+    readonly not_heard_since: string | null;
     readonly looked_at: string | null;
     readonly held_by: string | null;
     readonly held_until: string | null;

@@ -21,11 +21,12 @@ export function withoutValues(value: unknown): string {
 
 /**
  * What `held` says otherwise than `sent`. What it has beside that is Bolna's own, such as a default (`addedTo` has what
- * is not), and a setting it does not give back is not known to be changed: `notGiven` gathers those.
+ * is not), and a setting it does not give back is not known to be changed: `notGiven` gathers those. One that says
+ * nothing in ours says nothing there either.
  */
 export function differences(sent: unknown, held: unknown, part = "", notGiven: string[] = []): Edited[] {
   if (held === undefined) {
-    notGiven.push(part);
+    if (sent !== null) notGiven.push(part);
     return [];
   }
   if (Array.isArray(sent) && Array.isArray(held) && sent.length !== held.length)
@@ -61,7 +62,7 @@ export function changesFrom(
   held: z.infer<typeof HeldResults>["categories"],
   id: string,
   version: ReadFor,
-  tell: Tell,
+  { tell, notGiven }: { readonly tell: Tell; readonly notGiven: string[] },
 ): ResultChange[] {
   // The call summary is Bolna's own, in a category of its own: only ours are looked at.
   const names: readonly string[] = Object.values(CATEGORIES);
@@ -71,7 +72,7 @@ export function changesFrom(
   const changes: ResultChange[] = [];
   for (const { id: categoryId, name: category, dispositions, ...read } of categories) {
     const path = `/extraction-categories/${at(categoryId)}`;
-    if (differences(HOW, read).length > 0)
+    if (differences(HOW, read, category, notGiven).length > 0)
       changes.push({ name: category, after: false, run: () => tell("result_rules", ["PATCH", path, HOW]) });
     for (const each of dispositions) {
       const name = `${category}/${each.name}`;
@@ -85,7 +86,7 @@ export function changesFrom(
       }
       kept.add(name);
       const { category: _, ...asked } = want;
-      if (differences(asked, each).length > 0)
+      if (differences(asked, each, name, notGiven).length > 0)
         changes.push({
           name,
           after: false,
@@ -105,15 +106,22 @@ export function changesFrom(
 
 /**
  * Whether an agent's calls are read for a wish not to be called as we ask it, by all it has its calls read for; null
- * where that can't be read.
+ * where that is not known, as `notGiven` has a part Bolna did not give back. Answers come back by name, so where it asks
+ * more than one question by that name, each must be ours: nothing says whose answer is kept.
  */
-export function isStopHeard(given: unknown): boolean | null {
+export function isStopHeard(given: unknown, notGiven: string[]): boolean | null {
   const held = HeldResults.safeParse(given);
   if (!held.success) return null;
+  const categories = held.data.categories.filter(({ name }) => name === CATEGORIES.result);
+  const questions = categories.flatMap(({ dispositions }) => dispositions.filter(({ name }) => name === RESULT_KEY));
+  if (questions.length === 0) return false;
   const [wanted] = questionsOf({ finds: [], scorecard: [], never: [] });
-  const category = held.data.categories.find(({ name }) => name === CATEGORIES.result);
-  const question = category?.dispositions.find(({ name }) => name === RESULT_KEY);
-  if (wanted === undefined || category === undefined || question === undefined) return false;
+  if (wanted === undefined) return null;
   const { category: _, ...asked } = wanted;
-  return differences(HOW, category).length === 0 && differences(asked, question).length === 0;
+  const changed = [
+    ...categories.flatMap((category) => differences(HOW, category, "", notGiven)),
+    ...questions.flatMap((question) => differences(asked, question, "", notGiven)),
+  ];
+  if (changed.length > 0) return false;
+  return notGiven.length > 0 ? null : true;
 }

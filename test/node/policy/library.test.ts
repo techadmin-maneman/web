@@ -52,6 +52,7 @@ describe("a price", () => {
   it.each([
     ...["₹1,100", "Rs 1,100", "Rs. 1100", "Rs: 1,100", "INR 1100", "1,100/-", "1,100 rupees", "Rupees 1,100"],
     ...["1.1 lakh rupees", "Rs 2 crores", "11 thousand rupees", "11K rupees", "eleven thousand rupees", "₹11K"],
+    ...["11 हज़ार रुपये", "११ हजार रु", "ग्यारह हज़ार रुपए", "2 लाख रुपये", "11 सौ रुपये", "11 hazaar rupees", "११k ₹"],
     ...["₹ १,१००", "रु 1100", "1100 रुपये", "Rs.\u202f1,100", "₹\u20091,100"],
   ])("is found as %j", (price) => {
     expect(holdsPrice(`Yours for ${price}.`)).toBe(true);
@@ -60,6 +61,7 @@ describe("a price", () => {
   it.each([
     ...["A 4K photo.", "Pincodes in Delhi: 110017, 110021.", "In 2026 only.", "Lasts 6-8 months."],
     ...["A head has about 1 lakh hairs.", "We fit 10,000 only in the first year."],
+    ...["सिर पर लगभग 1 लाख बाल होते हैं।", "हज़ारों लोग आए।"],
   ])("is not read into %j", (line) => {
     expect(holdsPrice(line)).toBe(false);
   });

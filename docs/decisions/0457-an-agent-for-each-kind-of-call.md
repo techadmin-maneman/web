@@ -26,8 +26,10 @@ called would have stopped nothing.
    A call keeps its kind's version from the moment it is claimed, and is read by that version's questions alone.
 4. **One kind at a time**, held by one job, as a minute's run may make 40 outside calls. It takes 25 of them at most.
 5. **No call is placed that a wish not to be called would not be heard on.** Each minute that has calls of a kind to place asks the provider first,
-   in one outside call, whether that question is there and read after every call. Where it is not, the kind's calls wait for the daily check, as
-   where the agent is gone; where the provider does not say, for the next minute.
+   in one outside call, whether that question is there and read after every call. Answers come back by name, so where the provider holds
+   several by that name, each must be ours. Where one is not, the kind's calls wait until it is, which the daily check sees to, and the page says
+   so; where the provider does not say, or leaves a part of it out, they wait for the next minute. The kinds are asked before the minute's
+   calls are picked, so one that waits takes no other's place.
    **A call names its agent and the version live as it is placed**, and keeps its kind and the kind's version. One whose kind has no agent
    ready waits, for as long as its step does. One the provider answers has no such agent is given back, its try unspent, and its kind's calls
    wait for the daily check. One refused as our key is no longer taken is given back too, and tried each minute, with one alert. None is
@@ -46,7 +48,8 @@ called would have stopped nothing.
 8. **Keeping agents and placing calls are two settings.** `CALL_AGENTS_PROVIDER` has the agents kept while `CALLING_PROVIDER` is `none` and nobody
    is called. A provider that places calls must be the one that keeps the agents.
 9. **The console says how an agent stands only where it matters**: a badge while calls do not go by what was approved, and a notice with its
-   one act where somebody has something to do. The approved version is said to be on calls only while its agent has it, and an
+   one act where somebody has something to do. A brief has a limit well under an agent's, so an agent too long is told of as its library files,
+   with the longest to open. In the list, what a draft waits for is said first: approved, it takes the place of what was refused. The approved version is said to be on calls only while its agent has it, and an
    agent is up to date only once what somebody changed of it is put back. What was changed at the provider can be used as a draft, which is approved like any other. An
    agent has the price files beside its brief, so words changed there that may hold a price are only said to be changed: whoever sees a kind
    may not see prices ([0454](0454-the-call-library.md), point 6). Of a setting that may hold somebody's key, only the names are kept.

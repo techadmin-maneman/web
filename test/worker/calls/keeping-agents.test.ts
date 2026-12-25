@@ -7,9 +7,8 @@ import { checkAgents } from "../../../src/domain/calls/checking-agents.ts";
 import { agentRows, hashOf, keepAgents, wantedAgents } from "../../../src/domain/calls/keeping-agents.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
-import { AGENT_WORDS_AT_MOST } from "../../../src/policy/call-agents.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
-import { approve, heldAs, madeUpAgents } from "./made-up-agents.ts";
+import { aFileTooLong, approve, heldAs, madeUpAgents, TOO_LONG } from "./made-up-agents.ts";
 
 const DEMO = "demo_booking";
 const run = (sql: string, ...values: unknown[]) =>
@@ -40,6 +39,7 @@ beforeEach(async () => {
   captureLogs();
   await markDatabase();
   line = madeUpAgents();
+  await aFileTooLong();
 });
 
 describe("an agent kept in step", () => {
@@ -140,6 +140,8 @@ describe("an agent kept in step", () => {
         state: "unreachable",
         isAnswered: false,
         since: NOW.toISOString(),
+        // None of its words was live yet.
+        waits: true,
       });
     line.fails = () => null;
     expect(await keep(later(75))).toMatchObject({ state: "in_step", since: null });
@@ -163,7 +165,7 @@ describe("an agent kept in step", () => {
     await keep();
     const before = line.agents.get("agent-1")?.live;
     line.asked.length = 0;
-    await approve(DEMO, { brief: "a".repeat(AGENT_WORDS_AT_MOST) });
+    await approve(DEMO, TOO_LONG);
     expect(await keep()).toMatchObject({ state: "too_long" });
     expect(Number((await rowOf(DEMO))?.fault_detail)).toBeGreaterThan(0);
     expect(line.asked).toEqual([]);

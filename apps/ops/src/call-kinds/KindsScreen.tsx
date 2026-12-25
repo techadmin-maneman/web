@@ -78,11 +78,12 @@ function TryAgain({ kind, onSent }: { kind: KindListed; onSent: OnSent }) {
   );
 }
 
-/** What its agent waits for somebody to do, else the first thing its draft does; nothing where neither, or retired. */
+/**
+ * The first thing its draft waits for, as approved it takes the place of whatever its agent stands on, else what its
+ * agent does; nothing where neither, or retired.
+ */
 function toDoOf({ retired, changed, missing: [first], agent }: KindListed): string {
-  const its = agentToDo(agent);
-  if (its !== null) return its;
-  if (retired || !changed) return "";
+  if (retired || !changed) return agentToDo(agent) ?? "";
   return first === undefined ? copy.toApprove : copy.toDo[first];
 }
 

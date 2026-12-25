@@ -41,7 +41,13 @@ export interface Kept {
   readonly isAnswered: boolean;
   /** Since when it has failed; null where it did not. */
   readonly since: string | null;
+  /** Whether its calls wait meanwhile, and do not go by the words before. */
+  readonly waits: boolean;
 }
+
+/** Whether a kind's calls wait: it has no words live, or a wish not to be called would not be heard on them. */
+export const isWaiting = ({ live_version: live, not_heard_since: since }: AgentRow): boolean =>
+  live === null || since !== null;
 
 export interface Wanted {
   readonly kind: CallKind;
@@ -58,7 +64,7 @@ export async function wantedAgents(db: D1Database): Promise<readonly Wanted[]> {
       `SELECT i.id, i.name, i.role, i.added_by IS NULL AS own, v.text FROM library_items i
        JOIN library_versions v ON v.item_id = i.id AND v.replaced_at IS NULL WHERE i.retired_at IS NULL`,
     )
-    .all<AgentFile & { readonly id: string; readonly own: number }>();
+    .all<AgentFile>();
   const files = new Map(results.map((file) => [file.id, file]));
   const own = results.filter((file) => file.own === 1);
   return kinds.flatMap((kind) => {
@@ -116,6 +122,7 @@ const NOT_MADE = {
   synced_at: null,
   next_version: null,
   asks_old: 0,
+  not_heard_since: null,
 } as const;
 
 /** `step_gone` is of what a step names, a version saved before for one: the agent itself is there. */
@@ -247,7 +254,7 @@ async function bringInStep(
   await askOf(keeping, agent, () => keeper.goLive(agent, live));
   await keep({
     ...{ live_version: live, live_hash: hash, kind_version: version, synced_at: now.toISOString() },
-    ...{ next_hash: null, next_version: null, ...WELL },
+    ...{ next_hash: null, next_version: null, not_heard_since: null, ...WELL },
   });
   await ourWordsBack(keeping, spec.kind).run();
   return takeOutOld(keeping, { ...at, agent }, () => Promise.resolve(changes));
@@ -312,13 +319,14 @@ export async function keepAgents(keeping: Keeping): Promise<Kept | null> {
     if (made.state === "too_long") {
       const over = String(made.over);
       if (row?.fault === "too_long" && row.fault_detail === over) continue;
-      if ((await hold(keeping, kind.id, job)) === null) continue;
+      const held = await hold(keeping, kind.id, job);
+      if (held === null) continue;
       const since = now.toISOString();
       const fault = { fault: "too_long", fault_detail: over, fault_since: since, try_at: null } as const;
       // A change given up half way: its calls go by what `live_hash` says. The version saved for it stays named, as the
       // provider may have it current.
       await write(keeping, { kind: kind.id, job }, { ...fault, next_hash: null, ...LET_GO });
-      return { kind: kind.id, state: "too_long", isAnswered: false, since };
+      return { kind: kind.id, state: "too_long", isAnswered: false, since, waits: isWaiting(held) };
     }
     const wanted = { spec: made.spec, version, hash: await hashOf(keeper, made.spec) };
     const isInStep = !isDue(row, wanted, now);
@@ -333,13 +341,13 @@ export async function keepAgents(keeping: Keeping): Promise<Kept | null> {
       // Approved again with nothing it carries changed: there is nothing to send.
       else await write(keeping, { kind: kind.id, job }, { kind_version: version });
       await write(keeping, { kind: kind.id, job }, { ...WELL, ...LET_GO });
-      return { kind: kind.id, state: "in_step", isAnswered, since: null };
+      return { kind: kind.id, state: "in_step", isAnswered, since: null, waits: false };
     } catch (error) {
       if (!(error instanceof Stopped)) throw error;
       const { state, since, changes } = leaves(error.why, held, now);
       await write(keeping, { kind: kind.id, job }, { ...changes, ...LET_GO });
       log.warn("call_agent_not_in_step", { kind: kind.id, state });
-      return { kind: kind.id, state, isAnswered: false, since };
+      return { kind: kind.id, state, isAnswered: false, since, waits: isWaiting(held) };
     }
   }
   return null;

@@ -232,6 +232,9 @@ export function createBolnaAgents(
   const nameOf = ({ kind }: AgentSpec) => `${ours}${kind}`;
 
   const { ask, tell } = askerOf(settings.apiKey, deps);
+  const logNotGiven = (of: { readonly kind: string } | { readonly agent: string }, settings: readonly string[]) => {
+    if (settings.length > 0) deps.log.warn("call_agent_settings_not_given", { ...of, settings });
+  };
 
   return {
     name: "bolna",
@@ -271,8 +274,7 @@ export function createBolnaAgents(
         const { agent_config, composition_by_language } = bodyOf(nameOf(spec), spec);
         const notGiven: string[] = [];
         const settings = differences(agent_config, given, "", notGiven).map(withOurs);
-        if (notGiven.length > 0)
-          deps.log.warn("call_agent_settings_not_given", { kind: spec.kind, settings: notGiven });
+        logNotGiven({ kind: spec.kind }, notGiven);
         return [
           ...settings,
           ...promptsChanged(composition_by_language, given.composition_by_language),
@@ -285,7 +287,11 @@ export function createBolnaAgents(
         ["GET", `/agent/${at(id)}/extraction-categories`],
         parsed(HeldResults, (all) => all.categories),
       );
-      return held.state === "done" ? { state: "done", value: changesFrom(held.value, id, version, tell) } : held;
+      if (held.state !== "done") return held;
+      const notGiven: string[] = [];
+      const value = changesFrom(held.value, id, version, { tell, notGiven });
+      logNotGiven({ agent: id }, notGiven);
+      return { state: "done", value };
     },
   };
 }

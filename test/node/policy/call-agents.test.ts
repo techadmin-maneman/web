@@ -12,9 +12,9 @@ const SHAPE: CallKindShape = {
   voice: "asha",
 };
 const FILES: readonly AgentFile[] = [
-  { name: "Autumn list", role: "prices", text: "A made-up list" },
-  { name: "Voice", role: "tone", text: "Short turns." },
-  { name: "Mane Man", role: "knowledge", text: "Open every day." },
+  { id: "autumn", own: 0, name: "Autumn list", role: "prices", text: "A made-up list" },
+  { id: "voice", own: 0, name: "Voice", role: "tone", text: "Short turns." },
+  { id: "own", own: 1, name: "Mane Man", role: "knowledge", text: "Open every day." },
 ];
 
 function specOf(shape: CallKindShape = SHAPE, files: readonly AgentFile[] = FILES): AgentSpec {
@@ -46,18 +46,20 @@ describe("what an agent carries", () => {
   it("takes out the braces a provider would read as what the call brings", () => {
     const text = textOf(
       specOf({ ...SHAPE, brief: "Say {{script}} twice." }, [
-        { name: "A {x} file", role: "script", text: "Hello {first_name}" },
+        { id: "x", own: 0, name: "A {x} file", role: "script", text: "Hello {first_name}" },
       ]),
     );
     expect(text).not.toMatch(/[{}]/);
     expect(text).toContain("Say ((script)) twice.");
   });
 
-  it("says by how much its words are too long, and not at the most they may be", () => {
-    const spare = AGENT_WORDS_AT_MOST - Array.from(textOf(specOf(SHAPE, [])).replace(/<\w+>/g, "")).length;
-    const longer = (by: number) => agentOf("k", { ...SHAPE, brief: SHAPE.brief + "य".repeat(spare + by) }, []);
+  it("says by how much its files are too long together, and which picked is the longest, not at the most they may be", () => {
+    const spare = AGENT_WORDS_AT_MOST - Array.from(textOf(specOf()).replace(/<\w+>/g, "")).length;
+    const [list, ...others] = FILES;
+    const longer = (by: number) =>
+      agentOf("k", SHAPE, [{ ...list, text: `${list?.text ?? ""}${"य".repeat(spare + by)}` } as AgentFile, ...others]);
     expect(longer(0).state).toBe("made");
-    expect(longer(3)).toEqual({ state: "too_long", over: 3 });
+    expect(longer(3)).toEqual({ state: "too_long", over: 3, longest: { id: "autumn", name: "Autumn list" } });
   });
 
   it("is not made without a voice, a model, a brief or an opening line", () => {

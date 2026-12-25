@@ -89533,7 +89533,7 @@ Request body:
     },
     "waits": {
       "type": "boolean",
-      "description": "Whether its calls wait, as no words are live yet; else they go by the words before."
+      "description": "Whether its calls wait, as no words are live yet or a wish not to be called would not be heard; else they go by the words before."
     },
     "synced": {
       "anyOf": [
@@ -89560,16 +89560,42 @@ Request body:
                 "too_long"
               ]
             },
-            "over": {
+            "too_long": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "object",
+                  "properties": {
+                    "pages": {
+                      "type": "integer"
+                    },
+                    "longest": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "pages",
+                    "longest"
+                  ],
+                  "additionalProperties": false
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "How many characters too long its words are, for too_long."
+              "description": "By about how many pages the files its calls go by are too long together, and the longest."
             },
             "again": {
               "type": "boolean",
@@ -89582,7 +89608,7 @@ Request body:
           },
           "required": [
             "why",
-            "over",
+            "too_long",
             "again",
             "since"
           ],

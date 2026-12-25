@@ -2,11 +2,17 @@
 // what was asked or after.
 
 import { env } from "cloudflare:workers";
-import type { AgentSpec, ReadFor } from "../../../src/policy/call-agents.ts";
+import { AGENT_WORDS_AT_MOST, type AgentSpec, type ReadFor } from "../../../src/policy/call-agents.ts";
 import type { AgentKeeper, Answered } from "../../../src/providers/calling/agents.ts";
 import { NOW } from "../basics.ts";
 
-const WRITTEN = { opening_en: "Hello {{1}}", opening_hi: "नमस्ते {{1}}", brief: "Ask how it is.", voice: "asha" };
+const WRITTEN = {
+  opening_en: "Hello {{1}}",
+  opening_hi: "नमस्ते {{1}}",
+  brief: "Ask how it is.",
+  voice: "asha",
+  library: [],
+};
 /** Approves a kind's next version: written out, with these changes. */
 export const approve = (kind: string, changes: Readonly<Record<string, unknown>> = {}, at = NOW) =>
   env.DB.prepare(
@@ -16,6 +22,23 @@ export const approve = (kind: string, changes: Readonly<Record<string, unknown>>
   )
     .bind(kind, crypto.randomUUID(), JSON.stringify({ ...WRITTEN, ...changes }), at.toISOString())
     .run();
+
+/** What a kind is approved with to be too long for a call: a library file that is, as its brief has a limit. */
+export const TOO_LONG = { library: ["too-long"] };
+/** That file, in the library since long before. */
+export const aFileTooLong = async (): Promise<void> => {
+  const at = "2026-01-05T06:00:00.000Z";
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO library_items (id, name, name_key, role, revision, added_by, added_at, checked_at)
+       VALUES ('too-long', 'Every question', 'every question', 'knowledge', 'r', 'neha', ?1, ?1)`,
+    ).bind(at),
+    env.DB.prepare(
+      `INSERT INTO library_versions (id, item_id, version, role, text, text_hash, set_at)
+       VALUES ('too-long-1', 'too-long', 1, 'knowledge', ?2, 'too-long', ?1)`,
+    ).bind(at, "a".repeat(AGENT_WORDS_AT_MOST)),
+  ]);
+};
 
 type Fails = "unreachable" | "lost" | "refused" | "busy" | "key_refused";
 export interface HeldAgent {

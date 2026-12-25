@@ -310,28 +310,42 @@ export const toldOf = (db: D1Database, personId: string, now: Date): D1PreparedS
     )
     .bind(personId, now.toISOString());
 
-/** A call that may be placed, and the kind its step names; null where it names none. */
-export interface DueCall extends Try {
-  readonly kind: string | null;
+/** That call `c` may be placed now. It binds the time itself. */
+const mayBePlacedSql = (c: string, served: Served, bind: Bind): string =>
+  `${c}.state = 'due' AND ${c}.due_at <= ${bind(served.pass.now.toISOString())}
+   AND ${mayGoNowSql(c, served, bind)} AND ${mayStillGoSql(c, served, bind)}`;
+/** The kind of call the step of call `c` names. */
+const kindSql = (c: string): string => `${stepSql(c)} ->> '$.call_kind'`;
+
+/** Those of `kinds` with a call that may be placed now, the longest due first. */
+export async function kindsDue(served: Served, kinds: readonly string[]): Promise<readonly string[]> {
+  const { values, bind } = binding(JSON.stringify(kinds));
+  const { results } = await served.pass.db
+    .prepare(
+      `SELECT ${kindSql("c")} AS kind FROM calls c
+       WHERE ${mayBePlacedSql("c", served, bind)} AND kind IN (SELECT value FROM json_each(?1))
+       GROUP BY kind ORDER BY MIN(c.due_at)`,
+    )
+    .bind(...values)
+    .all<{ readonly kind: string }>();
+  return results.map(({ kind }) => kind);
 }
 
 /**
  * The calls that may be placed now, the longest due first. `kinds` are those whose agent is ready, null where none is
  * needed: a call of any other waits for its own, for as long as its step does.
  */
-export async function callsToPlace(served: Served, kinds: readonly string[] | null): Promise<DueCall[]> {
-  const { db, now } = served.pass;
-  const { values, bind } = binding(now.toISOString(), PER_MINUTE);
-  const ready = kinds === null ? null : bind(JSON.stringify(kinds));
+export async function callsToPlace(served: Served, kinds: readonly string[] | null): Promise<Try[]> {
+  const { values, bind } = binding(PER_MINUTE);
   const ofReady =
-    ready === null ? "TRUE" : `${stepSql("c")} ->> '$.call_kind' IN (SELECT value FROM json_each(${ready}))`;
-  const { results } = await db
+    kinds === null ? "TRUE" : `${kindSql("c")} IN (SELECT value FROM json_each(${bind(JSON.stringify(kinds))}))`;
+  const { results } = await served.pass.db
     .prepare(
-      `SELECT c.id, c.tries, ${stepSql("c")} ->> '$.call_kind' AS kind FROM calls c WHERE c.state = 'due' AND c.due_at <= ?1 AND ${mayGoNowSql("c", served, bind)}
-         AND ${mayStillGoSql("c", served, bind)} AND ${ofReady} ORDER BY c.due_at LIMIT ?2`,
+      `SELECT c.id, c.tries FROM calls c WHERE ${mayBePlacedSql("c", served, bind)} AND ${ofReady}
+       ORDER BY c.due_at LIMIT ?1`,
     )
     .bind(...values)
-    .all<DueCall>();
+    .all<Try>();
   return results;
 }
 

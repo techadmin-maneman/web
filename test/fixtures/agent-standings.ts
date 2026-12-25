@@ -7,6 +7,8 @@ interface StandsAs {
   /** Whether it was ever brought in step. */
   readonly isSynced: boolean;
   readonly fault: "unreachable" | "refused" | "too_long" | null;
+  /** Whether it was refused, sent again by somebody and refused once more. */
+  readonly again?: true;
   /** Which words its calls go by: those approved, the ones before, or none, as they wait. */
   readonly goesBy: "approved" | "before" | "none";
 }
@@ -25,6 +27,10 @@ export const STANDINGS = {
   "too long": { ...WELL, state: "not_updated", fault: "too_long", goesBy: "before" },
   "refused before any words were live": {
     ...{ ...WELL, ...WAITS, state: "not_updated", isSynced: false, fault: "refused" },
+  },
+  "refused again": { ...WELL, state: "not_updated", fault: "refused", again: true, goesBy: "before" },
+  "too long before any words were live": {
+    ...{ ...WELL, ...WAITS, state: "not_updated", isSynced: false, fault: "too_long" },
   },
   "found missing by a call": { ...WELL, ...WAITS, state: "getting_ready" },
   "with a draft that waits": WELL,

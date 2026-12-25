@@ -5,6 +5,7 @@
 
 import { DAY_MS } from "../../lib/durations.ts";
 import type { Answered } from "../../providers/calling/agents.ts";
+import { stopHeard } from "./call-agents.ts";
 import { listCallKinds } from "./call-kinds.ts";
 import { agentRows, wantedAgents, type AgentRow, type Failed, type Keeping, type Wanted } from "./keeping-agents.ts";
 import { putRight } from "./putting-right.ts";
@@ -39,7 +40,7 @@ const notLooked = (kind: string, answered: Answered<unknown> | Failed | null): A
 async function forget({ db, keeper, now }: Keeping, row: AgentRow): Promise<boolean> {
   const { meta } = await db
     .prepare(
-      `UPDATE call_agents SET agent_id = NULL, live_version = NULL, live_hash = NULL, synced_at = NULL, asks_old = 0,
+      `UPDATE call_agents SET agent_id = NULL, live_version = NULL, live_hash = NULL, synced_at = NULL, asks_old = 0, not_heard_since = NULL,
          next_hash = NULL, next_version = NULL, fault = NULL, fault_detail = NULL, fault_since = NULL, try_at = NULL
        WHERE kind_id = ?1 AND provider = ?2 AND agent_id IS ?3 AND (held_until IS NULL OR held_until <= ?4)
          AND live_hash IS ?5 AND next_hash IS ?6`,
@@ -138,11 +139,15 @@ export async function checkAgents(keeping: Keeping, since: Date | null = null): 
     const isLongRetired = retired.get(row.kind_id) === true;
     const all = await checkOne(keeping, row, { listed: ids, isLongRetired, want: wanted.get(row.kind_id) });
     looked.push(...all);
-    if (all.every((one) => one === null || "found" in one))
-      await db
+    if (!all.every((one) => one === null || "found" in one)) continue;
+    const isAsItShould = all.every((one) => one?.found !== "refused");
+    await db.batch([
+      db
         .prepare("UPDATE call_agents SET looked_at = ?3 WHERE kind_id = ?1 AND provider = ?2")
-        .bind(row.kind_id, keeper.name, now.toISOString())
-        .run();
+        .bind(row.kind_id, keeper.name, now.toISOString()),
+      // Its questions were found there, or put back.
+      ...(isAsItShould ? [stopHeard(db, keeper.name, row.kind_id)] : []),
+    ]);
   }
   const lefts = looked.flatMap((one) => (one !== null && "left" in one ? [one.left] : []));
   return {

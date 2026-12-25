@@ -3,6 +3,7 @@
 // (./documented-bolna.ts). Everyone and every word in it is made up.
 
 import { env } from "cloudflare:workers";
+import { tryAgentAgain } from "../../../src/domain/calls/agent-standing.ts";
 import { agentsInUse } from "../../../src/domain/calls/call-agents.ts";
 import { checkAgents } from "../../../src/domain/calls/checking-agents.ts";
 import { keepAgents } from "../../../src/domain/calls/keeping-agents.ts";
@@ -10,19 +11,21 @@ import { serveCalls } from "../../../src/domain/calls/placing-calls.ts";
 import { callStep } from "../../../src/domain/flows/step-kinds.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
-import { AGENT_WORDS_AT_MOST, type ReadFor } from "../../../src/policy/call-agents.ts";
+import type { ReadFor } from "../../../src/policy/call-agents.ts";
 import { ENGINE } from "../../../src/policy/flows.ts";
 import { createBolnaCalling } from "../../../src/providers/calling/bolna.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
 import type { Standing } from "../../fixtures/agent-standings.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { documentedBolna, type DocumentedBolna, type Fail } from "./documented-bolna.ts";
-import { approve } from "./made-up-agents.ts";
+import { aFileTooLong, approve, TOO_LONG } from "./made-up-agents.ts";
 import { after, FLOW, limits, run, SOURCE } from "./someone-to-call.ts";
 import { nested } from "./two-providers.ts";
 
 export const KIND = "service_due";
-const TOO_LONG = "a".repeat(AGENT_WORDS_AT_MOST);
+/** One more, whose agent is made only where a test approves it. */
+export const OTHER_KIND = "demo_booking";
+const STEPS = { [KIND]: "first", [OTHER_KIND]: "of-another" } as const;
 const find = (key: string, name: string) => ({ key, name, type: "yes_no" });
 const line = (key: string, question: string) => ({ key, question, yes_when: "It did" });
 const FIRST = {
@@ -39,13 +42,17 @@ export type World = Awaited<ReturnType<typeof aKind>>;
 export async function aKind() {
   captureLogs();
   await markDatabase();
+  await aFileTooLong();
   const world: DocumentedBolna = documentedBolna();
   const [step, ...others] = FLOW.steps;
   await run(
     `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition) VALUES ('credits', 3, ?1, ?2, ?3)`,
     after(0).toISOString(),
     ENGINE,
-    JSON.stringify({ ...FLOW, steps: [{ ...step, call_kind: KIND }, ...others] }),
+    JSON.stringify({
+      ...FLOW,
+      steps: [{ ...step, call_kind: KIND }, ...others, { ...step, id: STEPS[OTHER_KIND], call_kind: OTHER_KIND }],
+    }),
   );
   const ofKind = () => [...world.agents.values()].filter(({ name }) => name === `maneman/staging/${KIND}`);
   const agent = () => {
@@ -56,15 +63,27 @@ export async function aKind() {
 
   /** What each call placed was told, by the provider's ID of it. */
   const rung = new Map<string, { readonly agentId: string; readonly words: string }>();
+  /** Done before each answer of the provider's. */
+  const hooks = { slow: (_path: string) => Promise.resolve() };
+  /** Answers come back by category and name, so of two of one name either may be kept: heard only where each hears it. */
   const heard = (agentId: string): boolean => {
-    const category = world.agents.get(agentId)?.categories.find(({ name }) => name === "result");
-    const question = category?.questions.find(({ name }) => name === "result");
-    const isSkipped = Object.values(category?.rules ?? {}).some((rule) => rule !== null && rule !== false);
-    return question?.question === "What did the call come to?" && !isSkipped;
+    const asked = (world.agents.get(agentId)?.categories ?? [])
+      .filter(({ name }) => name === "result")
+      .flatMap(({ rules, questions }) =>
+        questions.filter(({ name }) => name === "result").map((question) => ({ rules, question })),
+      );
+    const isHeardBy = ({ rules, question }: (typeof asked)[number]) =>
+      question.question === "What did the call come to?" &&
+      ((question.objective_options ?? []) as readonly { value: string }[]).some(
+        ({ value }) => value === "asked_not_to_be_called",
+      ) &&
+      Object.values(rules).every((rule) => rule === null || rule === false);
+    return asked.length > 0 && asked.every(isHeardBy);
   };
   const http: typeof fetch = async (input, init) => {
     const request = new Request(input, init);
     const { pathname } = new URL(request.url);
+    await hooks.slow(pathname);
     const isOfCall = pathname === "/call" || pathname.startsWith("/executions/");
     if (!isOfCall) return world.http(request);
     if (world.fails(request.method, pathname) !== null) throw new TypeError("no route");
@@ -98,11 +117,12 @@ export async function aKind() {
   };
 
   let people = 0;
-  /** Somebody new is due a call: what it said, null where none was placed, and whether their wish then stops us. */
-  const rings = async (): Promise<{ readonly words: string | null; readonly isStopped: boolean }> => {
+  /** Somebody new is due a call of a kind. */
+  const callDue = async (kind: keyof typeof STEPS = KIND, due = after(0)) => {
     people += 1;
     const nth = String(people).padStart(3, "0");
     const [person, call, at] = [`55555555-5555-4555-8555-555555555${nth}`, `call-${nth}`, after(0).toISOString()];
+    const step = STEPS[kind];
     await insertPerson(person, `+919810000${nth}`, "Karan Bhatia");
     await env.DB.batch([
       env.DB.prepare(
@@ -111,17 +131,22 @@ export async function aKind() {
       ).bind(person, after(-200).toISOString()),
       env.DB.prepare(
         `INSERT INTO flow_runs (id, flow_id, version, on_version, person_id, subject_kind, subject_id, event, counted_from,
-           moment_at, started_at, on_step) VALUES (?1, 'credits', 2, 3, ?1, 'person', ?1, 'number_left', ?2, ?2, ?2, 'first')`,
-      ).bind(person, after(-180).toISOString()),
+           moment_at, started_at, on_step) VALUES (?1, 'credits', 2, 3, ?1, 'person', ?1, 'number_left', ?2, ?2, ?2, ?3)`,
+      ).bind(person, after(-180).toISOString(), step),
       env.DB.prepare(
         `INSERT INTO flow_steps_done (run_id, step, kind, state, made_id, at, due_at)
-         VALUES (?1, 'first', 'call', 'waiting', ?2, ?3, ?4)`,
-      ).bind(person, call, at, after(24 * 60).toISOString()),
+         VALUES (?1, ?5, 'call', 'waiting', ?2, ?3, ?4)`,
+      ).bind(person, call, at, after(24 * 60).toISOString(), step),
       env.DB.prepare(
         `INSERT INTO calls (id, person_id, flow_run_id, flow_id, flow_step, flow_version, state, tries_most, due_at, created_at)
-         VALUES (?1, ?2, ?2, 'credits', 'first', 3, 'due', 2, ?3, ?3)`,
-      ).bind(call, person, at),
+         VALUES (?1, ?2, ?2, 'credits', ?4, 3, 'due', 2, ?3, ?3)`,
+      ).bind(call, person, due.toISOString(), step),
     ]);
+    return { person, call };
+  };
+  /** Somebody new is due a call: what it said, null where none was placed, and whether their wish then stops us. */
+  const rings = async (): Promise<{ readonly words: string | null; readonly isStopped: boolean }> => {
+    const { person, call } = await callDue();
     await minute(0);
     const placed = await env.DB.prepare("SELECT provider_call_id FROM calls WHERE id = ?1 AND state = 'placed'")
       .bind(call)
@@ -129,7 +154,10 @@ export async function aKind() {
     if (placed !== null) await minute(3);
     const stopped = await env.DB.prepare("SELECT 1 FROM call_stops WHERE person_id = ?1").bind(person).first();
     // One that waits is nobody's any more, so that the next to be due is alone.
-    await run("UPDATE calls SET state = 'ended', result = 'failed', ended_at = ?1 WHERE state <> 'ended'", at);
+    await run(
+      "UPDATE calls SET state = 'ended', result = 'failed', ended_at = ?1 WHERE state <> 'ended'",
+      after(0).toISOString(),
+    );
     return { words: placed === null ? null : (rung.get(placed)?.words ?? null), isStopped: stopped !== null };
   };
 
@@ -156,11 +184,13 @@ export async function aKind() {
         .map(({ id: _id, agent_id: _agent, ...each }) => JSON.stringify(Object.entries(each).toSorted()))
         .toSorted(),
     ]);
-    return JSON.stringify([settings, words, results.map((each) => JSON.stringify(each)).toSorted()]);
+    // One with none of theirs is of the words before, there until the calls on those are over.
+    const theirs = results.filter(([, , , asked]) => (asked as readonly string[]).length > 0);
+    return JSON.stringify([settings, words, theirs.map((each) => JSON.stringify(each)).toSorted()]);
   };
 
   return {
-    ...{ ...world, world, agent, ofKind, rings, asksNow, carries, saidNow },
+    ...{ ...world, world, agent, ofKind, hooks, callDue, minute, rings, asksNow, carries, saidNow },
     keep: () => keepAgents(keeping()),
     look: () => checkAgents(keeping()),
   };
@@ -175,8 +205,20 @@ const wordsIn = (body: { agent_config: unknown; composition_by_language: unknown
 const failing = (fail: Fail, of: (method: string, path: string) => boolean) => (method: string, path: string) =>
   of(method, path) ? fail : null;
 
+/** The steps of a change at which the provider may refuse it. */
+export const STEPS_REFUSED = {
+  "as it was saved": (method, path) => method === "POST" && path.endsWith("/versions"),
+  "as its questions were read": (_method, path) => path.endsWith("/extraction-categories"),
+  "at a question": (method, path) => method === "POST" && path === "/dispositions/",
+  "as it went live": (_method, path) => path.endsWith("set_current"),
+} as const satisfies Record<string, (method: string, path: string) => boolean>;
+
 /** Brings a kind to a state, from nothing or from where the last look left it. */
-export async function bringTo(standing: Standing, made: World): Promise<void> {
+export async function bringTo(
+  standing: Standing,
+  made: World,
+  refusedAt: keyof typeof STEPS_REFUSED = "as it was saved",
+): Promise<void> {
   const { world, keep } = made;
   const stopsAt = async (fail: Fail, of: (method: string, path: string) => boolean) => {
     await run("UPDATE call_agents SET try_at = NULL");
@@ -190,8 +232,13 @@ export async function bringTo(standing: Standing, made: World): Promise<void> {
     await approve(KIND, FIRST, after(-9));
     if (standing === "first being made") return stopsAt("down", saves);
     if (standing === "refused before any words were live") return stopsAt("refused", saves);
+    if (standing === "too long before any words were live") {
+      await approve(KIND, TOO_LONG, after(-8));
+      await keep();
+      return;
+    }
     await keep();
-    const next = standing === "too long" ? { brief: TOO_LONG } : SECOND;
+    const next = standing === "too long" ? { ...SECOND, ...TOO_LONG } : SECOND;
     const changes: readonly Standing[] = ["in step", "found missing by a call", "with a draft that waits"];
     if (!changes.includes(standing)) await approve(KIND, next, after(-8));
   }
@@ -200,6 +247,7 @@ export async function bringTo(standing: Standing, made: World): Promise<void> {
     case "in step":
     case "on its way":
     case "refused before any words were live":
+    case "too long before any words were live":
       return;
     case "stopped before its words were saved":
       return stopsAt("down", saves);
@@ -208,7 +256,14 @@ export async function bringTo(standing: Standing, made: World): Promise<void> {
     case "with the questions of the words before":
       return stopsAt("down", (method) => method === "DELETE");
     case "refused":
-      return isNew ? stopsAt("refused", saves) : undefined;
+      return isNew ? stopsAt("refused", STEPS_REFUSED[refusedAt]) : undefined;
+    case "refused again": {
+      if (!isNew) return;
+      await stopsAt("refused", saves);
+      const by = { actor: { kind: "staff", id: "neha" }, requestId: "again", now: after(0) };
+      await tryAgentAgain(env.DB, { id: KIND, team: "care", provider: "bolna" }, by as never);
+      return stopsAt("refused", saves);
+    }
     case "too long":
       await keep();
       return;
@@ -287,6 +342,13 @@ export function handsOn(made: World, neverOurs: readonly string[], asks: Readonl
       does: () => void Object.assign(category(name) ?? {}, { model: "theirs" }),
     },
     {
+      what: `${name}: there twice, the second asked another way`,
+      does: () => {
+        const again = questions.map((each) => ({ ...each, id: `other-${each.name}`, question: "By hand?" }));
+        agent().categories.push({ id: `other-${name}`, name, model: "theirs", rules, questions: again });
+      },
+    },
+    {
       what: `${name}: one more question`,
       isBeside: true,
       does: () => void category(name)?.questions.push({ id: `more-${name}`, name: "more", question: "By hand?" }),
@@ -317,6 +379,34 @@ export function handsOn(made: World, neverOurs: readonly string[], asks: Readonl
           what: `${name}: ${question.name} there twice`,
           does: () => void category(name)?.questions.push({ ...question, id: `copy-${question.name}` }),
         },
+        ...(["after", "before"] as const).map((place) => ({
+          what: `${name}: ${question.name} there twice, one asked another way ${place} ours`,
+          does: () => {
+            const theirs = { ...question, id: `theirs-${question.name}`, question: "By hand?" };
+            const all = category(name)?.questions;
+            if (place === "after") all?.push(theirs);
+            else all?.unshift(theirs);
+          },
+        })),
+        ...(!Array.isArray(question.objective_options)
+          ? []
+          : [
+              {
+                what: `${name}: an option of ${question.name} taken out`,
+                does: () => {
+                  setAt(held(), ["objective_options"], (all) => (all as unknown[]).slice(1));
+                },
+              },
+              {
+                what: `${name}: an option of ${question.name} changed`,
+                does: () => {
+                  setAt(held(), ["objective_options"], (all) => [
+                    { value: "by_hand", condition: "By hand" },
+                    ...(all as unknown[]).slice(1),
+                  ]);
+                },
+              },
+            ]),
       ].map((hand) => ({ ...hand, isBeside }));
     }),
   ]);

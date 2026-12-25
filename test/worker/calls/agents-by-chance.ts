@@ -8,13 +8,13 @@ import { agentsInUse } from "../../../src/domain/calls/call-agents.ts";
 import { agentRows, wantedAgents } from "../../../src/domain/calls/keeping-agents.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
-import { AGENT_WORDS_AT_MOST, type AgentSpec } from "../../../src/policy/call-agents.ts";
+import type { AgentSpec } from "../../../src/policy/call-agents.ts";
 import { CALL_AGENT_JOBS } from "../../../src/scheduled/call-agent-jobs.ts";
 import type { CronContext } from "../../../src/scheduled/cron.ts";
 import { NOW } from "../basics.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { documentedBolna, strangers, type Fail, type HeldAgent } from "./documented-bolna.ts";
-import { approve } from "./made-up-agents.ts";
+import { aFileTooLong, approve, TOO_LONG } from "./made-up-agents.ts";
 
 const TEAMS = { demo_booking: "growth", service_due: "care", visit_reminder: "care" } as const;
 type Kind = keyof typeof TEAMS;
@@ -189,14 +189,14 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
   await file("tone", files, "Short turns.");
   await file("prices", files, "Prices one.");
   await insertPerson(PERSON, "+919810000088", "Karan Bhatia");
+  await aFileTooLong();
   const change = () => ({
-    brief:
-      chance() < 0.12 ? "a".repeat(AGENT_WORDS_AT_MOST) : pick(["One.", "Two {{1}}.", "Three.\n\n# Then\n\nStop."]),
+    brief: pick(["One.", "Two {{1}}.", "Three.\n\n# Then\n\nStop."]),
     finds: ["a", "b", "c"]
       .filter(() => chance() < 0.4)
       .map((key) => ({ key, name: pick(["This", "That"]), type: pick(["yes_no", "words", "day"]) })),
     never: ["Said a price", "Claimed a cure", "Sold"].slice(Math.floor(chance() * 3)),
-    library: ["tone", "prices"].filter(() => chance() < 0.5),
+    library: [...["tone", "prices"].filter(() => chance() < 0.5), ...(chance() < 0.12 ? TOO_LONG.library : [])],
   });
 
   /** Somebody's hand at the provider. */
@@ -234,7 +234,11 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
       if (how >= 0.62) agent.current = `by-hand-${String(step)}`;
       agent.versions.set(agent.current, body);
     } else if (how < 0.85) agent.categories.splice(0, 1);
-    else for (const category of agent.categories) category.rules = { ...category.rules, min_duration_s: 60 };
+    else if (how < 0.93)
+      for (const category of agent.categories) category.rules = { ...category.rules, min_duration_s: 60 };
+    else
+      for (const question of agent.categories.flatMap(({ questions }) => questions))
+        if (Array.isArray(question.objective_options)) question.objective_options = question.objective_options.slice(1);
   };
   const ring = async (step: number, kind: Kind) => {
     const { agent_id: id } = (await agentRows(env.DB, "bolna")).get(kind) ?? {};
@@ -284,7 +288,7 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
   // The first morning the provider is well, with nobody at the console: one that waits for somebody is on the words before.
   world.fails = () => null;
   const waits = pick(KINDS);
-  await approve(waits, { brief: "a".repeat(AGENT_WORDS_AT_MOST) }, later((clock += 5)));
+  await approve(waits, TOO_LONG, later((clock += 5)));
   for (const calls of KINDS.map(() => 40)) await job("call_agents", calls);
   for (const agent of ofKind(waits)) {
     agent.categories.splice(Math.floor(chance() * agent.categories.length), 1);

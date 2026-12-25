@@ -8,11 +8,10 @@ import { keepAgents } from "../../../src/domain/calls/keeping-agents.ts";
 import type { App } from "../../../src/http/context.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
-import { AGENT_WORDS_AT_MOST } from "../../../src/policy/call-agents.ts";
 import type { AgentKeeper, Edited } from "../../../src/providers/calling/agents.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, holdRole, listStaff, person } from "../ops/staff-fixtures.ts";
-import { approve, madeUpAgents } from "./made-up-agents.ts";
+import { aFileTooLong, approve, madeUpAgents, TOO_LONG } from "./made-up-agents.ts";
 
 const NEHA = "neha.kapoor@maneman.test";
 const ARJUN = "arjun.rao@maneman.test";
@@ -23,7 +22,7 @@ interface Agent {
   readonly state: string;
   readonly waits: boolean;
   readonly synced: string | null;
-  readonly fault: { why: string; over: number | null; again: boolean; since: string } | null;
+  readonly fault: { why: string; too_long: object | null; again: boolean; since: string } | null;
   readonly changed_outside: { found: string; put_back: string | null; parts: object[] } | null;
 }
 
@@ -72,6 +71,7 @@ beforeEach(async () => {
   await holdRole(ARJUN, "care_manager");
   await enforce();
   line = madeUpAgents();
+  await aFileTooLong();
 });
 
 describe("how a kind's agent stands", () => {
@@ -117,21 +117,22 @@ describe("how a kind's agent stands", () => {
     line.fails = () => "unreachable";
     await keep();
     await keep(later(15));
-    const fault = { why: "unreachable", over: null, since: NOW.toISOString() };
+    const fault = { why: "unreachable", too_long: null, since: NOW.toISOString() };
     expect(await agent()).toMatchObject({ state: "getting_ready", waits: true, fault });
     line.fails = () => null;
     await keep(later(30));
     expect(await agent()).toMatchObject({ state: "up_to_date", fault: null });
   });
 
-  it("is not updated where its words are too long, by how much, until they are changed", async () => {
+  it("is not updated where its files are too long together, by how much and which is the longest, until they are changed", async () => {
     await approve(DEMO);
     await keep();
-    await approve(DEMO, { brief: "a".repeat(AGENT_WORDS_AT_MOST) });
+    await approve(DEMO, TOO_LONG);
     await keep();
     const held = await agent();
     expect(held).toMatchObject({ state: "not_updated", waits: false, fault: { why: "too_long" } });
-    expect(held?.fault?.over).toBeGreaterThan(0);
+    // By a little over the 1,000 or so of its own words, of 40,000 characters to 15 pages.
+    expect(held?.fault?.too_long).toEqual({ pages: 1, longest: { id: "too-long", name: "Every question" } });
     expect((await tryAgain(NEHA)).status).toBe(409);
     await approve(DEMO, { brief: "Short." });
     expect(await agent()).toMatchObject({ state: "updating", fault: null });
@@ -148,7 +149,12 @@ describe("one the provider refused", () => {
   });
 
   it("stays not updated until somebody tries again, and says when it was refused last", async () => {
-    const refusedAt = (at: Date, again: boolean) => ({ why: "refused", over: null, again, since: at.toISOString() });
+    const refusedAt = (at: Date, again: boolean) => ({
+      why: "refused",
+      too_long: null,
+      again,
+      since: at.toISOString(),
+    });
     expect(await agent()).toMatchObject({ state: "not_updated", waits: false, fault: refusedAt(later(5), false) });
     expect(await inTheList()).toEqual({ state: "not_updated", why: "refused", changed_outside: false });
     expect(await keep(later(60))).toBeNull();

@@ -2,7 +2,6 @@
 
 import type { CallKindShape, Detail, DETAIL_GROUPS, KindChange } from "@rules/policy/call-kinds.ts";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
-import { quantity } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { components } from "../api-schema.ts";
 import { callSaid } from "./call-said.ts";
@@ -44,6 +43,9 @@ const areMany = (parts: readonly KindChange["part"][]): boolean =>
   new Set(parts).size > 1 || parts.some((part) => PLURAL.has(part));
 const theParts = (parts: readonly KindChange["part"][]): string =>
   parts.length === 0 ? "this kind" : listed([...new Set(parts)].map((part) => `the ${nouns[part]}`));
+
+/** Of the library files of a kind, which may be so before it is approved, or once a longer one takes a place. */
+const TOO_LONG_TOGETHER = "The library items are too long together";
 
 export const callKinds = {
   title: "Kinds of call",
@@ -244,7 +246,7 @@ export const callKinds = {
         : " are retired. Bring them back, or take them out of this kind.",
     /** Before the name of the longest. */
     tooLong: (pages: number) =>
-      `The library items are too long together, by about ${String(pages)} ${pages === 1 ? "page" : "pages"}. The longest is `,
+      `${TOO_LONG_TOGETHER}, by about ${String(pages)} ${pages === 1 ? "page" : "pages"}. The longest is `,
     /** A part somebody changed as it was read. */
     changedBy: (part: string, who: string, at: string, today: string) =>
       `${part}, changed by ${who} ${atTime(at, today)}`,
@@ -287,15 +289,17 @@ export const callKinds = {
     waits: "Calls wait for it",
     late: (since: string, today: string) =>
       `The call provider hasn’t answered since ${clockOf(since, today)}. We try again every 15 minutes.`,
-    refused: (at: string, today: string) => `The call provider refused these words ${atTime(at, today)}.`,
-    refusedAgain: (at: string, today: string) => `Refused again ${atTime(at, today)}.`,
+    /** Over a draft, which it was not: "The call provider refused the approved words at 4:12 pm." */
+    refused: (at: string, today: string, hasDraft: boolean) =>
+      `The call provider refused ${hasDraft ? "the approved" : "these"} words ${atTime(at, today)}.`,
+    refusedAgain: (at: string, today: string, hasDraft: boolean) =>
+      hasDraft
+        ? `The call provider refused the approved words again ${atTime(at, today)}.`
+        : `Refused again ${atTime(at, today)}.`,
     tryAgain: "Try again",
-    tooLong: (over: number) =>
-      `The brief is ${quantity(over)} ${over === 1 ? "character" : "characters"} too long for a call.`,
-    changeBrief: "Change brief",
     toDo: {
       refused: "Refused by the call provider",
-      tooLong: "Shorten the brief",
+      tooLong: TOO_LONG_TOGETHER,
       outside: "See what changed outside",
     },
     /** Something of it changed at the call provider, and ours put back; `at` is null until ours is. */

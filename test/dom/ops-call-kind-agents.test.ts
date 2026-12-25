@@ -10,6 +10,7 @@ import { KindsScreen } from "../../apps/ops/src/call-kinds/KindsScreen.tsx";
 import type { Kind, KindListed } from "../../apps/ops/src/call-kinds/kinds-api.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
 import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
+import { libraryItemPath } from "../../apps/ops/src/lib/library-item.ts";
 import { newKind } from "../../src/policy/call-kinds.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -34,9 +35,11 @@ const WELL: Agent = { state: "up_to_date", waits: false, synced: EARLIER, fault:
 const REFUSED: Agent = {
   ...WELL,
   state: "not_updated",
-  fault: { why: "refused", over: null, again: false, since: EARLIER },
+  fault: { why: "refused", too_long: null, again: false, since: EARLIER },
 };
-const UNREACHABLE = { why: "unreachable", over: null, again: false, since: FRIDAY } as const;
+/** By how much its library files are too long together, and the longest. */
+const LONG = { pages: 3, longest: { id: "library_questions", name: "Demo questions" } };
+const UNREACHABLE = { why: "unreachable", too_long: null, again: false, since: FRIDAY } as const;
 const outside = (parts: NonNullable<Agent["changed_outside"]>["parts"], back: string | null = EARLIER): Agent => ({
   ...WELL,
   state: back === null ? "updating" : "up_to_date",
@@ -177,9 +180,37 @@ describe("an agent the provider refused", () => {
   });
 
   it("says it was refused again, and that calls wait where none has gone by it yet", async () => {
-    kind = kindWith({ ...REFUSED, waits: true, fault: { why: "refused", over: null, again: true, since: EARLIER } });
+    kind = kindWith({
+      ...REFUSED,
+      waits: true,
+      fault: { why: "refused", too_long: null, again: true, since: EARLIER },
+    });
     await open();
     expect(says("Refused again at 4:12 pm. Calls wait for it.")).toBe(true);
+  });
+
+  it.each([
+    [false, "The call provider refused the approved words at 4:12 pm. Calls use the words before."],
+    [true, "The call provider refused the approved words again at 4:12 pm. Calls use the words before."],
+  ])(
+    "is said of the approved words where a draft stands open, which was never sent: again, %s",
+    async (again, words) => {
+      const fault = { why: "refused", too_long: null, again, since: EARLIER } as const;
+      kind = kindWith({ ...REFUSED, fault }, { draft: draftOf({ brief: "Shorter." }) });
+      await open();
+      expect(says(words)).toBe(true);
+    },
+  );
+
+  it("is told as it comes by itself, in a region that was there before it", async () => {
+    kind = kindWith({ ...WELL, state: "updating" });
+    await open();
+    const told = page.querySelector("[role=status]");
+    expect(told?.textContent).toBe("");
+    kind = kindWith(REFUSED);
+    await later(30);
+    expect(page.querySelector("[role=status]")).toBe(told);
+    expect(told?.textContent).toContain("The call provider refused these words");
   });
 
   it("sent again by somebody else first is on its way all the same", async () => {
@@ -221,22 +252,23 @@ describe("an agent that is not in step for another reason", () => {
     expect(says("hasn’t answered")).toBe(false);
   });
 
-  it("too long opens the brief to shorten, whichever version is shown", async () => {
-    const fault = { why: "too_long", over: 1240, again: false, since: EARLIER } as const;
+  it("too long says so of its library files, and leads to the longest", async () => {
+    const fault = { why: "too_long", too_long: LONG, again: false, since: EARLIER } as const;
     kind = kindWith({ ...REFUSED, fault }, { draft: draftOf({ brief: "Shorter." }) });
     await open();
-    expect(says("The brief is 1,240 characters too long for a call. Calls use the words before.")).toBe(true);
-    act(() => {
-      [...page.querySelectorAll("button")].find((each) => each.textContent === copy.versions.approved)?.click();
-    });
-    await press(copy.agent.changeBrief);
-    expect(document.querySelector("dialog textarea")?.textContent).toBe("Shorter.");
+    const { tooLong } = copy.approve;
+    expect(says(`${tooLong(3)}Demo questions. Calls use the words before.`)).toBe(true);
+    const [link] = page.querySelectorAll<HTMLAnchorElement>("[role=status] a");
+    expect([link?.textContent, link?.getAttribute("href")]).toEqual([
+      "Demo questions",
+      libraryItemPath("library_questions"),
+    ]);
   });
 });
 
 describe("the approved version beside a draft", () => {
   const shorter = { draft: draftOf({ brief: "Shorter." }) };
-  const tooLong = { why: "too_long", over: 1240, again: false, since: EARLIER } as const;
+  const tooLong = { why: "too_long", too_long: LONG, again: false, since: EARLIER } as const;
   // As on a phone, where the page's acts are at its foot.
   beforeEach(() => {
     vi.stubGlobal("matchMedia", () => ({
@@ -390,8 +422,11 @@ describe("an agent changed at the provider", () => {
   });
 
   it.each([
-    [{ why: "refused", over: null, again: false, since: EARLIER }, "refused these words at 4:12 pm."],
-    [{ why: "too_long", over: 1240, again: false, since: EARLIER }, "is 1,240 characters too long for a call."],
+    [{ why: "refused", too_long: null, again: false, since: EARLIER }, "refused these words at 4:12 pm."],
+    [
+      { why: "too_long", too_long: LONG, again: false, since: EARLIER },
+      "The library items are too long together, by about 3 pages. The longest is Demo questions.",
+    ],
   ] as const)("is not said to be put back, nor to be on our words, while ours is not sent: %o", async (fault, why) => {
     const { changed_outside } = outside([{ part: "brief", now: THEIRS }], null);
     kind = kindWith({ ...REFUSED, fault, changed_outside });
@@ -415,7 +450,10 @@ describe("the agents in the list", () => {
     kinds = [
       listed("demo_booking", "Demo booking", refusedInList),
       listed("reminder", "Visit reminder", refusedInList, { team: "care" }),
-      listed("after_fit", "After a fit", { ...refusedInList, why: "too_long" }, { changed: true }),
+      listed("after_fit", "After a fit", { ...refusedInList, why: "too_long" }),
+      // What a draft waits for goes first: approved, it takes the place of what was refused, or changed there.
+      listed("hair_check", "Hair check", refusedInList, { changed: true }),
+      listed("old_lead", "Old lead", { state: "up_to_date", why: null, changed_outside: true }, { changed: true }),
       listed("due", "Service due", { state: "up_to_date", why: null, changed_outside: true }),
       listed("to_us", "Calls to us", { state: "updating", why: null, changed_outside: false }, { changed: true }),
     ];
@@ -425,6 +463,8 @@ describe("the agents in the list", () => {
       { says: ["Demo booking", refused], hasAct: true },
       { says: ["Visit reminder", refused], hasAct: false },
       { says: ["After a fit", tooLong], hasAct: false },
+      { says: ["Hair check", copy.toApprove], hasAct: true },
+      { says: ["Old lead", copy.toApprove], hasAct: false },
       { says: ["Service due", changed], hasAct: false },
       { says: ["Calls to us", copy.toApprove], hasAct: false },
     ]);

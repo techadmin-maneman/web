@@ -8,10 +8,11 @@ import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
 import type { AgentKeeper } from "../../providers/calling/agents.ts";
 import type { Team } from "../../policy/call-kinds.ts";
+import { pagesLong } from "../../policy/library.ts";
 import { ITS_OWN } from "../flows/drafts.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
 import type { CallKind } from "./call-kinds.ts";
-import { agentRows, FAULTS, hashOf, wantedAgents, type AgentRow, type Wanted } from "./keeping-agents.ts";
+import { agentRows, FAULTS, hashOf, isWaiting, wantedAgents, type AgentRow, type Wanted } from "./keeping-agents.ts";
 
 /** How long what was changed at the provider is told of. */
 const TOLD_FOR_MS = 7 * DAY_MS;
@@ -19,14 +20,23 @@ const TOLD_FOR_MS = 7 * DAY_MS;
 export interface AgentStanding {
   /** `not_updated` waits for somebody; every other comes right by itself. */
   readonly state: "up_to_date" | "updating" | "getting_ready" | "not_updated";
-  /** Whether its calls wait, as no words are live yet; else they go by the words before. */
+  /**
+   * Whether its calls wait, as no words are live yet, or a wish not to be called would not be heard on them; else they go
+   * by the words before.
+   */
   readonly waits: boolean;
   /** When it was last brought in step; null until it was. */
   readonly synced: string | null;
-  /** `over` is how many characters too long its words are; `again` whether it was refused, sent again and refused. */
+  /**
+   * `too_long` is by about how many pages its library files are, and the longest; `again` whether it was refused, sent
+   * again and refused.
+   */
   readonly fault: {
     readonly why: (typeof FAULTS)[number];
-    readonly over: number | null;
+    readonly too_long: {
+      readonly pages: number;
+      readonly longest: { readonly id: string; readonly name: string };
+    } | null;
     readonly again: boolean;
     readonly since: string;
   } | null;
@@ -56,11 +66,11 @@ function standingOf(row: AgentRow | undefined, { made, hash, isTheirs }: Asked):
       ? null
       : {
           why,
-          over: why === "too_long" ? Number(row.fault_detail) : null,
+          too_long: made.state === "too_long" ? { pages: pagesLong(made.over), longest: made.longest } : null,
           again: why === "refused" && row.again_hash === hash,
           since,
         };
-  const waits = row.live_version === null;
+  const waits = isWaiting(row);
   if (fault !== null && fault.why !== "unreachable") return { state: "not_updated", waits, synced, fault };
   if (waits) return { state: "getting_ready", waits, synced, fault };
   const isInStep = hash !== null && row.live_hash === hash && row.next_hash === null && !isTheirs;

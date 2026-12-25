@@ -161,15 +161,7 @@ export function KindPage({ kind, onKind }: { kind: Kind; onKind: (kind: Kind) =>
   return (
     <div className={styles.column}>
       <KindCame {...acts} />
-      <AgentSays
-        kind={kind}
-        acts={acts}
-        onKind={onKind}
-        onBrief={() => {
-          setVersion("new");
-          edit({ what: "brief" });
-        }}
-      />
+      <AgentSays kind={kind} acts={acts} onKind={onKind} />
       <Parts name={kind.name} parts={parts} />
       <KindButtons kind={kind} acts={acts} phone={phone} />
       <KindAsked kind={kind} acts={acts} onKind={onKind} />

@@ -5,10 +5,13 @@
 import type { CallKindShape } from "./call-kinds.ts";
 import { FIRST_NAME, saysFirstName } from "./call-words.ts";
 import { TEXT_TOGETHER_AT_MOST, type LibraryRole } from "./library.ts";
-import { holdsPrice } from "./price-figures.ts";
+import { holdsPrice, SUM_UNITS } from "./price-figures.ts";
 
 /** A library item as an agent is given it. */
 export interface AgentFile {
+  readonly id: string;
+  /** 1 for our own item, which every kind has. */
+  readonly own: number;
   readonly name: string;
   readonly role: LibraryRole;
   readonly text: string;
@@ -83,13 +86,20 @@ const inOneText = (words: readonly AgentWords[]): string => {
   const slotted = (slot: CallSlot) => (slot === "first_name" ? FIRST_NAME : `{${slot}}`);
   return words.map((part) => ("text" in part ? part.text : slotted(part.slot))).join("");
 };
-const evened = (text: string): string => text.replace(/\s+/g, " ").trim().toLowerCase();
+/** A text by which two are compared: one way to write each letter, and Hindi's figures as English has them. */
+const evened = (text: string): string =>
+  text
+    .normalize("NFKC")
+    .replace(/[०-९]/g, (figure) => String(figure.charCodeAt(0) - 0x0966))
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
 /** Every figure of three or more, its commas left out: "24,500" is 24500. */
 const figuresIn = (text: string): string[] =>
-  (text.match(/\p{Nd}[\p{Nd},]*/gu) ?? []).map((figure) => figure.replaceAll(",", "")).filter((all) => all.length > 2);
-/** Every sum said short: "18k" and "2 lakh" have no figure of three. */
-const shortSumsIn = (text: string): string[] =>
-  (text.match(/\p{Nd}+\s?(?:k|thousand|lakhs?|lacs?|crores?)(?!\p{L})/giu) ?? []).map(evened);
+  (evened(text).match(/\d[\d,]*/g) ?? []).map((figure) => figure.replaceAll(",", "")).filter((all) => all.length > 2);
+const SHORT_SUM = new RegExp(`\\d+[\\s-]?(?:k|${SUM_UNITS})(?![\\p{L}\\p{M}])`, "gu");
+/** Every sum said short: "18k", "2 lakh" and "18 हज़ार" have no figure of three. */
+const shortSumsIn = (text: string): string[] => evened(text).match(SHORT_SUM) ?? [];
 /** A line of a price file shorter than this is no telling line. */
 const TELLING_LINE = 12;
 
@@ -166,8 +176,8 @@ const lengthOf = (words: readonly AgentWords[]): number =>
 
 export type AgentMade =
   | { readonly state: "made"; readonly spec: AgentSpec }
-  /** How many characters over an agent's words are. */
-  | { readonly state: "too_long"; readonly over: number }
+  /** Its files are, as its own words have a limit: by how many characters, and the longest of those it picks. */
+  | { readonly state: "too_long"; readonly over: number; readonly longest: Pick<AgentFile, "id" | "name"> }
   /** Approved without what a call needs, which approval refuses. */
   | { readonly state: "unfinished" };
 
@@ -178,6 +188,12 @@ export function agentOf(kind: string, shape: CallKindShape, files: readonly Agen
     return { state: "unfinished" };
   const words = wordsOf(shape, files);
   const over = lengthOf(words) - AGENT_WORDS_AT_MOST;
-  if (over > 0) return { state: "too_long", over };
+  const longest = files
+    .filter(({ own }) => own === 0)
+    .reduce<AgentFile | null>(
+      (most, file) => (most !== null && most.text.length >= file.text.length ? most : file),
+      null,
+    );
+  if (over > 0 && longest !== null) return { state: "too_long", over, longest: { id: longest.id, name: longest.name } };
   return { state: "made", spec: { kind, opening: { en, hi }, words, finds, scorecard, never, model, voice } };
 }

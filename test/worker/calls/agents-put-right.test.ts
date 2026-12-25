@@ -17,11 +17,10 @@ import { STILL_RUNNING } from "../../../src/scheduled/schedule.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { documentedBolna, type DocumentedBolna } from "./documented-bolna.ts";
-import { approve } from "./made-up-agents.ts";
+import { aFileTooLong, approve, TOO_LONG } from "./made-up-agents.ts";
 
 const DEMO = "demo_booking";
 const DAY = 24 * 60;
-const TOO_LONG = "a".repeat(AGENT_WORDS_AT_MOST);
 let world: DocumentedBolna;
 let clock = 0;
 const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
@@ -91,6 +90,7 @@ beforeEach(async () => {
   clock = 0;
   vi.clearAllMocks();
   world = documentedBolna();
+  await aFileTooLong();
 });
 
 it("is in step after one run, and quiet from then on", async () => {
@@ -126,7 +126,7 @@ describe("one deleted at the provider", () => {
   it.each(["refused", "too_long"])("is told of and made again while its last change is %s", async (why) => {
     await approve(DEMO);
     await keep();
-    await approve(DEMO, { brief: why === "too_long" ? TOO_LONG : "Refused." });
+    await approve(DEMO, why === "too_long" ? TOO_LONG : { brief: "Refused." });
     world.fails = (_method, path) => (path.endsWith("/versions") ? "refused" : null);
     expect(await keep(5)).toMatchObject({ state: why });
     world.agents.clear();
@@ -369,6 +369,14 @@ describe("what is kept of a change at the provider", () => {
         says((all) => all.replace("Ask how it is.", "Say it is 18k for lace."));
       },
     ],
+    ...["18 हज़ार रुपये", "18 हजार", "१८ हज़ार", "2 लाख", "1 करोड़", "18 सौ", "18 hazaar", "Swiss lace ३१,४००"].map(
+      (sum): readonly [string, () => void] => [
+        `it is said in Hindi, ${sum}`,
+        () => {
+          says((all) => all.replace("Ask how it is.", `पूछो। ${sum} है।`));
+        },
+      ],
+    ),
     ["an opening line says one", () => (live().agent_config.agent_welcome_message = "Only 31,400 today")],
   ])("has no price in what whoever sees the kind reads: %s", async (_how, change) => {
     change();
@@ -377,9 +385,10 @@ describe("what is kept of a change at the provider", () => {
   });
 
   it("has the brief where only that was changed, above the files", async () => {
-    says((all) => all.replace("Ask how it is.", "Ask 2 things of all 3."));
+    const now = "Ask 2 things of all 3, बस २ बातें।";
+    says((all) => all.replace("Ask how it is.", now));
     await check(DAY);
-    expect(await shown()).toEqual([{ part: "brief", now: "Ask 2 things of all 3." }]);
+    expect(await shown()).toEqual([{ part: "brief", now }]);
   });
 
   it("has the names of a tool's settings, and none of their values", async () => {
@@ -585,7 +594,7 @@ describe("a change given up half way", () => {
     world.fails = (method) => (method === "DELETE" ? "down" : null);
     expect(await keep(5)).toMatchObject({ state: "in_step", isAnswered: false });
     world.fails = () => null;
-    await approve(DEMO, { brief: TOO_LONG, finds: [] });
+    await approve(DEMO, { ...TOO_LONG, finds: [] });
     expect(await keep(5)).toMatchObject({ state: "too_long" });
     await approve(DEMO, first);
     expect(await standing()).toMatchObject({ state: "updating" });
@@ -601,7 +610,7 @@ describe("a change given up half way", () => {
     world.fails = (_method, path) => (path.endsWith("set_current") ? "lost" : null);
     await keep(5);
     world.fails = () => null;
-    await approve(DEMO, { brief: TOO_LONG });
+    await approve(DEMO, TOO_LONG);
     await keep(5);
     expect(await check(DAY)).toEqual({ found: [], left: null });
     expect([JSON.stringify(live()).includes("First words."), await kept()]).toEqual([true, 0]);

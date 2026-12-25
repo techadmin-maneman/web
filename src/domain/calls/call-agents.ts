@@ -22,8 +22,8 @@ export async function agentsInUse(db: D1Database, provider: string): Promise<rea
 }
 
 /**
- * The provider no longer has the agent a call was to go by, or its version, or would not hear a wish not to be called
- * (./hearing-stops.ts): the calls of its kind wait, until the daily check has it put right (./checking-agents.ts). One brought live since is another version, and stands.
+ * The provider no longer has the agent a call was to go by, or its version: the calls of its kind wait, until the daily
+ * check has it put right (./checking-agents.ts). One brought live since is another version, and stands.
  */
 export const agentMissing = (db: D1Database, provider: string, agent: AgentInUse): D1PreparedStatement =>
   db
@@ -32,6 +32,23 @@ export const agentMissing = (db: D1Database, provider: string, agent: AgentInUse
        WHERE kind_id = ?1 AND provider = ?2 AND agent_id = ?3 AND live_version = ?4`,
     )
     .bind(agent.kind, provider, agent.id, agent.version);
+
+/** An agent that would not hear a wish not to be called (./hearing-stops.ts): its kind's calls wait until it would. */
+export const stopNotHeard = (db: D1Database, provider: string, agent: AgentInUse, now: Date): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE call_agents SET not_heard_since = ?5
+       WHERE kind_id = ?1 AND provider = ?2 AND agent_id = ?3 AND live_version = ?4 AND not_heard_since IS NULL`,
+    )
+    .bind(agent.kind, provider, agent.id, agent.version, now.toISOString());
+
+/** It would again. */
+export const stopHeard = (db: D1Database, provider: string, kind: string): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE call_agents SET not_heard_since = NULL WHERE kind_id = ?1 AND provider = ?2 AND not_heard_since IS NOT NULL`,
+    )
+    .bind(kind, provider);
 
 /**
  * Whether a file a kind's agent carries says the first name, as its own words may (`saysName`): ours, or one it picks.

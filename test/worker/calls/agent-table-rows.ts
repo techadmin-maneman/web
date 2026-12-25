@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { agentStandings } from "../../../src/domain/calls/agent-standing.ts";
 import { NEVER_OURS } from "../../../src/providers/calling/bolna-agents.ts";
 import { STANDINGS, type Standing } from "../../fixtures/agent-standings.ts";
-import { aKind, bringTo, handsOn, KIND, type World } from "./agent-table.ts";
+import { aKind, bringTo as bring, handsOn, KIND, type STEPS_REFUSED, type World } from "./agent-table.ts";
 import { run } from "./someone-to-call.ts";
 
 export const SAID = { approved: "Second words.", before: "First words.", none: null };
@@ -26,27 +26,38 @@ export const TABLES = {
   inStep: ["in step", "with a draft that waits", "with the questions of the words before", "found missing by a call"],
   onItsWay: ["first being made", "on its way", "stopped before its words were saved", "half changed"],
   waiting: ["refused", "too long", "refused before any words were live"],
+  again: ["refused again"],
 } as const satisfies Readonly<Record<string, readonly Standing[]>>;
 
+/** Those with no agent there for a hand to change (./agent-table-retired.test.ts). */
+export const NOT_THERE: readonly Standing[] = ["too long before any words were live"];
+
 /** Every state of one table, by every hand at the provider. */
-export function heldInEach(states: readonly Standing[]): void {
-  describe("held whatever is done at the provider", () => {
+export function heldInEach(states: readonly Standing[], refusedAt?: keyof typeof STEPS_REFUSED): void {
+  describe(`held${refusedAt === undefined ? "" : `, refused ${refusedAt},`} whatever is done at the provider`, () => {
     let made: World;
     beforeEach(async () => {
       made = await aKind();
     });
+    const bringTo = (state: Standing, world: World) => bring(state, world, refusedAt);
     const standing = async () => (await agentStandings(env.DB, made.world.keeper)).get(KIND);
     describe.each(states)("an agent %s", (state) => {
       const { isSynced, fault, waits, state: says } = STANDINGS[state];
       // "on its way" is the moment after an approval, before any run: nothing of it is at the provider yet.
       const reads = async () => {
         const now = await standing();
-        return { state: now?.state, waits: now?.waits, isSynced: now?.synced !== null, fault: now?.fault?.why ?? null };
+        return {
+          state: now?.state,
+          waits: now?.waits,
+          isSynced: now?.synced !== null,
+          fault: now?.fault?.why ?? null,
+          again: now?.fault?.again ?? false,
+        };
       };
 
       it("stands as the page has it, and its calls go by the words it says", async () => {
         await bringTo(state, made);
-        expect(await reads()).toEqual({ state: says, waits, isSynced, fault });
+        expect(await reads()).toEqual({ state: says, waits, isSynced, fault, again: state === "refused again" });
         const call = await made.rings();
         expect(call).toEqual({ words: wordsOf(state), isStopped: wordsOf(state) !== null });
       });

@@ -15,11 +15,10 @@ import { CALL_AGENT_JOBS } from "../../../src/scheduled/call-agent-jobs.ts";
 import type { CronContext } from "../../../src/scheduled/cron.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { documentedBolna, type DocumentedBolna } from "./documented-bolna.ts";
-import { approve } from "./made-up-agents.ts";
+import { aFileTooLong, approve, TOO_LONG } from "./made-up-agents.ts";
 
 const DEMO = "demo_booking";
 const DAY = 24 * 60;
-const TOO_LONG = "a".repeat(AGENT_WORDS_AT_MOST);
 const FIRST = "First words.";
 let world: DocumentedBolna;
 let clock = 0;
@@ -68,7 +67,7 @@ type Why = "refused" | "too_long";
 async function waiting(why: Why, first: Readonly<Record<string, unknown>> = {}): Promise<void> {
   await approve(DEMO, { brief: FIRST, ...first });
   await keep(0);
-  await approve(DEMO, { brief: why === "too_long" ? TOO_LONG : "Second words." }, later(clock));
+  await approve(DEMO, why === "too_long" ? TOO_LONG : { brief: "Second words." }, later(clock));
   world.fails = (_method, path) => (path.endsWith("/versions") ? "refused" : null);
   expect(await keep()).toMatchObject({ state: why });
   world.fails = () => null;
@@ -79,6 +78,7 @@ beforeEach(async () => {
   await markDatabase();
   clock = 0;
   world = documentedBolna();
+  await aFileTooLong();
 });
 
 describe.each<Why>(["refused", "too_long"])("an agent whose newest words are %s", (why) => {
@@ -175,7 +175,7 @@ it("knows the words before by the files as they were, though one was replaced si
   await keep(0);
   const since = later(3).toISOString();
   await run("UPDATE library_versions SET replaced_at = ?1", since);
-  await text(2, TOO_LONG, since);
+  await text(2, "a".repeat(AGENT_WORDS_AT_MOST), since);
   expect(await keep()).toMatchObject({ state: "too_long" });
   world.liveOf(agent()).agent_config.agent_welcome_message = "By hand";
   expect(await check()).toEqual(edited);
@@ -220,7 +220,7 @@ it("tells of words changed outside until ours are back, though the kind is chang
   world.liveOf(agent()).agent_config.agent_welcome_message = "By hand";
   world.fails = (_method, path) => (path.endsWith("/versions") ? "refused" : null);
   expect(await check()).toMatchObject({ found: [{ found: "edited" }, { found: "refused" }], left: null });
-  await approve(DEMO, { brief: TOO_LONG }, later(clock));
+  await approve(DEMO, TOO_LONG, later(clock));
   expect(await keep()).toMatchObject({ state: "too_long" });
   clock += 8 * DAY;
   expect(await outside()).toMatchObject({ put_back: null });

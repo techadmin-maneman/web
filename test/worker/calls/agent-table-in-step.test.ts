@@ -2,10 +2,10 @@
 
 import { expect, it } from "vitest";
 import { STANDINGS } from "../../fixtures/agent-standings.ts";
-import { heldInEach, TABLES } from "./agent-table-rows.ts";
+import { heldInEach, NOT_THERE, TABLES } from "./agent-table-rows.ts";
 
 heldInEach(TABLES.inStep);
 
 it("is of every state there is, with the tables beside it", () => {
-  expect(Object.values(TABLES).flat().toSorted()).toEqual(Object.keys(STANDINGS).toSorted());
+  expect([...Object.values(TABLES).flat(), ...NOT_THERE].toSorted()).toEqual(Object.keys(STANDINGS).toSorted());
 });

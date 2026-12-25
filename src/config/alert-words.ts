@@ -287,16 +287,19 @@ export const ALERT_WORDS = {
   /** The same, of a file replaced since. */
   library_old_file_missing: (a: { readonly item: string }) =>
     `Tell the developers: an older file of “${a.item}” in the library is not where it was kept. Calls don't use it.`,
-  /** The agent of a kind of call, whose calls go by the words approved before. */
-  call_agent_not_updated: (a: { readonly kind: string; readonly why: "refused" | "too_long" }) =>
-    a.why === "too_long"
-      ? `Shorten the brief of the kind of call “${a.kind}”, or its files: they are too long for a call together. ` +
-        "Its calls go by the words before."
-      : `Tell the developers: the call provider refused the new words of the kind of call “${a.kind}”. ` +
-        "Its calls go by the words before.",
+  /** The agent of a kind of call, whose calls go by the words approved before, or wait where there are none. */
+  call_agent_not_updated: (a: {
+    readonly kind: string;
+    readonly why: "refused" | "too_long";
+    readonly waits: boolean;
+  }) =>
+    (a.why === "too_long"
+      ? `Shorten the library files of the kind of call “${a.kind}”: they are too long together. `
+      : `Tell the developers: the call provider refused the new words of the kind of call “${a.kind}”. `) +
+    (a.waits ? "Its calls wait until then." : "Its calls go by the words before."),
   call_agents_unreachable: () =>
-    "Look at the call provider's status page (runbook, \"The agents\"): it hasn't answered for an hour. Calls go by the " +
-    "words before, and it is tried again every 15 minutes.",
+    "Look at the call provider's status page (runbook, \"The agents\"): it hasn't answered for an hour. Calls " +
+    "wait until it does, and it is tried again every 15 minutes.",
   call_agents_key: () =>
     'Set a new key for the call provider (runbook, "The agents"): it no longer takes ours. No call can be placed ' +
     "until then.",

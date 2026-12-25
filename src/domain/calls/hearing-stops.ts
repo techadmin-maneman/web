@@ -5,36 +5,36 @@
 import type { CallBudget } from "../../lib/call-budget.ts";
 import type { Logger } from "../../log.ts";
 import type { CallingProvider, StopHeard } from "../../providers/calling/index.ts";
-import { agentMissing } from "./call-agents.ts";
-import type { DueCall } from "./calls.ts";
+import { stopHeard, stopNotHeard } from "./call-agents.ts";
 
 interface Asking {
   readonly db: D1Database;
   readonly provider: CallingProvider;
   readonly budget: CallBudget;
+  readonly now: Date;
   readonly log: Logger;
 }
 
 /**
- * Those of the calls due that a wish would be heard on, one outside call for each of their kinds. The rest stay due: one
- * of an agent that would not hear it waits for the daily look, as where the provider no longer has the agent, and one
- * whose provider did not say for the next minute. One of no kind goes by no agent of ours.
+ * Those of the kinds with a call due that a wish would be heard on, by one outside call each, side by side. The calls of
+ * the rest stay due: of an agent that would not hear it, until it would, which the daily look sees to, and of one whose
+ * provider did not say, until it does. Each is asked of again the next minute.
  */
-export async function heardCalls(
-  { db, provider, budget, log }: Asking,
-  due: readonly DueCall[],
-): Promise<{ readonly calls: readonly DueCall[]; readonly isKeyRefused: boolean }> {
-  const kinds = [...new Set(due.flatMap(({ kind }) => (kind === null ? [] : [kind])))];
-  const heard = new Map<string, StopHeard["state"]>();
-  for (const kind of kinds) {
-    const answer: StopHeard = budget.spend(1) ? await provider.hearsStop(kind) : { state: "not_known" };
-    heard.set(kind, answer.state);
-    if (answer.state === "yes") continue;
-    log.warn("call_stop_not_heard", { kind, state: answer.state });
-    if (answer.state === "no") await agentMissing(db, provider.name, answer.agent).run();
-  }
+export async function kindsHeard(
+  { db, provider, budget, now, log }: Asking,
+  kinds: readonly string[],
+): Promise<{ readonly kinds: readonly string[]; readonly isKeyRefused: boolean }> {
+  const asked = await Promise.all(
+    kinds.map(async (kind) => {
+      const answer: StopHeard = budget.spend(1) ? await provider.hearsStop(kind) : { state: "not_known" };
+      if (answer.state !== "yes") log.warn("call_stop_not_heard", { kind, state: answer.state });
+      if (answer.state === "no") await stopNotHeard(db, provider.name, answer.agent, now).run();
+      if (answer.state === "yes") await stopHeard(db, provider.name, kind).run();
+      return { kind, state: answer.state };
+    }),
+  );
   return {
-    calls: due.filter(({ kind }) => kind === null || heard.get(kind) === "yes"),
-    isKeyRefused: [...heard.values()].includes("key_refused"),
+    kinds: asked.flatMap(({ kind, state }) => (state === "yes" ? [kind] : [])),
+    isKeyRefused: asked.some(({ state }) => state === "key_refused"),
   };
 }

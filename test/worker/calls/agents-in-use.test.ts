@@ -17,6 +17,7 @@ import {
   READS_WITH,
 } from "../../../src/providers/calling/bolna-questions.ts";
 import type { CallingProvider } from "../../../src/providers/calling/index.ts";
+import { captureLogs } from "../basics.ts";
 import { approve } from "./made-up-agents.ts";
 import { after, limits, PERSON, run, someoneToCall, SOURCE, theCall, theStep } from "./someone-to-call.ts";
 import { LINES, nested } from "./two-providers.ts";
@@ -184,23 +185,69 @@ describe("a call of a kind whose agent is live", () => {
     expect(await inUse()).toMatchObject({ live_version: "version-1" });
   });
 
+  const withResults = (...dispositions: readonly object[]) =>
+    Response.json({ categories: [{ ...HEARS, dispositions }] });
   it.each<readonly [string, () => Response]>([
     ["no longer asked of it", () => Response.json({ categories: [] })],
+    ["asked another way", () => withResults({ ...STOP, id: "d", question: "Was it a good call?" })],
     [
-      "asked another way",
+      "asked twice, and the second time another way",
+      () => withResults({ ...STOP, id: "d" }, { ...STOP, id: "e", question: "Was it a good call?" }),
+    ],
+    [
+      "asked again another way in a second category of the name",
       () =>
         Response.json({
-          categories: [{ ...HEARS, dispositions: [{ ...STOP, id: "d", question: "Was it a good call?" }] }],
+          categories: [HEARS, { ...HEARS, id: "c", dispositions: [{ ...STOP, id: "e", objective_options: [] }] }],
         }),
+    ],
+    [
+      "in a second category of the name that is not read after every call",
+      () => Response.json({ categories: [HEARS, { ...HEARS, id: "c", skip_voicemail: true }] }),
     ],
     ["asked only after a long call", () => Response.json({ categories: [{ ...HEARS, min_duration_s: 60 }] })],
     ["of one the provider no longer has", () => Response.json({ message: "Access denied" }, { status: 403 })],
-  ])("waits for the daily look, its tries unspent, where a wish not to be called is %s", async (_what, given) => {
+  ])("waits, its tries unspent, until it would be, where a wish not to be called is %s", async (_what, given) => {
     heard = given;
-    await minute(1, provider());
+    for (const at of [1, 2]) await minute(at, provider());
     expect([await theCall(), placed]).toMatchObject([{ state: "due", tries: 0 }, []]);
-    expect(await inUse()).toEqual({ agent_id: `${KIND}-agent`, live_version: null });
+    // What its calls go by stands: only since when it is not heard is kept.
+    expect(await inUse()).toEqual({ agent_id: `${KIND}-agent`, live_version: "version-1" });
+    expect(await env.DB.prepare("SELECT not_heard_since FROM call_agents").first("not_heard_since")).toBe(
+      after(1).toISOString(),
+    );
+    heard = () => Response.json({ categories: [HEARS] });
+    await minute(3, provider());
+    expect(placed).toHaveLength(1);
   });
+
+  it("is placed where the same question is there twice, each as we ask it", async () => {
+    heard = () => withResults({ ...STOP, id: "d" }, { ...STOP, id: "e" });
+    await minute(1, provider());
+    expect(placed).toHaveLength(1);
+  });
+
+  const without = (from: object, name: string) =>
+    Object.fromEntries(Object.entries(from).filter(([each]) => each !== name));
+  it.each<readonly [string, () => Response]>([
+    ["question", () => withResults(without({ ...STOP, id: "d" }, "question"))],
+    ["objective_options", () => withResults(without({ ...STOP, id: "d" }, "objective_options"))],
+    ["is_objective", () => withResults(without({ ...STOP, id: "d" }, "is_objective"))],
+    ["model", () => Response.json({ categories: [without(HEARS, "model")] })],
+    ["skip_voicemail", () => Response.json({ categories: [without(HEARS, "skip_voicemail")] })],
+  ])(
+    "waits, its agent as it was, where the provider does not give back the %s, and logs its name",
+    async (name, given) => {
+      const { lines } = captureLogs();
+      heard = given;
+      await minute(1, provider());
+      expect([await theCall(), placed]).toMatchObject([{ state: "due", tries: 0 }, []]);
+      expect(await inUse()).toMatchObject({ live_version: "version-1" });
+      expect(lines()).toContainEqual(
+        expect.objectContaining({ event: "call_agent_settings_not_given", kind: KIND, settings: [name] }),
+      );
+    },
+  );
 
   it.each<readonly [string, () => Response, boolean | null]>([
     ["is busy", () => Response.json({ message: "no" }, { status: 429 }), null],

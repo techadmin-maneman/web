@@ -33,6 +33,7 @@ import {
   endUnanswered,
   giveBack,
   giveResults,
+  kindsDue,
   makeCalls,
   referenceOf,
   toldOf,
@@ -42,7 +43,7 @@ import {
   type Served,
   type Try,
 } from "./calls.ts";
-import { heardCalls } from "./hearing-stops.ts";
+import { kindsHeard } from "./hearing-stops.ts";
 import { neverRung, type FlowHours } from "./calls-never-rung.ts";
 import { endPastTries } from "./ending-calls.ts";
 
@@ -230,10 +231,13 @@ export async function serveCalls(
   await settleAsks(pass, provider !== null);
   let taken: readonly (boolean | null)[] = [];
   if (provider !== null) {
-    const due = await callsToPlace(served, await provider.kindsReady());
-    const { calls, isKeyRefused } = await heardCalls({ db, provider, budget: calling.budget, log: pass.log }, due);
-    taken = await each(pass, calls, (call) => place(served, { ...calling, provider }, call));
-    if (isKeyRefused) taken = [...taken, false];
+    const ready = await provider.kindsReady();
+    // Asked before the calls are picked, so that a kind whose calls wait takes no other's place.
+    const heard =
+      ready && (await kindsHeard({ ...calling, db, provider, now, log: pass.log }, await kindsDue(served, ready)));
+    const due = await callsToPlace(served, heard && heard.kinds);
+    taken = await each(pass, due, (call) => place(served, { ...calling, provider }, call));
+    if (heard?.isKeyRefused === true) taken = [...taken, false];
   }
   return {
     messages,
