@@ -441,8 +441,9 @@ test("sends a landed step back to the technician with what to fix, and says so b
   const words = opsCopy.dispatch.drawer.story.sendBack;
   await story.getByRole("button", { name: words.action }).click();
   const confirm = story.getByRole("button", { name: words.confirm });
-  await expect(confirm).toBeDisabled();
-  await expect(story.getByText(words.needsReason)).toHaveCount(1);
+  await confirm.click();
+  await expect(story.getByRole("textbox", { name: words.reason })).toBeFocused();
+  expect(sent).toEqual([]);
   // Beside its Cancel, not over it.
   const cancel = await story.getByRole("button", { name: DISMISS.cancel }).boundingBox();
   expect(cancel?.y).toBe((await confirm.boundingBox())?.y);

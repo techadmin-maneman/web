@@ -7,7 +7,6 @@
 // The refusals are the API's own shape: invalid_request, with the fields it
 // names (src/http/errors.ts).
 
-import { WAITING_FOR } from "../../apps/ops/src/content/common.ts";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import {
@@ -519,7 +518,8 @@ test.describe("the service area", () => {
     // From the page's head, as the redesign draws it.
     await page.getByRole("button", { name: opsCopy.areas.add.title }).click();
     const form = page.getByRole("dialog", { name: opsCopy.areas.add.title });
-    await expect(form.getByText(WAITING_FOR.pincode, { exact: true })).toBeVisible();
+    await form.getByRole("button", { name: opsCopy.areas.add.add }).click();
+    await expect(form.getByLabel(opsCopy.areas.add.pincode)).toBeFocused();
     await form.getByLabel(opsCopy.areas.add.pincode).fill("400050");
     await form.getByLabel(opsCopy.areas.add.area).fill("Bandra West");
     await form.getByLabel(opsCopy.areas.add.city).selectOption("Mumbai");

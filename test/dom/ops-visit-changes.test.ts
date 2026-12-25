@@ -176,7 +176,9 @@ describe("cancelling a client’s visit from the console", () => {
   it("asks for a reason, then cancels free to the client and says what went back", async () => {
     answers.push(() => Response.json(LATE_TERMS));
     await show(cancelPanel());
-    expect(button("Confirm cancellation").disabled).toBe(true);
+    await press("Confirm cancellation");
+    expect(sent).toHaveLength(1);
+    expect(text()).toContain(WAITING_FOR.reason);
 
     fill("Reason", "Client phoned: their father is unwell");
     answers.push(() => Response.json({ ...LATE_TERMS, cancelled: true }));
@@ -295,7 +297,8 @@ const closePanel = () =>
 describe("closing a visit by hand from the console", () => {
   it("sends the times on the visit’s own day in India, the outcome and the reason", async () => {
     await show(closePanel());
-    expect(button("Close visit").disabled).toBe(true);
+    await press("Close visit");
+    expect(sent).toEqual([]);
 
     fill("Started", "09:20");
     fill("Finished", "10:50");
@@ -359,7 +362,8 @@ describe("closing a visit by hand from the console", () => {
     asks = asking({ hair_patches: HAIR_PATCHES, paid: false });
     await show(closePanel());
     told();
-    expect(button("Close visit").disabled).toBe(true);
+    await press("Close visit");
+    expect(sent).toEqual([]);
 
     tick("Mane Man Luxe");
     expect(plain(text())).toContain("Closing asks them to pay for Mane Man Luxe.");
@@ -391,27 +395,24 @@ describe("closing a visit by hand from the console", () => {
     expect(sent[1]?.body).not.toHaveProperty("choice");
   });
 
-  it("says what Close visit waits for: the choice, then the times, then why", async () => {
+  it("marks what Close visit waits for, by box, and sends nothing: the choice, the times, why", async () => {
     asks = asking({ hair_patches: HAIR_PATCHES, paid: false });
     await show(closePanel());
-    const waitsFor = () => {
-      const line = button("Close visit").getAttribute("aria-describedby");
-      return line === null ? null : document.getElementById(line)?.textContent;
-    };
-    expect(waitsFor()).toBe(clients.visits.handClose.waits.choice);
+    expect(text()).not.toContain(clients.visits.handClose.waits.choice);
+    await press("Close visit");
+    expect(text()).toContain(clients.visits.handClose.waits.choice);
+    expect(text().split(clients.visits.handClose.waits.times)).toHaveLength(2);
+    expect(text()).toContain(WAITING_FOR.reason);
     tick("Mane Man Luxe");
-    expect(waitsFor()).toBe(clients.visits.handClose.waits.times);
+    expect(text()).not.toContain(clients.visits.handClose.waits.choice);
     fill("Started", "09:20");
-    expect(waitsFor()).toBe(clients.visits.handClose.waits.times);
+    expect(field("Finished").getAttribute("aria-invalid")).toBe("true");
+    expect(text()).toContain(clients.visits.handClose.waits.times);
     fill("Finished", "11:50");
-    expect(waitsFor()).toBe(WAITING_FOR.reason);
+    expect(text()).not.toContain(clients.visits.handClose.waits.times);
     fill("What happened", "Phone lost after the fit");
-    expect(waitsFor()).toBeNull();
-    expect(button("Close visit").disabled).toBe(false);
-
-    // A no-show asks for neither a choice nor times.
-    tick("No-show");
-    expect(waitsFor()).toBeNull();
+    expect(text()).not.toContain(WAITING_FOR.reason);
+    expect(sent).toEqual([]);
   });
 
   it("asks the choice again where the visit has changed, the times and why kept", async () => {
@@ -427,7 +428,6 @@ describe("closing a visit by hand from the console", () => {
     expect(text()).toContain("This visit has changed. Choose again.");
     expect(text()).not.toContain("Mane Man Luxe");
     expect((field("Mane Man Essential") as HTMLInputElement).checked).toBe(false);
-    expect(button("Close visit").disabled).toBe(true);
     expect((field("Started") as HTMLInputElement).value).toBe("09:20");
     expect((field("Finished") as HTMLInputElement).value).toBe("11:50");
     expect((field("What happened") as HTMLTextAreaElement).value).toBe("Phone lost after the fit");

@@ -281,25 +281,33 @@ describe("An offer link's landing", () => {
 });
 
 describe("A society's costs", () => {
-  it("keep Make link waiting, the box named, while one holds more than whole digits or staff is half typed", async () => {
+  it("send no link, the box marked, while one holds more than whole digits or staff is half typed", async () => {
     answers.set("GET /api/campaign-links", () => Response.json(LINKS));
     await show(createElement(CampaignLinksScreen));
     await click(linksCopy.newSociety);
     fill(linksCopy.society.name, "Palm Grove");
     fill(linksCopy.society.pincode, "122002");
-    const make = () => button(linksCopy.make);
 
     fill(linksCopy.society.stall, "2,000");
-    expect(make()?.disabled).toBe(true);
+    await click(linksCopy.make);
+    expect(box(linksCopy.society.stall).getAttribute("aria-invalid")).toBe("true");
     expect(document.body.textContent).toContain(linksCopy.missing.figures.stall);
 
     fill(linksCopy.society.stall, "2000");
     fill(linksCopy.society.staffHours, "3");
-    expect(make()?.disabled).toBe(true);
+    await click(linksCopy.make);
+    expect(box(linksCopy.society.staffRate).getAttribute("aria-invalid")).toBe("true");
     expect(document.body.textContent).toContain(linksCopy.missing.staff);
 
+    expect(sent).toEqual([]);
+
     fill(linksCopy.society.staffRate, "500");
-    expect(make()?.disabled).toBe(false);
+    expect(document.body.textContent).not.toContain(linksCopy.missing.staff);
+    answers.set("POST /api/campaign-links", () =>
+      Response.json({ error: { code: "internal_error", fields: [], request_id: "r-1" } }, { status: 500 }),
+    );
+    await click(linksCopy.make);
+    expect(sent).toHaveLength(1);
   });
 });
 
@@ -607,7 +615,9 @@ describe("A lead from a call", () => {
     fill(copy.call.mobile, "9811113333");
     fill(copy.call.channel, "society");
     fill(copy.call.pincode, "0122");
-    expect(document.body.textContent).toContain(copy.call.missing.pincode);
+    await click(copy.call.save);
+    expect(sent).toEqual([]);
+    expect(box(copy.call.pincode).getAttribute("aria-invalid")).toBe("true");
     fill(copy.call.pincode, "122018");
     await click(copy.call.save);
 

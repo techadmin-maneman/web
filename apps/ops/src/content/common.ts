@@ -57,8 +57,6 @@ export const WAITING_FOR = {
   day: "Choose the day",
   days: "Choose the days",
   ticks: "Tick both boxes.",
-  pincode: "Type a six-digit pincode and its area, and choose its city.",
-  areaAndCity: "Type its area and choose its city.",
 } as const;
 
 /** Razorpay not answering, wherever a payment, refund or link waits on it. */

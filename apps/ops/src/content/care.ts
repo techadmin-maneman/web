@@ -323,7 +323,6 @@ export const care = {
       hasName(name)
         ? `That number is ${name}’s. Linked to\u00a0them.`
         : "That number is a client’s already. Linked to\u00a0them.",
-    missing: { name: "Type their name.", mobile: "Type their mobile number." },
     /** An account linked to the wrong client, taken off them. */
     unlink: {
       open: (name: string) => (hasName(name) ? `Unlink from ${name}` : "Unlink from this client"),

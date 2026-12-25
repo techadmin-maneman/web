@@ -113,7 +113,6 @@ export const areas = {
     add: (count: number) => keptWhole(count === 1 ? "Add 1 pincode" : `Add ${String(count)} pincodes`),
     adding: "Adding…",
     /** Beneath Add while pincodes are ticked and no city is chosen. */
-    cityFirst: "Choose a city first.",
     added: (count: number, city: string, held: number) =>
       keptWhole(
         `${String(count)} added to ${city}, not served yet.${held === 0 ? "" : ` ${String(held)} already held.`}`,

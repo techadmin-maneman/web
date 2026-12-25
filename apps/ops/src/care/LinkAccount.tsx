@@ -5,10 +5,10 @@ import { Button } from "@maneman/ui/Button";
 import { Field } from "@maneman/ui/Field";
 import { SelectField, TextField } from "@maneman/ui/FieldRows";
 import { FormActions } from "@maneman/ui/FormActions";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { Note } from "@maneman/ui/Note";
 import { Refused } from "@maneman/ui/Refusal";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import form from "@maneman/ui/forms.module.css";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -68,12 +68,6 @@ function LinkTo({ conversationId, onThread }: LinkProps) {
 const savedWords = ({ number_known: known, conversation: { person } }: LinkedChat): string =>
   known ? copy.known(person?.name ?? "") : copy.saved;
 
-/** What saving waits for, the first thing missing; null once it can. */
-function missingOf(name: string, mobile: string): string | null {
-  if (name.trim() === "") return copy.missing.name;
-  return mobile.replace(/\D/g, "").length < 10 ? copy.missing.mobile : null;
-}
-
 /** Someone new, by the number they gave. */
 function SaveNew({ conversationId, onThread }: LinkProps) {
   const [name, setName] = useState("");
@@ -89,25 +83,22 @@ function SaveNew({ conversationId, onThread }: LinkProps) {
       if (answer.ok) onThread(answer.body, savedWords(answer.body));
       else setFailure(answer);
     });
-  const missing = missingOf(name, mobile);
+  const missing = useMissing(
+    { name: name.trim() === "" ? "" : null, mobile: mobile.replace(/\D/g, "").length < 10 ? "" : null },
+    (box) => boxError(copy.errors, failure, box),
+  );
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (missing === null) void save();
-      }}
-    >
+    <form noValidate onSubmit={missing.press(save)}>
       <div className={form.fields}>
         <TextField
           label={copy.name}
           className={form.wide}
-          error={boxError(copy.errors, failure, "name")}
+          error={missing.at("name")}
           maxLength={80}
           value={name}
           onChange={setName}
         />
-        <Field label={copy.mobile} className={form.wide} error={boxError(copy.errors, failure, "mobile")}>
+        <Field label={copy.mobile} className={form.wide} error={missing.at("mobile")}>
           {(control) => (
             <MobileInput
               {...control}
@@ -130,20 +121,12 @@ function SaveNew({ conversationId, onThread }: LinkProps) {
           }}
         />
       </div>
+      <Refused failed={failure} errors={copy.errors} boxes={["name", "mobile"]} />
       <FormActions>
-        <Button
-          type="submit"
-          variant="primary"
-          busy={busy}
-          busyLabel={copy.saving}
-          disabled={missing !== null}
-          aria-describedby={describedBy("save-account-missing", missing !== null)}
-        >
+        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
           {copy.save}
         </Button>
       </FormActions>
-      <Missing id="save-account-missing" what={missing} />
-      <Refused failed={failure} errors={copy.errors} boxes={["name", "mobile"]} />
     </form>
   );
 }

@@ -76,9 +76,6 @@ export const campaignLinks = {
   staffNote: (hours: number, rate: string) => `${String(hours)} h × ${rate}`,
   /** What Make link waits for, said beneath it. */
   missing: {
-    name: "Type a name.",
-    pincode: "Type the society’s six-digit pincode.",
-    campaign: "Type the campaign in small letters and hyphens.",
     /** A cost typed as anything but whole digits, named by its box. */
     figures: {
       stall: "Whole rupees only.",

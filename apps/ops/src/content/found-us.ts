@@ -86,12 +86,6 @@ export const foundUs = {
       direct: "Already knew us",
     },
     /** What Save lead waits for, said beneath it. */
-    missing: {
-      name: "Type their name.",
-      mobile: "Type their ten-digit mobile.",
-      pincode: "Check the pincode, or leave it blank.",
-      channel: "Pick how they heard of us.",
-    },
     saved: "Client added.",
     known: "Already on record. Call saved.",
     open_client: "Open their record",

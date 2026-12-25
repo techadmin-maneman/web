@@ -5,6 +5,7 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { textLinkLook } from "@maneman/ui/TextLink";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { classes } from "@maneman/ui/classes";
@@ -14,7 +15,6 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { NONE } from "@maneman/ui/calendar-days";
 import { DateRangeField } from "@maneman/ui/DateRange";
 import { ChoiceGroup, DateInput, Field, TextInput } from "@maneman/ui/Field";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { RadioWithFields } from "@maneman/ui/RadioWithFields";
 import { Button } from "@maneman/ui/Button";
 import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
@@ -166,7 +166,15 @@ interface Entry {
  * not chosen quieter. Part of a day keeps the first day chosen and lets go of the last, which it cannot have; days
  * chosen again make it whole days.
  */
-function LeaveWhen({ entry, onChange: setEntry }: { entry: Entry; onChange: (entry: Entry) => void }) {
+function LeaveWhen({
+  entry,
+  errorAt,
+  onChange: setEntry,
+}: {
+  entry: Entry;
+  errorAt: (box: "day" | "days") => string | null;
+  onChange: (entry: Entry) => void;
+}) {
   const name = useId();
   const partOfDay = (change: Partial<Entry>) => {
     setEntry({ ...entry, ...change, partDay: true, to: "" });
@@ -185,6 +193,7 @@ function LeaveWhen({ entry, onChange: setEntry }: { entry: Entry; onChange: (ent
           <DateRangeField
             className={classes(form.field, styles.leaveDates)}
             presets={false}
+            error={errorAt("days")}
             // The form opens where the button that asked for it stood, so the keyboard goes to its first field.
             autoFocus
             // Part of a day has no period: its day is in its own box.
@@ -204,7 +213,7 @@ function LeaveWhen({ entry, onChange: setEntry }: { entry: Entry; onChange: (ent
         }}
       >
         <div className={form.fields}>
-          <Field className={form.field} label={copy.day}>
+          <Field className={form.field} label={copy.day} error={errorAt("day")}>
             {(control) => (
               <DateInput
                 {...control}
@@ -238,28 +247,15 @@ function LeaveWhen({ entry, onChange: setEntry }: { entry: Entry; onChange: (ent
   );
 }
 
-/** Record, which waits for the day or days still to choose and says so, and Cancel. */
-function LeaveActions(props: { sending: boolean; waitsFor: string | null; onCancel: () => void }) {
-  const { sending, waitsFor, onCancel } = props;
-  const waits = useId();
+/** Record, and Cancel. */
+function LeaveActions({ sending, onCancel }: { sending: boolean; onCancel: () => void }) {
   return (
-    <>
-      <div className={shared.actions}>
-        <CancelButton disabled={sending} onClick={onCancel} />
-        <Button
-          type="submit"
-          variant="primary"
-          className={shared.save}
-          busy={sending}
-          busyLabel={copy.saving}
-          disabled={waitsFor !== null}
-          aria-describedby={describedBy(waits, waitsFor !== null)}
-        >
-          {copy.save}
-        </Button>
-      </div>
-      <Missing id={waits} what={waitsFor} />
-    </>
+    <div className={shared.actions}>
+      <CancelButton disabled={sending} onClick={onCancel} />
+      <Button type="submit" variant="primary" className={shared.save} busy={sending} busyLabel={copy.saving}>
+        {copy.save}
+      </Button>
+    </div>
   );
 }
 
@@ -283,8 +279,10 @@ function LeaveForm({
   });
   const [sending, once] = useOneAtATime();
   const [failed, setFailed] = useState<string | null>(null);
-  const noDays = entry.from === "" || (!entry.partDay && entry.to === "");
-  const missing = entry.partDay ? WAITING_FOR.day : WAITING_FOR.days;
+  const missing = useMissing({
+    day: entry.partDay && entry.from === "" ? WAITING_FOR.day : null,
+    days: !entry.partDay && (entry.from === "" || entry.to === "") ? WAITING_FOR.days : null,
+  });
 
   const send = () =>
     once(async () => {
@@ -305,14 +303,8 @@ function LeaveForm({
     });
 
   return (
-    <form
-      className={shared.leaveForm}
-      onSubmit={(event) => {
-        event.preventDefault();
-        void send();
-      }}
-    >
-      <LeaveWhen entry={entry} onChange={setEntry} />
+    <form className={shared.leaveForm} onSubmit={missing.press(send)}>
+      <LeaveWhen entry={entry} errorAt={missing.at} onChange={setEntry} />
       <div className={form.fields}>
         <LeaveKindField
           className={form.field}
@@ -334,8 +326,8 @@ function LeaveForm({
           )}
         </Field>
       </div>
-      <LeaveActions sending={sending} waitsFor={noDays ? missing : null} onCancel={onCancel} />
       {failed !== null && <Refusal className={shared.error} said={failed} />}
+      <LeaveActions sending={sending} onCancel={onCancel} />
     </form>
   );
 }

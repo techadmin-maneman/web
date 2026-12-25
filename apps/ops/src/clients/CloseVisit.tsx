@@ -8,10 +8,10 @@ import { Button } from "@maneman/ui/Button";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ChoiceGroup, Field, Radio, TextArea } from "@maneman/ui/Field";
 import { TimePicker } from "@maneman/ui/TimePicker";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useCallback, useEffect, useId, useState } from "react";
 import { type CloseAsks, type HandClose } from "../api.ts";
@@ -86,12 +86,16 @@ function WorkTime(props: {
   );
 }
 
-/** What the close still waits for, the first of them as the panel asks it; null once it can be sent. */
-function missingOf(waits: { choice: boolean; times: boolean; reason: boolean }): string | null {
-  if (waits.choice) return copy.waits.choice;
-  if (waits.times) return copy.waits.times;
-  return waits.reason ? WAITING_FOR.reason : null;
-}
+/** The times' words are said once, at the first of the two still empty. */
+const endWords = (started: string) => (started === "" ? "" : copy.waits.times);
+
+/** What the close still waits for, by box. */
+const needsOf = (at: { choice: boolean; timed: boolean; started: string; ended: string; reason: string }) => ({
+  choice: at.choice ? copy.waits.choice : null,
+  started_at: at.timed && at.started === "" ? copy.waits.times : null,
+  ended_at: at.timed && at.ended === "" ? endWords(at.started) : null,
+  reason: at.reason.trim() === "" ? WAITING_FOR.reason : null,
+});
 
 interface ClosingProps {
   visitId: string;
@@ -116,11 +120,10 @@ function useClosing({ visitId, date, asks, onClosed, onSending }: ClosingProps &
   // Only a visit closed as done settles what was fitted: any other is followed up.
   const fit = outcome === "done" ? fitAsked : null;
   const chosen = fit === null ? null : choice;
-  const missing = missingOf({
-    choice: fit !== null && chosen === null,
-    times: timed && (started === "" || ended === ""),
-    reason: reason.trim() === "",
-  });
+  const missing = useMissing(
+    needsOf({ choice: fit !== null && chosen === null, timed, started, ended, reason }),
+    (box) => boxError(ERRORS, failure, box),
+  );
 
   /** The choice was one of those offered as the panel opened, so a visit that refuses it has changed. */
   const askAgain = async () => {
@@ -170,21 +173,16 @@ function useClosing({ visitId, date, asks, onClosed, onSending }: ClosingProps &
 function ClosingForm(props: ClosingProps & { asks: CloseAsks }) {
   const closing = useClosing(props);
   const { outcome, fit, failure, missing, busy } = closing;
-  const timeOf = (box: string) => ({ error: boxError(ERRORS, failure, box), busy });
+  const timeOf = (box: string) => ({ error: missing.at(box), busy });
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        void closing.close();
-      }}
-    >
+    <form onSubmit={missing.press(closing.close)}>
       <OutcomeChoice outcome={outcome} busy={busy} onChoose={closing.setOutcome} />
       {fit !== null && (
         <CloseVisitChoice
           fit={fit}
           choice={closing.choice}
           busy={busy}
-          error={boxError(ERRORS, failure, "choice")}
+          error={missing.at("choice")}
           onChoose={closing.choose}
         />
       )}
@@ -206,7 +204,7 @@ function ClosingForm(props: ClosingProps & { asks: CloseAsks }) {
             />
           </>
         )}
-        <Field label={copy.reason} error={boxError(ERRORS, failure, "reason")}>
+        <Field label={copy.reason} error={missing.at("reason")}>
           {(control) => (
             <TextArea
               {...control}
@@ -221,21 +219,13 @@ function ClosingForm(props: ClosingProps & { asks: CloseAsks }) {
           )}
         </Field>
       </div>
+      <Refused className={shared.error} errors={ERRORS} failed={failure} boxes={BOXES} />
       <FormActions>
         <CancelButton />
-        <Button
-          type="submit"
-          variant="primary"
-          busy={busy}
-          busyLabel={copy.closing}
-          disabled={missing !== null}
-          aria-describedby={describedBy("close-visit-waits", missing !== null)}
-        >
+        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.closing}>
           {copy.confirm}
         </Button>
       </FormActions>
-      <Missing id="close-visit-waits" what={missing} />
-      <Refused className={shared.error} errors={ERRORS} failed={failure} boxes={BOXES} />
     </form>
   );
 }

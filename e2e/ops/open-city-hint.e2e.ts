@@ -36,11 +36,12 @@ test("says a city is still to choose beneath a greyed Add, until one is chosen",
   await expect(page.getByLabel(directory.tick("201010", "Indirapuram"))).toBeChecked();
 
   const addButton = page.getByRole("button", { name: directory.add(2) });
-  await expect(addButton).toBeDisabled();
-  await expect(addButton).toHaveAccessibleDescription(directory.cityFirst);
-  await page.getByLabel(directory.city).selectOption("Gurgaon");
-  await expect(addButton).toBeEnabled();
-  await expect(page.getByText(directory.cityFirst)).toHaveCount(0);
+  const city = page.getByLabel(directory.city);
+  await addButton.click();
+  await expect(city).toBeFocused();
+  await expect(city).toHaveAttribute("aria-invalid", "true");
+  await city.selectOption("Gurgaon");
+  await expect(city).not.toHaveAttribute("aria-invalid");
 });
 
 test.describe("under a finger", () => {
