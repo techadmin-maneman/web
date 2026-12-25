@@ -7815,6 +7815,133 @@
    "added": "2026-12-25",
    "ref": "test/dom/ui-scroll-stop.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M674",
+   "class": "form",
+   "triggers": [
+    "form",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a file that takes another's place, slow or unreadable: from the moment it is given, what the first one held can no longer be sent",
+   "source": "PR 69 round 1, logic and security FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-file-pick.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M675",
+   "class": "logic",
+   "triggers": [
+    "list",
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a choice made by its place in a list that may be read again while it is open: choose by its value, and nothing once it is gone or its box is out of use",
+   "source": "PR 69 round 1, logic FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-long-list-load.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M676",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a part fetched as it is first used, inside a form: where its code cannot be had, what is typed beside it stays and a plainer way answers",
+   "source": "PR 69 round 1, logic and UI FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-long-list-load.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M677",
+   "class": "async",
+   "triggers": [
+    "search",
+    "async"
+   ],
+   "check": "automated",
+   "text": "suggestions whose answer comes after their box is left: they open over nothing, and come back only with the box",
+   "source": "PR 69 round 1, logic FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/building-search.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M678",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "something handed over as a part leaves the page: only its own button may do that, never whatever else closed it",
+   "source": "PR 69 round 1, logic FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-qr-camera.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M679",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "shared",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a mark placed at a box's end stands in the box however wide its room is, and a list hung from a box is as wide as the box",
+   "source": "PR 69 round 1, UI FAIL",
+   "added": "2026-12-25",
+   "ref": "e2e/kit/judge.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M680",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "words that press a control beside them, chosen to be copied: the control stays as it is, a consent first",
+   "source": "PR 69 round 1, security FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-fields.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M681",
+   "class": "privacy",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a secret drawn as words over the box that holds it: a recording masks the box alone, so the words are named to it too",
+   "source": "PR 69 round 1, security FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-code-field.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M682",
+   "class": "ui",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "a role one ground sets and what stands on it does not set back: a white card on navy, the whole technician app, took navy's edge and lost it",
+   "source": "PR 69, own find in the library's pictures after round 1",
+   "added": "2026-12-25",
+   "ref": "test/node/architecture/control-edges.test.ts",
+   "automate": "test"
   }
  ]
 }
