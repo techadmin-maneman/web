@@ -7019,6 +7019,77 @@
    "added": "2026-12-25",
    "ref": "e2e/ops/corners.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M616",
+   "class": "security",
+   "triggers": [
+    "vendor",
+    "data",
+    "query"
+   ],
+   "check": "automated",
+   "text": "what a vendor gives back is shown on a screen: it may hold a text of ours that only some may read (a price file beside a brief), or somebody's key. What is shown is told apart by the very words we sent, anything else is said to be changed and no more, and of a setting only its names are kept",
+   "source": "PR 50, first review: failed by security",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/agents-put-right.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M617",
+   "class": "security",
+   "triggers": [
+    "vendor",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a check of a vendor's copy against ours looks at what we send: a setting we never send that takes a person's data elsewhere (a webhook, a model's address, a fallback, a tool) is named and taken away, and where no reading is documented to show it, it is cleared each time without asking",
+   "source": "PR 50, first review: failed by security",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/agents-put-right.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M618",
+   "class": "concurrency",
+   "triggers": [
+    "jobs",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a job that takes the first item with something to do: an item it can do nothing for is never first twice running, or every item after it waits for good. Test one stuck item with a second one due",
+   "source": "PR 50, first review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/agents-put-right.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M619",
+   "class": "logic",
+   "triggers": [
+    "messaging",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a rule on what words say (a first name, a price) is asked of every source the words are built from, a library file and its name too, and not only of the boxes staff write in",
+   "source": "PR 50, first review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/agents-in-use.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M620",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "two notices that may stand together are read together: each state of one is tried beside each of the other, and neither says what the other makes untrue",
+   "source": "PR 50, first review: failed by ui",
+   "added": "2026-12-25",
+   "ref": "test/dom/ops-call-kind-agents.test.ts",
+   "automate": "test"
   }
  ]
 }
