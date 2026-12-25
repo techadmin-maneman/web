@@ -38,6 +38,9 @@ export const OFFLINE = "You’re offline. Reconnect and try again.";
 /** A change whose answer never came: it may have gone through, and the same change sent again is not made twice. */
 export const UNCONFIRMED = "We couldn’t confirm that went through. Check before trying again.";
 
+/** A file chosen that the browser could not read. */
+export const FILE_UNREAD = "We couldn’t read this file. Choose it again.";
+
 /** A figure's box, where what is typed is not one. */
 export const WHOLE_NUMBER = "A whole number.";
 

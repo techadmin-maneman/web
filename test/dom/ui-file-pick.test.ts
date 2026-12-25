@@ -5,6 +5,9 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { FILE_UNREAD } from "../../apps/ops/src/content/common.ts";
+import { spend } from "../../apps/ops/src/content/spend.ts";
+import { SpendImport } from "../../apps/ops/src/spend/SpendImport.tsx";
 import { useFileText } from "../../apps/ops/src/lib/useFileText.ts";
 import { Field } from "../../packages/ui/Field.tsx";
 import { FilePick } from "../../packages/ui/FilePick.tsx";
@@ -191,11 +194,10 @@ describe("the text of a file", () => {
   }
 
   function Reader({ heard }: { heard: (string | null)[] }) {
-    return createElement(FilePick, {
-      onFile: useFileText((text) => {
-        heard.push(text);
-      }),
+    const file = useFileText((text) => {
+      heard.push(text);
     });
+    return createElement(FilePick, { onFile: file.onFile, reading: file.reading });
   }
 
   it("is heard once it is read, and not where the file was replaced or removed first", async () => {
@@ -205,15 +207,48 @@ describe("the text of a file", () => {
     });
     const [first, second, third] = [slow("first"), slow("second"), slow("third")];
     pick(first.file);
+    expect(box().getAttribute("aria-busy")).toBe("true");
     pick(second.file);
     await second.read();
+    expect(box().getAttribute("aria-busy")).toBeNull();
     await first.read();
-    expect(heard).toEqual(["second"]);
+    expect(heard).toEqual([null, null, "second"]);
     pick(third.file);
     act(() => {
       remove().click();
     });
     await third.read();
-    expect(heard).toEqual(["second", null]);
+    expect(heard).toEqual([null, null, "second", null, null]);
+  });
+
+  // The box names the new file at once, so the old one's rows are never what the button sends.
+  it("leaves a form nothing to send from the moment another is given, and says one that cannot be read", async () => {
+    act(() => {
+      root.render(createElement(SpendImport, { onImported: () => undefined, onCancel: () => undefined }));
+    });
+    const submit = () => page.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled;
+    const monday = report("monday.csv");
+    monday.text = () => Promise.resolve("Day,Campaign,Cost\n2026-09-19,gurgaon-search,1250.00\n");
+    pick(monday);
+    await act(() => Promise.resolve());
+    expect(submit()).toBe(false);
+    let fail: () => void = () => undefined;
+    const tuesday = report("tuesday.csv");
+    tuesday.text = () =>
+      new Promise((_, reject) => {
+        fail = () => {
+          reject(new DOMException("moved", "NotReadableError"));
+        };
+      });
+    pick(tuesday);
+    expect(page.textContent).toContain("tuesday.csv");
+    expect(submit()).toBe(true);
+    await act(async () => {
+      fail();
+      await Promise.resolve();
+    });
+    expect(submit()).toBe(true);
+    expect(page.querySelector('[role="alert"]')?.textContent).toBe(FILE_UNREAD);
+    expect(page.textContent).not.toContain(spend.import.read(1, "Rs. 1,250"));
   });
 });

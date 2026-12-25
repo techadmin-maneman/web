@@ -15,6 +15,7 @@ import { roundRupees } from "@maneman/web-kit/money";
 import { type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
+import { FILE_UNREAD } from "../content/common.ts";
 import { spend as copy } from "../content/spend.ts";
 import { useFileText } from "../lib/useFileText.ts";
 import { readSpendCsv, type SpendRead } from "./spend-csv.ts";
@@ -30,6 +31,12 @@ function readWords(read: SpendRead): string {
   return copy.import[read.reason];
 }
 
+/** Why the file chosen cannot be imported, beneath its box; null while it can, or none is chosen. */
+function fileError(unread: boolean, read: SpendRead | null): string | null {
+  if (unread) return FILE_UNREAD;
+  return read === null || read.ok ? null : readWords(read);
+}
+
 export function SpendImport(props: {
   /** How many of the file's rows were added, and how many the ad account had given already. */
   onImported: (rows: number, already: number) => void;
@@ -39,7 +46,7 @@ export function SpendImport(props: {
   const [read, setRead] = useState<SpendRead | null>(null);
   const [busy, once] = useOneAtATime();
   const [failure, setFailure] = useState<Failure | null>(null);
-  const readText = useFileText((text) => {
+  const file = useFileText((text) => {
     setRead(text === null ? null : readSpendCsv(text));
   });
   const submit = () =>
@@ -74,12 +81,10 @@ export function SpendImport(props: {
             </Select>
           )}
         </Field>
-        <Field
-          label={copy.import.file}
-          className={form.field}
-          error={read === null || read.ok ? null : readWords(read)}
-        >
-          {(control) => <FilePick {...control} accept=".csv,text/csv" disabled={busy} onFile={readText} />}
+        <Field label={copy.import.file} className={form.field} error={fileError(file.unread, read)}>
+          {(control) => (
+            <FilePick {...control} accept=".csv,text/csv" disabled={busy} reading={file.reading} onFile={file.onFile} />
+          )}
         </Field>
         {read?.ok === true && <Note>{readWords(read)}</Note>}
       </div>

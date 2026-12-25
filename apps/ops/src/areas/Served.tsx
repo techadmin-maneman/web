@@ -144,7 +144,7 @@ function FromFile(props: {
   onApply: (changes: readonly AreaChange[]) => void;
 }) {
   const { pincodes, upload, setUpload } = props;
-  const readFile = useFileText((text) => {
+  const file = useFileText((text) => {
     if (text === null) {
       setUpload(null);
       return;
@@ -157,7 +157,7 @@ function FromFile(props: {
   return (
     <UploadFile
       upload={upload}
-      onFile={readFile}
+      file={file}
       onAdd={async (lines, adds) => {
         const done = await addFromFile(pincodes, lines, adds);
         props.onAdded(done.added);

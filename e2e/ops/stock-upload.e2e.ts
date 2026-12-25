@@ -8,6 +8,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, IMRAN, json, STOCK, type Answers } from "./fixtures.ts";
 import { NOTHING_TO_SEND } from "./stock-fixtures.ts";
+import { FILE_UNREAD } from "../../apps/ops/src/content/common.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { files } from "../../packages/ui/words.ts";
 
@@ -193,6 +194,25 @@ test("says what a file that is not the template waits for, and keeps the file it
   await expect(drawer.getByText(files.choose, { exact: true })).toBeVisible();
   await expect(drawer.getByText(words.read(1), { exact: true })).toBeHidden();
   await expect(drawer.getByText(words.missing, { exact: true })).toBeVisible();
+});
+
+test("leaves nothing to record where the file that takes another's place cannot be read, and says so", async ({
+  page,
+}) => {
+  const drawer = await uploading(page);
+  await choose(drawer, `count,${IMRAN},,tape_strips,,,5,,,,`);
+  await expect(drawer.getByRole("button", { name: words.submit(1) })).toBeEnabled();
+  await page.evaluate(() => {
+    File.prototype.text = () => Promise.reject(new DOMException("moved", "NotReadableError"));
+  });
+  await drawer.getByLabel(words.file).setInputFiles({
+    name: "tuesday.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(HEAD),
+  });
+  await expect(drawer.getByRole("alert").filter({ hasText: FILE_UNREAD })).toBeVisible();
+  await expect(drawer.getByText("tuesday.csv")).toBeVisible();
+  await expect(drawer.getByRole("button", { name: words.submit(0) })).toBeDisabled();
 });
 
 test("keeps Record a movement to the places one's role records at, as the file is", async ({ page }) => {

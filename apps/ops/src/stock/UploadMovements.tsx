@@ -19,6 +19,7 @@ import { type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
 import type { Stock } from "../api.ts";
+import { FILE_UNREAD } from "../content/common.ts";
 import { stock as copy } from "../content/stock.ts";
 import { useAccess } from "../lib/access.ts";
 import { saveFile } from "../lib/save-file.ts";
@@ -108,6 +109,12 @@ function RowsRefused({ refused }: { readonly refused: readonly RowRefused[] }) {
   );
 }
 
+/** Why the file chosen gives no rows, beneath its box; null while it does, or none is chosen. */
+function fileError(unread: boolean, read: MovementsRead | null): string | null {
+  if (unread) return FILE_UNREAD;
+  return read === null || read.ok ? null : words[read.reason];
+}
+
 /** The template to download, and the file chosen, with why it is not a movements file where it is not. */
 function TemplateAndFile(props: {
   stock: Stock;
@@ -118,7 +125,7 @@ function TemplateAndFile(props: {
   onText: (text: string | null) => void;
 }) {
   const { read } = props;
-  const readText = useFileText(props.onText);
+  const file = useFileText(props.onText);
   return (
     <>
       <div>
@@ -133,13 +140,16 @@ function TemplateAndFile(props: {
           {words.template}
         </Button>
       </div>
-      <Field
-        label={words.file}
-        hint={words.fileHint}
-        className={form.field}
-        error={read === null || read.ok ? null : words[read.reason]}
-      >
-        {(control) => <FilePick {...control} accept=".csv,text/csv" disabled={props.busy} onFile={readText} />}
+      <Field label={words.file} hint={words.fileHint} className={form.field} error={fileError(file.unread, read)}>
+        {(control) => (
+          <FilePick
+            {...control}
+            accept=".csv,text/csv"
+            disabled={props.busy}
+            reading={file.reading}
+            onFile={file.onFile}
+          />
+        )}
       </Field>
     </>
   );

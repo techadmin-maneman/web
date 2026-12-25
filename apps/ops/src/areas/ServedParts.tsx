@@ -18,6 +18,8 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import type { AreaChange, CityWaiting, ServedPincode } from "../api.ts";
 import { areas } from "../content.ts";
+import { FILE_UNREAD } from "../content/common.ts";
+import type { useFileText } from "../lib/useFileText.ts";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./served-parts.module.css";
 import { CheckWarning } from "@maneman/ui/CheckPanel";
@@ -273,13 +275,13 @@ function FileAdds({
 /** The whole file handed over: chosen, read, its new pincodes added, its changes shown, and put into the table or set aside. */
 export function UploadFile({
   upload,
-  onFile,
+  file,
   onAdd,
   onApply,
   onCancel,
 }: {
   upload: Upload | null;
-  onFile: (file: File | null) => void;
+  file: ReturnType<typeof useFileText>;
   onAdd: (lines: readonly CsvRow[], adds: readonly CsvRow[]) => Promise<void>;
   onApply: (rows: readonly FileChange[]) => void;
   onCancel: () => void;
@@ -289,10 +291,19 @@ export function UploadFile({
       <Field
         label={copy.upload.label}
         hint={copy.upload.hint}
+        error={file.unread ? FILE_UNREAD : null}
         className={form.field}
         look={{ hint: styles.uploadHint }}
       >
-        {(control) => <FilePick {...control} words={copy.upload.choose} accept=".csv,text/csv" onFile={onFile} />}
+        {(control) => (
+          <FilePick
+            {...control}
+            words={copy.upload.choose}
+            accept=".csv,text/csv"
+            reading={file.reading}
+            onFile={file.onFile}
+          />
+        )}
       </Field>
       {upload?.step === "read" && upload.said !== null && <Toast>{upload.said}</Toast>}
       {upload?.step === "read" && upload.adds.length > 0 && (
