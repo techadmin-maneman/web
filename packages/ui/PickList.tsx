@@ -1,7 +1,8 @@
 // The panel for choosing one of a long list: someone to give a task to, a city. It stands in a menu's panel
 // (./Popover.tsx), which draws its frame, places it, and is a sheet on a phone. Over ten, a search box stands at its top
-// and takes the keyboard, and the list narrows to what is typed. The arrows mark a row, Enter takes the one marked, and
-// Escape closes it (WAI-ARIA's combobox with a listbox).
+// and takes the keyboard, and the list narrows to what is typed. The arrows mark a row, and in a list with no box so do
+// Home, End and a letter, which goes to the next that starts with it. Enter takes the one marked, and Escape closes it
+// (WAI-ARIA's combobox with a listbox).
 //
 //   <Popover look="field" label={copy.assignTo} button={copy.assignTo}>
 //     {(close) => <PickList label={copy.assignTo} items={people} onChoose={assign} onClose={close} />}
@@ -39,6 +40,16 @@ const firstMarked = (items: readonly PickItem[]): number =>
     items.findIndex((item) => item.chosen === true),
   );
 
+/** Where a key goes in a list with no box to type in; none for one that moves nothing. */
+function goingTo(event: KeyboardEvent, items: readonly PickItem[], at: number): number {
+  if (event.key === "Home") return 0;
+  if (event.key === "End") return items.length - 1;
+  if (event.key.length !== 1 || event.key === " " || event.ctrlKey || event.metaKey || event.altKey) return -1;
+  const starts = (item: PickItem) => item.label.toLowerCase().startsWith(event.key.toLowerCase());
+  const after = items.findIndex((item, index) => index > at && starts(item));
+  return after === -1 ? items.findIndex(starts) : after;
+}
+
 /** The row marked, the words typed, and the keys that move it. */
 function usePicking(
   items: readonly PickItem[],
@@ -64,7 +75,11 @@ function usePicking(
       const item = shown[at];
       if (item !== undefined) take(item);
     } else if (event.key === "Escape") onClose();
-    else return;
+    else {
+      const to = items.length > GLANCE ? -1 : goingTo(event, shown, at);
+      if (to === -1) return;
+      show(to);
+    }
     // The panel alone, not the drawer or the form it may stand in.
     event.preventDefault();
     event.stopPropagation();

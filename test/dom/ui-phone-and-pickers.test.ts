@@ -467,6 +467,25 @@ describe("a long list to choose one from", () => {
     key("ArrowDown");
     expect(marked()).toBe("Arif Khan");
   });
+
+  it("goes to either end of ten or fewer by Home and End, and by a letter to the next that starts with it", () => {
+    list(FEW, "Bharat Sen");
+    const at = ["Home", "End", "Home", "a", "a", "b", "z"].map((name) => {
+      key(name);
+      return marked();
+    });
+    expect(at).toEqual([
+      "Arif Khan",
+      "Arjun Pillai",
+      "Arif Khan",
+      "Arjun Pillai",
+      "Arif Khan",
+      "Bharat Sen",
+      "Bharat Sen",
+    ]);
+    key("Enter");
+    expect(went).toEqual(["closed", "Bharat Sen"]);
+  });
 });
 
 describe("a drawer's foot", () => {

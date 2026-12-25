@@ -7,12 +7,21 @@ import { IconButton } from "@maneman/ui/IconButton";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { usePath } from "@maneman/ui/router";
 import { SearchMenu } from "@maneman/ui/SearchMenu";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { shell } from "../content.ts";
 import { useResults } from "./search-results.ts";
 import styles from "./search.module.css";
 
-const SearchSheet = lazyScreen(() => import("./SearchSheet.tsx").then((module) => module.SearchSheet));
+type SearchSheetPart = ComponentType<{ readonly onClose: () => void }>;
+
+/** The sheet once its file has come, which it does ahead of being opened (preloadScreens). */
+let ready: SearchSheetPart | null = null;
+
+const SearchSheet = lazyScreen(async (): Promise<SearchSheetPart> => {
+  const module = await import("./SearchSheet.tsx");
+  ready = module.SearchSheet;
+  return ready;
+});
 
 const words = shell.palette;
 
@@ -69,16 +78,17 @@ export function HeaderSearch({ className }: { readonly className?: string }) {
  * field the phone's frames draw, a white square with a control's edge; in the bar of a narrow window, its icon alone.
  */
 export function PhoneSearch({ edged = false }: { readonly edged?: boolean }) {
-  const [open, setOpen] = useState(false);
+  const [Opened, setOpened] = useState<SearchSheetPart | null>(null);
   const path = usePath();
-  useEffect(() => {
-    setOpen(false);
-  }, [path]);
-  useSlash(
-    useCallback(() => {
-      setOpen(true);
-    }, []),
-  );
+  const open = useCallback(() => {
+    // Drawn within the press where its file is here: an iPhone shows its keyboard for no box that takes the focus later.
+    setOpened(() => ready ?? SearchSheet);
+  }, []);
+  const close = useCallback(() => {
+    setOpened(null);
+  }, []);
+  useEffect(close, [close, path]);
+  useSlash(open);
   return (
     <>
       <IconButton
@@ -86,17 +96,11 @@ export function PhoneSearch({ edged = false }: { readonly edged?: boolean }) {
         edged={edged}
         className={edged ? styles.field : undefined}
         label={shell.search}
-        onClick={() => {
-          setOpen(true);
-        }}
+        onClick={open}
       />
-      {open && (
+      {Opened !== null && (
         <Suspense fallback={null}>
-          <SearchSheet
-            onClose={() => {
-              setOpen(false);
-            }}
-          />
+          <Opened onClose={close} />
         </Suspense>
       )}
     </>
