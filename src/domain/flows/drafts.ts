@@ -152,9 +152,19 @@ function refusedBy(
 const changesOf = ({ live }: Standing, now: FlowDefinition): number | null =>
   live === null ? null : flowChanges(live.definition, now).length;
 
+/** A flow as text, but for the copy each call has of its kind's answers, which a kind that gains one changes by itself. */
+const ownTextOf = (flow: FlowDefinition): string =>
+  textOf({
+    ...flow,
+    steps: flow.steps.map((step) =>
+      step.kind === "call" && step.call_kind !== undefined ? { ...step, asks: [] } : step,
+    ),
+  });
 /** Whether an edit says what the version in force does. What starts one ops made is no change the page counts. */
 const saysTheSame = ({ live, made }: Standing, now: FlowDefinition): boolean =>
-  live !== null && flowChanges(live.definition, now).length === 0 && (!made || textOf(live.definition) === textOf(now));
+  live !== null &&
+  flowChanges(live.definition, now).length === 0 &&
+  (!made || ownTextOf(live.definition) === ownTextOf(now));
 
 type NotKept = Refused | { readonly kind: "refused"; readonly problems: string[] };
 interface DraftEdit extends Edit {

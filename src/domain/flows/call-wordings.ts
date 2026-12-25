@@ -136,7 +136,8 @@ export async function setCallWords(
   const words = callWordsOf(given.words);
   const why = callWordRefusal(words);
   if (why !== null) return { outcome: "refused", why };
-  if (newest !== null && sameCallWords(newest.words, words)) return { outcome: "set" };
+  // The same words may still have a kind to put back in the flow's draft, discarded since without them.
+  if (newest !== null && writes.length === 0 && sameCallWords(newest.words, words)) return { outcome: "set" };
 
   const { now } = written;
   const entry = opsEntry(written, "call_words.set", subjectOf(given), { step });

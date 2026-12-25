@@ -11,7 +11,7 @@ import {
   goBackCallWords,
 } from "../../../src/domain/flows/call-words-in-flow.ts";
 import { markOf } from "../../../src/domain/flows/draft-state.ts";
-import { publishDraft, saveDraft } from "../../../src/domain/flows/drafts.ts";
+import { discardDraft, publishDraft, saveDraft } from "../../../src/domain/flows/drafts.ts";
 import { createLogger } from "../../../src/log.ts";
 import { FlowDefinition, type CallWords } from "../../../src/policy/flows.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
@@ -115,6 +115,15 @@ describe("a call's kind in its flow", () => {
     expect(await publish()).toEqual({ kind: "done" });
   });
 
+  it("is put in the draft again where the whole draft was discarded, and its words were not", async () => {
+    await change(DUE);
+    expect(await discardDraft(env.DB, await marked())).toEqual({ kind: "done" });
+    expect([await ring(), await hasDraft()]).toMatchObject([{ call_kind: "demo_booking" }, false]);
+    expect(await change(DUE)).toEqual(DONE);
+    expect([await ring(), await hasDraft()]).toMatchObject([{ call_kind: "service_due" }, true]);
+    expect(await callStanding(env.DB, AT)).toMatchObject({ next: { words: { call_kind: "service_due" } } });
+  });
+
   it("changes with neither half where the flow, or the kind, changes at the same moment", async () => {
     const both = async (sql: string) => {
       const db = changedDuring(() => env.DB.prepare(sql).run());
@@ -181,6 +190,21 @@ describe("a kind that gains an answer", () => {
     expect(await publish()).toEqual({ kind: "done" });
   });
 
+  it("leaves no draft of a flow ops made where an edit of it was undone", async () => {
+    await env.DB.prepare("UPDATE flows SET made_at = ?1 WHERE id = 'after'").bind(NOW.toISOString()).run();
+    const flow = (await inFlow(env.DB, "after"))?.newest;
+    const late = async (hours: number) => {
+      const steps = (flow?.steps ?? []).map((step) =>
+        step.id === "ring" ? { ...step, hours: { from: 10, to: hours } } : step,
+      );
+      return saveDraft(env.DB, { ...(await marked()), definition: FlowDefinition.parse({ ...flow, steps }) });
+    };
+    expect(await late(18)).toMatchObject({ kind: "done" });
+    expect(await hasDraft()).toBe(true);
+    expect(await late(19)).toMatchObject({ kind: "done" });
+    expect(await hasDraft()).toBe(false);
+  });
+
   it("is found out by words gone back to, whatever they were approved beside", async () => {
     await change(OTHER);
     await approve();
@@ -215,6 +239,7 @@ describe("whatever is done, in any order", () => {
         words: () => change({ ...DEMO, call_kind: draw(2) === 0 ? "demo_booking" : "service_due", tries: 1 + draw(3) }),
         approve: async () => ((await revision()) === null ? null : approve()),
         discard: async () => ((await callStanding(env.DB, AT)).next === null ? null : discard()),
+        discard_all: async () => ((await hasDraft()) ? discardDraft(env.DB, await marked()) : null),
         gains: async () => {
           const kind = draw(2) === 0 ? "demo_booking" : "service_due";
           const finds = kind === "demo_booking" ? [WANTS, DAY] : [SERVICE, DAY];
@@ -233,13 +258,18 @@ describe("whatever is done, in any order", () => {
         },
       };
       const names = Object.keys(acts);
+      // A whole draft discarded leaves its call's words waiting: the two are one again once those are moved.
+      let isApart = false;
       for (let step = 0; step < 24; step += 1) {
         const name = names[draw(names.length)] ?? "words";
         done.push(name);
-        await acts[name]?.();
+        const came = (await acts[name]?.()) as { readonly kind?: string; readonly outcome?: string } | null | undefined;
+        if (name === "discard_all") isApart ||= came?.kind === "done";
+        else if (came?.outcome === "done") isApart = false;
         const [drawn, { going, next }] = [await ring(), await callStanding(env.DB, AT)];
         if (drawn?.kind !== "call") throw new Error(`no call after ${done.join(", ")}`);
         const words = (next ?? going)?.words;
+        if (isApart) continue;
         expect(drawn.call_kind, done.join(", ")).toBe(words?.call_kind);
         // What it says goes in the flow once it is approved, and no sooner.
         if (next?.isDraft !== true)
