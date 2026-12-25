@@ -149,6 +149,7 @@ async function place(
     language,
     script: said,
     asks,
+    about: "",
   });
   if (placed.state === "placed" && !(await callPlaced(db, { ...call, kind }, placed, now)))
     await provider.stop(placed.id);

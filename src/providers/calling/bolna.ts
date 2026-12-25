@@ -223,7 +223,7 @@ export function createBolnaCalling(
       if (isHeard === null) return { state: "not_known" };
       return isHeard ? { state: "yes" } : { state: "no", agent };
     },
-    place: async ({ reference, kind, firstName, mobileE164, language, script, asks }) => {
+    place: async ({ reference, kind, firstName, mobileE164, language, script, asks, about }) => {
       const agent = (await deps.agents()).find((each) => each.kind === kind);
       if (agent === undefined) return { state: "no_agent", missing: null };
       const response = await ask("place", "/call", {
@@ -238,6 +238,7 @@ export function createBolnaCalling(
           first_name: firstName ?? "",
           script,
           questions: asks.map(askedAs).join("\n"),
+          about,
           timezone: "Asia/Kolkata",
         },
       });

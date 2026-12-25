@@ -22,6 +22,8 @@ export interface CallToPlace {
   readonly language: "en" | "hi";
   readonly script: string;
   readonly asks: readonly Ask[];
+  /** What its kind says of the person (src/policy/call-told.ts), as the agent is given it; empty where that is nothing. */
+  readonly about: string;
 }
 
 /**

@@ -76,6 +76,7 @@ export async function placeTestCall(
     language,
     script: said,
     asks,
+    about: "",
   });
   if (placed.state === "placed") return { state: "calling", id: placed.id };
   log.warn("test_call_failed", placed);

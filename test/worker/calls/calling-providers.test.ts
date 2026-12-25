@@ -20,6 +20,7 @@ const CALL = {
   language: "en",
   script: "Hello",
   asks: [],
+  about: '- First name: "Karan"',
 } as const;
 const spoken: ReadonlySet<CallResult> = new Set(CALL_RESULTS.slice(0, 5));
 
@@ -290,7 +291,7 @@ describe("our own provider", () => {
         agent_id: "agent-1",
         agent_version_id: "version-4",
         agent_data: { language: "hi" },
-        user_data: { first_name: "Karan" },
+        user_data: { first_name: "Karan", about: CALL.about },
       },
     ]);
   });
