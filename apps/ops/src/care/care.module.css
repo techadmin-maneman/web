@@ -82,7 +82,7 @@
 .use {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-8);
+  gap: var(--field-gap);
 }
 
 /* Their use of the site and the app named over it, as a field's label names its box ("Move to" just above). */
