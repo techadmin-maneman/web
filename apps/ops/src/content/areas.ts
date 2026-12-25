@@ -115,7 +115,7 @@ export const areas = {
         `${String(count)} added to ${city}, not served yet.${held === 0 ? "" : ` ${String(held)} already held.`}`,
       ),
     errors: {
-      invalid_request: "Choose a city.",
+      invalid_request: "Check the city.",
       not_permitted: NOT_PERMITTED,
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
@@ -313,7 +313,9 @@ export const areas = {
     /** The name a row's box holds: a letter or a digit first, as the API takes it. */
     badName: (pincode: string) => keptWhole(`${pincode}: 2–40 characters, starting with a letter or digit.`),
     badNeighbourhoods: (pincode: string) =>
-      keptWhole(`${pincode}: up to 12 names, no repeats, each 2–40 letters, digits, spaces or . , ' ( ) & -, a letter or digit first.`),
+      keptWhole(
+        `${pincode}: up to 12 names, no repeats, each 2–40 letters, digits, spaces or . , ' ( ) & -, a letter or digit first.`,
+      ),
     save: "Save",
     saving: "Saving…",
     saved: (changed: number, alerted: number) => {

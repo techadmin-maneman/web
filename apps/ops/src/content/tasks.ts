@@ -14,7 +14,7 @@ type Group = components["schemas"]["Tasks"]["groups"][number]["group"];
 /** Why a payment is to be refunded, beside its amount. */
 const REFUND_WHY: Readonly<Record<string, string>> = {
   refund_failed: "refund failed",
-  not_fitted: "not fitted, refund or book",
+  not_fitted: "not fitted, refund\u00a0or\u00a0book",
 };
 
 /** Where a payment link still owed stands, as the Tasks board says it. */
