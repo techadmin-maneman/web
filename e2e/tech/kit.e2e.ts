@@ -376,7 +376,7 @@ test("offers ops' call and WhatsApp only where the kit shows nothing", async ({ 
   await page.goto("/kit");
   await expect(page.getByText(copy.held.none)).toBeVisible();
   await expect(call).toBeVisible();
-  await labelsKeepTheirLine(page, [call, page.getByRole("link", { name: techCopy.ops.whatsApp })], [390, 375]);
+  await labelsKeepTheirLine(page, [call, page.getByRole("link", { name: techCopy.ops.whatsApp })]);
 
   // And where the kit did not load.
   await page.route("**/api/tech/kit", (route) => route.abort("failed"));
