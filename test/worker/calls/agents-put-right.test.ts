@@ -300,7 +300,7 @@ describe("an address its calls would be sent to", () => {
 });
 
 describe("what is kept of a change at the provider", () => {
-  const PRICES = "Patch prices\nSwiss lace: 31,400\nThin skin: 27,650\nThe monthly plan is kept for later";
+  const PRICES = "Patch prices\nSwiss lace: 11,111\nThin skin: 22,222\nThe monthly plan is kept for later";
   const shown = async () =>
     (await changedOutside(env.DB, { provider: "bolna", kinds: await listCallKinds(env.DB), now: later(clock) })).get(
       DEMO,
@@ -329,7 +329,7 @@ describe("what is kept of a change at the provider", () => {
     }
     await approve(DEMO, { brief: "Ask how it is.", library: ["tone", "list"] });
     await keep();
-    expect(await saidOnCalls()).toContain("31,400");
+    expect(await saidOnCalls()).toContain("11,111");
   });
 
   it.each<readonly [string, () => void]>([
@@ -342,7 +342,7 @@ describe("what is kept of a change at the provider", () => {
     [
       "one figure of it is",
       () => {
-        says((all) => all.replace("Ask how it is.", "Ask. Swiss lace is 31400."));
+        says((all) => all.replace("Ask how it is.", "Ask. Swiss lace is 11111."));
       },
     ],
     ...["45000", "45 000", "450"].map((sum): readonly [string, () => void] => [
@@ -383,7 +383,7 @@ describe("what is kept of a change at the provider", () => {
         },
       ],
     ),
-    ["an opening line says one", () => (live().agent_config.agent_welcome_message = "Only 31,400 today")],
+    ["an opening line says one", () => (live().agent_config.agent_welcome_message = "Only 11,111 today")],
   ])("has no price in what whoever sees the kind reads: %s", async (_how, change) => {
     change();
     expect(await check(DAY)).toEqual({ found: [{ kind: DEMO, found: "edited" }], left: null });
