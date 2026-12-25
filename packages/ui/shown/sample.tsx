@@ -50,7 +50,7 @@ export const opening = (part: string, state: string, opens: string, draw: Drawn)
 /** The states a mouse or a keyboard makes, which the picture run turns on in the browser. */
 type Forced = "hover" | "active" | "focus-visible";
 
-const CONTROLS = "button, a, input, select, textarea, summary, [tabindex]";
+const CONTROLS = "button, a, input, select, textarea, summary, [tabindex], [role=option]";
 
 /**
  * Marks the control in `children` for the picture run (e2e/kit/pictures.kit.ts), at `at` among them. A pointer over a

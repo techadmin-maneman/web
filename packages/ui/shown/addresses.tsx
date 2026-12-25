@@ -2,8 +2,9 @@
 
 import { AddressFields } from "../AddressFields.tsx";
 import { AddressSearch, SuggestionList } from "../AddressSearch.tsx";
+import { TextInput } from "../Field.tsx";
 import styles from "./library-page.module.css";
-import { Kept, named, nothing, over, pressed, shown, Stage, type Sample } from "./sample.tsx";
+import { Kept, named, nothing, over, pressed, shown, type Sample } from "./sample.tsx";
 import { FIELDS, STATES } from "./words.ts";
 
 const address = (marked: boolean) => (
@@ -27,17 +28,21 @@ const address = (marked: boolean) => (
 
 const found = () => Promise.resolve({ ok: true as const, suggestions: FIELDS.places });
 
+/** The list hangs from the box it answers, which a form gives it. */
 const places = (active: number) => (
-  <Stage>
-    <SuggestionList
-      listId="library-places"
-      optionId="library-place"
-      label={FIELDS.building.label}
-      suggestions={FIELDS.places}
-      active={active}
-      onChoose={nothing}
-    />
-  </Stage>
+  <div className={styles.listed}>
+    <div className={styles.listBox}>
+      <TextInput aria-label={FIELDS.building.label} value={FIELDS.typedPlace} onChange={nothing} />
+      <SuggestionList
+        listId="library-places"
+        optionId="library-place"
+        label={FIELDS.building.label}
+        suggestions={FIELDS.places}
+        active={active}
+        onChoose={nothing}
+      />
+    </div>
+  </div>
 );
 
 export const addresses: readonly Sample[] = [
@@ -62,7 +67,7 @@ export const addresses: readonly Sample[] = [
   ]),
   ...shown("SuggestionList", [
     [STATES.open, () => places(0)],
-    ...named(STATES.open, [over(() => places(-1)), pressed(() => places(-1))]),
+    ...named(STATES.open, [over(() => places(-1), 1), pressed(() => places(-1), 1)]),
   ]),
   ...shown("AddressFields", [
     [STATES.filled, () => address(false)],

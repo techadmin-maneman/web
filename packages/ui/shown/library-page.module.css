@@ -106,6 +106,15 @@
   gap: var(--sp-16);
 }
 
+/* A box and the list that hangs from it over what follows, with room kept for the list. */
+.listed {
+  padding-bottom: calc(var(--sp-48) * 3);
+}
+
+.listBox {
+  position: relative;
+}
+
 /* The room a table has once its heads give way. */
 .narrowTable {
   container: table / inline-size;
