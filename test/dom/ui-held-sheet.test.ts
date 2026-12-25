@@ -180,4 +180,12 @@ describe("a sheet with its answer on its way", () => {
     document.removeEventListener("keydown", stop);
     expect(heard).toEqual(["Enter"]);
   });
+
+  it("keeps its Escape from an element it is drawn in, a row being changed, that listens as the page has it", () => {
+    const heard: string[] = [];
+    page.addEventListener("keydown", (event) => heard.push(event.key));
+    const inside = draw(false).querySelector("button");
+    inside?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(heard).toEqual([]);
+  });
 });

@@ -6,7 +6,6 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
-  type KeyboardEvent as KeyPress,
   type MouseEvent,
   type PointerEvent,
   type RefObject,
@@ -58,6 +57,25 @@ function useBack(ways: RefObject<WaysOut>, inHistory: boolean): void {
 }
 
 /**
+ * Keeps the dialog's Escape from what it is drawn in. Heard as the page has it: a row being changed listens on its own
+ * element, which hears a key before React passes it on.
+ */
+function useKeptEscape(dialog: RefObject<HTMLDialogElement | null>, ways: RefObject<WaysOut>): void {
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    const keep = (event: KeyboardEvent) => {
+      if (!ways.current.keepsEscape || event.key !== "Escape" || topmost() !== element) return;
+      event.stopPropagation();
+      if (ways.current.held) event.preventDefault();
+    };
+    element?.addEventListener("keydown", keep);
+    return () => {
+      element?.removeEventListener("keydown", keep);
+    };
+  }, [dialog, ways]);
+}
+
+/**
  * Opens the dialog for as long as it is drawn (./useModal.ts), and gives what it listens for. While it is held its
  * Escape is kept from the browser, which would close it on a second one whatever was said; a dialog opened over it
  * keeps its own.
@@ -73,6 +91,7 @@ export function useWaysOut(dialog: RefObject<HTMLDialogElement | null>, given: W
     dialog.current?.focus();
   }, [dialog]);
   useBack(ways, given.inHistory);
+  useKeptEscape(dialog, ways);
 
   const { held } = given;
   useEffect(() => {
@@ -88,11 +107,6 @@ export function useWaysOut(dialog: RefObject<HTMLDialogElement | null>, given: W
 
   const pressedOutside = useRef(false);
   return {
-    onKeyDown: (event: KeyPress<HTMLDialogElement>) => {
-      if (!given.keepsEscape || event.key !== "Escape" || topmost() !== dialog.current) return;
-      event.stopPropagation();
-      if (held) event.preventDefault();
-    },
     onCancel: (event: SyntheticEvent<HTMLDialogElement>) => {
       // React passes on the cancel of a dialog opened from this one, and of a file box in it: neither is its own.
       if (event.target !== event.currentTarget || !(given.asks || held)) return;
