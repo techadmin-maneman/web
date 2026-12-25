@@ -53,7 +53,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const icon = (at: 0 | 1) => page.querySelectorAll("button")[at] as HTMLButtonElement;
+const icon = (at: 0 | 1): HTMLButtonElement => {
+  const button = page.querySelectorAll("button")[at];
+  if (button === undefined) throw new Error("no icon");
+  return button;
+};
 const shown = () => page.querySelector("[data-shown]")?.textContent ?? null;
 const wait = (ms: number) => {
   vi.advanceTimersByTime(ms);

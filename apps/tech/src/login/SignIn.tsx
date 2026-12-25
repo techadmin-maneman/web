@@ -222,7 +222,6 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
   // The code sent, and when a new one may be asked for: time enough after the last for WhatsApp to deliver it.
   const otp = useOtpChallenge<Challenge>(apiNow);
   const { challenge, resendIn, busy: working, once } = otp;
-  const pressed = usePressed(working);
   // Left with digits that are not a mobile number: the hint says why Send stays off.
   const [left, setLeft] = useState(false);
   const number = useRef<HTMLInputElement | null>(null);
@@ -252,7 +251,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
     setError(null);
   }
   const send = () => once(sendOnce);
-  const resend = pressed("resend", send);
+  const resend = usePressed(working)("resend", send);
 
   /** Back to the number, as it was before any code was asked for. */
   function startAgain(): void {

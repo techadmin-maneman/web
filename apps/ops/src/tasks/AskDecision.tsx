@@ -66,6 +66,7 @@ function goOnFromAnswers(): void {
 export function AskDecision(props: AskStepProps) {
   const { task, subject, me, asked, onDecided, inDrawer = false, onRefused } = props;
   const [busy, once] = useOneAtATime();
+  const pressed = usePressed(busy);
   const [refused, setOwnRefused] = useState<string | null>(null);
   const setRefused = onRefused ?? setOwnRefused;
   const isLate = asked.stands !== null;
@@ -90,7 +91,6 @@ export function AskDecision(props: AskStepProps) {
       else if (answer.code === "not_found") late({ outcome: "let_go", decided_by: null });
       else setRefused(errorText(copy.errors, answer));
     });
-  const pressed = usePressed(busy);
   const why = refused !== null && <Refusal said={refused} inline className={shared.askedWords} />;
   if (inDrawer)
     return (

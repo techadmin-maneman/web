@@ -20,6 +20,7 @@ const copy = tasks.remedy;
 export function RemedyDecision(props: { group: TaskGroup["group"]; task: Task; onDecided: () => void }) {
   const mayDecide = useAccess().mayCall("POST /api/remedies/{id}/approve");
   const [busy, once] = useOneAtATime();
+  const pressed = usePressed(busy);
   const [refused, setRefused] = useState<string | null>(null);
   if (props.group !== "remedy_approval" || !mayDecide) return null;
   const decide = (approve: boolean) =>
@@ -29,7 +30,6 @@ export function RemedyDecision(props: { group: TaskGroup["group"]; task: Task; o
       if (answer.ok) props.onDecided();
       else setRefused(errorText(copy.errors, answer));
     });
-  const pressed = usePressed(busy);
   return (
     <div className={typeLook("body", shared.cardActions)}>
       <Button variant="primary" size="small" busyLabel={copy.sending} {...pressed("approve", () => decide(true))}>

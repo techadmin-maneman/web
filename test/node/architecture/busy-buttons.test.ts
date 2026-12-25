@@ -30,7 +30,7 @@ const UNDER_WAY = ["busy", "pending", "saving", "sending", "working"];
 const ONLY_WAITS: Readonly<Record<string, readonly string[]>> = {
   "apps/app/src/booking/CodeBox.tsx": ["() => { setOpen(true); }"],
   "apps/app/src/booking/steps/WhenStep.tsx": ["props.later.onShow"],
-  "apps/app/src/profile/DeletionCard.tsx": ["() => { setConfirming(false); setFailed(false); }"],
+  "apps/app/src/profile/DeletionCard.tsx": ["props.onNo"],
   "apps/app/src/profile/SessionsCard.tsx": ["() => { props.onAsk(true); }", "() => { props.onAsk(false); }"],
   "apps/app/src/refer/TrackerScreen.tsx": ["() => { setAsking(false); setFailed(false); }"],
   "apps/ops/src/call-kinds/EditKind.tsx": ["() => { setAsked(true); }"],

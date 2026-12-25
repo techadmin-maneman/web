@@ -184,6 +184,7 @@ function Pieces(props: {
   const pressed = usePressed(busy);
   const [product, details] = nameParts(topUp.name);
   const unscanned = topUp.units.length - scanned.length;
+  const someIn = scanned.length > 0 && unscanned > 0;
   // Null receives the whole top-up unscanned, its labels lost or unreadable.
   const receive = (labels: readonly string[] | null, rest: "on_its_way" | "missing") =>
     once(async () => {
@@ -232,13 +233,9 @@ function Pieces(props: {
           setScanning(!scanning);
         }}
         onReceive={() => void receive(scanned, "on_its_way")}
-        missing={pressed(
-          "missing",
-          () => receive(scanned, "missing"),
-          offline || !(scanned.length > 0 && unscanned > 0),
-        )}
+        missing={pressed("missing", () => receive(scanned, "missing"), offline || !someIn)}
       />
-      {scanned.length > 0 && unscanned > 0 && !offline && (
+      {someIn && !offline && (
         <RowButton className={styles.rest} {...pressed("rest", () => receive(scanned, "on_its_way"))}>
           {copy.coming.restToCome(scanned.length)}
         </RowButton>

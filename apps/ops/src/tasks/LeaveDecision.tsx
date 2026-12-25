@@ -24,6 +24,7 @@ const copy = tasks.leave;
 export function LeaveDecision(props: { group: TaskGroup["group"]; task: Task; onDecided: () => void }) {
   const mayDecide = useAccess().mayCall("POST /api/leave-requests/{id}/decision");
   const [busy, once] = useOneAtATime();
+  const pressed = usePressed(busy);
   const [refused, setRefused] = useState<string | null>(null);
   const asked = props.task.facts.group === "leave_request" ? props.task.facts.leave_type : null;
   const [kind, setKind] = useState<LeaveKind>(asked ?? "casual");
@@ -35,7 +36,6 @@ export function LeaveDecision(props: { group: TaskGroup["group"]; task: Task; on
       if (answer.ok) props.onDecided();
       else setRefused(errorText(copy.errors, answer));
     });
-  const pressed = usePressed(busy);
   return (
     <>
       <div className={classes(form.fields, shared.fields)}>
