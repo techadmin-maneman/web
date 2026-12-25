@@ -189,6 +189,17 @@ const twoTiles = (
   </>
 );
 
+const twoPanels = (look: string) => (
+  <>
+    <Panel titleId={`library-split-${look}`} title={LISTS.payments}>
+      <WithView>{paymentsTable}</WithView>
+    </Panel>
+    <Panel titleId={`library-split-${look}-hair`} title={FRAME.hair}>
+      <p className={styles.roomed}>{FRAME.hairLine}</p>
+    </Panel>
+  </>
+);
+
 export const page: readonly Sample[] = [
   ...shown("PageHeader", [
     ["Every part of it", () => <PageHeader title={PEOPLE.rohan} under={FRAME.meta} actions={book} tabs={tabs} />],
@@ -410,7 +421,10 @@ export const page: readonly Sample[] = [
   ...shown("Columns", [[STATES.rest, () => <Columns>{twoTiles}</Columns>]]),
   ...shown(
     "Split",
-    (["side", "wide", "even"] as const).map((look) => [`Look: ${look}`, () => <Split look={look}>{twoTiles}</Split>]),
+    (["side", "wide", "even"] as const).map((look) => [
+      `Look: ${look}`,
+      () => <Split look={look}>{twoPanels(look)}</Split>,
+    ]),
   ),
   ...shown("Mark", [[STATES.rest, () => <Mark className={styles.mark} />]], EVERY_GROUND),
   ...shown("Wordmark", [[STATES.rest, () => <Wordmark className={styles.mark} />]], EVERY_GROUND),
