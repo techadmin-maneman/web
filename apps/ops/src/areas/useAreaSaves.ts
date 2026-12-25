@@ -51,11 +51,15 @@ export function useAreaSaves(
   const send = async (changes: readonly AreaChange[], notReadyReason?: string) => {
     const switching = switchedOnBy(pincodes, changes, off);
     const serving = servedIn(pincodes, changes);
+    /** Whether this, once saved, leaves a question of old settings, or of people it has told itself. */
+    const outdates = (asked: Asking) =>
+      asked.changes.some((one) => changes.some((each) => each.pincode === one.pincode)) ||
+      servedIn(pincodes, asked.changes).some((city) => serving.includes(city));
     setSaving({ step: "saving" });
     setOut((now) => [...now, changes]);
     const answer = await areasApi.setServiceArea(changes, notReadyReason);
     setOut((now) => now.filter((each) => each !== changes));
-    setAsking((now) => (now?.changes === changes ? null : now));
+    setAsking((now) => (now === null || now.changes === changes || (answer.ok && outdates(now)) ? null : now));
     if (!answer.ok) {
       setSaving({ step: "failed", code: answer.code, changes });
       return;

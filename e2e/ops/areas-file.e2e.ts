@@ -191,6 +191,33 @@ test.describe("a file of pincodes", () => {
     await expect(page.getByRole("button", { name: opsCopy.areas.notReady.launch })).toBeVisible();
   });
 
+  // Its answer would have sent the launch date the file was read beside, over the one just saved.
+  for (const [pincode, how, left] of [
+    ["110024", "closes", 0],
+    ["110017", "keeps", 1],
+  ] as const)
+    test(`${how} the question about a file's launch of 110024 once ${pincode} is saved`, async ({ page }) => {
+      const area = keeping(SERVICE_AREA);
+      const dated = SERVICE_AREA.pincodes.map((each) =>
+        each.pincode === pincode ? { ...each, launch_on: "2026-09-20" } : each,
+      );
+      await open(page, "/settings/areas", {
+        "GET /api/service-area": area.read,
+        "POST /api/service-area": area.to(
+          { ...SERVICE_AREA, pincodes: dated },
+          json({ changed: 1, served: 0, alerted: 0 }),
+        ),
+      });
+      await upload(page, "pincode,served,launch_on\n110024,yes,\n");
+      await page.getByRole("button", { name: served.upload.apply }).click();
+      const check = page.getByRole("region", { name: "Mark 110024 live" });
+      await expect(check).toBeVisible();
+      await inDrawer(page, pincode, (drawer) => drawer.getByLabel(served.columns[3]).fill("2026-09-20"));
+      await expect(page.getByRole("status").filter({ hasText: served.saved(1, 0) })).toBeVisible();
+      await expect(check).toHaveCount(left);
+      await expect(page.getByRole("button", { name: served.upload.apply })).toBeEnabled();
+    });
+
   test("puts aside the question a file's changes wait on once another file is given", async ({ page }) => {
     await open(page, "/settings/areas");
     await upload(page, "pincode,served,launch_on\n110024,yes,\n");
