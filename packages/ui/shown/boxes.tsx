@@ -74,7 +74,7 @@ const tick = (props: { on?: boolean; some?: boolean; off?: boolean; label?: stri
 );
 
 const cities = (
-  <div className={styles.form}>
+  <div className={styles.row}>
     {FIELDS.cities.map((city) => (
       <Checkbox key={city} label={city} />
     ))}
