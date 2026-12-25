@@ -249,6 +249,10 @@ describe("whatever is done, in any order", () => {
         expect(asked.slice(0, drawn.asks.length), done.join(", ")).toEqual(drawn.asks);
         expect(words?.asks, done.join(", ")).toEqual(asked);
       }
+      // Wherever that left it, the right kind, approved, can be published.
+      expect(await change({ ...DEMO, script: { ...DEMO.script, en: "Hello {{1}}, one last thing?" } })).toEqual(DONE);
+      expect(await approve()).toEqual(DONE);
+      expect([await hasDraft(), await publish(), await hasDraft()]).toEqual([true, { kind: "done" }, false]);
     },
   );
 });
