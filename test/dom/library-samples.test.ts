@@ -4,7 +4,7 @@
 import { act, createElement, Fragment } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LIBRARY_SAMPLES } from "../../packages/ui/shown/LibraryPage.tsx";
+import { LIBRARY_SAMPLES, LibraryPage } from "../../packages/ui/shown/LibraryPage.tsx";
 import type { Ground, Sample } from "../../packages/ui/shown/sample.tsx";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
@@ -105,5 +105,36 @@ describe("the library page's samples", () => {
     expect(all.find(({ name }) => name === "ListTools: At rest (card)")?.html).toMatch(
       /type="search"|role="searchbox"|<input/,
     );
+  });
+
+  it("wait for their letters, as a tip is placed by the width of its words", async () => {
+    let come: () => void = nothing;
+    const letters = new Promise<void>((resolve) => {
+      come = resolve;
+    });
+    // One that never comes does not keep the page away.
+    const fonts = [{ load: () => letters }, { load: () => Promise.reject(new Error("no such file")) }];
+    Object.defineProperty(document, "fonts", { configurable: true, value: fonts });
+    window.history.replaceState(null, "", "?open=delete");
+    const box = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(box);
+    await act(async () => {
+      root.render(createElement(LibraryPage, { look: "ops" }));
+      await Promise.resolve();
+    });
+    const before = box.innerHTML;
+    await act(async () => {
+      come();
+      await letters;
+    });
+    const after = box.querySelector("[data-library] button");
+    act(() => {
+      root.unmount();
+    });
+    box.remove();
+    window.history.replaceState(null, "", window.location.pathname);
+    Reflect.deleteProperty(document, "fonts");
+    expect(before).toBe("");
+    expect(after).not.toBeNull();
   });
 });

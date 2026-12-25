@@ -4,7 +4,7 @@
 // `?group=` shows one group, `?open=` one thing that opens, and `?theme=dark` the console in the dark.
 
 import { startFrom } from "@maneman/web-kit/clock";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { classes } from "../classes.ts";
 import { TextLink } from "../TextLink.tsx";
 import { typeLook } from "../type.ts";
@@ -127,7 +127,26 @@ function keepAtTop(frame: HTMLElement | null): () => void {
   return stop;
 }
 
+/**
+ * Whether the surface's own letters have come, or cannot. A part that measures its words, as a tip does to stand over the
+ * middle of its button, measures them once.
+ */
+function useLetters(): boolean {
+  const [come, setCome] = useState(false);
+  useEffect(() => {
+    void Promise.allSettled([...document.fonts].map((font) => font.load())).then(() => {
+      setCome(true);
+    });
+  }, []);
+  return come;
+}
+
+/** The page, drawn once its letters have come. */
 export function LibraryPage({ look }: { readonly look: Look }) {
+  return useLetters() ? <Page look={look} /> : null;
+}
+
+function Page({ look }: { readonly look: Look }) {
   // Before any part reads it, on every draw: a part counts from the moment the page is fixed at.
   startFrom(DRAWN_AT - Date.now());
   const asked = askedFor();
