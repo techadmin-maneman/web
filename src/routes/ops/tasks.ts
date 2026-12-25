@@ -25,6 +25,7 @@ import { failClaimedPiece } from "../../domain/inventory/piece-failures.ts";
 import { assignTask, handBackTask, staffSeenSince, type TaskKey } from "../../domain/ops/task-owners.ts";
 import { overdueCount, type Task } from "../../domain/ops/tasks.ts";
 import { lowStockPlaces } from "../../domain/inventory/low-stock.ts";
+import { toSendAndOrder, waitingCount } from "../../domain/purchasing/stock-to-send.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
@@ -41,7 +42,7 @@ import {
 } from "../../policy/tasks.ts";
 import { permits, permitsOn, reachOf } from "../../http/staff-access.ts";
 import { placesWithin } from "../../domain/inventory/stock-places.ts";
-import { narrowedTo } from "../../policy/access.ts";
+import { narrowedTo, type PlacesReached } from "../../policy/access.ts";
 import { CityAsked } from "../schemas/city.ts";
 import { groupsSeenBy, readTheBoard, readToActOn, recordHandExit, splitLapsed } from "../../http/task-board.ts";
 import { CLOSING_A_REFUND_FOR_LESS, taskNeed } from "../../policy/console-routes.ts";
@@ -212,24 +213,43 @@ export async function taskOnTheBoard(c: Context<AppEnv>, key: TaskKey): Promise<
   return tasks.find((task) => task.group === key.group && task.id === key.id) ?? null;
 }
 
-/** Stock's badge: the low places within the caller's reach, as Stock itself, an Operations page, reaches them. */
-const lowStockInReach = async (c: Context<AppEnv>, today: string, city?: string): Promise<number> =>
-  lowStockPlaces(
-    c.env.DB,
-    today,
-    await placesWithin(c.env.DB, narrowedTo(await reachOf(c, { level: "view", area: "supply_chain" }), city)),
-  );
+/**
+ * Stock's badge: what "To send" still asks to be sent or ordered in all the cities reached, as the tab lists, whatever
+ * city the board is narrowed to. Null where it could not be counted: the board does not wait on it.
+ */
+async function stockToSend(c: Context<AppEnv>, reached: PlacesReached): Promise<number | null> {
+  if (reached.kind !== "everywhere" && reached.cities.size === 0) return 0;
+  const within = (city: string | null) => reached.kind === "everywhere" || (city !== null && reached.cities.has(city));
+  try {
+    const { stockWatch } = await opsInputs(c);
+    const { moves } = await toSendAndOrder(c.env.DB, indiaDate(c.var.deps.now()), stockWatch.demand_days);
+    return waitingCount(moves, within);
+  } catch (error) {
+    c.var.log.error("stock_to_send_not_counted", { error });
+    return null;
+  }
+}
+
+/** Stock's figures: the places low in the city asked for, and its badge. One client's tasks draw no badge. */
+async function stockFigures(c: Context<AppEnv>, reached: PlacesReached, asked: { city?: string; person?: string }) {
+  const places = await placesWithin(c.env.DB, narrowedTo(reached, asked.city));
+  const [low, toSend] = await Promise.all([
+    lowStockPlaces(c.env.DB, indiaDate(c.var.deps.now()), places),
+    asked.person === undefined ? stockToSend(c, reached) : 0,
+  ]);
+  return { low_stock_places: low, stock_to_send: toSend };
+}
 
 export function registerOpsTasks(app: App): void {
   app.openapi(tasksRoute, async (c) => {
     const now = c.var.deps.now();
     const { person, city, lapsed: asked } = c.req.valid("query");
-    const [board, staff, seen, stockReach, lowStock, inputs] = await Promise.all([
+    const stockReach = await reachOf(c, { level: "view", area: "supply_chain" });
+    const [board, staff, seen, stock, inputs] = await Promise.all([
       readTheBoard(c, "view", person, city),
       staffNow(c),
       groupsSeenBy(c),
-      reachOf(c, { level: "view", area: "supply_chain" }),
-      lowStockInReach(c, indiaDate(now), city),
+      stockFigures(c, stockReach, { city, person }),
       opsInputs(c),
     ]);
     const { tasks, lapsed } = splitLapsed(board.tasks, { seen, asked, now, lapseDays: inputs.taskLapseDays });
@@ -268,7 +288,7 @@ export function registerOpsTasks(app: App): void {
       .filter((each) => each.count > 0);
 
     const overdue = overdueCount(tasks, now);
-    const answer = { overdue, truncated: board.truncated, staff, low_stock_places: lowStock, lapsed: lapsed.length };
+    const answer = { overdue, truncated: board.truncated, staff, ...stock, lapsed: lapsed.length };
     return c.json({ ...answer, snoozed, groups }, 200);
   });
 

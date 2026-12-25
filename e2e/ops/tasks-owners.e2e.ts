@@ -127,6 +127,7 @@ test("closes a visit left partly done with a reason, and it leaves the list", as
     overdue: 1,
     truncated: false,
     low_stock_places: 0,
+    stock_to_send: 0,
     snoozed: [],
     lapsed: 0,
     staff: ["ops@localhost"],
@@ -202,6 +203,7 @@ test("says why a fit closed with Can’t fit today was not fitted", async ({ pag
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    stock_to_send: 0,
     snoozed: [],
     lapsed: 0,
     staff: [],
@@ -248,6 +250,7 @@ test("records a call about a move from its drawer, and opens each of the board�
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    stock_to_send: 0,
     snoozed: [],
     lapsed: 0,
     staff: [],
@@ -330,6 +333,7 @@ test("says so when no queue holds anything", async ({ page }) => {
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    stock_to_send: 0,
     snoozed: [],
     lapsed: 0,
     staff: [],
@@ -373,7 +377,7 @@ test("keeps the alerts in a tab of their own, a kind's together, and sends a fai
         id: "97000000-0000-4000-8000-000000000002",
         kind: "low_stock",
         message: "Stock is low in the central store: 2 of base tape.",
-        link: "/stock",
+        link: "/stock/on-hand",
         about: null,
         count: 3,
         told_at: "2027-09-21T06:00:00.000Z",
@@ -413,7 +417,7 @@ test("keeps the alerts in a tab of their own, a kind's together, and sends a fai
   await expect(page.getByText(opsCopy.tasks.openWithAlerts(listed, overdue, 2), { exact: true })).toBeVisible();
   await expect(needsAHand.getByRole("listitem").first()).toContainText("WhatsApp message failed");
   await expect(needsAHand.getByRole("listitem").nth(1)).toContainText("3 times since Tue 21 Sep");
-  await expect(needsAHand.getByRole("link", { name: "Open · Stock low" })).toHaveAttribute("href", "/stock");
+  await expect(needsAHand.getByRole("link", { name: "Open · Stock low" })).toHaveAttribute("href", "/stock/on-hand");
   expect(await axeViolations(page)).toEqual([]);
 
   await needsAHand.getByRole("button", { name: "Send again · WhatsApp message failed" }).click();
@@ -433,7 +437,7 @@ const oneAlert = (nth: number): OpsReply<"/api/alerts"> => ({
       id: `97000000-0000-4000-8000-00000000000${String(nth)}`,
       kind: "low_stock",
       message: "Stock is low in the central store: 2 of base tape.",
-      link: "/stock",
+      link: "/stock/on-hand",
       about: null,
       count: 1,
       told_at: "2027-09-21T06:00:00.000Z",
@@ -641,6 +645,7 @@ test("meets WCAG 2.2 AA with a list, and with none", async ({ page }) => {
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    stock_to_send: 0,
     snoozed: [],
     lapsed: 0,
     staff: [],
@@ -655,6 +660,7 @@ test("says how many tasks lapsed off the board, and shows them when asked", asyn
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    stock_to_send: 0,
     snoozed: [],
     lapsed: 3,
     staff: [],

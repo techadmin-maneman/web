@@ -7,19 +7,17 @@ import type { Page } from "@playwright/test";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, changedBy, CONSUMABLES, fails, IMRAN, json, keeping, STOCK, type OpsReply } from "./fixtures.ts";
+import { CONSUMABLES, fails, IMRAN, json, keeping, STOCK, type OpsReply } from "./fixtures.ts";
 import {
   CLIPPER,
   heldRow,
-  NO_DEMAND,
-  ON_THE_WAY,
+  NOTHING_TO_SEND,
   onHand,
   open,
   openRow,
   posted,
   recording,
   ROOM,
-  SENT,
   showBy,
   showView,
   viewTabs,
@@ -27,20 +25,20 @@ import {
   withRoom,
   withTool,
 } from "./stock-fixtures.ts";
+import { move } from "./stock-to-send-fixtures.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
 import { expectTableFits } from "./table-fits.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
-import { expectSending, heldBack } from "./form-drawer.ts";
-import { stockTransit } from "../../apps/ops/src/content/stock-transit.ts";
+import { stockToSend } from "../../apps/ops/src/content/stock-to-send.ts";
 import { stockViews } from "../../apps/ops/src/content/stock-views.ts";
 import { EDITING, review } from "../../apps/ops/src/content/common.ts";
 import { activity } from "../../apps/ops/src/content/activity.ts";
 
 const WAREHOUSE = "National warehouse";
 
-test("is a section of its own beside the technicians, titled by what it is, on On hand", async ({ page }) => {
+test("is a section of its own beside the technicians, titled by what it is, its views its tabs", async ({ page }) => {
   await open(page);
   await expect(page).toHaveTitle("Stock · Mane Man Ops");
   await expect(viewTabs(page).getByRole("link", { name: stock.views.names["on-hand"] })).toHaveAttribute(
@@ -53,7 +51,11 @@ test("shows each item with how it stands, opening to the places that keep it, an
   page,
 }) => {
   await open(page);
-  await expect(onHand(page).getByRole("columnheader")).toHaveText([stock.consumable, ...Object.values(stock.columns)]);
+  await expect(onHand(page).getByRole("columnheader")).toHaveText([
+    stock.consumable,
+    ...Object.values(stock.columns),
+    stockToSend.columns.action,
+  ]);
   await expect(onHand(page).getByRole("rowheader")).toHaveText(["Solvent", "Tape strips", opsCopy.tables.total]);
   const tape = heldRow(page, "Tape strips");
   await expect(tape.getByRole("cell").nth(0)).toContainText("129 strips");
@@ -200,12 +202,12 @@ test("says how many of a place's hair systems are reserved for a client's custom
         low: false,
         counted_at: null,
         reserved: 2,
+        free: 1,
         lots: [],
       },
     ],
   };
-  await answer(page, { "GET /api/stock/demand": json(NO_DEMAND), "GET /api/stock": json(reserved) });
-  await page.goto("/stock");
+  await open(page, { "GET /api/stock": json(reserved) });
   await openRow(page, piece.name);
   await expect(heldRow(page, WAREHOUSE)).toContainText(stock.reserved(2));
   // A kit keeps no hair patch, so none is said to be out of them.
@@ -522,6 +524,17 @@ test("keeps a stockroom open while an order is still to arrive there", async ({ 
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("keeps a stockroom open while a transfer is still to arrive there", async ({ page }) => {
+  await open(page, {
+    "GET /api/stock": json(addressed),
+    [`POST /api/stock/places/${ROOM}`]: fails(400, "invalid_request", ["active", "in_transit"]),
+  });
+  const record = await roomRecord(page);
+  await record.getByRole("button", { name: stockPlaces.closing.label("Gurgaon stockroom") }).click();
+  await record.getByRole("button", { name: stockPlaces.closing.confirm, exact: true }).click();
+  await expect(record).toContainText(stockPlaces.closing.in_transit);
+});
+
 test("keeps a stockroom open while it still holds stock, and says to empty it", async ({ page }) => {
   await open(page, {
     "GET /api/stock": json(addressed),
@@ -534,185 +547,42 @@ test("keeps a stockroom open while it still holds stock, and says to empty it", 
   await expect(record).not.toContainText(stockPlaces.closing.awaited);
 });
 
-test("keeps what is on its way to the page on a narrow screen, where from beneath where to", async ({ page }) => {
-  await open(page, { "GET /api/stock": json(ON_THE_WAY) });
-  const panel = page.getByRole("region", { name: stockTransit.title });
-  await expectTableFits(page, panel.getByRole("table"));
-  const row = panel.getByRole("row").filter({ hasText: "50 ml" });
-  await expect(row.getByText(`${stockTransit.columns[2]}: National warehouse`)).toBeVisible();
-  await expect(row.getByText(`${stockTransit.columns[4]}: Mon 20 Sep`)).toBeVisible();
-  const first = panel.getByRole("row").nth(1);
-  await expect(first).not.toContainText("50 ml");
-  const sort = panel.getByLabel(opsCopy.tables.sortBy);
-  await sort.selectOption({ label: opsCopy.tables.sortedAs(stockTransit.columns[1], true) });
-  await expect(first).toContainText("50 ml");
-});
-
-test("receives a transfer short, saying what was lost on the way", async ({ page }) => {
-  const kept = keeping(ON_THE_WAY);
-  const receiving = heldBack(kept.to(withRoom));
-  await open(page, {
-    "GET /api/stock": kept.read,
-    "POST /api/stock/transfers/{id}/receive": receiving.reply,
-    "POST /api/stock/transfers/{id}/send-back": kept.to(withRoom),
-  });
-  const panel = page.getByRole("region", { name: stockTransit.title });
-  await expect(panel.getByRole("row").filter({ hasText: "2 bottles" })).toHaveCount(1);
-  await expect(panel.getByRole("row").filter({ hasText: "50 ml" })).toHaveCount(1);
-  await panel
-    .getByRole("button", { name: stockTransit.receiveLabel("Solvent", "Gurgaon stockroom") })
-    .first()
-    .click();
-  const drawer = page.getByRole("dialog", { name: stockTransit.receiveLabel("Solvent", "Gurgaon stockroom") });
-  await expect(drawer).toContainText(stockTransit.sentFrom("National warehouse"));
-  const arrived = drawer.getByLabel(stock.record.inUnit(stockTransit.arrived, "bottles"));
-  await expect(arrived).toHaveValue("2");
-  await arrived.fill("1");
-  await expect(drawer).toContainText(stockTransit.short("1 bottle"));
-  expect(await axeViolations(page)).toEqual([]);
-  const received = posted(page, "/api/stock/transfers/tr-1/receive");
-  await drawer.getByRole("button", { name: stockTransit.confirm }).click();
-  expect((await received).postDataJSON()).toEqual({ received: 100 });
-  await expectSending(drawer);
-  receiving.release();
-  await expect(drawer).toHaveCount(0);
-  // The panel goes with the last transfer, and the words stay.
-  await expect(panel).toHaveCount(0);
-  await expect(page.getByText(stockTransit.received, { exact: true })).toBeVisible();
-  await expect(page.locator("#content")).toBeFocused();
-});
-
-test("says each transfer is received while others are still on their way, and nothing of one sent back", async ({
-  page,
-}) => {
-  const three = { ...ON_THE_WAY, in_transit: [...ON_THE_WAY.in_transit, { ...SENT, id: "tr-3", quantity: 75 }] };
-  const left = (from: number) => ({ ...three, in_transit: three.in_transit.slice(from) });
-  const kept = keeping(three);
-  await open(page, {
-    "GET /api/stock": kept.read,
-    "POST /api/stock/transfers/{id}/receive": kept.to(left(2)),
-    "POST /api/stock/transfers/{id}/send-back": kept.to(left(1)),
-  });
-  const panel = page.getByRole("region", { name: stockTransit.title });
-  const said = page.getByText(stockTransit.received, { exact: true });
-  await panel
-    .getByRole("button", { name: stockTransit.sendBackLabel("Solvent", "National warehouse") })
-    .first()
-    .click();
-  const receive = stockTransit.receiveLabel("Solvent", "Gurgaon stockroom");
-  await expect(panel.getByRole("button", { name: receive })).toHaveCount(2);
-  await expect(said).toHaveCount(0);
-  const title = panel.getByRole("heading", { name: stockTransit.title });
-  await expect(title).toBeFocused();
-
-  await panel.getByRole("button", { name: receive }).first().click();
-  await page.getByRole("dialog", { name: receive }).getByRole("button", { name: stockTransit.confirm }).click();
-  await expect(said).toBeVisible();
-  await expect(panel.getByRole("button", { name: receive })).toHaveCount(1);
-  await expect(title).toBeFocused();
-});
-
-test("says in its drawer why a transfer was not received, and closes it once received elsewhere", async ({ page }) => {
-  const elsewhere = changedBy(ON_THE_WAY, withRoom, fails(409, "transfer_settled"));
-  let tries = 0;
-  await open(page, {
-    "GET /api/stock": elsewhere.read,
-    "POST /api/stock/transfers/{id}/receive": (route) => {
-      tries += 1;
-      return tries === 1 ? fails(403, "not_permitted")(route) : elsewhere.write(route);
-    },
-  });
-  const panel = page.getByRole("region", { name: stockTransit.title });
-  const receive = stockTransit.receiveLabel("Solvent", "Gurgaon stockroom");
-  await panel.getByRole("button", { name: receive }).first().click();
-  const drawer = page.getByRole("dialog", { name: receive });
-  await drawer.getByLabel(stockTransit.note).fill("Box dented.");
-  await drawer.getByRole("button", { name: stockTransit.confirm }).click();
-  await expect(drawer.getByText(stockTransit.errors.not_permitted, { exact: true })).toBeVisible();
-  await expect(drawer.getByLabel(stockTransit.note)).toHaveValue("Box dented.");
-
-  await drawer.getByRole("button", { name: stockTransit.confirm }).click();
-  await expect(page.getByText(stockTransit.errors.transfer_settled)).toBeVisible();
-  for (const gone of [drawer, panel]) await expect(gone).toHaveCount(0);
-});
-
 // Tools are listed one by one in Inventory › Tools (docs/decisions/0378-tools-and-kits.md).
-test("counts no technicians’ tool in what is held or recorded, and lists one on its way", async ({ page }) => {
-  await open(page, { "GET /api/stock": json(withTool) });
+test("counts no technicians’ tool in what is held or recorded, and names one on its way", async ({ page }) => {
+  const sent = {
+    ...move("clipper", "central", 1, null, { from: { id: "central", name: WAREHOUSE } }),
+    to: { id: IMRAN, name: "Imran Qureshi" },
+    sent: { transfer_id: "tr-5", at: "2027-09-20T06:00:00.000Z", by: "ops@maneman.in" },
+  };
+  await open(page, {
+    "GET /api/stock": json(withTool),
+    "GET /api/stock/to-send": json({ ...NOTHING_TO_SEND, moves: [sent] }),
+  });
   const held = [...STOCK.consumables.map((each) => each.name), opsCopy.tables.total];
   await expect(onHand(page).getByRole("rowheader")).toHaveText(held, { useInnerText: true });
-  const onItsWay = page.getByRole("region", { name: stockTransit.title }).getByRole("row", { name: CLIPPER.name });
-  await expect(onItsWay).toContainText("1 piece");
-  await expect(onItsWay).toContainText("Imran Qureshi");
-
   const form = await recording(page);
   await expect(form.getByLabel(stock.record.consumable).getByRole("option", { name: "Solvent" })).toHaveCount(1);
   await expect(form.getByLabel(stock.record.consumable).getByRole("option", { name: CLIPPER.name })).toHaveCount(0);
+
+  await page.goto("/stock");
+  const onItsWay = page.getByRole("region", { name: stockToSend.title }).getByRole("row", { name: CLIPPER.name });
+  await expect(onItsWay).toContainText("1 piece");
+  await expect(onItsWay).toContainText("Imran Qureshi");
 });
 
 test("lists the lots that expire soon", async ({ page }) => {
-  const soon = { id: "lot-2", lot_code: "SV-0930", expires_on: "2027-09-30", quantity: 150 };
+  const soon = { id: "lot-2", lot_code: "SV-0930", expires_on: "2027-09-30", quantity: 150, free: 150 };
   const expiring = {
     ...STOCK,
     holdings: STOCK.holdings.map((holding) =>
       holding.consumable_code === "solvent" && holding.place_id === IMRAN ? { ...holding, lots: [soon] } : holding,
     ),
   };
-  await answer(page, { "GET /api/stock/demand": json(NO_DEMAND), "GET /api/stock": json(expiring) });
-  await page.goto("/stock");
+  await open(page, { "GET /api/stock": json(expiring) });
   await showView(page, stock.views.names.expiring);
   const panel = page.getByRole("region", { name: stockViews.expiring.title });
   await expect(panel.getByRole("row").filter({ hasText: "SV-0930" })).toContainText("Imran Qureshi");
   expect(await axeViolations(page)).toEqual([]);
-});
-
-test("shows what the next four weeks will use beside what each city holds, and the fits at risk", async ({ page }) => {
-  const ahead = {
-    days: 28,
-    demand: [{ consumable_code: "solvent", city: "Gurgaon", expected: 156, held: 150 }],
-    at_risk: [
-      { appointment_id: "ap-9", window_start: "2027-09-24T05:30:00.000Z", city: "Gurgaon", consumable_code: null },
-    ],
-    kits_short: [],
-  } satisfies OpsReply<"/api/stock/demand">;
-  await open(page, { "GET /api/stock/demand": json(ahead) });
-  const panel = page.getByRole("region", { name: stockViews.demand.title(28) });
-  await expect(panel.getByRole("row").filter({ hasText: "Solvent" })).toContainText(
-    stockViews.demand.short("1 bottle"),
-  );
-  await expect(panel).toContainText(stockViews.demand.fit("Fri 24 Sep", "Gurgaon", stockViews.demand.noProfile));
-});
-
-// The weeks ahead (docs/decisions/0308-the-inventory-screens-to-the-22-november-redesign.md): a kit short for its
-// technician's visits already allotted is named with what to send it, beside the city's own shortfall over the weeks.
-test("names a kit short for its technician's allotted visits beside the city's shortfall, and Enough where neither is", async ({
-  page,
-}) => {
-  const ahead = {
-    days: 28,
-    demand: [
-      { consumable_code: "solvent", city: "Gurgaon", expected: 156, held: 150 },
-      { consumable_code: "tape_strips", city: "Gurgaon", expected: 20, held: 120 },
-    ],
-    at_risk: [],
-    kits_short: [
-      {
-        technician_id: IMRAN,
-        technician: "Imran Qureshi",
-        city: "Gurgaon",
-        consumable_code: "solvent",
-        expected: 40,
-        held: 25,
-      },
-    ],
-  } satisfies OpsReply<"/api/stock/demand">;
-  await open(page, { "GET /api/stock/demand": json(ahead) });
-  const panel = page.getByRole("region", { name: stockViews.demand.title(28) });
-  const solvent = panel.getByRole("row").filter({ hasText: "Solvent" });
-  await expect(solvent).toContainText(stockViews.demand.send("1 bottle", "Imran"));
-  await expect(solvent).toContainText(stockViews.demand.short("1 bottle"));
-  await expect(solvent).not.toContainText(stockViews.demand.enough);
-  await expect(panel.getByRole("row").filter({ hasText: "Tape strips" })).toContainText(stockViews.demand.enough);
 });
 
 test("meets WCAG 2.2 AA, no box in a table, with a movement being checked as well", async ({ page }) => {

@@ -70,7 +70,7 @@ function answersWith(changed: Answers = {}): Answers {
     [FAIZANS_LEAVE]: json(NO_LEAVE),
     [READ_STOCK]: json(STOCK),
     [READ_KIT]: json(NO_ITEMS),
-    "GET /api/stock/demand": json({ days: 28, demand: [], at_risk: [], kits_short: [] }),
+    "GET /api/stock/demand": json({ days: 28, kits_short: [] }),
     [REVOKE_IT]: json({ revoked_at: "2027-09-22T06:00:00.000Z" }),
     [RECORD_LEAVE]: json(LEAVE_RECORDED),
     [CANCEL_LEAVE]: json(LEAVE_CANCELLED),

@@ -33105,6 +33105,13 @@ export interface paths {
                         "application/json": components["schemas"]["Stock"];
                     };
                 };
+                /** @description Done, but what it changed could not be read again */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity */
                 400: {
                     headers: {
@@ -33181,7 +33188,14 @@ export interface paths {
                         "application/json": components["schemas"]["Stock"];
                     };
                 };
-                /** @description invalid_request: fields names consumable_code, from, or to for the place it came from, or a place not in the caller's cities, lot_id for a lot the place holds none of, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity */
+                /** @description Done, but what it changed could not be read again */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request: fields names consumable_code, from, or to for the place it came from, or a place not in the caller's cities, wait_for_scan for one sent to a kit from the list without it, lot_id for a lot the place holds none of, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -33235,6 +33249,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description already_sent: the place has been sent the item since listed_at */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "already_sent";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
         delete?: never;
@@ -33274,6 +33306,13 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["Stock"];
                     };
+                };
+                /** @description Done, but what it changed could not be read again */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity */
                 400: {
@@ -33368,6 +33407,13 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["Stock"];
                     };
+                };
+                /** @description Done, but what it changed could not be read again */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity */
                 400: {
@@ -33542,7 +33588,7 @@ export interface paths {
                         "application/json": components["schemas"]["Stock"];
                     };
                 };
-                /** @description invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, active for the warehouse, a kit, a place still holding stock or with an open place under it, or one under a closed place; active and awaited for a place an order is still to be delivered to; or delivery_address for the warehouse, a kit, or taking away the address of a place an order is still to be delivered to */
+                /** @description invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, active for the warehouse, a kit, a place still holding stock or with an open place under it, or one under a closed place; active and awaited for a place an order is still to be delivered to; active and in_transit for one a transfer is on its way to; or delivery_address for the warehouse, a kit, or taking away the address of a place an order is still to be delivered to */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -33637,6 +33683,13 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["Stock"];
                     };
+                };
+                /** @description Done, but what it changed could not be read again */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description invalid_request: fields names received for more than was sent, id for a place that is gone, or units for a label the transfer does not carry or a count other than received */
                 400: {
@@ -33747,6 +33800,13 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["Stock"];
                     };
+                };
+                /** @description Done, but what it changed could not be read again */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description invalid_request: fields names id for a transfer whose place is gone */
                 400: {
@@ -33992,7 +34052,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What the next four weeks' visits will use, by city, beside what each city holds */
+        /** The kits short for the visits already allotted in the weeks ahead */
         get: {
             parameters: {
                 query?: never;
@@ -34002,13 +34062,67 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description The demand ahead */
+                /** @description The kits short */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": components["schemas"]["StockDemand"];
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stock/to-send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What to send or order for the visits booked, and what is on its way */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The transfers and orders */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockToSend"];
                     };
                 };
                 /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
@@ -36567,6 +36681,13 @@ export interface paths {
                         "application/json": components["schemas"]["PurchaseOrders"];
                     };
                 };
+                /** @description Drafted, but the orders could not be read again */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description invalid_request: fields names supplier_id for no active supplier, lines.N for a stock code it does not list or fewer than its minimum, lines.N.unit_price for one with no price yet, lines for one named twice, or delivery_place_id for a place an order may not be delivered to */
                 400: {
                     headers: {
@@ -36595,6 +36716,24 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "access_required";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description already_sent: the place has been ordered one of the items since listed_at */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "already_sent";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -40503,7 +40642,7 @@ export interface components {
         ErrorResponse: {
             error: {
                 /** @enum {string} */
-                code: "not_found" | "invalid_request" | "turnstile_failed" | "rate_limited" | "idempotency_in_progress" | "idempotency_key_reused" | "environment_mismatch" | "unavailable" | "internal_error" | "busy" | "photo_invalid_file" | "photos_full" | "upload_already_received" | "upload_missing" | "session_required" | "job_not_claimable" | "look_limit_reached" | "claim_required" | "whatsapp_unavailable" | "unconfirmed" | "window_closed" | "number_not_proved" | "unauthorized" | "visit_booked" | "payment_held" | "payment_owed" | "forbidden_origin" | "access_required" | "code_expired" | "too_early" | "number_in_use" | "name_taken" | "not_ready" | "ops_assisted" | "taken" | "not_bookable" | "hold_expired" | "address_required" | "not_served" | "already_booked" | "not_changeable" | "terms_changed" | "consent_required" | "not_consulted" | "not_fitted" | "not_paid" | "own_patch_not_accepted" | "device_revoked" | "sign_in_stopped" | "superseded" | "shares_start" | "out_of_order" | "not_today" | "already_started" | "piece_code" | "technician_inactive" | "clash" | "on_leave" | "does_not_fit" | "back_to_back" | "past_day" | "window_passed" | "blackout" | "other_city" | "not_trained" | "in_training" | "in_progress" | "too_early_to_close" | "no_check_in" | "too_early_to_arrive" | "already_closed" | "no_service_area" | "launch_in_future" | "no_technician" | "pincode_held" | "already_served" | "already_scheduled" | "template_awaiting" | "nobody_to_send" | "service_exists" | "last_of_kind" | "service_retired" | "no_product" | "no_profile" | "made_to_order" | "not_made_to_order" | "unknown_invite" | "own_invite" | "already_invited" | "already_disputed" | "not_disputable" | "dispute_window_closed" | "sign_off_not_asked" | "sign_off_closed" | "sign_off_checks_open" | "fit_not_asked" | "fit_unpriced" | "fit_price_changing" | "already_rated" | "visit_not_done" | "rating_closed" | "already_imported" | "move_gone" | "ask_the_client" | "code_not_applicable" | "code_off" | "already_discounted" | "price_settled" | "code_exists" | "slot_times_too_soon" | "slot_times_in_use" | "not_permitted" | "last_admin" | "in_use" | "has_pieces" | "has_stock" | "used_on_visit" | "has_orders" | "supplier_lists" | "figures_conflict" | "transfer_settled" | "order_state" | "same_approver" | "custom_order" | "claim_state" | "return_settled" | "out_of_warranty" | "refund_not_due" | "refund_asked" | "paid_by_upi" | "not_due" | "already_paid" | "reference_used";
+                code: "not_found" | "invalid_request" | "turnstile_failed" | "rate_limited" | "idempotency_in_progress" | "idempotency_key_reused" | "environment_mismatch" | "unavailable" | "internal_error" | "busy" | "photo_invalid_file" | "photos_full" | "upload_already_received" | "upload_missing" | "session_required" | "job_not_claimable" | "look_limit_reached" | "claim_required" | "whatsapp_unavailable" | "unconfirmed" | "window_closed" | "number_not_proved" | "unauthorized" | "visit_booked" | "payment_held" | "payment_owed" | "forbidden_origin" | "access_required" | "code_expired" | "too_early" | "number_in_use" | "name_taken" | "not_ready" | "ops_assisted" | "taken" | "not_bookable" | "hold_expired" | "address_required" | "not_served" | "already_booked" | "not_changeable" | "terms_changed" | "consent_required" | "not_consulted" | "not_fitted" | "not_paid" | "own_patch_not_accepted" | "device_revoked" | "sign_in_stopped" | "superseded" | "shares_start" | "out_of_order" | "not_today" | "already_started" | "piece_code" | "technician_inactive" | "clash" | "on_leave" | "does_not_fit" | "back_to_back" | "past_day" | "window_passed" | "blackout" | "other_city" | "not_trained" | "in_training" | "in_progress" | "too_early_to_close" | "no_check_in" | "too_early_to_arrive" | "already_closed" | "no_service_area" | "launch_in_future" | "no_technician" | "pincode_held" | "already_served" | "already_scheduled" | "template_awaiting" | "nobody_to_send" | "service_exists" | "last_of_kind" | "service_retired" | "no_product" | "no_profile" | "made_to_order" | "not_made_to_order" | "unknown_invite" | "own_invite" | "already_invited" | "already_disputed" | "not_disputable" | "dispute_window_closed" | "sign_off_not_asked" | "sign_off_closed" | "sign_off_checks_open" | "fit_not_asked" | "fit_unpriced" | "fit_price_changing" | "already_rated" | "visit_not_done" | "rating_closed" | "already_imported" | "move_gone" | "ask_the_client" | "code_not_applicable" | "code_off" | "already_discounted" | "price_settled" | "code_exists" | "slot_times_too_soon" | "slot_times_in_use" | "not_permitted" | "last_admin" | "in_use" | "has_pieces" | "has_stock" | "used_on_visit" | "has_orders" | "supplier_lists" | "figures_conflict" | "transfer_settled" | "already_sent" | "order_state" | "same_approver" | "custom_order" | "claim_state" | "return_settled" | "out_of_warranty" | "refund_not_due" | "refund_asked" | "paid_by_upi" | "not_due" | "already_paid" | "reference_used";
                 request_id: string;
                 /** @description invalid_request: the fields that failed validation, never their values; superseded: what changed under the caller. */
                 fields?: string[];
@@ -42767,7 +42906,7 @@ export interface components {
         AlreadyInvited: {
             error: {
                 /** @enum {string} */
-                code: "not_found" | "invalid_request" | "turnstile_failed" | "rate_limited" | "idempotency_in_progress" | "idempotency_key_reused" | "environment_mismatch" | "unavailable" | "internal_error" | "busy" | "photo_invalid_file" | "photos_full" | "upload_already_received" | "upload_missing" | "session_required" | "job_not_claimable" | "look_limit_reached" | "claim_required" | "whatsapp_unavailable" | "unconfirmed" | "window_closed" | "number_not_proved" | "unauthorized" | "visit_booked" | "payment_held" | "payment_owed" | "forbidden_origin" | "access_required" | "code_expired" | "too_early" | "number_in_use" | "name_taken" | "not_ready" | "ops_assisted" | "taken" | "not_bookable" | "hold_expired" | "address_required" | "not_served" | "already_booked" | "not_changeable" | "terms_changed" | "consent_required" | "not_consulted" | "not_fitted" | "not_paid" | "own_patch_not_accepted" | "device_revoked" | "sign_in_stopped" | "superseded" | "shares_start" | "out_of_order" | "not_today" | "already_started" | "piece_code" | "technician_inactive" | "clash" | "on_leave" | "does_not_fit" | "back_to_back" | "past_day" | "window_passed" | "blackout" | "other_city" | "not_trained" | "in_training" | "in_progress" | "too_early_to_close" | "no_check_in" | "too_early_to_arrive" | "already_closed" | "no_service_area" | "launch_in_future" | "no_technician" | "pincode_held" | "already_served" | "already_scheduled" | "template_awaiting" | "nobody_to_send" | "service_exists" | "last_of_kind" | "service_retired" | "no_product" | "no_profile" | "made_to_order" | "not_made_to_order" | "unknown_invite" | "own_invite" | "already_invited" | "already_disputed" | "not_disputable" | "dispute_window_closed" | "sign_off_not_asked" | "sign_off_closed" | "sign_off_checks_open" | "fit_not_asked" | "fit_unpriced" | "fit_price_changing" | "already_rated" | "visit_not_done" | "rating_closed" | "already_imported" | "move_gone" | "ask_the_client" | "code_not_applicable" | "code_off" | "already_discounted" | "price_settled" | "code_exists" | "slot_times_too_soon" | "slot_times_in_use" | "not_permitted" | "last_admin" | "in_use" | "has_pieces" | "has_stock" | "used_on_visit" | "has_orders" | "supplier_lists" | "figures_conflict" | "transfer_settled" | "order_state" | "same_approver" | "custom_order" | "claim_state" | "return_settled" | "out_of_warranty" | "refund_not_due" | "refund_asked" | "paid_by_upi" | "not_due" | "already_paid" | "reference_used";
+                code: "not_found" | "invalid_request" | "turnstile_failed" | "rate_limited" | "idempotency_in_progress" | "idempotency_key_reused" | "environment_mismatch" | "unavailable" | "internal_error" | "busy" | "photo_invalid_file" | "photos_full" | "upload_already_received" | "upload_missing" | "session_required" | "job_not_claimable" | "look_limit_reached" | "claim_required" | "whatsapp_unavailable" | "unconfirmed" | "window_closed" | "number_not_proved" | "unauthorized" | "visit_booked" | "payment_held" | "payment_owed" | "forbidden_origin" | "access_required" | "code_expired" | "too_early" | "number_in_use" | "name_taken" | "not_ready" | "ops_assisted" | "taken" | "not_bookable" | "hold_expired" | "address_required" | "not_served" | "already_booked" | "not_changeable" | "terms_changed" | "consent_required" | "not_consulted" | "not_fitted" | "not_paid" | "own_patch_not_accepted" | "device_revoked" | "sign_in_stopped" | "superseded" | "shares_start" | "out_of_order" | "not_today" | "already_started" | "piece_code" | "technician_inactive" | "clash" | "on_leave" | "does_not_fit" | "back_to_back" | "past_day" | "window_passed" | "blackout" | "other_city" | "not_trained" | "in_training" | "in_progress" | "too_early_to_close" | "no_check_in" | "too_early_to_arrive" | "already_closed" | "no_service_area" | "launch_in_future" | "no_technician" | "pincode_held" | "already_served" | "already_scheduled" | "template_awaiting" | "nobody_to_send" | "service_exists" | "last_of_kind" | "service_retired" | "no_product" | "no_profile" | "made_to_order" | "not_made_to_order" | "unknown_invite" | "own_invite" | "already_invited" | "already_disputed" | "not_disputable" | "dispute_window_closed" | "sign_off_not_asked" | "sign_off_closed" | "sign_off_checks_open" | "fit_not_asked" | "fit_unpriced" | "fit_price_changing" | "already_rated" | "visit_not_done" | "rating_closed" | "already_imported" | "move_gone" | "ask_the_client" | "code_not_applicable" | "code_off" | "already_discounted" | "price_settled" | "code_exists" | "slot_times_too_soon" | "slot_times_in_use" | "not_permitted" | "last_admin" | "in_use" | "has_pieces" | "has_stock" | "used_on_visit" | "has_orders" | "supplier_lists" | "figures_conflict" | "transfer_settled" | "already_sent" | "order_state" | "same_approver" | "custom_order" | "claim_state" | "return_settled" | "out_of_warranty" | "refund_not_due" | "refund_asked" | "paid_by_upi" | "not_due" | "already_paid" | "reference_used";
                 request_id: string;
                 /** @description invalid_request: the fields that failed validation, never their values; superseded: what changed under the caller. */
                 fields?: string[];
@@ -47738,8 +47877,10 @@ export interface components {
             truncated: boolean;
             /** @description The members of staff a task may be given to: those who have used the console in the last 90 days, by e-mail. */
             staff: string[];
-            /** @description How many places within the caller's reach, the central store and each kit, hold something at or below its level: Stock's badge. */
+            /** @description How many places in the caller's reach, each kit included, hold something at or below its level. */
             low_stock_places: number;
+            /** @description Stock's badge: how many transfers and orders GET /api/stock/to-send still asks for in the caller's reach, whatever city is asked for; 0 for one client's tasks, null where it could not be counted. */
+            stock_to_send: number | null;
             /** @description How many tasks the board leaves out for having waited past the days ops set; none when asked for. */
             lapsed: number;
             /** @description The tasks snoozed until later, the first to come back first, which no group lists or counts. */
@@ -49796,6 +49937,8 @@ export interface components {
                 counted_at: string | null;
                 /** @description Of its pieces there, those reserved to a client's custom order. */
                 reserved: number;
+                /** @description Of what it holds, what may be sent to a visit: less what is expired, recalled, reserved or for repair. */
+                free: number;
                 /** @description The lots the place holds some of, soonest to expire first. */
                 lots: {
                     id: string;
@@ -49803,6 +49946,8 @@ export interface components {
                     lot_code: string;
                     expires_on: string | null;
                     quantity: number;
+                    /** @description Of it, what may be sent to a visit. */
+                    free: number;
                 }[];
             }[];
             /** @description The latest movements, newest first. */
@@ -49868,6 +50013,18 @@ export interface components {
             lot_id?: string | null;
             /** @description A hair system's pieces by their labels, as scanned; as many as the quantity. */
             units?: string[];
+            /**
+             * Format: date-time
+             * @description When the list of what to send was read (its read_at): refused where the place has been sent the item since, by anyone, and to a kit without wait_for_scan.
+             */
+            listed_at?: string;
+            /** @description With listed_at: how many of those sent since were sent by this same press, which refuse nothing. */
+            sent_with?: number;
+            /**
+             * Format: date
+             * @description With listed_at: the move's good_on. Nothing that expires before it is taken; by default, before the last day the list looks ahead to.
+             */
+            good_on?: string;
             /** @description To a kit: it arrives only once the technician scans it in; by default it arrives at once. */
             wait_for_scan?: boolean;
         };
@@ -50024,6 +50181,8 @@ export interface components {
                 counted_at: string | null;
                 /** @description Of its pieces there, those reserved to a client's custom order. */
                 reserved: number;
+                /** @description Of what it holds, what may be sent to a visit: less what is expired, recalled, reserved or for repair. */
+                free: number;
                 /** @description The lots the place holds some of, soonest to expire first. */
                 lots: {
                     id: string;
@@ -50031,6 +50190,8 @@ export interface components {
                     lot_code: string;
                     expires_on: string | null;
                     quantity: number;
+                    /** @description Of it, what may be sent to a visit. */
+                    free: number;
                 }[];
             }[];
             /** @description The latest movements, newest first. */
@@ -50123,24 +50284,7 @@ export interface components {
         StockDemand: {
             /** @description How far ahead the visits booked are read. */
             days: number;
-            demand: {
-                consumable_code: string;
-                city: string | null;
-                /** @description What the visits booked are expected to use. */
-                expected: number;
-                /** @description What the city's places hold now, a kit in its city. */
-                held: number;
-            }[];
-            /** @description Fits booked whose hair system no place in their city holds enough of, soonest first. */
-            at_risk: {
-                appointment_id: string;
-                /** Format: date-time */
-                window_start: string;
-                city: string | null;
-                /** @description The hair system it needs; null where the client has no profile to match one by. */
-                consumable_code: string | null;
-            }[];
-            /** @description Each kit short of a stock code for its technician's visits already allotted (not drafts); the visits not yet allotted are in the city's demand alone. */
+            /** @description Each kit short of a stock code for its technician's visits already allotted (not drafts). */
             kits_short: {
                 technician_id: string;
                 /** @description The technician's name. */
@@ -50152,6 +50296,95 @@ export interface components {
                 /** @description What their kit holds now. */
                 held: number;
             }[];
+        };
+        StockToSend: {
+            /**
+             * Format: date-time
+             * @description When it was read, for a transfer sent or an order drafted from it (listed_at).
+             */
+            read_at: string;
+            /** @description How far ahead the visits booked are read. */
+            days: number;
+            /** @description Each transfer and order the visits booked ask for, or on its way already, by item. */
+            moves: components["schemas"]["StockMove"][];
+            /** @description For each place low or out of an item, with none on its way: what the visits booked ask for it, else what lifts it above its level. */
+            refills: {
+                place_id: string;
+                consumable_code: string;
+                moves: components["schemas"]["StockMove"][];
+            }[];
+            /** @description Fits booked that no stock code is known for. */
+            unmatched: {
+                appointment_id: string;
+                person_id: string;
+                /** @enum {string} */
+                type: "consultation" | "first_fit" | "service" | "replacement";
+                /** Format: date-time */
+                window_start: string;
+                city: string | null;
+                /**
+                 * @description The client has no hair profile, or one that no stock code is made to.
+                 * @enum {string}
+                 */
+                why: "no_profile" | "no_code";
+            }[];
+            /** @description How many items the visits use have enough everywhere. */
+            enough: number;
+        };
+        StockMove: {
+            id: string;
+            consumable_code: string;
+            /** @enum {string} */
+            kind: "transfer" | "order";
+            /** @description Where a transfer leaves; null for an order. */
+            from: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description Whom an order goes to; null where none lists the item, or kept back. */
+            supplier: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description Null where the city has no stockroom, hub or technician set. */
+            to: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description In units, always whole SKUs where suggested; null for an order delivered out of the caller's reach, or a transfer on its way between two places out of it. */
+            amount: number | null;
+            /** @description What the place it leaves holds when its turn comes; null where out of reach. */
+            there: number | null;
+            /** @description The first day a city in reach runs short without this; null where none does. */
+            needed_on: string | null;
+            need: {
+                /** @enum {string} */
+                of: "place" | "city";
+                city: string | null;
+                has: number;
+                uses: number;
+            } | null;
+            lead_days: number | null;
+            /** @description A transfer still to be sent is of nothing that expires before this, the last day it is needed on; null for any other move. */
+            good_on: string | null;
+            sent: {
+                transfer_id: string;
+                /** Format: date-time */
+                at: string;
+                by: string | null;
+            } | null;
+            /** @description An order delivered out of the caller's reach, still to be placed or placed already: whose it is, its number, days and amount are not told. */
+            kept_back: ("to_order" | "on_order") | null;
+            order: {
+                id: string;
+                number: number;
+                /** @enum {string} */
+                state: "drafted" | "approved" | "sent" | "part_received";
+                expected_on: string | null;
+                drafted_by: string;
+                /** Format: date-time */
+                drafted_at: string;
+            } | null;
         };
         StockUnits: {
             /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
@@ -50167,6 +50400,8 @@ export interface components {
                     expires_on: string | null;
                     /** Format: date-time */
                     labelled_at: string;
+                    /** @description Not to be sent to a visit: reserved to a client's custom order, for repair, expired, recalled, or in use at a visit under way. */
+                    kept: boolean;
                 }[];
                 /** @description Pieces the place holds that were never labelled. */
                 unlabelled: number;
@@ -50682,6 +50917,13 @@ export interface components {
              * @default central
              */
             delivery_place_id: string;
+            /**
+             * Format: date-time
+             * @description When the list of what to order was read (its read_at): refused where the place has been ordered one of the items since, by anyone.
+             */
+            listed_at?: string;
+            /** @description With listed_at: how many of those orders were drafted by this same press, which refuse nothing. */
+            sent_with?: number;
         };
         PurchaseOrderPlace: {
             /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */

@@ -180,6 +180,7 @@ const holding = (code: string, place: string, quantity: number, low = false, cou
   low,
   counted_at: countedAt,
   reserved: 0,
+  free: quantity,
   lots: [],
 });
 

@@ -38,8 +38,8 @@ export const DECIDED_IN: Partial<Record<Group, { readonly page: SectionPath; rea
 export interface Waiting {
   readonly count: number;
   readonly overdue: boolean;
-  /** What is counted: tasks; for Messages the chats waiting on us; for Stock the places low on something. */
-  readonly of: "tasks" | "chats" | "low_places";
+  /** What is counted: tasks; for Messages the chats waiting on us; for Stock the transfers and orders. */
+  readonly of: "tasks" | "chats" | "moves";
 }
 
 /** A group lists its longest waits first, so an overdue task in it is always among those listed. */
@@ -57,8 +57,8 @@ export function waitingIn(board: Tasks, now: Date): ReadonlyMap<SectionPath, Wai
     const decided = DECIDED_IN[group.group];
     if (decided !== undefined) add(decided.page, group);
   }
-  // Stock's badge: the places low on something, which wait on a delivery or a transfer and are never overdue.
-  if (board.low_stock_places > 0)
-    waiting.set("/stock", { count: board.low_stock_places, overdue: false, of: "low_places" });
+  // Stock's badge: what its first tab still asks to be sent or ordered, never overdue and no task.
+  if (board.stock_to_send !== null && board.stock_to_send > 0)
+    waiting.set("/stock", { count: board.stock_to_send, overdue: false, of: "moves" });
   return waiting;
 }

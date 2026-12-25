@@ -40,6 +40,7 @@ test("lists what their kit holds, marking what is low, with the way to Stock", a
         low: true,
         counted_at: null,
         reserved: 0,
+        free: 3,
         lots: [],
       },
       {
@@ -49,6 +50,7 @@ test("lists what their kit holds, marking what is low, with the way to Stock", a
         low: false,
         counted_at: "2027-09-20T06:00:00.000Z",
         reserved: 0,
+        free: 150,
         lots: [],
       },
       {
@@ -58,6 +60,7 @@ test("lists what their kit holds, marking what is low, with the way to Stock", a
         low: false,
         counted_at: null,
         reserved: 0,
+        free: 40,
         lots: [],
       },
     ],

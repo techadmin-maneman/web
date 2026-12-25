@@ -12,7 +12,6 @@ import {
   DELETION_REQUESTS,
   fails,
   GRIEVANCES,
-  IMRAN,
   json,
   NUMBER_CHANGES,
   RECORD,
@@ -26,7 +25,6 @@ import { open as openStock, showView } from "./stock-fixtures.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
 import { clients, deletions, grievances, noShows, numberChanges } from "../../apps/ops/src/content.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
-import { stockTransit } from "../../apps/ops/src/content/stock-transit.ts";
 import { firstShown, states, tables } from "../../packages/ui/words.ts";
 
 const bar = (page: Page, name: string): Locator => page.getByRole("search", { name });
@@ -85,26 +83,6 @@ test("narrows a client's visits to a period", async ({ page }) => {
     bar(page, clients.visits.narrow),
     { from: "2027-08-01", to: "2027-08-31" },
     { kept: row(visits, "22 Aug"), gone: row(visits, "25 Sep") },
-  );
-});
-
-test("narrows what is on its way to the days it was sent on", async ({ page }) => {
-  const sent = (id: string, quantity: number, sent_at: string) => ({
-    id,
-    consumable_code: "solvent",
-    quantity,
-    from: "central",
-    to: IMRAN,
-    sent_at,
-    sent_by: "ops@maneman.in",
-  });
-  const in_transit = [sent("tr-1", 70, "2027-09-20T06:00:00.000Z"), sent("tr-2", 50, "2027-09-12T06:00:00.000Z")];
-  await openStock(page, { "GET /api/stock": json({ ...STOCK, in_transit }) });
-  const panel = page.getByRole("region", { name: stockTransit.title });
-  await expectDaysNarrow(
-    bar(page, stockTransit.narrow),
-    { from: "2027-09-19", to: "2027-09-21" },
-    { kept: row(panel, "70 ml"), gone: row(panel, "50 ml") },
   );
 });
 

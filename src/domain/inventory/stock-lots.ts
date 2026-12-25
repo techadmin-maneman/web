@@ -7,6 +7,7 @@
 // a conditional write leaves out leaves out its lots too.
 
 import { addDays, indiaDate } from "../../lib/india-time.ts";
+import { isUnfit, KEPT } from "./free-stock.ts";
 import { WAREHOUSE, type Place } from "./stock-places.ts";
 
 /** What a movement takes of one lot, as a positive figure. */
@@ -23,9 +24,13 @@ export interface HeldLot {
   readonly lotCode: string;
   readonly expiresOn: string | null;
   readonly quantity: number;
+  /** Of it, what may be sent to a visit (./free-stock.ts). */
+  readonly free: number;
 }
 
-const HELD_LOTS = `SELECT l.id, l.consumable_code AS code, b.place, l.lot_code, l.expires_on, b.quantity
+const HELD_LOTS = `SELECT l.id, l.consumable_code AS code, b.place, l.lot_code, l.expires_on, b.quantity,
+    CASE WHEN ${isUnfit("l", "?1")} THEN 0 ELSE MAX(0, b.quantity - (SELECT COUNT(*) FROM stock_units u
+      INDEXED BY stock_units_by_lot WHERE u.lot_id = l.id AND u.place = b.place AND u.state = 'held' AND ${KEPT})) END AS free
   FROM stock_lot_balances b JOIN stock_lots l ON l.id = b.lot_id`;
 
 /** A recalled lot last of all (docs/decisions/0187-recalls.md); soonest to expire first, one with no expiry last, then the earliest received. */
@@ -38,6 +43,7 @@ interface HeldLotRow {
   readonly lot_code: string;
   readonly expires_on: string | null;
   readonly quantity: number;
+  readonly free: number;
 }
 
 const heldLotOf = (row: HeldLotRow): HeldLot => ({
@@ -47,28 +53,38 @@ const heldLotOf = (row: HeldLotRow): HeldLot => ({
   lotCode: row.lot_code,
   expiresOn: row.expires_on,
   quantity: row.quantity,
+  free: row.free,
 });
 
 /** Every lot each place holds some of, soonest to expire first. */
-export async function heldLots(db: D1Database): Promise<HeldLot[]> {
-  const { results } = await db.prepare(`${HELD_LOTS} WHERE b.quantity > 0 ${SOONEST_FIRST}`).all<HeldLotRow>();
+export async function heldLots(db: D1Database, today: string): Promise<HeldLot[]> {
+  const { results } = await db
+    .prepare(`${HELD_LOTS} WHERE b.quantity > 0 ${SOONEST_FIRST}`)
+    .bind(today)
+    .all<HeldLotRow>();
   return results.map(heldLotOf);
 }
 
 /**
  * What `quantity` of a stock code leaving a place takes of its lots: the one that expires soonest first, or the lot
- * named alone. What the lots hold less than is of no known lot.
+ * named alone. What the lots hold less than is of no known lot. `freeOn` a day, of no lot unfit by then.
  */
 export async function soonestFirst(
   db: D1Database,
-  taking: { readonly code: string; readonly place: Place; readonly quantity: number; readonly lotId?: string | null },
+  taking: {
+    readonly code: string;
+    readonly place: Place;
+    readonly quantity: number;
+    readonly lotId?: string | null;
+    readonly freeOn?: string | null;
+  },
 ): Promise<LotTake[]> {
   const { results } = await db
     .prepare(
       `${HELD_LOTS} WHERE b.place = ?1 AND l.consumable_code = ?2 AND b.quantity > 0 AND (?3 IS NULL OR l.id = ?3)
-       ${SOONEST_FIRST}`,
+         AND (?4 IS NULL OR NOT ${isUnfit("l", "?4")}) ${SOONEST_FIRST}`,
     )
-    .bind(taking.place, taking.code, taking.lotId ?? null)
+    .bind(taking.place, taking.code, taking.lotId ?? null, taking.freeOn ?? null)
     .all<HeldLotRow>();
   const takes: LotTake[] = [];
   let left = taking.quantity;

@@ -17,7 +17,7 @@ export const VIKRAM = { id: "11000000-0000-4000-8000-000000000472", name: "Vikra
 const waiting = { group: "call_this_number", flow: "new_lead", flow_name: "New lead" } as const;
 
 export const ASKS: Board = {
-  ...{ overdue: 0, truncated: false, low_stock_places: 0, snoozed: [], lapsed: 0 },
+  ...{ overdue: 0, truncated: false, low_stock_places: 0, stock_to_send: 0, snoozed: [], lapsed: 0 },
   staff: ["karan.bedi@maneman.test", "neha.kapoor@maneman.test", "ops@localhost"],
   groups: [
     {

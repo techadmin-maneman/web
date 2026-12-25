@@ -100,7 +100,7 @@ test("a name longer than its column runs on beneath, clear of the figure beside 
   if (item === undefined) throw new Error("there is no item");
   const name = "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density";
   await answer(page, { "GET /api/stock": json({ ...STOCK, consumables: [{ ...item, name }, ...items] }) });
-  await page.goto("/stock");
+  await page.goto("/stock/on-hand");
   const cell = page.getByRole("rowheader", { name });
   await expect(cell).toBeVisible();
   expect(await cell.evaluate((each) => each.scrollWidth - each.clientWidth)).toBeLessThanOrEqual(0);

@@ -91,6 +91,7 @@ test("lists each payment to refund, why, and what is owed back, and leads to the
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    stock_to_send: 0,
     snoozed: [],
     lapsed: 0,
     staff: [],

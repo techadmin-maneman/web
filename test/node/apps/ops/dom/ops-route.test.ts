@@ -123,9 +123,10 @@ describe("the ops console’s routes", () => {
     expect(routeOf(settingsPath("closed-days"))).toEqual({ page: "settings", tab: "closed-days" });
     expect(routeOf("/settings/job-sheet")).toEqual({ page: "settings", tab: "job-sheet" });
     expect(routeOf("/settings/nowhere")).toEqual({ page: "today" });
-    expect(routeOf("/stock")).toEqual({ page: "stock", view: "on-hand" });
+    expect(routeOf("/stock")).toEqual({ page: "stock", view: "to-send" });
     expect(routeOf(stockPath("movements"))).toEqual({ page: "stock", view: "movements" });
-    expect(routeOf("/stock/on-hand")).toEqual({ page: "today" });
+    expect(routeOf(stockPath("on-hand"))).toEqual({ page: "stock", view: "on-hand" });
+    expect(routeOf("/stock/to-send")).toEqual({ page: "today" });
     expect(routeOf(`/clients/${CLIENT}/photos`)).toEqual({ page: "clients", clientId: CLIENT, tab: "photos" });
   });
 
