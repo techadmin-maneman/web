@@ -144,9 +144,11 @@ function CohortsTable({ cohorts, onOpen }: { readonly cohorts: readonly Cohort[]
         </Table>
       </TableScroll>
       <TableEnd view={view} />
-      <div className={typeLook("secondary", styles.notes)}>
-        <p>{copy.foot(updated === null ? null : whenOf(updated))}</p>
-      </div>
+      {updated !== null && (
+        <div className={typeLook("secondary", styles.notes)}>
+          <p>{copy.foot(whenOf(updated))}</p>
+        </div>
+      )}
     </>
   );
 }

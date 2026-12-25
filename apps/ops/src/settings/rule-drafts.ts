@@ -56,11 +56,12 @@ export const whole = (text: string, min: number, max: number): boolean => {
 };
 
 /** Figures read in words: an hour as the clock says it, typed on a 24-hour clock; a day by its name, 0 for Sunday. */
-export const READ_AS: Readonly<Record<string, { readonly say: (figure: number) => string; readonly range: string }>> = {
-  [HOUR_OF_DAY]: { say: copy.hour, range: copy.allowedHours },
-  [MINUTE_OF_DAY]: { say: copy.time, range: copy.allowedTimes },
-  [DAY_OF_WEEK]: { say: copy.weekday, range: copy.allowedDays },
-};
+export const READ_AS: Readonly<Record<string, { readonly say: (figure: number) => string; readonly range?: string }>> =
+  {
+    [HOUR_OF_DAY]: { say: copy.hour, range: copy.allowedHours },
+    [MINUTE_OF_DAY]: { say: copy.time },
+    [DAY_OF_WEEK]: { say: copy.weekday, range: copy.allowedDays },
+  };
 
 /** What a box may hold, as its error says it: "Enter 50–500 metres.", or "6 am to 10 pm, on a 24-hour clock". */
 export function rangeWords(bounds: { min: number; max: number; unit: string }): string {

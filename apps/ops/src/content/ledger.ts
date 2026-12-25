@@ -27,7 +27,7 @@ export const ledger = {
     refund: "Refund",
     /** The status of a payment with a refund on its way, over how much. */
     refundProcessing: "Refund processing",
-    more: (cap: number) => keptWhole(`Showing the latest ${String(cap)}. Choose fewer days to see the rest.`),
+    more: (cap: number) => keptWhole(`Showing the latest ${String(cap)}. Choose fewer days.`),
   },
   kinds: { visit: "Visit", late_fee: "Late fee", custom_order: "Custom order", advance: "Advance" } as Readonly<
     Record<string, string | undefined>

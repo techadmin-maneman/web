@@ -64,7 +64,7 @@ test("attaches an invite to a client who came with none, with why, and shows it 
   );
   // The head names who sent it as the API answered.
   await expect(invitedBy(page)).toHaveText("Rohit Malhotra (RM4K7P)");
-  await expect(invite).toContainText("RewardGiven once this client is fitted");
+  await expect(invite).toContainText(`Reward${clientInvite.grants.pending}`);
   await expect(invite).toContainText("Attached byops@maneman.in");
   await expect(invite).toContainText("ReasonTold us Rohit sent them");
 });

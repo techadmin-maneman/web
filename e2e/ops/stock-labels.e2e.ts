@@ -373,7 +373,7 @@ test("keeps a lot whole in a phone’s lines, never broken at its hyphen", async
   const pieces = page.getByRole("dialog", { name: patch });
   const title = await pieces.getByRole("heading", { name: patch }).textContent();
   expect.soft(title, "a dot starts no line").not.toContain(" ·");
-  const line = pieces.getByText(stockLabels.onePerItem(1));
+  const line = pieces.getByText(`${batch} · ${stockLabels.onePerItem(1)}`);
   expect.soft(await brokenAt(page, line, batch), "a batch's line").toEqual([]);
   await pieces.getByRole("button", { name: DISMISS.cancel }).click();
 

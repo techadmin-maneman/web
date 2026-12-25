@@ -231,7 +231,7 @@ test("lists items missing and a kit to issue, each settled on the technician's K
     ],
   });
   await expect(row(page, "Imran Qureshi")).toContainText("Hair dryer T-0006, Solvent 2 bottles");
-  await expect(row(page, "Faizan Ali")).toContainText(opsCopy.tasks.subs.kit_to_issue);
+  await expect(row(page, "Faizan Ali")).toContainText(opsCopy.tasks.groups.kit_to_issue);
   await expect(row(page, "Imran Qureshi").getByRole("link", { name: /^Settle in Technicians/ })).toHaveAttribute(
     "href",
     `/technicians/${IMRAN}/kit`,

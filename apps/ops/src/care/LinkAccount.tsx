@@ -159,7 +159,6 @@ export function LinkAccount(props: LinkProps) {
   if (!mayCall("POST /api/conversations/{id}/client")) return <Note>{care.panel.noRecord}</Note>;
   return (
     <div className={styles.linkAccount}>
-      <Note>{copy.link}</Note>
       {mayCall("POST /api/clients/find") && <LinkTo {...props} />}
       <SaveNew {...props} />
     </div>

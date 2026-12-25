@@ -19,7 +19,7 @@ export const packagesCopy = {
     after: "Replacement due after, months",
   },
   /** A package added, a setting after its name not saved: why, said as the API said it; it is set below. */
-  addedWithout: (why: string) => keptWhole(`Added. Not saved: ${why}`),
+  addedWithout: (why: string) => keptWhole(`Package added. One setting didn’t save: ${why}`),
   none: "No packages yet.",
   /** The chips over the list: the packages sold or still to be, those retired, or every one. */
   views: { label: "Show", current: "Current", retired: "Retired", all: "All" },
@@ -30,7 +30,7 @@ export const packagesCopy = {
   /** Beneath the list: packages not yet sold for want of a priced hair system, named. */
   unsellable: (names: readonly string[]) =>
     keptWhole(
-      `${names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`} can’t be sold until ${names.length === 1 ? "it has" : "they have"} a priced hair patch.`,
+      `${names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`} ${names.length === 1 ? "needs" : "need"} a priced hair patch.`,
     ),
   /** The list's columns: each part's price, what a first fit comes to for the client, and what it leaves us. */
   columns: {
@@ -97,7 +97,7 @@ export const packagesCopy = {
     /** Add pressed with no price, or one that is not whole rupees. */
     priceNeeded: "Whole rupees, Rs. 1 or more.",
     /** A hair system added, its price refused: why, and where it is set. */
-    unpriced: (why: string) => `Added. Price not saved: ${why}`,
+    unpriced: (why: string) => `Hair patch added. Its price didn’t save: ${why}`,
     open: (name: string) => keptWhole(`Open ${name}`),
     spec: (spec: {
       readonly base_width_in: number;
@@ -119,21 +119,18 @@ export const packagesCopy = {
     retire: "Retire",
     restore: "Sell again",
     delete: "Delete",
-    deleteAsk: "Delete this hair patch? It was never stocked.",
-    retireAsk: "Retire from today? Its stock is still counted.",
+    deleteAsk: "Delete this hair patch?",
+    retireAsk: "Retire from today?",
     close: "Close",
   },
   /** The foot of a package's record. */
   foot: {
     retire: "Retire",
-    retireAsk: (name: string) =>
-      keptWhole(
-        `Stop selling ${name} from tomorrow? Clients already on it keep their service visits and replacements.`,
-      ),
+    retireAsk: (name: string) => keptWhole(`Stop selling ${name} from tomorrow? Current clients keep it.`),
     restore: "Sell again",
     delete: "Delete",
-    deleteAsk: (name: string) => keptWhole(`Delete ${name}? Nothing was sold under it.`),
-    sold: "Sold before, so it can be retired but not deleted.",
+    deleteAsk: (name: string) => keptWhole(`Delete ${name}?`),
+    sold: "Sold before. Retire it instead.",
     up: "Move up",
     down: "Move down",
   },
@@ -169,7 +166,7 @@ export const packagesCopy = {
     valid_from: "Too early. Pick a later day.",
     hair_system: "Another hair patch has that spec.",
     service_exists: "Another package or service has that name.",
-    in_use: "Sold before, so it can be retired but not deleted.",
+    in_use: "Sold before. Retire it instead.",
     not_found: "This package is gone. Here’s the latest.",
     service_retired: "Retired by that day.",
     not_permitted: NOT_PERMITTED,

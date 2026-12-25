@@ -118,7 +118,7 @@ export const stockToSend = {
   unpriced: "No price from this supplier yet. Set it in Suppliers first.",
   openOrder: "Open order",
   suppliers: "Suppliers",
-  unmatched: { no_profile: "No hair profile to match", no_code: "No hair patch made to their profile" },
+  unmatched: { no_profile: "No hair profile", no_code: "No hair patch made to their profile" },
   failed: "Couldn’t load what to send.",
   none: (days: number): string => keptWhole(`Nothing to send or order for the next ${weeks(days)}.`),
   enough: (items: number, days: number): string =>

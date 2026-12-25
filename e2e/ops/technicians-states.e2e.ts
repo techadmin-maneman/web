@@ -1,6 +1,6 @@
 // The roster and a technician's page as the redesign draws them (docs/decisions/0330-technicians-and-their-pay-as-drawn.md):
 // each technician's state and grade, their home and grade in the head, their week from Sunday with each day's hours, and
-// what their kit is short of for the visits already allotted, with a count asked for from its row. Every name and
+// what their kit is short of for booked visits, with a count asked for from its row. Every name and
 // number here is made up.
 
 import { expect, test } from "../support.ts";
@@ -263,7 +263,7 @@ test("says what the kit is short of against what it holds now, and asks for a co
   // Seventeen needed, three held now: fourteen short, whatever the demand read held.
   await expect(tape).toContainText(copy.kit.shortBy("14 strips"));
   // Hair systems counted together, by the redesign's words; each is named in its row, one the kit holds none of at 0.
-  await expect(main).toContainText("Short for the visits already allotted: 14 tape strips; 1 hair patch.");
+  await expect(main).toContainText(copy.kit.shortNotice(["14 tape strips", "1 hair patch"]));
   const systemRow = main.getByRole("row").filter({ hasText: "Test Essential · 8 × 10 in · #1B" });
   await expect(systemRow).toContainText("0 pieces");
   await expect(systemRow).toContainText(copy.kit.shortBy("1 piece"));

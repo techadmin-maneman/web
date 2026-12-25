@@ -9,7 +9,7 @@ import { answer, changedBy, CONSUMABLES, fails, json, type Answers, type OpsRepl
 import { allBut } from "./fixtures/whoami.ts";
 import { gate } from "./book-visit-fixtures.ts";
 import { heldBack } from "./form-drawer.ts";
-import { CLOSE, EDITING, LATEST, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
+import { CLOSE, EDITING, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { counts as copy } from "../../apps/ops/src/content/counts.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
@@ -94,7 +94,7 @@ test("opens a task and counts it blind", async ({ page }) => {
   });
   await page.getByRole("button", { name: opener("Imran Qureshi") }).click();
   const panel = page.getByRole("dialog", { name: copy.heading("Imran Qureshi", copy.classes.weekly) });
-  await expect(panel).toContainText(copy.countNote);
+  await expect(panel).toContainText(copy.saveCount);
   // How many are counted stands level with the button, which keeps its shape.
   const save = panel.getByRole("button", { name: copy.saveCount });
   const [button, said] = [await save.boundingBox(), await panel.getByText(copy.progress(0, 1)).boundingBox()];
@@ -121,7 +121,7 @@ test("opens a count's drawer at once, by its name, loading or failing to load in
   expect(await axeViolations(page)).toEqual([]);
   await answer(page, { "GET /api/count-tasks/{id}": task });
   await panel.getByRole("button", { name: states.retry }).click();
-  await expect(panel).toContainText(copy.countNote);
+  await expect(panel).toContainText(copy.saveCount);
   await expect(panel).toBeFocused();
   await panel.getByRole("button", { name: CLOSE }).click();
   await expect(page.getByRole("button", { name: opener("Imran Qureshi") })).toBeFocused();
@@ -534,7 +534,7 @@ test("stays on the classes as the page is read again, where the item has gone", 
   const drawer = page.getByRole("dialog", { name: "Solvent" });
   await drawer.getByLabel(copy.countClass).selectOption("weekly");
   await drawer.getByRole("button", { name: EDITING.save }).click();
-  await expect(page.getByText(`${copy.errors.not_found} ${LATEST}`)).toBeVisible();
+  await expect(page.getByText(copy.errors.not_found)).toBeVisible();
   await expect(drawer).toBeHidden();
   await expect(chip(page, copy.classesTitle)).toBeChecked();
 });

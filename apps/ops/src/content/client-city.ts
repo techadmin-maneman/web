@@ -16,12 +16,12 @@ export const clientCity = {
   noConsent: "No consent",
   /** What choosing one we do not serve does, before Save. */
   joins: (city: string, hears: boolean | null) => {
-    if (hears === null) return `Joins the waitlist for ${city}.`;
+    if (hears === null) return `Joins ${city}’s waitlist.`;
     return hears
-      ? `Joins the waitlist for ${city}. We’ll message them when we launch there.`
-      : `Joins the waitlist for ${city}. No consent, so we won’t message them.`;
+      ? `Joins ${city}’s waitlist. Gets a message at launch.`
+      : `Joins ${city}’s waitlist. No consent, no launch message.`;
   },
-  alreadyWaits: (city: string) => `Already on the waitlist for ${city}.`,
+  alreadyWaits: (city: string) => `Already on ${city}’s waitlist.`,
   elsewhere: "Somewhere else",
   errors: {
     city: "Pick a city.",

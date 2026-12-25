@@ -5,7 +5,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FormRefusal } from "../../packages/ui/Refusal.tsx";
-import { changed, LATEST } from "../../apps/ops/src/content/common.ts";
+import { changed } from "../../apps/ops/src/content/common.ts";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
 
 const ERRORS = { place_id: changed("Unknown place."), note: "Say what happened.", failed: "That didn’t save." };
@@ -71,6 +71,6 @@ describe("a form's refusal", () => {
     ["under the form", []],
   ])("reads the page again when what it names had changed, said %s", (_, boxes) => {
     draw(["place_id"], boxes);
-    expect(refresh).toHaveBeenCalledWith(`Unknown place. ${LATEST}`);
+    expect(refresh).toHaveBeenCalledWith("Unknown place.");
   });
 });

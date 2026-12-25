@@ -154,15 +154,14 @@ export const noShows = {
       keptWhole(`${String(minutes)} min by phone, ${String(withUs)} min after it reached us · closed ${closed}`),
     notClosed: "Not closed",
     // The board draws no case closed before the booked start's wait had run.
-    closedEarly: "Closed before the wait ended. Waive it, or explain in your note.",
+    closedEarly: "Closed before the wait ended.",
     /**
-     * The field beneath the evidence, "Your note · required", which the
+     * The field beneath the evidence, "Your note", which the
      * board draws on the dispute. A ruling needs its reason either way, and the
      * server refuses one without it (src/policy/decision-reasons.ts).
      */
     reason: {
-      label: "Your note · required",
-      placeholder: "Why you’re charging or waiving",
+      label: "Your note",
     },
     /**
      * The board's buttons are Refund and Uphold, which rule on a
@@ -180,15 +179,15 @@ export const noShows = {
       keepsAll: (paid: string) => keptWhole(`Keep all ${paid} paid?`),
       keepsPart: (kept: string, paid: string, refund: string) =>
         keptWhole(`Keep ${kept} of the ${paid} paid, and refund ${refund}?`),
-      keepsNone: (paid: string) => keptWhole(`Keep nothing, and refund the ${paid} paid?`),
+      keepsNone: (paid: string) => keptWhole(`Refund all ${paid} paid?`),
       keepsCredit: "Keep the free service visit it was booked with?",
-      nothingPaid: "Nothing was paid. Close it as a no-show?",
+      nothingPaid: "Nothing was paid.",
       creditToo: "The free service visit is kept too.",
-      who: (name: string, day: string) => keptWhole(`Charging ${name} for the visit of ${day} can’t be undone.`),
+      who: "This can’t be undone.",
       working: "Calculating…",
       failed: "Couldn’t calculate the charge. Try again.",
     },
-    // A visit that carries no date, as a charge asked about names it.
+    // A visit that carries no date, as a dispute names it.
     noDay: "an unrecorded day",
     confirmCharge: "Confirm charge",
     back: "Back",
@@ -244,10 +243,9 @@ export const noShows = {
     facts: { checkIn: "Check-in", distance: "Distance", whatsapp: "WhatsApp", waited: "Waited" },
     /** Beside a check-in time the bounds moved: "10:33 · phone time adjusted (phone said 9:18)". */
     adjusted: (time: string, said: string) => keptWhole(`${time} · phone time adjusted (phone said ${said})`),
-    /** The board's note, "Your note · required", and its placeholder. */
+    /** The board's note, "Your note". */
     reason: {
-      label: "Your note · required",
-      placeholder: "Why you’re refunding or upholding",
+      label: "Your note",
     },
     refund: "Refund",
     uphold: "Uphold",

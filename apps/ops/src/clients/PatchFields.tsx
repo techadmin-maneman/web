@@ -65,16 +65,17 @@ export function usePatchAsked(patch: Worn | null, lengths: Lengths) {
 }
 export type PatchAsked = ReturnType<typeof usePatchAsked>;
 
-/** When it is due to be replaced and serviced, by what is said so far; or that a date may be left empty. */
+/** When it is due to be replaced and serviced, by what is said so far. */
 function Dues({ asked }: { readonly asked: PatchAsked }) {
   const service = asked.ends === null ? copy.serviceAlone : copy.serviceOn;
   const dues = dotted(
     asked.ends === null ? null : copy.endsIn(shortMonth(asked.ends)),
     asked.nextService === null ? null : service(longDate(asked.nextService)),
   );
+  if (dues === "") return null;
   return (
     <div className={classes(form.wide, styles.patchNote)}>
-      <Note>{dues === "" ? copy.leaveEmpty : dues}</Note>
+      <Note>{dues}</Note>
     </div>
   );
 }

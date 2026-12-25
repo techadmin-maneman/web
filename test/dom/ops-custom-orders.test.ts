@@ -549,7 +549,6 @@ describe("the client’s custom orders", () => {
     const text = () => document.body.textContent;
     expect(text()).toContain(copy.handRefund.paidBack("Rs. 45,000", shortDate("2026-09-24"), "HDFCN27092291553"));
     expect(text()).toContain(copy.handRefund.poCancelled(copy.purchaseOrder(42), "Lumina Hair Co"));
-    expect(text()).toContain(copy.handRefund.onlyOnceSent);
     await press(review.send);
     expect(text()).toContain(copy.errors.refund_not_due);
     await press(copy.pay.review);

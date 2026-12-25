@@ -112,7 +112,6 @@ export const settings = {
     rupeesOff: "Amount off, Rs.",
     cap: "Cap, Rs. (optional)",
     /** Beneath the cap, greyed, for an amount off. */
-    capOnlyPercent: "Only for a percentage.",
     covers: "Applies to",
     coverNames: {
       first_fit: "First fits, and demo-and-fit visits",
@@ -122,7 +121,6 @@ export const settings = {
     expires: "Last valid day (optional)",
     maxUses: "Total uses (optional)",
     /** Beneath it, greyed, for a batch. */
-    maxUsesBatch: "Each generated code is used once.",
     oncePerClient: "Once per client",
     makeButton: "Make",
     /** What will be made, read beneath the boxes once they hold a code. */
@@ -225,7 +223,7 @@ export const settings = {
     errors: {
       not_permitted: NOT_PERMITTED,
       code: "4–16 letters or digits, no spaces.",
-      count: "A typed code is made once. Generate to make more.",
+      count: "Type one code, or generate several.",
       value: "A percentage is 1–100. An amount is whole rupees.",
       cap: "Only a percentage takes a cap.",
       covers: "Choose what it applies to.",
@@ -259,10 +257,11 @@ export const settings = {
       console: "The console",
       other: "Other policies",
     },
-    lateFees: "Late fees are set in Services and fees",
+    lateFees: "Set late fees",
     allowed: (min: number, max: number, unit: string) => keptWhole(`${String(min)}–${String(max)} ${unit}`),
     /** A figure read in words, its range as the words say it: "5 pm to 10 pm, on a 24-hour clock". */
-    allowedWords: (min: string, max: string, how: string) => keptWhole(`${min} to ${max}, ${how}`),
+    allowedWords: (min: string, max: string, how?: string) =>
+      keptWhole(`${min} to ${max}${how === undefined ? "" : `, ${how}`}`),
     /** An hour of the day, typed on a 24-hour clock and read as "6 pm". */
     allowedHours: "on a 24-hour clock",
     hour: (hour: number) => {
@@ -271,7 +270,6 @@ export const settings = {
       return hour < 12 ? `${String(hour)} am` : `${String(hour - 12)} pm`;
     },
     /** A time of the day, chosen on a clock and read as "9:30 am". */
-    allowedTimes: "as a time of day",
     time: (minute: number) => {
       const [hour, past] = [Math.floor(minute / 60), minute % 60];
       if (minute === 0) return "midnight";
@@ -293,12 +291,11 @@ export const settings = {
     resetLabel: (rule: string) => keptWhole(`Reset ${rule} to default`),
     wasReset: "Back to the default.",
     /** Beside the reset of a rule set by hand. */
-    notDefault: "Not the default.",
     undo: "Undo",
     /** Beside the title of a page of policies the person may read and not change. */
     viewOnly: "View only",
     /** The open-keyed rule's extra row: a currency, and its rate. */
-    keyName: "Currency code, as USD",
+    keyName: "Currency code, like USD",
     keyValue: "Rate, Rs.",
     add: "Add",
     defaultKey: "Every other currency",
@@ -311,7 +308,7 @@ export const settings = {
       no_show_wait_min: dispatch.typeNames,
       late_change_charge: dispatch.typeNames,
       same_day_booking: dispatch.typeNames,
-      po_own_approval: { drafter: "On its drafter’s approval" },
+      po_own_approval: { drafter: "After the drafter approves" },
       whatsapp_menu: { new_people: "For new people" },
       booking_rules: {
         step: "Starts every",
@@ -327,9 +324,9 @@ export const settings = {
       working_hours: { opens: "Day starts", closes: "Day ends" },
       drive_estimate: {
         road_factor: "Road distance",
-        peak_kmh: "Speed in the rush",
-        offpeak_kmh: "Speed otherwise",
-        parking: "To park and reach the door",
+        peak_kmh: "Speed in rush hour",
+        offpeak_kmh: "Speed at other times",
+        parking: "Parking and walking to the door",
         least: "Shortest drive",
         morning_from: "Morning rush from",
         morning_to: "Morning rush until",
@@ -337,11 +334,11 @@ export const settings = {
         evening_to: "Evening rush until",
       },
       allotment: {
-        overflow: "Overflow ring",
-        overflow_cost: "Going into the ring",
+        overflow: "Farthest visit from home",
+        overflow_cost: "Visit past their radius",
         stockroom_cost: "Hair patch in the stockroom",
-        no_piece_cost: "Hair patch nowhere in the city",
-        share_cost: "Each hour more booked that week",
+        no_piece_cost: "No hair patch in the city",
+        share_cost: "Each extra hour booked that week",
       },
       steering: {
         recommended: "Marked Recommended",
@@ -349,9 +346,9 @@ export const settings = {
       },
       drive_times: { use: "Used for booking and the plan" },
       drive_learning: {
-        min_drives: "Drives before an hour is used",
-        weeks: "Weeks learned from",
-        spread: "Learned within, either way",
+        min_drives: "Drives needed to use an hour’s times",
+        weeks: "Learn from the last",
+        spread: "Ignore drives off by more than",
       },
       no_show_charge: dispatch.typeNames,
       // What a waiver gives back (docs/decisions/0088-every-policy-in-the-console.md).
@@ -370,7 +367,7 @@ export const settings = {
       // The Technicians page's two figures.
       technician_work: {
         period: "Figures counted over",
-        over_by: "Overrun from",
+        over_by: "Flag overruns from",
       },
       // The days the next visit turns on (docs/decisions/0086-the-next-visit-is-offered.md).
       booking_days: {
@@ -393,11 +390,11 @@ export const settings = {
       },
       // What marks an ad held back (docs/decisions/0426-the-marketing-page.md).
       ad_limits: {
-        budget_lost: "Budget runs out from",
-        rank_lost: "Ranks too low from",
-        seen_often: "Seen too often from",
-        weak_opening: "Weak opening under",
-        few_arrive: "Few arrive under",
+        budget_lost: "Flag budget running out from",
+        rank_lost: "Flag low rank from",
+        seen_often: "Flag ads seen too often from",
+        weak_opening: "Flag weak openings under",
+        few_arrive: "Flag few arrivals under",
       },
       // Remedies (docs/decisions/0143-remedies.md).
       remedy_limit: { visits: "Free service visits", days: "Over" },
@@ -418,15 +415,15 @@ export const settings = {
         holds_hours: "Holds the time for",
         closes_before_hours: "Closes before the visit",
         pay_within_days: "Custom order’s link open for",
-        one_visit_days: "Days to pay after a one visit",
+        one_visit_days: "Days to pay after a demo and fit",
         advance_percent: "Advance, share of the fit price",
         advance_hours: "Advance link open for",
       },
       ratings: {
-        low_below: "Care call under",
+        low_below: "Care calls clients who rate under",
         average_days: "Technician’s average over",
-        shown_from: "Shown from",
-        rate_within_days: "Rated within",
+        shown_from: "Average shown from",
+        rate_within_days: "Client can rate within",
       },
       call_hours: { opens: "Calls from", closes: "Calls until" },
       promotion_hours: { opens: "Messages from", closes: "Messages until" },
@@ -442,11 +439,11 @@ export const settings = {
         silk: PATCH_NAMES.silk,
         skin: PATCH_NAMES.skin,
         other: PATCH_NAMES.other,
-        call_days: "Growth call before it ends",
+        call_days: "Growth calls before it ends",
       },
       // Following up leads (docs/decisions/0413-leads-for-growth.md).
       lead_follow_up: { first_contact: "New lead called within", tries: "Offer Mark lost after" },
-      refused_messages: { share: "Tell Care from", least: "Counted from" },
+      refused_messages: { share: "Tell Care when refusals reach", least: "Only after sending" },
       stock_watch: {
         expiry_warning_days: "Expiry flagged within",
         demand_days: "Look ahead for demand",
@@ -461,7 +458,7 @@ export const settings = {
       stock_quality: {
         failure_days: "Failure rates over the last",
         pace_days: "Usage pace over the last",
-        fewest_fitted: "Mark a rate once fitted",
+        fewest_fitted: "Mark a rate after fitting",
       },
       cycle_counts: {
         weekly: "Weekly items, every",
@@ -472,14 +469,14 @@ export const settings = {
       kit_check: {
         from_hour: "Evening kit check from",
         one_visit_range: "Hair patches for a one-visit fit",
-        top_up_weekday: "Week’s top-up on",
+        top_up_weekday: "Weekly top-up on",
       },
       forecast_assumptions: {
         baseline_periods: "Baseline averaged over",
         learning_days: "Rates learned over the last",
-        enough_to_learn: "Learned once there are",
+        enough_to_learn: "Use learned rates after",
         due_booking_percent: "Due clients who book",
-        consultation_fit_percent: "Demos that fit",
+        consultation_fit_percent: "Demos that lead to a fit",
         consultation_to_fit_days: "Demo to fit",
       },
       // The reply clock (docs/decisions/0132-the-reply-clock.md), its times to the minute (docs/decisions/0322-care-times.md).
@@ -497,7 +494,7 @@ export const settings = {
       no_show_charge: { nothing: "Nothing", late_fee: "Late fee", visit: "The full visit" },
       no_show_waiver: { refunded: "Refunded", kept: "Kept", returned: "Returned", spent: "Spent" },
       same_day_booking: { yes: "Yes", no: "No" },
-      drive_times: { learned: "Learned, where enough drives", estimate: "The estimate only" },
+      drive_times: { learned: "Learned, where there are enough drives", estimate: "The estimate only" },
       po_own_approval: { alone: "Approved", second: "Waits for a second manager" },
       whatsapp_menu: { on: "On", off: "Off" },
     } as Readonly<Record<string, Readonly<Record<string, string>>>>,
@@ -516,24 +513,20 @@ export const settings = {
     times_before: (field: string, reached: string) => keptWhole(`“${field}” can’t be before “${reached}”.`),
     /** A rule refused against another rule, by the rule saved, or its box, then the rule it is held to. */
     crossConflicts: {
-      "checkin_radius_m|checkin_radius_approximate_m":
-        "The check-in radius can’t be wider than “Check-in radius at a rough pin”.",
+      "checkin_radius_m|checkin_radius_approximate_m": "Can’t be wider than “Check-in radius at a rough pin”.",
       "checkin_radius_approximate_m|checkin_radius_m":
-        "The radius at a rough pin can’t be narrower than the check-in radius, nationally or in any city.",
-      "address_unlock_hour|reminder_hour":
-        "The address can’t unlock before reminders go out, nationally or in any city.",
-      "reminder_hour|address_unlock_hour": "Reminders can’t go out after the address unlocks.",
+        "Can’t be narrower than the check-in radius, nationally or in any city.",
+      "address_unlock_hour|reminder_hour": "Can’t be before reminders go out, nationally or in any city.",
+      "reminder_hour|address_unlock_hour": "Can’t be after the address unlocks.",
       "promotion_hours|reminder_hour":
         "Promotional message hours must end after reminders go out, nationally and in every city.",
       "reminder_hour|promotion_hours": "Reminders must go out before promotional message hours end.",
       "booking_rules|working_hours": "The break must fall within the working day.",
-      "working_hours|booking_rules": "The working day must hold the break.",
+      "working_hours|booking_rules": "The break must fall within the working day.",
       "task_lapse_days|task_sla_hours": "Tasks can’t lapse before their longest deadline.",
-      "task_sla_hours|task_lapse_days": "A deadline can’t run longer than tasks wait before they lapse.",
-      "planning_horizon_periods|supplier_items":
-        "The forecast must look past the longest supplier lead time and one period.",
-      "planning_period_days|supplier_items":
-        "With periods this short, the forecast no longer looks past the longest supplier lead time.",
+      "task_sla_hours|task_lapse_days": "A deadline must come before tasks lapse.",
+      "planning_horizon_periods|supplier_items": "Must cover the longest supplier lead time plus one period.",
+      "planning_period_days|supplier_items": "Too short to cover the longest supplier lead time.",
     } as Partial<Readonly<Record<string, string>>>,
     errors: {
       not_permitted: NOT_PERMITTED,
@@ -550,13 +543,10 @@ export const settings = {
   windowTimes: {
     title: "Day times",
     /** The times in force, as their panel's title says it: "In force since 1 Nov"; the first times, as set. */
-    inForceSince: (date: string | null) =>
-      keptWhole(date === null ? "In force as first set" : `In force since ${date}`),
+    inForceSince: (date: string | null) => keptWhole(date === null ? "In force" : `In force since ${date}`),
     window: { morning: "Morning", afternoon: "Afternoon", evening: "Evening" },
     formTitle: "Change the times",
     appliesFrom: "From",
-    /** The first day a change may take, after the last a client can book and the last visit booked. */
-    earliest: (date: string) => keptWhole(`The earliest is ${date}.`),
     /** A start's box, by its window: "Morning starts", "Afternoon’s third part starts". */
     start: (window: string, position: number) =>
       keptWhole(position === 1 ? `${window} starts` : `${window}’s ${PARTS[position] ?? String(position)} part starts`),
@@ -578,8 +568,7 @@ export const settings = {
     withdrawing: {
       open: "Withdraw",
       label: (from: string) => keptWhole(`Withdraw the change from ${from}`),
-      warning: (from: string) =>
-        keptWhole(`Withdraw the change from ${from}? Those days go back to the times before it.`),
+      warning: (from: string) => keptWhole(`Withdraw the change from ${from}?`),
       confirm: "Withdraw",
       sending: "Withdrawing…",
       keep: true,
@@ -587,14 +576,14 @@ export const settings = {
     withdrawn: "Withdrawn.",
     errors: {
       not_permitted: NOT_PERMITTED,
-      slot_times_too_soon: "That day is too soon: pick one from the earliest.",
-      slot_times_in_use: "A visit is booked or held on that day or after, so its times stay.",
+      slot_times_too_soon: "Too soon. Pick a later day.",
+      slot_times_in_use: "Visits are booked or held from that day.",
       not_found: "Already withdrawn.",
-      not_eight_starts: "Give all eight starts.",
+      not_eight_starts: "Fill in all eight starts.",
       not_a_time: "Give each time as hh:mm.",
       not_in_order: "Each start must follow the one before.",
-      half_slot_too_short: "Each part needs at least 45 minutes, the last one to the day’s end included.",
-      outside_the_day: "Keep the day between 6 am and 10 pm.",
+      half_slot_too_short: "Each part needs at least 45 minutes, including the last.",
+      outside_the_day: "Keep the day between 6:00 am and 10:00 pm.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,
@@ -611,19 +600,13 @@ export const settings = {
     add: "Close",
     /** What closing the days leaves to move, said before they are closed. */
     stranded: (visits: number) =>
-      `${String(visits)} ${visits === 1 ? "visit is" : "visits are"} booked on these days. Move ${
-        visits === 1 ? "it" : "them"
-      } on the dispatch board.`,
+      `${String(visits)} ${visits === 1 ? "visit" : "visits"} booked on these days ${visits === 1 ? "needs" : "need"} moving.`,
     uncounted: "Booked visits couldn’t be counted. Check the dispatch board.",
     none: "No closed days.",
     /** "20 to 22 Oct"; one day is written by its caller, "Tue 20 Oct". */
     period: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),
     setBy: (who: string, when: string) => keptWhole(`Closed by ${who} on ${when}`),
-    unrecorded: "Closed before this page existed.",
-    booked: (visits: number) =>
-      `${String(visits)} ${visits === 1 ? "visit is" : "visits are"} still booked. Move ${
-        visits === 1 ? "it" : "them"
-      } on the dispatch board.`,
+    booked: (visits: number) => `${String(visits)} ${visits === 1 ? "visit" : "visits"} still booked.`,
     show: "See on the board",
     /** The link's whole name, since the list holds many and each link says the same. */
     showLabel: (period: string) => keptWhole(`See ${period} on the board`),
@@ -679,7 +662,7 @@ export const settings = {
       description: "Keep it to one line.",
       minutes: "Between 30 minutes and the length of a day.",
       service_exists: "That name is already in use.",
-      last_of_kind: "Clients would have nothing of this kind to book. Keep it offered.",
+      last_of_kind: "Clients can book no other. Keep it offered.",
       in_use: "It belongs to a package. Change it in Packages.",
       not_found: changed("No longer exists."),
       offline: OFFLINE,
@@ -701,7 +684,7 @@ export const settings = {
       on: "On",
       off: "Off",
       /** Offered reads so until it has both a price and a length. */
-      waiting: "No, until it has a price and a length",
+      waiting: "Needs a price and length",
       /** The visits it may go with, as a box names them and as a row lists them: "First fits, service visits". */
       kindsOf: { first_fit: "First fits", service: "Service visits", replacement: "Replacements" },
       goesWith: (kinds: readonly string[]) =>
@@ -721,7 +704,7 @@ export const settings = {
       /** "Rs. 1,200 incl. 5% GST · 45 min" */
       both: (price: string, minutes: string) => `${price} · ${keptWhole(minutes)}`,
       errors: {
-        name: `Up to ${String(ADD_ON_NAME_MAX)} characters, a name no other add-on has.`,
+        name: `Use a new name, up to ${String(ADD_ON_NAME_MAX)} characters.`,
         minutes: `Between ${String(ADD_ON_MINUTES_BOUNDS.min)} and ${String(ADD_ON_MINUTES_BOUNDS.max)} minutes.`,
         goes_with: "Tick a visit it goes with.",
         consumable: "Choose an item in the kit.",
@@ -855,7 +838,7 @@ export const settings = {
       payment_terms_days: "Whole days, up to 365.",
       warranty_days: "Whole days, up to 3,650.",
       their_code: "Up to 40 characters.",
-      unit_price: "A price, to two places.",
+      unit_price: "Enter a price, up to two decimals.",
       pack_size: "A whole number, 1 or more.",
       minimum_order: "A whole number, 1 or more.",
       lead_time_days: "Whole days, up to 365.",
@@ -863,7 +846,7 @@ export const settings = {
       consumable_codes: changed("That item is no longer listed."),
       id: changed("That supplier is gone."),
       not_found: changed("That supplier is gone."),
-      invalid_request: "Check the name, the GSTIN (15 characters) and the phone (10 digits).",
+      invalid_request: "Check the fields marked.",
       not_permitted: NOT_PERMITTED,
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
@@ -940,10 +923,8 @@ export const settings = {
     },
     retiring: {
       from: "Retire from",
-      question: (name: string, from: string) =>
-        keptWhole(`Technicians can’t log ${name} from ${from}. Past jobs keep it.`),
-      toolQuestion: (name: string, from: string) =>
-        keptWhole(`${name} can’t be added or requested from ${from}. The ones you have stay.`),
+      question: (name: string, from: string) => keptWhole(`Technicians can’t log ${name} from ${from}.`),
+      toolQuestion: (name: string, from: string) => keptWhole(`${name} can’t be added or requested from ${from}.`),
     },
     usage: {
       title: "Expected use per visit",
@@ -967,7 +948,7 @@ export const settings = {
       not_permitted: NOT_PERMITTED,
       name: "That name is taken, or doesn’t start with a letter or digit.",
       sku: "Letters only: bottle, pack.",
-      sku_size: "A supplier sells it in this size. Add another size as a new item.",
+      sku_size: "A supplier sells this size. Add a new item instead.",
       unit: "Letters only: strip, ml, sachet.",
       sku_cost: "Enter the cost in whole rupees.",
       reorder_kit: "A whole number, or blank.",
@@ -998,7 +979,7 @@ export const settings = {
     failureReasons: "Reasons a hair patch failed",
     item: (position: number) => keptWhole(`Item ${String(position)}`),
     clientWords: (position: number) => keptWhole(`Item ${String(position)}, as the client reads it`),
-    clientNote: "Beneath each item, what the client’s record says. Leave it empty to show them nothing.",
+    clientNote: "The second line shows to the client.",
     clientNone: "Only the technician sees it",
     reason: (position: number) => keptWhole(`Reason ${String(position)}`),
     /** The icons beside an item: each names what it does and the item, so a screen reader says which. */
@@ -1017,14 +998,13 @@ export const settings = {
     /** A refusal of the list with the limits the API gave it. */
     limits: {
       items: (most: number) => keptWhole(`Keep 1 to ${String(most)} items.`),
-      label: (longest: number) =>
-        keptWhole(`Give each item words, up to ${String(longest)} characters, with no repeats.`),
+      label: (longest: number) => keptWhole(`Each item needs its own words, up to ${String(longest)} characters.`),
       client: (longest: number) => keptWhole(`Keep the client’s words to ${String(longest)} characters.`),
     },
     errors: {
       not_permitted: NOT_PERMITTED,
       items: "Keep at least one item.",
-      label: "Give each item words, with no repeats.",
+      label: "Each item needs its own words.",
       client: "Shorten the client’s words.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
@@ -1051,7 +1031,7 @@ export const settings = {
     open: (email: string) => keptWhole(`Open ${email}`),
     form: {
       /** The console admits one Google group: a person added here signs in once they are in it too. */
-      group: "Add them to the ops@maneman.in Google group too, or they can’t sign in.",
+      group: "To sign in, they also need the ops@maneman.in Google group.",
       addTitle: "Add a person",
       email: "Sign-in email",
       mobile: "Mobile",
@@ -1074,10 +1054,10 @@ export const settings = {
       email: "Enter their sign-in email.",
       unreadable_mobile: "Enter a 10-digit Indian mobile.",
       number_in_use: "That’s a client’s mobile. Use another.",
-      already_listed: "Already listed. Use Change.",
+      already_listed: "Already listed.",
       place: "Choose where.",
       not_permitted: "You can change staff only where you manage the team.",
-      last_admin: "Someone must keep Admin nationally. Give it to someone else first.",
+      last_admin: "Give someone else national Admin first.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,

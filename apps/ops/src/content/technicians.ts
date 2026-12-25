@@ -25,9 +25,8 @@ export const technicians = {
     keptWhole(
       city === null ? `${String(count)} ${count === 1 ? "technician" : "technicians"}` : `${String(count)} in ${city}`,
     ),
-  /** The folded panel's line: "1 technician, no longer taking visits". */
-  switchedOffLine: (count: number) =>
-    keptWhole(`${String(count)} ${count === 1 ? "technician" : "technicians"}, no longer taking visits`),
+  /** The folded panel's line: "1 technician". */
+  switchedOffLine: (count: number) => keptWhole(`${String(count)} ${count === 1 ? "technician" : "technicians"}`),
   narrow: "Filter technicians",
   /** The Leave column: away today until when, the first day of leave to come, or nothing. */
   away: (until: string) => keptWhole(`Away until ${until}`),
@@ -100,7 +99,7 @@ export const technicians = {
   /** A technician's state on the roster, as its Status column says it. */
   states: { working: "Working", away: "Away", kit_short: "Kit short", training: "In training" },
   /** Above the roster, where the kits couldn’t be read: nobody’s state can say Kit short. */
-  kitsUnread: "Couldn’t read whose kit is short.",
+  kitsUnread: "Couldn’t load the kits.",
   /** Their own week of hours, and where their day starts (docs/decisions/0210-booking-by-start-time.md). */
   hours: {
     weekdays: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
@@ -133,16 +132,16 @@ export const technicians = {
     businessReach: "The setting for everyone",
     search: {
       label: "Search for a place",
-      unavailable: "Search isn’t working right now. Try again shortly.",
+      unavailable: "Search isn’t working. Try again.",
       attribution: "Powered by Google",
       found: (count: number) => keptWhole(`${String(count)} ${count === 1 ? "place" : "places"} found`),
     },
     errors: {
       not_permitted: NOT_PERMITTED,
-      invalid_request: "Pick at least one time that ends after it starts.",
+      invalid_request: "The end must be after the start.",
       no_days: "Pick at least one day.",
-      ends: "The day ends after it starts.",
-      reach: "Enter 1–60 km, or leave it empty for the setting for everyone.",
+      ends: "The end must be after the start.",
+      reach: "Enter 1–60 km, or leave it empty.",
       not_found: changed("No longer exists."),
       unavailable: "Google couldn’t place it. Try another search.",
       offline: OFFLINE,
@@ -190,8 +189,8 @@ export const technicians = {
     },
     /** Hair systems short, together, as the redesign counts them: "1 hair patch". Each is named in its row. */
     shortSystems: (count: number) => keptWhole(`${quantity(count)} ${count === 1 ? "hair patch" : "hair patches"}`),
-    shortNotice: (items: readonly string[]) => keptWhole(`Short for the visits already allotted: ${items.join("; ")}.`),
-    shortUnread: "Couldn’t read what the visits allotted need.",
+    shortNotice: (items: readonly string[]) => keptWhole(`Short for booked visits: ${items.join("; ")}.`),
+    shortUnread: "Couldn’t load what’s short.",
     askCount: (item: string) => keptWhole(`Ask for a count of ${item}`),
     counting: (firstName: string) => keptWhole(`Count task sent to ${firstName}.`),
   },
@@ -215,9 +214,9 @@ export const technicians = {
     revoking: "Revoking…",
     revoked: (date: string) => keptWhole(`Revoked ${date}`),
     /** The board draws no revoke, so nothing writes what one does. */
-    warning: "Signs the phone out. They can’t sign in again until you allow it.",
+    warning: "They can’t sign in again until you allow it.",
     // The board draws no revoke, so nothing writes what follows one.
-    stopped: (date: string) => keptWhole(`Sign-in blocked since ${date}, when a phone was revoked.`),
+    stopped: (date: string) => keptWhole(`Sign-in blocked since ${date}.`),
     outOfCodes: "Out of login codes for today.",
     allow: "Allow sign-in",
     allowing: "Allowing…",
@@ -258,7 +257,6 @@ export const technicians = {
     takeLabel: (period: string, technician: string) => keptWhole(`Cancel ${technician}’s leave, ${period}`),
     check: {
       title: (period: string) => keptWhole(`Cancel leave, ${period}?`),
-      line: "They can be booked on those days again.",
       send: "Cancel leave",
       sending: "Cancelling…",
       back: "Keep leave",
@@ -267,9 +265,7 @@ export const technicians = {
     // Leave recorded over jobs already booked moves none of them.
     stranded: {
       title: (count: number) =>
-        keptWhole(
-          `${String(count)} ${count === 1 ? "visit is" : "visits are"} still booked on these days. Move ${count === 1 ? "it" : "them"} on the dispatch board.`,
-        ),
+        keptWhole(`${String(count)} ${count === 1 ? "visit" : "visits"} still booked on these days`),
       job: (when: string, client: string) => keptWhole(`${when} · ${client}`),
       noClient: "No client",
       show: "See on the board",
@@ -277,7 +273,7 @@ export const technicians = {
     },
     errors: {
       not_permitted: NOT_PERMITTED,
-      invalid_request: "The last day must follow the first, within a year, and part of a day must end after it starts.",
+      invalid_request: "The end must be after the start, within a year.",
       not_found: changed("No longer exists."),
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
@@ -312,7 +308,7 @@ export const technicians = {
   payGrade: {
     label: "Pay grade",
     optional: "Pay grade (optional)",
-    none: "No grade, so not paid",
+    none: "No grade, not paid",
     reading: "Loading grades…",
     failed: "Couldn’t load the pay grades.",
   },
@@ -327,15 +323,15 @@ export const technicians = {
    * A technician with no city takes no client bookings until ops set one: a visit goes only to a technician in its
    * own city (docs/decisions/0117-a-technician-takes-visits-in-their-own-city.md).
    */
-  noCity: "No city, so no bookings",
+  noCity: "No city, no bookings",
   add: {
     open: "Add a technician",
     title: "Add a technician",
     save: "Add technician",
     saving: "Adding…",
-    added: (name: string) => keptWhole(`${name} added. They can sign in now.`),
+    added: (name: string) => keptWhole(`${name} added.`),
     /** Added, but the grade chosen did not save, so it is given on their details. */
-    addedNoGrade: (name: string) => keptWhole(`${name} added. Their pay grade didn’t save. Set it in their details.`),
+    addedNoGrade: (name: string) => keptWhole(`${name} added. Set their pay grade in Details.`),
   },
   details: {
     title: "Details",
@@ -346,7 +342,7 @@ export const technicians = {
     city: "City",
     fitting: "Fitting",
     trained: "Trained",
-    notTrained: "Not trained, so no first fits",
+    notTrained: "Not trained",
     change: "Edit details",
     changeLabel: (name: string) => keptWhole(`Edit ${name}’s details`),
     save: "Save",
@@ -360,23 +356,19 @@ export const technicians = {
     /** Said before they are switched off: what it leaves with nobody, which Tasks then raises. */
     warning: (visits: number) =>
       visits === 0
-        ? "Signs them out. Nothing is booked on them."
-        : `Signs them out. ${String(visits)} upcoming ${visits === 1 ? "visit goes" : "visits go"} back to the dispatch board.`,
+        ? "Signs them out."
+        : `Signs them out. ${String(visits)} ${visits === 1 ? "visit goes" : "visits go"} back to Dispatch.`,
     /** Their tools, before and after: "Collect Clipper, T-0001; Hair dryer, T-0004." */
     collect: (tools: readonly string[]) => `Collect ${tools.join("; ")}.`,
     tools: "Tools to collect",
     confirm: "Switch off",
     sending: "Switching off…",
-    returned: (count: number) =>
-      count === 0
-        ? "No upcoming visits."
-        : `${String(count)} ${count === 1 ? "visit is" : "visits are"} back on the dispatch board.`,
+    returned: (count: number) => keptWhole(`${String(count)} ${count === 1 ? "visit" : "visits"} to reassign`),
     visit: (when: string, client: string) => keptWhole(`${when} · ${client}`),
     noClient: "No client",
-    move: "Reassign on the dispatch board",
+    move: "Reassign in Dispatch",
   },
   switchOn: {
-    note: "Switched off. Can’t sign in or be booked.",
     open: "Switch back on",
     openLabel: (name: string) => keptWhole(`Switch ${name} back on`),
     sending: "Switching on…",
@@ -385,10 +377,10 @@ export const technicians = {
   switchedOff: "Switched off",
   /** Why an add, a change or a switch was refused; nothing changed either way. */
   errors: {
-    number_in_use: "Another active technician signs in with that number.",
-    number_in_use_now: "Another active technician now uses this number. Change one of them first.",
+    number_in_use: "Another technician uses that number.",
+    number_in_use_now: "Another technician uses this number. Change one first.",
     unreadable_mobile: "Enter a 10-digit Indian mobile.",
-    name_taken: "Another technician goes by that name. Add a surname or an initial.",
+    name_taken: "Name taken. Add a surname or initial.",
     invalid_request: "Enter their name and a 10-digit Indian mobile.",
     not_found: changed("No longer on the roster."),
     not_permitted: NOT_PERMITTED,

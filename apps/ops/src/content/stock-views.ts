@@ -4,7 +4,7 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 export const stockViews = {
   expiring: {
     title: "Expiring",
-    within: (days: number) => keptWhole(`Within ${String(days)} days, soonest first`),
+    within: (days: number) => keptWhole(`Within ${String(days)} days`),
     none: (days: number) => keptWhole(`Nothing expires within ${String(days)} days.`),
     columns: ["Item", "Lot", "Where", "Left", "Expires"] as const,
     find: "Find an item, lot or place",

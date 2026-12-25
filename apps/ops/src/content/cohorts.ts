@@ -47,26 +47,17 @@ export const cohorts = {
       keptWhole(came === 0 ? "None came before" : `Before:\u00a0${share(booked, came)}`),
     /** Beneath the table: which days "before" is, and the day its people are counted as they stood on. */
     daysBefore: (days: number, [from, to]: readonly [string, string], stoodOn: string) =>
-      keptWhole(
-        `Before is the ${quantity(days)} days from ${from} to ${to}, counted as it stood on ${stoodOn}, so both had as long to book.`,
-      ),
+      keptWhole(`Before: ${quantity(days)} days, ${from} to ${to}, as of ${stoodOn}`),
     dayBefore: (day: string, stoodOn: string | null) =>
-      keptWhole(
-        `Before is ${day}, counted as it stood ${stoodOn === null ? "that day" : `on ${stoodOn}`}, so both had as long to book.`,
-      ),
-    keptSince: (day: string) =>
-      keptWhole(
-        `We have kept how far each person got since ${day}, so each cohort compares once both periods are after it.`,
-      ),
-    lost: (count: number) =>
-      keptWhole(`${quantity(count)} marked lost ${count === 1 ? "is" : "are"} in those who came, not in Not booked.`),
+      keptWhole(`Before: ${day}${stoodOn === null ? "" : `, as of ${stoodOn}`}`),
+    keptSince: (day: string) => keptWhole(`Compares only days after ${day}.`),
     find: "Find a lead",
     none: "No one in it.",
     person: "Lead",
     /** The call list's heads: a pincode stands for the city of someone in none of ours. */
     calls: { name: "Lead", mobile: "Number", city: "Place" },
     /** They have no visit or quote yet: a call may only be about what they asked us. */
-    rule: "Call only about their own enquiry. Never a sales pitch.",
+    rule: "Call only about their own enquiry, never to sell.",
   },
   /** The cohorts built in PostHog, beneath. */
   title: "From PostHog",
@@ -76,12 +67,16 @@ export const cohorts = {
   actions: "Actions",
   /** A figure that opens its cohort's list on the people it counts. */
   openOn: (figure: string, name: string) => `${figure}, ${name}`,
-  columns: { name: "Cohort", members: "Clients", notContacted: statuses.not_contacted, since: "Booked or paid since" },
+  columns: {
+    name: "Cohort",
+    members: "Clients",
+    notContacted: statuses.not_contacted,
+    since: "Booked or paid since joining",
+  },
   differs: (theirs: number, ours: number) => keptWhole(`PostHog has ${quantity(theirs)}, we have ${quantity(ours)}`),
   since: (done: number, been: number) => keptWhole(`${quantity(done)} of ${quantity(been)}, ${share(done, been)}`),
-  /** Beneath its table: what "since" is, and when PostHog was last read. */
-  foot: (updated: string | null) =>
-    keptWhole(`Since they came into the cohort.${updated === null ? "" : ` Updated ${updated}.`}`),
+  /** Beneath its table: when PostHog was last read. */
+  foot: (updated: string) => keptWhole(`Updated ${updated}.`),
   members: {
     find: "Find a client",
     none: "No clients in it.",
@@ -125,7 +120,7 @@ export const cohorts = {
       not_permitted: NOT_PERMITTED,
       not_found: "This cohort is no longer in the console.",
       template_awaiting: "WhatsApp hasn’t approved this message yet.",
-      nobody_to_send: "No one is left to send it to.",
+      nobody_to_send: "No one left to send it to.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,
@@ -135,7 +130,7 @@ export const cohorts = {
   calls: {
     open: "Call list",
     openFor: (name: string) => `Call list: ${name}`,
-    rule: "Call only about their own visit, quote or problem. Never a sales pitch.",
+    rule: "Call only about their own visit, quote or problem, never to sell.",
     /** Calling someone who has given us no name. */
     call: (mobile: string) => keptWhole(`Call ${mobile}`),
     none: "No one to call.",

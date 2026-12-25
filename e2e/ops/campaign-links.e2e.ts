@@ -251,15 +251,7 @@ test("places everyone under the links, and opens those referred and those neithe
   await open(page, { width: 1440, height: 900 }, PEOPLE);
   const { links, referrals, neither, everyone } = copy.foot;
   const all = [links, "Rs. 5,000", "12", "3"];
-  await expectTotals(page, page.getByRole("table"), [
-    ...all,
-    `${referrals.label}${referrals.note}`,
-    "2",
-    `${neither.label}${neither.note}`,
-    "4",
-    everyone,
-    "9",
-  ]);
+  await expectTotals(page, page.getByRole("table"), [...all, referrals.label, "2", neither.label, "4", everyone, "9"]);
 
   await figure(page, copy.people.ofReferrals(2)).click();
   const referred = page.getByRole("dialog", { name: copy.people.ofReferrals(2) });

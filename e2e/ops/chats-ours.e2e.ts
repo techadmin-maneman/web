@@ -1,4 +1,4 @@
-// Chats in Closed and All leave out a client we have only written to, until "Show chats with only our messages too" is
+// Chats in Closed and All leave out a client we have only written to, until "Include chats with no reply" is
 // ticked; the views waiting on someone never held them, and draw no box (src/domain/care/inbox.ts). Names made up.
 import { care as copy } from "../../apps/ops/src/content/care.ts";
 import { expect, test } from "../support.ts";

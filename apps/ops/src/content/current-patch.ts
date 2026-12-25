@@ -24,7 +24,6 @@ export const currentPatch = {
   serviceOn: (day: string) => `next service due ${day}`,
   /** Where that is all there is to say. */
   serviceAlone: (day: string) => `Next service due ${day}`,
-  leaveEmpty: "Leave a date empty if they don’t know it.",
   notKnown: "Not known",
   /** Of ours, where its fit recorded none. */
   notRecorded: "Not recorded",
@@ -39,10 +38,10 @@ export const currentPatch = {
   saved: "Hair patch saved.",
   /** Beneath the boxes, as they are marked: whether the welcome goes. */
   welcome: {
-    goes: "They’ll get the welcome message on WhatsApp, with a link to book.",
-    no_consent: "They haven’t agreed to messages, so no welcome goes.",
+    goes: "Sends a WhatsApp welcome with a booking link.",
+    no_consent: "No welcome message. Not opted in to WhatsApp.",
   },
-  welcomed: "Marked. The welcome message is on its way.",
+  welcomed: "Marked. Welcome message on its way.",
   errors: {
     not_permitted: NOT_PERMITTED,
     kind: "Choose a type.",

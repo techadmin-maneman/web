@@ -145,7 +145,7 @@ describe("the Counts page", () => {
   it("counts a task blind, then counts again what differed", async () => {
     await show();
     await press(opener("Imran Qureshi"));
-    expect(document.body.textContent).toContain(copy.countNote);
+    expect(document.body.textContent).toContain(copy.saveCount);
     expect(document.body.textContent).not.toContain("held");
     answers = [
       { task: { ...KIT, state: "recount" }, items: [{ ...PIECE, state: "recount" }] },

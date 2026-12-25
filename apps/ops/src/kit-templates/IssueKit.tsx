@@ -15,7 +15,7 @@ import { SubmitButton } from "@maneman/ui/SubmitButton";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { isChanged, LATEST } from "@maneman/ui/words";
+import { isChanged } from "@maneman/ui/words";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { kits as copy } from "../content/kits.ts";
@@ -132,7 +132,7 @@ function useIssuing(first: Kits, props: Props) {
     // One whose answer was lost may have theirs.
     const named = words.partly(names(sent), names(refused.code === "unconfirmed" ? unsent.slice(1) : unsent));
     if (sent.length > 0 && isChanged(why)) {
-      refresh(`${named} ${why} ${LATEST}`);
+      refresh(`${named} ${why}`);
       return;
     }
     setFailure(refused);

@@ -14,7 +14,7 @@ type Group = components["schemas"]["Tasks"]["groups"][number]["group"];
 /** Why a payment is to be refunded, beside its amount. */
 const REFUND_WHY: Readonly<Record<string, string>> = {
   refund_failed: "refund failed",
-  not_fitted: "not fitted: refund, or book the fit",
+  not_fitted: "not fitted, refund or book",
 };
 
 /** Where a payment link still owed stands, as the Tasks board says it. */
@@ -209,66 +209,6 @@ export const tasks = {
     staff_task_growth: `Task for ${DEPARTMENT_NAMES.growth}`,
     staff_task_admin: `Task for ${DEPARTMENT_NAMES.admin}`,
   } satisfies Readonly<Record<Group, string>>,
-  /** Why a kind waits, under its name on Today's Needs you. */
-  why: {
-    untold_move: "Moved, and the client not told",
-    move_unanswered: "Moved to another day, not yet answered",
-    reschedule_request: "A technician asked to move a visit",
-    visit_not_begun: "Past its start, no check-in",
-    late_for_next_visit: "An add-on runs into the next visit",
-    visit_left_open: "Started, never closed",
-    unassigned_visit: "Booked with no technician",
-    recall_call: "Wearing a recalled hair patch",
-    unanswered_chat: "Past its reply-by time",
-    message_undelivered: "WhatsApp refused a message",
-    asked_for_person: "Asked our assistant for a person",
-    call_not_known: "We don’t know how our assistant’s call went",
-    call_this_number: "Number not\u00a0proved",
-    erasure_follow_up: "Erased here, still to finish by hand",
-    city_matter: "Sent to the city by Care",
-    remedy_approval: "Over the Care limit",
-    leave_conflict: "A visit on a technician’s leave",
-    leave_request: "A technician asked for leave",
-    address_to_confirm: "Before it unlocks for the technician",
-    fit_details_missing: "Paid for a fit, no hair patch can be matched",
-    lead_to_contact: "Left their details, not called yet",
-    lead_follow_up: "To be contacted today",
-    lead_chat: "A lead past their reply-by time",
-    consultation_request: "Asked for a demo, none booked",
-    first_fit_to_book: "Demo done, no first fit booked",
-    patch_ending: "Another’s hair patch, near its end",
-    patch_service_due: "Another’s hair patch, past its service due date, none booked",
-    heard_from_missing: "After a demo",
-    replacement_order: "Order before the replace-by date",
-    made_to_order_ask: "Asked for a made-to-order hair patch",
-    custom_order_to_send: "Paid, not yet ordered",
-    custom_piece_to_fit: "The hair patch is in, its fit not booked",
-    stock_at_risk: "A visit to come short of stock",
-    at_risk_client: "Past the service due date, none booked",
-    partial_visit: "A visit left partly done",
-    consumables_short: "Fewer consumables than expected",
-    fit_unsigned: "Closed without the client’s sign-off",
-    fit_guarantee_claim: "A claim under the fit guarantee",
-    low_rating: "A visit rated low",
-    kit_request: "A technician asked for items",
-    items_missing: "Not received, or not found",
-    kit_to_issue: "A technician with no kit yet",
-    referral_review: "A referral held to look at",
-    no_show_decision: "Charge or waive a no-show",
-    no_show_dispute: "A client disputes a charge",
-    number_change: "A client asked to change their number",
-    erasure_request: "A client asked to be deleted",
-    grievance: "A client raised a concern",
-    draft_invoice: "An invoice still a draft in Books",
-    payment_owed: "A visit not yet paid for",
-    upi_due: "Paid by UPI at the visit",
-    payment_to_refund: "Owed back, no refund yet",
-    staff_task_operations: "Written by the team",
-    staff_task_customer_care: "Written by the team",
-    staff_task_finance: "Written by the team",
-    staff_task_growth: "Written by the team",
-    staff_task_admin: "Written by the team",
-  } satisfies Readonly<Record<Group, string>>,
   /** A task written by hand on Tasks, and one marked done. */
   write: {
     open: "New task",
@@ -293,8 +233,8 @@ export const tasks = {
     doneLabel: (what: string) => keptWhole(`Mark done: ${what}`),
     errors: {
       what: "Say what needs doing.",
-      due: "Choose a time from now on.",
-      owner: "Choose someone in that department who uses the console.",
+      due: "Choose a time later than now.",
+      owner: "Choose someone in that department.",
       client: "Choose a client in your cities.",
       city: "Choose a city.",
       not_found: changed("This task is done or gone."),
@@ -331,10 +271,10 @@ export const tasks = {
   /** The tasks that left the board, on a tab of their own: how each left, who cleared it and when. */
   done: {
     title: "Done",
-    none: "Nothing left the board in these days.",
+    none: "Nothing done in these days.",
     /** Nothing of those that left is of the kind, way out or person chosen. */
     noMatch: "Nothing in Done matches.",
-    more: (cap: number) => keptWhole(`Showing the latest ${String(cap)}. Choose fewer days to see the rest.`),
+    more: (cap: number) => keptWhole(`Latest ${String(cap)}`),
     how: "How",
     by: "By",
     when: "When",
@@ -373,7 +313,8 @@ export const tasks = {
   open: (name: string) => keptWhole(`Open ${name}`),
   decide: DECIDE,
   /** A group longer than the board lists: its count is all of them. */
-  shown: (shown: number, count: number) => keptWhole(`Longest ${quantity(shown)} of ${quantity(count)}.`),
+  shown: (shown: number, count: number) =>
+    keptWhole(`Showing the ${quantity(shown)} waiting longest, of ${quantity(count)}.`),
   /** A card's way to its drawer, with everything else done on the task. */
   details: "Details",
   /** A group shows its five longest waits until ops ask for the rest. */
@@ -386,16 +327,16 @@ export const tasks = {
   /** A move the client has not heard of, settled from its row. */
   call: {
     call: (mobile: string) => keptWhole(`Call ${mobile}`),
-    told: "Told by phone",
+    told: "Mark told by phone",
     recording: "Recording…",
     failed: FAILED,
   },
   /** More were waiting than one look reads. */
   truncated: "Counts may be incomplete.",
   /** Tasks past the lapse days set in Settings, left off the board until asked for. */
-  lapsed: (count: number) => keptWhole(`${quantity(count)} lapsed ${count === 1 ? "task is" : "tasks are"} left out.`),
+  lapsed: (count: number) => keptWhole(`${quantity(count)} lapsed`),
   showLapsed: "Show them",
-  hideLapsed: "Leave them out",
+  hideLapsed: "Hide them",
   /** The second line, one per group: the one fact the group turns on. */
   subs: {
     /**
@@ -425,7 +366,6 @@ export const tasks = {
     /** "Bonding glue 1 bottle, Solvent 1 bottle": what they asked for, or are missing; whose heads the row. */
     items: (items: readonly { readonly name: string; readonly amount: string }[]) =>
       items.map(({ name, amount }) => `${name} ${keptWhole(amount)}`).join(", "),
-    kit_to_issue: "No kit yet",
     /** "Wed 23 Sep, 10:30 am, and Sameer is away": move it on the dispatch board, or take the leave back. */
     leave_conflict: (when: string, technician: string) => keptWhole(`${when} · ${technician} is away`),
     /** "Sat 26 Sep to Mon 28 Sep · Sister's wedding" */
@@ -438,8 +378,8 @@ export const tasks = {
     /** "First fit Sat 19 Dec, 9:00 am · size, density": what of their hair profile is blank. */
     fit_details_missing: (visit: string, when: string, missing: readonly ("size" | "colour" | "density")[]) =>
       keptWhole(`${visit} ${when} · ${missing.join(", ")}`),
-    /** "Demo done Tue 22 Sep · not asked": kept on the client's page, under How they found us. */
-    heard_from_missing: (consulted: string) => keptWhole(`Demo done ${consulted} · not asked`),
+    /** "Demo done Tue 22 Sep": kept on the client's page, under How they found us. */
+    heard_from_missing: (consulted: string) => keptWhole(`Demo done ${consulted}`),
     /** "Asked for 23 Sep 2026, morning": the day nobody could book for them, self-serve booking being off. */
     consultation_request: (day: string, when: string) => keptWhole(`Asked for ${day}, ${when}`),
     /**
@@ -459,18 +399,18 @@ export const tasks = {
     withFirstFit: (when: string | null) =>
       keptWhole(when === null ? "+ first fit" : `+ first fit, ${when.toLowerCase()}`),
     /**
-     * "Demo Thu 10 Sep, morning · not fitted · picked Mane Man Natural". The window is the consultation's,
+     * "Demo Thu 10 Sep, morning · picked Mane Man Natural". The window is the consultation's,
      * which the fit is booked in from the row; none where a fit cannot start in it. The product is the one the client
      * picked on Options, where they did. The task goes when the client books.
      */
     first_fit_to_book: (consulted: string, when: string | null, picked: string | null) => {
       const visit = when === null ? `Demo ${consulted}` : `Demo ${consulted}, ${when.toLowerCase()}`;
-      return keptWhole(picked === null ? `${visit} · not fitted` : `${visit} · not fitted · picked ${picked}`);
+      return keptWhole(picked === null ? visit : `${visit} · picked ${picked}`);
     },
-    /** "Service visit · Tue 22 Sep, 9:00 am · no technician": send someone from the board. */
-    unassigned_visit: (visit: string, when: string) => keptWhole(`${visit} · ${when} · no technician`),
-    /** "MM-ESS-0000041-R · recalled, replacement free": call them to book it. */
-    recall_call: (pieces: string) => keptWhole(`${pieces} · recalled, replacement free`),
+    /** "Service visit · Tue 22 Sep, 9:00 am": send someone from the board. */
+    unassigned_visit: (visit: string, when: string) => keptWhole(`${visit} · ${when}`),
+    /** "MM-ESS-0000041-R · replacement free": call them to book it. */
+    recall_call: (pieces: string) => keptWhole(`${pieces} · replacement free`),
     /** "Service visit 11:00 am · Imran", or the start alone where no technician is named. */
     visit_not_begun: (visit: string, technician: string) =>
       keptWhole([visit, technician].filter((part) => part !== "").join(" · ")),
@@ -578,12 +518,12 @@ export const tasks = {
     /** "To contact today, 11:00 am", or "Try again Mon 15 Mar · The price" for one lost until then. */
     lead_follow_up: (when: string, again: { readonly wasLost: string | null } | null) =>
       again === null ? keptWhole(`To contact ${when}`) : dotted(keptWhole(`Try again ${when}`), again.wasLost),
-    /** "Delete lead 6105… (D1 Person ID 1f2e…) in Zoho, then empty it from the recycle bin." */
+    /** "Delete lead 6105… (D1 Person ID 1f2e…) in Zoho, and from its recycle bin." */
     erasure_follow_up: (lead: string | null, person: string, calls: readonly string[]) =>
       [
         lead === null
-          ? `Search Zoho for D1 Person ID ${person}. Delete what you find, then empty it from the recycle bin.`
-          : `Delete lead ${lead} (D1 Person ID ${person}) in Zoho, then empty it from the recycle bin.`,
+          ? `Delete D1 Person ID ${person} in Zoho, and from its recycle bin.`
+          : `Delete lead ${lead} (D1 Person ID ${person}) in Zoho, and from its recycle bin.`,
         ...deleteCalls(calls),
       ].join(" "),
     asked_for_person: "On a call from our assistant",
@@ -601,9 +541,6 @@ export const tasks = {
         `${String(visits)} free service ${visits === 1 ? "visit" : "visits"}${why === null ? "" : ` · ${why}`}`,
       ),
     number_change: "Both numbers verified",
-    erasure_request: "Requested in the app",
-    // A concern about their data, which the app promises an answer to within 30 days.
-    grievance: "Raised in the app",
     // The client cannot open the invoice until somebody sends it in Books.
     draft_invoice: (visit: string) => keptWhole(`Visit of ${visit} · draft in Books`),
     /**
@@ -700,29 +637,29 @@ export const tasks = {
    */
   close: {
     open: "Close without follow-up",
-    label: "Why no follow-up is needed",
+    label: "Why",
     /** A City matter closes once the city has dealt with it. */
     cityMatter: { open: "Mark done", label: "What was done" },
     /** An at-risk client closes with what came of the call. */
     atRisk: { open: "Close", label: "What came of the call" },
     /** A patch ending soon closes once Care have called, with what came of it. */
-    patchEnding: { open: "Called", label: "What came of the call" },
+    patchEnding: { open: "Mark called", label: "What came of the call" },
     /** Consumables short close once checked against the kit. */
-    consumablesShort: { open: "Checked", label: "What the kit showed" },
+    consumablesShort: { open: "Mark checked", label: "What the kit showed" },
     /** A fit closed without sign-off closes once Care have called the client. */
-    fitUnsigned: { open: "Called", label: "What the client said" },
+    fitUnsigned: { open: "Mark called", label: "What the client said" },
     /** An erasure's Zoho leftovers close once deleted and gone from the recycle bin, with no words kept. */
-    erasureFollowUp: { open: "Done", label: "Done" },
+    erasureFollowUp: { open: "Mark done", label: "Done" },
     /** A message not delivered closes once Care have told the client another way, with how. */
-    messageUndelivered: { open: "Told", label: "How the client was told" },
+    messageUndelivered: { open: "Mark told", label: "How the client was told" },
     /** A fit guarantee claim closes with what was done: a refit, or a refund. */
-    guaranteeClaim: { open: "Done", label: "What was done" },
+    guaranteeClaim: { open: "Mark done", label: "What was done" },
     /** A low rating closes once Care have called, with what the client said. */
-    lowRating: { open: "Called", label: "What the client said" },
+    lowRating: { open: "Mark called", label: "What the client said" },
     /** A technician's ask to move a visit closes with what was agreed with the client. */
     reschedule: { open: "Close", label: "What was agreed" },
     /** A hair system made to order closes once it is ordered, paid for and the fitting booked with the client. */
-    madeToOrder: { open: "Ordered", label: "What was ordered and booked" },
+    madeToOrder: { open: "Mark ordered", label: "What was ordered and booked" },
     /** What a failed refund still has to send closes for less, or for a reason in Finance's own words. */
     refundLeft: {
       open: "Close",
@@ -747,7 +684,7 @@ export const tasks = {
       not_permitted: NOT_PERMITTED,
       not_found: changed("Already booked or closed."),
       invalid_request: "Give a reason.",
-      failure_reason: changed("That reason is no longer listed, or no hair patch of the fit is on record."),
+      failure_reason: changed("Reason no longer listed, or no hair patch on record."),
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,
@@ -762,10 +699,10 @@ export const tasks = {
     record: "Record",
     recording: "Recording…",
     errors: {
-      invalid_request: "Enter the UTR as the bank shows it: letters and digits.",
-      not_due: "This visit isn’t paid at the visit.",
-      already_paid: "This visit’s payment is already recorded.",
-      reference_used: "That UTR is already recorded against another payment.",
+      invalid_request: "Letters and digits only.",
+      not_due: "This visit isn’t paid by UPI at the visit.",
+      already_paid: "Already recorded.",
+      reference_used: "That UTR is on another payment.",
       not_permitted: NOT_PERMITTED,
       offline: OFFLINE,
       unknown: FAILED,
@@ -783,10 +720,10 @@ export const tasks = {
     outcomes: {
       resent: "Sent again.",
       sent: "Link created and sent.",
-      not_texted: "Not sent: this is a test number.",
+      not_texted: "Test number, not sent.",
       paid: "Already paid.",
-      refused: "Razorpay refused this link. Send one from the Razorpay dashboard.",
-      closed: "This link has closed. Send one from the Razorpay dashboard.",
+      refused: "Razorpay refused it. Send one from Razorpay.",
+      closed: "Link closed. Send one from Razorpay.",
     },
     errors: {
       not_permitted: NOT_PERMITTED,
@@ -875,7 +812,7 @@ export const needsAHand = {
   sending: "Sending…",
   done: "Mark done",
   closing: "Closing…",
-  shown: (shown: number, count: number) => keptWhole(`Oldest ${String(shown)} of ${String(count)}.`),
+  shown: (shown: number, count: number) => keptWhole(`Oldest ${String(shown)} of ${String(count)}`),
   errors: {
     not_permitted: NOT_PERMITTED,
     not_found: changed("Already closed."),

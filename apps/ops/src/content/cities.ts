@@ -31,7 +31,7 @@ export const cities = {
     served: "Served",
     notServed: "Not served",
     /** A city served that no active technician works in: clients there can book, and nobody can go. */
-    noTechnician: "Served, but no technician works here",
+    noTechnician: "No technician",
     /** Beneath the cities: those that take bookings with nobody to send, named, as the redesign says it. */
     noTechnicians: (names: readonly string[]) =>
       keptWhole(
@@ -47,7 +47,7 @@ export const cities = {
     addTitle: "Add a city",
     name: "Name",
     stateCode: "State code",
-    stateCodeHint: "Two letters: HR for Haryana",
+    stateCodeHint: "HR for Haryana",
     state: "State",
     zone: "Zone",
     noZone: "No zone",
@@ -66,7 +66,7 @@ export const cities = {
       zone: "Choose one of our zones.",
       taken: "Another city has that name.",
       not_found: changed("That city has gone."),
-      in_use: "Clients, pincodes or staff now name this city. Set Offered to No instead.",
+      in_use: "In use by clients, pincodes or staff. Set Offered to No.",
       no_service_area: "It’s the only city served. Serve another first.",
     },
     /**
@@ -115,8 +115,8 @@ export const cities = {
     },
     /** A city's figure refused against the national rule it keeps within. */
     conflicts: {
-      checkin_radius_m: "A city’s check-in radius can’t be wider than the national radius at a rough pin.",
-      reminder_hour: "A city’s reminders can’t go out after the address unlocks.",
+      checkin_radius_m: "Can’t be wider than the national rough-pin radius.",
+      reminder_hour: "Can’t be after the address unlocks.",
       promotion_hours: "A city’s reminders must go out before promotional message hours end.",
     },
   },
@@ -171,13 +171,13 @@ export const cities = {
     added: "Zone added.",
     deleted: "Zone deleted.",
     /** Beside the way to delete it, where something still names the zone. */
-    inUse: "A city, stock place, technician or staff access still names this zone.",
+    inUse: "Still used by a city, stock place, technician or staff access.",
     errors: {
       ...common,
       name: "Letters first, up to 40 characters.",
-      taken: "A zone goes by that name already.",
+      taken: "Another zone has that name.",
       not_found: changed("That zone is gone."),
-      in_use: "A city, stock place, technician or staff access still names this zone.",
+      in_use: "Still used by a city, stock place, technician or staff access.",
     },
   },
   registrations: {

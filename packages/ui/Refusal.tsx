@@ -6,7 +6,7 @@ import { InlineMessage } from "./InlineMessage.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import { errorText, formError, type Failure } from "@maneman/web-kit/refusal";
 import { useEffect, useId, type ReactNode } from "react";
-import { isChanged, LATEST } from "./words.ts";
+import { isChanged } from "./words.ts";
 import { useRefreshPage } from "./refresh.ts";
 import form from "./forms.module.css";
 
@@ -14,7 +14,7 @@ import form from "./forms.module.css";
 export function useRereadOnChange(said: string | null): void {
   const refresh = useRefreshPage();
   useEffect(() => {
-    if (said !== null && isChanged(said)) refresh(`${said} ${LATEST}`);
+    if (said !== null && isChanged(said)) refresh(said);
   }, [refresh, said]);
 }
 

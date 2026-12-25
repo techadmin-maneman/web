@@ -8,9 +8,9 @@ export const siteUse = {
   cohorts: "Cohorts",
   latest: "Latest",
   none: "None",
-  notMeasured: "App use isn’t measured. They turned it off in the app.",
+  notMeasured: "They turned this off in the app.",
   unread: "PostHog can’t be reached.",
-  recording: "Watch the recording",
+  recording: "Watch recording",
   /** Read after it, to tell one recording from another: " · Entered a pincode, 6 Dec, 10:15 am". */
   recordingOf: (action: string, when: string) => keptWhole(` · ${action}, ${when}`),
   posthog: "Open in PostHog",

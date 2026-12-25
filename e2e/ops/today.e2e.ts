@@ -116,14 +116,13 @@ test("opens on Dispatch's home: today's visits, those running late, and the visi
   await expect(page.getByRole("region", { name: copy.needs })).toContainText(tasks.groups.replacement_order);
 });
 
-test("lists Needs you by kind, why it waits and when it is due, each opening Tasks on that kind", async ({ page }) => {
+test("lists Needs you by kind, how many wait and when it is due, each opening Tasks on that kind", async ({ page }) => {
   await page.clock.setFixedTime(NOON);
   await answer(page, { "GET /api/tasks": json(TASKS), "GET /api/dispatch": json(BOARD) });
   await page.goto("/today");
   const needs = page.getByRole("region", { name: copy.needs });
   await expect(needs.getByRole("link", { name: copy.allTasks })).toBeVisible();
   const kind = needs.getByRole("listitem").filter({ hasText: tasks.groups.replacement_order });
-  await expect(kind).toContainText(tasks.why.replacement_order);
   await expect(kind).toContainText(
     new RegExp(`${tasks.due.overdue}|${tasks.due.today}|${tasks.due.week}|${tasks.due.later}`),
   );

@@ -43,7 +43,7 @@ export const quality = {
   raiseMeans: "The lot is blocked.",
   /** "Recall BAD-0921" */
   raiseLot: (lotCode: string) => keptWhole(`Recall ${codeWhole(lotCode)}`),
-  raisedSaid: "Recalled. Its hair patches are blocked, and their wearers are due a replacement.",
+  raisedSaid: "Recalled. The lot is blocked.",
   /** "9 pieces held in 3 places · 4 clients wear it": how far a recall reaches. */
   reach: (held: { amount: string; places: number }, clients: number) =>
     dotted(
@@ -84,7 +84,7 @@ export const quality = {
   failedOf: (failed: number, fitted: number) => keptWhole(`${quantity(failed)} of ${quantity(fitted)} failed`),
   risk: "Value at risk",
   findLot: "Find a lot, item or place",
-  noRisk: "Everything held will be used before it expires.",
+  noRisk: "Nothing at risk.",
   riskColumns: ["Place", "Item", "Lot", "Expires", "Left over", "Value", "What to do"] as const,
   suggestions: {
     write_off: "Write\u00a0off",

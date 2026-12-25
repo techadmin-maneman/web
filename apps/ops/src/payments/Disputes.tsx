@@ -148,7 +148,6 @@ function Dispute({ each, now, may, onRuled }: DisputeProps) {
                 {...control}
                 className={shared.reasonField}
                 maxLength={REASON_MAX_CHARS}
-                placeholder={copy.reason.placeholder}
                 value={reason}
                 disabled={sending}
                 onChange={(event) => {

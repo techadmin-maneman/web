@@ -33,7 +33,7 @@ export const referrals = {
     reason: {
       label: "Why refuse",
       /** Beneath the box: the reward is refused for good, and both clients are told. */
-      final: "This refuses the reward for good, and both clients are told.",
+      final: "Refuses the reward for good. Both clients are told.",
       confirm: "Refuse",
     },
     /** The board draws no empty queue. */
@@ -43,7 +43,7 @@ export const referrals = {
       not_permitted: NOT_PERMITTED,
       not_found: changed("Already decided."),
       // A consultation and fit is sold only once paid, so its grant waits, still held, for the payment.
-      not_paid: "The friend hasn’t paid yet. Release it once they have.",
+      not_paid: "Release once the friend has paid.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,

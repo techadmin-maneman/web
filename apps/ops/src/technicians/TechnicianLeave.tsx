@@ -131,7 +131,6 @@ function Period({
       {step !== "listed" && (
         <CheckPanel
           question={copy.check.title(period)}
-          lines={[copy.check.line]}
           busy={step === "sending"}
           onSend={() => void takeBack()}
           onBack={() => {

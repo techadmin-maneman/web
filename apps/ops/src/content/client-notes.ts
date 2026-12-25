@@ -24,9 +24,9 @@ export const staffNotes = {
     unconfirmed: UNCONFIRMED,
     not_permitted: NOT_PERMITTED,
     superseded: changed("Someone changed this note first."),
-    invalid_request: "Write the note first.",
+    invalid_request: "Write a note.",
     /** Said on the box an empty note was refused on. */
-    body: "Write the note first.",
+    body: "Write a note.",
     offline: OFFLINE,
     unknown: FAILED,
   },
@@ -49,9 +49,9 @@ export const clientAlerts = {
   atVisit: (name: string) => keptWhole(`${name} at a visit`),
   errors: {
     not_permitted: NOT_PERMITTED,
-    invalid_request: "Write the alert first.",
+    invalid_request: "Write an alert.",
     /** Said on the box an empty alert was refused on. */
-    body: "Write the alert first.",
+    body: "Write an alert.",
     offline: OFFLINE,
     unknown: FAILED,
   },

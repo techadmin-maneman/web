@@ -22,7 +22,7 @@ import { Toast } from "./Toast.tsx";
 import { useHeldReads } from "./useLoad.ts";
 import { useOneAtATime } from "./useOneAtATime.ts";
 import { useRowSelection, type RowSelection } from "./useRowSelection.ts";
-import { deleting, isChanged, LATEST, tables } from "./words.ts";
+import { deleting, isChanged, tables } from "./words.ts";
 import { typeLook } from "./type.ts";
 import styles from "./chosen-actions.module.css";
 
@@ -239,7 +239,7 @@ export function useChosenRun<Row>(keyOf: (row: Row) => string, drop: (keys: read
     const { done, refused } = await sentOneByOne(rows, action.send);
     const { words, reason } = outcome(action, rows.length, { done, refused });
     if (reason !== undefined && isChanged(reason)) {
-      refresh(`${words} ${LATEST}`);
+      refresh(words);
       return;
     }
     if (done.length > 0 && refused.some((code) => OUT_OF_REACH.has(code))) {

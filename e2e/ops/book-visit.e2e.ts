@@ -328,7 +328,9 @@ test("books a consultation asked for from its Tasks row, at the first start in t
   await expect(booking).toContainText(opsCopy.clients.visits.book.pays.nothing);
   await booking.getByRole("button", { name: /^Book Fri 24 Sep/ }).click();
   await expect(booking.getByRole("status")).toContainText(opsCopy.clients.visits.book.outcomes.booked);
-  await expect(booking.getByRole("status")).toContainText("with Imran Qureshi, a draft until the evening before.");
+  await expect(booking.getByRole("status")).toContainText(
+    `with ${opsCopy.clients.visits.book.draftTechnician("Imran Qureshi")}.`,
+  );
   expect(sent).toEqual([
     {
       client: CLIENT.id,

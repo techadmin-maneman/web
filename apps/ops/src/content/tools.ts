@@ -71,9 +71,9 @@ export const tools = {
     moved: "Tool moved.",
     sent: "Tool sent.",
   },
-  lost: { open: "Lost", note: "What happened", confirm: "Lost", done: "Marked lost." },
+  lost: { open: "Mark lost", note: "What happened", confirm: "Mark lost", done: "Marked lost." },
   retire: { open: "Retire", note: "Why", confirm: "Retire", done: "Retired." },
-  found: { open: "Found", done: "Found." },
+  found: { open: "Mark found", done: "Found." },
   /** A tool's history, a line each: what happened, and where or why beneath it. */
   history: {
     failed: "Couldn’t load its history.",
@@ -94,13 +94,13 @@ export const tools = {
     not_found: "Missing",
   },
   /** How many tools were added, or what one cost, refused with the most the API takes. */
-  countUpTo: (most: number) => keptWhole(`A whole number from 1 to ${quantity(most)}.`),
-  costUpTo: (most: string) => keptWhole(`Enter the cost in rupees, up to ${most}.`),
+  countUpTo: (most: number) => keptWhole(`Enter 1 to ${quantity(most)}.`),
+  costUpTo: (most: string) => keptWhole(`Enter up to ${most}.`),
   errors: {
     consumable_code: "Choose a tool.",
     bought_on: "Today or earlier.",
-    to: "Choose somewhere it can go.",
-    note: "Say what happened, in up to 200 characters.",
+    to: "Choose another place.",
+    note: "Say what happened.",
     wrong: "Say what’s wrong.",
     not_found: changed("That tool is not in your cities."),
     not_changeable: changed("That tool has moved since."),

@@ -219,7 +219,8 @@
   }
 
   /* A phone's row has no room to cut a line short in, and a finger cannot point at one to read it whole: what it says
-     runs on to the next line, on a phone's width or any touch screen (the client app's column at a tablet's). */
+     runs on to the next line, on a phone's width or any touch screen (the client app's column at a tablet's), and a word
+     longer than a line, as an ID, breaks rather than run under the figure at the end. */
   @media (max-width: 600px), (pointer: coarse) {
     /* Its figure drops beneath them where larger text leaves the words too little to be read. */
     .row {
@@ -240,7 +241,7 @@
       overflow: visible;
       white-space: normal;
       /* Words kept on one line, as a date and its time, part where larger text leaves them no room. */
-      overflow-wrap: break-word;
+      overflow-wrap: anywhere;
     }
   }
 
