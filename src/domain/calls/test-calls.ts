@@ -4,6 +4,7 @@
 // for it alone is kept a day, in the answer a repeated request is given (src/http/idempotency.ts).
 
 import { mayCallNumber, type CallingSettings } from "../../config/calling-settings.ts";
+import { createCallBudget } from "../../lib/call-budget.ts";
 import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Logger } from "../../log.ts";
@@ -16,6 +17,7 @@ import { callStanding } from "../flows/call-standing.ts";
 import type { CallAt } from "../flows/call-wordings.ts";
 import { testMobileOf } from "../ops/staff-mobiles.ts";
 import { opsEntry, recordAudit, type Written } from "../platform/audit.ts";
+import { kindsHeard } from "./hearing-stops.ts";
 import { kindOfStep } from "./kind-uses.ts";
 
 interface Context {
@@ -64,13 +66,19 @@ export async function placeTestCall(
   const said = scriptFor(script[test.language], firstName);
   // Words are approved in both languages at once, so one with none was never approved.
   if (said === null || said.trim() === "") return refused("conflict");
+  const kind = await kindOfStep(db, test);
+  // As a client's: none is placed that a wish not to be called would not be heard on.
+  if (kind !== null) {
+    const heard = await kindsHeard({ db, provider, budget: createCallBudget(1), now: written.now, log }, [kind]);
+    if (heard.kinds.length === 0) return { state: "not_placed" };
+  }
   // Entered before it rings: a call placed whose entry then failed would be answered as one that never was.
   const { flow, step, to, language } = test;
   const entry = opsEntry(written, "call_words.test", { kind: "call_words", id: flow }, { step, to, language });
   await recordAudit(db, entry, written.now);
   const placed = await provider.place({
     reference: referenceFor(test.revision),
-    kind: await kindOfStep(db, test),
+    kind,
     firstName,
     mobileE164: found.mobileE164,
     language,

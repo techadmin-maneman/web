@@ -84,6 +84,8 @@ interface Reach {
   readonly askedNot: boolean;
   /** Whether no STOP of a call stands. */
   readonly mayBeCalled: boolean;
+  /** Whether a call of ours to them, not read yet, may hold a wish that we stop. */
+  readonly heldByCall: boolean;
   /** Their latest word on WhatsApp about their visits, and about launches. */
   readonly agreedToVisits: boolean;
   readonly agreedToLaunches: boolean;
@@ -156,6 +158,7 @@ export function messageStep(db: D1Database, held: Held = {}): StepKind {
       const kind = messageKindOf(step);
       if (kind === null || own?.hasWords === false) return "held";
       if (step.goes !== "any_time" && !reach.hourCame) return "held";
+      if (reach.heldByCall) return "held";
       const template = own === undefined ? step.template : own.copiedFrom;
       if (template === "review_request_v1" && reviewLink === null) return "held";
       // A copy has words of its own, so it waits for no approval of the first's.

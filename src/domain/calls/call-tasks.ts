@@ -54,12 +54,16 @@ export const NOT_CONFIRMED = `c.state IN ('placing', 'placed') AND ${placedBefor
 const answeredNotKnown = (c: string): string => `${c}.state = 'ended' AND ${c}.result = 'failed' AND ${c}.seconds > 0`;
 
 /**
- * The same, or one with no word of what became of it, with nobody having reached them since: no other call of theirs goes
- * until somebody has, or the call is read.
+ * The same, or one with no word of what became of it, with nobody having reached them since: no other call of theirs goes,
+ * nor a flow's message, until somebody has, or the call is read.
  */
 export const holdsNextSql = (c: string): string =>
   `(${c}.state IN ('placing', 'placed') OR ${answeredNotKnown(c)})
    AND ${isOpenSql("call_not_known", c, `${c}.placed_at`)}`;
+
+/** Whether a call to the person whose ID `person` is holds what a flow would do next to reach them. */
+export const heldByCallSql = (person: string): string =>
+  `EXISTS (SELECT 1 FROM calls held WHERE held.person_id = ${person} AND ${holdsNextSql("held")})`;
 
 /** Whether they were talked to on the call `c`, as far as anyone can tell. A wrong number is somebody else's. */
 export const talkedSql = (c: string): string =>
