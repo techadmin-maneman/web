@@ -112,10 +112,12 @@ function inBox(children: ReactNode): ReactNode {
 
 /**
  * A button that can be busy: its spinner before its busy words, or before its own. The words not showing hold their
- * room in the same cell, so the button is as wide as the longer of the two from the start and never moves.
+ * room in the same cell, so the button is as wide as the longer of the two from the start and never moves. One whose row
+ * sets its width keeps none for the spinner: busy, its words wrap within the width it has.
  */
 function BusyWords(props: {
   readonly late: boolean;
+  readonly inPair: boolean;
   readonly icon: ReactNode;
   readonly busyLabel: ReactNode;
   readonly children: ReactNode;
@@ -123,7 +125,7 @@ function BusyWords(props: {
   const { late, icon, busyLabel = props.children, children } = props;
   const other = late ? children : busyLabel;
   return (
-    <span className={styles.cell}>
+    <span className={classes(styles.cell, props.inPair && styles.inPair)}>
       <span className={styles.shown}>
         {late ? <Spinner size="sm" atOnce /> : icon}
         <span className={styles.words}>{late ? busyLabel : children}</span>
@@ -144,6 +146,8 @@ export type ButtonProps = Look &
     readonly busy?: boolean;
     /** Its words while it is busy, "Saving"; its own words where none are given. */
     readonly busyLabel?: ReactNode;
+    /** One of two that share a row's width evenly: busy, it wraps its words rather than push the other to a line below. */
+    readonly inPair?: boolean;
     /**
      * About to be ready: its screen still arriving, or what a button beside it sent on its way (./usePressed.ts). A tap
      * is ignored, and a screen reader hears it unavailable, but it is not drawn dim.
@@ -161,6 +165,7 @@ export function Button({
   className,
   busy,
   busyLabel,
+  inPair = false,
   settling = false,
   words = false,
   type = "button",
@@ -198,7 +203,7 @@ export function Button({
     busy === undefined ? (
       own
     ) : (
-      <BusyWords late={late} icon={mark} busyLabel={busyLabel}>
+      <BusyWords late={late} inPair={inPair} icon={mark} busyLabel={busyLabel}>
         {children}
       </BusyWords>
     );

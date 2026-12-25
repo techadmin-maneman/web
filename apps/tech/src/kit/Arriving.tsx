@@ -139,6 +139,7 @@ function PieceActions(props: {
           variant="primary"
           size="action"
           className={styles.pair}
+          inPair
           busy={busy}
           disabled={offline}
           onClick={props.onReceive}
@@ -158,7 +159,7 @@ function PieceActions(props: {
           <span>{scanLabel(offline, props.scanning)}</span>
         </Button>
       )}
-      <Button variant="secondary" size="action" className={styles.pair} {...props.missing}>
+      <Button variant="secondary" size="action" className={styles.pair} inPair {...props.missing}>
         {copy.coming.reportMissing}
       </Button>
     </div>

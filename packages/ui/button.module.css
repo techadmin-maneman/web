@@ -169,6 +169,17 @@
     padding-inline-start: calc(var(--icon-sm) + var(--sp-8));
   }
 
+  /* Sized by its words alone, those showing taking the width that leaves. */
+  .inPair > .shown {
+    justify-content: center;
+    width: 0;
+    min-width: 100%;
+  }
+
+  .inPair > .room {
+    padding: 0;
+  }
+
   /* ---- Looks --------------------------------------------------------------- */
 
   .primary {

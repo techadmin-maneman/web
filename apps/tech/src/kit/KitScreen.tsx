@@ -188,6 +188,7 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
             variant="secondary"
             size="action"
             className={styles.pair}
+            inPair
             {...pressed("pieces", () => hand({ pieces, expired: false }), offline)}
           >
             {offline ? copy.needsSignal : copy.returned.handBack(kit.returned.length)}
@@ -198,6 +199,7 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
             variant="secondary"
             size="action"
             className={styles.pair}
+            inPair
             {...pressed("expired", () => hand({ pieces: [], expired: true }), offline)}
           >
             {offline ? copy.needsSignal : copy.expired.handBack}
