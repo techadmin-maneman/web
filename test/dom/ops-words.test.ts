@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 beforeEach(() => {
-  // The drawers open beside the page, as modal dialogs (../../packages/ui/FormDrawer.tsx).
+  // The drawers open beside the page, as modal dialogs (../../packages/ui/Drawer.tsx).
   openDialogsAsJsdomCan();
   answers = new Map([
     ["GET /api/words", () => Response.json({ words: [REPLY, HERO], published: null })],

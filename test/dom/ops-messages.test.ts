@@ -61,7 +61,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date("2026-09-21T06:00:00Z"), toFake: ["Date"] });
   decided = () => Response.json({ ok: true });
   remedies = [AWAITING];
-  // The drawers open beside the page, as modal dialogs (../../packages/ui/FormDrawer.tsx).
+  // The drawers open beside the page, as modal dialogs (../../packages/ui/Drawer.tsx).
   openDialogsAsJsdomCan();
   // A chat opened brings its pane into view, which jsdom cannot scroll.
   Reflect.set(Element.prototype, "scrollIntoView", () => undefined);

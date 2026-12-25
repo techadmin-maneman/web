@@ -1,4 +1,4 @@
-// A form in the console's drawer (@maneman/ui/FormDrawer) while it sends: its answer held back until a test has looked
+// A form in the console's drawer (@maneman/ui/Drawer) while it sends: its answer held back until a test has looked
 // at it, and everything in it out of use.
 
 import { expect, type Locator, type Route } from "@playwright/test";
