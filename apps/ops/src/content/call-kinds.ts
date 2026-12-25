@@ -2,6 +2,7 @@
 
 import type { CallKindShape, Detail, DETAIL_GROUPS, KindChange } from "@rules/policy/call-kinds.ts";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { quantity } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { components } from "../api-schema.ts";
 import { callSaid } from "./call-said.ts";
@@ -281,7 +282,7 @@ export const callKinds = {
     refusedAgain: (at: string, today: string) => `Refused again ${atTime(at, today)}.`,
     tryAgain: "Try again",
     tooLong: (over: number) =>
-      `The brief is ${over.toLocaleString("en-IN")} ${over === 1 ? "character" : "characters"} too long for a call.`,
+      `The brief is ${quantity(over)} ${over === 1 ? "character" : "characters"} too long for a call.`,
     changeBrief: "Change brief",
     toDo: {
       refused: "Refused by the call provider",

@@ -116,7 +116,7 @@ const FIRST: Agent = { ...UP_TO_DATE, state: "getting_ready", waits: true, synce
 const failed = (why: NonNullable<Agent["fault"]>["why"], since: string, over: number | null = null, again = false) => ({
   fault: { why, over, again, since },
 });
-/** How an agent may stand, each as the page is to say it on 31 August 2027. */
+/** How an agent may stand, each as the page is to say it later that same day. */
 export const AGENTS = {
   current: UP_TO_DATE,
   updating: { ...UP_TO_DATE, state: "updating" },
