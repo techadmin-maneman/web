@@ -145,7 +145,10 @@ export function indiaDate(isoInstant: string): string {
   return inIndia(isoInstant).toISOString().slice(0, 10);
 }
 
-/** An instant as India's clock: "2026-09-22T03:44:00Z" → "9:14 am"; on the hour, "10 am". */
+/**
+ * An instant as India's clock in what the server writes, a message, an export or a note, and in words a screen puts
+ * into one: "2026-09-22T03:44:00Z" → "9:14 am"; on the hour, "10 am". A screen's own times are clockOf's.
+ */
 export function indiaClock(isoInstant: string): string {
   const india = inIndia(isoInstant);
   const hours = india.getUTCHours();
@@ -159,9 +162,32 @@ export function indiaTimeOf(isoInstant: string): string {
   return inIndia(isoInstant).toISOString().slice(11, 16);
 }
 
-/** A time of day on India's clock, as every surface writes one: "09:30" → "9:30 am"; "17:00" → "5 pm". */
+/**
+ * A time of day on India's clock in what the server writes, a message, an export or a note: "09:30" → "9:30 am";
+ * "17:00" → "5 pm". A screen's own times are clockAt's.
+ */
 export function dayClock(time: string): string {
   return indiaClock(indiaInstant("2026-01-01", time).toISOString());
+}
+
+/** A time of day as a screen writes one, its minutes always said: "17:00" → "5:00 pm"; "00:00" → "12:00 am". */
+export function clockAt(time: string): string {
+  const [hours = 0, minutes = 0] = time.split(":").map(Number);
+  const hour = hours % 12 === 0 ? 12 : hours % 12;
+  return `${String(hour)}:${String(minutes).padStart(2, "0")} ${hours % 24 < 12 ? "am" : "pm"}`;
+}
+
+/** An instant as India's clock on a screen, its minutes always said: "2026-09-22T03:30:00Z" → "9:00 am". */
+export const clockOf = (isoInstant: string): string => clockAt(indiaTimeOf(isoInstant));
+
+/**
+ * Two times of day as a screen writes a stretch of the day. With "to", each end whole: "9:00 am to 12:00 pm". With the
+ * dash, "am" or "pm" once where both ends share it: "10:00–10:30 am", "11:30 am–12:00 pm".
+ */
+export function clockRange(from: string, to: string, join: "to" | "dash"): string {
+  const [start, end] = [clockAt(from), clockAt(to)];
+  if (join === "to") return `${start} to ${end}`;
+  return `${start.slice(-2) === end.slice(-2) ? start.slice(0, -3) : start}–${end}`;
 }
 
 /** An instant as India's calendar date, with the year: "2026-11-14T08:00:00Z" → "14 Nov 2026". */

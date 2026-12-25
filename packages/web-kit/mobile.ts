@@ -21,6 +21,12 @@ export function mobileDigits(typed: string): string | null {
   return /^[6-9]\d{9}$/.test(digits) ? digits : null;
 }
 
+/** "+919810000001" → "+91 98100 00001", as a mobile number is read out; any other number as it is stored. */
+export function mobileWords(mobile: string): string {
+  const india = /^\+91(\d{5})(\d{5})$/.exec(mobile);
+  return india === null ? mobile : `+91 ${india[1] ?? ""} ${india[2] ?? ""}`;
+}
+
 /**
  * What a mobile field keeps as it is typed. Nothing is cut at ten digits: "+91 98110 00000" typed key by key
  * passes through "91981100000" before its last digit takes the prefix off.

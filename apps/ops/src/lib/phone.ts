@@ -1,6 +1,7 @@
 // A mobile number as the console shows it, wherever it shows one: the queues
 // and the dispatch board alike.
 
+import { mobileWords } from "@maneman/web-kit/mobile";
 import { hasNumber } from "@rules/lib/has-number.ts";
 import { ERASED_MOBILE, NO_NUMBER } from "../content/common.ts";
 
@@ -11,6 +12,5 @@ const ERASED_PREFIX = "erased:";
 export function phoneWords(mobile: string): string {
   if (mobile.startsWith(ERASED_PREFIX)) return ERASED_MOBILE;
   if (!hasNumber(mobile) && !/^\d/.test(mobile)) return NO_NUMBER;
-  const india = /^\+91(\d{5})(\d{5})$/.exec(mobile);
-  return india === null ? mobile : `+91 ${india[1] ?? ""} ${india[2] ?? ""}`;
+  return mobileWords(mobile);
 }
