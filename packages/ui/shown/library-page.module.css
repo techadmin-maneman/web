@@ -79,8 +79,28 @@
 
 /* Words in a part that leaves the room around them to its screen. */
 .roomed {
-  display: block;
-  padding: var(--sp-12);
+  margin: 0;
+  padding: var(--sp-16) var(--sp-20) 0;
+}
+
+/* A tick and its words on one line, in a card that leaves its room to its screen. */
+.ticked {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  padding: var(--sp-16);
+}
+
+/* Boxes a form spaces. */
+.form {
+  display: grid;
+  gap: var(--sp-16);
+}
+
+/* The room a table has once its heads give way. */
+.narrowTable {
+  container: table / inline-size;
+  max-inline-size: 640px;
 }
 
 /* A part that fills the window, held to a phone's width so that all of it is in the window. */

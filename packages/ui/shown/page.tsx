@@ -321,7 +321,7 @@ export const page: readonly Sample[] = [
       () => (
         <SettingsLayout menu={settingsMenu}>
           <Panel titleId="library-settings" title={FRAME.settingsGroups[0].items[0]}>
-            <p>{FRAME.hairLine}</p>
+            <p className={styles.roomed}>{FRAME.hairLine}</p>
           </Panel>
         </SettingsLayout>
       ),

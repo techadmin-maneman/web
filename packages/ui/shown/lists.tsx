@@ -20,7 +20,8 @@ import { ListTotal, Narrowing, PeriodRange, SortOnce, TableEnd } from "../TableT
 import { WholeWords } from "../WholeWords.tsx";
 import { choosing } from "./choosing.tsx";
 import { LISTS } from "./page-words.ts";
-import { Kept, nothing, shown, touched, type Sample } from "./sample.tsx";
+import styles from "./library-page.module.css";
+import { Kept, nothing, onCards, shown, touched, type Sample } from "./sample.tsx";
 import {
   GIVING_WAY,
   MANY_PAYMENTS,
@@ -69,7 +70,30 @@ function Paged() {
   return <Pager pages={pages} words={LISTS.pages} />;
 }
 
-export const lists: readonly Sample[] = [
+/** What a panel holds: a table and its rows, and the bars about it. */
+const IN_PANELS = [
+  "Table",
+  "TableScroll",
+  "ExpandRows",
+  "ExpandedRow",
+  "RowOpener",
+  "RowHead",
+  "RowActions",
+  "CellDetail",
+  "SortButton",
+  "SortHeads",
+  "SortOnce",
+  "Narrowing",
+  "TableTotal",
+  "ListTotal",
+  "TableEnd",
+  "ListTools",
+  "ChooseHead",
+  "ChooseRow",
+  "ChosenActions",
+];
+
+export const lists: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("ListRow", [
     ...touched(() => row({ onClick: nothing, chevron: true })),
     ["Every part of it", () => row({ lead: LISTS.first.lead, icon: ACTION_ICONS.calendar, onClick: nothing })],
@@ -223,7 +247,14 @@ export const lists: readonly Sample[] = [
   ),
   ...shown("SortHeads", [[STATES.rest, () => <WithView>{paymentsTable}</WithView>]]),
   ...shown("SortOnce", [
-    ["Once a head gives way", () => <WithView columns={GIVING_WAY}>{(view) => <SortOnce view={view} />}</WithView>],
+    [
+      "Once a head gives way",
+      () => (
+        <div className={styles.narrowTable}>
+          <WithView columns={GIVING_WAY}>{(view) => <SortOnce view={view} />}</WithView>
+        </div>
+      ),
+    ],
   ]),
   ...shown("Narrowing", [
     [
@@ -326,4 +357,4 @@ export const lists: readonly Sample[] = [
     [STATES.lines, () => <BulletList points={[LONG_LINE]} />],
   ]),
   ...shown("WholeWords", [[STATES.lines, () => <WholeWords text={LONG_LINE} />]]),
-];
+]);

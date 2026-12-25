@@ -11,7 +11,18 @@ import { SettingRow, SettingValue } from "../SettingRow.tsx";
 import { SettingPairs } from "../SettingsLayout.tsx";
 import { TextButton } from "../TextLink.tsx";
 import { FACTS, LISTS } from "./page-words.ts";
-import { Kept, nothing, opening, PressedOpen, refused, shown, taken, touched, type Sample } from "./sample.tsx";
+import {
+  Kept,
+  nothing,
+  onCards,
+  opening,
+  PressedOpen,
+  refused,
+  shown,
+  taken,
+  touched,
+  type Sample,
+} from "./sample.tsx";
 import { ACTS, FIELDS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
 /** A change that is taken, and one that is not. */
@@ -62,7 +73,22 @@ const adding = (wrong: boolean) => (
   </Kept>
 );
 
-export const facts: readonly Sample[] = [
+/** The rows a panel holds. */
+const IN_PANELS = [
+  "EditableRow",
+  "OpenRow",
+  "TextRow",
+  "LinesRow",
+  "FigureRow",
+  "MoneyRow",
+  "ChoiceRow",
+  "ReadRow",
+  "SettingRow",
+  "SettingValue",
+  "SettingPairs",
+];
+
+export const facts: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("DescriptionList", [
     ["In a row", () => <DescriptionList items={FACTS.items} />],
     ["In a list", () => <DescriptionList layout="list" items={FACTS.items} />],
@@ -212,4 +238,4 @@ export const facts: readonly Sample[] = [
     [STATES.filled, () => adding(false)],
     [STATES.wrong, () => <PressedOpen>{adding(true)}</PressedOpen>],
   ]),
-];
+]);

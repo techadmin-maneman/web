@@ -33,6 +33,12 @@ export const shown = (
 ): readonly Sample[] =>
   states.map(([state, draw]) => ({ part, state, draw, ...(grounds === undefined ? {} : { grounds }) }));
 
+/** The samples of `parts` on a card, as the console's panels hold them; the others as they were. */
+export const onCards = (parts: readonly string[], samples: readonly Sample[]): readonly Sample[] =>
+  samples.map((sample) =>
+    parts.includes(sample.part) && sample.opens === undefined ? { ...sample, grounds: ["card"] } : sample,
+  );
+
 /** What opens over the page, by its name in the address. */
 export const opening = (part: string, state: string, opens: string, draw: Drawn): Sample => ({
   part,

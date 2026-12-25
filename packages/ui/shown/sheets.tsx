@@ -21,6 +21,7 @@ import {
 } from "../Popover.tsx";
 import { SearchMenu } from "../SearchMenu.tsx";
 import { Sheet, SheetClose, SheetPanel } from "../Sheet.tsx";
+import { ToggleButton } from "../ToggleButton.tsx";
 import { typeLook } from "../type.ts";
 import { FACTS, LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
@@ -116,19 +117,19 @@ export const sheets: readonly Sample[] = [
   ...shown("SheetPanel", [[STATES.rest, () => <SheetPanel>{LONG_LINE}</SheetPanel>]]),
   ...shown(
     "SheetClose",
-    touched(() => <SheetClose onClose={nothing}>{ACTS.close}</SheetClose>),
+    [
+      ...touched(() => <SheetClose onClose={nothing}>{ACTS.close}</SheetClose>),
+      [
+        "Quiet",
+        () => (
+          <SheetClose quiet onClose={nothing}>
+            {ACTS.close}
+          </SheetClose>
+        ),
+      ],
+    ],
     ["ink"],
   ),
-  ...shown("SheetClose", [
-    [
-      "Quiet",
-      () => (
-        <SheetClose quiet onClose={nothing}>
-          {ACTS.close}
-        </SheetClose>
-      ),
-    ],
-  ]),
   opening("PickerSheet", STATES.open, "picker-sheet", () => (
     <PickerSheet title={DAYS.start} onClose={nothing}>
       {(close) => (
@@ -233,7 +234,18 @@ export const sheets: readonly Sample[] = [
   opening("Popover", STATES.open, "menu", () => <PressedOpen>{actsMenu}</PressedOpen>),
   opening("PopoverChoice", STATES.open, "menu-choices", () => <PressedOpen>{cityMenu("field")}</PressedOpen>),
   ...shown("PopoverGroup", [
-    [STATES.rest, () => <PopoverGroup label={FIELDS.city}>{FIELDS.cities.join(", ")}</PopoverGroup>],
+    [
+      STATES.rest,
+      () => (
+        <PopoverGroup label={FIELDS.city} note={SAID.gst}>
+          {FIELDS.cities.slice(0, 2).map((each, at) => (
+            <ToggleButton key={each} pressed={at === 0} onClick={nothing}>
+              {each}
+            </ToggleButton>
+          ))}
+        </PopoverGroup>
+      ),
+    ],
   ]),
   ...shown("PopoverHeading", [[STATES.rest, () => <PopoverHeading>{FIELDS.city}</PopoverHeading>]]),
   ...shown("PopoverNote", [[STATES.rest, () => <PopoverNote>{PEOPLE.area}</PopoverNote>]]),

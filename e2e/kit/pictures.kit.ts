@@ -22,7 +22,6 @@ const TOO_WIDE = [
   ["DateStrip", "Empty"],
   ["Chip", "A long name"],
   ["Table", "Chosen"],
-  ["RowHead", "A long name"],
   ["ChooseHead", "At rest"],
   ["ChosenActions", "At rest"],
   ["TabBar", "Chosen"],
@@ -126,7 +125,13 @@ test.describe("under the build's own policy", () => {
   test("the page opens", async ({ page }) => {
     await page.goto("/_kit");
     await expect(page.locator("[data-group]")).toHaveCount(GROUPS.length);
-    await expect(page.locator("[data-library] h1"), "it opens at its top").toBeInViewport();
+    // The last thing to scroll it is the form refused as it is drawn.
+    await expect(page.locator('[data-part="AddForm"] [role="alert"]')).toHaveCount(1);
+    const top = await page.locator("[data-library] > h1").evaluate(async (title) => {
+      for (let drawn = 0; drawn < 3; drawn += 1) await new Promise(requestAnimationFrame);
+      return title.getBoundingClientRect().top;
+    });
+    expect(top, "it opens at its top").toBeGreaterThanOrEqual(0);
   });
 });
 

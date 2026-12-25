@@ -61,8 +61,9 @@ const LOOKS = ["filled", "ticked", "round"] as const;
 const card = (look: (typeof LOOKS)[number], checked: boolean, off = false) => (
   <ChoiceCard name={`library-${look}`} look={look} checked={checked} disabled={off} onChange={nothing}>
     {look === "ticked" ? (
-      <span className={styles.roomed}>
-        <TickBox checked={checked} /> {DAYS.service}
+      <span className={styles.ticked}>
+        <TickBox checked={checked} />
+        {DAYS.service}
       </span>
     ) : (
       DAYS.service

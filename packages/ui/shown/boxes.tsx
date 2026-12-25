@@ -69,16 +69,18 @@ const tick = (props: { on?: boolean; some?: boolean; off?: boolean; label?: stri
 const address = (marked: boolean) => (
   <Kept<Readonly<Record<string, string>>> start={FIELDS.addressValues}>
     {(values, keep) => (
-      <AddressFields
-        idPrefix={marked ? "library-marked" : "library-address"}
-        valueOf={(part) => values[part] ?? ""}
-        marked={marked ? ["pincode"] : []}
-        errorOf={(part) => (marked && part === "pincode" ? FIELDS.addressMissing : "")}
-        onChange={(part, value) => {
-          keep({ ...values, [part]: value });
-        }}
-        words={FIELDS.address}
-      />
+      <div className={styles.form}>
+        <AddressFields
+          idPrefix={marked ? "library-marked" : "library-address"}
+          valueOf={(part) => values[part] ?? ""}
+          marked={marked ? ["pincode"] : []}
+          errorOf={(part) => (marked && part === "pincode" ? FIELDS.addressMissing : "")}
+          onChange={(part, value) => {
+            keep({ ...values, [part]: value });
+          }}
+          words={FIELDS.address}
+        />
+      </div>
     )}
   </Kept>
 );
