@@ -7,6 +7,7 @@ import { classes } from "@maneman/ui/classes";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Link } from "@maneman/ui/router";
 import { SectionHead } from "@maneman/ui/SectionHead";
+import { TextLink } from "@maneman/ui/TextLink";
 import type { JobSummary } from "../api.ts";
 import { badgesLower, job as jobCopy, today as copy } from "../content.ts";
 import { kindName } from "../lib/kind.ts";
@@ -16,7 +17,7 @@ import type { Heard } from "../store/jobs.ts";
 import { dotsKept, dotted, formLine, keptWhole } from "@maneman/web-kit/kept-whole";
 import { howClosed } from "../lib/today.ts";
 import { apiDate, clock, dayAfter, runsOver, todayInIndia } from "../lib/when.ts";
-import { strong, typeLook } from "@maneman/ui/type";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./today.module.css";
 import { Chevron } from "../frame/Chevron.tsx";
 
@@ -97,9 +98,9 @@ export function LaterToday(props: {
         size="list"
         id="today-later"
         end={
-          <Link className={typeLook("secondary", classes(strong, styles.dayView))} to="/week">
+          <TextLink className={typeLook("secondary")} to="/week">
             {copy.dayView}
-          </Link>
+          </TextLink>
         }
       />
       {jobs.length === 0 ? (

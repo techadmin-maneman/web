@@ -130,13 +130,6 @@
   padding: 0 var(--screen-gutter);
 }
 
-.dayView {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tech-min);
-  color: var(--ui-text);
-}
-
 /*
  * The rows inside the gutter, as the prototype draws them: 14 px above and below, the lines at the font's own leading,
  * a 4 px mark on the gutter's line and the time 12 px beside it, in the prototype's 68 px at 15 px — in em, so it grows
