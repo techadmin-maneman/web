@@ -124,6 +124,65 @@ describe("the client app’s building search", () => {
     expect(listShown()).toBe(false);
   });
 
+  it.each([
+    ["before typing pauses", 100, []],
+    ["before the answer comes", 350, ["Sunrise"]],
+  ])("stays shut where the box is left %s, and asks as it is come back to", async (_, left, asked) => {
+    let answer: () => void = () => undefined;
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("client", (_url: string, init: { body: string }) => {
+        searched.push((JSON.parse(init.body) as { q: string }).q);
+        return new Promise((resolve) => {
+          answer = () => {
+            resolve(Response.json({ suggestions: [SUNRISE_GREENS], attribution: "Google Maps" }));
+          };
+        });
+      }),
+    );
+    show(createElement(AddressForm, { address: null, saveLabel: "Save", onSaved: () => undefined }));
+    const press = (does: "focus" | "blur") => {
+      act(() => {
+        searchBox()[does]();
+      });
+    };
+    press("focus");
+    type("Sunrise");
+    await wait(left);
+    press("blur");
+    answer();
+    await wait(WELL_PAST_THE_PAUSE);
+    expect(searched).toEqual(asked);
+    expect(listShown()).toBe(false);
+    press("focus");
+    answer();
+    await wait(WELL_PAST_THE_PAUSE);
+    expect(searched).toEqual([...asked, "Sunrise"]);
+    expect(listShown()).toBe(true);
+  });
+
+  it("shows its list again as the box is come back to, but not one closed by Escape", async () => {
+    show(createElement(AddressForm, { address: null, saveLabel: "Save", onSaved: () => undefined }));
+    const press = (does: "focus" | "blur") => {
+      act(() => {
+        searchBox()[does]();
+      });
+    };
+    press("focus");
+    type("Sunrise");
+    await wait(WELL_PAST_THE_PAUSE);
+    press("blur");
+    press("focus");
+    expect(listShown()).toBe(true);
+    act(() => {
+      searchBox().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    press("blur");
+    press("focus");
+    expect(listShown()).toBe(false);
+    expect(searched).toEqual(["Sunrise"]);
+  });
+
   it("does not search for the building an address already has when the form opens", async () => {
     const address: Address = {
       line1: "Sunrise Greens",

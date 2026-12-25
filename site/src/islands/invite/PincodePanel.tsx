@@ -101,7 +101,7 @@ const checkThen = (props: PanelProps) => (event: Event) => {
  * city page's hero form's (docs/decisions/0364-the-form-in-the-city-hero.md).
  */
 export function PincodeSearch(props: { control: FieldControl; check: PincodeCheck }) {
-  const { suggestions, active, shown, searchAfterTyping, choose, onKeyDown, close } = props.check.placesFound;
+  const { suggestions, active, shown, searchAfterTyping, choose, onKeyDown, onBlur, onFocus } = props.check.placesFound;
   return (
     <>
       <TextInput
@@ -117,7 +117,8 @@ export function PincodeSearch(props: { control: FieldControl; check: PincodeChec
         autocomplete="postal-code"
         aria-required="true"
         onKeyDown={onKeyDown}
-        onBlur={close}
+        onBlur={onBlur}
+        onFocus={onFocus}
         onInput={(event) => {
           const typed = typedOf(event.currentTarget.value);
           props.check.setPincode(typed);

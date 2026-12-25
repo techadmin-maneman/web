@@ -7,7 +7,7 @@
 // list is described to assistive technology through aria-activedescendant. Nothing here is required: an address can
 // always be typed into the fields below it.
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { GLYPHS } from "@maneman/brand/icons";
 import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { Field, TextInput } from "./Field.tsx";
@@ -46,6 +46,37 @@ export interface AddressSearchWords {
 }
 
 /**
+ * The box left, as a phone's keyboard put away leaves it too, and come back to: its list as it was, or the search it was
+ * left in the middle of. A form sent from the box, by `close`, leaves nothing to come back to.
+ */
+function useLeaving(search: {
+  readonly shown: boolean;
+  readonly pending: RefObject<string>;
+  readonly ask: (query: string) => void;
+  readonly setOpen: (open: boolean) => void;
+  readonly close: () => void;
+}) {
+  const left = useRef<{ readonly shown: boolean; readonly query: string } | null>(null);
+  return {
+    onBlur: () => {
+      left.current = { shown: search.shown, query: search.pending.current };
+      search.close();
+    },
+    onFocus: () => {
+      const was = left.current;
+      left.current = null;
+      if (was === null) return;
+      if (was.query !== "") search.ask(was.query);
+      else if (was.shown) search.setOpen(true);
+    },
+    close: () => {
+      left.current = null;
+      search.close();
+    },
+  };
+}
+
+/**
  * The search's state and what each keystroke, answer and choice does to it. Its own box's, and /book's pincode box's,
  * which suggests the served neighbourhoods a typed name matches (docs/decisions/0347-a-pincodes-neighbourhoods.md).
  */
@@ -60,6 +91,8 @@ export function useSuggestions(
   // What the last answer was for, so a slow reply cannot overwrite a newer one.
   const asked = useRef("");
   const typingPause = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Typed, and not answered yet.
+  const pending = useRef("");
 
   useEffect(() => {
     return () => {
@@ -69,9 +102,11 @@ export function useSuggestions(
 
   const ask = (query: string) => {
     asked.current = query;
+    pending.current = query;
     setState("searching");
     void search(query).then((answer) => {
       if (asked.current !== query) return;
+      pending.current = "";
       setSuggestions(answer.ok ? answer.suggestions : []);
       setState(answer.ok ? "idle" : "unavailable");
       setOpen(answer.ok);
@@ -83,6 +118,7 @@ export function useSuggestions(
   const searchAfterTyping = (typed: string) => {
     clearTimeout(typingPause.current);
     const query = typed.trim();
+    pending.current = query.length < SHORTEST_QUERY ? "" : query;
     if (query.length < SHORTEST_QUERY) {
       asked.current = "";
       setSuggestions([]);
@@ -96,21 +132,22 @@ export function useSuggestions(
 
   const shown = open && suggestions.length > 0;
 
-  const choose = (index: number) => {
-    const picked = suggestions[index];
-    if (picked === undefined) return;
+  /** The list put away, as Escape does or its box's form sent; an answer still to come does not open it again. */
+  const close = () => {
     clearTimeout(typingPause.current);
     asked.current = "";
-    onChoose(picked);
-    setSuggestions([]);
+    pending.current = "";
+    setState((was) => (was === "searching" ? "idle" : was));
     setOpen(false);
     setActive(-1);
   };
 
-  /** The list put away, as Escape does: its box's form sent, or the box left. */
-  const close = () => {
-    setOpen(false);
-    setActive(-1);
+  const choose = (index: number) => {
+    const picked = suggestions[index];
+    if (picked === undefined) return;
+    onChoose(picked);
+    setSuggestions([]);
+    close();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -133,7 +170,8 @@ export function useSuggestions(
     }
   };
 
-  return { suggestions, active, state, shown, searchAfterTyping, choose, onKeyDown, close };
+  const leaving = useLeaving({ shown, pending, ask, setOpen, close });
+  return { suggestions, active, state, shown, searchAfterTyping, choose, onKeyDown, ...leaving };
 }
 
 /**
@@ -197,7 +235,7 @@ export function AddressSearch(props: {
   const { words } = props;
   const listId = useId();
   const optionId = useId();
-  const { suggestions, active, state, shown, searchAfterTyping, choose, onKeyDown, close } = useSuggestions(
+  const { suggestions, active, state, shown, searchAfterTyping, choose, onKeyDown, onBlur, onFocus } = useSuggestions(
     props.search,
     props.onChoose,
   );
@@ -219,7 +257,8 @@ export function AddressSearch(props: {
               aria-activedescendant={shown && active >= 0 ? `${optionId}-${String(active)}` : undefined}
               value={props.value}
               onKeyDown={onKeyDown}
-              onBlur={close}
+              onBlur={onBlur}
+              onFocus={onFocus}
               onChange={(event) => {
                 props.onType(event.target.value);
                 searchAfterTyping(event.target.value);
