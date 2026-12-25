@@ -17,15 +17,13 @@ import { typeLook } from "./type.ts";
 import styles from "./confirm-sheet.module.css";
 
 type Ground =
-  | { readonly onPaper?: false; readonly body: string; readonly safeLast?: never; readonly quietYes?: never }
+  | { readonly onPaper?: false; readonly body: string; readonly safeLast?: never }
   | {
       readonly onPaper: true;
       /** What the tap does, where the title and the answers do not say it. */
       readonly body?: string | undefined;
       /** The risky answer first and the safe one last, filled. */
       readonly safeLast?: boolean;
-      /** The answer that cannot be taken back, said quietly (./Button.tsx's `dangerQuiet`). */
-      readonly quietYes?: boolean;
     };
 
 export function ConfirmSheet({
@@ -37,7 +35,6 @@ export function ConfirmSheet({
   onNo,
   onPaper = false,
   safeLast = false,
-  quietYes = false,
 }: {
   readonly title: string;
   readonly yes: string;

@@ -141,7 +141,6 @@ export function ServiceInstead({ job, readAgain }: { readonly job: Job; readonly
         <ConfirmSheet
           onPaper
           safeLast
-          quietYes
           title={copy.sure.title}
           body={offer.price === 0 ? copy.sure.free : copy.sure.body(rupees(offer.price))}
           yes={copy.change}

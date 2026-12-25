@@ -24,7 +24,9 @@
     border-radius: var(--radius-control);
     background: var(--button-fill);
     background-clip: border-box;
+    font-size: var(--button-text);
     font-weight: var(--weight-semibold);
+    line-height: var(--button-line);
     text-align: center;
     text-decoration: none;
     cursor: pointer;
@@ -48,15 +50,11 @@
   .action {
     min-height: var(--action-height);
     padding-inline: calc(var(--action-pad) - var(--hairline));
-    font-size: var(--button-text);
-    line-height: var(--button-line);
   }
 
   .control {
     min-height: var(--control-height);
     padding-inline: calc(var(--control-pad) - var(--hairline));
-    font-size: var(--button-text);
-    line-height: var(--button-line);
   }
 
   .small {

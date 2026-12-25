@@ -192,7 +192,7 @@
   --reach: min(0%, calc((100% - var(--press)) / 2));
   --reach-y: var(--reach);
   --reach-x: var(--reach);
-  --icon-sm: 18px; /* an icon or a spinner beside words (./icons.ts) */
+  --icon-sm: calc(var(--sp-16) + var(--sp-2)); /* an icon or a spinner beside words (./icons.ts) */
   --icon-md: 22px; /* one that is a button of its own */
   --btn-lg: var(--sp-56);
   --btn-md: var(--sp-48);

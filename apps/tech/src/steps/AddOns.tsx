@@ -272,7 +272,6 @@ function TakeOff(props: { readonly addOn: AddedAddOn; readonly onYes: () => void
     <ConfirmSheet
       onPaper
       safeLast
-      quietYes
       title={copy.sure.title(props.addOn.name)}
       body={sureBody(props.addOn)}
       yes={copy.sure.yes}
