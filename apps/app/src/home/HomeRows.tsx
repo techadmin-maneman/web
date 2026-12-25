@@ -17,8 +17,7 @@ import { careHoursOf, openIssues } from "../lib/counts.ts";
 import { visitTitle } from "../lib/visit.ts";
 import { rewardOf } from "../refer/index.ts";
 import { expiryLine } from "./HomeNotes.tsx";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./home-rows.module.css";
 
 function Credits({ credits }: { credits: NonNullable<Me["credits"]> }) {
