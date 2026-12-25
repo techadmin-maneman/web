@@ -60,10 +60,12 @@ test("times that fail to load say why, and Continue asks for them again", async 
   await waiting.click({ force: true });
   answer();
   // The times are shown, not gone past: the one chosen is in sight, above a phone's pinned button.
-  const first = startTimes(page).getByRole("radio", { name: "9 am" });
+  const first = startTimes(page).getByRole("radio", { name: "9:00 am" });
   await expect(first).toBeFocused();
   await expect(first).toBeChecked();
-  await expect(page.locator("label", { has: page.getByRole("radio", { name: "9 am" }) })).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("label", { has: page.getByRole("radio", { name: "9:00 am" }) })).toBeInViewport({
+    ratio: 1,
+  });
   await expect(why).toHaveCount(0);
   expect(asked).toBe(3);
   expect(await axeViolations(page)).toEqual([]);
@@ -132,7 +134,7 @@ test("a second tap as the times come does not go on past them", async ({ page })
   );
   answer();
   expect(await tapped).toBe(bookingWords.next);
-  await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeFocused();
+  await expect(startTimes(page).getByRole("radio", { name: "9:00 am" })).toBeFocused();
   await expect(page.getByText("Step 2 · Your visit")).toBeVisible();
 
   await page.waitForTimeout(SETTLED_MS);
@@ -168,7 +170,7 @@ test("times asked for again wait for the last asking, whatever an earlier one co
   await expect(page.getByRole("button", { name: bookingWords.saving })).toBeVisible();
   await expect(page.getByText(referral.errors.network)).toHaveCount(0);
   answer();
-  await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeFocused();
+  await expect(startTimes(page).getByRole("radio", { name: "9:00 am" })).toBeFocused();
 });
 
 // "That time isn't available. Pick another." stayed, with no times to pick from.
@@ -207,7 +209,7 @@ test("an address reached with no time chosen goes back to the visit for one", as
   await expect(page.getByText("Step 3 · Your address")).toBeVisible();
   answer();
   await expect(page.getByText("Step 2 · Your visit")).toBeVisible();
-  await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeFocused();
+  await expect(startTimes(page).getByRole("radio", { name: "9:00 am" })).toBeFocused();
   expect(requests).toHaveLength(0);
 });
 
@@ -244,7 +246,7 @@ test("an address with no time says why there, and asks again, through Back and F
   lose();
   await expect(why).toBeVisible();
   await book.click();
-  await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeFocused();
+  await expect(startTimes(page).getByRole("radio", { name: "9:00 am" })).toBeFocused();
   expect(asked).toBe(4);
 });
 
@@ -269,7 +271,7 @@ test("a reload at the address goes back to the visit for the time before it book
   );
   await page.getByRole("button", { name: referral.consultation.submit }).click();
   expect(await secondTap).toBe(bookingWords.next);
-  await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeFocused();
+  await expect(startTimes(page).getByRole("radio", { name: "9:00 am" })).toBeFocused();
   expect(requests).toHaveLength(0);
 
   await page.getByRole("button", { name: bookingWords.next }).click();
@@ -342,7 +344,7 @@ test("on an invite, Book before the times load sends no code, says why, and show
 
   reachable = true;
   await book.click();
-  await expect(page.getByRole("radio", { name: "9 am" })).toBeFocused();
+  await expect(page.getByRole("radio", { name: "9:00 am" })).toBeFocused();
   await expect(page.getByText(referral.errors.network)).toHaveCount(0);
   expect(sent.filter((path) => path.startsWith("/api/"))).not.toContain("/api/number-code");
   expect(booking).toBeNull();

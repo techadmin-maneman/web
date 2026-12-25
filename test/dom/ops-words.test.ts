@@ -46,6 +46,14 @@ let root: Root;
 let answers: Map<string, (init?: RequestInit) => Response>;
 let sent: unknown[];
 
+// A day says its year where it is not this one: the year these are in.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-10-12T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
   // The drawers open beside the page, as modal dialogs (../../packages/ui/FormDrawer.tsx).
   openDialogsAsJsdomCan();

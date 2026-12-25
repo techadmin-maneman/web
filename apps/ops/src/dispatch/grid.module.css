@@ -187,14 +187,15 @@
   overflow-wrap: anywhere;
 }
 
-/* The client's name and the block's start share one line, so a block stays as tall as its slots. */
+/* The client's name and the block's start share one line, or the start goes beneath, so the name is never cut for it. */
 .who {
   display: flex;
-  gap: var(--sp-4);
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
 }
 
 .name {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

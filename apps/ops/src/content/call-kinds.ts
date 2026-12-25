@@ -1,8 +1,10 @@
 // The words of Settings · Calls · Kinds of call: the list, adding one, and a kind's own page.
 
 import type { CallKindShape, Detail, DETAIL_GROUPS, KindChange } from "@rules/policy/call-kinds.ts";
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate } from "@maneman/web-kit/dates";
+import { counted } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import type { components } from "../api-schema.ts";
 import { callSaid } from "./call-said.ts";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
@@ -10,15 +12,14 @@ import { atTime } from "./when.ts";
 
 type Listed = components["schemas"]["CallKindList"]["kinds"][number];
 
-const changes = (many: number): string => `${String(many)} ${many === 1 ? "change" : "changes"}`;
+const changes = (many: number): string => counted(many, "change", "changes");
 const listed = (names: readonly string[]): string =>
   new Intl.ListFormat("en-GB", { type: "conjunction" }).format(names);
 const isToday = (at: string, today: string): boolean => indiaDate(at) === today;
 /** "4:12 pm", or "Fri 18 Dec, 4:12 pm" for another day; and with today by its name, "today, 4:12 pm". */
-const clockOf = (at: string, today: string): string =>
-  keptWhole(isToday(at, today) ? indiaClock(at) : `${shortDate(indiaDate(at))}, ${indiaClock(at)}`);
+const timeOrDay = (at: string, today: string): string => keptWhole(isToday(at, today) ? clockOf(at) : dayTime(at));
 const dayAndClock = (at: string, today: string): string =>
-  isToday(at, today) ? keptWhole(`today, ${indiaClock(at)}`) : clockOf(at, today);
+  isToday(at, today) ? keptWhole(`today, ${clockOf(at)}`) : timeOrDay(at, today);
 const capital = (words: string): string => `${words.slice(0, 1).toUpperCase()}${words.slice(1)}`;
 
 /** A part of a kind inside a sentence: "Arjun changed the brief first", "Arjun’s brief". */
@@ -220,8 +221,8 @@ export const callKinds = {
     /** Who changed the draft last, and when: "3 changes, the last by Neha, today, 4:05 pm". */
     by: (many: number, who: string, at: string, today: string) =>
       `${many === 1 ? "1 change by" : `${changes(many)}, the last by`} ${who}, ${
-        isToday(at, today) ? "today" : shortDate(indiaDate(at))
-      }, ${indiaClock(at)}`,
+        isToday(at, today) ? "today" : plainDay(indiaDate(at))
+      }, ${clockOf(at)}`,
     test: "Test call",
     notTested: "Not tested since these changes",
     neverTested: "Not tested yet",
@@ -247,8 +248,7 @@ export const callKinds = {
         ? " is retired. Bring it back, or take it out of this kind."
         : " are retired. Bring them back, or take them out of this kind.",
     /** Before the name of the longest. */
-    tooLong: (pages: number) =>
-      `${TOO_LONG_TOGETHER}, by about ${String(pages)} ${pages === 1 ? "page" : "pages"}. The longest is `,
+    tooLong: (pages: number) => `${TOO_LONG_TOGETHER}, by about ${counted(pages, "page", "pages")}. The longest is `,
     /** A part somebody changed as it was read. */
     changedBy: (part: string, who: string, at: string, today: string) =>
       `${part}, changed by ${who} ${atTime(at, today)}`,
@@ -286,11 +286,11 @@ export const callKinds = {
     updating: "Updating",
     gettingReady: "Getting ready",
     notUpdated: "Not updated",
-    upToDate: (at: string, today: string) => `Up to date, ${clockOf(at, today)}`,
+    upToDate: (at: string, today: string) => `Up to date, ${timeOrDay(at, today)}`,
     before: "Calls use the words before",
     waits: "Calls wait for it",
     late: (since: string, today: string) =>
-      `The call provider hasn’t answered since ${clockOf(since, today)}. We try again every 15 minutes.`,
+      `The call provider hasn’t answered since ${timeOrDay(since, today)}. We try again every 15 minutes.`,
     /** Over a draft, which it was not: "The call provider refused the approved words at 4:12 pm." */
     refused: (at: string, today: string, hasDraft: boolean) =>
       `The call provider refused ${hasDraft ? "the approved" : "these"} words ${atTime(at, today)}.`,

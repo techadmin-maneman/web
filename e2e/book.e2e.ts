@@ -316,7 +316,7 @@ test("restates the day and window booked, says what the visit asks, and offers i
   await mockApi(page);
   await bookHere(page);
 
-  await expect(page.getByRole("heading", { level: 1, name: "Friday 25 September, 9 am–12 noon" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Friday 25 September, 9:00 am–12:00 pm" })).toBeVisible();
   await expect(page.getByText(referralCopy.referral.booked.ready.consultation)).toBeVisible();
   const google = new URL(
     (await page.getByRole("link", { name: referralCopy.referral.booked.calendar.google }).getAttribute("href")) ?? "",
@@ -342,7 +342,7 @@ test("restates a start booked as the window the technician arrives in", async ({
   await mockApi(page, { consultation: { status: 201, body: atHalfPast } });
   await bookHere(page);
 
-  await expect(page.getByRole("heading", { level: 1, name: "Friday 25 September, 9:30–10 am" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Friday 25 September, 9:30–10:00 am" })).toBeVisible();
 });
 
 test("a request waiting for ops to fix the hour offers no calendar", async ({ page }) => {
@@ -514,7 +514,7 @@ test("offers the one visit the morning and the afternoon, never the evening, and
   await plan.getByRole("radio", { name: "Demo and fit" }).check();
   await expect(times.getByRole("radio")).toHaveCount(4);
   await expect(times.getByText("Evening")).toHaveCount(0);
-  await expect(times.getByRole("radio", { name: "9 am" })).toBeChecked();
+  await expect(times.getByRole("radio", { name: "9:00 am" })).toBeChecked();
 
   await plan.getByRole("radio", { name: "Demo · 60 minutes", exact: true }).check();
   await expect(times.getByRole("radio")).toHaveCount(6);

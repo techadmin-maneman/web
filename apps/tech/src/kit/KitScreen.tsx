@@ -9,6 +9,7 @@ import { Button } from "@maneman/ui/Button";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { useEffect, useState } from "react";
 import { api, type Kit } from "../api.ts";
 import { ReachOps } from "../frame/ReachOps.tsx";
@@ -16,7 +17,7 @@ import { Failed, Loading } from "../frame/States.tsx";
 import { SyncLabel } from "../frame/SyncLabel.tsx";
 import { kit as copy } from "../content.ts";
 import { useScreen } from "../lib/useScreen.ts";
-import { apiDate, clock, dayMonth } from "../lib/when.ts";
+import { apiDate, clock } from "../lib/when.ts";
 import { useSession } from "../session.ts";
 import { Arriving } from "./Arriving.tsx";
 import { DeliverySection } from "./Deliveries.tsx";
@@ -156,7 +157,7 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
             <div>
               <p className={typeLook("secondary", classes(strong, styles.name))}>{piece.piece_code}</p>
               <p className={typeLook("secondary", styles.note)}>
-                {copy.returned.line(dayMonth(indiaDate(piece.returned_at)))}
+                {copy.returned.line(plainDate(indiaDate(piece.returned_at)))}
               </p>
             </div>
           </li>

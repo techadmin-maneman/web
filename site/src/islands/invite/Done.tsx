@@ -7,7 +7,7 @@
 // flow's frame on white (ADR 0265). What a booking asks before its visit is a line of its own on it, and the thanks for
 // it once sent (docs/decisions/0395-the-questions-once-booked.md).
 
-import { indiaClock, indiaTimeOf } from "@maneman/web-kit/dates";
+import { clockOf, clockRange, indiaClock, indiaTimeOf } from "@maneman/web-kit/dates";
 import { ButtonLink } from "@maneman/ui/Button";
 import { messageLook } from "@maneman/ui/InlineMessage";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -107,14 +107,25 @@ function codeNote(booking: Booking): string | null {
   return keptWhole(fill(words.applied, { code: standing.code, off: offOf(standing) }));
 }
 
+/** When a visit is: its start and the end of its arrival window, or the window it was booked in. */
+type Arriving = Pick<Answered, "hours" | "starts_at" | "arrives_by">;
+
+const endsOf = ({ hours, starts_at: start, arrives_by: last }: Arriving): readonly [string, string] =>
+  start === null || last === null ? [hours.start, hours.end] : [indiaTimeOf(start), indiaTimeOf(last)];
+
 /**
- * When the visit is: from its start to the end of its arrival window, "11:30 am–12 pm"
- * (docs/decisions/0210-booking-by-start-time.md); or, for a booking made by window, the window's hours that day, "12–4 pm".
+ * When the visit is: from its start to the end of its arrival window, "11:30 am–12:00 pm"
+ * (docs/decisions/0210-booking-by-start-time.md); or, for a booking made by window, the window's hours that day, "12:00–4:00 pm".
  */
-function hoursOf(result: Pick<Answered, "hours" | "starts_at" | "arrives_by">, spaces = UNBROKEN): string {
-  if (result.starts_at === null) return timeRange(result.hours.start, result.hours.end, spaces);
-  if (result.arrives_by === null) return indiaClock(result.starts_at);
-  return timeRange(indiaTimeOf(result.starts_at), indiaTimeOf(result.arrives_by), spaces);
+function hoursOf(result: Arriving): string {
+  if (result.starts_at !== null && result.arrives_by === null) return keptWhole(clockOf(result.starts_at));
+  return keptWhole(clockRange(...endsOf(result), "dash"));
+}
+
+/** The same in the calendar's entry, as the messages about the visit write it: "11:30 am–12 noon". */
+function calendarHours(result: Arriving): string {
+  if (result.starts_at !== null && result.arrives_by === null) return indiaClock(result.starts_at);
+  return timeRange(...endsOf(result));
 }
 
 /** Google's link, and the .ics file for every other calendar, holding the window booked. */
@@ -125,8 +136,7 @@ function AddToCalendar(props: { result: Answered; ready: string }) {
     title: result.one_visit ? calendar.title.oneVisit : calendar.title.consultation,
     ...windowSpan(result.date, result.hours),
     ...(result.starts_at === null ? {} : { start: new Date(result.starts_at) }),
-    // A calendar wraps as it likes, so its words keep plain spaces.
-    details: plainSpaces(fill(calendar.details, { hours: hoursOf(result, " "), ready: props.ready })),
+    details: plainSpaces(fill(calendar.details, { hours: calendarHours(result), ready: props.ready })),
     uid: `${result.date}-${result.window}@maneman.in`,
   };
   return (

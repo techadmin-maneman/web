@@ -21,6 +21,11 @@
   margin-top: var(--sp-2);
 }
 
+/* A visit in another year may say its time beneath its day (ClientList.tsx's nextVisitOf). */
+.nextVisit {
+  white-space: normal;
+}
+
 /* What they have paid, at the right, its figures in line, as wide as an amount. */
 .listPaid {
   width: var(--ops-column-wide);

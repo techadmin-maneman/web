@@ -1,4 +1,5 @@
-import { dayMonth, shortDate, weekdayName } from "../../packages/web-kit/dates.ts";
+import { dayMonth, weekdayName } from "../../packages/web-kit/dates.ts";
+import { plainDay } from "../../packages/web-kit/plain-date.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fittedClient } from "./fitted.ts";
@@ -29,8 +30,8 @@ test("Home says a paid visit FSM has not taken yet is being booked, with the pay
   await page.reload();
 
   const card = page.getByRole("region", { name: appCopy.home.next.label });
-  await expect(card).toContainText(shortDate("2027-09-25"));
-  await expect(card).toContainText("Morning, 9 am–12 noon");
+  await expect(card).toContainText(plainDay("2027-09-25"));
+  await expect(card).toContainText("Morning, 9:00 am–12:00 pm");
   await expect(card).toContainText(appCopy.VISIT_TYPES.service);
   await expect(card).toContainText(appCopy.booking.paidIn);
   await expect(card).toContainText(appCopy.home.beingBooked.told);
@@ -77,7 +78,7 @@ test("Visits lists a visit FSM has not taken yet as Home says it, a consultation
   await tab(page, "Visits").click();
   const card = page.getByRole("main").getByRole("listitem").first();
   await expect(card).toContainText(appCopy.ONE_VISIT);
-  await expect(card).toContainText("Saturday · 9 am–12 noon");
+  await expect(card).toContainText("Saturday · 9:00 am–12:00 pm");
   await expect(card).not.toContainText(appCopy.home.beingBooked.free);
   await expect(page.getByText(appCopy.home.next.none)).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);
@@ -165,7 +166,7 @@ test("Home and Visits name a consultation and fit, that it is paid only if the c
   await tab(page, "Visits").click();
   const row = page.getByRole("main").getByRole("link").first();
   await expect(row).toContainText(appCopy.ONE_VISIT);
-  await expect(row).toContainText(/day · 12–12:30\spm/);
+  await expect(row).toContainText(/day · 12:00–12:30\spm/);
 });
 
 // Paid before the fit (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): the card, what to expect and Payments

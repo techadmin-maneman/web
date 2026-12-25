@@ -3,7 +3,7 @@
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   badges,
   changed,
@@ -19,6 +19,14 @@ import {
 import { jobLabel } from "../../../apps/tech/src/lib/kind.ts";
 import type { HeldJob } from "../../../apps/tech/src/store/jobs.ts";
 import { plain as plainSpaces } from "./plain-text.ts";
+
+// A day says its year where it is not this one: the year these are in.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2027-01-14T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const SOURCE = "apps/tech/src";
 const DESIGN = readFileSync("design/phase2/Technician App.dc.html", "utf8");
@@ -102,7 +110,7 @@ describe("a job ops gave to another technician", () => {
 
   it("names the day of a move made on another", () => {
     expect(plainSpaces(givenAway({ technician: "Sameer", at: "2027-01-13T12:40:00.000Z" }))).toBe(
-      "Ops moved this job to Sameer on 13 Jan at 6:10 pm.",
+      "Ops moved this job to Sameer on Wed 13 Jan, 6:10 pm.",
     );
   });
 
@@ -140,7 +148,7 @@ describe("a no-show refused once the visit has begun", () => {
 describe("a job ops moved to another time", () => {
   /** 11:30 am in India on Thursday 14 January 2027. */
   const NOW = new Date("2027-01-14T06:00:00.000Z");
-  /** 4 pm that day, the start the technician knew. */
+  /** 4:00 pm that day, the start the technician knew. */
   const FOUR_PM = "2027-01-14T10:30:00.000Z";
   const movedTo = (startsNow: string | null) =>
     whatStopped({ note: "superseded", fields: ["time"], moved: null, startsAt: FOUR_PM }, NOW, startsNow);
@@ -154,9 +162,9 @@ describe("a job ops moved to another time", () => {
   };
 
   it("says the day and time it moved to, once the card read again carries them", () => {
-    expect(plainSpaces(movedTo("2027-01-14T12:30:00.000Z"))).toBe("Ops moved this job to 6 pm today.");
-    expect(plainSpaces(movedTo("2027-01-15T03:30:00.000Z"))).toBe("Ops moved this job to 9 am tomorrow.");
-    expect(plainSpaces(movedTo("2027-01-18T03:30:00.000Z"))).toBe("Ops moved this job to 9 am on Mon 18 Jan.");
+    expect(plainSpaces(movedTo("2027-01-14T12:30:00.000Z"))).toBe("Ops moved this job to today, 6:00 pm.");
+    expect(plainSpaces(movedTo("2027-01-15T03:30:00.000Z"))).toBe("Ops moved this job to tomorrow, 9:00 am.");
+    expect(plainSpaces(movedTo("2027-01-18T03:30:00.000Z"))).toBe("Ops moved this job to Mon 18 Jan, 9:00 am.");
   });
 
   it("says only that the time changed while the phone holds no newer start", () => {
@@ -166,17 +174,17 @@ describe("a job ops moved to another time", () => {
 
   it("is named by the time the technician knew, its kind and its area, never by its ID", () => {
     expect(plainSpaces(changed.line(jobLabel(relocked, FOUR_PM, NOW), movedTo(relocked.starts_at)))).toBe(
-      "4 pm demo · Gurgaon: Ops moved this job to 9 am tomorrow.",
+      "4:00 pm demo · Gurgaon: Ops moved this job to tomorrow, 9:00 am.",
     );
   });
 
   it("names the day of a job that is not today’s, and what it can when the phone holds less", () => {
-    expect(jobLabel(relocked, null, NOW)).toBe("Tomorrow 9 am demo · Gurgaon");
-    expect(jobLabel({ ...relocked, one_visit: true }, FOUR_PM, NOW)).toBe("4 pm demo and fit · Gurgaon");
-    expect(jobLabel({ ...relocked, starts_at: "2027-01-18T03:30:00.000Z" }, null, NOW)).toBe(
-      "Mon 18 Jan 9 am demo · Gurgaon",
+    expect(jobLabel(relocked, null, NOW)).toBe("Tomorrow, 9:00 am demo · Gurgaon");
+    expect(jobLabel({ ...relocked, one_visit: true }, FOUR_PM, NOW)).toBe("4:00 pm demo and fit · Gurgaon");
+    expect(plainSpaces(jobLabel({ ...relocked, starts_at: "2027-01-18T03:30:00.000Z" }, null, NOW))).toBe(
+      "Mon 18 Jan, 9:00 am demo · Gurgaon",
     );
-    expect(jobLabel(undefined, FOUR_PM, NOW)).toBe("4 pm");
+    expect(jobLabel(undefined, FOUR_PM, NOW)).toBe("4:00 pm");
     expect(jobLabel(undefined, null, NOW)).toBe("A job");
   });
 });
@@ -186,13 +194,13 @@ describe("a locked card", () => {
   /** 11:30 am in India on Thursday 14 January 2027. */
   const NOW = new Date("2027-01-14T06:00:00.000Z");
 
-  it("says it opens at 6 pm today, on the day before the visit", () => {
-    expect(plainSpaces(job.locked.opens("2027-01-14T12:30:00.000Z", NOW))).toBe("Opens at 6 pm today.");
+  it("says it opens at 6:00 pm today, on the day before the visit", () => {
+    expect(plainSpaces(job.locked.opens("2027-01-14T12:30:00.000Z", NOW))).toBe("Opens today, 6:00 pm.");
   });
 
   it("names the day when it opens on another", () => {
-    expect(plainSpaces(job.locked.opens("2027-01-15T12:30:00.000Z", NOW))).toBe("Opens at 6 pm tomorrow.");
-    expect(plainSpaces(job.locked.opens("2027-01-17T12:30:00.000Z", NOW))).toBe("Opens at 6 pm on Sun 17 Jan.");
+    expect(plainSpaces(job.locked.opens("2027-01-15T12:30:00.000Z", NOW))).toBe("Opens tomorrow, 6:00 pm.");
+    expect(plainSpaces(job.locked.opens("2027-01-17T12:30:00.000Z", NOW))).toBe("Opens Sun 17 Jan, 6:00 pm.");
   });
 
   it("says to open the job again once the hour has passed with the screen up", () => {

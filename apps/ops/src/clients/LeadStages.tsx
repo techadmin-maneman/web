@@ -9,7 +9,7 @@ import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaDate, listDate, yearInIndia } from "@maneman/web-kit/dates";
+import { fullDate, indiaDate, listDate, yearInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { LOST_OBJECTION_MAX } from "@rules/policy/lost-leads.ts";
 import { useCallback } from "react";
@@ -57,7 +57,10 @@ function Rows(props: { clientId: string; reasons: readonly Reason[]; lead: Clien
       <ReadRow label={copy.rows.firstReply} value={dayOf(lead.first_reply_at)} />
       <ReadRow label={copy.rows.qualified} value={dayOf(lead.qualified_at)} />
       <ReadRow label={copy.rows.attended} value={dayOf(lead.attended_at)} />
-      <ReadRow label={copy.rows.fitted} value={dayOf(lead.fitted_at)} />
+      <ReadRow
+        label={copy.rows.fitted}
+        value={lead.fitted_at === null ? copy.notYet : fullDate(indiaDate(lead.fitted_at))}
+      />
       <ChoiceRow
         label={copy.rows.lost}
         mayChange={mayChange}

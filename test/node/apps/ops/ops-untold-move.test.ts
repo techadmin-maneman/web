@@ -1,21 +1,29 @@
 // The Tasks board's line for a move the client has not heard of names why, so ops know whether they never agreed to
 // WhatsApp or the message failed.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dispatch } from "../../../../apps/ops/src/content.ts";
 import { untoldMoveOf } from "../../../../apps/ops/src/tasks/untold-move.ts";
 import { plain } from "../../front-ends/plain-text.ts";
 
+// The year its days are in, so that none of them is said with it.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-09-21T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("an untold move on the Tasks board", () => {
   it("says the client has not agreed to WhatsApp", () => {
     expect(plain(untoldMoveOf({ starts_at: "2026-09-23T03:30:00.000Z", reason: "no_consent" }))).toBe(
-      "Moved to Wed 23 Sep, 9 am · not opted in to WhatsApp",
+      "Moved to Wed 23 Sep, 9:00 am · not opted in to WhatsApp",
     );
   });
 
   it("says the WhatsApp did not go, for a client who had agreed", () => {
     expect(plain(untoldMoveOf({ starts_at: "2026-09-23T03:30:00.000Z", reason: "not_sent" }))).toBe(
-      "Moved to Wed 23 Sep, 9 am · WhatsApp failed",
+      "Moved to Wed 23 Sep, 9:00 am · WhatsApp failed",
     );
   });
 });

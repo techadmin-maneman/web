@@ -3,6 +3,7 @@
 
 // The schema's own type, not ../api.ts's: content is read by tests in Node, where the API client's DOM types are not.
 import type { components, paths } from "../api-schema.ts";
+import { daysFromTo } from "../lib/written.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 type ActivityAction = components["schemas"]["ActivityEntry"]["action"];
@@ -420,7 +421,7 @@ export const activity = {
   noDays: "No entries",
   today: "Today",
   yesterday: "Yesterday",
-  days: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),
+  days: daysFromTo,
   untilToday: (from: string) => keptWhole(`${from} to today`),
   /** Each row's time, which opens what was logged: "Details, 11:14 am". */
   details: (time: string) => keptWhole(`Details, ${time}`),

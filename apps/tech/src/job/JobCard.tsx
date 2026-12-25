@@ -12,12 +12,13 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
 import { addressLine } from "@maneman/web-kit/address";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { useCallback, useId, useState } from "react";
 import type { HairProfile, Job } from "../api.ts";
 import { badges, job as copy, options as optionsCopy, profile as profileCopy } from "../content.ts";
 import { theirs } from "../lang/index.ts";
-import { dayMonth, todayInIndia, where } from "../lib/when.ts";
+import { todayInIndia, where } from "../lib/when.ts";
 import { keptDay } from "../store/jobs.ts";
 import { HowDone } from "../guides/index.ts";
 import { screensOf } from "../visit/index.ts";
@@ -84,10 +85,10 @@ function blockOf(job: Job): Block | null {
   if (profile === null) return null;
   if (job.type === "first_fit") {
     if (profile.measured_at === null) return null;
-    const measured = dayMonth(todayInIndia(new Date(profile.measured_at)));
+    const measured = plainDate(todayInIndia(new Date(profile.measured_at)));
     return { title: copy.fromConsultation, meta: measured, lines: profileLines(profile, true) };
   }
-  const last = job.last_visit === null ? null : copy.lastVisitOn(dayMonth(job.last_visit.date));
+  const last = job.last_visit === null ? null : copy.lastVisitOn(plainDate(job.last_visit.date));
   return { title: copy.profileTitle, meta: last, lines: profileLines(profile, false) };
 }
 
@@ -109,7 +110,7 @@ function answersOf({ type, profile }: Job): Block | null {
     remedies === "" ? null : { key: profileCopy.history.remedies, value: remedies },
     skin === null ? null : { key: rows.skin, value: skin },
   ].filter((line) => line !== null);
-  return { title: copy.fromClient, meta: dayMonth(todayInIndia(new Date(profile.recorded_at))), lines };
+  return { title: copy.fromClient, meta: plainDate(todayInIndia(new Date(profile.recorded_at))), lines };
 }
 
 function Rows({ lines }: { lines: readonly Line[] }) {

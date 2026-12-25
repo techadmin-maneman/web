@@ -8,7 +8,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { PanelLoading } from "@maneman/ui/States";
 import { Suspense } from "react";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
-import { plainDate } from "@maneman/web-kit/plain-date";
+import { fullDate } from "@maneman/web-kit/dates";
 import type { ClientRecord } from "../api.ts";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
@@ -37,7 +37,7 @@ export function History({ clientId, history }: { clientId: string; history: Clie
           <dl className={styles.historyList} data-roomed="">
             <HistoryRow
               label={copy.rows.firstFit}
-              value={history.first_fit_on === null ? copy.noFirstFit : plainDate(history.first_fit_on)}
+              value={history.first_fit_on === null ? copy.noFirstFit : fullDate(history.first_fit_on)}
             />
             <HistoryRow label={copy.rows.services} value={String(history.services)} />
             <HistoryRow label={copy.rows.replacements} value={String(history.replacements)} />

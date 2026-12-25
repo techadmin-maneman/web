@@ -26,9 +26,9 @@ test("opens on the day, a row of hours a technician, and places a job in hand at
 
   await day.getByRole("button", { name: "Rohit M.", exact: true }).click();
   await press(page, "Move visit");
-  const place = day.getByRole("button", { name: copy.day.placeLabel("4 pm", "Sandeep Yadav") });
+  const place = day.getByRole("button", { name: copy.day.placeLabel("4:00 pm", "Sandeep Yadav") });
   // The hour is said once, over the day.
-  await expect(day.getByText("4 pm", { exact: true })).toHaveCount(1);
+  await expect(day.getByText("4:00 pm", { exact: true })).toHaveCount(1);
   await place.click();
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByLabel(copy.move.start)).toHaveValue("2025-09-19T10:30:00.000Z");
@@ -126,9 +126,25 @@ test("says only the drive where it fits the gap, or the visit before is over", a
 test("begins the day where its first drive does, and never before midnight", async ({ page }) => {
   const opensAt = (hour: string) => expect(page.getByRole("table").getByRole("columnheader").first()).toHaveText(hour);
   await openFriday(page, (rohit) => [{ ...rohit, drive_minutes: 120 }]);
-  await opensAt("7 am");
+  await opensAt("7:00 am");
   await openFriday(page, (rohit) => [{ ...rohit, drive_minutes: 700 }]);
-  await opensAt("12 am");
+  await opensAt("12:00 am");
+});
+
+// Each half hour's head is painted after the hour's before it, over the end of "12:00 pm".
+test("shows each hour's words whole over the half hour after it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await answer(page, { [READ_BOARD]: json(BOARD), [READ_ROOM]: json(ROOM) });
+  await page.goto("/dispatch");
+  const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
+  const noon = day.getByRole("columnheader", { name: "12:00 pm", exact: true });
+  const covered = await noon.evaluate((head) => {
+    const words = document.createRange();
+    words.selectNodeContents(head);
+    const { right, top, height } = words.getClientRects()[0] ?? new DOMRect();
+    return document.elementFromPoint(right - 1, top + height / 2)?.closest("th") !== head;
+  });
+  expect(covered).toBe(false);
 });
 
 // A visit late in the day was pinned to the board's right edge, over the afternoon, as a table keeps its buttons in view.
@@ -185,7 +201,7 @@ test("draws a proposed move on the day it would go to, dashed, opening the visit
   await expect(ghost).toBeVisible();
   const row = ghost.locator("xpath=ancestor::tr");
   await expect(row).toContainText("Sandeep Yadav");
-  await expect(row).toContainText(`4 pm · ${copy.chips.proposed}`);
+  await expect(row).toContainText(`4:00 pm · ${copy.chips.proposed}`);
   // The drive is to the visit as booked, so it is said there alone.
   await expect(row).not.toContainText(copy.day.drive(24));
   await expect(day.getByText(copy.day.drive(24))).toHaveCount(1);

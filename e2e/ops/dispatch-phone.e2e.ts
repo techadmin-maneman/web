@@ -21,7 +21,13 @@ const technicianSelect = (page: Page) => page.getByRole("combobox", { name: disp
 const visit = (page: Page, title: string) =>
   page.getByRole("region").getByRole("button", { name: new RegExp(`^${title.replaceAll(".", "\\.")}`) });
 
-async function open(page: Page, view: "day" | "week", over: Answers = {}): Promise<void> {
+async function open(
+  page: Page,
+  view: "day" | "week",
+  over: Answers = {},
+  now = new Date("2025-09-19T02:30:00Z"),
+): Promise<void> {
+  await page.clock.setFixedTime(now);
   await page.setViewportSize(PHONE);
   await answer(page, {
     "GET /api/whoami": signedInLocally(["Gurgaon", "Delhi", "Noida"]),
@@ -46,13 +52,13 @@ test("chooses the city, the kind of visit and the technician from three lists, n
   await expect(main.getByRole("radiogroup", { name: kinds.label })).toHaveCount(0);
   await expect(citySelect(page).locator("option")).toHaveText([tables.allCities, "Gurgaon", "Delhi", "Noida"]);
   await expect(technicianSelect(page).locator("option")).toHaveText(BOARD.technicians.map((row) => row.name));
-  await expect(visit(page, "9 am · Rohit M.")).toBeVisible();
+  await expect(visit(page, "9:00 am · Rohit M.")).toBeVisible();
   expect(await pageWidth(page)).toBeLessThanOrEqual(PHONE.width);
   expect(await axeViolations(page)).toEqual([]);
 
   await technicianSelect(page).selectOption({ label: "Arjun Negi" });
-  await expect(visit(page, "9 am · Gaurav D.")).toBeVisible();
-  await expect(visit(page, "9 am · Rohit M.")).toHaveCount(0);
+  await expect(visit(page, "9:00 am · Gaurav D.")).toBeVisible();
+  await expect(visit(page, "9:00 am · Rohit M.")).toHaveCount(0);
 
   // The technician chosen is kept while another city is read, and the list keeps its place.
   const place = await technicianSelect(page).boundingBox();
@@ -70,12 +76,12 @@ test("opens on the technician its address names, and offers the rest", async ({ 
   await expect(page.getByRole("region", { name: /^Faizan Ali/ })).toBeVisible();
   await expect(technicianSelect(page).locator("option")).toHaveText(BOARD.technicians.map((row) => row.name));
   await technicianSelect(page).selectOption({ label: "Arjun Negi" });
-  await expect(visit(page, "9 am · Gaurav D.")).toBeVisible();
+  await expect(visit(page, "9:00 am · Gaurav D.")).toBeVisible();
 });
 
 test("narrows the day to the kind chosen, and says when the day has none of it", async ({ page }) => {
   await open(page, "day");
-  const rohit = visit(page, "9 am · Rohit M.");
+  const rohit = visit(page, "9:00 am · Rohit M.");
   await expect(rohit).toBeVisible();
 
   // Friday has service visits alone.
@@ -91,8 +97,11 @@ test("narrows the day to the kind chosen, and says when the day has none of it",
 test("lists a technician's week by day, each day's visits beneath it and its leave said", async ({ page }) => {
   await open(page, "week");
   const day = (name: string) => page.getByRole("region", { name, exact: true });
-  await expect(day("Fri 19 Sep").getByRole("listitem")).toHaveText([/^9 am\s· Rohit M\./, /^12 pm\s· Vikram S\./]);
-  await expect(day("Sat 20 Sep").getByRole("listitem")).toHaveText([/^9 am\s· Sanjay B\./]);
+  await expect(day("Fri 19 Sep").getByRole("listitem")).toHaveText([
+    /^9:00 am\s· Rohit M\./,
+    /^12:00 pm\s· Vikram S\./,
+  ]);
+  await expect(day("Sat 20 Sep").getByRole("listitem")).toHaveText([/^9:00 am\s· Sanjay B\./]);
   await expect(day("Wed 24 Sep")).toContainText(dispatch.routes.none);
   await expect(page.getByRole("button", { name: dispatch.routes.openLabel("Sat 20 Sep") })).toBeVisible();
   expect(await pageWidth(page)).toBeLessThanOrEqual(PHONE.width);
@@ -100,7 +109,7 @@ test("lists a technician's week by day, each day's visits beneath it and its lea
 
   await technicianSelect(page).selectOption({ label: "Faizan Ali" });
   await expect(day("Sun 21 Sep")).toContainText(dispatch.board.stranded(1));
-  await visit(page, "9 am · Dev M.").click();
+  await visit(page, "9:00 am · Dev M.").click();
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
@@ -162,11 +171,11 @@ test("draws a visit where a proposed move would take it, on the day and the week
   );
   for (const view of ["day", "week"] as const) {
     await open(page, view, { [READ_BOARD]: json({ ...board, technicians }) });
-    const booked = visit(page, "9 am · Rohit M.").first();
+    const booked = visit(page, "9:00 am · Rohit M.").first();
     await expect(booked).toContainText(dispatch.chips.proposal);
     await expect(booked).toContainText(dispatch.day.drive(24));
     await technicianSelect(page).selectOption({ label: "Sandeep Yadav" });
-    const ghost = visit(page, "4 pm · Rohit M.");
+    const ghost = visit(page, "4:00 pm · Rohit M.");
     await expect(ghost).toContainText(dispatch.chips.proposed);
     await expect(ghost).not.toContainText(dispatch.day.drive(24));
     await ghost.click();
@@ -203,8 +212,7 @@ test("says there is nobody to choose where the board has no technician, and what
 
 // "Today, Fri 19 Sep" touched both arrows' rules at 360 px, and a wider day ran over them.
 test("keeps the longest day clear of its arrows on the narrowest phone", async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2025-09-24T06:30:00.000Z"));
-  await open(page, "day");
+  await open(page, "day", {}, new Date("2025-09-24T06:30:00.000Z"));
   await page.setViewportSize({ width: 360, height: 740 });
   const day = page.getByRole("button", { name: "Today, Wed 24 Sep" });
   const room = await day.evaluate((button) => {

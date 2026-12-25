@@ -175,7 +175,7 @@ test("draws full days and taken times closed, and starts on the first open one",
   await expect(days.nth(0)).toBeDisabled();
   await expect(days.nth(1)).toBeChecked();
   const times = startTimes(page);
-  await expect(times.getByRole("radio", { name: "9 am" })).toBeDisabled();
+  await expect(times.getByRole("radio", { name: "9:00 am" })).toBeDisabled();
   await expect(times.getByText(referralCopy.referral.consultation.fullyBooked, { exact: true })).toBeVisible();
   await expect(times.getByRole("radio", { name: "12:30 pm" })).toBeChecked();
   expect(asked[0]?.searchParams.toString()).toBe("pincode=122018&plan=consultation");
@@ -221,12 +221,12 @@ test("a time found taken on booking says so back at the visit, and the strip is 
   });
   await openForm(page);
   const times = startTimes(page);
-  await expect(times.getByRole("radio", { name: "9 am" })).toBeChecked();
+  await expect(times.getByRole("radio", { name: "9:00 am" })).toBeChecked();
 
   await continueAndBook(page);
 
   await expect(page.getByText(referralCopy.referral.errors.taken)).toBeVisible();
-  await expect(times.getByRole("radio", { name: "9 am" })).toBeDisabled();
+  await expect(times.getByRole("radio", { name: "9:00 am" })).toBeDisabled();
   await expect(times.getByRole("radio", { name: "12:30 pm" })).toBeChecked();
   expect(calls).toBe(2);
 

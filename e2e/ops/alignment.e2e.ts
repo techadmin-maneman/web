@@ -255,7 +255,7 @@ for (const width of [844, 1024, 1280, 1366, 1440]) {
     const buttons = await placeOf(row.getByRole("cell").last());
     await expect(row.getByRole("cell").last().getByRole("button")).toHaveCount(3);
     expect(Math.max(status.right, paid.right)).toBeLessThanOrEqual(buttons.x);
-    await expect(row.getByText(clients.visits.time("10:30 am", "12:30 pm")).filter({ visible: true })).toHaveCount(1);
+    await expect(row.getByText(clients.visits.time("10:30", "12:30")).filter({ visible: true })).toHaveCount(1);
   });
 }
 

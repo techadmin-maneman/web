@@ -15,6 +15,7 @@
 // One that holds more than a list, as a calendar, is `bare`: what it holds draws its own frame, over everything, beside
 // the button it is given, where a drawer's edge cannot cut it (./useBeside.ts).
 
+import { quantity } from "@maneman/web-kit/figures";
 import { ICONS } from "@maneman/brand/icons";
 import {
   useEffect,
@@ -165,7 +166,9 @@ export function Popover({
         {look === "field" && icon !== undefined && <Icon d={icon} size="xs" />}
         {look === "field" ? <span className={styles.chosen}>{button}</span> : button}
         {look === "field" && <Icon d={ICONS.selectArrow} size="xs" />}
-        {look !== "field" && count !== undefined && count > 0 && <span className={styles.count}>{count}</span>}
+        {look !== "field" && count !== undefined && count > 0 && (
+          <span className={styles.count}>{quantity(count)}</span>
+        )}
       </button>
       <div
         ref={panel}

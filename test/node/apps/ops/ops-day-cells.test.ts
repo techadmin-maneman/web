@@ -10,7 +10,7 @@ describe("a technician's day on the board", () => {
   });
 
   it("labels each hour, and a day run past midnight with the next day's hours", () => {
-    expect(hourLabel(9 * 60)).toBe("9 am");
+    expect(hourLabel(9 * 60)).toBe("9:00 am");
     expect(hourLabel(9 * 60 + 30)).toBe("");
     const late = stepsOf([{ from: 23 * 60 + 35, to: 25 * 60 + 35 }]);
     expect(late.at(-1)).toBe(25 * 60 + 30);
@@ -19,7 +19,7 @@ describe("a technician's day on the board", () => {
         .map(hourLabel)
         .filter((label) => label !== "")
         .slice(-3),
-    ).toEqual(["11 pm", "12 am", "1 am"]);
+    ).toEqual(["11:00 pm", "12:00 am", "1:00 am"]);
   });
 
   it("runs from 8 am to 8 pm, wider where a visit falls outside", () => {

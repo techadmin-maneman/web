@@ -12,7 +12,8 @@ import { Loading } from "@maneman/ui/States";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
-import { dayMonth, indiaClock, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
+import { dayTime } from "@maneman/web-kit/plain-date";
 import { useEffect, useRef } from "react";
 import { api, type ClientAlert as Alert } from "../api.ts";
 import { alerts, alertWords, profile, titles } from "../content.ts";
@@ -27,8 +28,7 @@ import { classes } from "@maneman/ui/classes";
 import styles from "./alerts.module.css";
 
 /** "3:42 pm" today; "14 Nov, 3:42 pm" before. */
-const stamp = (at: string, today: string) =>
-  indiaDate(at) === today ? indiaClock(at) : `${dayMonth(indiaDate(at))}, ${indiaClock(at)}`;
+const stamp = (at: string, today: string) => (indiaDate(at) === today ? clockOf(at) : dayTime(at));
 
 /** What an alert is about, a new one's mark held to its last word: on a narrow phone it never stands on a line alone. */
 function Title({ words, read }: { words: string; read: boolean }) {

@@ -1,7 +1,9 @@
-import { dayMonth, fullDate, listMonth, shortDate, weekdayName } from "../../packages/web-kit/dates.ts";
+import { dayMonth, fullDate, listMonth, weekdayName } from "../../packages/web-kit/dates.ts";
+import { plainDay } from "../../packages/web-kit/plain-date.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fittedClient } from "./fitted.ts";
+import { CHANGE_SHEET } from "./picking.ts";
 import { logIn } from "./signed-in.ts";
 import { opensTheFile, tab } from "./fitted-fixtures.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
@@ -12,7 +14,7 @@ test("Home shows a fitted client’s next visit, with the technician, and Resche
   await logIn(page, client.mobile);
   await expect(page.getByRole("heading", { level: 2, name: appCopy.home.next.label })).toBeVisible();
   await expect(page.getByText(`${weekdayName(client.next.date)} ${dayMonth(client.next.date)}`)).toBeVisible();
-  await expect(page.getByText(/^Arrives 12–12:30\spm · about 90\sminutes$/)).toBeVisible();
+  await expect(page.getByText(/^Arrives 12:00–12:30\spm · about 90\sminutes$/)).toBeVisible();
   // The next visit's card names its technician; the last visit, beneath Home's rows, names its own.
   const next = page.getByRole("region", { name: appCopy.home.next.label });
   await expect(next.getByText("Imran", { exact: true })).toBeVisible();
@@ -29,7 +31,7 @@ test("Home shows a fitted client’s next visit, with the technician, and Resche
   await expect(page.getByText(appCopy.home.prompt.addAddress)).toBeVisible();
   // Self-serve booking is on locally, so Reschedule opens the move sheet (C7; e2e/app/changes.e2e.ts moves one).
   await page.getByRole("button", { name: appCopy.home.reschedule }).click();
-  await expect(page.getByRole("dialog", { name: /^.+ on \w{3} \d{1,2} \w{3}$/ })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: CHANGE_SHEET })).toBeVisible();
 });
 
 test("Visits lists what is coming and what is done, and a past visit opens with its photographs", async ({ page }) => {
@@ -37,7 +39,7 @@ test("Visits lists what is coming and what is done, and a past visit opens with 
   await logIn(page, client.mobile);
   await tab(page, "Visits").click();
   await expect(page.getByRole("heading", { level: 1, name: appCopy.titles.visits })).toBeVisible();
-  await expect(page.getByText(/day · 12–12:30\spm · Imran$/)).toBeVisible();
+  await expect(page.getByText(/day · 12:00–12:30\spm · Imran$/)).toBeVisible();
   // With a visit booked, Visits offers no other beside it.
   await expect(page.getByRole("button", { name: appCopy.home.next.book })).toHaveCount(0);
 
@@ -45,7 +47,7 @@ test("Visits lists what is coming and what is done, and a past visit opens with 
   const visits = page.getByRole("main").getByRole("link");
   await expect(visits).toHaveCount(1);
   await expect(visits.nth(0)).toContainText(appCopy.VISIT_TYPES.service);
-  await expect(visits.nth(0)).toContainText(/day · 12–12:30\spm · Imran/);
+  await expect(visits.nth(0)).toContainText(/day · 12:00–12:30\spm · Imran/);
   // The switch is drawn inside its track, as the design draws it, and answers a tap the control's 44 px tall.
   const past = page.getByRole("radio", { name: appCopy.visits.past });
   const box = await past.boundingBox();
@@ -81,7 +83,7 @@ test("Visits lists what is coming and what is done, and a past visit opens with 
   // The visit coming opens too, as Home's card, with the ways to change it.
   await visits.nth(0).click();
   await expect(page.getByRole("heading", { level: 1, name: appCopy.VISIT_TYPES.service })).toBeVisible();
-  await expect(page.getByText(/^Arrives 12–12:30\spm · about 90\sminutes$/)).toBeVisible();
+  await expect(page.getByText(/^Arrives 12:00–12:30\spm · about 90\sminutes$/)).toBeVisible();
   await expect(page.getByRole("button", { name: appCopy.home.reschedule })).toBeVisible();
 
   // With self-serve booking on, the note is kept on the visit for the technician, not sent to WhatsApp.
@@ -208,7 +210,7 @@ test("Home keeps a visit done but not yet closed, and shows the credit tile and 
   await tab(page, "Home").click();
   await page.reload();
   await expect(page.getByText(appCopy.home.prompt.addAddress)).toBeVisible();
-  const invoiceFor = appCopy.home.prompt.invoiceFor("Service visit", shortDate(client.service.date));
+  const invoiceFor = appCopy.home.prompt.invoiceFor("Service visit", plainDay(client.service.date));
   await expect(page.getByText(invoiceFor)).toBeVisible();
   // The line's kept-whole spaces matched as any space, as a button's name may give them.
   const opens = page.getByRole("button", {

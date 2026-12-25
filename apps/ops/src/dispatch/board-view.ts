@@ -1,7 +1,6 @@
 // What the dispatch board shows of itself (./DispatchScreen.tsx): the week in its title, and what a search finds,
 // the technicians it keeps and the blocks it outlines.
 
-import { shortDate } from "@maneman/web-kit/dates";
 import { useDeferredValue, useMemo } from "react";
 import type { Block, Board, BoardRow } from "../api.ts";
 import { dispatch } from "../content.ts";
@@ -11,10 +10,7 @@ export function weekOf(dates: readonly string[]): string | undefined {
   const first = dates[0];
   const last = dates[dates.length - 1];
   if (first === undefined || last === undefined) return undefined;
-  const from = shortDate(first).slice(4);
-  const to = shortDate(last).slice(4);
-  const sameMonth = from.slice(from.indexOf(" ")) === to.slice(to.indexOf(" "));
-  return dispatch.week(sameMonth ? from.slice(0, from.indexOf(" ")) : from, to);
+  return dispatch.week(first, last);
 }
 
 const includes = (word: string | null, wanted: string) => word?.toLowerCase().includes(wanted) === true;

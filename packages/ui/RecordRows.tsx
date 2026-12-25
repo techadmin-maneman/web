@@ -91,10 +91,10 @@ export function LinesRow(
   );
 }
 
-/** A figure, with the unit it counts in after the box. */
+/** A figure, or an amount as its box holds it, with the unit it counts in after the box. */
 export function FigureRow(
   props: RowProps & {
-    readonly value: number | null;
+    readonly value: number | string | null;
     readonly shown: ReactNode;
     readonly unit?: string;
     /** The figure as the dialog's Now says it, where `shown` says more. */

@@ -577,13 +577,13 @@
     "{name} removed": "{name} हटाया",
     "{day} · was {days} days": "{day} · पहले {days} दिन",
     "{day} · package {days} days": "{day} · पैकेज {days} दिन",
+    "{day} · package {days} day": "{day} · पैकेज {days} दिन",
     "{least} to {most} days": "{least} से {most} दिन",
     "{product} in your kit · from {time}": "{product} आपकी किट में · {time}\u00a0से",
     "Payment link for {product}.": "{product} का पेमेंट लिंक।",
     "Ends as a demo. Ops book {product}, paid at the fit.": "विज़िट डेमो मानी जाएगी। ऑप्स {product} बुक करेंगे, पेमेंट फ़िट पर।",
     "Code {code} applied at booking": "कोड {code} बुकिंग पर लगा",
     "Code {code} applied": "कोड {code} लगा",
-    "{minutes} min before": "{minutes} मिनट पहले",
     "At {hour}:00 {pm}": "{hour}:00 {pm} पर",
     "Paid for {product}. Ops must refund it first.": "{product} का पेमेंट हो चुका है। पहले ऑप्स रिफ़ंड करेंगे।",
     "Received out of {sent}": "{sent} में से मिले",
@@ -611,7 +611,7 @@
       "hi": "$1 को विज़िट से हटाएँ?"
     },
     {
-      "match": "^([^·]+) days from now$",
+      "match": "^([^·]+) days? from now$",
       "hi": "आज से $1 दिन"
     },
     {
@@ -619,7 +619,7 @@
       "hi": "$1 या उसके बाद का दिन चुनें।"
     },
     {
-      "match": "^(\\d+) days$",
+      "match": "^(\\d+) days?$",
       "hi": "$1 दिन"
     },
     {
@@ -731,7 +731,7 @@
       "hi": "डेमो से, $1"
     },
     {
-      "match": "^1 hour, done by ([^·]+)$",
+      "match": "^1 h, done by ([^·]+)$",
       "hi": "1 घंटा, $1 तक पूरी"
     },
     {
@@ -891,32 +891,32 @@
       "hi": "$2: $1 ज़्यादा"
     },
     {
-      "match": "^([^·]+) min drive to ([^·]+)$",
-      "hi": "$2 तक $1 मिनट ड्राइव"
+      "match": "^([^·]+ min|\\d+ h) drive to ([^·]+)$",
+      "hi": "$2 तक $1 ड्राइव"
     },
     {
-      "match": "^([^·]+) min drive$",
-      "hi": "$1 मिनट ड्राइव"
+      "match": "^([^·]+ min|[^·]+ h) drive$",
+      "hi": "$1 ड्राइव"
     },
     {
-      "match": "^Leave in ([^·]+) min for ([^·]+)$",
-      "hi": "$2 के लिए $1 मिनट में निकलें"
+      "match": "^Leave in ([^·]+ min|\\d+ h) for ([^·]+)$",
+      "hi": "$2 के लिए $1 में निकलें"
     },
     {
-      "match": "^On my way, ([^·]+) min$",
-      "hi": "रास्ते में हूँ, $1 मिनट"
+      "match": "^On my way, ([^·]+ min|\\d+ h)$",
+      "hi": "रास्ते में हूँ, $1"
     },
     {
-      "match": "^leave in ([^·]+) min$",
-      "hi": "$1 मिनट में निकलें"
+      "match": "^leave in ([^·]+ min|\\d+ h)$",
+      "hi": "$1 में निकलें"
     },
     {
-      "match": "^Running ([^·]+) min late$",
-      "hi": "$1 मिनट देर से पहुँचूँगा"
+      "match": "^Running ([^·]+ min|\\d+ h) late$",
+      "hi": "$1 देर से पहुँचूँगा"
     },
     {
-      "match": "^of ([^·]+) min$",
-      "hi": "$1 मिनट में से"
+      "match": "^of ([^·]+ min|\\d+ h)$",
+      "hi": "$1 में से"
     },
     {
       "match": "^New code in ([^·]+) s$",
@@ -943,6 +943,14 @@
       "hi": "रिप्लेसमेंट, हर $1 महीने"
     },
     {
+      "match": "^Service visit, every day$",
+      "hi": "सर्विस विज़िट, रोज़"
+    },
+    {
+      "match": "^Replacement, every month$",
+      "hi": "रिप्लेसमेंट, हर महीने"
+    },
+    {
       "match": "^Service visit, every ([^·]+) days?$",
       "hi": "सर्विस विज़िट, हर $1 दिन"
     },
@@ -951,12 +959,24 @@
       "hi": "दरवाज़े से $1 मी के अंदर चेक इन करें।"
     },
     {
+      "match": "^Check in within ([^·]+ km) of the door\\.$",
+      "hi": "दरवाज़े से $1 के अंदर चेक इन करें।"
+    },
+    {
       "match": "^Alerts, ([^·]+) new$",
       "hi": "अलर्ट, $1 नए"
     },
     {
       "match": "^([^·]+)% of visits$",
       "hi": "$1% विज़िट"
+    },
+    {
+      "match": "^([^·]+ min|\\d+ h) before$",
+      "hi": "$1 पहले"
+    },
+    {
+      "match": "^([^·]+ km, \\d+) h$",
+      "hi": "$1 घंटे"
     },
     {
       "match": "^([^·]+) h ([^·]+) min$",
@@ -975,7 +995,7 @@
       "hi": "$1 से $2"
     },
     {
-      "match": "^Opens at ([^·]+)\\.$",
+      "match": "^Opens (.+(?:am|pm))\\.$",
       "hi": "$1 खुलेगा।"
     },
     {
@@ -991,23 +1011,19 @@
       "hi": "$1 मिनट से कम"
     },
     {
-      "match": "^(\\d[\\d:]* ?(?:am|pm)) today$",
+      "match": "^today, (\\d[\\d:]* ?(?:am|pm))$",
       "hi": "आज $1"
     },
     {
-      "match": "^(\\d[\\d:]* ?(?:am|pm)) tomorrow$",
+      "match": "^tomorrow, (\\d[\\d:]* ?(?:am|pm))$",
       "hi": "कल $1"
-    },
-    {
-      "match": "^(\\d[\\d:]* ?(?:am|pm)) on (.+)$",
-      "hi": "$2, $1"
     },
     {
       "match": "^Name and address from ([^·]+)\\.$",
       "hi": "नाम और पता $1 से दिखेगा।"
     },
     {
-      "match": "^Ops moved this job to ([^·]+) on ([^·]+) at ([^·]+)\\.$",
+      "match": "^Ops moved this job to ([^·]+) on ([^·]+), ([^·]+)\\.$",
       "hi": "ऑप्स ने यह जॉब $2 को $3 पर $1 को दिया।"
     },
     {
@@ -1015,7 +1031,7 @@
       "hi": "ऑप्स ने यह जॉब $2 पर $1 को दिया।"
     },
     {
-      "match": "^Ops moved this job to (\\d[^·]* ?(?:am|pm)(?: today| tomorrow| on [^·]+)?)\\.$",
+      "match": "^Ops moved this job to ((?:today|tomorrow|[A-Z][a-z]{2} \\d[^·,]*), \\d[\\d:]* ?(?:am|pm))\\.$",
       "hi": "ऑप्स ने यह जॉब $1 पर कर दिया।"
     },
     {
@@ -1159,7 +1175,7 @@
       "hi": "पुराना हेयर पैच, $1 को उतारा"
     },
     {
-      "match": "^Open (.+) hours$",
+      "match": "^Open (.+) hours?$",
       "hi": "$1 घंटे खुला"
     },
     {
@@ -1343,7 +1359,7 @@
       "hi": "5 में से $1"
     },
     {
-      "match": "^Client rating, ([^·]+) days$",
+      "match": "^Client rating, ([^·]+) days?$",
       "hi": "क्लाइंट रेटिंग, $1 दिन"
     },
     {

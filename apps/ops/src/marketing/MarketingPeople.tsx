@@ -9,8 +9,7 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { CellDetail, Table, TableScroll } from "@maneman/ui/Table";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
-import { indiaDate } from "@maneman/web-kit/dates";
-import { plainDay } from "@maneman/web-kit/plain-date";
+import { fullDate, indiaDate } from "@maneman/web-kit/dates";
 import { useCallback } from "react";
 import { Mark } from "../cohorts/index.ts";
 import { marketing as copy } from "../content/marketing.ts";
@@ -47,7 +46,7 @@ function Person({ person }: { person: MarketingPerson }) {
       <td>
         <Mark status={person.status} step={stepOf(person)} />
       </td>
-      <td>{plainDay(indiaDate(person.joined_at))}</td>
+      <td>{fullDate(indiaDate(person.joined_at))}</td>
     </tr>
   );
 }

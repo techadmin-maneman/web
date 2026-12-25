@@ -5,7 +5,8 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Segmented } from "@maneman/ui/Segmented";
-import { addDays, shortDate } from "@maneman/web-kit/dates";
+import { addDays } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { dispatch, noShows } from "../content.ts";
 import { weekOf } from "./board-view.ts";
 import type { BoardView } from "./DayBoard.tsx";
@@ -39,8 +40,7 @@ export function BoardControls({ view, onView, day, dates, today, onDay, onWeek }
     if (view === "day") stepDay(by);
     else if (from !== undefined) onWeek(addDays(from, 7 * by));
   };
-  const shown =
-    view === "day" && day !== undefined ? noShows.money.title(shortDate(day), day === today) : weekOf(dates);
+  const shown = view === "day" && day !== undefined ? noShows.money.title(plainDay(day), day === today) : weekOf(dates);
   return (
     <div className={styles.controls}>
       <div className={styles.stepper}>

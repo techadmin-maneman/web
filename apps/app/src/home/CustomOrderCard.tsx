@@ -6,8 +6,8 @@
 import type { Ref } from "react";
 import { TextLink } from "@maneman/ui/TextLink";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { api, type CustomOrder } from "../api.ts";
 import { home } from "../content.ts";
 import { ReadFailed } from "./ReadFailed.tsx";
@@ -46,7 +46,7 @@ function Line({
     case "ordered":
       return (
         <p className={typeLook("body")}>
-          {copy.ordered(order.promised_on === null ? null : shortDate(order.promised_on))}
+          {copy.ordered(order.promised_on === null ? null : plainDay(order.promised_on))}
         </p>
       );
     case "arrived":

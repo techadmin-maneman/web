@@ -2,6 +2,8 @@
 // they stay out of the console's first load.
 
 import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED, WAITING_FOR } from "./common.ts";
+import { daysFromTo } from "../lib/written.ts";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { hasName } from "@rules/lib/person-name.ts";
 
@@ -158,7 +160,7 @@ export const care = {
     period: "Over",
     periods: { "7": "The last week", "30": "The last 30 days", "90": "The last 90 days" },
     /** "5 to 12 Oct", "28 Sep to 5 Oct" */
-    span: (from: string, to: string) => keptWhole(`${from} to ${to}`),
+    span: daysFromTo,
     chats: "Chats",
     firstReply: "Median first reply",
     withinTarget: "Answered on time",
@@ -167,7 +169,7 @@ export const care = {
     overdue: "Overdue now",
     waitingOnClient: "Waiting on the client now",
     /** "42 min", in Care hours. */
-    minutes: (value: number) => keptWhole(`${String(value)} min`),
+    minutes: (value: number) => keptWhole(lengthShort(value)),
     reasons: "What chats were about",
     noReasons: "No chats.",
     remedies: "Remedies given",
@@ -284,7 +286,7 @@ export const care = {
     },
     /** Beside the chat of a number nobody is known by, as one that only wrote STOP. */
     noRecord: "No client record.",
-    /** "Thu 24 Sep, 12 pm · Service visit": the dot held to the time, so a narrow column breaks after it. */
+    /** "Thu 24 Sep, 12:00 pm · Service visit": the dot held to the time, so a narrow column breaks after it. */
     visit: (when: string, kind: string) => keptWhole(kind === "" ? when : `${when}\u00a0· ${kind}`),
     links: {
       visits: "Book or move a visit",
@@ -402,7 +404,7 @@ export const care = {
     noDaysOff: "None",
     noLeave: "None",
     /** "20 to 24 Oct", or one day on its own. */
-    period: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),
+    period: daysFromTo,
     /** "On shift since 9:02 am" */
     onShift: (since: string) => keptWhole(`On shift since ${since}`),
     offShift: "Off shift",

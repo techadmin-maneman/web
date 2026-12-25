@@ -3,7 +3,7 @@
 
 import { apiNow } from "@maneman/web-kit/clock";
 import { minutesBetween, shortWeekday, todayInIndia } from "@maneman/web-kit/dates";
-import { plainDate, plainRange } from "@maneman/web-kit/plain-date";
+import { plainDate, plainDay, plainRange } from "@maneman/web-kit/plain-date";
 import { typedDay } from "@maneman/web-kit/typed";
 import { presetsWithin, same, type DayLimits, type DayRange } from "./calendar-days.ts";
 import { DATES } from "./date-words.ts";
@@ -13,18 +13,15 @@ const realDay = (day: string): string => (typedDay(day, 0) === day ? day : "");
 
 export const realDays = ({ from, to }: DayRange): DayRange => ({ from: realDay(from), to: realDay(to) });
 
-/** "Mon, 7 Dec". */
-const oneDay = (day: string): string => `${shortWeekday(day)}, ${plainDate(day)}`;
-
 /** How many days a period holds, both ends counted. */
 export const daysIn = ({ from, to }: DayRange): number => minutesBetween(from, to) / (24 * 60) + 1;
 
 /** A form's box: each day with its weekday, "Mon 25 to Wed 27 Oct", but where the year has to be said. */
 export function formWords({ from, to }: DayRange): string | null {
   if (from === "" && to === "") return null;
-  if (to === "") return `${DATES.from} ${oneDay(from)}`;
-  if (from === "") return `${DATES.upTo} ${oneDay(to)}`;
-  if (from === to) return oneDay(from);
+  if (to === "") return `${DATES.from} ${plainDay(from)}`;
+  if (from === "") return `${DATES.upTo} ${plainDay(to)}`;
+  if (from === to) return plainDay(from);
   const [first, last] = plainRange(from, to);
   if (/\d{4}$/.test(last)) return `${first} ${DATES.until} ${last}`;
   return `${shortWeekday(from)} ${first} ${DATES.until} ${shortWeekday(to)} ${last}`;
@@ -38,12 +35,12 @@ export function filterWords(range: DayRange, limits: DayLimits): string | null {
   if (preset !== undefined) return DATES.presets[preset];
   if (to === "") return `${DATES.from} ${plainDate(from)}`;
   if (from === "") return `${DATES.upTo} ${plainDate(to)}`;
-  return from === to ? oneDay(from) : plainRange(from, to).join(` ${DATES.until} `);
+  return from === to ? plainDay(from) : plainRange(from, to).join(` ${DATES.until} `);
 }
 
-/** Words after a filter's name: "Joined last 7 days", but "Joined Mon, 7 Dec". */
+/** Words after a filter's name: "Joined last 7 days", but "Joined Mon 7 Dec". */
 const afterName = (words: string): string =>
-  /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),/.test(words) ? words : words.charAt(0).toLowerCase() + words.slice(1);
+  /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) /.test(words) ? words : words.charAt(0).toLowerCase() + words.slice(1);
 
 /** A filter's name before its days, as its pill says them: "Joined last 7 days"; null while no day is chosen. */
 export function namedWords(label: string, range: DayRange, limits: DayLimits): string | null {

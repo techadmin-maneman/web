@@ -76,7 +76,7 @@ test("a booking not signed in is sent to WhatsApp, and offered the app with the 
   await mockApi(page);
   await bookHere(page);
 
-  await expect(page.getByRole("heading", { level: 1, name: "Friday 25 September, 9 am–12 noon" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Friday 25 September, 9:00 am–12:00 pm" })).toBeVisible();
   await expect(
     page.getByText("Your technician arrives in those hours. Details are on WhatsApp at +91 98100 00000."),
   ).toBeVisible();

@@ -8,7 +8,8 @@ import { Button } from "@maneman/ui/Button";
 import { Note } from "@maneman/ui/Note";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { roundRupees } from "@maneman/web-kit/money";
-import { indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { purchasing as copy } from "../content/purchasing.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
@@ -32,7 +33,7 @@ function ReceiptList({ orders, order }: { orders: Orders; order: Order }) {
       {order.receipts.map((receipt) => (
         <div key={receipt.id}>
           <Note>
-            {copy.receipts.line(shortDate(indiaDate(receipt.received_at)), receipt.supplier_invoice)}{" "}
+            {copy.receipts.line(plainDay(indiaDate(receipt.received_at)), receipt.supplier_invoice)}{" "}
             <BooksBadge books={receipt.books} refused={receipt.books_refused} />
           </Note>
           {receipt.lines.map((line) => (

@@ -5,7 +5,8 @@
 // is held for them here.
 
 import type { Page } from "@playwright/test";
-import { indiaClock, listMonth, shortDate, weekdayDate } from "../../packages/web-kit/dates.ts";
+import { clockOf, listMonth, weekdayDate } from "../../packages/web-kit/dates.ts";
+import { plainDay } from "../../packages/web-kit/plain-date.ts";
 import { indiaDate } from "../../src/lib/india-time.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
@@ -26,7 +27,7 @@ const daysAfter = (date: string, days: number) =>
 /** The service the windows are for, as the local mm-api's standard one. */
 const SERVICE = { tier: "standard", name: "Service visit", minutes: 90 };
 
-/** Every half hour a day offers, from 9 am to 7:30 pm, India's clock, each open. */
+/** Every half hour a day offers, from 9:00 am to 7:30 pm, India's clock, each open. */
 const startsOn = (date: string) =>
   Array.from({ length: 22 }, (_, index) => {
     const minutes = 9 * 60 + index * 30;
@@ -92,7 +93,7 @@ test("Home offers the next service on the day it falls due, and the sheet opens 
   await expect(page.getByRole("heading", { level: 2, name: appCopy.home.next.label })).toBeVisible();
   // Nothing is booked, so the prompt is the next service's, not the address or the invoice.
   await expect(
-    page.getByText(`Your next service visit is due on ${shortDate(due.date)}, in the morning.`),
+    page.getByText(`Your next service visit is due on ${plainDay(due.date)}, in the morning.`),
   ).toBeVisible();
   // One way to book on Home: the prompt's. This client has no piece, so no replacement is offered beside it.
   await expect(page.getByRole("button", { name: appCopy.home.prompt.bookNext })).toBeVisible();
@@ -116,10 +117,10 @@ test("Home offers the next service on the day it falls due, and the sheet opens 
   // The due day at a tap, at the first start of the morning offered.
   const firstMorning = startsOn(due.date)[0]?.starts_at ?? "";
   await when
-    .getByRole("button", { name: appCopy.booking.when.dueOn(shortDate(due.date), indiaClock(firstMorning)) })
+    .getByRole("button", { name: appCopy.booking.when.dueOn(plainDay(due.date), clockOf(firstMorning)) })
     .click();
   await expect(when.locator(CHOSEN_DAY)).toHaveAccessibleName(dayNamed(weekdayDate(due.date)));
-  await expect(when.locator(CHOSEN_TIME)).toHaveAccessibleName("9 am");
+  await expect(when.locator(CHOSEN_TIME)).toHaveAccessibleName("9:00 am");
   await expect(when.getByRole("button", { name: appCopy.booking.when.continue, exact: true })).toBeEnabled();
   await when.getByRole("button", { name: appCopy.booking.close }).click();
   await expect(when).toHaveCount(0);
@@ -234,7 +235,7 @@ test("Home recaps the consultation, and offers the first fit as the hair system 
   const asked = await everyWindowOpen(page);
   await logIn(page, firstFit.mobile);
   await expect(page.getByRole("heading", { level: 2, name: appCopy.home.consulted.label })).toBeVisible();
-  await expect(page.getByText(`${shortDate(firstFit.consulted)} · Imran`)).toBeVisible();
+  await expect(page.getByText(`${plainDay(firstFit.consulted)} · Imran`)).toBeVisible();
   await expect(page.getByText("Imran recommends Mane Man Essential.")).toBeVisible();
   // The first fit is Home's card, and never a prompt beneath it.
   await expect(page.getByText(/^Your next .* is due on/)).toHaveCount(0);
@@ -246,5 +247,5 @@ test("Home recaps the consultation, and offers the first fit as the hair system 
   expect(asked[0]?.searchParams.get("type")).toBe("first_fit");
   expect(asked[0]?.searchParams.get("tier")).toBe("essential");
   // The afternoon offered, at its first start.
-  await expect(when.locator(CHOSEN_TIME)).toHaveAccessibleName("12 pm");
+  await expect(when.locator(CHOSEN_TIME)).toHaveAccessibleName("12:00 pm");
 });

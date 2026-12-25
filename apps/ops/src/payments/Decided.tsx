@@ -8,7 +8,8 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { columnWidth, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, TableEnd } from "@maneman/ui/TableTools";
 import { ANY_DAY, someDays, useTableView } from "@maneman/ui/useTableView";
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { useState } from "react";
 import { type DecidedNoShow } from "../api.ts";
@@ -16,6 +17,7 @@ import { firstShown, noShows } from "../content.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useDaysAsked } from "../lib/days-asked.ts";
 import { textLinkLook } from "@maneman/ui/TextLink";
+import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { clientPath } from "../route.ts";
 import styles from "./no-shows.module.css";
 import { paymentsApi } from "./payments-api.ts";
@@ -65,13 +67,9 @@ function DecidedRows({ cases, dated }: { cases: readonly DecidedNoShow[]; dated:
                   </OpsLink>
                 )}
               </RowHead>
-              <td>{each.visit_date === null ? copy.undated : shortDate(each.visit_date)}</td>
+              <td>{each.visit_date === null ? copy.undated : plainDay(each.visit_date)}</td>
               <td>{rulingOf(each)}</td>
-              <td>
-                {dated
-                  ? copy.dated(shortDate(indiaDate(each.decided_at)), indiaClock(each.decided_at))
-                  : indiaClock(each.decided_at)}
-              </td>
+              <td>{dated ? keptWhole(dayTime(each.decided_at)) : clockOf(each.decided_at)}</td>
             </tr>
           ))}
         </tbody>

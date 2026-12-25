@@ -2,7 +2,6 @@
 // week, month or quarter. First replies counted in Care hours, same-day closes, the backlog now, what chats were
 // about, the remedies given, and the replies of each Care person.
 
-import { plainRange } from "@maneman/web-kit/plain-date";
 import { Field, Select } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { BarChart } from "@maneman/ui/BarChart";
@@ -10,7 +9,7 @@ import { Table, TableScroll } from "@maneman/ui/Table";
 import { SortHeads } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { useLoad } from "@maneman/ui/useLoad";
-import { quantity } from "@maneman/web-kit/figures";
+import { percent, quantity } from "@maneman/web-kit/figures";
 import { useCallback, useState, type ReactElement } from "react";
 import { care } from "../content/care.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -31,8 +30,7 @@ const PERIODS: readonly CarePeriod[] = ["7", "30", "90"];
 const isPeriod = (value: string): value is CarePeriod => PERIODS.some((period) => period === value);
 
 /** "86%", or NoValue with nothing to count. */
-const percent = (share: number | null): ReactElement | string =>
-  share === null ? <NoValue /> : `${String(Math.round(share * 100))}%`;
+const shareOf = (share: number | null): ReactElement | string => (share === null ? <NoValue /> : percent(share * 100));
 const minutes = (value: number | null): ReactElement | string => (value === null ? <NoValue /> : copy.minutes(value));
 
 function Figures({ numbers }: { numbers: CareNumbers }) {
@@ -41,8 +39,8 @@ function Figures({ numbers }: { numbers: CareNumbers }) {
     <StatTiles>
       <StatTile label={copy.chats} value={numbers.replies.chats} />
       <StatTile label={copy.firstReply} value={minutes(numbers.replies.median_minutes)} />
-      <StatTile label={copy.withinTarget} value={percent(numbers.replies.within_target)} />
-      <StatTile label={copy.sameDay} value={percent(numbers.same_day)} />
+      <StatTile label={copy.withinTarget} value={shareOf(numbers.replies.within_target)} />
+      <StatTile label={copy.sameDay} value={shareOf(numbers.same_day)} />
       <StatTile label={copy.waitingOnUs} value={numbers.backlog.waiting_on_us} />
       <StatTile label={copy.overdue} value={overdue} tone={overdue > 0 ? "error" : "plain"} />
       <StatTile label={copy.waitingOnClient} value={numbers.backlog.waiting_on_client} />
@@ -135,7 +133,7 @@ function PeopleTable({ numbers }: { numbers: CareNumbers }) {
               </th>
               <td className={shared.figure}>{quantity(row.chats)}</td>
               <td className={shared.figure}>{minutes(row.median_minutes)}</td>
-              <td className={shared.figure}>{percent(row.within_target)}</td>
+              <td className={shared.figure}>{shareOf(row.within_target)}</td>
             </tr>
           ))}
         </tbody>
@@ -146,7 +144,7 @@ function PeopleTable({ numbers }: { numbers: CareNumbers }) {
 
 /** The days the figures count, beside the page's title. */
 function Span({ from, to }: { from: string; to: string }) {
-  useHeaderSub(copy.span(...plainRange(from, to)));
+  useHeaderSub(copy.span(from, to));
   return null;
 }
 

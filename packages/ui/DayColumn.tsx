@@ -194,7 +194,7 @@ export function DayColumn({
   /** The first and last hour shown, as minutes after midnight; each a whole hour. */
   readonly from: number;
   readonly to: number;
-  /** An hour's words, by its minutes after midnight: "8 am". */
+  /** An hour's words, by its minutes after midnight: "8:00 am". */
   readonly hour: (minute: number) => string;
   readonly blocks: readonly DayBlock[];
   /** The minute it is now, on today; null on another day. */

@@ -109,7 +109,7 @@ test("is listed with ours on the Hair patches tab, the newest first", async ({ p
   await expect(rows.nth(1)).toContainText(`${copy.ours}MM-STD-4417-C`);
   await expect(rows.nth(1)).toContainText(PATCH_NAMES.mono);
   await expect(rows.nth(2)).toContainText("NorvaneActiveMay 2026");
-  await expect(rows.nth(2)).toContainText("14 NovReplaced");
+  await expect(rows.nth(2)).toContainText("14 Nov 2026Replaced");
   await expect(rows.nth(3)).toContainText(ownPatchList.brandNotKnown);
   await expect(rows.nth(3)).toContainText("May 2026Replaced");
 });

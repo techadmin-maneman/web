@@ -184,12 +184,12 @@ describe("a chat", () => {
     await show();
     await open(ARJUN);
     expect(lines()).toEqual([
-      "30 Dec 2025",
+      "Tue 30 Dec 2025",
       "Automatic · Payment receipt · 9:30 am",
       "Sun 20 Sep",
       "Hi Arjun, see you tomorrow.I’ll be homeMove itAutomatic · Visit reminder · 9:30 am · delivered",
       thread.today,
-      "How can we help?Automatic · Menu · 10 am · not delivered",
+      "How can we help?Automatic · Menu · 10:00 am · not delivered",
       "Talk to usArjun · button · 10:05 am",
       "Login code sentAutomatic · Login code · 10:30 am · waiting to send",
     ]);
@@ -210,7 +210,7 @@ describe("a chat", () => {
     list = [{ ...ARJUN, reply_by: "2026-09-22T04:30:00.000Z" }];
     reading = "waits";
     await show();
-    expect(plain(chatOpen()?.querySelector("header p"))).toContain("reply by Tue 22 Sep, 10 am");
+    expect(plain(chatOpen()?.querySelector("header p"))).toContain("reply by Tue 22 Sep, 10:00 am");
   });
 
   it("keeps its head while it is read, and where it cannot be", async () => {

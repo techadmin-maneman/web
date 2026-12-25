@@ -4,7 +4,7 @@
 
 import { ButtonLink } from "@maneman/ui/Button";
 import { googleCalendarLink, icsHref, type CalendarEntry } from "@rules/lib/calendar.ts";
-import { arrivalHours, calendar } from "../content.ts";
+import { calendar } from "../content.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./add-to-calendar.module.css";
@@ -25,8 +25,7 @@ export function AddToCalendar({ visit, onInk = false }: { visit: CalendarVisit; 
     title: calendar.title(visit.name),
     start: new Date(visit.starts_at),
     end: new Date(visit.ends_at),
-    // A calendar wraps as it likes, so its hours keep plain spaces.
-    details: calendar.details(arrivalHours(visit, " "), visit.technician),
+    details: calendar.details(visit, visit.technician),
     uid: `${visit.id}@maneman.in`,
   };
   const variant = onInk ? "outlineOnInk" : "outline";

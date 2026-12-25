@@ -4,16 +4,18 @@
 
 import { PanelFailed } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
-import { addDays, dayClock, indiaClock, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { lengthShort } from "@maneman/web-kit/visit-length";
+import { addDays, clockOf, todayInIndia } from "@maneman/web-kit/dates";
 import { useCallback } from "react";
 import type { Technician } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
-import { dispatch, hoursAndMinutes, technicians } from "../content.ts";
+import { dispatch, technicians } from "../content.ts";
 import { dispatchPath } from "../route.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./technicians.module.css";
 import { techniciansApi } from "./technicians-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
+import { plainDay } from "@maneman/web-kit/plain-date";
 
 const copy = technicians.week;
 
@@ -30,7 +32,7 @@ function WorkStrip({ technicianId }: { technicianId: string }) {
   if (work === undefined || (work.average_minutes === null && !work.runs_over)) return null;
   return (
     <p className={typeLook("body", styles.strip)}>
-      {work.average_minutes !== null && <span>{copy.average(hoursAndMinutes(work.average_minutes))}</span>}
+      {work.average_minutes !== null && <span>{copy.average(lengthShort(work.average_minutes))}</span>}
       {work.runs_over && <span className={styles.over}>{copy.runsOver}</span>}
     </p>
   );
@@ -41,7 +43,7 @@ function hoursOf(technician: Technician, date: string): string {
   if (technician.hours.length === 0) return copy.cityHours;
   const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
   const day = technician.hours.find((each) => each.weekday === weekday);
-  return day === undefined ? copy.off : copy.hours(dayClock(day.starts), dayClock(day.ends));
+  return day === undefined ? copy.off : copy.hours(day.starts, day.ends);
 }
 
 /** This week's seven days from its Sunday, a card each, its hours and its visits in it, each opening on the board. */
@@ -65,7 +67,7 @@ function Visits({ technician }: { technician: Technician }) {
               className={date === today ? styles.today : undefined}
               aria-current={date === today ? "date" : undefined}
             >
-              {date === today ? copy.today(shortDate(date)) : shortDate(date)}
+              {date === today ? copy.today(plainDay(date)) : plainDay(date)}
               <span className={typeLook("secondary", styles.dayHours)}>{hoursOf(technician, date)}</span>
             </dt>
             {blocks.map((block) => (
@@ -75,7 +77,7 @@ function Visits({ technician }: { technician: Technician }) {
                   to={dispatchPath({ from: date, visit: block.appointment_id })}
                 >
                   {copy.visit(
-                    indiaClock(block.starts_at),
+                    clockOf(block.starts_at),
                     block.client,
                     block.type === null ? null : dispatch.typeNames[block.type],
                   )}

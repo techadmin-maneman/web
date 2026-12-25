@@ -7,7 +7,7 @@ import { Button } from "@maneman/ui/Button";
 import { CheckRow } from "@maneman/ui/CheckRow";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { WordsField } from "@maneman/ui/WordsField";
-import { indiaClock } from "@maneman/web-kit/dates";
+import { clockOf } from "@maneman/web-kit/dates";
 import { FLAG_MAX_CHARS } from "@rules/policy/sign-off.ts";
 import { useState } from "react";
 import { api, type VisitSummary } from "../api.ts";
@@ -140,5 +140,5 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
 /** "Signed off by you, 12:48 pm", once signed. */
 export const signedLine = (visit: VisitSummary): string | null =>
   visit.sign_off?.state === "signed" && visit.sign_off.signed_at !== null
-    ? live.signOff.signed(indiaClock(visit.sign_off.signed_at))
+    ? live.signOff.signed(clockOf(visit.sign_off.signed_at))
     : null;

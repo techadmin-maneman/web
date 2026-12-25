@@ -2,13 +2,14 @@
 // head in a drawer, each change newest first, when it was made, by whom, and each value from what it was to what it
 // became. The profile itself shows only what is true now (./HairProfile.tsx).
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dayTime } from "@maneman/web-kit/plain-date";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Timeline } from "@maneman/ui/Timeline";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { indiaClock, longDate } from "@maneman/web-kit/dates";
 import { Fragment, useState } from "react";
 import type { HairProfileVersion } from "../api.ts";
 import { clients, dispatch } from "../content.ts";
@@ -126,7 +127,7 @@ export function HairHistory({ versions }: { versions: readonly HairProfileVersio
           <Timeline
             items={toldBy(versions).map(({ version, changes }) => ({
               key: version.id,
-              when: copy.history.when(longDate(version.recorded_at), indiaClock(version.recorded_at)),
+              when: keptWhole(dayTime(version.recorded_at)),
               who: byWhom(version),
               text: <Changes changes={changes} />,
               tone: isTheirs(version) ? ("theirs" as const) : ("ours" as const),

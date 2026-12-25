@@ -9,8 +9,9 @@ import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
 import { Button } from "@maneman/ui/Button";
 import { CodeField } from "@maneman/ui/CodeField";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { formatMobileField, mobileDigits } from "@maneman/web-kit/mobile";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { useState, type ReactNode } from "react";
 import { api, type Answer, type NumberChange, type Profile } from "../api.ts";
 import { login, profile } from "../content.ts";
@@ -38,7 +39,7 @@ function codeNote(answer: Answer<{ readonly attempts_left: number | null }>): st
 
 /** What ops decided about the client's last change of number, with their reason for a rejection. */
 function Decided({ decided }: { decided: NonNullable<Profile["number_change_decided"]> }) {
-  const date = shortDate(indiaDate(decided.decided_at));
+  const date = plainDay(indiaDate(decided.decided_at));
   return (
     <>
       <p className={typeLook("secondary", styles.cardBody)}>

@@ -5,6 +5,7 @@
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { useLoad } from "@maneman/ui/useLoad";
 import { weekdayName } from "@maneman/web-kit/dates";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { useCallback } from "react";
 import { api } from "../api.ts";
 import { CardFrame } from "../frame/CardFrame.tsx";
@@ -12,7 +13,7 @@ import { HowDone, screensFor } from "../guides/index.ts";
 import { Failed, Loading } from "../frame/States.tsx";
 import { badges, job as jobCopy, schedule } from "../content.ts";
 import { kindName } from "../lib/kind.ts";
-import { clock, dayMonth } from "../lib/when.ts";
+import { clock } from "../lib/when.ts";
 import { lengthOf } from "./ScheduleScreen.tsx";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./schedule.module.css";
@@ -23,7 +24,7 @@ export function PreviewScreen({ date, id }: { readonly date: string; readonly id
   const read = useCallback(() => api.jobs(date), [date]);
   const [loaded, retry] = useLoad(read);
   const back = `/week/${date}`;
-  const day = schedule.day(weekdayName(date).slice(0, 3), dayMonth(date));
+  const day = schedule.day(weekdayName(date).slice(0, 3), plainDate(date));
   if (loaded.state !== "loaded") {
     return (
       <CardFrame title={schedule.title} sub={day} back={back} foot={null}>

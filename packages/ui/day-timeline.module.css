@@ -120,6 +120,11 @@
     white-space: nowrap;
   }
 
+  /* An hour's words run on over its half hours, which would paint over them. */
+  .step:empty {
+    z-index: var(--z-raised);
+  }
+
   .cell {
     position: relative;
     height: var(--sp-48);

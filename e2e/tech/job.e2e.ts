@@ -12,6 +12,7 @@ import { fakeTech } from "./fake-tech.ts";
 import { atTheDoor, pageScrolls } from "./on-phone.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import { stepAction, throughTheTasks, shots } from "./steps-fixtures.ts";
+import { plainDate } from "../../packages/web-kit/plain-date.ts";
 
 const door = techCopy.notHome.door;
 
@@ -38,7 +39,7 @@ async function gatherEvidence(page: Page): Promise<void> {
   await expect(shutter).toBeEnabled({ timeout: 10_000 });
   await expect(page.getByText(techCopy.notHome.camera.prompt)).toBeVisible();
   await shutter.click();
-  await expect(page.getByText(/^Taken \d{1,2}(:\d{2})?\s[ap]m$/)).toBeVisible();
+  await expect(page.getByText(/^Taken \d{1,2}:\d{2}\s[ap]m$/)).toBeVisible();
   await expect(page.getByRole("button", { name: door.take, exact: true })).toHaveCount(0);
 }
 
@@ -240,7 +241,9 @@ test("puts what the client answered above a consultation's booking", async ({ pa
     history: { remedies: ["none"], transplant_year: null, skin_and_allergies: null },
   };
   await page.reload();
-  await expect(answers).toHaveText(`${techCopy.job.fromClient}31 Aug${techCopy.profile.history.remedies}None`);
+  await expect(answers).toHaveText(
+    `${techCopy.job.fromClient}${plainDate("2030-08-31")}${techCopy.profile.history.remedies}None`,
+  );
 
   // A service visit shows the hair profile as it always has.
   fake.type = "service";
@@ -390,7 +393,7 @@ test("keeps Close as no-show off with the photograph alone", async ({ page }) =>
   const shutter = page.getByRole("button", { name: techCopy.onePhoto.shutter });
   await expect(shutter).toBeEnabled({ timeout: 10_000 });
   await shutter.click();
-  await expect(page.getByText(/^Taken \d{1,2}(:\d{2})?\s[ap]m$/)).toBeVisible();
+  await expect(page.getByText(/^Taken \d{1,2}:\d{2}\s[ap]m$/)).toBeVisible();
   await expect(page.getByText(door.evidenceFirst)).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole("button", { name: door.close })).toBeDisabled();
 });
@@ -432,9 +435,9 @@ test("asks before closing as a no-show, since ops decide on the charge", async (
     noShow.call,
     noShow.doorPhoto,
   ]);
-  await expect(evidence.locator("dd").first()).toHaveText(/^\d{1,2}(:\d{2})?\s[ap]m · 40\sm away$/);
+  await expect(evidence.locator("dd").first()).toHaveText(/^\d{1,2}:\d{2}\s[ap]m · 40\sm away$/);
   await expect(evidence.locator("dd").nth(3)).toHaveText(noShow.noAnswer);
-  await expect(evidence.locator("dd").nth(4)).toHaveText(/^Taken \d{1,2}(:\d{2})?\s[ap]m$/);
+  await expect(evidence.locator("dd").nth(4)).toHaveText(/^Taken \d{1,2}:\d{2}\s[ap]m$/);
   await expect.poll(() => fake.writes.filter((write) => write.path.endsWith("/no-show")).length).toBe(1);
   expect(await axeViolations(page)).toEqual([]);
 });
@@ -588,7 +591,7 @@ test("tomorrow’s job shows its day, and cannot be checked in to today", async 
   await atTheDoor(page);
   await page.goto(`/jobs/${TOMORROW_JOB_ID}`);
 
-  await expect(page.getByText(/^Tomorrow · Arrive 10\sto 10:30\sam · service visit · no charge$/)).toBeVisible();
+  await expect(page.getByText(/^Tomorrow · Arrive 10:00\sam to 10:30\sam · service visit · no charge$/)).toBeVisible();
   await expect(page.getByText(techCopy.job.notToday.tomorrow)).toBeVisible();
   await expect(page.getByRole("button", { name: techCopy.notHome.arrived.action })).toHaveCount(0);
   await expect(page.getByRole("button", { name: techCopy.job.start })).toHaveCount(0);
