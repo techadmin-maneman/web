@@ -3,8 +3,9 @@
 
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { JOB_ID, ROHITS_PIECE } from "./fixtures.ts";
+import { JOB_ID, ROHITS_PIECE, ROHITS_PROFILE } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
+import { queuedOnPhone } from "./on-phone.ts";
 import { holding, startedThrough } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import hindi from "../../apps/tech/src/lang/app-hi.json" with { type: "json" };
@@ -112,56 +113,172 @@ async function cameraReads(page: Page, label: string): Promise<void> {
   }, label);
 }
 
-const { checkAgain, malformed, offline, typedLabel } = techCopy.steps.piece;
-for (const { name, label, isOnline, says } of [
-  { name: "is not checked for want of signal", label: "MM-STD-7193-C", isOnline: false, says: offline },
-  { name: "is no label", label: "MM-STD-71", isOnline: true, says: malformed },
-])
-  test(`says above the foot that a code read ${name}`, async ({ page }) => {
-    for (const { width, height, text } of [
-      { width: 360, height: 844, text: 130 },
-      { width: 390, height: 664, text: 100 },
-    ]) {
-      await page.setViewportSize({ width, height });
-      const fake = await fakeTech(page);
-      fake.type = "replacement";
-      fake.pieces = [{ ...ROHITS_PIECE, fitted_at: "2020-07-02" }];
-      fake.kitHairSystems = holding("standard", "MM-STD-5120-A");
-      startedThrough(fake, "before_photos");
-      await page.addInitScript((by) => {
-        document.documentElement.style.fontSize = `${String(by)}%`;
-      }, text);
-      await cameraReads(page, label);
-      await page.goto(`/jobs/${JOB_ID}/piece`);
-      await expect(page.getByRole("button", { name: typeCode, exact: true })).toBeVisible();
-      fake.online = isOnline;
-      await page.evaluate(() => window.dispatchEvent(new Event("label-shown")));
-      const said = page.getByText(says, { exact: true });
-      await expect(said).toBeVisible();
-      const size = `${String(width)} by ${String(height)}`;
-      await expect
-        .poll(
-          () =>
-            said.evaluate((each) => {
-              const { left, bottom } = each.getBoundingClientRect();
-              return document.elementFromPoint(left + 4, bottom - 4) === each;
-            }),
-          { message: `in sight at ${size}` },
-        )
-        .toBe(true);
-      const box = page.getByRole("textbox", { name: typedLabel });
-      if (!isOnline) {
-        const again = await boxOf(page.getByRole("button", { name: checkAgain, exact: true }));
-        const above = await boxOf(page.getByRole("button", { name: cannotFit.action, exact: true }));
-        expect(again.top - above.bottom, `apart at ${size}`).toBeGreaterThanOrEqual(11.5);
+const { checkAgain, expired, malformed, notThisClient, offline, otherThanFitted, typedLabel, unknown } =
+  techCopy.steps.piece;
+const PHONES = [
+  { width: 360, height: 844, text: 130 },
+  { width: 390, height: 664, text: 100 },
+];
+const KITS_OWN = "MM-STD-5120-A";
+const NOT_IN_KIT = "MM-STD-7193-C";
+const ANOTHER_CLIENTS = "MM-STD-9999-Z";
+
+/** The step on a phone of this size, its kit holding one hair system, whose label is KITS_OWN. */
+async function stepOpen(
+  page: Page,
+  phone: (typeof PHONES)[number],
+  kit: { readonly expires?: string; readonly isOther?: boolean; readonly isUnlabelled?: boolean } = {},
+) {
+  await page.setViewportSize(phone);
+  const fake = await fakeTech(page);
+  fake.type = "replacement";
+  fake.pieces = [{ ...ROHITS_PIECE, fitted_at: "2020-07-02" }];
+  if (kit.isOther === true) fake.profile = ROHITS_PROFILE;
+  fake.kitHairSystems = holding("standard", KITS_OWN).map((each) => ({
+    ...each,
+    units: kit.isUnlabelled === true ? [] : each.units.map((unit) => ({ ...unit, expires_on: kit.expires ?? null })),
+  }));
+  startedThrough(fake, "before_photos");
+  await page.addInitScript((by) => {
+    document.documentElement.style.fontSize = `${String(by)}%`;
+  }, phone.text);
+  return fake;
+}
+
+/** Whole above the foot, with nothing scrolled by hand. */
+async function inSight(said: Locator, when: string): Promise<void> {
+  await expect(said, when).toBeVisible();
+  await expect
+    .poll(
+      () =>
+        said.evaluate((each) => {
+          const { left, top, bottom } = each.getBoundingClientRect();
+          return [top + 4, bottom - 4].every((y) => each.contains(document.elementFromPoint(left + 4, y)));
+        }),
+      { message: `in sight ${when}` },
+    )
+    .toBe(true);
+}
+
+const ways = {
+  read: async (page: Page) => {
+    await page.evaluate(() => window.dispatchEvent(new Event("label-shown")));
+  },
+  typed: async (page: Page, label: string) => {
+    await page.getByRole("button", { name: typeCode, exact: true }).click();
+    await expect(page.getByRole("textbox", { name: typedLabel })).toBeFocused();
+    await page.keyboard.type(label);
+  },
+};
+
+// The last said of each stands lowest.
+const ANSWERS = [
+  { name: "is no label", label: "MM-STD-71", says: [malformed] },
+  { name: "is not in the kit", label: NOT_IN_KIT, says: [unknown] },
+  { name: "is another client's", label: ANOTHER_CLIENTS, says: [notThisClient] },
+  {
+    name: "is another client's, a hair system picked",
+    label: ANOTHER_CLIENTS,
+    kit: { isUnlabelled: true },
+    says: [notThisClient],
+  },
+  { name: "has expired", label: KITS_OWN, kit: { expires: "2020-01-31" }, says: [expired] },
+  { name: "is not checked for want of signal", label: NOT_IN_KIT, isOffline: true, says: [checkAgain, offline] },
+  { name: "is the kit's own, not checked", label: KITS_OWN, isOffline: true, says: [checkAgain, offline] },
+  {
+    name: "is the kit's own for another fit, not checked",
+    label: KITS_OWN,
+    kit: { isOther: true },
+    isOffline: true,
+    says: [checkAgain, otherThanFitted, offline],
+  },
+  {
+    name: "has expired, not checked",
+    label: KITS_OWN,
+    kit: { expires: "2020-01-31" },
+    isOffline: true,
+    says: [checkAgain, expired, offline],
+  },
+] as const;
+
+for (const [way, given] of Object.entries(ways))
+  for (const answer of ANSWERS)
+    test(`says above the foot that a code ${way} ${answer.name}`, async ({ page }) => {
+      const { label, says } = answer;
+      for (const phone of PHONES) {
+        const size = `at ${String(phone.width)} by ${String(phone.height)}`;
+        const fake = await stepOpen(page, phone, "kit" in answer ? answer.kit : {});
+        await cameraReads(page, label);
+        await page.goto(`/jobs/${JOB_ID}/piece`);
+        await expect(page.getByRole("button", { name: typeCode, exact: true })).toBeVisible();
+        if (label === ANOTHER_CLIENTS && "kit" in answer) await page.getByRole("button", { name: /Kit stock/ }).click();
+        fake.online = !("isOffline" in answer);
+        await given(page, label);
+        for (const words of says)
+          await inSight(
+            words === checkAgain
+              ? page.getByRole("button", { name: words, exact: true })
+              : page.getByText(words, { exact: true }),
+            size,
+          );
       }
-      if (isOnline) {
-        // The keyboard is not the read's to move; asked for, it goes to the box, which stays once emptied.
-        await expect(box).not.toBeFocused();
-        await page.getByRole("button", { name: typeCode, exact: true }).click();
-        await expect(box).toBeFocused();
-        await box.fill("");
-        await expect(box).toBeFocused();
-      }
-    }
+    });
+
+test("keeps the keyboard where it is as a code is read, and Check again apart from the buttons above it", async ({
+  page,
+}) => {
+  const [phone] = PHONES;
+  if (phone === undefined) return;
+  const fake = await stepOpen(page, phone);
+  await cameraReads(page, "MM-STD-71");
+  await page.goto(`/jobs/${JOB_ID}/piece`);
+  await expect(page.getByRole("button", { name: typeCode, exact: true })).toBeVisible();
+  await ways.read(page);
+  const box = page.getByRole("textbox", { name: typedLabel });
+  await expect(page.getByText(malformed, { exact: true })).toBeVisible();
+  // Asked for, the keyboard goes to the box, which stays once emptied.
+  await expect(box).not.toBeFocused();
+  await page.getByRole("button", { name: typeCode, exact: true }).click();
+  await expect(box).toBeFocused();
+  await box.fill("");
+  await expect(box).toBeFocused();
+  fake.online = false;
+  await box.fill(NOT_IN_KIT);
+  const again = page.getByRole("button", { name: checkAgain, exact: true });
+  await expect(again).toBeVisible();
+  const above = await boxOf(page.getByRole("button", { name: cannotFit.action, exact: true }));
+  expect((await boxOf(again)).top - above.bottom).toBeGreaterThanOrEqual(11.5);
+});
+
+for (const phone of PHONES)
+  test(`scrolls nothing for a code sent before until Check again is pressed, on a phone ${String(phone.width)} by ${String(phone.height)}`, async ({
+    page,
+  }) => {
+    await stepOpen(page, phone);
+    await page.goto("/");
+    // The phone's store is open once Today is drawn.
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await queuedOnPhone(page, [
+      {
+        id: "01000000-0000-7000-8000-00000000000d",
+        kind: "piece",
+        route: "piece",
+        body: { piece_code: NOT_IN_KIT },
+        refused: { note: "invalid_request", fields: ["piece_code"] },
+      },
+    ]);
+    const lookup = "**/api/tech/pieces/lookup*";
+    await page.route(lookup, (route) => route.abort());
+    await page.goto("/waiting");
+    await page.getByRole("button", { name: techCopy.queue.correct }).click();
+    const again = page.getByRole("button", { name: checkAgain, exact: true });
+    await expect(again).toBeVisible();
+    await expect(page.getByText(offline, { exact: true })).toBeVisible();
+    const scrolled = await page.evaluate(() =>
+      [...document.querySelectorAll("*")].filter((each) => each.scrollTop > 0).map((each) => each.className),
+    );
+    expect(scrolled).toEqual([]);
+    await page.unroute(lookup);
+    await again.click();
+    await inSight(page.getByText(unknown, { exact: true }), "once checked again");
   });

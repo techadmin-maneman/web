@@ -62,6 +62,7 @@ function Step() {
     looked: check.looked,
     looking: false,
     warning: null,
+    isFollowed: true,
     cannotFit: null,
     onCode: (next: string) => {
       codes.push(next);

@@ -126,9 +126,12 @@ function LookedNote({ looked }: { looked: Looked }) {
   );
 }
 
+/** Whether a code read or typed is no label. */
+const isMisread = (code: string) => given(code) && !isLabel(code);
+
 /** The code typed, checked as it reads. */
 function TypedCode(props: { code: string; isAsked: boolean; onCode: (code: string) => void }) {
-  const malformed = given(props.code) && !isLabel(props.code);
+  const malformed = isMisread(props.code);
   return (
     <Field
       label={copy.typedLabel}
@@ -192,16 +195,18 @@ function Answered(props: Answers) {
 }
 
 /**
- * The end of what a camera's read says, brought into view as it is said: the foot may cover it. The keyboard stays
- * where it is. Told once the camera has read.
+ * The end of what is said of a code, brought into view each time that changes: the foot may cover it. The keyboard
+ * stays where it is.
  */
-function useEndInView(says: boolean, code: string) {
+function useEndInView(isFollowed: boolean, said: Omit<Answers, "onLook"> & { readonly code: string }) {
   const end = useRef<HTMLDivElement>(null);
-  const [hasRead, setRead] = useState(false);
+  const { code, looking, warning } = said;
+  const { state } = said.looked;
+  const says = isMisread(code) || warning !== null || (state !== "none" && !looking);
   useEffect(() => {
-    if (hasRead && says) end.current?.scrollIntoView({ block: "nearest" });
-  }, [hasRead, says, code]);
-  return [end, setRead] as const;
+    if (isFollowed && says) end.current?.scrollIntoView({ block: "nearest" });
+  }, [isFollowed, says, code, state, looking, warning]);
+  return end;
 }
 
 /**
@@ -214,6 +219,8 @@ export function Scanner(props: {
   looking: boolean;
   /** What the label warns of (piece-form's labelWarning); null for nothing. */
   warning: string | null;
+  /** Whether what is said of the code is brought into view: once one is read, typed or checked again on this step. */
+  isFollowed: boolean;
   cannotFit: ReactNode;
   onCode: (code: string) => void;
   onLook: () => void;
@@ -225,11 +232,10 @@ export function Scanner(props: {
   // Each read opens the camera afresh, so a label the check refuses can be followed by another.
   const [round, setRound] = useState(0);
   // A code that is no label, read or typed, shows in its box with what is wrong with it.
-  const misread = given(props.code) && !isLabel(props.code);
+  const misread = isMisread(props.code);
   const typed = typing || misread;
   const box = useRef<HTMLDivElement>(null);
-  const says = misread || props.warning !== null || (props.looked.state !== "none" && !props.looking);
-  const [end, setRead] = useEndInView(says, props.code);
+  const end = useEndInView(props.isFollowed, props);
   return (
     <div className={styles.scanner} ref={box}>
       <QrCamera
@@ -240,7 +246,6 @@ export function Scanner(props: {
         takes={(text) => asLabel(text) !== props.code}
         onRead={(text) => {
           setRound(round + 1);
-          setRead(true);
           props.onCode(asLabel(text));
         }}
       />
