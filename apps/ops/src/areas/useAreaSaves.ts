@@ -36,11 +36,15 @@ function serveQuestion(pincodes: readonly ServedPincode[], changes: readonly Are
 /** Changes the pincodes the page shows, as a write left them, until they are read again. */
 export type ChangePincodes = (change: (now: readonly ServedPincode[]) => readonly ServedPincode[]) => void;
 
-export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: ChangePincodes, onSaved: () => void) {
+export function useAreaSaves(
+  pincodes: readonly ServedPincode[],
+  setPincodes: ChangePincodes,
+  onSaved: (changes: readonly AreaChange[]) => void,
+) {
   const [saving, setSaving] = useState<Saving>({ step: "idle" });
   const [asking, setAsking] = useState<Asking | null>(null);
   /** The saves not answered yet: one may be sent from a drawer while a file's is on its way. */
-  const [out, setOut] = useState(0);
+  const [out, setOut] = useState<readonly (readonly AreaChange[])[]>([]);
   const { off, switchedOn } = useContext(OffCities);
   const { waiting, told } = useContext(CitiesWaiting);
 
@@ -48,10 +52,10 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
     const switching = switchedOnBy(pincodes, changes, off);
     const serving = servedIn(pincodes, changes);
     setSaving({ step: "saving" });
-    setOut((now) => now + 1);
+    setOut((now) => [...now, changes]);
     const answer = await areasApi.setServiceArea(changes, notReadyReason);
-    setOut((now) => now - 1);
-    setAsking(null);
+    setOut((now) => now.filter((each) => each !== changes));
+    setAsking((now) => (now?.changes === changes ? null : now));
     if (!answer.ok) {
       setSaving({ step: "failed", code: answer.code, changes });
       return;
@@ -60,7 +64,7 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
     if (switching.length > 0) switchedOn(switching);
     if (serving.length > 0) told(serving);
     setSaving({ step: "saved", changed: answer.body.changed, alerted: answer.body.alerted });
-    onSaved();
+    onSaved(changes);
   };
 
   /**
@@ -88,7 +92,8 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
 
   return {
     saving,
-    busy: out > 0,
+    out,
+    busy: out.length > 0,
     asking,
     putAside,
     send,

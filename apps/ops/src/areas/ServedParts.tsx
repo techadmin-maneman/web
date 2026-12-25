@@ -25,7 +25,7 @@ import styles from "./served-parts.module.css";
 import { CheckWarning } from "@maneman/ui/CheckPanel";
 import { LaunchPanel } from "./LaunchPanel.tsx";
 import { NotReady } from "./NotReady.tsx";
-import { type FileChange, type Row, type Upload } from "./served-draft.ts";
+import { rowOf, rowSince, type FileChange, type Row, type Upload } from "./served-draft.ts";
 import type { CsvRow } from "./csv.ts";
 import { AREA_NAME } from "./rules.ts";
 import type { Saving } from "./useAreaSaves.ts";
@@ -168,15 +168,24 @@ export function LaunchCheck({
   );
 }
 
+/** A file's change beside its pincode as it is held now, which may have been saved since the file was read. */
+function asNow(row: FileChange, pincodes: readonly ServedPincode[]): FileChange {
+  const pincode = pincodes.find((each) => each.pincode === row.pincode.pincode) ?? row.pincode;
+  return { pincode, now: rowOf(pincode), file: rowSince(row.file, row.pincode, pincodes) };
+}
+
 /** A file's changes, pincode by pincode, before they go into the table. */
 function FilePreview({
   rows,
   busy,
+  held,
   onApply,
   onCancel,
 }: {
   rows: readonly FileChange[];
   busy: boolean;
+  /** Another save is on its way: this waits, and is not said to be saving. */
+  held: boolean;
   onApply: () => void;
   onCancel: () => void;
 }) {
@@ -219,8 +228,8 @@ function FilePreview({
         </tbody>
       </Table>
       <FormActions>
-        <CancelButton disabled={busy} onClick={onCancel} />
-        <Button variant="primary" busy={busy} busyLabel={copy.saving} onClick={onApply}>
+        <CancelButton disabled={held} onClick={onCancel} />
+        <Button variant="primary" busy={busy} busyLabel={copy.saving} disabled={held && !busy} onClick={onApply}>
           {copy.upload.apply}
         </Button>
       </FormActions>
@@ -283,7 +292,9 @@ export function UploadFile({
   upload,
   picks,
   file,
+  pincodes,
   saving,
+  held,
   onAdd,
   onApply,
   onCancel,
@@ -292,7 +303,11 @@ export function UploadFile({
   /** Names the box: another, and it is a fresh one that holds no file. */
   picks: number;
   file: ReturnType<typeof useFileText>;
+  pincodes: readonly ServedPincode[];
+  /** The file's own save is on its way. */
   saving: boolean;
+  /** Any save is. */
+  held: boolean;
   onAdd: (lines: readonly CsvRow[], adds: readonly CsvRow[]) => Promise<void>;
   onApply: (rows: readonly FileChange[]) => void;
   onCancel: () => void;
@@ -315,7 +330,7 @@ export function UploadFile({
             words={copy.upload.choose}
             accept=".csv,text/csv"
             reading={file.reading}
-            disabled={adding || saving}
+            disabled={adding || held}
             onFile={file.onFile}
           />
         )}
@@ -331,8 +346,9 @@ export function UploadFile({
       )}
       {upload?.step === "read" && upload.adds.length === 0 && (
         <FilePreview
-          rows={upload.rows}
+          rows={upload.rows.map((row) => asNow(row, pincodes))}
           busy={saving}
+          held={held}
           onApply={() => {
             onApply(upload.rows);
           }}

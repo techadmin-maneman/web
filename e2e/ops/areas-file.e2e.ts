@@ -99,6 +99,33 @@ test.describe("a file of pincodes", () => {
     await expect(page.getByLabel(served.upload.label)).toBeEnabled();
   });
 
+  test("keeps a file waiting, never as sent, while a pincode is saved and once it is", async ({ page }) => {
+    const area = keeping(SERVICE_AREA);
+    const renamed = SERVICE_AREA.pincodes.map((each) =>
+      each.pincode === "110017" ? { ...each, served: false } : each,
+    );
+    const pincode = heldBack(
+      area.to({ ...SERVICE_AREA, pincodes: renamed }, json({ changed: 1, served: 0, alerted: 0 })),
+    );
+    await open(page, "/settings/areas", {
+      "GET /api/service-area": area.read,
+      "POST /api/service-area": pincode.reply,
+    });
+    const panel = page.getByRole("region", { name: served.upload.title, exact: true });
+    await upload(page, "pincode,served,launch_on\n110017,yes,2026-09-02\n");
+    await inDrawer(page, "110017", (drawer) => drawer.getByLabel(served.columns[2]).setChecked(false));
+    await expect(panel.getByLabel(served.upload.label)).toBeDisabled();
+    const apply = panel.getByRole("button", { name: served.upload.apply });
+    await expect(apply).toBeDisabled();
+    await expect(apply).not.toHaveAttribute("aria-busy", "true");
+    pincode.release();
+    await expect(page.getByRole("status").filter({ hasText: served.saved(1, 0) })).toBeVisible();
+    await expect(panel.getByRole("button", { name: files.remove })).toBeEnabled();
+    await expect(apply).toBeEnabled();
+    // What it is now, not what it was as the file was read.
+    await expect(panel.getByRole("row").last()).toContainText(served.upload.state(false, "2026-09-01", ""));
+  });
+
   test("names no file in its box once its changes are cancelled", async ({ page }) => {
     await open(page, "/settings/areas");
     const panel = page.getByRole("region", { name: served.upload.title, exact: true });

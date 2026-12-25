@@ -244,9 +244,10 @@ function Area({ pincodes, setPincodes, cities }: AreaProps) {
   const uploads = useUpload();
   const access = useAccess();
   const mayChange = access.mayCall("POST /api/service-area");
-  const saves = useAreaSaves(pincodes, setPincodes, () => {
+  const saves = useAreaSaves(pincodes, setPincodes, (changes) => {
     clear();
-    uploads.clear();
+    // A pincode saved beside a file still waiting leaves the file waiting.
+    if (uploads.isOfFile(changes)) uploads.clear();
   });
   const { heading, onGone } = useGone(takeOff);
   const inCity = pincodes.filter((each) => each.city === city);

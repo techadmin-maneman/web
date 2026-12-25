@@ -21,6 +21,8 @@ import type { useAreaSaves } from "./useAreaSaves.ts";
 /** The file being put in. Each step's buttons go with it: the keyboard goes on from the box a file is chosen in. */
 export function useUpload() {
   const [{ upload, picks }, setState] = useState<{ upload: Upload | null; picks: number }>({ upload: null, picks: 0 });
+  // Every press of its save, since each works its changes out again.
+  const applied = useRef(new WeakSet<readonly AreaChange[]>());
   const goOn = () => {
     if (upload !== null) goOnFrom(() => document.querySelector("[aria-labelledby=area-upload] input[type=file]"));
   };
@@ -28,6 +30,11 @@ export function useUpload() {
     upload,
     /** How many files have been let go of: each leaves an empty box in its place. */
     picks,
+    apply: (changes: readonly AreaChange[]) => {
+      applied.current.add(changes);
+    },
+    /** Whether changes being saved, asked or refused are a file's, not a pincode's. */
+    isOfFile: (changes: readonly AreaChange[]) => applied.current.has(changes),
     setUpload: (next: Upload | null) => {
       setState((was) => ({ ...was, upload: next }));
       goOn();
@@ -48,12 +55,10 @@ export function FromFile(props: {
   saves: ReturnType<typeof useAreaSaves>;
 }) {
   const { pincodes, saves } = props;
-  const { upload, setUpload, picks, clear } = props.uploads;
-  // Every press of its save, since each works its changes out again.
-  const applied = useRef(new WeakSet<readonly AreaChange[]>());
+  const { upload, setUpload, picks, clear, apply, isOfFile } = props.uploads;
   /** The file gone, or another in its place: what its changes were asked or refused goes with it. */
   const putAside = () => {
-    saves.putAside((changes) => applied.current.has(changes));
+    saves.putAside(isOfFile);
   };
   const file = useFileText((text) => {
     if (text === null) {
@@ -71,7 +76,9 @@ export function FromFile(props: {
       upload={upload}
       picks={picks}
       file={file}
-      saving={saves.busy}
+      pincodes={pincodes}
+      saving={saves.out.some(isOfFile)}
+      held={saves.busy}
       onAdd={async (lines, adds) => {
         const done = await addFromFile(pincodes, lines, adds);
         props.onAdded(done.added);
@@ -79,7 +86,7 @@ export function FromFile(props: {
       }}
       onApply={(rows) => {
         const changes = changesIn(pincodes, fileDraft(pincodes, rows));
-        applied.current.add(changes);
+        apply(changes);
         if (changes.length > 0) saves.commit(changes);
         // A colleague has made every one of them since: the file has none left, and says so.
         else if (upload?.step === "read") setUpload({ ...upload, rows: [] });
