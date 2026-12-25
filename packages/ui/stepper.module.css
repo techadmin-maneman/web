@@ -77,6 +77,15 @@
     text-align: center;
   }
 
+  /* The figure has the whole of its small box, at its middle, where it stood before the press. */
+  .typing.typing {
+    --field-inset: 0;
+  }
+
+  .typing input {
+    text-align: center;
+  }
+
   .typed {
     border: var(--hairline) solid var(--ui-line-control);
     border-radius: var(--radius-control);
