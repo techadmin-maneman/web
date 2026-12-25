@@ -141,12 +141,18 @@ function FromFile(props: {
   upload: Upload | null;
   setUpload: (upload: Upload | null) => void;
   onAdded: (rows: readonly ServedPincode[]) => void;
-  onApply: (changes: readonly AreaChange[]) => void;
+  saves: ReturnType<typeof useAreaSaves>;
 }) {
-  const { pincodes, upload, setUpload } = props;
+  const { pincodes, upload, setUpload, saves } = props;
+  const applied = useRef<readonly AreaChange[] | null>(null);
+  /** The file gone, or another in its place: a question its changes waited on goes with it. */
+  const setAside = () => {
+    setUpload(null);
+    if (saves.asking !== null && saves.asking.changes === applied.current) saves.cancel();
+  };
   const file = useFileText((text) => {
     if (text === null) {
-      setUpload(null);
+      setAside();
       return;
     }
     const read = readServiceAreaCsv(text);
@@ -158,6 +164,7 @@ function FromFile(props: {
     <UploadFile
       upload={upload}
       file={file}
+      saving={saves.saving.step === "saving"}
       onAdd={async (lines, adds) => {
         const done = await addFromFile(pincodes, lines, adds);
         props.onAdded(done.added);
@@ -165,13 +172,12 @@ function FromFile(props: {
       }}
       onApply={(rows) => {
         const changes = changesIn(pincodes, fileDraft(pincodes, rows));
-        if (changes.length > 0) props.onApply(changes);
+        applied.current = changes;
+        if (changes.length > 0) saves.commit(changes);
         // A colleague has made every one of them since: the file has none left, and says so.
         else if (upload?.step === "read") setUpload({ ...upload, rows: [] });
       }}
-      onCancel={() => {
-        setUpload(null);
-      }}
+      onCancel={setAside}
     />
   );
 }
@@ -375,15 +381,7 @@ function Area({ pincodes, setPincodes, cities }: AreaProps) {
         />
       </Panel>
       {mayChange && (
-        <FromFile
-          pincodes={pincodes}
-          upload={upload}
-          setUpload={setUpload}
-          onAdded={addRows}
-          onApply={(changes) => {
-            saves.commit(changes);
-          }}
-        />
+        <FromFile pincodes={pincodes} upload={upload} setUpload={setUpload} onAdded={addRows} saves={saves} />
       )}
       <Beneath city={city} cities={cities} onChoose={choosingIn(setChosen)} onAdded={addRows} />
     </>

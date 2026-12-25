@@ -30,7 +30,8 @@ import { pressTwice } from "./twice.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
-import { tables } from "../../packages/ui/words.ts";
+import { DISMISS, files, tables } from "../../packages/ui/words.ts";
+import { heldBack } from "./form-drawer.ts";
 
 test.describe("the service area", () => {
   const served = opsCopy.areas.served;
@@ -677,6 +678,51 @@ test.describe("the service area", () => {
     await expect(page.getByText(words.added(2, []))).toBeVisible();
     await expect(page.getByRole("button", { name: served.city("Mumbai", 0, 1) })).toBeVisible();
     await expect(row(page, "400050")).toHaveCount(1);
+  });
+
+  // The box names the file whose rows wait beneath it, so no other is given while this one's are on their way.
+  test("holds a file's box while its new pincodes are added, then while its changes are saved", async ({ page }) => {
+    const words = opsCopy.areas.served.upload;
+    const area = keeping(SERVICE_AREA);
+    const withBandra = { ...SERVICE_AREA, pincodes: [...SERVICE_AREA.pincodes, BANDRA] };
+    const adding = heldBack(area.to(withBandra, json({ added: [BANDRA], held: [], unlisted: [] }, 201)));
+    const saving = heldBack(json({ changed: 1, served: 1, alerted: 0 }));
+    await open(page, "/settings/areas", {
+      "GET /api/service-area": area.read,
+      "POST /api/pincodes/from-directory": adding.reply,
+      "POST /api/service-area": saving.reply,
+    });
+    await upload(page, "pincode,city,area,served,launch_on\n400050,Mumbai,Bandra West,no,\n110017,,,no,\n");
+    const panel = page.getByRole("region", { name: words.title, exact: true });
+    const cancel = panel.getByRole("button", { name: DISMISS.cancel, exact: true });
+    const held = async () => {
+      await expect(panel.getByLabel(words.label)).toBeDisabled();
+      await expect(panel.getByRole("button", { name: files.remove })).toBeDisabled();
+      await expect(cancel).toBeDisabled();
+    };
+    await panel.getByRole("button", { name: words.add(1) }).click();
+    await held();
+    adding.release();
+    await expect(panel.getByRole("rowheader")).toHaveText(["110017"]);
+    await expect(panel.getByLabel(words.label)).toBeFocused();
+    const sent = posted(page, "/api/service-area");
+    await panel.getByRole("button", { name: words.apply }).click();
+    await held();
+    expect((await sent).postDataJSON()).toEqual({ changes: [{ pincode: "110017", served: false, launch_on: null }] });
+    saving.release();
+    await expect(panel.getByRole("button", { name: words.apply })).toHaveCount(0);
+    await expect(panel.getByLabel(words.label)).toBeEnabled();
+  });
+
+  test("puts aside the question a file's changes wait on once another file is given", async ({ page }) => {
+    await open(page, "/settings/areas");
+    await upload(page, "pincode,served,launch_on\n110024,yes,\n");
+    await page.getByRole("button", { name: served.upload.apply }).click();
+    const check = page.getByRole("region", { name: "Mark 110024 live" });
+    await expect(check).toBeVisible();
+    await upload(page, "pincode,served,launch_on\n110017,no,\n");
+    await expect(page.getByRole("button", { name: served.upload.apply })).toBeVisible();
+    await expect(check).toHaveCount(0);
   });
 
   // Saving a file did nothing at all, and said nothing, where a colleague had made its changes first.

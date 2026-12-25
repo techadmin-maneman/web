@@ -171,10 +171,12 @@ export function LaunchCheck({
 /** A file's changes, pincode by pincode, before they go into the table. */
 function FilePreview({
   rows,
+  held,
   onApply,
   onCancel,
 }: {
   rows: readonly FileChange[];
+  held: boolean;
   onApply: () => void;
   onCancel: () => void;
 }) {
@@ -217,7 +219,7 @@ function FilePreview({
         </tbody>
       </Table>
       <FormActions>
-        <CancelButton onClick={onCancel} />
+        <CancelButton disabled={held} onClick={onCancel} />
         <Button variant="primary" onClick={onApply}>
           {copy.upload.apply}
         </Button>
@@ -229,14 +231,15 @@ function FilePreview({
 /** The pincodes a file would add, not served yet, each in the city the file names: added before its changes are read. */
 function FileAdds({
   adds,
+  busy,
   onAdd,
   onCancel,
 }: {
   adds: readonly CsvRow[];
-  onAdd: () => Promise<void>;
+  busy: boolean;
+  onAdd: () => void;
   onCancel: () => void;
 }) {
-  const [busy, once] = useOneAtATime();
   return (
     <div className={styles.uploaded}>
       <InlineMessage tone="saved" className={form.saved}>
@@ -263,8 +266,8 @@ function FileAdds({
         </tbody>
       </Table>
       <FormActions>
-        <CancelButton onClick={onCancel} />
-        <Button variant="primary" busy={busy} busyLabel={copy.upload.adding} onClick={() => void once(onAdd)}>
+        <CancelButton disabled={busy} onClick={onCancel} />
+        <Button variant="primary" busy={busy} busyLabel={copy.upload.adding} onClick={onAdd}>
           {copy.upload.add(adds.length)}
         </Button>
       </FormActions>
@@ -272,20 +275,27 @@ function FileAdds({
   );
 }
 
-/** The whole file handed over: chosen, read, its new pincodes added, its changes shown, and put into the table or set aside. */
+/**
+ * The whole file handed over: chosen, read, its new pincodes added, its changes shown, and put into the table or set
+ * aside. Its box names the file those are of, so it takes no other while they are on their way.
+ */
 export function UploadFile({
   upload,
   file,
+  saving,
   onAdd,
   onApply,
   onCancel,
 }: {
   upload: Upload | null;
   file: ReturnType<typeof useFileText>;
+  saving: boolean;
   onAdd: (lines: readonly CsvRow[], adds: readonly CsvRow[]) => Promise<void>;
   onApply: (rows: readonly FileChange[]) => void;
   onCancel: () => void;
 }) {
+  const [adding, once] = useOneAtATime();
+  const held = adding || saving;
   return (
     <AreaSection id="area-upload" title={copy.upload.title}>
       <Field
@@ -301,17 +311,24 @@ export function UploadFile({
             words={copy.upload.choose}
             accept=".csv,text/csv"
             reading={file.reading}
+            disabled={held}
             onFile={file.onFile}
           />
         )}
       </Field>
       {upload?.step === "read" && upload.said !== null && <Toast>{upload.said}</Toast>}
       {upload?.step === "read" && upload.adds.length > 0 && (
-        <FileAdds adds={upload.adds} onAdd={() => onAdd(upload.lines, upload.adds)} onCancel={onCancel} />
+        <FileAdds
+          adds={upload.adds}
+          busy={adding}
+          onAdd={() => void once(() => onAdd(upload.lines, upload.adds))}
+          onCancel={onCancel}
+        />
       )}
       {upload?.step === "read" && upload.adds.length === 0 && (
         <FilePreview
           rows={upload.rows}
+          held={held}
           onApply={() => {
             onApply(upload.rows);
           }}
