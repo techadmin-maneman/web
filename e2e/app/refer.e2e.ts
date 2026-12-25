@@ -558,7 +558,7 @@ test("draws Refer, its preview and its tracker, with no count, where the answers
 
   await page.getByRole("link", { name: appCopy.refer.tracker }).click();
   const karan = page.getByRole("listitem").filter({ hasText: "Karan" });
-  await expect(karan).toContainText(appCopy.refer.fitted.when(listMonth("2026-09", yearInIndia(new Date()))));
+  await expect(karan).toContainText(appCopy.refer.fitted.when(listMonth("2026-09", yearInIndia(Date.now()))));
   await expect(karan).not.toContainText("earned");
   await expect(page.getByText("NaN")).toHaveCount(0);
 });

@@ -236,7 +236,7 @@ test("the day’s list, and the card that unlocks the day before", async ({ page
   expect(later.sector).toBe(fixture.sector);
 
   await page.goto(`/jobs/${fixture.later.id}`);
-  await expect(page.getByText(/^Opens at .+ on /)).toBeVisible();
+  await expect(page.getByText(/^Opens .+, \d{1,2}:\d{2}\s[ap]m\.$/)).toBeVisible();
 
   await page.goto(`/jobs/${fixture.today.id}`);
   await expect(page.getByRole("heading", { level: 1, name: fixture.clientName })).toBeVisible();

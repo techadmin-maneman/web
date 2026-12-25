@@ -151,6 +151,6 @@ test("a job ops moved while the phone held it is refused, and the card says it m
   await page.getByRole("button", { name: notHome.arrived.action }).click();
   expect((await refused).status()).toBe(409);
   await expect(page.getByRole("alert").filter({ hasText: /Ops moved this job to .+, 9:00\sam\./ })).toBeVisible();
-  await expect(page.getByText(/^Opens at /)).toBeVisible();
+  await expect(page.getByText(/^Opens .+, \d{1,2}:\d{2}\s[ap]m\.$/)).toBeVisible();
   await expect(page.getByRole("button", { name: notHome.arrived.action })).toHaveCount(0);
 });
