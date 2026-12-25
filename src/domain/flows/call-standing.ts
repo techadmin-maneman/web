@@ -88,8 +88,6 @@ export interface CallStanding {
   readonly leaves: "waiting" | "heard" | null;
   /** The words in force, then the others clients heard or that were approved before them; none before the call is. */
   readonly past: readonly CallWording[];
-  /** Every answer the call has had, by its key, as it last was: a branch may read one, so no other answer takes it. */
-  readonly usedAsks: readonly CallWords["asks"][number][];
   /** The newest words as they stand, which a change names; null where there are none. */
   readonly revision: string | null;
 }
@@ -168,12 +166,6 @@ function standingFrom({ wordings, flow, heard }: Read, at: CallAt): CallStanding
   const newest = wordings.at(-1) ?? null;
   const live = callIn(flow?.live, at.step);
   const drafted = callIn(flow?.newest, at.step);
-  // The draft's own last: its branches stand beside those.
-  const said = [
-    ...heard.toReversed(),
-    ...wordings.map(({ words }) => words),
-    ...(drafted === undefined ? [] : [drafted]),
-  ];
   const heldAs = (step: CallStep) => {
     const {
       words,
@@ -209,7 +201,6 @@ function standingFrom({ wordings, flow, heard }: Read, at: CallAt): CallStanding
     next,
     leaves: leavesOf(),
     past: live === undefined ? [] : pastFrom(approved, live, heard),
-    usedAsks: [...new Map(said.flatMap(({ asks }) => asks.map((ask) => [ask.key, ask]))).values()],
     revision: newest?.revision ?? null,
   };
 }

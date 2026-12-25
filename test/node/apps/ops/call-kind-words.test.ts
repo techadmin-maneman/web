@@ -8,8 +8,8 @@ import { flowRead } from "./flow-reads.ts";
 
 const WANTS = { key: "wants", name: "Wants a demo", type: "yes_no" } as const;
 const KINDS = [
-  { id: "demo", name: "Demo booking", finds: [WANTS] },
-  { id: "service", name: "Service due", finds: [] },
+  { id: "demo", name: "Demo booking", finds: [WANTS], told: [], waits: false },
+  { id: "service", name: "Service due", finds: [], told: [], waits: false },
 ];
 const calling = (call_kind?: string) =>
   FlowDefinition.parse({

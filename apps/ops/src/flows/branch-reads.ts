@@ -1,7 +1,8 @@
 // What a branch reads of the messages and calls before it, which gives it its name and its paths theirs: whether a message
 // went, whether they replied, how a call ended, or what was said on it. Null for one that asks anything else.
 
-import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
+import type { FlowStep } from "@rules/policy/flows.ts";
+import type { FlowRead } from "./step-words.ts";
 
 type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
 type Branch = Of<"branch">;
@@ -14,13 +15,20 @@ export type Reads =
 
 const WENT: ReadonlySet<string> = new Set(["sent", "not_sent"]);
 
-/** What a call's question is called; null where the call no longer asks it. */
-export function askedName({ steps }: FlowDefinition, asked: { step: string; answer: string }): string | null {
-  const call = steps.find(({ id }) => id === asked.step);
-  return call?.kind === "call" ? (call.asks.find(({ key }) => key === asked.answer)?.name ?? null) : null;
+type Read = Pick<FlowRead, "definition" | "call_kinds">;
+
+/** What an answer its call no longer finds out was called: by its key, as a kind that has it says; null where none has. */
+export const goneName = ({ call_kinds: kinds = [] }: Pick<Read, "call_kinds">, answer: string): string | null =>
+  kinds.flatMap(({ finds }) => finds).find(({ key }) => key === answer)?.name ?? null;
+
+/** What a call's question is called, one its kind no longer has too; null where it is not known. */
+export function askedName(flow: Read, asked: { step: string; answer: string }): string | null {
+  const call = flow.definition.steps.find(({ id }) => id === asked.step);
+  if (call?.kind !== "call") return null;
+  return call.asks.find(({ key }) => key === asked.answer)?.name ?? goneName(flow, asked.answer);
 }
 
-function readsOne(flow: FlowDefinition, asked: Condition): Reads | null {
+function readsOne(flow: Read, asked: Condition): Reads | null {
   if ("answer" in asked) {
     const name = askedName(flow, asked);
     return name === null ? null : { kind: "answer", name };
@@ -28,13 +36,13 @@ function readsOne(flow: FlowDefinition, asked: Condition): Reads | null {
   if (!("result" in asked)) return null;
   if (asked.result === "replied") return { kind: "replied" };
   if (WENT.has(asked.result)) return { kind: "went" };
-  return flow.steps.some(({ id, kind }) => id === asked.step && kind === "call") ? { kind: "ended" } : null;
+  return flow.definition.steps.some(({ id, kind }) => id === asked.step && kind === "call") ? { kind: "ended" } : null;
 }
 
 const isSame = (one: Reads, other: Reads): boolean =>
   one.kind === other.kind && (one.kind !== "answer" || other.kind !== "answer" || one.name === other.name);
 
-export function readsOf(flow: FlowDefinition, { paths }: Branch): Reads | null {
+export function readsOf(flow: Read, { paths }: Branch): Reads | null {
   const all = paths.flatMap(({ when }) => when.map((asked) => readsOne(flow, asked)));
   const [first] = all;
   if (first === undefined || first === null) return null;

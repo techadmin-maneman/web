@@ -1,0 +1,97 @@
+// The kind of a call, in its drawer (./CallDrawer.tsx): changed where it reads, over what that kind finds out and what
+// it is told of the person, which are changed on the kind's own page.
+
+import { Badge } from "@maneman/ui/Badge";
+import { classes } from "@maneman/ui/classes";
+import { Fact } from "@maneman/ui/DescriptionList";
+import form from "@maneman/ui/forms.module.css";
+import { ChoiceRow, ReadRow } from "@maneman/ui/RecordRows";
+import { textLinkLook } from "@maneman/ui/TextLink";
+import { typeLook } from "@maneman/ui/type";
+import { errorText } from "@maneman/web-kit/refusal";
+import type { Ask } from "@rules/policy/flow-asks.ts";
+import { callKinds } from "../content/call-kinds.ts";
+import { callSaid as copy } from "../content/call-said.ts";
+import { editing } from "../content/flow-drawers.ts";
+import { OpsLink } from "../frame/Shell.tsx";
+import { useAccess } from "../lib/access.ts";
+import { kindPath } from "../route.ts";
+import { kindOf } from "./call-kind.ts";
+import type { Keep } from "./CallTimes.tsx";
+import { saysType, type Kinds } from "./finds.ts";
+import styles from "./step-drawer.module.css";
+
+interface KindProps {
+  readonly kinds: Kinds;
+  /** The kind the words shown are of; undefined for ones written before there were kinds. */
+  readonly kind: string | undefined;
+}
+
+/** Its name, the way to its page for whoever may open that. */
+function KindLink({ kind }: { readonly kind: Kinds[number] }) {
+  if (!useAccess().mayCall("GET /api/call-kinds/{kind}")) return kind.name;
+  return (
+    <OpsLink className={textLinkLook({ tight: true })} to={kindPath(kind.id)}>
+      {kind.name}
+    </OpsLink>
+  );
+}
+
+export function CallKindRow({
+  kinds,
+  kind: id,
+  keep,
+}: KindProps & { readonly keep: Keep<{ readonly call_kind: string }> | null }) {
+  const kind = kindOf(kinds, id);
+  const choices = kinds.map((each) => [each.id, each.name] as const);
+  const save = async (chosen: string): Promise<string | null> => {
+    if (chosen === "") return copy.errors.kind;
+    if (keep === null || chosen === kind?.id) return null;
+    const answer = await keep({ call_kind: chosen });
+    return answer.ok ? null : errorText(copy.errors, answer);
+  };
+  return (
+    <div className={form.record}>
+      <ChoiceRow
+        label={copy.kind.label}
+        mayChange={keep !== null}
+        value={kind?.id ?? ""}
+        shown={kind === undefined ? copy.kind.none : <KindLink kind={kind} />}
+        choices={kind === undefined ? [["", editing.choose], ...choices] : choices}
+        save={save}
+      />
+    </div>
+  );
+}
+
+/** What a call finds out; `added` has the keys of what the flow was published without. */
+export function FindsOut({ asks, added }: { readonly asks: readonly Ask[]; readonly added: ReadonlySet<string> }) {
+  if (asks.length === 0) return null;
+  return (
+    <section className={classes(form.group, styles.finds)}>
+      <h3 className={typeLook("card", form.ruleTitle)}>{copy.finds.title}</h3>
+      <dl className={styles.answers}>
+        {asks.map((ask) => (
+          <Fact
+            key={ask.key}
+            className={styles.answer}
+            term={
+              <>
+                {ask.name} {added.has(ask.key) && <Badge tone="attention">{copy.finds.isNew}</Badge>}
+              </>
+            }
+            details={saysType(ask)}
+          />
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+/** What a call is told of the person; nothing for one of no kind, which is told what every call was before. */
+export function ToldRow({ kinds, kind: id }: KindProps) {
+  const kind = kindOf(kinds, id);
+  if (kind === undefined) return null;
+  const told = kind.told.map((detail) => callKinds.details[detail]).join(", ");
+  return <ReadRow label={copy.told} value={told === "" ? callKinds.told.none : told} />;
+}

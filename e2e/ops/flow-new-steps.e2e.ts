@@ -74,9 +74,9 @@ async function fillMessage(drawer: Locator): Promise<void> {
 }
 
 async function fillCall(drawer: Locator): Promise<void> {
+  await field(drawer, callSaid.kind.label).selectOption({ label: "Demo booking" });
   await field(drawer, copy.name).fill("Hello call");
   await field(drawer, copy.words).fill("Hello {first name}, is now a good time?");
-  await field(drawer, callSaid.finds.title).fill("Wants a demo");
 }
 
 /** Once it has slid in: what is measured before that moves. */
@@ -242,18 +242,18 @@ test("keeps the same words once, though the step they are for is refused and sen
   expect(sent.map(({ to }) => to)).toEqual(["words", "step", "step"]);
 });
 
-test("says what is wrong with an answer beside that answer", async ({ page }) => {
-  await open(page, { [CALL_WORDS]: fails(400, "invalid_request", ["asks.1.name.asked_twice"]) });
+test("asks for a call's kind and its name together, then shows what the kind finds out and is told", async ({
+  page,
+}) => {
+  await open(page);
   const drawer = await add(page, "call");
-  await fillCall(drawer);
-  await button(drawer, callSaid.finds.add).click();
-  const second = field(drawer, callSaid.finds.answer(2));
-  await expect(second).toBeFocused();
-  await second.fill("Wants a demo");
   await button(drawer, words.add.call).click();
-  await expect(second).toHaveAccessibleDescription(callSaid.errors.asked_twice);
-  await expect(second).toHaveAttribute("aria-invalid", "true");
-  await expect(field(drawer, callSaid.finds.title)).not.toHaveAttribute("aria-invalid", "true");
+  await expect(field(drawer, callSaid.kind.label)).toHaveAccessibleDescription(callSaid.errors.kind);
+  await expect(field(drawer, copy.name)).toHaveAccessibleDescription(copy.missing.name);
+  await expect(drawer).not.toContainText(callSaid.finds.title);
+  await field(drawer, callSaid.kind.label).selectOption({ label: "Demo booking" });
+  await expect(drawer).toContainText("Morning, Evening");
+  await expect(drawer).toContainText("First name, Language, Area, Whether we serve it");
 });
 
 test("names a call ops wrote on its card", async ({ page }) => {

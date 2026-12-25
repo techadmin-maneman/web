@@ -217,7 +217,7 @@ describe("a new message or call", () => {
       longest: { hours: 24 },
       call_kind: "demo",
     };
-    const flow = { ...AFTER.flow, call_kinds: [{ id: "demo", name: "Demo booking", finds }] };
+    const flow = { ...AFTER.flow, call_kinds: [{ id: "demo", name: "Demo booking", finds, told: [], waits: false }] };
     const now = callAdded(flow, "start", call);
     expect(now?.steps.find(({ id }) => id === "ring")).toMatchObject({ call_kind: "demo", asks: finds });
     expect(AFTER.editing.allows(now)).toBe(true);

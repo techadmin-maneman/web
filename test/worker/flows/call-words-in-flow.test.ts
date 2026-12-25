@@ -517,16 +517,6 @@ describe("a call's words in its flow", () => {
     });
   });
 
-  it("tell every answer the call has had, each as it last was", async () => {
-    const day = { key: "day", name: "Day that suits", type: "day" } as const;
-    const renamed = { key: "wants", name: "Wants to come", type: "yes_no" } as const;
-    for (const asks of [[renamed], [day]]) {
-      await write(saying(TWO.script.en, { asks, call_kind: undefined }));
-      await approve();
-    }
-    expect((await callStanding(env.DB, AT)).usedAsks).toEqual([renamed, day]);
-  });
-
   it("go further back each time, and from the first on to those left", async () => {
     for (const words of [TWO, THREE]) {
       await write(words);

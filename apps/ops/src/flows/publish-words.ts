@@ -21,6 +21,7 @@ import {
   tellApart,
   watchedWords,
 } from "./drawer-words.ts";
+import { goneName } from "./branch-reads.ts";
 import { dropOf, otherWay, pathOf, treeOf } from "./flow-tree.ts";
 import type { FlowView } from "./flow-view.ts";
 import { goesWords, lower, placeWords, waitWords, type FlowRead } from "./step-words.ts";
@@ -269,10 +270,6 @@ export function kindName({ definition, call_kinds: kinds = [] }: FlowRead, call:
   return step?.kind === "call" ? (kinds.find(({ id }) => id === step.call_kind)?.name ?? null) : null;
 }
 
-/** What an answer its call no longer finds out was called: by its key, as a kind that has it says. */
-export const goneName = ({ call_kinds: kinds = [] }: FlowRead, answer: string): string =>
-  kinds.flatMap(({ finds }) => finds).find(({ key }) => key === answer)?.name ?? answer;
-
 function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFault[] = []): string {
   switch (fault.check) {
     case "launches": {
@@ -307,7 +304,11 @@ function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFa
     case "no_kind":
       return wrong.noKind(named(flow, fault.step));
     case "answer_gone":
-      return wrong.answerGone(named(flow, fault.call), kindName(flow, fault.call) ?? "", goneName(flow, fault.answer));
+      return wrong.answerGone(
+        named(flow, fault.call),
+        kindName(flow, fault.call) ?? "",
+        goneName(flow, fault.answer) ?? fault.answer,
+      );
     case "calls_off":
       return wrong.callsOff;
     case "day": {

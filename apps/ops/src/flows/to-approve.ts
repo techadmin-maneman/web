@@ -46,8 +46,8 @@ export async function wordsOfAll(steps: readonly ToApprove[]) {
 export const isOpen = (words: ReadWords): boolean =>
   "message" in words ? isToApprove(words.message) : words.call.standing === "draft";
 
-export const saidIn = (words: ReadWords): StepSaid =>
-  "message" in words ? messageSays(words.message, null) : callSays(words.call, null);
+export const saidIn = (words: ReadWords, { call_kinds: kinds }: FlowView): StepSaid =>
+  "message" in words ? messageSays(words.message, null) : callSays(words.call, { kinds, keep: null });
 
 export const approveWords = (words: ReadWords) =>
   "message" in words

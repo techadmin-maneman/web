@@ -9,6 +9,7 @@ import { IconButton } from "@maneman/ui/IconButton";
 import { Pressable } from "@maneman/ui/Pressable";
 import type { Fall, FlowStep } from "@rules/policy/flows.ts";
 import { CHANGES, flowPage as copy, flows } from "../content/flows.ts";
+import { kindOf } from "./call-kind.ts";
 import { isLost, placeOf, splits, stepsIn, type Drop, type Path } from "./flow-tree.ts";
 import { hoursOf, isChosen, lockOf, messageOf, wordsOf, type FlowPage } from "./flow-view.ts";
 import { callHoursWords, lineWords, lower, placeWords, reachWords, timeWords } from "./step-words.ts";
@@ -58,12 +59,17 @@ const NEW_WORDS = {
 } as const satisfies Record<Standing, readonly [string, string]>;
 
 /**
- * What is to see to in the words of a message or a call that is on: its new ones, or a message's own while WhatsApp
+ * What is to see to in a message or a call that is on: a call's kind, its new words, or a message's own while WhatsApp
  * has yet to pass them.
  */
 function wordsBadge(page: FlowPage, step: FlowStep) {
   if (step.kind === "call") {
-    return step.off !== true && page.flow.calls_to_approve.includes(step.id) ? NEW_WORDS.draft : null;
+    if (step.off === true) return null;
+    const kind = kindOf(page.flow.call_kinds, step.call_kind);
+    // Its words are approved for a kind, so that comes first.
+    if (kind === undefined) return [copy.noKind, "attention"] as const;
+    if (page.flow.calls_to_approve.includes(step.id)) return NEW_WORDS.draft;
+    return kind.waits ? ([copy.gettingReady, "attention"] as const) : null;
   }
   if (step.kind !== "message" || step.off === true) return null;
   const message = messageOf(page.flow, step);
@@ -72,8 +78,12 @@ function wordsBadge(page: FlowPage, step: FlowStep) {
 }
 const isWithWhatsApp = (page: FlowPage, step: FlowStep): boolean => wordsBadge(page, step)?.[0] === copy.withWhatsApp;
 
-/** What is to see to on a message or a call; nothing where all is well. */
-export function StepBadge({ page, step }: { page: FlowPage; step: Reach }) {
+/** What is to see to on a message, a call or a branch; nothing where all is well. */
+export function StepBadge({ page, step }: { page: FlowPage; step: Reach | Extract<FlowStep, { kind: "branch" }> }) {
+  if (step.kind === "branch") {
+    const isLosing = page.flow.lost.some((each) => each.step === step.id);
+    return isLosing ? <Badge tone="error">{copy.answerGone}</Badge> : null;
+  }
   if (step.off === true) return <Badge tone="neutral">{copy.off}</Badge>;
   const [words, tone] = wordsBadge(page, step) ?? [];
   return tone === undefined ? null : <Badge tone={tone}>{words}</Badge>;
@@ -84,6 +94,12 @@ export function lineOf(page: FlowPage, step: Reach): string {
   if (step.kind === "message") return lineWords(wordsOf(messageOf(page.flow, step)));
   const [hello = "", next = hello] = step.script.en.split("\n");
   return next;
+}
+
+/** The name of a call's kind, on a line over what it says. */
+export function KindLine({ page, step, className }: { page: FlowPage; step: Reach; className: string | undefined }) {
+  const kind = step.kind === "call" ? kindOf(page.flow.call_kinds, step.call_kind) : undefined;
+  return kind === undefined ? null : <span className={className}>{kind.name}</span>;
 }
 
 /** When a step goes, and who is at it now. */

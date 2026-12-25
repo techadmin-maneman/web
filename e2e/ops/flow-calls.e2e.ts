@@ -8,17 +8,18 @@ import { editing } from "../../apps/ops/src/content/flow-drawers.ts";
 import { flowPage, flows } from "../../apps/ops/src/content/flows.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
 import { timeline } from "../../apps/ops/src/content/timeline.ts";
-import { DISMISS, EDITING } from "../../packages/ui/words.ts";
+import { CLOSE, DISMISS, EDITING } from "../../packages/ui/words.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import type { OpsReply } from "./answer.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
-import { drafted, FLOWS, OPEN, wordsAsked } from "./fixtures/flows.ts";
+import { drafted, FLOWS, KINDS, OPEN, wordsAsked } from "./fixtures/flows.ts";
 import { holding } from "./fixtures/whoami.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
 
 type Call = OpsReply<"/api/flows/{id}/calls/{step}/words">["call"];
 type Words = NonNullable<Call["going"]>["words"];
+type Flow = OpsReply<"/api/flows/{id}">["flow"];
 
 const SIZES = [
   { width: 1440, height: 900 },
@@ -29,6 +30,7 @@ const NEHA = { by: "neha.kapoor@maneman.test", at: "2027-08-31T06:00:00.000Z" };
 const ARJUN = { by: "arjun.mehta@maneman.test", at: "2027-08-30T05:15:00.000Z" };
 
 const saying = (en: string, hi: string): Words => ({
+  call_kind: "demo_booking",
   script: { en, hi },
   asks: [{ key: "going_ahead", name: "Wants a fit", type: "yes_no" }],
   tries: 3,
@@ -50,7 +52,6 @@ const LIVE: Call = {
   ],
   revision: GOING,
   longest: { script: 2000, name: 80 },
-  used_asks: [],
   calls_on: true,
 };
 const draftOf = (words: Words): Call => ({
@@ -338,34 +339,50 @@ test("says in sight why the words before were not gone back to, though asked for
   await expect(page.getByRole("alert").filter({ hasText: said.discard.moved })).toBeInViewport({ ratio: 1 });
 });
 
-// As many as put the last of them below the drawer's first screen.
-const FOUR = ["Liked it", "Has worn one", "Asked the price", "Wants a fit"] as const;
-for (const taken of [FOUR[0], FOUR[3]])
-  test(`says clear of the foot why an answer was not taken out: ${taken}`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    const asks = FOUR.map((name, at) => ({
-      key: `answer_${String(at)}`,
-      name,
-      type: "yes_no" as const,
+for (const size of SIZES)
+  test(`changes a call's kind, and names the branch that leaves with nothing to ask, at ${String(size.width)} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    const [version] = OPEN.versions;
+    if (!version?.definition) throw new Error("the flow has no version");
+    const asked = {
+      ...{ id: "wants_fit", kind: "branch" as const, otherwise: "two_days" },
+      paths: [{ when: [{ step: "ring", answer: "going_ahead", is: true as const }], next: "two_days" }],
+    };
+    const steps = (call_kind: string) => [
+      ...version.definition.steps.map((step) =>
+        step.kind === "call" ? { ...step, call_kind, next: "wants_fit" } : step,
+      ),
+      asked,
+    ];
+    const flowOf = (kind: string): Flow => ({
+      ...OPEN,
+      versions: [{ ...version, definition: { ...version.definition, steps: steps(kind) } }],
+    });
+    const service = { ...HEARD, call_kind: "service_due", asks: KINDS[1]?.finds ?? [] };
+    let [flow, call]: [Flow, Call] = [flowOf("demo_booking"), LIVE];
+    const sent: unknown[] = [];
+    await open(page, call, () => ({
+      "GET /api/flows/{id}": (route: Route) => json({ flow })(route),
+      [`GET ${AT}/words`]: (route: Route) => json({ call })(route),
+      [`PATCH ${AT}/words`]: (route: Route) => {
+        sent.push(route.request().postDataJSON());
+        const next = { words: service, set: NEHA, approved: null, revision: NEWER };
+        call = { ...call, new: next, standing: "draft", leaves: "heard", revision: NEWER };
+        flow = flowOf("service_due");
+        return json({ call })(route);
+      },
     }));
-    await open(page, { ...LIVE, going: { words: { ...HEARD, asks }, approved: ARJUN, revision: GOING } }, () => ({
-      [`PATCH ${AT}/words`]: fails(400, "invalid_request", ["flow"]),
-    }));
-    const remove = button(drawerOf(page), callSaid.finds.remove(taken));
-    // Pressed where it stands just over the foot, so that what is said beneath it would come behind that.
-    await remove.evaluate((cross, test) => {
-      const foot = [...document.querySelectorAll("button")].find((each) => each.textContent === test)?.parentElement;
-      let body = cross.parentElement;
-      while (body !== null && body.scrollHeight <= body.clientHeight + 4) body = body.parentElement;
-      body?.scrollBy(0, cross.getBoundingClientRect().bottom - (foot?.getBoundingClientRect().top ?? 0));
-    }, said.test.title);
-    await remove.focus();
-    await page.keyboard.press("Enter");
-    const why = page.getByRole("alert").filter({ hasText: callSaid.errors.flow });
-    await expect(why).toBeVisible();
-    // The keyboard is back on its cross, which is when the drawer could move again.
-    await expect(remove).toBeFocused();
-    const foot = await button(drawerOf(page), said.test.title).locator("..").boundingBox();
-    const line = await why.boundingBox();
-    expect((line?.y ?? Infinity) + (line?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0);
+    const drawer = drawerOf(page);
+    await expect(drawer.getByRole("link", { name: "Demo booking" })).toBeVisible();
+    await button(drawer, `${EDITING.change} ${callSaid.kind.label}`).click();
+    await drawer.getByRole("combobox", { name: callSaid.kind.label }).selectOption({ label: "Service due" });
+    await button(drawer, EDITING.save).click();
+    await expect(drawer).toContainText(callSaid.kind.notes.lost("Service due", ["Wants a fit"], 1, "Demo booking"));
+    expect(sent).toMatchObject([{ words: { call_kind: "service_due", script: HEARD.script }, revision: GOING }]);
+    await expect(drawer).toContainText("Wants a service");
+    expect(await axeViolations(page)).toEqual([]);
+    await button(drawer, CLOSE).click();
+    await expect(page.locator('[data-step="wants_fit"]')).toContainText(flowPage.answerGone);
   });

@@ -48087,19 +48087,6 @@ export interface components {
                     at: string;
                 } | null;
             }[];
-            /** @description Every answer the call has had, by its key, as it last was. A branch may read one, so a new answer takes the key of none but the one it is again: the same name and type. */
-            used_asks: ({
-                key: string;
-                name: string;
-                /** @enum {string} */
-                type: "yes_no" | "day" | "time" | "number" | "words";
-            } | {
-                key: string;
-                name: string;
-                /** @enum {string} */
-                type: "one_of";
-                options: string[];
-            })[];
             /** @description The newest words as they stand, which a change names; null where there are none. */
             revision: string | null;
             /** @description The longest a script, and the name of something to find out, may be, in characters. */
