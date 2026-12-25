@@ -24,7 +24,6 @@ const copy = purchasing.letterhead;
 /** One of the letterhead's boxes: a line, in capitals for a number, or an address of a few lines. */
 function LetterheadEntry(props: {
   readonly label: string;
-  readonly hint?: string;
   readonly box: string;
   readonly value: string;
   readonly onValue: (value: string) => void;
@@ -38,12 +37,7 @@ function LetterheadEntry(props: {
     props.onValue(props.capitals === true ? value.toUpperCase() : value);
   };
   return (
-    <Field
-      label={props.label}
-      hint={props.hint}
-      box={props.box}
-      className={classes(form.field, props.wide === true && form.wide)}
-    >
+    <Field label={props.label} box={props.box} className={classes(form.field, props.wide === true && form.wide)}>
       {(control) =>
         props.lines === undefined ? (
           <TextInput
@@ -77,7 +71,6 @@ type Draft = Record<"legal_name" | "registered_office" | "cin" | "gstin" | "deli
 const ENTRIES: readonly {
   readonly field: keyof Draft;
   readonly label: string;
-  readonly hint?: string;
   readonly maxLength: number;
   readonly lines?: number;
   readonly capitals?: boolean;
@@ -87,7 +80,7 @@ const ENTRIES: readonly {
   { field: "registered_office", label: copy.registeredOffice, maxLength: 400, lines: 3 },
   { field: "cin", label: copy.cin, maxLength: 21, capitals: true },
   { field: "gstin", label: copy.gstin, maxLength: 15, capitals: true },
-  { field: "deliver_to", label: copy.deliverTo, hint: copy.deliverHint, maxLength: 400, lines: 4 },
+  { field: "deliver_to", label: copy.deliverTo, maxLength: 400, lines: 4 },
 ];
 
 /** A box left empty is sent as nothing to print. */

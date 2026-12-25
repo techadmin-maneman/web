@@ -230,8 +230,8 @@ function Total({ list, standing }: { readonly list: LeadGroupList; readonly stan
   );
 }
 
-/** Beneath the table: which days "before" is and how its people are counted, and who of those who came is not in it. */
-function Notes({ list, lost }: { readonly list: LeadGroupList; readonly lost: number }) {
+/** Beneath the table: which days "before" is, and the day its people are counted as they stood on. */
+function Notes({ list }: { readonly list: LeadGroupList }) {
   const { before, groups } = list;
   const notes: string[] = [];
   if (before !== null) {
@@ -243,7 +243,6 @@ function Notes({ list, lost }: { readonly list: LeadGroupList; readonly lost: nu
     );
     if (groups.every((group) => group.before === null)) notes.push(copy.keptSince(plainDate(STEPS_KEPT_FROM)));
   }
-  if (lost > 0) notes.push(copy.lost(lost));
   if (notes.length === 0) return null;
   return (
     <div className={styles.notes}>
@@ -305,7 +304,7 @@ function GroupsTable(props: { list: LeadGroupList; standing: Standing; onOpen: O
           </tfoot>
         </Table>
       </TableScroll>
-      <Notes list={list} lost={standing.lost} />
+      <Notes list={list} />
     </>
   );
 }

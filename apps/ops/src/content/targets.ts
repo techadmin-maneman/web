@@ -33,7 +33,7 @@ export const targets = {
   errors: {
     month: "Choose a month from the list.",
     city: "Choose a city from the list.",
-    target: "Too high for this measure: a percentage goes up to 100, a count or an amount to 1,00,00,000.",
+    target: "Up to 100 for a percentage, 1,00,00,000 for the rest.",
     invalid_request: "Type a whole number.",
     not_found: changed("Already taken off."),
     not_permitted: NOT_PERMITTED,

@@ -72,7 +72,7 @@ export const kits = {
     noItems: "Add items first.",
     upTo: (most: number) => keptWhole(`A whole number up to ${quantity(most)}.`),
     /** What Save waits for. */
-    waits: { name: "Name the template." },
+    waits: { name: "Name the template" },
     errors: {
       name: "Another template has that name.",
       not_found: changed("That template is gone."),
@@ -96,7 +96,7 @@ export const kits = {
       return unsent.length === 0 ? `${went}.` : `${went}, not to ${listed(unsent)}.`;
     },
     /** What Send waits for. */
-    waits: { technician: "Choose a technician." },
+    waits: { technician: "Choose a technician" },
   },
   send: {
     open: "Send items",
@@ -117,7 +117,7 @@ export const kits = {
     send: "Send",
     sent: "Items sent.",
     /** What Send waits for. */
-    waits: { item: "Add an item.", quantity: "Enter a quantity.", check: "Check the quantities." },
+    waits: { item: "Add an item", quantity: "Enter a quantity", check: "Check the quantities." },
   },
   /** What the place sent from holds of an item: "14 in the warehouse", "3 at Gurgaon hub". */
   held: (count: number, at: { readonly kind: string; readonly name: string }, short: boolean) => {

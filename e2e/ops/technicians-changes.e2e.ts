@@ -83,7 +83,7 @@ test("adds a technician, whose number signs in at once", async ({ page }) => {
     fits_trained: false,
   });
   await expect(form).toBeHidden();
-  await expect(page.getByRole("status")).toContainText("Naveen Rao added. They can sign in now.");
+  await expect(page.getByRole("status")).toContainText(opsCopy.technicians.add.added("Naveen Rao"));
   expect(await axeViolations(page)).toEqual([]);
 });
 
@@ -311,7 +311,7 @@ test("switches a technician off only once asked, and lists the visits they no lo
   // The drawer shuts once switched, and the page says what went back on the board.
   await expect(main).toBeHidden();
   const returned = page.getByRole("main").getByRole("status");
-  await expect(returned).toContainText("2 visits are back on the dispatch board.");
+  await expect(returned).toContainText(opsCopy.technicians.switchOff.returned(2));
   await expect(returned).toContainText("Fri 24 Sep, 10 am · Rohit Malhotra");
   await expect(returned).toContainText(opsCopy.technicians.switchOff.noClient);
   await expect(returned.getByRole("link", { name: opsCopy.technicians.switchOff.move })).toHaveAttribute(

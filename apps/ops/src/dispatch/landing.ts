@@ -23,7 +23,7 @@ export function doneNotice(job: Job, to: Target, moved: Moved): Notice {
   const copy = dispatch.landing.moved;
   const name = fullNameOf(job);
   const person = personOf(job);
-  if (moved.client_notice === "messaged") return { tone: "done", text: copy.messaged(name), call: null };
+  if (moved.client_notice === "messaged") return { tone: "done", text: copy.messaged, call: null };
   if (moved.client_notice === "unchanged") {
     return { tone: "done", text: copy.unchanged(name, to.technician.name), call: null };
   }

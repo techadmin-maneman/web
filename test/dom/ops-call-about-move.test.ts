@@ -1,11 +1,12 @@
 // A move the client has not heard of, settled from its row on the Tasks board (apps/ops/src/tasks/CallAboutMove.tsx):
-// the number to call, and "Told by phone", which closes the task. Ops had to open the dispatch board
+// the number to call, and "Mark told by phone", which closes the task. Ops had to open the dispatch board
 // and hunt for the block to record the call.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task, TaskGroup } from "../../apps/ops/src/api.ts";
+import { tasks } from "../../apps/ops/src/content/tasks.ts";
 import { CallAboutMove } from "../../apps/ops/src/tasks/CallAboutMove.tsx";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -81,8 +82,8 @@ async function show(task: Task, group: TaskGroup["group"] = "untold_move") {
 }
 
 const toldButton = () => {
-  const found = [...page.querySelectorAll("button")].find((each) => each.textContent.startsWith("Told by phone"));
-  if (found === undefined) throw new Error(`No "Told by phone" in: ${page.textContent}`);
+  const found = [...page.querySelectorAll("button")].find((each) => each.textContent.startsWith(tasks.call.told));
+  if (found === undefined) throw new Error(`No "${tasks.call.told}" in: ${page.textContent}`);
   return found;
 };
 

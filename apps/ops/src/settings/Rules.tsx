@@ -81,7 +81,6 @@ function Standard({ rule, onSaved }: { readonly rule: OpsSetting; readonly onSav
         </>
       ) : (
         <>
-          <span className={styles.wasReset}>{copy.notDefault}</span>
           <Button
             icon={ACTION_ICONS.rotateCcw}
             variant="quiet"

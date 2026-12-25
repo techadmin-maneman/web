@@ -283,10 +283,9 @@ describe("the people who reached us", () => {
     expect(beside()?.textContent).toBe(`${copy.leads.count(notBooked)} · ${copy.standing(2, "not_contacted")}`);
   });
 
-  it("says which days before is, and that those marked lost are not in Not booked", async () => {
+  it("says which days before is", async () => {
     await show();
     expect(page.textContent).toContain(copy.leads.daysBefore(30, ["8 Oct", "6 Nov"], "6 Nov"));
-    expect(page.textContent).toContain(copy.leads.lost(1));
     expect(page.textContent).not.toContain(copy.leads.keptSince("16 Dec"));
   });
 

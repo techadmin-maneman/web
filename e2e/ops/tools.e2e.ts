@@ -9,7 +9,7 @@ import { TOOL_RECORD, TOOLS, toolsWith, uncosted } from "./fixtures/kits.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { posted } from "./stock-fixtures.ts";
 import { tools as copy } from "../../apps/ops/src/content/tools.ts";
-import { DISMISS, EDITING, LATEST, tables } from "../../packages/ui/words.ts";
+import { DISMISS, EDITING, tables } from "../../packages/ui/words.ts";
 import { expectTableFits } from "./table-fits.ts";
 
 async function open(page: Page, extra: Answers = {}): Promise<void> {
@@ -240,7 +240,7 @@ test("marks a tool lost with what happened, and says so where it has moved since
   const sent = posted(page, "/api/tools/unit-1/lost");
   await record.getByRole("button", { name: copy.lost.confirm }).click();
   expect((await sent).postDataJSON()).toEqual({ note: "Left in a cab" });
-  await expect(page.getByText(`${copy.errors.not_changeable} ${LATEST}`)).toBeVisible();
+  await expect(page.getByText(copy.errors.not_changeable)).toBeVisible();
 });
 
 test("sends a tool to repair from its status, and finds one that was missing", async ({ page }) => {

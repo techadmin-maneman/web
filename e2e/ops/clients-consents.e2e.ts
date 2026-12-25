@@ -158,8 +158,7 @@ test("erases anyway when a visit is booked, once ops say to cancel it and refund
   await erasing.getByRole("checkbox", { name: erasure.chatDeleted }).check();
   await erasing.getByRole("button", { name: erasure.confirm(CLIENT.name) }).click();
 
-  await expect(erasing).toContainText("They have a visit booked. Cancel it on Visits");
-  await expect(erasing).toContainText("Cancel it on Visits, which refunds them, then erase.");
+  await expect(erasing).toContainText(erasure.owed.visit_booked);
   await answer(page, { [ERASE]: json(ERASED) });
   const anyway = erasing.getByRole("button", { name: erasure.anyway });
   await expect(anyway).toBeDisabled();

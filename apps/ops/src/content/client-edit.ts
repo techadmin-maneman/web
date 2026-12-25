@@ -17,8 +17,8 @@ export const clientEdit = {
     saving: "Saving…",
     saved: "Name saved.",
     errors: {
-      name: "Type their name, in letters only.",
-      invalid_request: "Type their name, in letters only.",
+      name: "Type a name, letters only.",
+      invalid_request: "Type a name, letters only.",
       not_found: changed("Not found."),
       not_permitted: NOT_PERMITTED,
       offline: OFFLINE,
@@ -46,7 +46,6 @@ export const clientEdit = {
   },
   merge: {
     open: "Merge with another client",
-    when: "When one person has two records",
     /** The drawer their other record is found in. */
     with: (name: string) => keptWhole(`Merge ${name} with`),
     find: "Name or number",
@@ -87,8 +86,8 @@ export const clientEdit = {
       not_found: changed("One of the two records has changed."),
       visit_booked: "Both have visits booked, in different cities. Cancel\u00a0one\u00a0first.",
       /** A visit of one's would go to the other's address, in another city, having none of its own. */
-      address_required: "One has a visit in another city and no address for it. Add\u00a0it\u00a0first.",
-      unavailable: "Clients can’t be merged right now. Try\u00a0again\u00a0later.",
+      address_required: "One has a visit in another city with no address. Add\u00a0it\u00a0first.",
+      unavailable: "Can’t merge right now. Try\u00a0again\u00a0later.",
       not_permitted: NOT_PERMITTED,
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,

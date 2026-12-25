@@ -39,7 +39,7 @@ export const technicianPay = {
       everyCity: "Every city",
       none: "None",
     },
-    inUse: "In use: a technician holds it, or a rate names it.",
+    inUse: "A technician or a rate still uses it.",
   },
   technicians: {
     find: "Find a technician",
@@ -50,7 +50,7 @@ export const technicianPay = {
     grade: "Grade",
     noCity: "No city",
     /** A technician with no grade is paid nothing for their visits until they have one. */
-    noGrade: "No grade, so not paid",
+    noGrade: "No grade, not paid",
     /** A row's name, read as what pressing it does. */
     open: (name: string) => keptWhole(`Open ${name}`),
   },
@@ -59,7 +59,7 @@ export const technicianPay = {
     grade: "Grade",
     from: "Starts",
     none: "No grade",
-    notPaid: "No grade, so not paid",
+    notPaid: "No grade, not paid",
     later: (grade: string, date: string) => keptWhole(`${grade} from ${date}`),
     fromToday: "A grade starts today or later.",
     /** The grade every technician held before grades had a start day. */
@@ -114,8 +114,8 @@ export const technicianPay = {
     /** Above the month: those with no grade, whose visits are not paid. */
     ungraded: (names: readonly string[]) =>
       names.length === 1
-        ? `${names[0] ?? ""} has no pay grade and isn’t being paid.`
-        : `${String(names.length)} technicians have no pay grade and aren’t being paid.`,
+        ? `${names[0] ?? ""} has no pay grade and isn’t paid.`
+        : `${String(names.length)} technicians have no pay grade and aren’t paid.`,
     setGrades: "Set pay grades",
     /** The month's visit and holiday pay sent to Frappe HR's payroll (docs/hr/frappe-hr-design.md). */
     payroll: {
@@ -129,8 +129,8 @@ export const technicianPay = {
       /** When it went, and who sent it; `by` is null for the monthly run. */
       sent: (at: string, by: string | null) =>
         keptWhole(`Sent to payroll ${dayMonth(indiaDate(at))}, ${indiaClock(at)}${by === null ? "" : `, by ${by}`}.`),
-      withoutRate: (names: readonly string[]) => keptWhole(`Not sent for visits with no rate: ${names.join(", ")}.`),
-      notInFrappe: (names: readonly string[]) => keptWhole(`Not set up in payroll, so not sent: ${names.join(", ")}.`),
+      withoutRate: (names: readonly string[]) => keptWhole(`Not sent, no rate: ${names.join(", ")}.`),
+      notInFrappe: (names: readonly string[]) => keptWhole(`Not sent, not in payroll: ${names.join(", ")}.`),
       refused: (count: number) =>
         keptWhole(`Payroll refused ${String(count)} ${count === 1 ? "person" : "people"}. Send again.`),
       off: "Payroll isn’t connected here.",
@@ -140,13 +140,13 @@ export const technicianPay = {
   errors: {
     name: "Up to 40 letters or digits.",
     taken: "A grade has that name.",
-    in_use: "In use: a technician holds it, or a rate names it.",
+    in_use: "A technician or a rate still uses it.",
     from: "A rate starts today or later.",
     city: "Choose one of our cities.",
     amount: "Enter whole rupees.",
     not_found: changed("Already gone."),
     not_permitted: NOT_PERMITTED,
-    in_progress: "Another send is under way. Try again in a minute.",
+    in_progress: "Already sending. Try again in a minute.",
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,
     unknown: FAILED,

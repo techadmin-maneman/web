@@ -5,7 +5,6 @@ import { answer, empty, json, TASKS, type OpsReply, LISTED_WHOLE } from "./fixtu
 import { CLOSABLE, closing, detail, kindsListed, NO_ALERTS, open, PLAIN, row, STATUTORY } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
-import { LATEST } from "../../packages/ui/words.ts";
 
 /** What a task turns on, as the board answers it. */
 type Facts = OpsReply<"/api/tasks">["groups"][number]["tasks"][number]["facts"];
@@ -139,9 +138,7 @@ test("names an At-risk client’s weeks since the last visit, a first fit to boo
       ].sort(),
     );
   await expect(row(page, "Neha Kapoor")).toContainText("Asked for 24 Sep, afternoon + first fit, morning");
-  await expect(row(page, "Sanjay Arora")).toContainText(
-    "Demo Fri 10 Sep, afternoon · not fitted · picked Mane Man Natural",
-  );
+  await expect(row(page, "Sanjay Arora")).toContainText("Demo Fri 10 Sep, afternoon · picked Mane Man Natural");
   await expect(row(page, "Deepak Rao")).toContainText("9 weeks since last visit · due Fri 20 Aug");
   await expect(row(page, "Deepak Rao")).toContainText("24 days overdue");
   // The client books; ops reach them from their page, on their visits.
@@ -407,7 +404,7 @@ test("names a one visit asked for, and a fitted client’s payment still owed, w
     "GET /api/tasks": json(closedBoard),
   });
   await sendAgain.click();
-  await expect(page.getByText(`${opsCopy.tasks.link.outcomes.closed} ${LATEST}`)).toBeVisible();
+  await expect(page.getByText(opsCopy.tasks.link.outcomes.closed)).toBeVisible();
   await expect(row(page, "Nikhil Suri")).toContainText("link closed unpaid");
   await expect(page.getByRole("button", { name: /^(Copy link|Send again) · Nikhil Suri/ })).toHaveCount(0);
 });
@@ -541,7 +538,6 @@ test("counts an open grievance down, and leads to it in Grievances", async ({ pa
   });
   await expect.poll(() => kindsListed(page)).toEqual([opsCopy.tasks.groups.grievance].sort());
   const grievance = row(page, "Neha Kapoor");
-  await expect(grievance).toContainText(opsCopy.tasks.subs.grievance);
   await expect(grievance).toContainText("22 days left");
   await expect(grievance.getByRole("link", { name: /^Answer in Concerns/ })).toHaveAttribute(
     "href",

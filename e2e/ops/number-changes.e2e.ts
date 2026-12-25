@@ -172,7 +172,7 @@ test("says so when someone has decided it already", async ({ page }) => {
   await queue(page)
     .getByRole("button", { name: words.confirmLabel("Rohit Malhotra") })
     .click();
-  await expect(page.getByText("Already decided. Here’s the latest.")).toBeVisible();
+  await expect(page.getByText(words.errors.not_found)).toBeVisible();
 });
 
 test("says so when nothing is waiting, and nothing beside the title", async ({ page }) => {

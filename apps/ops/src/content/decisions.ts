@@ -45,8 +45,7 @@ export const deletions = {
     processDays: 30,
     requested: (mobile: string, date: string) => keptWhole(`${mobile} · requested ${date}`),
     /** A visit the client booked after asking: they may want to keep their account. */
-    bookedSince: (visit: string) =>
-      keptWhole(`Booked a visit for ${visit} since asking. Ask whether they still want this.`),
+    bookedSince: (visit: string) => keptWhole(`Has since booked a visit for ${visit}.`),
     delete: "Erase",
     reject: "Keep, with reason",
     /**
@@ -56,23 +55,23 @@ export const deletions = {
     deleteLabel: (name: string) => keptWhole(`Erase client: ${name}`),
     rejectLabel: (name: string) => keptWhole(`Keep, with reason: ${name}`),
     confirmLabel: (name: string) => keptWhole(`Erasing ${name}`),
-    warning: "This erases the client now and tells them on WhatsApp. It can’t be undone.",
+    warning: "This can’t be undone. They’re told on WhatsApp.",
     /** What the erasure destroys, in the order src/domain/privacy/erasure.ts destroys it. */
     deleted: {
       title: "Erased",
       items: [
-        "Every photo: visits and try-ons, files and records",
-        "Their referral card. Invites they sent show the Mane Man example card",
-        "Saved addresses, and any number change in progress",
-        "Name, number, email, and the text of any concern. Open ones close",
-        "Their sessions. They’re signed out at once",
+        "All visit and try-on photos",
+        "Their referral card, including on sent invites",
+        "Saved addresses and any pending number change",
+        "Name, number, email and concerns. Open ones close",
+        "Their sessions, signed out at once",
       ],
     },
     /** What stays, and why. The 8 years are the app's own words to the client. */
     kept: {
       title: "Kept",
       items: [
-        "Visits, payments, refunds and credits, as records",
+        "Visits, payments, refunds and credits",
         "Invoices in Books, for 8 years, by law",
         "CRM and Books records, blanked within the hour",
       ],
@@ -91,8 +90,8 @@ export const deletions = {
     rejecting: "Keeping…",
     /** Above the queue once a decision is made. */
     done: {
-      delete: "Client erased. They’re told on WhatsApp.",
-      reject: "Kept. The client is told why on WhatsApp.",
+      delete: "Client erased.",
+      reject: "Account kept. WhatsApp message on its way.",
     },
     empty: "No deletion requests.",
     /** A row each, as the redesign draws them; the client's name opens the request in a drawer. */
@@ -113,9 +112,9 @@ export const deletions = {
       not_permitted: NOT_PERMITTED,
       not_found: changed("Already decided."),
       /** The API refuses while something is still owed (docs/decisions/0066-erasure-all-or-nothing.md). */
-      visit_booked: "They have a visit booked. Cancel it on their Visits tab, which refunds them, then erase.",
+      visit_booked: "Cancel and refund their booked visit first.",
       payment_held: "A refund is still owed. Erase once Payments shows it refunded.",
-      payment_owed: "A payment link is still unpaid. Erase once it’s paid.",
+      payment_owed: "Erase once their payment link is paid.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,
@@ -138,8 +137,8 @@ export const numberChanges = {
     heldBy: (name: string, client: boolean) => {
       const whose = name === "" ? "another record" : `${name}’s record`;
       return client
-        ? `This number is on ${whose}, a client. It can’t be approved while they hold it.`
-        : `This number is on ${whose}, a lead. Approving moves it here.`;
+        ? `New number is on ${whose}, a client. Can’t be approved.`
+        : `New number is on ${whose}, a lead. Approving moves it.`;
     },
     confirm: "Approve",
     reject: "Decline",

@@ -21,7 +21,7 @@ export const supplyPlan = {
   pastHorizon: (items: readonly { readonly name: string; readonly days: number }[], forecastDays: number) =>
     keptWhole(
       `The ${String(forecastDays)}-day forecast is too short for ` +
-        `${items.map((item) => `${item.name} (${String(item.days)} days)`).join(", ")}. Raise “Forecast ahead by” ` +
+        `${items.map((item) => `${item.name} (${String(item.days)} days)`).join(", ")}. Raise it ` +
         "in Settings, Supply plan.",
     ),
   /** A line's columns: its item; for a transfer, where from; its figures; and for an order, what it costs. */
@@ -70,22 +70,21 @@ export const supplyPlan = {
     title: (where: string, count: number, cost: string | null) =>
       keptWhole(dotted(where, count === 1 ? null : `${String(count)} lines`, cost)),
     approveAll: (count: number) => keptWhole(`Approve all ${String(count)}`),
-    check: (count: number, where: string) =>
-      keptWhole(`Approve ${String(count)} lines for ${where} at the quantities proposed?`),
+    check: (count: number, where: string) => keptWhole(`Approve ${String(count)} lines for ${where} as proposed?`),
     approved: (count: number) => keptWhole(`${String(count)} lines approved.`),
   },
   reject: "Reject",
   why_label: "Reason",
-  confirmReject: "Reject it",
+  confirmReject: "Reject line",
   draft: "Draft again",
-  drafted: "Drafted again from the latest forecast.",
-  approvedSaid: { transfer: "Approved.", order: "Approved. Now approve its order in Purchasing." },
+  drafted: "Drafted again.",
+  approvedSaid: { transfer: "Approved.", order: "Approved. Order drafted in Purchasing." },
   rejectedSaid: "Rejected.",
   /** The lines decided, folded beneath those that wait. */
   decided: { title: "Decided this week", item: "Item", where: "Where", quantity: "Quantity", status: "Status" },
   states: { approved: "Approved", rejected: "Rejected" },
   /** An order line approved: the purchase order it drafted, which Purchasing approves. */
-  draftedAs: (number: string) => keptWhole(`Drafted as ${number}, to approve in Purchasing`),
+  draftedAs: (number: string) => keptWhole(`${number}, to approve`),
   /** "PO-0007" */
   order: (number: number) => keptWhole(`PO-${String(number).padStart(4, "0")}`),
   forecast: {
@@ -93,11 +92,10 @@ export const supplyPlan = {
     city: "City",
     none: "No forecast yet.",
     empty: (city: string) => keptWhole(`Nothing expected in ${city}.`),
-    /** "Run 21 Sep 2026. Expected use in each 7-day period, the high case beneath." */
-    note: (days: number, ranOn: string) =>
-      keptWhole(`Run ${ranOn}. Expected use in each ${String(days)}-day period, the high case beneath.`),
+    /** "Run 21 Sep 2026 · 7-day periods" */
+    note: (days: number, ranOn: string) => keptWhole(`Run ${ranOn} · ${String(days)}-day periods`),
     /** Every period of the latest run is over: the hourly job runs the next. */
-    stale: (ranOn: string) => keptWhole(`Out of date: last run ${ranOn}. The next runs within the hour.`),
+    stale: (ranOn: string) => keptWhole(`Last run ${ranOn}. Updates within the hour.`),
     item: "Item",
     /** "up to 7" */
     high: (figure: string) => keptWhole(`up to ${figure}`),
@@ -139,7 +137,7 @@ export const supplyPlan = {
     },
   },
   events: {
-    title: "Events that change demand",
+    title: "Events",
     none: "No events ahead.",
     columns: ["Event", "City", "Days", "Change", ""],
     /** "+20%", "−10%" */
@@ -148,7 +146,7 @@ export const supplyPlan = {
     days: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),
     remove: (name: string) => keptWhole(`Remove ${name}`),
     removeShort: "Remove",
-    removed: "Event taken off.",
+    removed: "Event removed.",
     add: "Add an event",
     name: "Event",
     city: "City",
@@ -166,10 +164,10 @@ export const supplyPlan = {
     },
   },
   errors: {
-    order_state: changed("That line is decided already, or no forecast has run."),
+    order_state: changed("Already decided, or no forecast yet."),
     not_found: changed("That line is gone."),
-    invalid_request: changed("That couldn’t be made: stock or the supplier moved since."),
-    supplier_id: "That supplier is retired. Reject the line, or draft again.",
+    invalid_request: changed("Stock or the supplier changed. Draft again."),
+    supplier_id: "Supplier retired. Reject the line or draft again.",
     not_permitted: NOT_PERMITTED,
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,

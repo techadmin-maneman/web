@@ -27,8 +27,6 @@ export const areas = {
   title: "Areas",
   /** Waiting is the design's waitlist; Served was Settings · Service area. */
   tabs: { waiting: "Waiting", served: "Served" },
-  /** Served for a person whose Growth access is not national. */
-  servedClosed: "Served needs national Growth access.",
   /** The launch panel, for a pincode chosen on Waiting and for a save on Served alike. */
   launch: {
     label: (pincode: string) => keptWhole(`Mark ${pincode} live`),
@@ -70,19 +68,18 @@ export const areas = {
     saveAndSend: (alerts: number) => keptWhole(`Save and send to ${String(alerts)}`),
     sending: "Sending…",
     /** The board's note beneath the panel, with the figures filled in. */
-    note: (quiet: number) => {
-      if (quiet === 0) return "Everyone waiting opted in.";
-      return `${String(quiet)} didn’t opt in and won’t be messaged.`;
+    note: (quiet: number) => keptWhole(`${String(quiet)} not opted in.`),
+    /** The messages leave in a paced line, so they are on their way, not sent. */
+    done: (alerts: number) => {
+      if (alerts === 0) return "Live.";
+      return keptWhole(alerts === 1 ? "Live. 1 message on its way." : `Live. ${String(alerts)} messages on their way.`);
     },
-    done: (alerts: number) =>
-      keptWhole(alerts === 0 ? "Live. No one messaged." : `Live. ${String(alerts)} messages sent.`),
     errors: {
       not_permitted: NOT_PERMITTED,
       not_found: "Unknown pincode. Add it first.",
-      launch_in_future: "The launch date must be today or earlier.",
-      no_technician: "No technician here yet. Add one, or end one’s training, in Technicians.",
-      not_ready:
-        "Not ready: no one here is trained to fit, or there’s no stockroom. An Admin can launch from Served with a reason.",
+      launch_in_future: "Pick today or earlier.",
+      no_technician: "No technician out of training here. Fix it in Technicians.",
+      not_ready: "Needs a stockroom and someone trained to fit. An Admin can still launch from Served.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,
@@ -140,8 +137,8 @@ export const areas = {
     told: (alerted: number) => keptWhole(alerted === 1 ? "1 told" : `${String(alerted)} told`),
     /** Why the cron has not served it on its day, by the refusal it met. */
     held: {
-      no_technician: "Not live: nobody in the city can take a visit yet.",
-      not_ready: "Not live: nobody in the city is trained to fit, or there’s no stockroom.",
+      no_technician: "Not live: no technician out of training.",
+      not_ready: "Not live: needs a stockroom and someone trained to fit.",
     },
     cancelLaunch: "Cancel launch",
     cancelLabel: (city: string, day: string) => keptWhole(`Cancel the ${city} launch on ${day}`),
@@ -159,7 +156,7 @@ export const areas = {
       keptWhole(count === 1 ? `1 pincode goes live on ${day}.` : `${String(count)} pincodes go live on ${day}.`),
     back: "Back",
     errors: {
-      invalid_request: "Pick a day after today, for unserved pincodes in this city.",
+      invalid_request: "Pick a day after today, for unserved pincodes only.",
       already_served: "Some of these are served already.",
       already_scheduled: "Some of these are in another launch.",
       not_found: "That launch has gone live or been cancelled.",
@@ -187,11 +184,11 @@ export const areas = {
       stockroom: (ready: boolean) => (ready ? "Stockroom set up" : "No stockroom"),
       gst: (ready: boolean) => (ready ? "GST registered for the state" : "No GST registration for the state"),
       centres: (ready: boolean, count: number) =>
-        keptWhole(ready ? "Every pincode on the map" : `${String(count)} not on the map yet: placed within the hour`),
+        keptWhole(ready ? "Every pincode on the map" : `${String(count)} will be on the map within the hour`),
     },
     fix: "Fix",
     /** A technician, one trained to fit and a stockroom stop a launch; the rest are for ops to weigh. */
-    blocks: "Won’t go live until someone here is trained to fit and there’s a stockroom.",
+    blocks: "Won’t go live without a stockroom and someone trained to fit.",
   },
   /** A city's map and its technicians' reach from home (docs/decisions/0223-reach-from-home.md). */
   reach: {
@@ -202,32 +199,28 @@ export const areas = {
       "Green: served",
       "Grey: not served",
       "Amber: paused",
-      "Red: served, beyond every ring",
-      "Navy: a technician’s home and radius",
+      "Red: served, out of reach",
+      "Navy: technician’s home and radius",
     ],
     outOfReach: (count: number) =>
-      count === 1
-        ? "1\u00a0served pincode beyond every technician’s ring:"
-        : `${String(count)}\u00a0served pincodes beyond every technician’s ring:`,
+      count === 1 ? "1\u00a0served pincode out of reach:" : `${String(count)}\u00a0served pincodes out of reach:`,
     unreached: (pincode: string, area: string, nearest: string | null) =>
       keptWhole(nearest === null ? `${pincode} ${area}` : `${pincode} ${area} (nearest ${nearest})`),
     nearest: (name: string, km: number) => keptWhole(`${name}, ${String(km)}\u00a0km`),
-    allReached: "Every served pincode is within someone’s ring.",
-    unmeasured: "Set your technicians’ homes to see their reach.",
+    allReached: "Every served pincode is in reach.",
+    unmeasured: "No technician homes set.",
     chooseUnreached: (pincodes: readonly string[]) =>
-      keptWhole(
-        `Choose ${pincodes.length === 1 ? (pincodes[0] ?? "") : `these ${String(pincodes.length)}`} in the list`,
-      ),
+      keptWhole(`Choose ${pincodes.length === 1 ? (pincodes[0] ?? "") : `these ${String(pincodes.length)}`}`),
     within: (name: string, km: number, ring: number, count: number) =>
       // No dot between its parts, which a narrow screen left hanging at a line's end.
-      `${name}: ${String(km)}\u00a0km, ring\u00a0${String(ring)}\u00a0km, ${count === 1 ? "1\u00a0pincode" : `${String(count)}\u00a0pincodes`} within the radius`,
+      `${name}: ${String(km)}\u00a0km, ring\u00a0${String(ring)}\u00a0km, ${count === 1 ? "1\u00a0pincode" : `${String(count)}\u00a0pincodes`}`,
     chooseWithin: (name: string, count: number) =>
-      keptWhole(`Choose ${name}’s ${count === 1 ? "1\u00a0pincode" : `${String(count)}\u00a0pincodes`} in the list`),
+      keptWhole(`Choose ${name}’s ${count === 1 ? "1\u00a0pincode" : `${String(count)}\u00a0pincodes`}`),
   },
   /** Demand for pincodes not served yet, and how the last month's launches went (ADR 0224). */
   demand: {
     nextTitle: "Next to open",
-    nextNone: "Nobody is waiting or looking anywhere we don’t serve.",
+    nextNone: "No demand yet.",
     /** "Gurgaon · Sector 99", or India Post's "Mumbai Suburban, Maharashtra", in its capitals no longer. */
     place: (city: string | null, area: string | null, district: string | null, state: string | null) =>
       [city, area].filter((each) => each !== null).join(" · ") ||
@@ -239,7 +232,7 @@ export const areas = {
     figures: (waiting: number, looked: number) =>
       keptWhole(`${String(waiting)} waiting · ${String(looked)} checked in 90 days`),
     recentTitle: "Last 30 days",
-    recentNone: "Nothing launched in the last 30 days.",
+    recentNone: "No launches.",
     /** Each "·" held to the word before it and the date kept whole, so a narrow screen breaks neither. */
     recent: (pincode: string, area: string, city: string, day: string) =>
       keptWhole(`${pincode} ${area}\u00a0· ${city}\u00a0· ${day.replaceAll(" ", "\u00a0")}`),
@@ -250,8 +243,7 @@ export const areas = {
     pause: "Pause",
     resume: "Resume",
     title: (count: number) => keptWhole(count === 1 ? "Pause 1 pincode" : `Pause ${String(count)} pincodes`),
-    until: "New clients again from",
-    hint: "No new demos till then.",
+    until: "No new clients till",
     pausing: "Pausing…",
     paused: (count: number, day: string) =>
       keptWhole(count === 1 ? `1 pincode paused till ${day}.` : `${String(count)} pincodes paused till ${day}.`),
@@ -317,7 +309,7 @@ export const areas = {
     deleteErrors: {
       not_permitted: NOT_PERMITTED,
       not_found: "That pincode is already gone.",
-      in_use: "In use by a client, booking or waitlist, so it stays.",
+      in_use: "In use by a client, booking or waitlist.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,
@@ -336,7 +328,7 @@ export const areas = {
       return `${pincodes} ${String(alerted)} WhatsApp ${alerted === 1 ? "message" : "messages"} sending.`;
     },
     /** A row that would serve a pincode from a day still to come, which /book would take bookings for at once. */
-    later: (pincode: string) => keptWhole(`${pincode}: the launch date must be today or earlier.`),
+    later: (pincode: string) => keptWhole(`${pincode}: pick today or earlier.`),
     /** Pincodes chosen in the table, served or stopped together once ops say yes. */
     chosen: {
       one: (pincode: string) => keptWhole(`Choose ${pincode}`),
@@ -355,13 +347,13 @@ export const areas = {
       stopLeaves: (visits: number, clients: number) =>
         visits === 0
           ? " Nothing is booked there."
-          : ` ${String(visits)} booked ${visits === 1 ? "visit" : "visits"} for ${String(clients)} ${clients === 1 ? "client" : "clients"} stay booked.`,
+          : ` ${String(visits)} ${visits === 1 ? "visit" : "visits"} for ${String(clients)} ${clients === 1 ? "client" : "clients"} stay booked.`,
     },
     upload: {
       title: "Upload",
       label: "Edited CSV",
       choose: "Choose a CSV",
-      hint: "The file from Download CSV, edited. A new pincode needs its city.",
+      hint: "New pincodes need a city.",
       /** What the file would change, pincode by pincode, before any of it is taken. */
       read: (changed: number) =>
         keptWhole(changed === 1 ? "1 pincode changes:" : `${String(changed)} pincodes change:`),
@@ -397,9 +389,8 @@ export const areas = {
       not_permitted: NOT_PERMITTED,
       no_service_area: "At least one pincode must stay served.",
       launch_in_future: "Launch dates must be today or earlier.",
-      no_technician: "No technician there yet. Add one, or end one’s training, in Technicians.",
-      not_ready:
-        "Not ready: no one here is trained to fit, or there’s no stockroom. An Admin can launch with a reason.",
+      no_technician: "No technician out of training there. Fix it in Technicians.",
+      not_ready: "Needs a stockroom and someone trained to fit. An Admin can still launch.",
       /** A pincode we do not hold: one is added below, never by the file. */
       invalid_request: "Unknown pincode. Add it first.",
       offline: OFFLINE,
@@ -441,7 +432,7 @@ export const waitlist = {
   // The board draws no empty waitlist.
   empty: "No one waiting.",
   // The table lists the two hundred pincodes that have waited longest.
-  more: "Showing the longest waits only.",
+  more: "Longest waits only.",
   /** The board's launch sends today; the API takes the day a technician started coming. */
   date: "Launch date",
   rename: "Rename",

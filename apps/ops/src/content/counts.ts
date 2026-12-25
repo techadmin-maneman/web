@@ -36,10 +36,9 @@ export const counts = {
   next: "Next step",
   /** "Imran Qureshi · Weekly" */
   heading: (place: string, countClass: string) => keptWhole(`${place} · ${countClass}`),
-  countNote: "Count what’s on the shelf.",
   /** A count not done by its day: "Mon 23 Aug 2026 · overdue". */
   overdue: (date: string) => keptWhole(`${date} · overdue`),
-  recountNote: "These didn’t match. Count them again.",
+  recountNote: "These didn’t match.",
   /** An item's box, by what it is kept in: "Bottles". */
   inSkus: (item: { readonly sku: string }) => {
     const skus = pluralOf(item.sku);
@@ -51,20 +50,19 @@ export const counts = {
   unlabelled: "With no label",
   /** "3 of 5 counted", beside Save. */
   progress: (done: number, items: number) => keptWhole(`${String(done)} of ${String(items)} counted`),
-  /** "Not held here: MM-ESS-0000041-R. Look into it." */
-  notHeld: (labels: readonly string[]) =>
-    keptWhole(`Not held here: ${labels.join(", ")}. Look into ${labels.length === 1 ? "it" : "them"}.`),
+  /** "Not held here: MM-ESS-0000041-R." */
+  notHeld: (labels: readonly string[]) => keptWhole(`Not held here: ${labels.join(", ")}.`),
   /** At sign-off: what signing off does to the pieces whose labels went unscanned. */
   notScanned: (labels: readonly string[]) =>
     keptWhole(`Not scanned: ${labels.join(", ")}. Signing off marks ${labels.length === 1 ? "it" : "them"} missing.`),
   saveCount: "Save count",
   /** A task whose place has since run out of what it counts. */
-  nothingHere: "Nothing of this is held here now.",
+  nothingHere: "None held here now.",
   closeEmpty: "Close as counted",
   saveRecount: "Save recount",
   countSaid: (waiting: number) => keptWhole(waiting === 0 ? "Counted." : `Counted. ${String(waiting)} to count again.`),
   recountSaid: (waiting: number) =>
-    keptWhole(waiting === 0 ? "Counted again. All settled." : `Counted again. ${String(waiting)} wait for sign-off.`),
+    keptWhole(waiting === 0 ? "All settled." : `Counted again. ${String(waiting)} wait for sign-off.`),
   differencesColumns: { item: "Item", held: "Held", counted: "Counted", difference: "Difference" },
   /** Beneath an item counted twice: "First count 11 boxes". */
   firstCount: (amount: string) => keptWhole(`First count ${amount}`),
@@ -92,7 +90,7 @@ export const counts = {
     lines: changed("The items changed since this opened."),
     labels: "Scan each labelled item once.",
     counted: "That’s fewer than the labels scanned.",
-    unlabelled: "Scan the items that carry a label; count only those with none.",
+    unlabelled: "Scan labelled items. Count only the rest.",
     consumable_code: "This place holds none of that.",
     order_state: changed("Someone else counted this first."),
     not_found: changed("That’s gone."),

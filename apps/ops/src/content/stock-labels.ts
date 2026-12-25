@@ -17,12 +17,12 @@ export const stockLabels = {
   place: "Place",
   /** Nothing the place holds has a label, or waits for one. */
   none: "Nothing here to label.",
-  /** "Mane Man Essential · 8 × 10 in: 4 items here without a label." */
-  unlabelledOf: (item: string, count: number) => keptWhole(`${item}: ${items(count)} here without a label.`),
+  /** "Mane Man Essential · 8 × 10 in: 4 items without a label" */
+  unlabelledOf: (item: string, count: number) => keptWhole(`${item}: ${items(count)} without a label`),
   labelThem: (count: number) => keptWhole(`Label ${items(count)}`),
   labelThemOf: (item: string, count: number) => keptWhole(`Label ${items(count)}: ${item}`),
   labelling: "Labelling…",
-  notLabelled: "Those items weren’t labelled. Try again.",
+  notLabelled: "Couldn’t label them. Try again.",
   /** "Labelled Mon 21 Sep" */
   labelled: (day: string) => keptWhole(`Labelled ${day}`),
   print: (count: number) => keptWhole(`Print ${labels(count)}`),
@@ -30,8 +30,8 @@ export const stockLabels = {
   /** "Copies: Bonding glue · GL-2611" */
   copiesOf: (item: string, lot: string | null) => keptWhole(`Copies: ${dotted(item, lot)}`),
   wholeCopies: (most: number) => keptWhole(`A whole number from 1 to ${String(most)}.`),
-  /** A batch of pieces: "12 labels, one an item". */
-  onePerItem: (count: number) => keptWhole(`${labels(count)}, one an item`),
+  /** A batch of pieces: "12 labels". */
+  onePerItem: (count: number) => keptWhole(labels(count)),
   again: "Print one again",
   printPiece: "Print label",
   /** "Print label: MM-ESS-0000421-A" */
@@ -39,14 +39,14 @@ export const stockLabels = {
   expires: (date: string) => keptWhole(`Expires ${date}`),
   /** On the printed label, where room is short: the abbreviation labels use. */
   printedExpires: (date: string) => keptWhole(`Exp ${date}`),
-  noLabel: "That label couldn’t be made. Try again.",
+  noLabel: "Couldn’t make the label. Try again.",
   scan: {
     label: "Label",
     add: "Add",
     camera: "Camera",
     stop: "Stop camera",
     opening: "Opening the camera…",
-    refused: "No camera here. Type the label, or use a scanner.",
+    refused: "No camera. Type the label.",
   },
   scanned: (count: number) => keptWhole(`${items(count)} scanned`),
   remove: "Remove",

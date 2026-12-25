@@ -73,11 +73,11 @@ type Answer =
 const touched = ({ figure, loose, labels }: Found): boolean =>
   labels.length > 0 || figure.trim() !== "" || loose.trim() !== "";
 
-/** The step's note and button: a recount, a count, or a place that has since run out, which closes as counted. */
-function stepWords(recount: boolean, items: number): { readonly note: string; readonly save: string } {
+/** The step's button, and a note over a recount or a place that has since run out, which closes as counted. */
+function stepWords(recount: boolean, items: number): { readonly note: string | null; readonly save: string } {
   if (recount) return { note: copy.recountNote, save: copy.saveRecount };
   if (items === 0) return { note: copy.nothingHere, save: copy.closeEmpty };
-  return { note: copy.countNote, save: copy.saveCount };
+  return { note: null, save: copy.saveCount };
 }
 
 function Figure(props: { readonly label: string; readonly value: string; readonly onChange: (text: string) => void }) {
@@ -166,7 +166,7 @@ function Counting({ task, onSend, onAnswer }: StepProps) {
   const words = stepWords(recount, items.length);
   return (
     <div className={form.group}>
-      <Note>{words.note}</Note>
+      {words.note !== null && <Note>{words.note}</Note>}
       <Fieldset legend={task.task.place} legendLook="hidden" disabled={busy}>
         {items.map((item) => (
           <ItemCount

@@ -69,7 +69,7 @@ test("moves a job from a list, sends the board it was taken from, and says only 
   await press(page, "Move and notify");
 
   // Queued is not sent: the notice says the message is on its way, and what happens if it fails.
-  await expect(page.getByRole("status")).toHaveText("Moved. Rohit Malhotra gets the new time on WhatsApp.");
+  await expect(page.getByRole("status")).toHaveText(opsCopy.dispatch.landing.moved.messaged);
   expect(sent).toEqual([
     {
       appointment_id: ROHIT_JOB?.appointment_id,
@@ -125,7 +125,7 @@ test("asks the client to confirm a move to another day, sending it as a proposal
   await moveTo(page, "Sandeep Yadav", "Sat 20 Sep");
   await reason(page, "Zone rebalance");
   const picker = page.getByRole("dialog", { name: "Move Rohit Malhotra to Sandeep Yadav" });
-  await expect(picker).toContainText("We’ll ask Rohit Malhotra on WhatsApp. It moves when they accept.");
+  await expect(picker).toContainText(opsCopy.dispatch.move.ask("Rohit Malhotra"));
   await press(page, "Ask Rohit Malhotra to confirm");
 
   await expect(page.getByRole("status")).toHaveText("Asked Rohit Malhotra on WhatsApp to confirm Sat 20 Sep, 9 am.");
@@ -303,13 +303,13 @@ test("asks why before a move onto a blacked-out day, and sends the reason with i
   await moveTo(page, "Sandeep Yadav", "Sat 20 Sep");
 
   const picker = page.getByRole("dialog", { name: "Move Rohit Malhotra to Sandeep Yadav" });
-  await expect(picker).toContainText("Sat 20 Sep is a closed day.");
+  await expect(picker).toContainText("Sat 20 Sep is a closed day. Give a reason.");
   await reason(page, "Client asked");
   await expect(picker.getByRole("button", { name: opsCopy.dispatch.move.send })).toBeDisabled();
   await picker.getByLabel(opsCopy.dispatch.move.legend).fill("Their only free day before they travel");
   await press(page, "Move and notify");
 
-  await expect(page.getByRole("status")).toContainText("Moved. Rohit Malhotra gets the new time on WhatsApp.");
+  await expect(page.getByRole("status")).toContainText(opsCopy.dispatch.landing.moved.messaged);
   expect(sent).toEqual([expect.objectContaining({ blackout_reason: "Their only free day before they travel" })]);
 });
 
@@ -329,7 +329,7 @@ test("assigns a tray job through the assign route, with no technician expected",
   await page.getByRole("radio", { name: "Client asked" }).check();
   await page.getByRole("button", { name: opsCopy.dispatch.move.sendQuietly, exact: true }).click();
 
-  await expect(page.getByRole("status")).toContainText("Moved. Vikram Sethi gets the new time on WhatsApp.");
+  await expect(page.getByRole("status")).toContainText(opsCopy.dispatch.landing.moved.messaged);
   expect(moved).toEqual([]);
   expect(assigned).toEqual([
     {
@@ -356,18 +356,16 @@ test("asks ops to call a client who has not agreed to WhatsApp, and records the 
   await press(page, "Move visit");
   await moveTo(page, "Sandeep Yadav", "Sat 20 Sep");
   const picker = page.getByRole("dialog", { name: "Move Vikram Sethi to Sandeep Yadav" });
-  await expect(picker).toContainText("Vikram Sethi isn’t on WhatsApp updates. Call +91 98100 00002 with the new time.");
+  await expect(picker).toContainText(opsCopy.dispatch.move.call("Vikram Sethi", "+91 98100 00002"));
   // No message goes, so the button promises none.
   await expect(picker.getByRole("button", { name: opsCopy.dispatch.move.send })).toHaveCount(0);
   await reason(page, "Client asked");
   await press(page, "Move");
 
   const status = page.getByRole("status");
-  await expect(status).toContainText(
-    "Moved. Vikram Sethi isn’t on WhatsApp updates: call +91 98100 00002 with the new time.",
-  );
+  await expect(status).toContainText(opsCopy.dispatch.landing.moved.call("Vikram Sethi", "+91 98100 00002"));
   await status.getByRole("button", { name: opsCopy.dispatch.landing.told }).click();
-  await expect(page.getByRole("status")).toHaveText(`Recorded: ${VIKRAM.name} told by phone.`);
+  await expect(page.getByRole("status")).toHaveText(opsCopy.dispatch.landing.toldDone(VIKRAM.name));
   expect(told).toHaveLength(1);
   expect(VIKRAM_JOB?.person?.whatsapp_visits).toBe(false);
 });
@@ -379,10 +377,12 @@ test("tells ops a change of technician alone messages nobody", async ({ page }) 
   await moveTo(page, "Sandeep Yadav", "Fri 19 Sep");
 
   const picker = page.getByRole("dialog", { name: "Move Rohit Malhotra to Sandeep Yadav" });
-  await expect(picker).toContainText("Rohit Malhotra keeps the same time. No message sent.");
+  await expect(picker).toContainText(opsCopy.dispatch.move.sameTime);
   await reason(page, "Zone rebalance");
   await press(page, "Move");
-  await expect(page.getByRole("status")).toHaveText("Rohit Malhotra is now with Sandeep Yadav. Same time.");
+  await expect(page.getByRole("status")).toHaveText(
+    opsCopy.dispatch.landing.moved.unchanged("Rohit Malhotra", "Sandeep Yadav"),
+  );
 });
 
 // Escape during "Moving" let the same job be moved twice.
@@ -412,7 +412,7 @@ test("lets go of nothing while a move is being sent, so it cannot be sent twice"
   await expect(page.getByRole("button", { name: DISMISS.cancel })).toBeDisabled();
 
   release();
-  await expect(page.getByRole("status")).toContainText("Moved. Rohit Malhotra gets the new time on WhatsApp.");
+  await expect(page.getByRole("status")).toContainText(opsCopy.dispatch.landing.moved.messaged);
   expect(sent).toHaveLength(1);
 });
 

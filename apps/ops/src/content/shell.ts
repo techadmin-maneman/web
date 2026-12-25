@@ -26,12 +26,12 @@ export const DEPARTMENT_NAMES = {
 export const shell = {
   /** The priority messages waiting on us, over every page (docs/decisions/0388-every-message-in-the-chat.md). */
   messages: {
-    /** "Priority message waiting since 11:02 am"; "3 priority messages waiting, the first since 24 Nov, 10:02 pm" */
+    /** "Priority message waiting since 11:02 am"; "3 priority messages waiting since 24 Nov, 10:02 pm" */
     title: (count: number, since: string) =>
       keptWhole(
         count === 1
           ? `Priority message waiting since ${since}`
-          : `${String(count)} priority messages waiting, the first since ${since}`,
+          : `${String(count)} priority messages waiting since ${since}`,
       ),
     /** "Nikhil Rao · asked for a person", or the number where we don't know it */
     line: (who: string, why: string) => keptWhole(`${who} · ${why}`),
@@ -44,11 +44,11 @@ export const shell = {
     openChat: "Open chat",
     /** This device's alerts for every message waiting on us. */
     alerts: {
-      off: "Alerts are off on this device.",
+      off: "Alerts are off",
       turnOn: "Turn on alerts",
-      on: "Alerts are on here.",
-      blocked: "This browser blocks the console’s alerts. Allow them in its settings.",
-      failed: "Alerts couldn’t be turned on. Try again.",
+      on: "Alerts on.",
+      blocked: "Allow alerts in your browser’s settings",
+      failed: "Couldn’t turn on alerts",
     },
   },
 
@@ -176,14 +176,14 @@ export const shell = {
   /** The first thing the keyboard reaches, which jumps past the navigation. */
   skip: "Skip to content",
   /** A page opened by its address that the person's access does not reach. */
-  closed: "You don’t have access to this page. Ask an admin for a role.",
+  closed: "You don’t have access. Ask an admin.",
   /** The browser tab's title: "Blackout days · Settings · Mane Man Ops". */
   documentTitle: (parts: readonly string[]) => [...parts, "Mane Man Ops"].join(" · "),
   /** The header's list of the tasks given to the person signed in, with how many are new to them. */
   mine: {
     button: "Mine",
     label: (unseen: number) => keptWhole(unseen === 0 ? "My tasks" : `My tasks, ${String(unseen)} new`),
-    none: "Nothing is yours.",
+    none: "No tasks",
     item: (kind: string, subject: string) => keptWhole(`${kind} · ${subject}`),
   },
   /** Who is signed in, the theme, and the way out: Access's own session, which is the only one the console has. */
@@ -198,15 +198,15 @@ export const shell = {
     theme: "Theme",
     themes: { system: "System", light: "Light", dark: "Dark" },
     /** Beneath the theme, for someone whose phones ring for the messages waiting on us. */
-    alerts: { label: "Message alerts on this device", on: "On", off: "Off" },
+    alerts: { label: "Message alerts", on: "On", off: "Off" },
   },
   /**
    * Cloudflare Access ends a session after the time the team sets,
    * and from then on every call is sent to its login page instead of reaching
    * us. Reloading the page is what takes ops there.
    */
-  lapsed: "Your session has expired. Reload to sign in.",
-  reload: "Reload",
+  lapsed: "Your session has expired.",
+  reload: "Sign in",
   /** A person Access lets in whom the enforced Staff list does not name. */
   notListed: "You’re not on the Staff list. Ask an admin to add you.",
 } as const;

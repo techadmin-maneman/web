@@ -8,7 +8,6 @@ import { clients, tasks } from "../../apps/ops/src/content.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { currentPatch as copy } from "../../apps/ops/src/content/current-patch.ts";
 import { serviceEvery } from "../../apps/ops/src/content/service-every.ts";
-import { LATEST } from "../../packages/ui/words.ts";
 import { axeViolations } from "../a11y.ts";
 import { ownPatchList } from "../../apps/ops/src/content/own-patch-list.ts";
 import { expect, test } from "../support.ts";
@@ -126,7 +125,6 @@ test("is marked from its card, what is due worked out, and says when Care call",
   await expect(drawer(page)).not.toContainText(copy.welcome.goes);
   await drawer(page).getByLabel(copy.brand).fill(" Norvane ");
   await drawer(page).getByLabel(copy.kind).selectOption("french_lace");
-  await expect(drawer(page)).toContainText(copy.leaveEmpty);
   await expect(drawer(page)).toContainText(copy.welcome.goes);
   await drawer(page).getByLabel(copy.lastService).fill("2027-09-05");
   await expect(drawer(page).getByText(copy.serviceAlone("5 Oct 2027"), { exact: true })).toBeVisible();
@@ -255,7 +253,7 @@ test("goes where they are ours by now, the page saying so above what it has", as
   await change(page).click();
   await drawer(page).getByLabel(copy.kind).selectOption("silk");
   await save(page).click();
-  await expect(page.getByText(`${copy.errors.not_found} ${LATEST}`)).toBeVisible();
+  await expect(page.getByText(copy.errors.not_found)).toBeVisible();
   await expect(drawer(page)).toHaveCount(0);
   await expect(page.getByRole("region", { name: clients.glance.title })).toBeVisible();
   await expect(card(page)).toHaveCount(0);
@@ -314,7 +312,7 @@ test("offers no call to a number that is theirs no longer, and is taken as any t
   const search = page.getByRole("banner").getByRole("combobox");
   await search.fill("Roh");
   letGo(undefined);
-  await expect(page.getByText(`${tasks.owner.errors.not_found} ${LATEST}`)).toBeVisible();
+  await expect(page.getByText(tasks.owner.errors.not_found)).toBeVisible();
   await expect(search).toBeFocused();
   await expect(search).toHaveValue("Roh");
 });

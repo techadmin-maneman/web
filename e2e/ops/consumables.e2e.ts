@@ -205,8 +205,7 @@ test.describe("a consumable's record", () => {
     await record.getByRole("button", { name: copy.retireLabel("Bonding glue") }).click();
     const asking = record.getByRole("form", { name: copy.retireLabel("Bonding glue") });
     await asking.getByLabel(copy.retiring.from).fill("2027-10-15");
-    await expect(asking).toContainText("can’t log Bonding glue from 15 Oct 2027");
-    await expect(asking).toContainText("Past jobs keep it.");
+    await expect(asking).toContainText(copy.retiring.question("Bonding glue", "15 Oct 2027"));
 
     const sent = posted(page, "/api/consumables/bonding_glue/retire");
     await asking.getByRole("button", { name: copy.retire, exact: true }).click();

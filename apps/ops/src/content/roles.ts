@@ -42,8 +42,7 @@ export const roles = {
   },
   levels: { none: "None", view: "View", act: "Act", manage: "Manage" },
   /** A built-in role's drawer: its levels, read-only, and, for whoever may, how to make one of their own from it. */
-  fixed: "Built-in roles change only with a release.",
-  copyHint: "Copy one to make your own.",
+  fixed: "Built-in. Can’t be changed.",
   copy: "Copy as your own",
   copyName: (name: string) => keptWhole(`${name} (copy)`),
   add: "Add a role",
@@ -65,7 +64,7 @@ export const roles = {
     name: "Give it a name of 2 to 40 characters.",
     code_exists: "A role has that name.",
     not_found: changed("This role is gone."),
-    in_use: "Someone was given it since. Check who, then delete again.",
+    in_use: "Someone has this role now. Check who, then delete again.",
     not_permitted: "Only someone who manages the team nationally can change roles.",
     ...ERRORS,
   },
@@ -78,7 +77,7 @@ export const roles = {
     /** A phone's row: their roles beneath their email. */
     line: (roles: string) => keptWhole(`Roles: ${roles}`),
     /** For an admin whose read is narrowed to their own places. */
-    yourPlaces: "Shows only the roles held at your places.",
+    yourPlaces: "Your places only",
     /** The roles' read failed: the list and the record say so, rather than none. */
     failed: "Roles didn’t load.",
     retry: "Try again",
@@ -94,9 +93,9 @@ export const roles = {
     },
     errors: {
       role: changed("That role is gone."),
-      place: "Choose where. A City manager holds a city, a Zone manager a zone, and Admin is National.",
+      place: "City manager needs a city, Zone manager a zone, Admin National.",
       not_permitted: "You need to manage the team in that place.",
-      last_admin: "Someone must keep Admin nationally. Give it to someone else first.",
+      last_admin: "Give someone else national Admin first.",
       not_found: changed("No longer listed."),
       ...ERRORS,
     },

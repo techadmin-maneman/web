@@ -201,6 +201,33 @@ describe("the client’s custom orders", () => {
     expect(page.querySelector("a")?.getAttribute("href")).toBe("https://rzp.io/i/abc");
   });
 
+  it("says only that one is raised where its payment link did not go", async () => {
+    serve(() => ({ ...BOOK, orders: [] }), [() => Response.json(BOOK)]);
+    await show();
+    act(() => {
+      button(copy.raise.open)?.click();
+    });
+    type(copy.raise.supplierPrice("USD"), "150");
+    type(copy.raise.amount, "45000");
+    await press(copy.raise.send);
+    expect(document.body.textContent).toContain(copy.raise.raisedAlone);
+    expect(document.body.textContent).not.toContain(copy.raise.raised);
+  });
+
+  it("says only that a free one is raised where its purchase order was not drafted", async () => {
+    const paid = { ...BOOK, first_fit_paid_at: "2026-09-12T06:30:00.000Z" };
+    const free = { ...ORDER, status: "paid", amount: 0, paid_by: "free", paid_at: ORDER.raised_at };
+    serve(() => ({ ...paid, orders: [] }), [() => Response.json({ ...paid, orders: [free] })]);
+    await show();
+    act(() => {
+      button(copy.raise.open)?.click();
+    });
+    type(copy.raise.supplierPrice("USD"), "150");
+    await press(copy.raise.sendFree);
+    expect(document.body.textContent).toContain(copy.raise.raisedAlone);
+    expect(document.body.textContent).not.toContain(copy.raise.raisedFree);
+  });
+
   it("sends an unpaid order’s link again, or cancels it", async () => {
     await show();
     await press(copy.sendAgain);
@@ -357,7 +384,15 @@ describe("the client’s custom orders", () => {
       () => shown,
       [
         () => {
-          shown = { ...shown, first_fit_paid_at: "2026-09-12T06:30:00.000Z" };
+          const free = {
+            ...ORDER,
+            status: "paid",
+            amount: 0,
+            paid_by: "free",
+            paid_at: ORDER.raised_at,
+            po_number: 43,
+          };
+          shown = { ...shown, orders: [free], first_fit_paid_at: "2026-09-12T06:30:00.000Z" };
           return Response.json(shown);
         },
       ],
@@ -549,7 +584,6 @@ describe("the client’s custom orders", () => {
     const text = () => document.body.textContent;
     expect(text()).toContain(copy.handRefund.paidBack("Rs. 45,000", shortDate("2026-09-24"), "HDFCN27092291553"));
     expect(text()).toContain(copy.handRefund.poCancelled(copy.purchaseOrder(42), "Lumina Hair Co"));
-    expect(text()).toContain(copy.handRefund.onlyOnceSent);
     await press(review.send);
     expect(text()).toContain(copy.errors.refund_not_due);
     await press(copy.pay.review);
