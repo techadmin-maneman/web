@@ -98,7 +98,7 @@ export function LaterToday(props: {
         size="list"
         id="today-later"
         end={
-          <TextLink className={typeLook("secondary")} to="/week">
+          <TextLink className={typeLook("secondary", styles.dayView)} to="/week">
             {copy.dayView}
           </TextLink>
         }
