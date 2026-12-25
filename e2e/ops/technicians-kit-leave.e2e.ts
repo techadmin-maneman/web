@@ -130,9 +130,10 @@ test("records leave, saying first that nobody can be booked on those days, and s
   // The form takes the keyboard as it opens, where the button stood.
   await expect(daysButton(main)).toBeFocused();
   const record = main.getByRole("button", { name: opsCopy.technicians.leave.save });
-  await expect(record).toHaveAccessibleDescription(WAITING_FOR.days);
+  await record.click();
+  await expect(daysButton(main)).toHaveAccessibleDescription(WAITING_FOR.days);
   await main.getByRole("radio", { name: opsCopy.technicians.leave.partDay }).check();
-  await expect(record).toHaveAccessibleDescription(WAITING_FOR.day);
+  await expect(main.getByText(WAITING_FOR.day, { exact: true })).toBeVisible();
   await main.getByRole("radio", { name: opsCopy.technicians.leave.wholeDays }).check();
   await chooseDays(main, { from: "2027-10-12", to: "2027-10-14" });
   // A routine entry, drawn as every other save is, not as a danger.

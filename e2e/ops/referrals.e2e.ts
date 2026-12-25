@@ -77,13 +77,15 @@ test("asks why before it refuses one, and will not send an empty reason", async 
 
   // The field takes the keyboard as it opens, where the button stood.
   await expect(grant.getByLabel(opsCopy.referrals.queue.reason.label)).toBeFocused();
-  // It says what refusing does, and what the button waits for.
+  // It says what refusing does, and, pressed empty, what it needs.
   await expect(grant.getByLabel(opsCopy.referrals.queue.reason.label)).toHaveAccessibleDescription(
     opsCopy.referrals.queue.reason.final,
   );
   const confirm = grant.getByRole("button", { name: opsCopy.referrals.queue.reason.confirm });
-  await expect(confirm).toBeDisabled();
-  await expect(confirm).toHaveAccessibleDescription(WAITING_FOR.reason);
+  await confirm.click();
+  await expect(grant.getByLabel(opsCopy.referrals.queue.reason.label)).toHaveAccessibleDescription(
+    new RegExp(WAITING_FOR.reason),
+  );
   await grant.getByLabel(opsCopy.referrals.queue.reason.label).fill("Same flat, one household");
   const sent = page.waitForRequest((request) => request.url().includes("/decision") && request.method() === "POST");
   await confirm.click();

@@ -231,7 +231,9 @@ test("marks a tool lost with what happened, and says so where it has moved since
   const lost = record.getByRole("button", { name: copy.lost.open });
   await lost.click();
   await expect(record.getByLabel(copy.lost.note)).toBeFocused();
-  await expect(record.getByRole("button", { name: copy.lost.confirm })).toBeDisabled();
+  // Pressed with no note, nothing is lost and the box is marked.
+  await record.getByRole("button", { name: copy.lost.confirm }).click();
+  await expect(record.getByLabel(copy.lost.note)).toHaveAttribute("aria-invalid", "true");
   await record.getByRole("button", { name: DISMISS.cancel }).click();
   await expect(lost).toBeFocused();
 

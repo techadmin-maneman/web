@@ -187,11 +187,14 @@ test("says on a disputed charge that the reminder never went, where it was not s
   await expect(whatsapp).toHaveText(opsCopy.clients.links.unsent);
 });
 
-test("offers Refund and Uphold only once the note is written, and sends the ruling with it", async ({ page }) => {
+test("takes Refund and Uphold only once the note is written, and sends the ruling with it", async ({ page }) => {
   await open(page);
   const card = disputeCard(page);
-  await expect(card.getByRole("button", { name: opsCopy.noShows.dispute.refund })).toBeDisabled();
-  await expect(card.getByRole("button", { name: opsCopy.noShows.dispute.uphold })).toBeDisabled();
+  for (const ruling of [opsCopy.noShows.dispute.refund, opsCopy.noShows.dispute.uphold]) {
+    await card.getByRole("button", { name: ruling }).click();
+    await expect(card.getByLabel(opsCopy.noShows.dispute.reason.label), ruling).toBeFocused();
+    await expect(page.getByRole("dialog"), ruling).toHaveCount(0);
+  }
   await card.getByLabel(opsCopy.noShows.dispute.reason.label).fill("The bell was broken that week");
 
   const sent = page.waitForRequest((request) => request.url().includes("/ruling") && request.method() === "POST");

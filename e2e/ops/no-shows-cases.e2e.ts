@@ -179,16 +179,19 @@ test("reaches the client’s visits from the case", async ({ page }) => {
 });
 
 // "Charge or waive, with a reason": charging was once one click, with no reason and no second look.
-test("offers neither ruling until a reason is written", async ({ page }) => {
+test("takes neither ruling until a reason is written", async ({ page }) => {
   await open(page);
   const first = caseOf(page, FIRST);
-  await expect(first.getByRole("button", { name: opsCopy.noShows.queue.charge })).toBeDisabled();
-  await expect(first.getByRole("button", { name: opsCopy.noShows.queue.waive })).toBeDisabled();
-  // Charge is in words, so its tip on a pointer's rest says only what it waits for.
-  await first.getByRole("button", { name: opsCopy.noShows.queue.charge }).hover();
-  await expect(page.locator("[popover]:not([data-messages])")).toHaveText(WAITING_FOR.reason);
-  await first.getByLabel(opsCopy.noShows.queue.reason.label).fill("   ");
-  await expect(first.getByRole("button", { name: opsCopy.noShows.queue.charge })).toBeDisabled();
+  const reason = first.getByLabel(opsCopy.noShows.queue.reason.label);
+  const { charge, waive } = opsCopy.noShows.queue;
+  await reason.fill("   ");
+  for (const ruling of [charge, waive]) {
+    await first.getByRole("button", { name: ruling, exact: true }).click();
+    await expect(reason, ruling).toBeFocused();
+    await expect(reason, ruling).toHaveAccessibleDescription(new RegExp(WAITING_FOR.reason));
+    // Neither asked about nor sent.
+    await expect(page.getByRole("dialog"), ruling).toHaveCount(0);
+  }
 });
 
 // The charge was once asked about with no figure: "Charge X for the visit of Fri 2 Oct?".
