@@ -127,7 +127,7 @@ function OpenedZone(props: {
 /** The way to add a zone, a form in a drawer. */
 function AddZone({ onAdded }: { readonly onAdded: () => Promise<void> }) {
   return (
-    <DrawerButton icon={VERBS.add} label={copy.add}>
+    <DrawerButton size="small" icon={VERBS.add} label={copy.add}>
       {(close) => (
         <ZoneForm
           onAdded={async () => {

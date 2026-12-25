@@ -275,7 +275,7 @@ export function CityPrices({ cities, reread }: { cities: Cities; reread: () => P
       count={listed(cities).length}
       actions={
         mayAdd && (
-          <DrawerButton icon={VERBS.add} label={copy.add}>
+          <DrawerButton size="small" icon={VERBS.add} label={copy.add}>
             {(close) => (
               <PriceForm
                 cities={cities}

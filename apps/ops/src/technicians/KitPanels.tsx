@@ -54,10 +54,17 @@ interface Emptied {
   readonly onEmptied: (id: string) => void;
 }
 
-function SendButton(props: Props & { readonly label: string; readonly icon: string }) {
+function SendButton(
+  props: Props & {
+    readonly label: string;
+    readonly icon: string;
+    /** Small in a panel's head. */
+    readonly size?: "small";
+  },
+) {
   const { technician } = props;
   return (
-    <DrawerButton icon={props.icon} label={props.label} title={kits.send.title(technician.name)}>
+    <DrawerButton size={props.size} icon={props.icon} label={props.label} title={kits.send.title(technician.name)}>
       {(close) => (
         <SendItems
           technicianId={technician.id}
@@ -172,10 +179,10 @@ export function Requested({ technician, request, onKit, onEmptied }: Props & Emp
   const actions = (
     <RowActions>
       {access.mayCall("POST /api/technicians/{id}/kit/deliveries") && (
-        <SendButton icon={VERBS.send} label={copy.send} technician={technician} onKit={answered} />
+        <SendButton size="small" icon={VERBS.send} label={copy.send} technician={technician} onKit={answered} />
       )}
       {access.mayCall("POST /api/technicians/{id}/kit/requests/{request}/decline") && (
-        <DrawerButton icon={VERBS.decline} label={kits.decline.open} title={kits.decline.title}>
+        <DrawerButton size="small" icon={VERBS.decline} label={kits.decline.open} title={kits.decline.title}>
           {(close) => (
             <DeclineRequest
               technicianId={technician.id}

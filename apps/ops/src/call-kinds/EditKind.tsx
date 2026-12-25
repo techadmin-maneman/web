@@ -138,7 +138,6 @@ function Remove({ asks, body, busy, settling, onClick: onYes }: Pick<Removing, "
     <>
       <Button
         variant="secondary"
-        size="small"
         icon={VERBS.delete}
         busy={busy}
         settling={settling}

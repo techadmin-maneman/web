@@ -44,7 +44,7 @@ type QcPoint = Success<paths["/api/qc-points"]["get"]>["points"][number];
 function AddPoint({ onAdded }: { readonly onAdded: () => Promise<void> }) {
   const [name, setName] = useState("");
   return (
-    <DrawerButton icon={VERBS.add} label={copy.add}>
+    <DrawerButton size="small" icon={VERBS.add} label={copy.add}>
       {(close) => (
         <AddForm
           title={copy.add}

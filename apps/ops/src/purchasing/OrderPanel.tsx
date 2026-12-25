@@ -136,6 +136,7 @@ function Steps({
           <Button
             icon={VERBS.cancelOrder}
             variant="secondary"
+            size="small"
             onClick={() => {
               setCancelling(true);
             }}

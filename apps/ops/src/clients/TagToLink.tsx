@@ -168,6 +168,7 @@ export function TagToLink(props: Tagging) {
         <DeleteAction
           key={tagging.closed}
           icon={VERBS.delete}
+          size="control"
           tone="danger"
           name={name}
           disabled={tagging.busy}

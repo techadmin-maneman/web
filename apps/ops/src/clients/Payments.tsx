@@ -109,7 +109,7 @@ function CreditSection({
       title={creditCopy.title}
       actions={
         mayAdjust && (
-          <DrawerButton icon={VERBS.change} label={creditCopy.adjust} title={creditCopy.title}>
+          <DrawerButton size="small" icon={VERBS.change} label={creditCopy.adjust} title={creditCopy.title}>
             {(close) => (
               <CreditForm
                 clientId={clientId}

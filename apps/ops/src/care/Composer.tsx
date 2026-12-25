@@ -334,7 +334,7 @@ export function CloseChat(props: {
   readonly onThread: (thread: ChatThread, said: string) => void;
 }) {
   return (
-    <DrawerButton icon={VERBS.done} label={compose.closeChat}>
+    <DrawerButton size="small" icon={VERBS.done} label={compose.closeChat}>
       {(close) => <CloseForm {...props} onClosed={close} />}
     </DrawerButton>
   );

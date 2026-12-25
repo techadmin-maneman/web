@@ -91,7 +91,6 @@ function Withdraw({
         ref={opener}
         words
         variant="secondary"
-        size="small"
         disabled={held}
         onClick={() => {
           onWithdrawing(true);
