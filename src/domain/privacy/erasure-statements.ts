@@ -8,7 +8,7 @@ import { letGoOfRuns } from "../messages/queued-messages.ts";
 import { recordConsent } from "./consents.ts";
 import { goneNumberSql } from "../../lib/mobile.ts";
 import { numbersOfSql, recordsOfSql } from "../../lib/second-numbers.ts";
-import { MOST_TRIES } from "../../policy/flows.ts";
+import { MOST_TRIES } from "../../policy/calls.ts";
 
 /** Of the person's addresses, one a technician's check-in was measured against. */
 const MEASURED_AGAINST = "EXISTS (SELECT 1 FROM checkins c WHERE c.address_id = addresses.id)";

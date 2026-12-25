@@ -1,6 +1,7 @@
 // A new call as its drawer holds it (./AddCall.tsx), and its words as they are sent.
 
-import { MOST_TRIES, type Length } from "@rules/policy/flows.ts";
+import { MOST_TRIES } from "@rules/policy/calls.ts";
+import type { Length } from "@rules/policy/flows.ts";
 import type { Ask } from "@rules/policy/flow-asks.ts";
 import { isReadable } from "@rules/policy/word-checks.ts";
 import type { Failure } from "@maneman/web-kit/refusal";

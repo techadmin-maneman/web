@@ -24,6 +24,11 @@ export const NOT_CALLED = "not_called";
 export const ASK_OUTCOMES = ["call", "dont_call", "passed", "proved"] as const;
 export type AskOutcome = (typeof ASK_OUTCOMES)[number];
 
+/** The most times one call is tried. */
+export const MOST_TRIES = 10;
+/** The longest name of a call, as its box on the page holds it to too. */
+export const LONGEST_CALL_NAME = 60;
+
 /** The hours of the day in India any call is placed between, at the widest. */
 export const CALL_HOURS = { from: 9, to: 21 } as const;
 

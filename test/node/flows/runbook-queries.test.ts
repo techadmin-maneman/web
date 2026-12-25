@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { isStopReply } from "../../../src/policy/consents.ts";
-import { MOST_TRIES } from "../../../src/policy/flows.ts";
+import { MOST_TRIES } from "../../../src/policy/calls.ts";
 import { databaseThrough } from "../database/migrations.ts";
 
 const RUNBOOK = ["tryon-and-whatsapp", "calls"]

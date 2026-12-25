@@ -2,7 +2,8 @@
 
 import { z } from "zod";
 
-const Id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
+/** The key a step, or an answer, is known by. */
+export const Id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
 
 export const Ask = z.discriminatedUnion("type", [
   z.strictObject({ key: Id, name: z.string().min(1), type: z.enum(["yes_no", "day", "number", "words"]) }),

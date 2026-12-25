@@ -76,7 +76,8 @@ const evened = (value: unknown): string =>
       : each,
   );
 
-export const callWordsOf = ({ script, asks, tries, hours_apart, longest }: CallWords): CallWords => ({
+export const callWordsOf = ({ call_kind: kind, script, asks, tries, hours_apart, longest }: CallWords): CallWords => ({
+  ...(kind === undefined ? {} : { call_kind: kind }),
   script,
   asks,
   tries,

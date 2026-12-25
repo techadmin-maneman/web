@@ -26,7 +26,8 @@ type Move = CallAt & { readonly revision: string };
 const saying = (definition: FlowDefinition, id: string, words: CallWords): FlowDefinition => ({
   ...definition,
   steps: definition.steps.map((step) =>
-    step.kind === "call" && step.id === id ? { ...step, ...callWordsOf(words) } : step,
+    // Words with no kind of their own, from before there were any, leave the step with none.
+    step.kind === "call" && step.id === id ? { ...step, call_kind: undefined, ...callWordsOf(words) } : step,
   ),
 });
 

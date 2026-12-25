@@ -58,8 +58,7 @@ export interface Calling {
   readonly budget: CallBudget;
 }
 
-/** A step names its kind of call beside the rest of its shape, as src/domain/calls/kind-uses.ts reads it. */
-type CallStep = Extract<FlowStep, { kind: "call" }> & { readonly call_kind?: string };
+type CallStep = Extract<FlowStep, { kind: "call" }>;
 
 /** Whether what its agent carries says a first name, which somebody with none is never rung on. */
 const carriesName = async (db: D1Database, call: Claimed, provider: string, version: CallKindShape): Promise<boolean> =>
