@@ -27,7 +27,7 @@ import { OrderActs } from "./OrderActs.tsx";
 import { OrderSheet } from "./OrderSheet.tsx";
 import { ReceiveButtons, Receiving } from "./Receiving.tsx";
 import type { Order, Orders } from "./types.ts";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { ChoiceRow } from "@maneman/ui/RecordRows";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -97,7 +97,7 @@ function CancelOrder({
           {copy.order.confirmCancel}
         </Button>
       </FormActions>
-      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={["reason"]} />
+      <Refused errors={copy.errors} failed={failure} boxes={["reason"]} />
     </>
   );
 }
@@ -344,7 +344,7 @@ export function OrderPanel({
           setReceiving(false);
         }}
       />
-      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={[]} />
+      <Refused errors={copy.errors} failed={failure} />
       {printing && (
         <OrderSheet
           orders={orders}

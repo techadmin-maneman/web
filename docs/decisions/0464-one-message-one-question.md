@@ -1,0 +1,44 @@
+# 0464. One message, one question, one notice
+
+- Status: accepted
+- Date: 2026-12-25
+- Topic: Platform
+
+## Context
+
+What had just happened was said in seven ways: a message at the foot of the window that went with the screen that drew
+it, a line in a drawer that then had to be closed, a line on the page, a button that turned into words, and in thirteen
+places nothing. A question stood in a sheet, in the page or on a card. A refusal was a red line, mostly beneath the
+buttons, told from a change saved by its colour alone. A page waiting for its data was one bar and one block, and a list
+nobody had started showed a tick.
+
+## Decision
+
+1. **One message at the foot of the window** (`say`, drawn by `Messages` once in each app). It outlives the screen that
+   said it, stands over whatever is open, and goes by itself, but not while somebody is on it. A new one takes the last
+   one's place. Undo is passed only where the API puts the thing back; an Undo refused says why.
+2. **One question** (`ConfirmSheet`), which opens on No. While its act is sent nothing closes; refused, it stays and says
+   why. A sheet in the apps; in the console the end of the drawer already open, its answers in the foot, or a drawer of
+   its own.
+3. **One notice** (`Notice`) for what to read before acting and for what went wrong, on every surface, in the wash of its
+   state with an icon. A form's refusal is one, just above its buttons (`Refused`). `ProblemCard` draws it. A line beside
+   its own field or row is an `InlineMessage`, whose icon tells an error from a change saved.
+4. **What is coming is drawn in its shape**, after 200 ms, and what comes fades in over it. What did not come is one line
+   on a tint with Try again beside it.
+5. **One empty look on a tint, in two sizes.** The tick is only for a list that was worked through.
+6. **One failure screen** (`Broken`), one line across the window (`Banner`) and one ending (`Outcome`), whose disc is
+   never the brand's gold: gold is no state.
+
+This takes the place of the first two decisions of [0328](0328-a-notice-in-its-own-wash.md): a notice of information is on
+the grey of nothing to do, not on blue, and an empty state has no ring.
+
+## Consequences
+
+- A message is said to a screen reader once, wherever it moves. A failure's reference and its button are not part of what
+  is said.
+- A test that waits for a message looks for its role in the page, not beside what was pressed.
+- `Toast` stays as the way a console screen says a message by drawing it; it draws nothing itself.
+- The blocks of a loading shape keep the console's own `--loading-ground`: on its dark ground the shared shade is the tint
+  a figure's tile stands on, and the blocks in it would not be seen.
+- Tests: `test/dom/ui-messages.test.ts`, `test/dom/ui-question.test.ts`, `test/dom/ui-notices.test.ts`,
+  `test/dom/ui-states.test.ts`, `test/dom/ops-form-refusal.test.ts`.

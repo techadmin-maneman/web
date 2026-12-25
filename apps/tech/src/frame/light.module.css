@@ -28,15 +28,6 @@
   color: var(--ui-error);
 }
 
-.message {
-  color: var(--ui-text);
-}
-
-/* A failure's reference, on paper: soft, but read, as a reference on ink is in paper's own colour. */
-.reference {
-  color: var(--ui-text-soft);
-}
-
 /* A screen on the ink frame (./frame.module.css) drawn in the new look: a job that did not load (./JobFailed.tsx), the
    close-out (../steps/CloseOut.tsx). Its ground and words, and the rules of its head and foot. Each is named twice, so
    it is drawn over the frame's ink whichever stylesheet comes first: the app loads in parts, which set that order. */

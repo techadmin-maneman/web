@@ -8,7 +8,7 @@ import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Note } from "@maneman/ui/Note";
 import { useRefreshPage } from "@maneman/ui/refresh";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Button } from "@maneman/ui/Button";
 import form from "@maneman/ui/forms.module.css";
@@ -235,7 +235,7 @@ function IssueForm({ kits: first, ...props }: Props & { readonly kits: Kits }) {
           {issuing.partly}
         </InlineMessage>
       )}
-      <FormRefusal className={form.error} errors={copy.sendErrors} failure={failure} boxes={["from"]} />
+      <Refused errors={copy.sendErrors} failed={failure} boxes={["from"]} />
     </form>
   );
 }

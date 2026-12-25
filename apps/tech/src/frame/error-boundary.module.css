@@ -3,6 +3,7 @@
 /* A screen that failed to draw: the new look's paper, filling the column as every screen does. */
 .broken {
   flex: 1;
+  padding: var(--sp-24) var(--sp-20);
   background: var(--ui-ground);
   color: var(--ui-text);
 }

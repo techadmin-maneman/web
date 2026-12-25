@@ -20,7 +20,7 @@ import { DrawerChanged } from "@maneman/ui/hold-open";
 import { classes } from "@maneman/ui/classes";
 import type { Orders } from "./types.ts";
 import styles from "./purchasing.module.css";
-import { FormRefusal, Refusal } from "@maneman/ui/Refusal";
+import { Refused, Refusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { purchasingApi } from "./purchasing-api.ts";
@@ -378,12 +378,7 @@ export function DraftOrder({ orders, onDrafted, chosen }: DraftProps) {
           {copy.draft.send}
         </Button>
       </FormActions>
-      <FormRefusal
-        className={form.error}
-        errors={errors}
-        failure={failure}
-        boxes={["supplier_id", "expected_on", "note"]}
-      />
+      <Refused errors={errors} failed={failure} boxes={["supplier_id", "expected_on", "note"]} />
     </div>
   );
 }

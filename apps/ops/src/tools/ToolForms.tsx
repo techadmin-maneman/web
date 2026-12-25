@@ -4,9 +4,8 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
-import form from "@maneman/ui/forms.module.css";
 import { boxError } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import type { Answer } from "../api.ts";
@@ -67,7 +66,7 @@ export function MoveForm(props: {
           {copy.move.confirm}
         </Button>
       </FormActions>
-      <FormRefusal className={form.error} errors={errors} failure={failure} boxes={["to"]} />
+      <Refused errors={errors} failed={failure} boxes={["to"]} />
     </form>
   );
 }
@@ -118,7 +117,7 @@ export function NoteForm(props: {
         </Button>
       </FormActions>
       <Missing id="tool-note-waits" what={waiting ? WAITING_FOR.note : null} />
-      <FormRefusal className={form.error} errors={errors} failure={failure} boxes={["note"]} />
+      <Refused errors={errors} failed={failure} boxes={["note"]} />
     </form>
   );
 }

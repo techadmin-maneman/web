@@ -21,7 +21,7 @@ import { typeLook } from "@maneman/ui/type";
 import shared from "./visit-dialog.module.css";
 import { FormActions } from "@maneman/ui/FormActions";
 import form from "@maneman/ui/forms.module.css";
-import { FormRefusal, Refusal } from "@maneman/ui/Refusal";
+import { Refused, Refusal } from "@maneman/ui/Refusal";
 import { Failed } from "@maneman/ui/States";
 import { clientsApi } from "./clients-api.ts";
 import { CloseVisitChoice, type ClientChoice } from "./CloseVisitChoice.tsx";
@@ -235,7 +235,7 @@ function ClosingForm(props: ClosingProps & { asks: CloseAsks }) {
         </Button>
       </FormActions>
       <Missing id="close-visit-waits" what={missing} />
-      <FormRefusal className={shared.error} errors={ERRORS} failure={failure} boxes={BOXES} />
+      <Refused className={shared.error} errors={ERRORS} failed={failure} boxes={BOXES} />
     </form>
   );
 }

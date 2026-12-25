@@ -1,8 +1,10 @@
-// A refusal, said where it happened. One because what ops acted on had changed or gone since the page opened
-// (content/common.ts's `changed`) has the page read again in place, so the latest is on screen rather than a request
-// to reload it.
+// A refusal, said where it happened: in a form, a notice just above its buttons; beside its own row, a line. One because
+// what ops acted on had changed or gone since the page opened (content/common.ts's `changed`) has the page read again in
+// place, so the latest is on screen rather than a request to reload it. After one press on a row it is the message at
+// the window's foot instead (./say.ts).
 
 import { InlineMessage } from "./InlineMessage.tsx";
+import { Notice } from "./Notice.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import { errorText, formError, type Failure } from "@maneman/web-kit/refusal";
 import { useEffect, useId, type ReactNode } from "react";
@@ -18,6 +20,8 @@ export function useRereadOnChange(said: string | null): void {
   }, [refresh, said]);
 }
 
+const NO_BOXES: readonly string[] = [];
+
 export function Refusal({
   said,
   className,
@@ -26,17 +30,25 @@ export function Refusal({
 }: {
   readonly said: string;
   readonly className?: string | undefined;
-  /** Inside a row, beside its actions. */
+  /** Beside its own row, as a line of it. */
   readonly inline?: boolean;
   /** What follows the words: a link to where the refusal is settled, say. */
   readonly children?: ReactNode;
 }) {
   useRereadOnChange(said);
+  if (inline) {
+    return (
+      <InlineMessage tone="error" className={className} inline>
+        {said}
+        {children}
+      </InlineMessage>
+    );
+  }
   return (
-    <InlineMessage tone="error" className={className} inline={inline}>
+    <Notice tone="bad" live className={className}>
       {said}
       {children}
-    </InlineMessage>
+    </Notice>
   );
 }
 
@@ -47,34 +59,38 @@ function markedNear(line: Element | null): Element | null {
 }
 
 /**
- * A form's refusal: said here, but for one that names a box among `boxes`, which that box's Field says. That one is
- * still told to a screen reader once, as the press it answers sent it, since a Field's own words are read only when
- * the box is reached, and a box's refusal that `changed` named reads the page again as one said here does. Either is
- * brought into view, as a long form's box may be far above the button pressed.
+ * A form's refused write: said here, above its buttons, but for one that names a box among `boxes`, which that box's
+ * Field says. That one is still told to a screen reader once, as the press it answers sent it, since a Field's own words
+ * are read only when the box is reached, and a box's refusal that `changed` named reads the page again as one said here
+ * does. Either is brought into view, as a long form's box may be far above the button pressed.
  */
-export function FormRefusal(props: {
+export function Refused({
+  failed,
+  errors,
+  boxes = NO_BOXES,
+  className = form.error,
+}: {
+  readonly failed: Failure | null;
   readonly errors: Readonly<Record<string, string | undefined>>;
-  readonly failure: Failure | null;
-  readonly boxes: readonly string[];
-  readonly className?: string;
+  readonly boxes?: readonly string[];
+  readonly className?: string | undefined;
 }) {
-  const { errors, failure, boxes } = props;
   const id = useId();
-  const said = failure === null ? null : errorText(errors, failure);
-  const atBox = failure !== null && formError(errors, failure, boxes) === null;
+  const said = failed === null ? null : errorText(errors, failed);
+  const atBox = failed !== null && formError(errors, failed, boxes) === null;
   useRereadOnChange(said);
   useEffect(() => {
-    if (failure === null) return;
+    if (failed === null) return;
     const line = document.getElementById(id);
     const box = atBox ? markedNear(line) : null;
     (box ?? line)?.scrollIntoView({ block: "nearest" });
-  }, [atBox, failure, id]);
+  }, [atBox, failed, id]);
   if (said === null) return null;
   if (!atBox) {
     return (
-      <InlineMessage tone="error" className={props.className} id={id}>
+      <Notice tone="bad" live className={className} id={id}>
         {said}
-      </InlineMessage>
+      </Notice>
     );
   }
   return (
@@ -84,13 +100,4 @@ export function FormRefusal(props: {
       </span>
     </VisuallyHidden>
   );
-}
-
-/** The line a refused write leaves beneath its form, but for a refusal its `boxes` say on their own Fields. */
-export function Refused(props: {
-  readonly failed: Failure | null;
-  readonly errors: Readonly<Record<string, string>>;
-  readonly boxes?: readonly string[];
-}) {
-  return <FormRefusal className={form.error} errors={props.errors} failure={props.failed} boxes={props.boxes ?? []} />;
 }

@@ -43,19 +43,19 @@ An item logged during a visit goes at once, and does not ask.
 **The parts, until the shared ones change.** In Settings a write goes only from an `EditableRow`, an `AddForm`, a `DeleteAction`, an action on the rows chosen, or a list's own buttons (`test/node/apps/ops/ops-settings-writes.test.ts`).
 
 - **A value on its own row** is an `EditableRow`, sent by Enter or Save; **something added** is an `AddForm`, sent by its own Add; **several boxes changed together** are a form in a `Drawer` with its own Cancel and Save.
-- **The foot of a form** is `FormRefusal`, then `CancelButton`, then a `primary` `Button` with `type="submit"`. Until they change, most of the console's forms, `AddForm`, `DeleteAction` and an `EditableRow` opened in a drawer put a refusal beneath the buttons. Never copy that into a new form.
+- **The foot of a form** is `Refused`, then `CancelButton`, then a `primary` `Button` with `type="submit"`.
 - **A question** is a `ConfirmSheet`: No at the left, where it opens, and the act at the right, in full. It is `danger` where the act is for good. In the apps it is a sheet; in the console it stands at the end of the open drawer, or opens one. `onYes` gives a promise where the act is sent, and the words of a refusal stay in the question. For a removal it is a `DeleteAction`, which names what goes; for a form’s act on the first list, a `CheckPanel`, as `apps/ops/src/cities/SwitchOff.tsx` does, each change in it read as "Field: was → now", with no full stop, and a refusal given to it as `refused`. A `CheckPanel` still says Confirm, not the act.
 - **Archive and Restore** copy `apps/ops/src/items/Retirement.tsx` (retiring asks for a day, restoring is one press) or `DeleteAction`'s archive, never `CheckPanel`.
 - **A drawer stays open** until its write is answered ([ADR 0405](decisions/0405-a-write-holds-its-drawer.md)).
-- **A refusal** shows just above the form's buttons, in the form's own words for its code, with the form still open to send again or go back. Use `FormRefusal`, above the buttons.
+- **A refusal** shows just above the form's buttons, in the form's own words for its code, with the form still open to send again or go back. Use `Refused`.
 
 ## Saying what happened
 
-- **What was saved** is one message at the foot, with Undo where it can be put back. Until the shared part changes, use `Toast`, which has no Undo, with `fullWidth` in the client and technician apps.
-- **An error** in a form stands just above its buttons, and a box's own goes in its `Field`, which ties it to the box. An error after a single press is in the message at the foot; until the shared part changes, use an `InlineMessage` with the `error` tone. It is said at once (an alert), a saved line when the reader is next free (a status).
-- **A note** is an `InlineMessage` with the `note` tone.
-- **Nothing to show** is an `EmptyState`: on a page, a line and one beneath it, in IBM Plex Sans as every line is; in a console panel or table, a glyph in a ring and one line (`look="panel"`); in a narrow card at a page's side, one muted line (`look="line"`). Say the state, never how the system works: "Nothing to count today", not "Tasks come round each morning".
-- **Loading and a failed load** are `Loading` and `Failed` (`packages/ui/States.tsx`, through each app's `frame/`), with the call's reference beneath a failure.
+- **What was saved** is one message at the foot (`say`), with Undo where today's API puts it back.
+- **An error** in a form stands just above its buttons, and a box's own goes in its `Field`, which ties it to the box. An error after a single press is in the message at the foot: `say` in the `failed` tone, naming the row, with `again`. Beside its own field or row it is an `InlineMessage` with the `error` tone. An error is said at once (an alert), a saved line when the reader is next free (a status).
+- **What to read before acting** is a `Notice`; a note beside its own row, an `InlineMessage` with the `note` tone.
+- **Nothing to show** is an `EmptyState`: on a page, a line and one beneath it, in IBM Plex Sans as every line is; in a console panel or table, one line (`look="panel"`), with a tick only where a queue was cleared (`done`); in a narrow card at a page's side, one small line (`look="line"`). Say the state, never how the system works: "Nothing to count today", not "Tasks come round each morning".
+- **Loading and a failed load** are `Loading`, in the shape of what is coming, and `Failed` (`packages/ui/States.tsx`, through each app's `frame/`), with the call's reference beneath a failure.
 - **A state beside what it is about** ("Prepaid", "At visit") is a badge in the colour of its state, the same on every screen: red for wrong, green for done, amber for waiting, grey for nothing to do, never gold. Use `Badge`: `error`, `done`, `attention` or `warning`, and `neutral`.
 
 ## Console pages

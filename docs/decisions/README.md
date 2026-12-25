@@ -76,6 +76,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0423](0423-cohorts-by-the-day-they-joined.md) Cohorts by the day people joined, and where each stands
 - [0459](0459-one-page-for-every-part.md) Every shared part stands on one page, and its picture is compared
 - [0462](0462-one-sheet-one-drawer-one-menu.md) One sheet, one drawer, one menu
+- [0464](0464-one-message-one-question.md) One message, one question, one notice
 
 ### Booking and visits
 
@@ -946,3 +947,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0459](0459-one-page-for-every-part.md) | Every shared part stands on one page, and its picture is compared | 2026-12-25 | accepted |  |
 | [0460](0460-the-main-act-in-words.md) | The main act in words, the rest one icon a verb | 2026-12-25 | accepted, on the owner's answer of 23 December 2026: "Words on the main button" |  |
 | [0462](0462-one-sheet-one-drawer-one-menu.md) | One sheet, one drawer, one menu | 2026-12-25 | accepted |  |
+| [0464](0464-one-message-one-question.md) | One message, one question, one notice | 2026-12-25 | accepted |  |

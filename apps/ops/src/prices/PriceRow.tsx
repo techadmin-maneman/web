@@ -3,7 +3,7 @@
 // what its kind carries (docs/decisions/0415-gst-by-what-is-sold.md); from tomorrow where one applies already, today for
 // a first (src/policy/prices.ts).
 
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
 import { DateInput, Field, Label, NumberInput, type FieldControl } from "@maneman/ui/Field";
 import { EditableRow } from "@maneman/ui/EditableRow";
@@ -252,10 +252,9 @@ export function PricesToCome(props: {
         </ul>
       )}
       {refused !== null && (
-        <FormRefusal
+        <Refused
           errors={withdrawErrors}
-          failure={refused}
-          boxes={[]}
+          failed={refused}
           className={classes(styles.refused, onPage && styles.refusedOnPage)}
         />
       )}

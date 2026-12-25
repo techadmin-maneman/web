@@ -166,15 +166,6 @@
   --progress-todo: var(--ui-line);
   /* A panel's figures: the name first, then the figure. */
   --figure-direction: column;
-  /* A notice: 11 by 14 px in, 10 px from its icon, on the blue wash for information. */
-  --notice-pad-y: 11px;
-  --notice-pad-x: calc(var(--sp-12) + var(--sp-2));
-  --notice-gap: var(--ops-ten);
-  --notice-info-ground: var(--console-blue-wash);
-  /* Nothing yet: 44 by 24 px in, a 44 px ring. */
-  --empty-ring: var(--tap);
-  --empty-pad-y: var(--empty-ring);
-  --empty-pad-x: var(--sp-24);
   /* A meter: 6 px, its ends rounded, on the shade, amber where it is behind. */
   --meter-height: calc(var(--sp-4) + var(--sp-2));
   --meter-track: var(--ui-shade);
@@ -214,7 +205,7 @@
   --kind-test-narrow: 24rem;
   --kind-words: 68ch;
   /* Its words that a draft adds: blue, in either theme. */
-  --kind-new-ground: var(--notice-info-ground);
+  --kind-new-ground: var(--console-blue-wash);
   --kind-new-edge: var(--visit-consultation-edge);
 }
 

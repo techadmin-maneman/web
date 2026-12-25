@@ -15,7 +15,7 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { ListTools } from "@maneman/ui/ListTools";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { CHOOSE, ChooseAll, RowOpener, Table } from "@maneman/ui/Table";
 import { Toast } from "@maneman/ui/Toast";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -229,7 +229,7 @@ function AddItems(props: {
       busy={busy}
       foot={
         <>
-          <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={[]} />
+          <Refused errors={copy.errors} failed={failure} />
           <FormActions>
             {chosen.length > 0 && (
               <Note>

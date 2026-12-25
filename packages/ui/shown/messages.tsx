@@ -1,9 +1,13 @@
 // The library page's messages and questions (./LibraryPage.tsx).
 
 import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
+import { GLYPHS } from "@maneman/brand/icons";
 import { useEffect } from "react";
+import { Banner } from "../Banner.tsx";
+import { Broken } from "../Broken.tsx";
 import { Button } from "../Button.tsx";
 import { CheckLine, CheckPanel, CheckWarning } from "../CheckPanel.tsx";
+import { ConsentLine } from "../ConsentLine.tsx";
 import { CopyButton } from "../CopyButton.tsx";
 import { DeleteAction } from "../DeleteAction.tsx";
 import { EmptyState } from "../EmptyState.tsx";
@@ -14,11 +18,11 @@ import { MessagePreview } from "../MessagePreview.tsx";
 import { Messages } from "../Messages.tsx";
 import { Missing } from "../Missing.tsx";
 import { Note } from "../Note.tsx";
-import { Notice } from "../Notice.tsx";
-import { NoticeLine } from "../NoticeLine.tsx";
+import { Notice, type NoticeProps } from "../Notice.tsx";
+import { Outcome } from "../Outcome.tsx";
 import { ProblemCard } from "../ProblemCard.tsx";
-import { FormRefusal, Refusal, Refused } from "../Refusal.tsx";
-import { Failed, Loading, PanelFailed, PanelLoading, PanelMissing } from "../States.tsx";
+import { Refusal, Refused } from "../Refusal.tsx";
+import { Failed, FailedLine, Loading, PanelFailed, PanelLoading, PanelMissing, type LoadingShape } from "../States.tsx";
 import { IconActions } from "../icon-actions.ts";
 import { say, type Saying } from "../say.ts";
 import { Toast } from "../Toast.tsx";
@@ -78,6 +82,27 @@ const failed = (ground: Ground) => (
   />
 );
 
+const linkNotice = (props: Partial<NoticeProps>) => (
+  <Notice tone="bad" title={SAID.linkNotSent} {...props}>
+    {SAID.linkRefused}
+  </Notice>
+);
+
+const ways = {
+  main: (
+    <Button variant="primary" size="small">
+      {ACTS.retry}
+    </Button>
+  ),
+  other: (
+    <Button variant="secondary" size="small" words>
+      {ACTS.book}
+    </Button>
+  ),
+};
+
+const SHAPES: readonly LoadingShape[] = ["rows", "figures", "text", "card", "page"];
+
 /** An Undo whose answer never comes, so the message that has one stays as it is pressed. */
 const never = () => new Promise<null>(nothing);
 
@@ -129,6 +154,13 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
     ["For information", () => <Notice>{SAID.gst}</Notice>],
     ["A warning", () => <Notice tone="warning">{SAID.linkEnds}</Notice>],
     ["Something wrong", () => <Notice tone="bad">{SAID.linkFailed}</Notice>],
+    ["With a title", () => linkNotice({})],
+    ["With an act", () => linkNotice({ action: { label: ACTS.retry, onPress: nothing } })],
+    [STATES.busy, () => linkNotice({ action: { label: ACTS.retry, onPress: nothing, busy: true } })],
+    ...named(
+      "Opens",
+      touched(() => linkNotice({ onOpen: nothing })),
+    ),
     [STATES.long, () => <Notice>{LONG_NAME}</Notice>],
   ]),
   ...shown(
@@ -150,12 +182,12 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
     CARD_AND_INK,
   ),
   ...shown("Note", [[STATES.rest, () => <Note>{SAID.gst}</Note>]]),
-  ...shown("NoticeLine", [
+  ...shown("ConsentLine", [
     [
       STATES.rest,
       () => (
         <p className={typeLook("caption")}>
-          <NoticeLine line={SAID.linkLine} href="#library" more={SAID.more} />
+          <ConsentLine line={SAID.linkLine} href="#library" more={SAID.more} />
         </p>
       ),
     ],
@@ -163,7 +195,7 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
       "No words to link",
       () => (
         <p className={typeLook("caption")}>
-          <NoticeLine line={{ ...SAID.linkLine, link: null }} href="#library" more={SAID.more} />
+          <ConsentLine line={{ ...SAID.linkLine, link: null }} href="#library" more={SAID.more} />
         </p>
       ),
     ],
@@ -173,7 +205,6 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
     ["In a line", () => <Refusal inline said={SAID.wrong} />],
     [STATES.lines, () => <Refusal said={LONG_LINE} />],
   ]),
-  ...shown("FormRefusal", [[STATES.wrong, () => <FormRefusal errors={REFUSALS} failure={REFUSED} boxes={[]} />]]),
   ...shown("Refused", [[STATES.wrong, () => <Refused failed={REFUSED} errors={REFUSALS} />]]),
   ...shown("Missing", [
     [STATES.wrong, () => <Missing id="library-missing" what={SAID.waits} />],
@@ -243,19 +274,114 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
   ...shown(
     "EmptyState",
     [
-      ["In a panel", () => <EmptyState look="panel" line={SAID.answered} />],
-      ["What to do next", () => <EmptyState look="next" line={SAID.none} detail={SAID.noneDetail} action={book} />],
+      ["In a panel", () => <EmptyState look="panel" line={SAID.none} />],
+      ["All dealt with", () => <EmptyState look="panel" done line={SAID.answered} />],
+      [
+        "What to do next",
+        () => (
+          <EmptyState
+            look="next"
+            icon={ACTION_ICONS.calendar}
+            line={SAID.none}
+            detail={SAID.noneDetail}
+            action={book}
+          />
+        ),
+      ],
       ["One line", () => <EmptyState look="line" line={SAID.none} />],
     ],
     CARD,
   ),
   ...shown(
     "Loading",
-    [[STATES.busy, (ground) => <Loading label={SAID.loading} ground={ground === "ink" ? "ink" : "paper"} />]],
+    SHAPES.map((shape) => [
+      `Shape: ${shape}`,
+      (ground) => <Loading label={SAID.loading} shape={shape} ground={ground === "ink" ? "ink" : "paper"} />,
+    ]),
     CARD_AND_INK,
   ),
   ...shown("Failed", [[STATES.wrong, failed]], CARD_AND_INK),
-  ...shown("PanelLoading", [[STATES.busy, () => <PanelLoading />]], CARD),
+  ...shown("FailedLine", [[STATES.lines, () => <FailedLine message={LONG_LINE}>{book}</FailedLine>]], CARD),
+  ...shown(
+    "PanelLoading",
+    [
+      [STATES.busy, () => <PanelLoading />],
+      ["People", () => <PanelLoading people count={2} />],
+    ],
+    CARD,
+  ),
+  ...shown("Broken", [
+    [STATES.wrong, () => <Broken title={SAID.stopped} main={ways.main} other={ways.other} />],
+    ["One way on", () => <Broken title={SAID.stopped} main={ways.main} />],
+  ]),
+  ...shown("Banner", [
+    [
+      "Tone: navy",
+      () => (
+        <Banner tone="navy" icon={GLYPHS.cloudOff}>
+          {SAID.noSignal}
+        </Banner>
+      ),
+    ],
+    [
+      "Tone: amber",
+      () => (
+        <Banner tone="amber" icon={GLYPHS.info}>
+          {SAID.linkEnds}
+        </Banner>
+      ),
+    ],
+    [
+      "Tone: red",
+      () => (
+        <Banner tone="red" icon={GLYPHS.wrong}>
+          {SAID.linkNotSent}
+        </Banner>
+      ),
+    ],
+    [
+      "With a button",
+      () => (
+        <Banner
+          tone="navy"
+          icon={ACTION_ICONS.refreshCw}
+          action={
+            <Button variant="onNavy" size="small">
+              {SAID.update.action}
+            </Button>
+          }
+        >
+          {SAID.update.line}
+        </Banner>
+      ),
+    ],
+    [
+      STATES.lines,
+      () => (
+        <Banner tone="amber" icon={GLYPHS.info}>
+          {LONG_LINE}
+        </Banner>
+      ),
+    ],
+  ]),
+  ...shown(
+    "Outcome",
+    [
+      ["State: done", () => <Outcome state="done" title={SAID.moved.now} line={SAID.booked} children={ways.main} />],
+      ["State: closed", () => <Outcome state="closed" title={SAID.cancelled} line={SAID.moved.now} />],
+      [
+        "On ink",
+        () => (
+          <Outcome ground="ink" state="done" title={SAID.moved.now} line={SAID.booked}>
+            <Button variant="gold" size="small">
+              {ACTS.book}
+            </Button>
+          </Outcome>
+        ),
+      ],
+    ],
+    CARD,
+  ),
   ...shown("PanelMissing", [[STATES.empty, () => <PanelMissing line={SAID.missing} />]], CARD),
   ...shown("PanelFailed", [[STATES.wrong, () => <PanelFailed requestId={SAID.reference} onRetry={nothing} />]], CARD),
   ...shown("UpdateReady", [["None waiting", () => <UpdateReady resting={false} copy={SAID.update} />]]),

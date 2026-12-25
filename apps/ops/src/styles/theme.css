@@ -47,7 +47,7 @@
   --scrim: var(--console-dark-scrim);
   --shadow-float: var(--console-dark-float);
   --nav-ground: var(--console-dark-nav);
-  --notice-info-ground: var(--console-dark-blue-wash);
+  --kind-new-ground: var(--console-dark-blue-wash);
   --ops-untouchable: color-mix(in srgb, var(--ui-line-control) 50%, transparent);
 
   /* A day, a time or a card to choose, and the one chosen. */
@@ -110,7 +110,7 @@
     --scrim: var(--console-dark-scrim);
     --shadow-float: var(--console-dark-float);
     --nav-ground: var(--console-dark-nav);
-    --notice-info-ground: var(--console-dark-blue-wash);
+    --kind-new-ground: var(--console-dark-blue-wash);
     --ops-untouchable: color-mix(in srgb, var(--ui-line-control) 50%, transparent);
 
     /* A day, a time or a card to choose, and the one chosen. */

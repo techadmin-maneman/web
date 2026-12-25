@@ -48,7 +48,7 @@ const LIGHT_PAIRINGS: readonly Pairing[] = [
   { text: "--ink-900", ground: "--white", where: "every redrawn screen’s words" },
   { text: "--ink-500", ground: "--white", where: "a line beneath a title, a label, a helper line" },
   { text: "--ink", ground: "--white", where: "titles, a section’s head, a link, a stepper’s key" },
-  { text: "--red-700", ground: "--white", where: "an error, a problem’s title, an alert" },
+  { text: "--red-700", ground: "--white", where: "an error, an alert" },
   { text: "--white", ground: "--ink", where: "the primary action, a chosen chip, the no-signal bar" },
   { text: "--white", ground: "--navy-700", where: "the primary action, pressed" },
   { text: "--ink-500", ground: "--disabled", where: "an action not usable yet" },
@@ -58,9 +58,12 @@ const LIGHT_PAIRINGS: readonly Pairing[] = [
   { text: "--red-700", ground: "--red-wash", where: "a badge for what went wrong" },
   { text: "--white", ground: "--green-700", where: "a day's mark, done" },
   { text: "--ink-900", ground: "--ui-tint", where: "a quiet button’s words" },
-  { text: "--ink-900", ground: "--cool-100", where: "a problem card’s words under a pointer" },
+  { text: "--ink-900", ground: "--cool-100", where: "what did not load, a list with nothing in it" },
+  { text: "--ink-500", ground: "--cool-100", where: "why a list has nothing in it" },
+  { text: "--ink-900", ground: "--red-wash", where: "a problem card’s title" },
+  { text: "--ink-500", ground: "--red-wash", where: "a problem card’s words" },
   { text: "--ink-900", ground: "--cool-200", where: "a quiet button’s words, pressed" },
-  { text: "--red-700", ground: "--cool-100", where: "a problem card’s title under a pointer" },
+  { text: "--red-700", ground: "--cool-100", where: "the icon of what did not load" },
   { text: "--red-700", ground: "--cool-200", where: "an action that takes something away, pressed" },
   { text: "--ink-900", ground: "--disabled", where: "a person’s initials" },
   { text: "--ink-900", ground: "--amber-wash", where: "a note on the warm wash: a reschedule asked" },
@@ -91,7 +94,7 @@ function inLook(token: string): string {
 const LIGHT_EDGES: readonly EdgePairing[] = [
   { edge: "--stone", ground: "--white", where: "a field, a box to tick, a radio, a stepper’s key, a chip" },
   { edge: "--ink", ground: "--white", where: "a field being typed in, a box ticked, a chip chosen" },
-  { edge: "--red-700", ground: "--white", where: "a field refused, a problem card" },
+  { edge: "--red-700", ground: "--white", where: "a field refused" },
 ];
 
 /** Grounds that never carry a word: the upload bar's track, and the scrim behind a confirmation. */
@@ -190,7 +193,6 @@ const REDRAWN = [
   "apps/tech/src/frame/light.module.css",
   "apps/tech/src/frame/job-failed.module.css",
   "apps/tech/src/frame/JobFailed.tsx",
-  "apps/tech/src/frame/states.module.css",
   "apps/tech/src/frame/States.tsx",
   "apps/tech/src/frame/error-boundary.module.css",
   "apps/tech/src/frame/ErrorBoundary.tsx",

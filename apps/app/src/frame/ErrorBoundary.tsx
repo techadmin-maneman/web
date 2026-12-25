@@ -3,43 +3,41 @@
 // to see why: this says so, and offers a reload and Home. Nothing is lost by
 // either, since the app keeps nothing but Home on the phone.
 
+import { Broken } from "@maneman/ui/Broken";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { ErrorBoundary as SharedBoundary } from "@maneman/ui/ErrorBoundary";
 import { reportRenderError } from "@maneman/web-kit/client-errors";
 import type { ReactNode } from "react";
 import { broken } from "../content.ts";
-import { typeLook } from "@maneman/ui/type";
 import styles from "./states.module.css";
 
-function Broken() {
-  return (
-    <main className={styles.failed}>
-      <div role="alert">
-        <h1 className={typeLook("section", styles.title)}>{broken.message}</h1>
-      </div>
-      <div className={styles.actions}>
-        <Button
-          variant="primary"
-          size="small"
-          className={styles.retry}
-          onClick={() => {
-            window.location.reload();
-          }}
-        >
+const reload = () => {
+  window.location.reload();
+};
+
+const failure = (
+  <main className={styles.failed}>
+    <Broken
+      level={1}
+      title={broken.message}
+      main={
+        <Button variant="primary" size="small" onClick={reload}>
           {broken.reload}
         </Button>
-        {/* A whole page load, so a failure round App itself is left behind too. */}
-        <ButtonLink variant="secondary" size="small" className={styles.message} href="/">
+      }
+      // A whole page load, so a failure round App itself is left behind too.
+      other={
+        <ButtonLink variant="secondary" size="small" href="/">
           {broken.home}
         </ButtonLink>
-      </div>
-    </main>
-  );
-}
+      }
+    />
+  </main>
+);
 
 export function ErrorBoundary({ children }: { children: ReactNode }) {
   return (
-    <SharedBoundary fallback={<Broken />} onError={reportRenderError}>
+    <SharedBoundary fallback={failure} onError={reportRenderError}>
       {children}
     </SharedBoundary>
   );

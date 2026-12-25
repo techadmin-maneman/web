@@ -205,7 +205,7 @@ export function GrievancesScreen() {
     // Titled as its page, so its heading is read, not shown again, and its count stands beside the page's title.
     <Panel titleId="grievances" title={grievances.title} count={items.length} headingRef={heading}>
       {items.length === 0 ? (
-        <EmptyState look="panel" line={copy.empty} />
+        <EmptyState look="panel" done line={copy.empty} />
       ) : (
         <>
           <Narrowing view={view} label={copy.narrow} />

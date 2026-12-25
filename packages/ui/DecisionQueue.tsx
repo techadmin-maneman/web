@@ -67,7 +67,7 @@ export function DecisionQueue<T extends { readonly id: string }>({
           {done}
         </p>
       )}
-      {waiting.length === 0 ? <EmptyState look="panel" line={empty} /> : rows}
+      {waiting.length === 0 ? <EmptyState look="panel" done line={empty} /> : rows}
       {more && (
         <InlineMessage tone="note" className={styles.first}>
           {firstShown(items.length)}

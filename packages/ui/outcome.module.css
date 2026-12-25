@@ -1,0 +1,67 @@
+/* How something ended (./Outcome.tsx): its disc, its words and what is next, at the middle. */
+
+@layer base, ui;
+
+@layer ui {
+  .outcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: var(--sp-32) var(--sp-20);
+    border-radius: var(--radius-card);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .onInk {
+    background: var(--ink);
+  }
+
+  .disc {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: calc(var(--sp-48) + var(--sp-8));
+    height: calc(var(--sp-48) + var(--sp-8));
+    border-radius: 50%;
+  }
+
+  .done {
+    background: var(--ui-strong);
+    color: var(--ui-on-strong);
+  }
+
+  /* On ink the strong fill is the brand's gold, which is no state. */
+  .onInk .done {
+    background: var(--white);
+    color: var(--ink);
+  }
+
+  .closed {
+    background: var(--ui-shade);
+  }
+
+  .title {
+    margin: var(--sp-16) 0 0;
+  }
+
+  .line {
+    margin: var(--sp-4) 0 0;
+    color: var(--ui-text-muted);
+  }
+
+  .facts {
+    align-self: stretch;
+    margin-top: var(--sp-16);
+    text-align: start;
+  }
+
+  .next {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+    justify-content: center;
+    margin-top: calc(var(--sp-16) + var(--sp-2));
+  }
+}

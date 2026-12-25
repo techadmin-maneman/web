@@ -197,7 +197,7 @@ export function ReturnedPieces({
     (piece.in_warranty && access.mayCall(CLAIMING)) || access.mayCall(WRITING_OFF);
   const view = useTableView(pieces, COLUMNS, { search: (piece) => `${piece.piece_code} ${piece.name ?? ""}` });
   const phone = useIsPhone();
-  if (pieces.length === 0) return <EmptyState look="panel" line={copy.returns.none} />;
+  if (pieces.length === 0) return <EmptyState look="panel" done line={copy.returns.none} />;
   if (phone) {
     return (
       <>

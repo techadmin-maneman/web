@@ -6,7 +6,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, RefusedBoxes, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
 import form from "@maneman/ui/forms.module.css";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -87,7 +87,7 @@ export function RenameFlow(
           </Button>
           <CancelButton disabled={busy} onClick={onClose} />
         </FormActions>
-        <FormRefusal className={form.error} errors={copy.renameErrors} failure={failure} boxes={["name"]} />
+        <Refused errors={copy.renameErrors} failed={failure} boxes={["name"]} />
       </form>
     </FormDrawer>
   );

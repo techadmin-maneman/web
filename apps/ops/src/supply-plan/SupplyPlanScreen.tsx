@@ -88,7 +88,7 @@ function PlanView({
       )}
       {toDecide.length === 0 ? (
         <Panel titleId="plan-lines" title={copy.toApprove}>
-          <EmptyState look="panel" line={copy.none} />
+          <EmptyState look="panel" done line={copy.none} />
         </Panel>
       ) : (
         <Narrowing view={view} label={copy.find} search={copy.find} className={styles.narrowing} />

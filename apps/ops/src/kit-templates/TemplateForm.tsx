@@ -5,7 +5,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
 import form from "@maneman/ui/forms.module.css";
 import { boxError } from "@maneman/web-kit/refusal";
@@ -101,7 +101,7 @@ export function TemplateForm(props: {
         </Button>
       </FormActions>
       <Missing id="template-waits" what={waits} />
-      <FormRefusal className={form.error} errors={errors} failure={failure} boxes={["name"]} />
+      <Refused errors={errors} failed={failure} boxes={["name"]} />
     </form>
   );
 }

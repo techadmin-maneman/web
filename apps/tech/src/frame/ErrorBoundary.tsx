@@ -4,30 +4,34 @@
 // frames are in IndexedDB, not in the page (apps/tech/src/store/outbox.ts).
 // It is drawn in the new look, on paper (docs/decisions/0246-closed-and-sent-back.md).
 
+import { Broken } from "@maneman/ui/Broken";
+import { Button } from "@maneman/ui/Button";
 import { ErrorBoundary as SharedBoundary } from "@maneman/ui/ErrorBoundary";
 import { reportRenderError } from "@maneman/web-kit/client-errors";
 import type { ReactNode } from "react";
 import { broken as copy } from "../content.ts";
-import { Failed } from "./States.tsx";
 import styles from "./error-boundary.module.css";
 
-function Broken() {
-  return (
-    <main className={styles.broken} data-look="light">
-      <Failed
-        message={copy.message}
-        retry={copy.reload}
-        onRetry={() => {
-          window.location.reload();
-        }}
-      />
-    </main>
-  );
-}
+const reload = () => {
+  window.location.reload();
+};
+
+const failure = (
+  <main className={styles.broken} data-look="light">
+    <Broken
+      title={copy.message}
+      main={
+        <Button variant="primary" size="small" onClick={reload}>
+          {copy.reload}
+        </Button>
+      }
+    />
+  </main>
+);
 
 export function ErrorBoundary({ children }: { children: ReactNode }) {
   return (
-    <SharedBoundary fallback={<Broken />} onError={reportRenderError}>
+    <SharedBoundary fallback={failure} onError={reportRenderError}>
       {children}
     </SharedBoundary>
   );

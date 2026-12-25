@@ -7,7 +7,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Note } from "@maneman/ui/Note";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import form from "@maneman/ui/forms.module.css";
 import { DrawerChanged } from "@maneman/ui/hold-open";
@@ -232,7 +232,7 @@ function SendForm({ kits, kit, ...props }: Props & { readonly kits: Kits; readon
         </Button>
       </FormActions>
       <Missing id="send-waits" what={waits} />
-      <FormRefusal className={form.error} errors={copy.sendErrors} failure={failure} boxes={["from"]} />
+      <Refused errors={copy.sendErrors} failed={failure} boxes={["from"]} />
     </form>
   );
 }

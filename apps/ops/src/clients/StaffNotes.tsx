@@ -20,7 +20,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useRef, useState } from "react";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { staffNotes } from "../content/client-notes.ts";
 import { useAccess } from "../lib/access.ts";
 import { staffName } from "../lib/who.ts";
@@ -76,7 +76,7 @@ function NoteForm({
           {copy.save}
         </Button>
       </div>
-      <FormRefusal className={styles.noteRefused} errors={copy.errors} failure={refused} boxes={[]} />
+      <Refused className={styles.noteRefused} errors={copy.errors} failed={refused} />
     </div>
   );
 }
@@ -202,7 +202,7 @@ function NoteList(props: {
       </ul>
       {refused !== null && (
         <div className={styles.addNote}>
-          <FormRefusal errors={copy.errors} failure={refused} boxes={[]} />
+          <Refused errors={copy.errors} failed={refused} />
         </div>
       )}
       {props.adding && (

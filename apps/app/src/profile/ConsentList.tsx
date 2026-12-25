@@ -8,7 +8,7 @@
 
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Switch } from "@maneman/ui/Switch";
-import { NoticeLine } from "@maneman/ui/NoticeLine";
+import { ConsentLine } from "@maneman/ui/ConsentLine";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -36,7 +36,7 @@ const NO_SWITCH: readonly ConsentPurpose[] = ["photos_own_record"];
 function PhotosLine({ says, className }: { says: string; className: string | undefined }) {
   return (
     <p className={className}>
-      <NoticeLine line={{ says, link: null }} href={noticeUrl("photos")} more={CLIENT_WORDS.noticeMore} />
+      <ConsentLine line={{ says, link: null }} href={noticeUrl("photos")} more={CLIENT_WORDS.noticeMore} />
     </p>
   );
 }

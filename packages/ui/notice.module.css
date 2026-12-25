@@ -1,49 +1,118 @@
-/* A notice (./Notice.tsx): its icon and its words on one wash, the icon at the first line's height. */
+/* A notice (./Notice.tsx): its icon and its words on one wash, the icon at the first line's middle. */
 
 @layer base, ui;
 
 @layer ui {
-  .notice {
+  /* Named twice, so it keeps its look beside a line's own classes (./Refusal.tsx draws either). */
+  .notice.notice {
+    --ui-quiet: var(--ui-raised); /* its one button stands white on the wash */
+
     display: flex;
-    gap: var(--notice-gap);
+    gap: var(--sp-12);
     align-items: flex-start;
-    margin: 0;
-    padding: var(--notice-pad-y) var(--notice-pad-x);
-    border-radius: var(--notice-radius);
+    box-sizing: border-box;
+    padding: calc(var(--sp-12) + var(--sp-2)) var(--sp-16);
+    border: 0;
+    border-radius: var(--radius-card);
+    background: var(--local-wash);
     color: var(--ui-text);
+    text-align: left;
   }
 
-  /* As tall as the first line, the icon drawn at its middle (the box keeps its width), at any text size. */
-  .notice > svg {
+  /* As tall as the first line, at any text size. */
+  .icon,
+  .chevron {
+    display: flex;
     flex: none;
+    align-items: center;
     height: 1lh;
   }
 
-  /* A quiet button stands white on a wash as grey as itself. */
   .info {
-    --ui-quiet: var(--ui-raised);
+    --local-wash: var(--status-note-wash);
+  }
 
-    background: var(--notice-info-ground);
+  .info .icon {
+    color: var(--status-note);
   }
 
   .warning {
-    background: var(--notice-warning-ground);
+    --local-wash: var(--status-warning-wash);
+  }
+
+  .warning .icon {
+    color: var(--status-warning);
   }
 
   .bad {
-    background: var(--notice-bad-ground);
+    --local-wash: var(--status-error-wash);
+  }
+
+  .bad .icon {
+    color: var(--status-error);
   }
 
   .words {
+    display: block;
+    flex: 1;
     min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .title,
+  .line {
+    display: block;
+    margin: 0;
+  }
+
+  .title {
+    color: var(--ui-text);
+  }
+
+  .under {
+    color: var(--ui-text-muted);
   }
 
   /* Its paragraphs spaced from each other, never from the wash's edge, so the first line stands by the icon. */
-  .words > :first-child {
+  .line > :first-child {
     margin-top: 0;
   }
 
-  .words > :last-child {
+  .line > :last-child {
     margin-bottom: 0;
+  }
+
+  .words .act.act {
+    min-height: var(--touch);
+    margin-top: calc(var(--sp-8) + var(--sp-2));
+  }
+
+  .opens {
+    width: 100%;
+    min-height: var(--touch);
+    cursor: pointer;
+    transition: background-color var(--duration-quick) var(--ease-house);
+  }
+
+  .chevron {
+    align-self: center;
+    color: var(--ui-text-muted);
+  }
+
+  @media (hover: hover) {
+    .opens.opens:hover {
+      background: color-mix(in srgb, var(--ui-text) 4%, var(--local-wash));
+    }
+  }
+
+  .opens.opens:active {
+    background: color-mix(in srgb, var(--ui-text) 9%, var(--local-wash));
+    transition: none;
+  }
+
+  @media (min-width: 601px) {
+    .words .act.act {
+      min-height: var(--sp-40);
+    }
   }
 }

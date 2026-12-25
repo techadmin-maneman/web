@@ -10,7 +10,7 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { pluralOf } from "@maneman/web-kit/figures";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -122,7 +122,7 @@ function Receiving(props: ReceivingProps) {
           {copy.confirm}
         </Button>
       </FormActions>
-      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={["received", "note"]} />
+      <Refused errors={copy.errors} failed={failure} boxes={["received", "note"]} />
     </>
   );
 }

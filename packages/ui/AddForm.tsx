@@ -10,7 +10,7 @@ import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useContext, useMemo, useState, type ReactNode } from "react";
 import { FormActions } from "./FormActions.tsx";
 import { InDrawer } from "./Drawer.tsx";
-import { FormRefusal } from "./Refusal.tsx";
+import { Refused } from "./Refusal.tsx";
 import form from "./forms.module.css";
 
 type Answer<Body> = { readonly ok: true; readonly body: Body } | ({ readonly ok: false } & Failure);
@@ -78,7 +78,7 @@ export function AddForm<Body>(props: {
             {props.words.add}
           </Button>
         </FormActions>
-        <FormRefusal className={form.error} errors={props.errors} failure={failed} boxes={props.boxes} />
+        <Refused errors={props.errors} failed={failed} boxes={props.boxes} />
       </Fieldset>
     </form>
   );

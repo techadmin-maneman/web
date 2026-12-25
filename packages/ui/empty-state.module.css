@@ -1,87 +1,53 @@
-/* Nothing to show yet (./EmptyState.tsx): on a page, a large line and one beneath it, as the client app's
-   design draws them; in a console panel, a glyph in a ring and the words beneath; in a side card, one muted line. */
+/* Nothing to show yet (./EmptyState.tsx): a tint with its words at the middle, in two sizes. */
 
 @layer base, ui;
 
 @layer ui {
-  .page {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-16);
+  /* In from the edge of what holds it, as a panel's other states are (./states.module.css). */
+  .place {
+    padding: var(--sp-16) var(--state-inset);
+  }
+
+  .onPage {
     padding: var(--sp-24) var(--sp-20);
   }
 
-  .tight {
-    gap: var(--sp-12);
-  }
+  .tile {
+    --ui-quiet: var(--ui-raised); /* its button stands white on the tint */
+    --ui-quiet-line: var(--ui-line);
 
-  .page p {
-    margin: 0;
-  }
-
-  .icon {
-    color: var(--on-surface-muted);
-  }
-
-  .first {
-    font-weight: var(--weight-semibold);
-    font-size: var(--fs-24);
-    line-height: var(--lh-115);
-  }
-
-  .line {
-    color: var(--on-surface-muted);
-  }
-
-  /* In a console panel, a table or a record's tab: a tick in a ring, what there is none of, why beneath, and the way
-     to add the first, all at the middle. */
-  .empty {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: var(--empty-pad-y) var(--empty-pad-x);
-    text-align: center;
+    padding: var(--sp-28) var(--sp-16);
+    border-radius: var(--radius-card);
+    background: var(--ui-tint);
     color: var(--ui-text-muted);
+    text-align: center;
+    overflow-wrap: anywhere;
   }
 
-  .ring {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--empty-ring);
-    height: var(--empty-ring);
-    border-radius: 50%;
-    background: var(--empty-ring-ground);
-    color: var(--empty-ring-ink);
+  .small {
+    display: block;
+    margin: 0;
+    padding: calc(var(--sp-12) + var(--sp-2)) var(--sp-16);
   }
 
-  .title {
-    margin: var(--sp-12) 0 var(--sp-4);
+  .line {
+    margin: 0;
     color: var(--ui-text);
   }
 
-  .title:last-child {
-    margin-bottom: 0;
+  .icon + .line {
+    margin-top: var(--sp-12);
   }
 
   .detail {
     max-width: var(--measure-line);
-    margin: 0 auto;
+    margin: var(--sp-4) 0 0;
   }
 
-  .empty > :last-child:not(.title, .detail) {
-    margin-top: var(--sp-12);
-  }
-
-  /* In a narrow card at a page's side: one muted line, set in from the card's edges as a note is. */
-  .quiet {
-    margin: 0;
-    padding: var(--sp-16) var(--note-inset);
-    color: var(--on-surface-muted);
-  }
-
-  /* With more beneath it in the card, the room below is that part's own. */
-  .quiet:has(+ *) {
-    padding-bottom: 0;
+  .action {
+    margin-top: calc(var(--sp-12) + var(--sp-2));
   }
 }

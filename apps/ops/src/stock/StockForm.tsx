@@ -19,9 +19,9 @@ import { notWhole } from "../lib/whole.ts";
 import { LotFields } from "./LotFields.tsx";
 import { PieceScans } from "./PieceScans.tsx";
 import { holdingOf, skuOf } from "./holdings.ts";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
-import { NoteBox, Quantity, StockChoice, stockBoxes, type Refused } from "./StockBoxes.tsx";
+import { NoteBox, Quantity, StockChoice, stockBoxes, type Refused as BoxRefused } from "./StockBoxes.tsx";
 import {
   amountIn,
   edited,
@@ -209,7 +209,7 @@ function HowMany(props: {
   /** Why the amount is more than the lot has. */
   over: string | null;
   onEdit: (field: "counted" | "quantity" | "loose") => (text: string) => void;
-  refused: Refused;
+  refused: BoxRefused;
 }) {
   const { draft, item, over, onEdit, refused } = props;
   if (draft.units.length > 0) return null;
@@ -241,7 +241,7 @@ function WhatMoved(props: {
   kinds: readonly Kind[];
   places: readonly Choice[];
   onEdit: (field: Box) => (value: string) => void;
-  refused: Refused;
+  refused: BoxRefused;
 }) {
   const { stock, draft, kinds, places, refused } = props;
   const edit = props.onEdit;
@@ -328,7 +328,7 @@ function Boxes(props: {
   stock: Stock;
   draft: Draft;
   kinds: readonly Kind[];
-  refused: Refused;
+  refused: BoxRefused;
   locked: boolean;
   onEdit: (field: Box) => (value: string) => void;
   onScan: (units: readonly string[]) => void;
@@ -446,7 +446,7 @@ export function StockForm({
         </FormActions>
       )}
       {step.step === "recorded" && <Toast>{copy.recorded}</Toast>}
-      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={drawnBoxes(stock, draft)} />
+      <Refused errors={copy.errors} failed={failure} boxes={drawnBoxes(stock, draft)} />
     </div>
   );
 }

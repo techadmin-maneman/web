@@ -301,7 +301,7 @@ export function DeletionsScreen() {
     // Titled as its page, so its heading is read, not shown again, and its count stands beside the page's title.
     <Panel titleId="deletions" title={deletions.title} count={requests.length} headingRef={heading}>
       {requests.length === 0 ? (
-        <EmptyState look="panel" line={copy.empty} />
+        <EmptyState look="panel" done line={copy.empty} />
       ) : (
         <>
           <Narrowing view={view} label={copy.narrow} />

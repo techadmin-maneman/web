@@ -121,7 +121,7 @@ function Listed({ list, value }: { readonly list: Listing; readonly value: Stock
     <>
       {!cards && <Unmatched fits={value.unmatched} className={typeLook("body", styles.fitsAbove)} />}
       {value.moves.length === 0 ? (
-        <EmptyState look="panel" line={copy.none(value.days)} />
+        <EmptyState look="panel" done line={copy.none(value.days)} />
       ) : (
         <>
           <MovesList list={list} moves={value.moves} />

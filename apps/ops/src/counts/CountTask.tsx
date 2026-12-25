@@ -30,7 +30,7 @@ import { notWhole } from "../lib/whole.ts";
 import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { PieceScans, useCosts, type Costs } from "../stock/index.ts";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
 import { countsApi } from "./counts-api.ts";
@@ -412,7 +412,7 @@ export function CountTaskPanel({
             ),
         )}
         {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-        <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={[]} />
+        <Refused errors={copy.errors} failed={failure} />
       </div>
     </Drawer>
   );

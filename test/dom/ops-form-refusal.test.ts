@@ -1,10 +1,10 @@
-// A form's refusal (packages/ui/Refusal.tsx): said under the form, or at the box it names and told to a
+// A form's refusal (packages/ui/Refusal.tsx): said above its buttons, or at the box it names and told to a
 // screen reader, and one that says what was acted on had changed reads the page again either way.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FormRefusal } from "../../packages/ui/Refusal.tsx";
+import { Refused } from "../../packages/ui/Refusal.tsx";
 import { changed } from "../../apps/ops/src/content/common.ts";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
 
@@ -35,9 +35,9 @@ afterEach(() => {
 });
 
 function draw(fields: readonly string[], boxes: readonly string[]) {
-  const refusal = createElement(FormRefusal, {
+  const refusal = createElement(Refused, {
     errors: ERRORS,
-    failure: { code: "invalid_request", fields },
+    failed: { code: "invalid_request", fields },
     boxes,
   });
   act(() => {
@@ -48,7 +48,7 @@ function draw(fields: readonly string[], boxes: readonly string[]) {
 }
 
 describe("a form's refusal", () => {
-  it("is said under the form when no box drawn names it", () => {
+  it("is said in the form when no box drawn names it", () => {
     draw(["note"], ["place_id"]);
     expect(page.textContent).toBe("Say what happened.");
     expect(refresh).not.toHaveBeenCalled();
@@ -61,14 +61,15 @@ describe("a form's refusal", () => {
 
   it("is brought into view: its own line, or the box it names", () => {
     draw(["note"], []);
-    expect(shown).toEqual([page.querySelector("[role=alert]")]);
+    expect(shown).toHaveLength(1);
+    expect(shown[0]?.contains(page.querySelector("[role=alert]"))).toBe(true);
     draw(["note"], ["note"]);
     expect(shown.at(-1)).toBe(page.querySelector("[name='its own']"));
   });
 
   it.each([
     ["at its box", ["place_id"]],
-    ["under the form", []],
+    ["in the form", []],
   ])("reads the page again when what it names had changed, said %s", (_, boxes) => {
     draw(["place_id"], boxes);
     expect(refresh).toHaveBeenCalledWith("Unknown place.");

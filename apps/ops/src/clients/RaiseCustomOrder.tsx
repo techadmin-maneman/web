@@ -17,7 +17,7 @@ import { customOrders as copy } from "../content/custom-orders.ts";
 import { paiseFromRupees } from "@maneman/web-kit/money";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { clientsApi } from "./clients-api.ts";
@@ -218,7 +218,7 @@ export function RaiseCustomOrder({
           {sendWords}
         </Button>
       </FormActions>
-      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={ORDER_BOXES} />
+      <Refused errors={copy.errors} failed={failure} boxes={ORDER_BOXES} />
     </div>
   );
 }

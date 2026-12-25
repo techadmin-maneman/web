@@ -3,7 +3,7 @@
 
 import { Field, Select } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
@@ -123,12 +123,7 @@ export function HandRefundForm(props: {
   return (
     <div>
       <Note>{copy.handRefund.note(copy.handRefund.paidThus[order.paid_by ?? ""] ?? "", rupees(order.amount))}</Note>
-      <FormRefusal
-        className={form.error}
-        errors={copy.errors}
-        failure={failure?.code === "reference_used" ? null : failure}
-        boxes={REFUND_BOXES}
-      />
+      <Refused errors={copy.errors} failed={failure?.code === "reference_used" ? null : failure} boxes={REFUND_BOXES} />
       <RefundFields
         order={order}
         draft={draft}

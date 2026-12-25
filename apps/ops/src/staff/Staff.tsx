@@ -28,7 +28,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { whoWords } from "../lib/who.ts";
 import { useSaid } from "../lib/said.ts";
-import { Failed, Loading, PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { Failed, PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { AddPerson } from "./StaffForm.tsx";
 import { StaffRecord } from "./StaffRecord.tsx";
 import { rolesLine, StaffRoles } from "./StaffRoles.tsx";
@@ -191,7 +191,7 @@ function PersonDrawer(
         )}
         {props.rolesFailed !== null && <RolesFailed retry={props.rolesFailed} />}
         {/* While the roles are read, their place holds its shape, so Remove does not move under a finger. */}
-        {book === null && props.rolesFailed === null && <Loading />}
+        {book === null && props.rolesFailed === null && <PanelLoading />}
       </StaffRecord>
     </Drawer>
   );

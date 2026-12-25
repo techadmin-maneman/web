@@ -8,6 +8,8 @@
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { EmptyState } from "../../packages/ui/EmptyState.tsx";
 import { ErrorBoundary } from "../../packages/ui/ErrorBoundary.tsx";
 import { Failed, Loading } from "../../packages/ui/States.tsx";
 import { Table } from "../../packages/ui/Table.tsx";
@@ -21,8 +23,13 @@ describe("loading", () => {
     expect(markup).toContain(">Loading</span>");
   });
 
-  it("draws the shape of a label and a card while it waits", () => {
-    expect([...markup.matchAll(/<div/g)]).toHaveLength(3);
+  it("draws as many rows as it is told are coming, each with a face where they are people", () => {
+    const rows = (props: { count: number; people?: boolean }) =>
+      renderToStaticMarkup(createElement(Loading, { shape: "rows", ...props }));
+    const drawn = (html: string, part: string) => [...html.matchAll(new RegExp(`class="[^"]*${part}`, "g"))].length;
+    expect(drawn(rows({ count: 5 }), "row_")).toBe(5);
+    expect(drawn(rows({ count: 5 }), "face")).toBe(0);
+    expect(drawn(rows({ count: 2, people: true }), "face")).toBe(2);
   });
 });
 
@@ -32,9 +39,18 @@ describe("a failure", () => {
   );
 
   it("is said at once, with a way to try again", () => {
-    expect(markup).toMatch(/^<div[^>]* role="alert"/);
-    expect(markup).toContain("That did not load.");
-    expect(markup).toMatch(/<button[^>]*>Try again<\/button>/);
+    expect(markup).toMatch(/<p[^>]* role="alert">That did not load\.<\/p>/);
+    expect(markup).toMatch(/<button[^>]*>.*Try again.*<\/button>/);
+  });
+});
+
+describe("a list with nothing in it", () => {
+  const drawn = (props: Parameters<typeof EmptyState>[0]) => renderToStaticMarkup(createElement(EmptyState, props));
+
+  it("shows a tick only once it was worked through, and no icon of its own otherwise", () => {
+    expect(drawn({ look: "panel", line: "No visits booked" })).not.toContain("<svg");
+    expect(drawn({ look: "panel", line: "All answered", done: true })).toContain(ACTION_ICONS.circleCheck);
+    expect(drawn({ look: "panel", line: "No matches", icon: ACTION_ICONS.search })).toContain(ACTION_ICONS.search);
   });
 });
 

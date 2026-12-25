@@ -266,7 +266,7 @@ function OnTheList(props: {
         <BulkActions rows={chosen} actingOn={listed.actingOn} onClear={selection.clear} onKeep={selection.only} />
       )}
       <Panel titleId="tasks" title={tasks.title} headingRef={props.heading}>
-        {found.length === 0 && <EmptyState look="panel" line={tasks.empty} />}
+        {found.length === 0 && <EmptyState look="panel" done line={tasks.empty} />}
         {found.length > 0 && (phone ? <TaskList {...shown} /> : <TaskTable {...shown} />)}
         <MoreRows found={found.length} all={all} onToggle={setAll} />
       </Panel>

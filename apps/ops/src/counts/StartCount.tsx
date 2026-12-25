@@ -9,7 +9,7 @@ import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { counts as copy } from "../content/counts.ts";
 import type { CountTask, CountTasks } from "./CountClasses.tsx";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { countsApi } from "./counts-api.ts";
@@ -79,12 +79,7 @@ export function StartCount({
           </Button>
         </FormActions>
       </div>
-      <FormRefusal
-        className={form.error}
-        errors={copy.errors}
-        failure={failure}
-        boxes={["place_id", "consumable_code"]}
-      />
+      <Refused errors={copy.errors} failed={failure} boxes={["place_id", "consumable_code"]} />
     </>
   );
 }

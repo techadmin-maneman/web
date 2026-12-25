@@ -14,7 +14,7 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { Drawer } from "@maneman/ui/Drawer";
 import { NoValue } from "@maneman/ui/NoValue";
 import { ReadRow } from "@maneman/ui/RecordRows";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { WholeWords } from "@maneman/ui/WholeWords";
@@ -103,7 +103,7 @@ function Reject(props: {
           {copy.confirmReject}
         </Button>
       </FormActions>
-      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={[]} />
+      <Refused errors={copy.errors} failed={failure} />
     </form>
   );
 }
@@ -169,7 +169,7 @@ function Approve(props: {
           {copy.approve}
         </Button>
       </FormActions>
-      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={[]} />
+      <Refused errors={copy.errors} failed={failure} />
     </form>
   );
 }

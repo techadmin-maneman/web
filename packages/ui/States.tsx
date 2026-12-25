@@ -1,42 +1,136 @@
-// A page's data on its way, and a page whose data did not come. The client app's
-// design draws both; the others follow its shapes. Each app gives them
-// its words, its ground and its own class for the spacing its design draws.
+// A page's data on its way, and a page whose data did not come. What is coming is drawn as its shape, so a page keeps
+// its form while it waits; what did not come is one line on a tint, with the way to try again. Each app gives them its
+// words and its ground.
 
-import { useActionIcon } from "./icon-actions.ts";
+import { GLYPHS } from "@maneman/brand/icons";
 import { VERBS } from "@maneman/brand/action-icons";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { Button, type ButtonVariant } from "./Button.tsx";
 import { classes } from "./classes.ts";
 import { ErrorRef } from "./ErrorRef.tsx";
+import { Icon } from "./Icon.tsx";
+import { useActionIcon } from "./icon-actions.ts";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import { states } from "./words.ts";
-import { typeLook } from "./type.ts";
+import { strong, typeLook } from "./type.ts";
 import styles from "./states.module.css";
 
-/** The shape of a label and a card while the data comes, and the word for it, said once. */
+/** What is coming: a list's rows, a line of figures, a few lines of words, a card, or a page's title and its card. */
+export type LoadingShape = "rows" | "figures" | "text" | "card" | "page";
+
+/** How long a wait lasts before its shape shows (--loading-wait), so a quick answer flashes nothing. */
+const SHOWS_AFTER_MS = 200;
+/** As long as every fade (--duration-quick). */
+const FADES_MS = 160;
+
+/** Every element about the shape, nearest first, each with what it held while the shape stood. */
+function around(shape: Element): readonly (readonly [Element, ReadonlySet<Element>])[] {
+  const parent = shape.parentElement;
+  return parent === null ? [] : [[parent, new Set(parent.children)], ...around(parent)];
+}
+
+/** What comes in the shape's place fades in over it, where the shape was up long enough to be seen. */
+function useGivesWay(shape: RefObject<HTMLElement | null>): void {
+  useLayoutEffect(() => {
+    const drawn = shape.current;
+    const since = Date.now();
+    return () => {
+      if (drawn === null || Date.now() - since < SHOWS_AFTER_MS) return;
+      const stood = around(drawn);
+      // Once React has put what came in its place, and before any of it is painted.
+      queueMicrotask(() => {
+        const [place, held] = stood.find(([element]) => element.isConnected) ?? [];
+        for (const came of place?.children ?? []) {
+          if (held?.has(came) === false && typeof came.animate === "function") {
+            came.animate({ opacity: [0, 1] }, { duration: FADES_MS, easing: "ease-out" });
+          }
+        }
+      });
+    };
+  }, [shape]);
+}
+
+const TILES = [0, 1, 2];
+
+function Blocks({ shape, count, people }: { shape: LoadingShape; count: number; people: boolean }) {
+  switch (shape) {
+    case "rows":
+      return Array.from({ length: count }, (_, row) => (
+        <div key={row} className={styles.row}>
+          {people && <span className={styles.face} />}
+          <span className={styles.lines}>
+            <span className={classes(styles.bar, styles.name)} />
+            <span className={classes(styles.bar, styles.detail)} />
+          </span>
+          <span className={classes(styles.bar, styles.end)} />
+        </div>
+      ));
+    case "figures":
+      return (
+        <div className={styles.tiles}>
+          {TILES.map((tile) => (
+            <div key={tile} className={styles.tile}>
+              <span className={classes(styles.bar, styles.figureName)} />
+              <span className={classes(styles.bar, styles.figure)} />
+            </div>
+          ))}
+        </div>
+      );
+    case "text":
+      return (
+        <div className={styles.lines}>
+          <span className={classes(styles.bar, styles.full)} />
+          <span className={classes(styles.bar, styles.full)} />
+          <span className={classes(styles.bar, styles.name)} />
+        </div>
+      );
+    case "card":
+      return <div className={styles.card} />;
+    case "page":
+      return (
+        <>
+          <span className={classes(styles.bar, styles.title)} />
+          <div className={styles.card} />
+        </>
+      );
+  }
+}
+
+/** The shape of what is coming, and the word for it, said once. */
 export function Loading({
   label = states.loading,
   ground = "paper",
+  shape = "page",
+  count = 3,
+  people = false,
   className,
 }: {
   /** The word said for it, the shared one unless the app says another. */
   label?: string;
   ground?: "paper" | "ink";
-  className?: string;
+  shape?: LoadingShape;
+  /** How many rows. */
+  count?: number;
+  /** Rows of people, each with a face. */
+  people?: boolean;
+  className?: string | undefined;
 }) {
-  const shade = ground === "ink" ? styles.onInk : styles.onPaper;
+  const box = useRef<HTMLDivElement>(null);
+  useGivesWay(box);
   return (
-    <div className={classes(styles.loading, className)} role="status" data-roomed="">
+    <div
+      ref={box}
+      className={classes(styles.loading, ground === "ink" && styles.onInk, className)}
+      role="status"
+      data-roomed=""
+    >
       <VisuallyHidden>{label}</VisuallyHidden>
-      <div className={classes(styles.line, shade)} />
-      <div className={classes(styles.card, shade)} />
+      <div className={classes(styles.shape, shape === "rows" && styles.rows)}>
+        <Blocks shape={shape} count={count} people={people} />
+      </div>
     </div>
   );
 }
-
-/** Failed's box and its line, for a page whose way on is not a retry (the client app's NotFound). */
-export const failedLook = styles.failed;
-export const failedLineLook = styles.message;
 
 /**
  * Tries again. Where the line and its button give way to what comes, the focus goes to the page or the drawer they stood
@@ -50,16 +144,53 @@ function retryFrom(button: HTMLElement, onRetry: () => void): void {
   });
 }
 
-/** One line saying the data did not come, said at once, and a way to try again. */
+/**
+ * The one look of what did not come: an icon, one line said at once with what stands under it, and the ways on at its
+ * right, or under the words where there is no room. A page whose way on is no retry gives its own.
+ */
+export function FailedLine({
+  message,
+  polite = false,
+  reference = null,
+  className,
+  children,
+}: {
+  message: string;
+  /** Said when the reader is next free rather than at once: a page waiting for the connection, which is no fault. */
+  polite?: boolean;
+  /** Under the line, and not said with it: the failed call's reference (./ErrorRef.tsx). */
+  reference?: ReactNode;
+  className?: string | undefined;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={classes(styles.place, className)} data-roomed="" data-tips-beneath="">
+      <div className={typeLook("body", styles.failed)}>
+        <span className={styles.mark}>
+          <Icon d={GLYPHS.wrong} size="md" />
+        </span>
+        <div className={styles.beside}>
+          <div className={styles.said}>
+            <p className={classes(strong, styles.message)} role={polite ? "status" : "alert"}>
+              {message}
+            </p>
+            {reference}
+          </div>
+          {children !== undefined && children !== null && <div className={styles.ways}>{children}</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** One line saying the data did not come, and a way to try again. */
 export function Failed({
   message,
   retry,
   onRetry,
   button = "secondary",
-  polite = false,
+  polite,
   className,
-  messageClassName,
-  retryClassName,
   reference = null,
   also = null,
 }: {
@@ -68,63 +199,47 @@ export function Failed({
   onRetry: () => void;
   /** The retry's look: secondary unless it stands on navy. */
   button?: ButtonVariant;
-  /** Said when the reader is next free rather than at once: a page waiting for the connection, which is no fault. */
   polite?: boolean;
-  className?: string;
-  messageClassName?: string;
-  retryClassName?: string;
-  /** The failed call's reference (./ErrorRef.tsx), under the line. */
+  className?: string | undefined;
   reference?: ReactNode;
   /** A second way on, beside the retry: a link to reach us. */
   also?: ReactNode;
 }) {
   const retryIcon = useActionIcon(VERBS.retry);
-  const retryButton = (
-    <Button
-      variant={button}
-      size="small"
-      className={retryClassName}
-      icon={retryIcon}
-      onClick={(event) => {
-        retryFrom(event.currentTarget, onRetry);
-      }}
-    >
-      {retry}
-    </Button>
-  );
   return (
-    <div
-      className={classes(styles.failed, className)}
-      role={polite ? "status" : "alert"}
-      data-roomed=""
-      data-tips-beneath=""
-    >
-      <p className={classes(styles.message, messageClassName)}>{message}</p>
-      {reference}
-      {also === null ? (
-        retryButton
-      ) : (
-        <div className={styles.ways}>
-          {retryButton}
-          {also}
-        </div>
-      )}
-    </div>
+    <FailedLine message={message} polite={polite} reference={reference} className={className}>
+      {also}
+      <Button
+        variant={button}
+        size="small"
+        words
+        icon={retryIcon}
+        onClick={(event) => {
+          retryFrom(event.currentTarget, onRetry);
+        }}
+      >
+        {retry}
+      </Button>
+    </FailedLine>
   );
 }
 
-/** A console panel while its data comes, at the panel's padding. */
-export function PanelLoading() {
-  return <Loading label={states.loading} className={styles.panel} />;
+/** A console panel while its data comes, at the panel's padding: its rows, unless it holds something else. */
+export function PanelLoading({
+  shape = "rows",
+  count,
+  people,
+}: {
+  shape?: LoadingShape;
+  count?: number;
+  people?: boolean;
+}) {
+  return <Loading label={states.loading} shape={shape} count={count} people={people} className={styles.panel} />;
 }
 
 /** A console panel or drawer whose link names nothing this login can open: PanelFailed's place and look, no retry. */
 export function PanelMissing({ line }: { line: string }) {
-  return (
-    <div className={classes(styles.failed, typeLook("body", styles.panelFailed))} role="alert" data-roomed="">
-      <p className={styles.message}>{line}</p>
-    </div>
-  );
+  return <FailedLine message={line} className={styles.panel} />;
 }
 
 /**
@@ -135,12 +250,6 @@ export function PanelFailed(props: { onRetry: () => void; requestId: string | nu
   const { onRetry, requestId, message = states.failed } = props;
   const reference = requestId === null ? null : <ErrorRef requestId={requestId} words={states.ref} />;
   return (
-    <Failed
-      message={message}
-      retry={states.retry}
-      onRetry={onRetry}
-      className={typeLook("body", styles.panelFailed)}
-      reference={reference}
-    />
+    <Failed message={message} retry={states.retry} onRetry={onRetry} className={styles.panel} reference={reference} />
   );
 }

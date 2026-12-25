@@ -4,7 +4,7 @@
 
 import { TextLink, type TextTone } from "./TextLink.tsx";
 
-export function NoticeLine({
+export function ConsentLine({
   line,
   href,
   more,

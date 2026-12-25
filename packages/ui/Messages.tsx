@@ -150,7 +150,7 @@ function useHandBack(box: RefObject<HTMLElement | null>, leaving: boolean) {
     return handBack;
   }, [box, leaving]);
   return (event: FocusEvent) => {
-    if (box.current?.contains(event.relatedTarget as Node | null) !== true) from.current = event.relatedTarget;
+    if (box.current?.contains(event.relatedTarget) !== true) from.current = event.relatedTarget;
   };
 }
 

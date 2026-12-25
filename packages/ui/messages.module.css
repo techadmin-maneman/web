@@ -106,7 +106,7 @@
     overflow-wrap: anywhere;
   }
 
-  .said .act {
+  .said .act.act {
     --button-fill: var(--navy-700);
     --button-edge: transparent;
 
@@ -124,7 +124,7 @@
       margin-inline: auto;
     }
 
-    .said .act {
+    .said .act.act {
       min-height: var(--sp-40);
     }
   }

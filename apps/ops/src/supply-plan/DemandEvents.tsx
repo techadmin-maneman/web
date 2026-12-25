@@ -24,7 +24,7 @@ import { useIsPhone } from "../lib/media.ts";
 import { useSaid } from "../lib/said.ts";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { ViewRows } from "@maneman/ui/ListRow";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -164,7 +164,7 @@ function AddEvent({ cities, onAnswer }: { cities: readonly string[]; onAnswer: (
           {copy.save}
         </Button>
       </FormActions>
-      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={EVENT_BOXES} />
+      <Refused errors={copy.errors} failed={failure} boxes={EVENT_BOXES} />
     </div>
   );
 }
@@ -293,7 +293,7 @@ export function EventsPanel(props: {
         <Events events={demand.events} mayRemove={mayRemove} onAnswer={removed} />
       )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={EVENT_BOXES} />
+      <Refused errors={copy.errors} failed={failure} boxes={EVENT_BOXES} />
     </Panel>
   );
 }

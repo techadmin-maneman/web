@@ -192,7 +192,7 @@ export function PaymentsScreen() {
   return (
     <Shell header={HEADER} tab={null}>
       {owed.length > 0 && <Owed owed={owed} thisYear={thisYear} />}
-      {rows.length === 0 && owed.length === 0 && <EmptyState look="page" lines={emptyLines(me)} tight />}
+      {rows.length === 0 && owed.length === 0 && <EmptyState look="page" lines={emptyLines(me)} />}
       {rows.length > 0 && (
         <div className={styles.page}>
           {byMonth(rows).map(([month, each]) => (

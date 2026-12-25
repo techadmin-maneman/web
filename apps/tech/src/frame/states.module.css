@@ -1,5 +1,0 @@
-/* A failure at the technician app's spacing (packages/ui/States.tsx draws the rest). */
-
-.failed {
-  gap: var(--sp-16);
-}

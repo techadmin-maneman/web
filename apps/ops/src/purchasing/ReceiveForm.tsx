@@ -16,7 +16,7 @@ import form from "@maneman/ui/forms.module.css";
 import { lineName } from "./order-words.ts";
 import type { Order, Orders } from "./types.ts";
 import styles from "./purchasing.module.css";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
 import { purchasingApi } from "./purchasing-api.ts";
 
@@ -101,7 +101,7 @@ const boxesOf = (order: Order, checks: readonly Check[]): string[] => [
 ];
 
 /** Words for the box the API refused, if it is this one. */
-type Refused = (box: string) => string | null;
+type BoxRefused = (box: string) => string | null;
 
 /** The checks a hair system's failed pieces failed, each ticked: those ops make, in their order. */
 function FailedPoints(props: {
@@ -143,7 +143,7 @@ function LineFields(props: {
   /** The checks ops make of a hair system. */
   checks: readonly Check[];
   onDraft: (draft: LineDraft) => void;
-  refused: Refused;
+  refused: BoxRefused;
   busy: boolean;
 }) {
   const { draft, onDraft, refused } = props;
@@ -214,7 +214,7 @@ function ExtrasFields({
   order: Order;
   extras: Extras;
   onExtras: (extras: Extras) => void;
-  refused: Refused;
+  refused: BoxRefused;
   busy: boolean;
 }) {
   const entry = (field: keyof Extras, label: string) => (
@@ -388,7 +388,7 @@ export function ReceiveForm(props: ReceiveProps) {
           {copy.receive.send}
         </Button>
       </FormActions>
-      <FormRefusal className={form.error} errors={ERRORS} failure={failure} boxes={boxesOf(order, checks)} />
+      <Refused errors={ERRORS} failed={failure} boxes={boxesOf(order, checks)} />
     </div>
   );
 }

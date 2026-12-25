@@ -90,7 +90,7 @@ export function Needs({ board }: { readonly board: Tasks }) {
       }
     >
       {kinds.length === 0 ? (
-        <EmptyState look="panel" line={copy.none} />
+        <EmptyState look="panel" done line={copy.none} />
       ) : (
         <ListRows inPanel>
           {kinds.map((kind) => (

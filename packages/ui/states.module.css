@@ -1,60 +1,182 @@
-/* A page's states (./States.tsx): the loading shape, and a failure's line above its retry. */
+/* A page's states (./States.tsx): the shape of what is coming, and the line where it did not come. */
 
 @layer base, ui;
 
 @layer ui {
   .loading {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-16);
+    --local-block: var(--loading-ground);
+
     padding: var(--sp-28) var(--sp-20);
   }
 
-  .line {
+  .onInk {
+    --local-block: var(--ink-frame);
+  }
+
+  /* Said to a screen reader at once, but seen only once the wait is one to notice. */
+  .shape {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-16);
+    animation: var(--fade) var(--loading-wait) backwards;
+
+    --less-motion: var(--fade) var(--loading-wait) backwards;
+  }
+
+  .shape.rows {
+    gap: 0;
+  }
+
+  .bar {
+    display: block;
+    height: var(--sp-12);
+    border-radius: var(--radius-pill);
+    background: var(--local-block);
+  }
+
+  .row {
+    display: flex;
+    gap: var(--sp-12);
+    align-items: center;
+    height: var(--sp-64);
+    border-bottom: var(--hairline) solid var(--ui-line);
+  }
+
+  .onInk .row {
+    border-color: var(--ink-line);
+  }
+
+  .row:last-child {
+    border-bottom: 0;
+  }
+
+  .face {
+    flex: none;
+    width: calc(var(--sp-32) + var(--sp-4));
+    height: calc(var(--sp-32) + var(--sp-4));
+    border-radius: 50%;
+    background: var(--local-block);
+  }
+
+  .lines {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--sp-8);
+    min-width: 0;
+  }
+
+  .name {
+    width: 52%;
+  }
+
+  .detail {
+    width: 34%;
+    height: calc(var(--sp-8) + var(--sp-2));
+  }
+
+  .end {
+    flex: none;
+    width: var(--sp-64);
+  }
+
+  .full {
+    width: 100%;
+  }
+
+  .title {
     width: var(--skeleton-label);
     height: var(--sp-16);
-    border-radius: var(--radius-pill);
   }
 
   .card {
     height: var(--skeleton-card);
     border-radius: var(--radius-card);
+    background: var(--local-block);
   }
 
-  .onPaper {
-    background: var(--loading-ground);
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: calc(var(--sp-8) + var(--sp-2));
   }
 
-  .onInk {
-    background: var(--ink-frame);
+  .tile {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--sp-8) + var(--sp-2));
+    padding: calc(var(--sp-12) + var(--sp-2));
+    border-radius: var(--radius-card);
+    background: var(--ui-tint);
+  }
+
+  .figureName {
+    width: 60%;
+    height: calc(var(--sp-8) + var(--sp-2));
+  }
+
+  .figure {
+    width: 80%;
+    height: var(--sp-20);
+  }
+
+  /* ---- What did not come ---------------------------------------------------- */
+
+  .place {
+    padding: var(--sp-24) var(--sp-20);
   }
 
   .failed {
+    --ui-quiet: var(--ui-raised); /* its buttons stand white on the tint */
+    --ui-quiet-line: var(--ui-line);
+
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--sp-16);
-    padding: var(--sp-24) var(--sp-20);
+    gap: var(--sp-12);
+    align-items: center;
+    padding: calc(var(--sp-16) + var(--sp-2));
+    border-radius: var(--radius-card);
+    background: var(--ui-tint);
+    color: var(--ui-text);
+  }
+
+  .mark {
+    display: flex;
+    flex: none;
+    align-items: center;
+    align-self: flex-start;
+    height: 1lh;
+    color: var(--status-error);
+  }
+
+  /* The ways on stand at the right, and go under the words where the two have no room side by side. */
+  .beside {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: var(--sp-12);
+    align-items: center;
+    min-width: 0;
+  }
+
+  .said {
+    flex: 1 1 calc(var(--sp-64) * 3);
+    min-width: 0;
+    overflow-wrap: break-word;
   }
 
   .message {
     margin: 0;
   }
 
-  /* The retry and a second way on, side by side. */
   .ways {
     display: flex;
     flex-wrap: wrap;
     gap: var(--sp-8);
   }
-}
 
-/* A console panel waiting for its data, and one whose data did not come, at a panel's padding; in a drawer, at the edge
-   the drawer sets its body in from (./drawer.module.css). */
-.panel {
-  padding: var(--sp-24) var(--state-inset);
-}
-
-.panelFailed {
-  padding: var(--sp-24) var(--state-inset);
+  /* In a console panel, at the panel's padding; in a drawer, at the edge the drawer sets its body in from
+     (./drawer.module.css). */
+  .panel {
+    padding: var(--sp-16) var(--state-inset);
+  }
 }

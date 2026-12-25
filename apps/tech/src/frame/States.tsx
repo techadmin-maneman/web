@@ -6,9 +6,7 @@ import { classes } from "@maneman/ui/classes";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
 import { Failed as SharedFailed, Loading as SharedLoading } from "@maneman/ui/States";
 import { reference, session } from "../content.ts";
-import { typeLook } from "@maneman/ui/type";
 import frame from "./frame.module.css";
-import styles from "./states.module.css";
 import light from "./light.module.css";
 
 /** A whole screen's data on its way, on the new look's white. */
@@ -36,19 +34,6 @@ export function Failed({
   onRetry: () => void;
   requestId?: string | null;
 }) {
-  const shown =
-    requestId === null ? null : (
-      <ErrorRef requestId={requestId} words={reference} className={typeLook("secondary", light.reference)} />
-    );
-  return (
-    <SharedFailed
-      message={message}
-      retry={retry}
-      onRetry={onRetry}
-      button="secondary"
-      className={styles.failed}
-      messageClassName={typeLook("body", light.message)}
-      reference={shown}
-    />
-  );
+  const shown = requestId === null ? null : <ErrorRef requestId={requestId} words={reference} />;
+  return <SharedFailed message={message} retry={retry} onRetry={onRetry} button="secondary" reference={shown} />;
 }

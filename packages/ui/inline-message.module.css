@@ -23,6 +23,58 @@
     line-height: inherit;
   }
 
+  /* It opens over its own height, so what is beneath it moves down rather than jumps. */
+  :where(.marked) {
+    display: grid;
+  }
+
+  .marked {
+    grid-template-rows: 1fr;
+    animation: open var(--duration-quick) var(--ease-house);
+
+    --less-motion: var(--fade);
+  }
+
+  .inline {
+    display: inline-grid;
+  }
+
+  @keyframes open {
+    from {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+  }
+
+  .opening {
+    display: flex;
+    gap: calc(var(--sp-4) + var(--sp-2));
+    align-items: flex-start;
+    min-height: 0;
+    animation: clipped var(--duration-quick);
+  }
+
+  /* Only while it opens, so a link in it keeps the whole of its focus ring. */
+  @keyframes clipped {
+    from,
+    to {
+      overflow: hidden;
+    }
+  }
+
+  /* As tall as the first line, at any text size. */
+  .icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 1lh;
+  }
+
+  .words {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
   .error {
     color: var(--status-error);
   }

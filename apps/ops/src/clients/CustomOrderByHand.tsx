@@ -9,7 +9,7 @@ import { CheckPanel } from "@maneman/ui/CheckPanel";
 import { DateInput, Field, NumberInput, Select, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { Drawer } from "@maneman/ui/Drawer";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
@@ -271,12 +271,7 @@ function PaymentForm(props: {
         send={send}
         onCancel={props.onCancel}
       />
-      <FormRefusal
-        className={form.error}
-        errors={errors}
-        failure={failure?.code === "reference_used" ? null : failure}
-        boxes={PAYMENT_BOXES}
-      />
+      <Refused errors={errors} failed={failure?.code === "reference_used" ? null : failure} boxes={PAYMENT_BOXES} />
     </div>
   );
 }

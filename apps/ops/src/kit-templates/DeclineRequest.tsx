@@ -4,7 +4,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
 import form from "@maneman/ui/forms.module.css";
 import { boxError } from "@maneman/web-kit/refusal";
@@ -64,7 +64,7 @@ export function DeclineRequest(props: {
         </Button>
       </FormActions>
       <Missing id="decline-waits" what={waiting ? WAITING_FOR.reason : null} />
-      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={["reason"]} />
+      <Refused errors={copy.errors} failed={failure} boxes={["reason"]} />
     </form>
   );
 }
