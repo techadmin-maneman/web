@@ -635,7 +635,9 @@ test("puts a client’s credits right, with the reason, and shows the balance it
   await expect(card).toContainText(`${opsCopy.clients.credits.useBy}3 Jan 2028`);
   const credits = await creditForm(page);
   const save = credits.getByRole("button", { name: opsCopy.clients.credits.save });
-  await expect(save).toBeDisabled();
+  // Pressed with no figure, nothing is saved and the box is marked.
+  await save.click();
+  await expect(credits.getByLabel(opsCopy.clients.credits.change)).toHaveAttribute("aria-invalid", "true");
 
   await credits.getByLabel(opsCopy.clients.credits.change).fill("-1");
   await credits.getByRole("radio", { name: "Correction" }).check();
@@ -675,7 +677,7 @@ test("keeps the credits' drawer open until a change is answered", async ({ page 
   await expect(credits.getByLabel(opsCopy.clients.credits.change)).toBeFocused();
 });
 
-test("offers no change of nought, or of more than twelve visits either way", async ({ page }) => {
+test("takes no change of nought, or of more than twelve visits either way", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/payments`);
   const credits = await creditForm(page);
   await credits.getByRole("radio", { name: "Goodwill" }).check();
@@ -683,10 +685,12 @@ test("offers no change of nought, or of more than twelve visits either way", asy
   const save = credits.getByRole("button", { name: opsCopy.clients.credits.save });
   for (const typed of ["0", "13", "-13", "two"]) {
     await field.fill(typed);
-    await expect(save, typed).toBeDisabled();
+    await save.click();
+    await expect(field, typed).toBeFocused();
+    await expect(field, typed).toHaveAttribute("aria-invalid", "true");
   }
   await field.fill("12");
-  await expect(save).toBeEnabled();
+  await expect(field).not.toHaveAttribute("aria-invalid", "true");
 });
 
 test("says so when the API would take away more than the client holds", async ({ page }) => {
