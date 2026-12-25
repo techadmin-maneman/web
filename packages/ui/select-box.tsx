@@ -115,7 +115,7 @@ interface CardLook {
   readonly onInk?: boolean;
 }
 
-function SelectCard({ look: _look, label, shown, onInk = false, className, ...rest }: Attributes & CardLook) {
+function ComparedVisit({ look: _look, label, shown, onInk = false, className, ...rest }: Attributes & CardLook) {
   const long = useLongList(rest);
   return (
     <>
@@ -154,5 +154,5 @@ function SelectBox({ look: _look, className, compact, onInk, width, pill = false
 }
 
 export function Select(props: Attributes & (BoxLook | CardLook)) {
-  return props.look === "card" ? <SelectCard {...props} /> : <SelectBox {...props} />;
+  return props.look === "card" ? <ComparedVisit {...props} /> : <SelectBox {...props} />;
 }
