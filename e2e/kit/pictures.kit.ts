@@ -119,6 +119,16 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test.describe("under the build's own policy", () => {
+  // The pictures are taken with it off, which would hide a page it refuses to draw.
+  test.use({ bypassCSP: false });
+
+  test("the page opens", async ({ page }) => {
+    await page.goto("/_kit");
+    await expect(page.locator("[data-group]")).toHaveCount(GROUPS.length);
+  });
+});
+
 for (const group of GROUPS) {
   test(group, async ({ page }, { project }) => {
     await open(page, project.name, { group });

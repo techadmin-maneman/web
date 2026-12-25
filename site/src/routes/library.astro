@@ -9,5 +9,5 @@ import Site from "../layouts/Site.astro";
     // What the address asks for, noted before the site drops from it the words it does not know (../lib/analytics.ts).
     document.documentElement.dataset.asked = location.search;
   </script>
-  <Library client:only="preact" />
+  <Library client:load />
 </Site>
