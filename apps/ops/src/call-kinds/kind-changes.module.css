@@ -32,3 +32,8 @@
 .tested {
   margin: var(--sp-12) 0 0;
 }
+
+/* On two lines where larger text makes it wider than the drawer. */
+.tested > * {
+  white-space: normal;
+}

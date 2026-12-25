@@ -65,6 +65,7 @@
   /* The hidden label is placed against the field, not against the page, which it would otherwise make taller. */
   .holdsHidden {
     position: relative;
+    max-width: 100%;
   }
 
   .labelOnInk,
