@@ -2,13 +2,20 @@
 // weeks on". At another time they would be untrue, so a flow is not published so nor words approved so
 // (./flow-timing.ts), and a message late for them is not sent (../queues/send-content.ts).
 
+import { DAY_MS } from "../lib/durations.ts";
 import { addDays } from "../lib/india-time.ts";
 
 const TIMES_NAMED = ["tomorrow", "today", "soon", "counted", "yesterday", "since", "either"] as const;
 export type TimeNamed = (typeof TIMES_NAMED)[number];
 
+/** A day by how far off it was as a message fell due: two for "in 2 days", less two for "2 days ago". */
+interface DaysOff {
+  readonly days: number;
+  readonly why: string;
+}
+
 /** Why a message would be untrue were it to go now, by the time its words might name; none for a time that holds. */
-export type UntrueNow = Partial<Readonly<Record<TimeNamed, string>>>;
+export type UntrueNow = Partial<Readonly<Record<TimeNamed, string>>> & { readonly daysOff?: DaysOff };
 
 /** A time a text names, and the words it does so in, as they are written. */
 export interface TimeSaid {
@@ -71,6 +78,64 @@ const PATTERNS: Readonly<Record<TimeNamed, RegExp>> = {
   ),
 };
 
+/** The counts a text writes in words, from one, in English and in Hindi. */
+const COUNTS: readonly (readonly [string, string])[] = [
+  ["an?|one", "एक"],
+  ["two|(?:a )?couple of", "दो"],
+  ["three", "तीन"],
+  ["four", "चार"],
+  ["five", "पाँच|पांच"],
+  ["six", "छह|छः|छे"],
+  ["seven", "सात"],
+  ["eight", "आठ"],
+  ["nine", "नौ"],
+  ["ten", "दस"],
+  ["eleven", "ग्यारह"],
+  ["twelve", "बारह"],
+];
+/** A count in a range, "2-3 days", "one or two days", "एक-दो दिन", is no count of its own. */
+const notInARange = (): string =>
+  `(?<!\\p{Nd}[.,]?|(?<![\\p{L}\\p{M}])(?:\\p{Nd}+|${COUNTS.flat().join("|")})\\s*(?:[-–]|or|to|या|से)?\\s*)`;
+
+/** A number in figures, ours or Hindi's own. */
+function inFigures(count: number): string {
+  const ours = String(count);
+  return `0?${ours}|०?${ours.replace(/\d/g, (figure) => String.fromCodePoint(0x0966 + Number(figure)))}`;
+}
+
+/** The words that count one day from the day they are read on, so many days ahead, or gone by where it is less than none. */
+function daysCounted(days: number): RegExp {
+  const count = Math.abs(days);
+  const alone = notInARange();
+  const [english = "", hindi = ""] = COUNTS[count - 1] ?? [];
+  const many = (words: string) => `${alone}(?:${[inFigures(count), words].filter(Boolean).join("|")})`;
+  const hours = `${alone}(?:${inFigures(count * 24)})`;
+  const en = `(?:${many(english)} ?days?|${hours} ?(?:hours?|hrs?))`;
+  const hi = `(?:${many(hindi)}(?: ही)? ?दिन(?:ों)?|${hours} ?घंट(?:े|ों))(?: ही)?`;
+  const either = [
+    `${en} later`,
+    `${hi} (?:के )?बाद`,
+    ...(count === 2 ? ["परसों"] : []),
+    ...(count === 3 ? ["[नत]रसों"] : []),
+  ];
+  const ahead = [
+    `in (?:just |only |exactly |another )?${en}(?! or )`,
+    `(?:have|got) (?:just |only )?${en}`,
+    `${many(english)} more days?`,
+    `${en} (?:to go|left|more|away|remain(?:ing|s)?|until|till|from (?:now|today))`,
+    `${hi} (?:में|और|शेष|बाक़?ी|बच(?:ा|े)|रह (?:गए|गये|गया))`,
+    `${many(hindi)} और दिन`,
+    ...(count === 2 ? ["day after tomorrow"] : []),
+  ];
+  const gone = [
+    `${en} (?:ago|back|earlier|on|since)`,
+    `been (?:just |only )?${en}`,
+    `${hi} (?:पहले|पूर्व|(?:हो|बीत) (?:गए|गये|गया|चुके|चुका))`,
+    ...(count === 2 ? ["day before yesterday"] : []),
+  ];
+  return whole([...either, ...(days > 0 ? ahead : gone)].join("|"));
+}
+
 /** Every time a text names, each once. A detail put in as it goes, "{{3}}", names none: it is true whenever that is. */
 export function timesNamed(text: string): TimeSaid[] {
   const read = text.normalize("NFC");
@@ -83,19 +148,25 @@ export function timesNamed(text: string): TimeSaid[] {
 /**
  * What is untrue of a message that goes the day after it fell due, though it was true then: "today", but where that is
  * the day it is about, "tomorrow" once that day has come, and "yesterday" once it is two days gone. Any other "tomorrow"
- * may be of anything.
+ * may be of anything, and so may a count of days that was not right of it the day before.
  */
 export function untrueADayOn(day: string | null, today: string): UntrueNow {
   const why = "it fell due the day before";
+  const days = day === null ? 0 : (Date.parse(day) - Date.parse(addDays(today, -1))) / DAY_MS;
   return {
     ...(day === today ? {} : { today: why }),
     ...(day === today ? { tomorrow: why } : {}),
     ...(day === addDays(today, -2) ? { yesterday: why } : {}),
+    ...(days === 0 ? {} : { daysOff: { days, why } }),
   };
 }
 
 /** Why a text is not sent now: the first time it names that no longer holds; undefined where all do. */
 export function untrueNow(text: string, untrue: UntrueNow): string | undefined {
   const [first] = timesNamed(text).flatMap(({ time }) => untrue[time] ?? []);
-  return first ?? (YESTERDAY_IN_HINDI.test(text.normalize("NFC")) ? untrue.yesterday : undefined);
+  if (first !== undefined) return first;
+  const read = text.normalize("NFC");
+  const { yesterday, daysOff } = untrue;
+  if (yesterday !== undefined && YESTERDAY_IN_HINDI.test(read)) return yesterday;
+  return daysOff !== undefined && daysCounted(daysOff.days).test(read) ? daysOff.why : undefined;
 }

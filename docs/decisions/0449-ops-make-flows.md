@@ -52,7 +52,7 @@ messages to keep to the day.
    It counts in the day's limit on the day it goes. Set to "That day only", one that falls due after the hours goes at the
    next opening, or at that day's reminder hour where it goes from that, and not after that day. Carried
    to the next day so, it does not go once a visit it was ahead of has begun, or free visits have ended, nor where the
-   wait makes a "today", "tomorrow" or "yesterday" in its words untrue.
+   wait makes a "today", "tomorrow", "yesterday" or count of days ("in 2 days") in its words untrue.
    One that waits is let go, not sent, once a message about their visit is due behind it, so a promotion never holds back
    or loses a reminder.
 

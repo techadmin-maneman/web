@@ -361,6 +361,53 @@ describe("a promotional message for that day only, carried to the day after in a
     });
   });
 
+  /** A message whose words in one language are these, and in the other name no time. */
+  const inTheirs = (language: string, words: string) =>
+    language === "hi" ? theirs("any_time", "see you", words) : theirs("any_time", words, "मिलते हैं");
+
+  /** Free visits that end on the 24th, by the evening it falls due on and the evening or morning it goes. */
+  it.each([
+    ["en", 22, "21:00", "they end in 2 days", LATE_FOR_ITS_WORDS],
+    ["en", 22, "21:00", "they end the day after tomorrow", LATE_FOR_ITS_WORDS],
+    ["en", 22, "21:00", "we reply in 3 days", SENT],
+    ["en", 22, "20:00", "they end in 2 days", SENT],
+    ["hi", 22, "21:00", "दो दिन में खत्म", LATE_FOR_ITS_WORDS],
+    ["hi", 22, "21:00", "परसों खत्म", LATE_FOR_ITS_WORDS],
+    ["hi", 22, "21:00", "कुछ दिन में खत्म", SENT],
+    ["hi", 22, "20:00", "परसों खत्म", SENT],
+  ])(
+    "in %s, due on the %i at %s, counts no days the wait made untrue: %s",
+    async (language, day, due, words, comesTo) => {
+      await aChat({ mobile_e164: "+919810000001", language, last_inbound_at: on(day, "12:00").toISOString() });
+      const until = { before: "credits_end", by: { days: 24 - day }, at: due } as const;
+      await flowFrom(
+        "credits_ending",
+        { id: "eve", kind: "wait", until, next: "theirs" },
+        await inTheirs(language, words),
+      );
+      await about("credits_ending", ["credit_ledger", "c1"], on(24, "23:59"), on(20, "10:00"));
+      await minutes(on(day, due), on(day + 1, "09:00"));
+      const at = due === "20:00" ? on(day, due) : on(day + 1, "09:00");
+      expect(await sent()).toHaveLength(1);
+      expect(await sentAt(at)).toEqual(comesTo);
+    },
+  );
+
+  it.each([
+    ["en", "21:00", "two days ago we met", LATE_FOR_ITS_WORDS],
+    ["en", "20:00", "two days ago we met", SENT],
+    ["hi", "21:00", "दो दिन पहले हम मिले", LATE_FOR_ITS_WORDS],
+    ["hi", "20:00", "दो दिन पहले हम मिले", SENT],
+  ])("in %s, two days after a visit at %s: %s", async (language, due, words, comesTo) => {
+    await aChat({ mobile_e164: "+919810000001", language, last_inbound_at: on(23, "12:00").toISOString() });
+    const until = { after: "visit", by: { days: 2 }, at: due } as const;
+    await flowOf({ id: "eve", kind: "wait", until, next: "theirs" }, await inTheirs(language, words));
+    await booked(on(20, "10:00"), on(21, "12:00"));
+    await minutes(on(20, "10:01"), on(23, due), on(24, "09:00"));
+    expect(await sent()).toHaveLength(1);
+    expect(await sentAt(due === "20:00" ? on(23, due) : on(24, "09:00"))).toEqual(comesTo);
+  });
+
   /** A copy of one of ours, in words of ops' own, passed in both languages. */
   const copied = async (from: string, words: string) => {
     const copy = await copyMessage(env.DB, { from, name: "A copy" }, ASHA);
@@ -383,6 +430,7 @@ describe("a promotional message for that day only, carried to the day after in a
       ["goes the next morning with no day in its words", "21:00", "See you.", on(24, "09:00"), SENT],
       ["does not go once the visit has begun", "21:00", "See you.", on(24, "12:01"), TOO_LATE],
       ["says tomorrow the evening before", "20:00", "It is tomorrow.", on(23, "20:00"), SENT],
+      ["counts no day to go on the day of the visit", "21:00", "1 day to go.", on(24, "09:00"), LATE_FOR_ITS_WORDS],
     ])("%s", async (_what, due, words, at, comesTo) => {
       await flowOf(eveAt(due), await copied(from, words));
       await booked(on(21, "10:00"), on(24, "12:00"));

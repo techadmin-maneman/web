@@ -7801,6 +7801,20 @@
    "added": "2026-12-25",
    "ref": "test/worker/flows/around-a-call.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M673",
+   "class": "state",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a rule about words that name a day covers the ways of counting to it (in 2 days, two days ago, the day after tomorrow, परसों, दो दिन में), in figures and in words, ahead and gone by, in both languages, and leaves alone a count that was never of that day",
+   "source": "PR 51, eleventh review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/node/policy/untrue-a-day-on.test.ts",
+   "automate": "test"
   }
  ]
 }
