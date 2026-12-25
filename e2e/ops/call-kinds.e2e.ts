@@ -392,12 +392,14 @@ test("turns the busy mark of Try again only for its own press", async ({ page })
 
 test("makes a draft of what somebody changed at the provider", async ({ page }) => {
   const outside = withAgent(AGENTS.outside);
+  let kind: typeof outside = outside;
   const sent: unknown[] = [];
   await answer(page, {
-    [KIND]: json({ kind: outside }),
+    [KIND]: (route) => json({ kind })(route),
     "PATCH /api/call-kinds/{kind}": (route) => {
       sent.push(route.request().postDataJSON());
-      return json({ kind: { ...DEMO_BOOKING, agent: AGENTS.current } })(route);
+      kind = { ...DEMO_BOOKING, agent: AGENTS.current };
+      return json({ kind })(route);
     },
   });
   await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
