@@ -934,7 +934,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0443](0443-messages-and-calls-ops-write.md) | Ops write messages and calls of their own, and the server holds each to its consent | 2026-12-23 | accepted | [0444](0444-ops-change-the-flows.md), [0461](0461-what-a-call-is-told.md) |
 | [0444](0444-ops-change-the-flows.md) | Ops change the flows | 2026-12-23 | accepted | [0445](0445-what-starts-a-flow.md), [0448](0448-messages-and-calls-added-to-a-flow.md), [0449](0449-ops-make-flows.md) |
 | [0445](0445-what-starts-a-flow.md) | What starts a flow, and who it is for | 2026-12-23 | accepted | [0449](0449-ops-make-flows.md) |
-| [0446](0446-who-may-be-called.md) | Who our assistant may call | 2026-12-24 | accepted |  |
+| [0446](0446-who-may-be-called.md) | Who our assistant may call | 2026-12-24 | accepted | [0461](0461-what-a-call-is-told.md) |
 | [0448](0448-messages-and-calls-added-to-a-flow.md) | Ops add a message or a call of their own to a flow | 2026-12-24 | accepted |  |
 | [0449](0449-ops-make-flows.md) | Ops make flows of their own | 2026-12-24 | accepted |  |
 | [0450](0450-one-design-standard.md) | One design standard | 2026-12-24 | accepted |  |
