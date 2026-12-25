@@ -121,9 +121,13 @@ test("declines with a reason, which it will not send without", async ({ page }) 
   await open(page, json({ state: "rejected" }));
   const drawer = await declining(page);
   const send = drawer.getByRole("button", { name: words.reason.confirm });
-  await expect(send).toBeDisabled();
+  const reason = drawer.getByRole("textbox", { name: words.reason.label });
+  await send.click();
+  await expect(reason).toBeFocused();
+  await expect(reason).toHaveAttribute("aria-invalid", "true");
+  await expect(drawer).toBeVisible();
 
-  await drawer.getByRole("textbox", { name: words.reason.label }).fill("The client says they did not ask.");
+  await reason.fill("The client says they did not ask.");
   const sent = page.waitForRequest((request) => request.url().endsWith(DECISION) && request.method() === "POST");
   await send.click();
   expect((await sent).postDataJSON()).toEqual({ decision: "reject", reason: "The client says they did not ask." });
@@ -163,8 +167,8 @@ test("says so when another client already holds the new number", async ({ page }
   await queue(page)
     .getByRole("button", { name: words.confirmLabel("Rohit Malhotra") })
     .click();
-  // Said in the row it answers, so with several waiting it is plain whose it is.
-  await expect(row(page).getByRole("alert")).toContainText(words.errors.number_in_use);
+  // Said with the name of the row it answers, so with several waiting it is plain whose it is.
+  await expect(page.getByRole("alert")).toContainText(`Rohit Malhotra: ${words.errors.number_in_use}`);
 });
 
 test("says so when someone has decided it already", async ({ page }) => {

@@ -118,7 +118,9 @@ test("lists a technician's asks, for items and to move a visit, and declines the
   await drawer.getByRole("button", { name: DISMISS.cancel }).click();
   await expect(decline).toBeFocused();
   await decline.click();
-  await expect(drawer.getByRole("button", { name: kits.decline.confirm })).toBeDisabled();
+  await drawer.getByRole("button", { name: kits.decline.confirm }).click();
+  await expect(drawer.getByLabel(kits.decline.reason)).toBeFocused();
+  expect(declined).toEqual([]);
   await drawer.getByLabel(kits.decline.reason).fill("You have enough for the week");
   await drawer.getByRole("button", { name: kits.decline.confirm }).click();
   await expect

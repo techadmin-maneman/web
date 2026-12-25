@@ -383,7 +383,8 @@ test("deletes a technician added by mistake, once asked, and goes back to the ro
   const main = await detailsOf(page, "Imran Qureshi");
 
   await main.getByRole("button", { name: "Delete Imran Qureshi" }).click();
-  await expect(main.getByText("Delete Imran Qureshi? This can’t be undone.")).toBeVisible();
+  for (const said of ["Delete Imran Qureshi?", "This can’t be undone."])
+    await expect(main.locator("[data-question]")).toContainText(said);
   roster.current = { ...TECHNICIANS, technicians: TECHNICIANS.technicians.filter((each) => each.id !== IMRAN) };
   await main.getByRole("button", { name: opsCopy.deleting.open, exact: true }).click();
 

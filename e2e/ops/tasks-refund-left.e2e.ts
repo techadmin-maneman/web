@@ -176,7 +176,9 @@ for (const phone of [false, true]) {
     });
     const drawer = await openClose(page);
     await expect(drawer).toContainText(tasks.formSub(SUBJECT, tasks.notSent(rupees(200_000))));
-    await expect(submit(page)).toBeDisabled();
+    await submit(page).click();
+    await expect(drawer.getByLabel(copy.label, { exact: true })).toBeFocused();
+    expect(sent).toEqual([]);
     expect(await axeViolations(page)).toEqual([]);
     await drawer.getByLabel(copy.label, { exact: true }).selectOption(copy.agreed);
     await submit(page).click();
@@ -203,7 +205,9 @@ test("asks for Finance’s own words for any other reason", async ({ page }) => 
   const drawer = await openClose(page);
   await expect(drawer.getByRole("textbox")).toHaveCount(0);
   await drawer.getByLabel(copy.label, { exact: true }).selectOption({ label: copy.other });
-  await expect(submit(page)).toBeDisabled();
+  await submit(page).click();
+  await expect(drawer.getByLabel(copy.ownWords)).toBeFocused();
+  expect(sent).toEqual([]);
   await drawer.getByLabel(copy.ownWords).fill("Kept for the next visit.");
   expect(await axeViolations(page)).toEqual([]);
   await submit(page).click();

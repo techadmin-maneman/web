@@ -14,6 +14,7 @@ import * as opsCopy from "../../apps/ops/src/content.ts";
 import { BOARD } from "../../e2e/ops/fixtures/dispatch.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { drawMessages } from "./draw-messages.ts";
 
 const ROHIT = BOARD.technicians[0]?.days[0]?.blocks[0]?.appointment_id ?? "";
 const IN_THE_TRAY = BOARD.unassigned[1]?.appointment_id ?? "";
@@ -22,6 +23,8 @@ const NOWHERE = "79000000-0000-4000-8000-000000000001";
 let page: HTMLElement;
 let root: Root;
 let reads: string[];
+
+drawMessages();
 
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -197,7 +200,9 @@ describe("the dispatch board’s place in the address", () => {
     await openAt(`/dispatch?from=2025-09-19&visit=${NOWHERE}`);
 
     expect(drawer()).toBeNull();
-    expect(page.querySelector("[role=alert]")?.textContent).toBe("That visit isn’t on this board.");
+    expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toContain(
+      "That visit isn’t on this board.",
+    );
   });
 
   describe("on a phone, where the drawer has an entry of its own in the history", () => {

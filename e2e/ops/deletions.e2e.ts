@@ -209,7 +209,10 @@ test("keeps the account with a reason, which it will not send without", async ({
   const reason = drawer(page).getByRole("textbox", { name: words.reason.label });
   await expect(reason).toBeFocused();
   const send = drawer(page).getByRole("button", { name: words.reason.confirm });
-  await expect(send).toBeDisabled();
+  // Sent with none, the decision asked for below would be this press's, with no reason in it.
+  await send.click();
+  await expect(reason).toBeFocused();
+  await expect(reason).toHaveAttribute("aria-invalid", "true");
 
   await reason.fill("The number’s owner says they did not ask.");
   const sent = page.waitForRequest((request) => request.url().endsWith(DECISION) && request.method() === "POST");

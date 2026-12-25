@@ -359,7 +359,9 @@ test("names a one visit asked for, and a fitted client’s payment still owed, w
   // A link Razorpay made can be copied; one not made yet can only be asked for again; a refused one, neither.
   const linkButtons = async (heading: string) => {
     const drawer = await detail(page, heading);
-    const names = await drawer.getByRole("button", { name: /^(Copy link|Send again)/ }).allTextContents();
+    const names = await drawer
+      .getByRole("button", { name: /^(Copy link|Send again)/ })
+      .evaluateAll((all) => all.map((each) => each.getAttribute("aria-label")));
     await page.keyboard.press("Escape");
     return names;
   };
@@ -383,7 +385,7 @@ test("names a one visit asked for, and a fitted client’s payment still owed, w
   const newer = (route: Route) => route.fulfill({ json: { outcome: "something_new" } });
   await page.route("**/api/payment-links/*/resend", newer);
   await sendAgain.click();
-  await expect(nikhil.getByRole("alert")).toHaveText(opsCopy.tasks.link.errors.unknown);
+  await expect(nikhil.getByRole("alert")).toContainText(`Nikhil Suri: ${opsCopy.tasks.link.errors.unknown}`);
   await expect(page.getByRole("status").filter({ hasText: opsCopy.tasks.link.errors.unknown })).toHaveCount(0);
   await page.unroute("**/api/payment-links/*/resend", newer);
   // One that closed while the drawer was open says so, that Razorpay's dashboard sends a new one, and the board is read
