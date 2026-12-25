@@ -125,6 +125,8 @@ describe("the camera", () => {
       await vi.advanceTimersByTimeAsync(10);
     });
     expect(page.querySelector('[role="status"]')?.textContent).toBe("MM-ESS-0000001-A");
+    // Within the picture: a line beneath it would move what follows, for a moment.
+    expect(page.querySelector("video")?.parentElement?.querySelector('[role="status"]')).not.toBeNull();
     expect(page.querySelector('[class*="read"] svg')).not.toBeNull();
     expect(vibrate).toHaveBeenCalledTimes(1);
     expect(read).toEqual([]);

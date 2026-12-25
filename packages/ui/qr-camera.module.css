@@ -1,6 +1,6 @@
 /*
  * The camera's picture as it looks for a QR code (./QrCamera.tsx), its room kept from before it opens: the frame a label
- * is held in, green with a tick once one is read, and what is said beneath.
+ * is held in, green with a tick once one is read and its name beneath it, and what is said under the picture.
  */
 
 @layer base, ui;
@@ -43,8 +43,15 @@
     transform: translate(-50%, -50%);
   }
 
+  /* On a ground of its own: a label's code is black on white, and a tick over it would be lost. */
   .read {
+    background: var(--camera-900);
     color: var(--camera-read);
+  }
+
+  .read > svg {
+    width: var(--sp-36);
+    height: var(--sp-36);
   }
 
   .aim {
@@ -56,6 +63,19 @@
     text-align: center;
   }
 
+  /* The label read, in the room the aim's words have, so nothing beneath the picture moves. */
+  .aim.name {
+    right: auto;
+    left: 50%;
+    max-width: 100%;
+    margin: 0;
+    padding: 0 var(--sp-8);
+    border-radius: var(--radius-inner);
+    background: var(--camera-900);
+    transform: translateX(-50%);
+    overflow-wrap: anywhere;
+  }
+
   .note {
     margin: 0;
     color: var(--ui-text-muted);
@@ -63,5 +83,6 @@
 
   .retry {
     justify-self: start;
+    margin-bottom: var(--sp-4);
   }
 }

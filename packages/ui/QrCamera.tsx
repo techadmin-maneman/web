@@ -155,15 +155,15 @@ export function QrCamera({
             <span className={classes(styles.frame, found !== null && styles.read)} aria-hidden="true">
               {found !== null && <Icon d={ACTION_ICONS.check} size="lg" />}
             </span>
-            {aim !== undefined && <span className={typeLook("secondary", styles.aim)}>{aim}</span>}
+            {found === null && aim !== undefined && <span className={typeLook("secondary", styles.aim)}>{aim}</span>}
           </>
         )}
+        {found !== null && (
+          <p className={classes(typeLook("secondary", styles.aim), styles.name)} role="status">
+            {scanned(found)}
+          </p>
+        )}
       </div>
-      {found !== null && (
-        <p className={typeLook("secondary", styles.note)} role="status">
-          {scanned(found)}
-        </p>
-      )}
       {state === "opening" && !asking && <p className={typeLook("secondary", styles.note)}>{words.opening}</p>}
       {state === "refused" && (
         <p className={typeLook("secondary", styles.note)} role="alert">
