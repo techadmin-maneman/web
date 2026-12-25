@@ -104,7 +104,7 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "client.link_tag": "Tagged to a campaign link",
   "client.link_untag": "Campaign link tag taken off",
   "client.named": "Name recorded",
-  "client.name_said": "Said on a call",
+  "client.name_said": "Name said on a call",
   "client.rename": "Name changed",
   "client.merge": "Records merged",
   "client.number_remove": "Second number removed",
