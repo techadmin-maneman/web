@@ -17,10 +17,14 @@ const MONEY = "paise|rupee|amount|price|cost|spen[dt]|paid|owed|value";
 
 const BY_HAND = {
   "a time without its minutes": /\b(?:indiaClock|dayClock|timeOfDay|timeRange)\(/,
+  "a typed time without its minutes": /(?<![\d:.]|:\d\d )\b\d{1,2}[ \u00a0][ap]m\b/,
+  "a day beside its time with no comma": new RegExp(
+    String.raw`\bplainDa(?:y|te)\((?:[^()]|\([^()]*\))*\)\}[ \u00a0]${VALUE}`,
+  ),
   "am or pm after a value": new RegExp(String.raw`${VALUE}[ \u00a0][ap]m\b`),
   "a figure rounded by hand": /\.toFixed\(/,
   "paise made rupees by hand": new RegExp(String.raw`(?:${MONEY})\w*\)? \/ 100\b`, "i"),
-  "a unit after a value": new RegExp(String.raw`${VALUE}(?:[ \u00a0](?:min|h|km|days)|%)${"`"}`),
+  "a unit after a value": new RegExp(String.raw`${VALUE}(?:[ \u00a0](?:min|h|hours|m|km)\b|(?:[ \u00a0]days|%)${"`"})`),
   "a date kept for years without its year":
     /\b(?:plainDa(?:y|te)|shortDate|listDate|dayMonth|dayOf)\((?:indiaDate\()?[\w.?]*(?:fitted_(?:at|on)|joined_at|first_fit_on|client_since)\b/,
   "Rs. before a value": new RegExp(String.raw`Rs\.[ \u00a0]${VALUE}`),
@@ -38,6 +42,8 @@ const MAY: readonly { readonly file: string; readonly line: string; readonly why
   { file: "apps/ops/src/content/marketing.ts", line: "perRupee:", why: "what a rupee brought back, to one decimal" },
   { file: "apps/ops/src/content/marketing.ts", line: "thousands:", why: "a chart's short figure, 4.2k" },
   { file: "apps/ops/src/marketing/WhyPanels.tsx", line: "ad.frequency", why: "how often one person saw an ad, 1.8" },
+  { file: "apps/ops/src/content/call-said.ts", line: "notApart:", why: "a range's upper end, always more than one" },
+  { file: "apps/ops/src/content/campaign-links.ts", line: "staffNote:", why: "hours as somebody typed them" },
   { file: "apps/tech/src/content.ts", line: "rated:", why: "a rating, 4.6 of 5" },
   { file: "apps/tech/src/content.ts", line: "daysBetween:", why: "a range's upper end, always more than one" },
   { file: "apps/tech/src/content.ts", line: "greyRange:", why: "the range a box takes" },
@@ -87,6 +93,10 @@ describe("a figure on a screen", () => {
     ["a unit after a value", "`${String(minutes)} min`"],
     ["a unit after a value", "`${String(Math.round((part / whole) * 100))}%`"],
     ["a unit after a value", "`Last ${String(days)}\u00a0days`"],
+    ["a unit after a value", "`Open ${String(hours)} hours`"],
+    ["a unit after a value", "`Check in within ${String(radiusM)} m of the door.`"],
+    ["a typed time without its minutes", 'daytime: "Choose a time from 9 am to 9:00 pm.",'],
+    ["a day beside its time with no comma", "`${plainDay(indiaDate(start))} ${time}`"],
     ["Rs. before a value", "`Rs. ${figure}`"],
     ["a date kept for years without its year", "{plainDay(indiaDate(person.joined_at))}"],
     ["a date kept for years without its year", "plainDate(history.first_fit_on)"],
@@ -99,6 +109,8 @@ describe("a figure on a screen", () => {
     "{fullDate(worn.fitted_on)}",
     "`${rupees(amount)} paid`",
     "`${counted(days, one, many)} left`",
+    '"Choose a time from 9:00 am to 12:00 pm."',
+    "`${plainDay(date)}, ${time}`",
     "  // 100%`",
   ])("is let be where a writer wrote it: %s", (line) => {
     expect(kindsOn(line)).toEqual([]);

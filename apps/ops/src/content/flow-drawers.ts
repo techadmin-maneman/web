@@ -127,7 +127,7 @@ export const editing = {
   after: (what: string) => `after ${what}`,
   untilNextWait: "Until the next wait is over",
   untilMoment: "Until the visit starts",
-  daytime: "Choose a time from 9 am to 9 pm.",
+  daytime: "Choose a time from 9:00 am to 9:00 pm.",
   length: (least: number, most: number) => `Enter a whole number from ${String(least)} to ${String(most)}.`,
   version: "Version",
   versions: { draft: "Draft", live: "Live" },
