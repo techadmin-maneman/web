@@ -2,6 +2,7 @@
 // panel a task is written in, for a department, about a client found by name, due when chosen, and whose it is; a
 // written task on the board is marked done from its row. Every name and number here is made up.
 
+import { expectBoxRooms } from "../box-rooms.ts";
 import type { Page, Request, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
@@ -241,6 +242,7 @@ test("says under its box why a task was refused, and keeps the panel open", asyn
   await panel.getByRole("button", { name: copy.add }).click();
   await expect(panel.getByText(copy.errors.due).first()).toBeVisible();
   await expect(panel).toBeVisible();
+  await expectBoxRooms(panel, 6);
 });
 
 // The box is held while the task is sent, and the browser takes the focus from one it was pressed in.

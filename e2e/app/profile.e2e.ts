@@ -1,3 +1,4 @@
+import { expectBoxRooms } from "../box-rooms.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { signIn } from "./signed-in.ts";
@@ -164,6 +165,7 @@ test("refuses an address without a six-digit pincode", async ({ page }) => {
     getComputedStyle(box).borderTopColor,
   ]);
   expect(edge[0]).toBe(edge[1]);
+  await expectBoxRooms(page, 9);
   await expect(page.getByLabel(appCopy.profile.form.city)).not.toHaveAttribute("aria-invalid", "true");
   await expect(page.getByLabel(appCopy.profile.form.city)).toHaveAttribute("required", "");
 });

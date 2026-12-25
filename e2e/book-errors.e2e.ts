@@ -1,6 +1,7 @@
 // The site's booking page refusing what it cannot send, and its date strip, steps and folds, against a mocked API
 // (./book-fixtures.ts).
 
+import { expectBoxRooms } from "./box-rooms.ts";
 import { axeViolations } from "./a11y.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 import * as referralCopy from "../site/src/content/referral.ts";
@@ -144,6 +145,7 @@ test("the address the API refuses is marked where it is, focused, and not blamed
   await expect(flat).toHaveAttribute("aria-invalid", "true");
   await expect(flat).toBeFocused();
   await expect(flat).toBeInViewport();
+  await expectBoxRooms(page, 6);
   await expect(page.getByText(/at our end/)).toHaveCount(0);
   expect(requests).toHaveLength(1);
 });
