@@ -172,16 +172,23 @@ describe("a promotional message that goes that day only", () => {
 });
 
 describe("our own reminder, behind a promotional message with a call between", () => {
-  /** The evening's message, the call and then the reminder, in the flow a release brought. */
-  async function before(call: object = {}): Promise<void> {
+  /**
+   * The evening's message, the call and then the reminder, in the flow a release brought; or a check of the call after it,
+   * which sends on to the reminder only somebody not called.
+   */
+  async function before(isAsked = false): Promise<void> {
     const live =
       "flow_id = 'day' AND version = (SELECT MAX(version) FROM flow_versions WHERE flow_id = 'day' AND live_at IS NOT NULL)";
     const row = await env.DB.prepare(`SELECT definition FROM flow_versions WHERE ${live}`).first<string>("definition");
     const flow = JSON.parse(row ?? "") as FlowDefinition;
+    const end = flow.steps.find(({ kind }) => kind === "end")?.id;
     const theirs = say(await passed(added(promotional())), { goes: "from_reminder_hour", next: "ring" });
     const steps = flow.steps.flatMap((each): object[] => {
       if (each.id !== "evening_before" || each.kind !== "wait") return [each];
-      return [{ ...each, next: "theirs" }, theirs, { ...CALL, next: each.next, if_none: each.next, ...call }];
+      const next = isAsked ? "asked" : each.next;
+      const paths = [{ when: [{ step: "ring", result: "not_called" }], next: each.next }];
+      const asked = isAsked ? [{ id: "asked", kind: "branch", paths, otherwise: end }] : [];
+      return [{ ...each, next: "theirs" }, theirs, { ...CALL, next, if_none: next }, ...asked];
     });
     await run(
       `UPDATE flow_versions SET definition = ?1, engine = ?2 WHERE ${live}`,
@@ -196,9 +203,12 @@ describe("our own reminder, behind a promotional message with a call between", (
     }
   };
 
-  it("goes that night, booked at ten past nine, as the call can ring nobody any more", async () => {
+  it.each([
+    ["", false],
+    [", which a check after it asks", true],
+  ])("goes that night, booked at ten past nine, as the call can ring nobody any more%s", async (_check, isAsked) => {
     await proved();
-    await before();
+    await before(isAsked);
     await booked(on(21, "21:10"), on(22, "17:00"));
     await evening(on(21, "21:16"), on(21, "21:31"));
     expect(await sent()).toEqual([expect.stringMatching(/^(?!theirs).* 21 21:/)]);

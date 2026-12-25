@@ -29,7 +29,7 @@ import { openRuns, type Bind, type Later, type OpenRun, type RunReads } from "./
 import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts } from "./runs.ts";
 import { servedBy, sourcesOf } from "./served.ts";
 import { answerOf, firstDayOf, isLookedAtAnyHour, latestOf } from "./promotion-hours.ts";
-import { inPlaceOf, isPromotional, messageKindOf, onceBy, type StepKind } from "./step-kinds.ts";
+import { inPlaceOf, isPromotional, messageKindOf, onceBy, passedAs, type StepKind } from "./step-kinds.ts";
 
 /** How many messages of a kind a pass writes, whichever waits they follow, well inside a cron run's 50 outside calls; one held back takes no place. */
 const PER_PASS = 20;
@@ -261,8 +261,7 @@ export async function doOpen(
     };
     for (const step of first.gone) settles(step, "message", "sent");
     for (const step of first.cameTo) settles(step, "wait", CAME_TO);
-    for (const { id: step, kind, longest } of first.passed)
-      settles(step, kind as FlowStep["kind"], longest === undefined ? "not_sent" : "failed");
+    for (const step of first.passed) settles(step.id, step.kind as FlowStep["kind"], passedAs(step));
     for (const { step, ...due } of first.open) {
       if (!given.serves(due.after) || !taking.hasRoom(step)) continue;
       const answer = await answerOf({ step, came: due.came }, run, pass, { without, version: steps });

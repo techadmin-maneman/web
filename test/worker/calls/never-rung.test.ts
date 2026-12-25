@@ -6,7 +6,7 @@ import { expect, it } from "vitest";
 import { STEP_RESULTS } from "../../../src/config/my-data-words.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { aCallOfAKind, KIND, kindSays, type Ringing } from "./a-kind-to-call-by.ts";
-import { after, FLOW, PERSON, run, theStep } from "./someone-to-call.ts";
+import { aCallTo, after, FLOW, PERSON, run, theStep } from "./someone-to-call.ts";
 
 const DAY = 24 * 60;
 const [first, , thanks, quiet, end] = FLOW.steps;
@@ -100,6 +100,26 @@ it.each(Object.entries(WAYS))(
     expect(STEP_RESULTS.not_called).toBe("Not called");
   },
 );
+
+const stops = () =>
+  env.DB.batch(toldToStop(env.DB, { personId: PERSON, requestId: "r", now: after(-1), source: "on_call" }));
+it.each<readonly [string, () => Promise<unknown>]>([
+  ["asked us to stop", stops],
+  ["give up their number", () => run("UPDATE people SET mobile_e164 = 'released:' || id WHERE id = ?1", PERSON)],
+  [
+    "have a number found to be somebody else's",
+    () => aCallTo(PERSON, { state: "ended", result: "wrong_number", seconds: 8 }, after(-DAY)),
+  ],
+])("comes to not called where they %s before they come to it, and no call is kept", async (_who, before) => {
+  const line = await due();
+  await before();
+  await run("DELETE FROM flow_events");
+  for (const at of [0, 1, 2]) await line.minute(at);
+  expect(line.asked).toEqual([]);
+  expect(await theStep()).toEqual({ state: "done", result: "not_called" });
+  expect(await comesTo()).toBe("thanks");
+  expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM calls WHERE flow_id = 'credits'").first("n")).toBe(0);
+});
 
 const nobodyTook = { seconds: 0, transcript: [] };
 it.each([

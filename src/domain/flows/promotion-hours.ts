@@ -4,6 +4,7 @@
 import { waitsForCalls } from "../../config/message-kinds.ts";
 import { addDays, indiaDate } from "../../lib/india-time.ts";
 import type { Logger } from "../../log.ts";
+import { NOT_CALLED } from "../../policy/calls.ts";
 import { hourHasCome } from "../../policy/city-settings.ts";
 import { aheadOf, callTimesNow, cannotRing } from "../../policy/flow-place-by.ts";
 import { holdsPlace } from "../../policy/flow-place.ts";
@@ -136,7 +137,7 @@ async function isInTheWay(step: Action, run: Looked, pass: Pass, behind: Behind)
       next?.kind === "call" &&
       ((await pass.kinds.call?.ask(next, reach)) === "not" || ringsNobody(next, behind.version, run, pass))
     ) {
-      letGo.set(next.id, "failed");
+      letGo.set(next.id, NOT_CALLED);
       continue;
     }
     if (next?.kind !== "message") return false;
