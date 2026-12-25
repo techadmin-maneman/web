@@ -257,7 +257,7 @@ test("a second tap while the answers are sending sends nothing more", async ({ p
   await remedy(page, copy.remedyNames.none).click();
   await send(page).click();
   const sending = page.getByRole("button", { name: copy.sending });
-  await expect(sending).toHaveAttribute("aria-busy", "true");
+  await expect(sending).toHaveAttribute("aria-disabled", "true");
   await sending.click({ force: true });
   release(undefined);
   await expect(thanks(page)).toBeFocused();
@@ -327,7 +327,7 @@ test("opened again while they send, the questions wait for that send, and say wh
   await page.goBack();
   await row(page).click();
   const sending = page.getByRole("button", { name: copy.sending });
-  await expect(sending).toHaveAttribute("aria-busy", "true");
+  await expect(sending).toHaveAttribute("aria-disabled", "true");
   await sending.click({ force: true });
   // Nothing is changed beneath a send: what was sent is what is shown.
   await stage(page, /Stage\sVI\b/).click({ force: true });
