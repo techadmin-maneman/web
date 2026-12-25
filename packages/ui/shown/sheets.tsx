@@ -18,6 +18,7 @@ import {
   PopoverLink,
   PopoverNote,
 } from "../Popover.tsx";
+import { PickList } from "../PickList.tsx";
 import { SearchMenu } from "../SearchMenu.tsx";
 import { Sheet, SheetPanel } from "../Sheet.tsx";
 import { ToggleButton } from "../ToggleButton.tsx";
@@ -32,9 +33,11 @@ import {
   onCards,
   opening,
   over,
+  pressed,
   PressedOpen,
   shown,
   touched,
+  TypedIn,
   type Sample,
 } from "./sample.tsx";
 import { ACTS, DAYS, FIELDS, LONG_LINE, PEOPLE, SAID, STATES } from "./words.ts";
@@ -45,10 +48,49 @@ const people = [
 ];
 
 /** A search as the console's head holds it: a box of its own width, its results no wider. */
-const searched = (groups: Parameters<typeof SearchMenu>[0]["groups"]) => (
+const searched = (
+  groups: Parameters<typeof SearchMenu>[0]["groups"],
+  state?: NonNullable<Parameters<typeof SearchMenu>[0]["state"]>,
+) => (
   <div className={styles.searched}>
-    <SearchMenu open label={FIELDS.find} value={PEOPLE.rohan} onChange={nothing} groups={groups} none={SAID.none} />
+    <SearchMenu
+      open
+      label={FIELDS.find}
+      value={PEOPLE.rohan}
+      onChange={nothing}
+      groups={groups}
+      none={SAID.none}
+      state={state ?? "settled"}
+    />
   </div>
+);
+
+const clientsFound = [{ key: "clients", name: LISTS.client, results: people }];
+
+/** Someone to choose, of a few read at a glance or of more than that. */
+const pick = (names: readonly string[], typed?: string) => {
+  const list = (close: () => void) => (
+    <PickList
+      label={ACTS.assign}
+      items={names.map((name, at) => ({
+        key: name,
+        label: name,
+        person: name,
+        ...(at < 2 ? { detail: at === 0 ? PEOPLE.area : PEOPLE.otherArea } : {}),
+      }))}
+      onChoose={nothing}
+      onClose={close}
+    />
+  );
+  return (close: () => void) => (typed === undefined ? list(close) : <TypedIn words={typed}>{list(close)}</TypedIn>);
+};
+
+const pickMenu = (names: readonly string[], typed?: string) => (
+  <PressedOpen>
+    <Popover look="field" align="start" label={ACTS.assign} button={ACTS.assign}>
+      {pick(names, typed)}
+    </Popover>
+  </PressedOpen>
 );
 
 const cityMenu = (look: "field" | "box") => (
@@ -94,11 +136,11 @@ const actsMenu = (
   </Popover>
 );
 
-const drawer = (wide: boolean) => (
+/** A drawer with a title, its facts and a foot, or as a sample changes it. */
+const drawer = (props: Partial<Parameters<typeof Drawer>[0]> = {}) => (
   <Drawer
     title={DAYS.service}
     sub={PEOPLE.rohan}
-    wide={wide}
     onClose={nothing}
     foot={
       <>
@@ -110,10 +152,13 @@ const drawer = (wide: boolean) => (
         </Button>
       </>
     }
+    {...props}
   >
-    <DescriptionList layout="ends" items={FACTS.items} />
+    {props.children ?? <DescriptionList layout="ends" items={FACTS.items} />}
   </Drawer>
 );
+
+const longBody = Array.from({ length: 24 }, (_, at) => <p key={at}>{LONG_LINE}</p>);
 
 /** A sheet with a title, a line and a foot, or as a sample changes it. */
 const sheet = (props: Partial<Omit<Parameters<typeof Sheet>[0], "labelledBy" | "ref">>) => (
@@ -133,7 +178,7 @@ const sheet = (props: Partial<Omit<Parameters<typeof Sheet>[0], "labelledBy" | "
 );
 
 /** What a menu's panel holds. */
-const IN_MENUS = ["PopoverGroup", "PopoverHeading", "PopoverNote", "PopoverItem", "PopoverLink"];
+const IN_MENUS = ["PickList", "PopoverGroup", "PopoverHeading", "PopoverNote", "PopoverItem", "PopoverLink"];
 
 export const sheets: readonly Sample[] = onCards(IN_MENUS, [
   opening("Sheet", STATES.open, "sheet", () => sheet({})),
@@ -142,7 +187,7 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
   opening("Sheet", "Long title", "sheet-title", () => sheet({ title: LONG_LINE })),
   opening("Sheet", "Long body", "sheet-body", () =>
     sheet({
-      children: Array.from({ length: 24 }, (_, at) => <p key={at}>{LONG_LINE}</p>),
+      children: longBody,
     }),
   ),
   opening("Sheet", "No foot", "sheet-no-foot", () => sheet({ foot: undefined })),
@@ -186,8 +231,13 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
       <p>{SAID.refundBody}</p>
     </Dialog>
   )),
-  opening("Drawer", STATES.open, "drawer", () => drawer(false)),
-  opening("Drawer", "Wide", "drawer-wide", () => drawer(true)),
+  opening("Drawer", STATES.open, "drawer", () => drawer()),
+  opening("Drawer", "Wide", "drawer-wide", () => drawer({ wide: true })),
+  opening("Drawer", "A step in", "drawer-step", () => drawer({ onBack: nothing })),
+  opening("Drawer", "Held", "drawer-held", () => drawer({ busy: true })),
+  opening("Drawer", "Long title", "drawer-title", () => drawer({ title: LONG_LINE })),
+  opening("Drawer", "Long body", "drawer-body", () => drawer({ children: longBody })),
+  opening("Drawer", "Tall", "drawer-tall", () => drawer({ tall: true, foot: undefined })),
   opening("FormDrawer", STATES.open, "form-drawer", () => (
     <FormDrawer
       title={FACTS.service}
@@ -309,9 +359,19 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
         </div>
       ),
     ],
+    over(() => searched(clientsFound), 1),
+    pressed(() => searched(clientsFound), 1),
   ]),
-  opening("SearchMenu", STATES.open, "search", () =>
-    searched([{ key: "clients", name: LISTS.client, results: people }]),
-  ),
+  opening("SearchMenu", STATES.open, "search", () => searched(clientsFound)),
   opening("SearchMenu", STATES.empty, "search-empty", () => searched([])),
+  opening("SearchMenu", "Still asking", "search-finding", () => searched([], "finding")),
+  opening("SearchMenu", "Not answered", "search-failed", () => searched([], "failed")),
+  ...shown("PickList", [
+    [STATES.rest, () => pick(PEOPLE.many.slice(0, 3))(nothing)],
+    pressed(() => pick(PEOPLE.many.slice(0, 3))(nothing), 1),
+  ]),
+  opening("PickList", STATES.open, "pick", () => pickMenu(PEOPLE.many.slice(0, 3))),
+  opening("PickList", "Over ten", "pick-long", () => pickMenu(PEOPLE.many)),
+  opening("PickList", "Typed in", "pick-typed", () => pickMenu(PEOPLE.many, PEOPLE.typed)),
+  opening("PickList", STATES.empty, "pick-none", () => pickMenu(PEOPLE.many, PEOPLE.nobody)),
 ]);

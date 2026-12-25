@@ -162,3 +162,20 @@ export const nothing = (): void => undefined;
 /** A write that is taken, and one that is refused. */
 export const taken = () => Promise.resolve({ ok: true as const, body: null });
 export const refused = () => Promise.resolve({ ok: false as const, code: "refused" });
+
+/** Types `words` into the box in `children` once it is drawn, as a person would. */
+export function TypedIn({ words, children }: { words: string; children: ReactNode }) {
+  const at = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = at.current?.querySelector("input");
+    if (box === null || box === undefined) throw new Error("no box to type in");
+    // Past React's own hold on the box's value, so it hears the change.
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, words);
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  }, [words]);
+  return (
+    <div className={styles.within} ref={at}>
+      {children}
+    </div>
+  );
+}

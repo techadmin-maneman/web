@@ -54,6 +54,23 @@ export const PEOPLE = {
   mobileDigits: "98100 00001",
   area: "Sector 57, Gurgaon",
   otherArea: "Sector 82, Gurgaon",
+  /** More than a glance takes in. */
+  many: [
+    "Rohan Mehra",
+    "Karan Bedi",
+    "Arif Khan",
+    "Arjun Pillai",
+    "Bharat Sen",
+    "Deepak Rao",
+    "Farhan Ali",
+    "Gautam Nair",
+    "Harish Iyer",
+    "Imran Shah",
+    "Jatin Vora",
+    "Kabir Das",
+  ],
+  typed: "ar",
+  nobody: "zz",
 } as const;
 
 export const ACTS = {
