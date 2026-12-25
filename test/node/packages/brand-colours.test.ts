@@ -44,8 +44,11 @@ describe("a colour drawn outside a stylesheet", () => {
 describe("each app's theme colour", () => {
   it.each([
     ["apps/app/index.html", "--ink"],
+    ["apps/app/_kit.html", "--ink"],
     ["apps/ops/index.html", "--ink"],
+    ["apps/ops/_kit.html", "--ink"],
     ["apps/tech/index.html", "--ink-deep"],
+    ["apps/tech/_kit.html", "--ink-deep"],
   ])("%s is its ground, %s", (page, ground) => {
     const html = readFileSync(page, "utf8");
     expect(/<meta name="theme-color" content="(--[\w-]+)"/.exec(html)?.[1]).toBe(ground);

@@ -15,6 +15,7 @@ import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 import { isEnvironmentName, type EnvironmentName } from "../../src/config/environments.ts";
+import { LIBRARY_BUILD } from "../build/library-build.ts";
 import { usageChunkOf, type UsageChunk } from "../../packages/web-kit/usage-chunk.ts";
 import { assertPublishableContent, type ContentOwner } from "./content-gate.ts";
 
@@ -77,17 +78,9 @@ function commitBuilt(): string {
   }
 }
 
-/**
- * The pages a local build adds for the people building the app, which no other build carries and no phone is served:
- * the technician app's parts page (apps/tech/src/main.tsx). The budget counts what ships, so they are left out of it.
- */
-const LOCAL_ONLY = "PartsScreen-";
-
 function everyScript(dist: string): string[] {
-  // Only a local build's: any other carrying the page would count it, so nothing that ships is ever left out.
-  const local = /[\\/]local$/.test(dist);
   return readdirSync(`${dist}/assets`)
-    .filter((file) => file.endsWith(".js") && !(local && file.startsWith(LOCAL_ONLY)) && usageChunkOf(file) === null)
+    .filter((file) => file.endsWith(".js") && usageChunkOf(file) === null)
     .map((file) => `${dist}/assets/${file}`);
 }
 
@@ -176,11 +169,19 @@ export function buildSpa(build: SpaBuild, { environment, allowPlaceholders }: Bu
   }
 
   console.log(`build ${build.app} (${environment})`);
-  execFileSync(
-    process.execPath,
-    ["node_modules/vite/bin/vite.js", "build", "--config", `apps/${build.app}/vite.config.ts`, "--logLevel", "warn"],
-    { env: { ...process.env, MM_ENV: environment, MM_VERSION: commitBuilt() }, stdio: "inherit" },
-  );
+  const version = commitBuilt();
+  const vite = (library: "0" | "1") => {
+    execFileSync(
+      process.execPath,
+      ["node_modules/vite/bin/vite.js", "build", "--config", `apps/${build.app}/vite.config.ts`, "--logLevel", "warn"],
+      {
+        env: { ...process.env, MM_ENV: environment, MM_VERSION: version, [LIBRARY_BUILD]: library },
+        stdio: "inherit",
+      },
+    );
+  };
+  vite("0");
+  if (environment === "local") vite("1");
   const dist = `apps/${build.app}/dist/${environment}`;
   writeFileSync(`${dist}/_headers`, build.headers);
 

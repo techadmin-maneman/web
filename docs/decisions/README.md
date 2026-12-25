@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0458. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0460. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -74,6 +74,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0409](0409-the-new-logo.md) The new logo
 - [0421](0421-one-campaign-link-a-person.md) One campaign link a person, and ops' tag over it
 - [0423](0423-cohorts-by-the-day-they-joined.md) Cohorts by the day people joined, and where each stands
+- [0459](0459-one-page-for-every-part.md) Every shared part stands on one page, and its picture is compared
 
 ### Booking and visits
 
@@ -727,7 +728,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0236](0236-second-design-pass.md) | The second design pass: heads, folded lists, items, and each thing where it is used | 2026-11-02 | accepted | [0237](0237-every-list-sorts.md), [0238](0238-third-design-pass.md) |
 | [0237](0237-every-list-sorts.md) | Every list sorts, a long one narrows, and its heads stand over their figures | 2026-11-02 | accepted |  |
 | [0238](0238-third-design-pass.md) | Third design pass: one home, the chat's column, a record's facts beside its head, Inventory's one row of tabs | 2026-11-02 | accepted |  |
-| [0239](0239-technician-light-look.md) | The technician app's new look: white, navy and Plex, screen by screen | 2026-11-10 | accepted | [0450](0450-one-design-standard.md) |
+| [0239](0239-technician-light-look.md) | The technician app's new look: white, navy and Plex, screen by screen | 2026-11-10 | accepted | [0450](0450-one-design-standard.md), [0459](0459-one-page-for-every-part.md) |
 | [0240](0240-consultation-rules-and-inches.md) | A consultation uses nothing from the kit, a first fit takes the profile, and the head is measured in inches | 2026-11-10 | accepted |  |
 | [0241](0241-tab-shell-today-and-me.md) | The technician app's tab bar, Today redrawn, and Me with sign out | 2026-11-10 | accepted |  |
 | [0242](0242-client-record.md) | A client's record for the technicians: alerts, the handoff note, and their history | 2026-11-11 | accepted | [0397](0397-merging-two-clients.md) |
@@ -942,3 +943,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0454](0454-the-call-library.md) | A private library that calls answer from | 2026-12-25 | accepted |  |
 | [0455](0455-the-photo-notice-says-what-they-are-for.md) | The photo notice says what visit photos are for | 2026-12-25 | accepted, on the owner's approval of the words on 24 December 2026 |  |
 | [0457](0457-an-agent-for-each-kind-of-call.md) | Each kind of call has an agent of its own, kept in step by our code | 2026-12-25 | accepted |  |
+| [0459](0459-one-page-for-every-part.md) | Every shared part stands on one page, and its picture is compared | 2026-12-25 | accepted |  |

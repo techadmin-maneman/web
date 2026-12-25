@@ -44,6 +44,7 @@ checkout: a database, an org, Cloudflare or GitHub. A script that reads a secret
 | `generate-schema-doc.ts`                        | `docs/schema.md`, from the migrations                                       | `npm run schema`         | `docs/schema.md`                      |
 | `generate-settings-doc.ts`                      | `docs/settings.md`, every setting and where it lives                        | `npm run settings`       | `docs/settings.md`                    |
 | `generate-upkeep-sql.ts`                        | the SQL the seeds run after the visits they write, from the domain's upkeep | `npm run upkeep-sql`     | `scripts/lib/every-visit-upkeep.ts`   |
+| `library-build.ts`                              | the library's page, `/_kit`, a build of its own beside a local one          | each surface's build     | `_kit.html` and `_kit/` in its `dist` |
 | `make-brand.ts`                                 | every drawing of the logo, from the owner's kit in `design/brand/kit`       | by hand                  | `design/brand/`, `marks.ts`           |
 | `make-care-card.ts`                             | the printed care card, A6, from `care-card-words.ts`                        | by hand                  | the PDF and the mark of its words     |
 | `make-house-card.ts`                            | the house referral card                                                     | by hand                  | the image                             |
@@ -54,25 +55,26 @@ checkout: a database, an org, Cloudflare or GitHub. A script that reads a secret
 
 ## ci/
 
-| Script                      | What it does                                                                                                                       | Run by                           | Writes |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ------ |
-| `already-checked.ts`        | which checks these very files already passed                                                                                       | `ci.yml`                         | no     |
-| `apply-ruleset.ts`          | sets main's branch rules on GitHub: a pull request, the named checks on a head that holds all of main, no one past them            | by hand, an admin                | GitHub |
-| `audit.ts`                  | `npm audit`, with the reviewed allowlist, and the production dependencies with none                                                | `npm run audit`, CI              | no     |
-| `auto-merge.ts`             | merges a pull request that passed and should merge itself                                                                          | `auto-merge.yml`                 | GitHub |
-| `production-pages.ts`       | production's built pages opened in Chromium from a local server, failing on an error                                               | `npm run build` first            | no     |
-| `site-production-gate.ts`   | the production site built as it will go live: refused only on what waits for approval, or built with none of the design's material | CI's build job                   | no     |
-| `check-migrations.ts`       | the migrations against the rules in `lib/migration-check.ts`                                                                       | `npm run check:migrations`       | no     |
-| `check-open-points.ts`      | `docs/open-points.md` and every citation of a point                                                                                | `npm run check:open-points`      | no     |
-| `check-wrangler-config.ts`  | every environment redeclares its bindings, within the limits                                                                       | `npm run check:config`, `ci.yml` | no     |
-| `ci-gate.ts`                | fails the gate job unless every job it waits on passed                                                                             | `ci.yml`                         | no     |
-| `ci-health.ts`              | how long CI took over the last days, how often it ended red, and which jobs are flaky                                              | `ci-health.yml`                  | no     |
-| `local-database.ts`         | the local D1 the browser tests start from, made with one D1 kept open; `--check` holds it to wrangler's own apply                  | `local-d1`, CI's smoke job       | a D1   |
-| `lighthouse.ts`             | Lighthouse on the built site and the client app                                                                                    | `npm run lighthouse`, CI         | no     |
-| `lint.ts`                   | ESLint in six runs, so that none holds more types than CI's 4 GB                                                                   | `npm run lint`, CI               | no     |
-| `old-code-on-new-schema.ts` | the deployed code's Worker tests against the new migrations                                                                        | `ci.yml`                         | no     |
-| `playwright-image.ts`       | each job's Playwright image is pinned by its digest and is the version the lockfile installs                                       | CI's build and browser jobs      | no     |
-| `pr-size.ts`                | warns when a pull request changes more by hand than one review reads well                                                          | `ci.yml`                         | no     |
+| Script                      | What it does                                                                                                                       | Run by                                          | Writes |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------ |
+| `already-checked.ts`        | which checks these very files already passed                                                                                       | `ci.yml`                                        | no     |
+| `apply-ruleset.ts`          | sets main's branch rules on GitHub: a pull request, the named checks on a head that holds all of main, no one past them            | by hand, an admin                               | GitHub |
+| `audit.ts`                  | `npm audit`, with the reviewed allowlist, and the production dependencies with none                                                | `npm run audit`, CI                             | no     |
+| `auto-merge.ts`             | merges a pull request that passed and should merge itself                                                                          | `auto-merge.yml`                                | GitHub |
+| `production-pages.ts`       | production's built pages opened in Chromium from a local server, failing on an error                                               | `npm run build` first                           | no     |
+| `site-production-gate.ts`   | the production site built as it will go live: refused only on what waits for approval, or built with none of the design's material | CI's build job                                  | no     |
+| `check-migrations.ts`       | the migrations against the rules in `lib/migration-check.ts`                                                                       | `npm run check:migrations`                      | no     |
+| `check-open-points.ts`      | `docs/open-points.md` and every citation of a point                                                                                | `npm run check:open-points`                     | no     |
+| `check-wrangler-config.ts`  | every environment redeclares its bindings, within the limits                                                                       | `npm run check:config`, `ci.yml`                | no     |
+| `ci-gate.ts`                | fails the gate job unless every job it waits on passed                                                                             | `ci.yml`                                        | no     |
+| `ci-health.ts`              | how long CI took over the last days, how often it ended red, and which jobs are flaky                                              | `ci-health.yml`                                 | no     |
+| `local-database.ts`         | the local D1 the browser tests start from, made with one D1 kept open; `--check` holds it to wrangler's own apply                  | `local-d1`, CI's smoke job                      | a D1   |
+| `lighthouse.ts`             | Lighthouse on the built site and the client app                                                                                    | `npm run lighthouse`, CI                        | no     |
+| `lint.ts`                   | ESLint in six runs, so that none holds more types than CI's 4 GB                                                                   | `npm run lint`, CI                              | no     |
+| `old-code-on-new-schema.ts` | the deployed code's Worker tests against the new migrations                                                                        | `ci.yml`                                        | no     |
+| `kit-pictures.ts`           | the library page's pictures, in CI's own image, against those kept in `docs/fidelity/kit/`, or written again                       | `npm run kit:check`, `npm run kit:pictures`, CI | no     |
+| `playwright-image.ts`       | each job's Playwright image is pinned by its digest and is the version the lockfile installs                                       | CI's build and browser jobs                     | no     |
+| `pr-size.ts`                | warns when a pull request changes more by hand than one review reads well                                                          | `ci.yml`                                        | no     |
 
 ## release/
 
@@ -138,8 +140,7 @@ The sample values `whatsapp-templates.ts` gives WhatsApp's reviewers are in `src
 ## fidelity/
 
 `fidelity.ts` is the harness for the public site, and `fidelity-refer.ts` shoots the referral landing beside its
-boards into `docs/fidelity/` (`npm run fidelity:refer`); `fidelity-kit.ts` shoots the console's kit, every shared part
-in its states (`npm run fidelity:ops`). They write only those images. The client and technician apps' pairs against
+boards into `docs/fidelity/` (`npm run fidelity:refer`). They write only those images. The client and technician apps' pairs against
 Phase 2's boards were retired once each app was rebuilt to its redesign's prototype (`docs/fidelity-method.md`).
 `site-boards.ts` opens the site redesign's boards for `fidelity.ts` and `fidelity-refer.ts`, and walks `/book`'s and
 the try-on's boards to each of their states as a visitor would.

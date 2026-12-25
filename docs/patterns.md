@@ -2,7 +2,7 @@
 
 [The design standard](design-standard.md) says how every screen looks and works; this page says which part of `packages/ui` does each thing, and how to call it. Where a part falls short of the standard, the line says what to use until it changes.
 
-Every part is in the kit: run a local console (`npm run dev:ops`, or the local build) and open `/_kit` to see each one in its states, on paper and on the ink. The nightly fidelity run shoots the kit, in the light theme and the dark, to `docs/fidelity/ops/`.
+Every part is on the library's page: open `/_kit` on a local build of the site, either app or the console (`npm run dev:ops`) to see each one in its states, in that surface's look. CI compares its pictures with those kept in `docs/fidelity/kit/` on every pull request.
 
 ## The parts
 
@@ -12,7 +12,7 @@ Take every control and every recurring piece from `packages/ui`; a screen's own 
 - **Colour** is a role where a part can stand on either ground: `--surface`, `--on-surface`, `--on-surface-muted`, `--border-subtle`, `--border-control`, `--status-*`. A screen on the ink says so with `data-ground="ink"` on its root, and every part beneath follows.
 - **Sizes** come from the scale and the spaces in `packages/brand`; a size only one app draws is in that app's `src/styles/tokens.css`.
 
-- **New parts first**: a part the kit lacks goes into `packages/ui` and `/_kit`, in the light and dark themes, before any screen uses it.
+- **New parts first**: a part the library lacks goes into `packages/ui`, with its samples in `packages/ui/shown/`, before any screen uses it.
 - **A period** is a `DateRange` (`DateRangeField` in a form), never two date boxes; **a time of day** is a `TimePicker`. A single day is a `DateInput`, and the booking grid keeps `DateStrip` and `TimeChoice`.
 
 ## Opening and changing
