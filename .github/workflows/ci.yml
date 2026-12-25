@@ -160,11 +160,10 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
-        # ESLint type-checks through twelve TypeScript projects. One run of them all
-        # outgrows Node's default heap (about 2 GB) and this 4 GB; scripts/ci/lint.ts
-        # runs them in six parts.
+        # ESLint type-checks through twelve TypeScript projects, in six parts one after
+        # another (scripts/ci/lint.ts). The console's needs more than 4 GB; the runner has 16.
         env:
-          NODE_OPTIONS: --max-old-space-size=4096
+          NODE_OPTIONS: --max-old-space-size=6144
         run: npm run lint
       # actionlint's own release, checked against its published sum and kept between runs: no image to pull from a
       # registry that can be down.
