@@ -486,5 +486,5 @@ export function expectNoPictureRecorded(traffic: readonly UsageCall[]): void {
 }
 
 /** A line of words with a link that opens a new tab, as the page holds it: the link says so before the line goes on. */
-export const lineWithNewTab = ({ says, link }: { readonly says: string; readonly link: string }): string =>
-  says.replace(link, `${link}\u2060, ${NEW_TAB}`);
+export const lineWithNewTab = ({ says, link }: { readonly says: string; readonly link: string | null }): string =>
+  link === null ? says : says.replace(link, `${link}\u2060, ${NEW_TAB}`);

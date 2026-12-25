@@ -173,10 +173,28 @@
     }
   }
 
-  /* At text a third larger a phone's line has no room for a word between a record's mark and even one action, so it too
-     takes a line of its own. */
+  /* At text a third larger a phone's line has no room for a word between a record's mark and even one action, nor for a
+     long word beside an action's own, so it too takes a line of its own. */
   @media (max-width: 340px) {
-    .row:has(> .lead > :not(.heading, a)):has(> .actions > * > :is(a, button)) {
+    .row:is(:has(> .lead > :not(.heading, a)), :has(> .lead .long)):has(> .actions > * > :is(a, button)) {
+      flex-wrap: wrap;
+
+      > .actions {
+        flex: 0 0 calc(100% + var(--page-head-right));
+        margin-right: calc(var(--page-head-right) * -1);
+      }
+    }
+  }
+
+  /* A way back is narrow, so its title keeps the action beside it a little longer: closer to the arrow first. */
+  @media (max-width: 350px) {
+    .lead:has(> a) {
+      gap: var(--sp-8);
+    }
+  }
+
+  @media (max-width: 335px) {
+    .row:has(> .lead > a):has(> .actions > * > :is(a, button)) {
       flex-wrap: wrap;
 
       > .actions {

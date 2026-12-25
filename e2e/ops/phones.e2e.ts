@@ -333,6 +333,26 @@ test("keeps a Settings page's one button on its title's line at text a third lar
   const add = await page.getByRole("main").getByRole("button", { name: settings.discountCodes.make }).boundingBox();
   if (title === null || add === null) throw new Error("the head is not drawn");
   expect(add.y).toBeLessThan(title.y + title.height);
+
+  // Nor does its title break inside a word there, or on the narrowest phone.
+  const broken: string[] = [];
+  for (let width = 390; width >= 320; width -= 5) {
+    await page.setViewportSize({ width, height: 650 });
+    const words = await page.getByRole("heading", { level: 1 }).evaluate((heading) => {
+      const found: string[] = [];
+      const texts = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+      for (let node = texts.nextNode(); node !== null; node = texts.nextNode())
+        for (const { 0: word, index } of (node.textContent ?? "").matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(node, index);
+          range.setEnd(node, index + word.length);
+          if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) found.push(word);
+        }
+      return found;
+    });
+    broken.push(...words.map((word) => `${word} at ${String(width)}`));
+  }
+  expect(broken).toEqual([]);
 });
 
 // Each visit was a card, a value to a line under its column's name.
