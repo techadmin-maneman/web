@@ -728,7 +728,7 @@ export const settings = {
       terms: "Terms",
     },
     /** Beside how many items a supplier lists, and how many of its orders are open: those that need something. */
-    noPrice: (count: number) => keptWhole(`${String(count)} without a price`),
+    noPrice: (count: number) => keptWhole(`${String(count)} no price`),
     late: (count: number) => keptWhole(`${String(count)} late`),
     itemsMeta: (count: number) => keptWhole(`${String(count)} ${count === 1 ? "item" : "items"}`),
     openMeta: (count: number) => keptWhole(`${String(count)} open`),
