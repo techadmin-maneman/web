@@ -1,4 +1,4 @@
-// Every state a kind's agent can stand in, and what the API says of it. test/worker/calls/agent-table.test.ts holds the
+// Every state a kind's agent can stand in, and what the API says of it. test/worker/calls/agent-table-rows.ts holds the
 // first to be what the server says, and test/dom/ops-call-kind-words.test.ts has the page and the list say no more than is so.
 
 interface StandsAs {

@@ -4,6 +4,7 @@
 
 import type { CallKindShape } from "../../policy/call-kinds.ts";
 import { agentOf, type AgentFile, type AgentSpec } from "../../policy/call-agents.ts";
+import { OWN_ITEM } from "../../policy/library.ts";
 import type { Answered, Edited, ResultChange } from "../../providers/calling/agents.ts";
 import { asEdits, keepEdits, ourWordsBack } from "./agent-edits.ts";
 import { versionShapes } from "./call-kinds.ts";
@@ -21,15 +22,19 @@ import {
   type Wanted,
 } from "./keeping-agents.ts";
 
-/** The library's texts as they were in use at a time. */
-async function filesAt(db: D1Database, at: string): Promise<readonly (AgentFile & { id: string; own: number })[]> {
+/** The texts of some library items, and of our own, as they were in use at a time. */
+async function filesAt(
+  db: D1Database,
+  at: string,
+  picked: readonly string[],
+): Promise<readonly (AgentFile & { id: string; own: number })[]> {
   const { results } = await db
     .prepare(
       `SELECT i.id, i.name, v.role, i.added_by IS NULL AS own, v.text FROM library_items i
-       JOIN library_versions v ON v.item_id = i.id AND v.set_at <= ?1 AND (v.replaced_at IS NULL OR v.replaced_at > ?1)
-       WHERE i.retired_at IS NULL OR i.retired_at > ?1`,
+       CROSS JOIN library_versions v ON v.item_id = i.id AND v.set_at <= ?1 AND (v.replaced_at IS NULL OR v.replaced_at > ?1)
+       WHERE i.id IN (SELECT value FROM json_each(?2)) AND (i.retired_at IS NULL OR i.retired_at > ?1)`,
     )
-    .bind(at)
+    .bind(at, JSON.stringify([OWN_ITEM, ...picked]))
     .all<AgentFile & { id: string; own: number }>();
   return results;
 }
@@ -53,7 +58,7 @@ async function carriedBy(
   if (found === undefined) return null;
   const { shape } = found;
   if (made.state === "made" && live === (await hashOf(keeper, made.spec))) return { shape, sent: made.spec };
-  const files = await filesAt(db, at);
+  const files = await filesAt(db, at, shape.library);
   const picked = shape.library.flatMap((id) => files.filter((file) => file.id === id));
   const then = agentOf(kind, shape, [...files.filter(({ own }) => own === 1), ...picked]);
   const isAsItWas = then.state === "made" && live === (await hashOf(keeper, then.spec));

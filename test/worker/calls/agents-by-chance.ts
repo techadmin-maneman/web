@@ -86,7 +86,7 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
   /** The agent each call went on. */
   const rangOn = new Map<string, HeldAgent>();
   /** Whether the last daily look was finished. */
-  let isLooked = false;
+  const last = { isLooked: false };
   const others = strangers(world, NOT_OURS);
   const theirs = () =>
     JSON.stringify(
@@ -108,7 +108,7 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
     };
     const context = { env, deps, log: createLogger(), budget: createCallBudget(calls) };
     const ran = await CALL_AGENT_JOBS.find((each) => each.name === name)?.run(context as unknown as CronContext);
-    if (name === "call_agents_check") isLooked = ran === undefined;
+    if (name === "call_agents_check") last.isLooked = ran === undefined;
     return ran;
   };
   const tryAgain = (kind: Kind) =>
@@ -277,7 +277,7 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
     else if (how < 0.42) await job("call_agents_check");
     else await job("call_agents", chance() < 0.3 ? 4 : 40);
     // Whatever state each is in, and before anybody presses anything: once a look is finished all are as they should be.
-    if (how >= 0.28 && how < 0.42 && isLooked) touched = new Set();
+    if (how >= 0.28 && how < 0.42 && last.isLooked) touched = new Set();
     await look(`step ${String(step)}`);
   }
 
@@ -322,7 +322,7 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
     }
     clock += 20 * 60;
     await job("call_agents_check");
-    if (isLooked) touched = new Set();
+    if (last.isLooked) touched = new Set();
     await look(`day ${String(day)}`);
     for (const kind of KINDS) await tryAgain(kind);
     for (let turns = 0; turns < 4; turns += 1) {

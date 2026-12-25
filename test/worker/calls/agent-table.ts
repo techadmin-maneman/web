@@ -196,6 +196,11 @@ export async function bringTo(standing: Standing, made: World): Promise<void> {
     if (!changes.includes(standing)) await approve(KIND, next, after(-8));
   }
   switch (standing) {
+    case "first being made":
+    case "in step":
+    case "on its way":
+    case "refused before any words were live":
+      return;
     case "stopped before its words were saved":
       return stopsAt("down", saves);
     case "half changed":
@@ -205,18 +210,19 @@ export async function bringTo(standing: Standing, made: World): Promise<void> {
     case "refused":
       return isNew ? stopsAt("refused", saves) : undefined;
     case "too long":
-      return void (await keep());
+      await keep();
+      return;
     case "found missing by a call":
-      return void (await run("UPDATE call_agents SET live_version = NULL"));
+      await run("UPDATE call_agents SET live_version = NULL");
+      return;
     case "with a draft that waits":
-      return void (await run(
+      await run(
         `INSERT OR IGNORE INTO call_kind_versions (id, kind_id, version, shape, revision, set_at)
          SELECT 'a-draft', kind_id, version + 1, json_set(shape, '$.brief', 'Third words.'), 'd', ?2 FROM call_kind_versions
          WHERE kind_id = ?1 AND approved_at IS NOT NULL ORDER BY version DESC LIMIT 1`,
         KIND,
         after(-7).toISOString(),
-      ));
-    default:
+      );
       return;
   }
 }
@@ -287,7 +293,9 @@ export function handsOn(made: World, neverOurs: readonly string[], asks: Readonl
     },
     ...["min_duration_s", "skip_voicemail", "parent_disposition_id", ...Object.keys(rules)].map((rule) => ({
       what: `${name}: ${rule} set`,
-      does: () => setAt(category(name), ["rules", rule], () => (rule === "skip_voicemail" ? true : 60)),
+      does: () => {
+        setAt(category(name), ["rules", rule], () => (rule === "skip_voicemail" ? true : 60));
+      },
     })),
     ...questions.flatMap((question): Hand[] => {
       const held = () => category(name)?.questions.find((each) => each.name === question.name);
@@ -295,10 +303,11 @@ export function handsOn(made: World, neverOurs: readonly string[], asks: Readonl
       return [
         {
           what: `${name}: ${question.name} taken out`,
-          does: () =>
+          does: () => {
             setAt(category(name), ["questions"], (all) =>
               (all as { name: string }[]).filter((q) => q.name !== question.name),
-            ),
+            );
+          },
         },
         {
           what: `${name}: ${question.name} asked another way`,
@@ -315,13 +324,17 @@ export function handsOn(made: World, neverOurs: readonly string[], asks: Readonl
     settings: [
       ...settings.map((path) => ({
         what: path.join("."),
-        does: () => setAt(body().agent_config, path, otherwise),
+        does: () => {
+          setAt(body().agent_config, path, otherwise);
+        },
       })),
       ...neverOurs
         .filter((path) => path !== "webhook_url")
         .map((path) => ({
           what: path,
-          does: () => setAt(body().agent_config, path.split("."), () => ({ theirs: "By hand" })),
+          does: () => {
+            setAt(body().agent_config, path.split("."), () => ({ theirs: "By hand" }));
+          },
         })),
     ],
     others: [
