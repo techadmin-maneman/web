@@ -17,7 +17,7 @@ export interface ResultChange {
 }
 
 /** An agent of our own as the provider lists it: its name is ours, for this environment and one kind. */
-export interface AgentListed {
+interface AgentListed {
   readonly id: string;
   readonly kind: string;
 }

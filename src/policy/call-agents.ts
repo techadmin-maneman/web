@@ -13,8 +13,7 @@ export interface AgentFile {
 }
 
 /** What each call brings, by the name the agent's words have it by. */
-export const CALL_SLOTS = ["script", "questions"] as const;
-export type CallSlot = (typeof CALL_SLOTS)[number];
+type CallSlot = "script" | "questions";
 /** A stretch of an agent's words: as written, or what the call brings there. */
 export type AgentWords = { readonly text: string } | { readonly slot: CallSlot };
 
