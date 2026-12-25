@@ -126,6 +126,8 @@ li.beneath {
 }
 
 .cards > .card {
+  --ui-quiet: var(--ui-raised);
+
   display: grid;
   gap: var(--sp-12);
   padding: var(--sp-12);
