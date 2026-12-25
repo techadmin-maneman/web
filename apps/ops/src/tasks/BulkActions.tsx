@@ -130,6 +130,7 @@ function CloseAll({
   if (group === null || !one || CLOSED_ALONE.has(group)) return null;
   const words = closeWords(group);
   const waiting = reason.trim() === "";
+  const held = busy || settling;
   return (
     <Popover
       look="field"
@@ -145,7 +146,8 @@ function CloseAll({
           className={styles.closeAll}
           onSubmit={(event) => {
             event.preventDefault();
-            if (waiting) return;
+            // What the bar has on its way ends first; the panel and its reason wait for it.
+            if (waiting || held) return;
             close();
             onClose(reason.trim());
           }}
@@ -168,6 +170,7 @@ function CloseAll({
             type="submit"
             variant="primary"
             disabled={waiting}
+            settling={held}
             aria-describedby={describedBy("close-chosen-why", waiting)}
           >
             {copy.close(chosen.length)}
@@ -202,6 +205,7 @@ function AssignAll(
           <PopoverItem
             key={email}
             onClick={() => {
+              if (props.busy || props.settling) return;
               close();
               props.onAssign(email);
             }}

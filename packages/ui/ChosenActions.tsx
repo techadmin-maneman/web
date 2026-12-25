@@ -286,6 +286,7 @@ export function ChosenButton<Row>(props: {
               words
               variant={action.tone === "danger" ? "secondary" : action.tone}
               tone={action.tone === "danger" ? "danger" : undefined}
+              settling={props.busy !== null}
               onClick={() => {
                 close();
                 props.onSend();
