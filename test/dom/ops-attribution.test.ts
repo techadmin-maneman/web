@@ -678,7 +678,10 @@ describe("A spend import", () => {
       "2026-09-19,gurgaon-search,1250.00",
       "2026-09-20,brand,300.00",
     ];
-    Object.defineProperty(file, "files", { configurable: true, value: [new File([csv.join(String.fromCharCode(10))], "campaigns.csv")] });
+    Object.defineProperty(file, "files", {
+      configurable: true,
+      value: [new File([csv.join(String.fromCharCode(10))], "campaigns.csv")],
+    });
     await act(async () => {
       file.dispatchEvent(new Event("change", { bubbles: true }));
       await answered();

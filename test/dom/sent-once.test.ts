@@ -69,7 +69,7 @@ function button(words: string): HTMLButtonElement {
 }
 
 /** Pressed by a finger, or by the keyboard, whose Enter or Space a browser turns into a click that counts none. */
-async function press(each: HTMLButtonElement, by: "finger" | "keyboard" = "finger") {
+async function press(each: HTMLElement, by: "finger" | "keyboard" = "finger") {
   act(() => {
     each.focus();
     each.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: by === "finger" ? 1 : 0 }));
@@ -112,7 +112,8 @@ describe("signing off a fit", () => {
 
   it("is sent once however often it is pressed", async () => {
     await show("client", panel, () => undefined);
-    for (const check of Object.values(copy.checks)) await press(button(check));
+    for (const tick of page.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) await press(tick);
+    expect(page.querySelectorAll("input:checked")).toHaveLength(Object.values(copy.checks).length);
     await sendsOnce(button(copy.happy));
   });
 });
