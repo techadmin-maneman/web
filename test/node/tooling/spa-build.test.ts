@@ -30,7 +30,7 @@ function built(page: string, withWorker: boolean, environment = "staging"): stri
     "index-a1.js",
     "shared-b2.js",
     "SettingsScreen-d4.js",
-    "PartsScreen-e5.js",
+    "LibraryPage-e5.js",
     "usage-library-f6.js",
     "usage-recorder-g7.js",
   ]) {
@@ -60,7 +60,7 @@ describe("the JavaScript a first visit fetches", () => {
 describe("what a service worker keeps", () => {
   it("is every script, and the worker; nothing where there is no worker", () => {
     expect(names(precachedScripts(built(PAGE, true)))).toEqual([
-      "assets/PartsScreen-e5.js",
+      "assets/LibraryPage-e5.js",
       "assets/SettingsScreen-d4.js",
       "assets/index-a1.js",
       "assets/shared-b2.js",

@@ -1,0 +1,102 @@
+/* The library's page (./LibraryPage.tsx): a plain list of the parts, each state under its name. It sets no part's look. */
+
+.page {
+  display: grid;
+  gap: var(--sp-48);
+  padding: var(--sp-24) var(--sp-16) var(--sp-64);
+}
+
+.group {
+  display: grid;
+  gap: var(--sp-16);
+  padding: var(--sp-16) 0;
+}
+
+.head {
+  margin: 0;
+}
+
+.part {
+  display: grid;
+  gap: var(--sp-8);
+}
+
+.samples {
+  display: grid;
+  gap: var(--sp-8);
+}
+
+.sample {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+/* Without a least width of its own a long word would widen the page, not wrap in its part. */
+.page > *,
+.group > *,
+.part > *,
+.samples > *,
+.sample > * {
+  min-width: 0;
+}
+
+.name,
+.state {
+  margin: 0;
+}
+
+.state {
+  color: var(--muted);
+}
+
+.page > .group > .part {
+  border-top: var(--hairline) solid var(--border-subtle);
+  padding-top: var(--sp-12);
+}
+
+.card,
+.ink {
+  padding: var(--sp-8);
+  border-radius: var(--radius-card);
+}
+
+.card {
+  border: var(--hairline) solid var(--border-subtle);
+  background: var(--surface);
+}
+
+.ink {
+  background: var(--surface);
+  color: var(--on-surface);
+}
+
+/* A box around a sample that changes nothing about how the part lies in it. */
+.within {
+  display: contents;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+/* What stands at the window's edge is held to this box instead. */
+.stage,
+.stageTall {
+  position: relative;
+  overflow: hidden;
+  contain: layout paint;
+  min-height: calc(var(--sp-64) * 2);
+}
+
+.stageTall {
+  min-height: calc(var(--sp-64) * 6);
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: auto;
+}

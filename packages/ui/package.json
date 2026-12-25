@@ -159,7 +159,8 @@
     "./CancelButton": "./CancelButton.tsx",
     "./Apart": "./Apart.tsx",
     "./NoValue": "./NoValue.tsx",
-    "./WholeWords": "./WholeWords.tsx"
+    "./WholeWords": "./WholeWords.tsx",
+    "./shown": "./shown/LibraryPage.tsx"
   },
   "dependencies": {
     "@maneman/brand": "0.0.0",

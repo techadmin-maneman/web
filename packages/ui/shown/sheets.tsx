@@ -1,0 +1,284 @@
+// The library page's sheets, drawers and menus (./LibraryPage.tsx). Each opens by its own name in the address, `?open=`.
+
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { Button } from "../Button.tsx";
+import { ConfirmSheet } from "../ConfirmSheet.tsx";
+import { DescriptionList } from "../DescriptionList.tsx";
+import { Dialog } from "../Dialog.tsx";
+import { Drawer } from "../Drawer.tsx";
+import { DrawerButton } from "../DrawerButton.tsx";
+import { FormActions } from "../FormActions.tsx";
+import { FormDrawer } from "../FormDrawer.tsx";
+import { PickerSheet } from "../PickerSheet.tsx";
+import {
+  Popover,
+  PopoverChoice,
+  PopoverGroup,
+  PopoverHeading,
+  PopoverItem,
+  PopoverLink,
+  PopoverNote,
+} from "../Popover.tsx";
+import { SearchMenu } from "../SearchMenu.tsx";
+import { Sheet, SheetClose, SheetPanel } from "../Sheet.tsx";
+import { typeLook } from "../type.ts";
+import { FACTS, LISTS } from "./page-words.ts";
+import styles from "./library-page.module.css";
+import { Kept, nothing, opening, PressedOpen, shown, touched, type Sample } from "./sample.tsx";
+import { ACTS, DAYS, FIELDS, LONG_LINE, PEOPLE, SAID, STATES } from "./words.ts";
+
+const people = [
+  { key: "rohan", label: PEOPLE.rohan, detail: PEOPLE.area, onChoose: nothing },
+  { key: "karan", label: PEOPLE.karan, detail: PEOPLE.otherArea, onChoose: nothing },
+];
+
+const cityMenu = (look: "field" | "box") => (
+  <Kept<string> start={FIELDS.cities[0]}>
+    {(city, keep) => (
+      <Popover look={look} align="start" icon={ACTION_ICONS.mapPin} label={FIELDS.city} button={city}>
+        {(close) => (
+          <PopoverGroup label={FIELDS.city} note={SAID.gst}>
+            {FIELDS.cities.map((each, at) => (
+              <PopoverChoice
+                key={each}
+                chosen={each === city}
+                detail={LISTS.pieces[0].count + at}
+                detailTone={at === 1 ? "warning" : "muted"}
+                onClick={() => {
+                  keep(each);
+                  close();
+                }}
+              >
+                {each}
+              </PopoverChoice>
+            ))}
+          </PopoverGroup>
+        )}
+      </Popover>
+    )}
+  </Kept>
+);
+
+const actsMenu = (
+  <Popover label={ACTS.more} button={ACTS.more} look="box" align="start">
+    {(close) => (
+      <>
+        <PopoverHeading>{PEOPLE.rohan}</PopoverHeading>
+        <PopoverNote>{PEOPLE.area}</PopoverNote>
+        <PopoverItem onClick={close}>{ACTS.book}</PopoverItem>
+        <PopoverLink href="#library">{ACTS.all}</PopoverLink>
+        <PopoverItem tone="danger" onClick={close}>
+          {ACTS.remove}
+        </PopoverItem>
+      </>
+    )}
+  </Popover>
+);
+
+const drawer = (wide: boolean) => (
+  <Drawer
+    titleId="library-drawer"
+    title={DAYS.service}
+    sub={PEOPLE.rohan}
+    wide={wide}
+    close={ACTS.close}
+    onDismiss={nothing}
+    foot={
+      <>
+        <Button variant="outline" size="control">
+          {ACTS.cancel}
+        </Button>
+        <Button variant="primary" size="control">
+          {ACTS.save}
+        </Button>
+      </>
+    }
+  >
+    <DescriptionList layout="ends" items={FACTS.items} />
+  </Drawer>
+);
+
+export const sheets: readonly Sample[] = [
+  opening("Sheet", STATES.open, "sheet", () => (
+    <Sheet labelledBy="library-sheet" onClose={nothing} onCancel={nothing}>
+      <SheetPanel>
+        <SheetClose onClose={nothing}>{ACTS.close}</SheetClose>
+        <h2 className={typeLook("card")} id="library-sheet">
+          {DAYS.service}
+        </h2>
+        <p>{LONG_LINE}</p>
+        <Button variant="primary" size="action">
+          {ACTS.next}
+        </Button>
+      </SheetPanel>
+    </Sheet>
+  )),
+  ...shown("SheetPanel", [[STATES.rest, () => <SheetPanel>{LONG_LINE}</SheetPanel>]]),
+  ...shown("SheetClose", [
+    ...touched(() => <SheetClose onClose={nothing}>{ACTS.close}</SheetClose>),
+    [
+      "Quiet",
+      () => (
+        <SheetClose quiet onClose={nothing}>
+          {ACTS.close}
+        </SheetClose>
+      ),
+    ],
+  ]),
+  opening("PickerSheet", STATES.open, "picker-sheet", () => (
+    <PickerSheet title={DAYS.start} onClose={nothing}>
+      {(close) => (
+        <Button variant="primary" size="action" onClick={close}>
+          {ACTS.next}
+        </Button>
+      )}
+    </PickerSheet>
+  )),
+  opening("ConfirmSheet", "On navy", "question", () => (
+    <ConfirmSheet
+      title={SAID.refund}
+      body={SAID.refundBody}
+      yes={ACTS.yes}
+      no={ACTS.no}
+      onYes={nothing}
+      onNo={nothing}
+    />
+  )),
+  opening("ConfirmSheet", "On paper", "question-paper", () => (
+    <ConfirmSheet
+      onPaper
+      title={SAID.refund}
+      body={SAID.refundBody}
+      yes={ACTS.yes}
+      no={ACTS.no}
+      onYes={nothing}
+      onNo={nothing}
+    />
+  )),
+  opening("Dialog", STATES.open, "dialog", () => (
+    <Dialog labelledBy="library-dialog" className={styles.dialog ?? ""} canClose onDismiss={nothing}>
+      <h2 className={typeLook("card")} id="library-dialog">
+        {SAID.refund}
+      </h2>
+      <p>{SAID.refundBody}</p>
+    </Dialog>
+  )),
+  opening("Drawer", STATES.open, "drawer", () => drawer(false)),
+  opening("Drawer", "Wide", "drawer-wide", () => drawer(true)),
+  opening("FormDrawer", STATES.open, "form-drawer", () => (
+    <FormDrawer
+      title={FACTS.service}
+      sub={PEOPLE.rohan}
+      onClose={nothing}
+      foot={
+        <Button variant="primary" size="control">
+          {ACTS.add}
+        </Button>
+      }
+    >
+      <p>{LONG_LINE}</p>
+    </FormDrawer>
+  )),
+  ...shown("DrawerButton", [
+    ...touched(() => <DrawerButton label={FACTS.service}>{() => <p>{LONG_LINE}</p>}</DrawerButton>),
+    [
+      "The page’s main one",
+      () => (
+        <DrawerButton primary label={FACTS.service}>
+          {() => <p>{LONG_LINE}</p>}
+        </DrawerButton>
+      ),
+    ],
+    [
+      STATES.off,
+      () => (
+        <DrawerButton label={FACTS.service} waitsFor={SAID.waits}>
+          {() => <p>{LONG_LINE}</p>}
+        </DrawerButton>
+      ),
+    ],
+  ]),
+  ...shown("FormActions", [
+    [
+      STATES.rest,
+      () => (
+        <FormActions>
+          <Button variant="outline" size="control">
+            {ACTS.cancel}
+          </Button>
+          <Button variant="primary" size="control">
+            {ACTS.save}
+          </Button>
+        </FormActions>
+      ),
+    ],
+  ]),
+  ...shown("Popover", [
+    ...touched(() => actsMenu),
+    ["As a field", () => cityMenu("field")],
+    ["As a box", () => cityMenu("box")],
+    [
+      STATES.count,
+      () => (
+        <Popover label={ACTS.more} button={ACTS.more} look="field" count={3}>
+          {() => <PopoverNote>{PEOPLE.area}</PopoverNote>}
+        </Popover>
+      ),
+    ],
+  ]),
+  opening("Popover", STATES.open, "menu", () => <PressedOpen>{actsMenu}</PressedOpen>),
+  opening("PopoverChoice", STATES.open, "menu-choices", () => <PressedOpen>{cityMenu("field")}</PressedOpen>),
+  ...shown("PopoverGroup", [
+    [STATES.rest, () => <PopoverGroup label={FIELDS.city}>{FIELDS.cities.join(", ")}</PopoverGroup>],
+  ]),
+  ...shown("PopoverHeading", [[STATES.rest, () => <PopoverHeading>{FIELDS.city}</PopoverHeading>]]),
+  ...shown("PopoverNote", [[STATES.rest, () => <PopoverNote>{PEOPLE.area}</PopoverNote>]]),
+  ...shown("PopoverItem", [
+    ...touched(() => <PopoverItem onClick={nothing}>{ACTS.book}</PopoverItem>),
+    [
+      "Danger",
+      () => (
+        <PopoverItem tone="danger" onClick={nothing}>
+          {ACTS.remove}
+        </PopoverItem>
+      ),
+    ],
+  ]),
+  ...shown(
+    "PopoverLink",
+    touched(() => <PopoverLink href="#library">{ACTS.all}</PopoverLink>),
+  ),
+  ...shown("SearchMenu", [
+    [
+      STATES.rest,
+      () => (
+        <Kept start="">
+          {(text, keep) => (
+            <SearchMenu
+              label={FIELDS.find}
+              value={text}
+              onChange={keep}
+              groups={[]}
+              none={SAID.none}
+              keyHint="/"
+              open={false}
+            />
+          )}
+        </Kept>
+      ),
+    ],
+  ]),
+  opening("SearchMenu", STATES.open, "search", () => (
+    <SearchMenu
+      open
+      label={FIELDS.find}
+      value={PEOPLE.rohan}
+      onChange={nothing}
+      groups={[{ key: "clients", name: LISTS.client, results: people }]}
+      none={SAID.none}
+    />
+  )),
+  opening("SearchMenu", STATES.empty, "search-empty", () => (
+    <SearchMenu open label={FIELDS.find} value={PEOPLE.rohan} onChange={nothing} groups={[]} none={SAID.none} />
+  )),
+];

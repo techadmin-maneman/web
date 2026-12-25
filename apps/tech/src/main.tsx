@@ -13,11 +13,11 @@ import "./styles/global.css";
 reportUncaughtErrors();
 takeSignInMark();
 
-// The parts page (./parts/PartsScreen.tsx) is built into local builds alone: elsewhere the condition is false when the
-// build writes it, so its import is dropped with it.
-const PartsScreen =
+// The library's page (packages/ui/shown/LibraryPage.tsx) is built into local builds alone: elsewhere the condition is
+// false when the build writes it, so its import is dropped with it.
+const LibraryPage =
   import.meta.env.MM_ENV === "local"
-    ? lazyScreen(() => import("./parts/PartsScreen.tsx").then((module) => module.PartsScreen))
+    ? lazyScreen(() => import("@maneman/ui/shown").then((module) => module.LibraryPage))
     : null;
 
 const root = document.getElementById("root");
@@ -28,9 +28,9 @@ function draw(): void {
   createRoot(shell).render(
     <StrictMode>
       <ErrorBoundary>
-        {PartsScreen !== null && window.location.pathname === "/_parts" ? (
+        {LibraryPage !== null && window.location.pathname === "/_kit" ? (
           <Suspense fallback={null}>
-            <PartsScreen />
+            <LibraryPage look="tech" />
           </Suspense>
         ) : (
           <App />

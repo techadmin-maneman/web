@@ -1,0 +1,195 @@
+// The library page's messages and questions (./LibraryPage.tsx).
+
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ICONS } from "@maneman/brand/icons";
+import { Button } from "../Button.tsx";
+import { CheckLine, CheckPanel, CheckWarning } from "../CheckPanel.tsx";
+import { DeleteAction } from "../DeleteAction.tsx";
+import { EmptyState } from "../EmptyState.tsx";
+import { ErrorBoundary } from "../ErrorBoundary.tsx";
+import { ErrorRef } from "../ErrorRef.tsx";
+import { InlineMessage } from "../InlineMessage.tsx";
+import { MessagePreview } from "../MessagePreview.tsx";
+import { Missing } from "../Missing.tsx";
+import { Note } from "../Note.tsx";
+import { Notice } from "../Notice.tsx";
+import { NoticeLine } from "../NoticeLine.tsx";
+import { ProblemCard } from "../ProblemCard.tsx";
+import { FormRefusal, Refusal, Refused } from "../Refusal.tsx";
+import { Failed, Loading, PanelFailed, PanelLoading, PanelMissing } from "../States.tsx";
+import { Toast } from "../Toast.tsx";
+import { UpdateReady } from "../UpdateReady.tsx";
+import { VisuallyHidden } from "../VisuallyHidden.tsx";
+import { FRAME } from "./page-words.ts";
+import { nothing, opening, PressedOpen, shown, taken, touched, type Ground, type Sample } from "./sample.tsx";
+import { ACTS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
+
+const CARD_AND_INK: readonly Ground[] = ["card", "ink"];
+
+function Breaks(): never {
+  throw new Error("The library page's own, to show what is drawn in a broken part's place.");
+}
+
+const book = (
+  <Button variant="outline" size="control">
+    {ACTS.book}
+  </Button>
+);
+
+const remove = <DeleteAction name={PEOPLE.rohan} send={taken} refusal={() => SAID.wrong} onDeleted={nothing} />;
+
+const failed = (ground: Ground) => (
+  <Failed
+    message={SAID.failed}
+    retry={ACTS.retry}
+    onRetry={nothing}
+    button={ground === "ink" ? "outlineOnInk" : "outline"}
+  />
+);
+
+export const messages: readonly Sample[] = [
+  opening("Toast", STATES.rest, "message", () => <Toast>{SAID.removed}</Toast>),
+  opening("Toast", STATES.icon, "message-icon", () => <Toast icon={ICONS.tick}>{SAID.saved}</Toast>),
+  opening("Toast", "Across the window", "message-wide", () => <Toast fullWidth>{SAID.noSignal}</Toast>),
+  opening("Toast", STATES.lines, "message-lines", () => <Toast>{LONG_LINE}</Toast>),
+  ...shown("Notice", [
+    ["For information", () => <Notice>{SAID.gst}</Notice>],
+    ["A warning", () => <Notice tone="warning">{SAID.linkEnds}</Notice>],
+    ["Something wrong", () => <Notice tone="bad">{SAID.linkFailed}</Notice>],
+    [STATES.long, () => <Notice>{LONG_NAME}</Notice>],
+  ]),
+  ...shown(
+    "InlineMessage",
+    (
+      [
+        ["error", SAID.choose],
+        ["saved", SAID.saved],
+        ["note", SAID.checking],
+      ] as const
+    ).map(([tone, said]) => [
+      `Tone: ${tone}`,
+      (ground) => (
+        <InlineMessage tone={tone} ground={ground === "ink" ? "ink" : "paper"}>
+          {said}
+        </InlineMessage>
+      ),
+    ]),
+    CARD_AND_INK,
+  ),
+  ...shown("Note", [[STATES.rest, () => <Note>{SAID.gst}</Note>]]),
+  ...shown("NoticeLine", [[STATES.rest, () => <NoticeLine line={SAID.linkLine} href="#library" more={SAID.more} />]]),
+  ...shown("Refusal", [
+    [STATES.wrong, () => <Refusal said={SAID.wrong} />],
+    ["In a line", () => <Refusal inline said={SAID.wrong} />],
+    [STATES.lines, () => <Refusal said={LONG_LINE} />],
+  ]),
+  ...shown("FormRefusal", [
+    [STATES.wrong, () => <FormRefusal errors={{ price: SAID.wrong }} failure={null} boxes={[]} />],
+  ]),
+  ...shown("Refused", [[STATES.wrong, () => <Refused failed={null} errors={{ price: SAID.wrong }} />]]),
+  ...shown("Missing", [
+    [STATES.wrong, () => <Missing id="library-missing" what={SAID.waits} />],
+    [STATES.empty, () => <Missing id="library-not-missing" what={null} />],
+  ]),
+  ...shown("ErrorRef", [[STATES.rest, () => <ErrorRef requestId={SAID.reference} words={SAID.ref} />]]),
+  ...shown("ErrorBoundary", [
+    [
+      STATES.wrong,
+      () => (
+        <ErrorBoundary fallback={<Notice tone="bad">{SAID.stopped}</Notice>}>
+          <Breaks />
+        </ErrorBoundary>
+      ),
+    ],
+  ]),
+  ...shown("ProblemCard", [
+    [STATES.rest, () => <ProblemCard title={FRAME.unsent}>{FRAME.unsentBody}</ProblemCard>],
+    ...touched(() => (
+      <ProblemCard title={FRAME.unsent} onOpen={nothing}>
+        {FRAME.unsentBody}
+      </ProblemCard>
+    )).map(([state, draw]) => [`Opens: ${state}`, draw] as const),
+    [
+      "In one line",
+      () => (
+        <ProblemCard runIn title={FRAME.unsent}>
+          {FRAME.unsentBody}
+        </ProblemCard>
+      ),
+    ],
+  ]),
+  ...shown("CheckPanel", [
+    [
+      STATES.rest,
+      () => (
+        <CheckPanel
+          question={SAID.refund}
+          lines={SAID.refundLines}
+          warnings={[SAID.refundWarning]}
+          busy={false}
+          onSend={nothing}
+          onBack={nothing}
+        />
+      ),
+    ],
+    [
+      STATES.busy,
+      () => <CheckPanel busy question={SAID.refund} lines={SAID.refundLines} onSend={nothing} onBack={nothing} />,
+    ],
+    [
+      STATES.off,
+      () => (
+        <CheckPanel
+          busy={false}
+          ready={false}
+          question={SAID.refund}
+          lines={SAID.refundLines}
+          onSend={nothing}
+          onBack={nothing}
+        />
+      ),
+    ],
+  ]),
+  ...shown("CheckLine", [[STATES.rest, () => <CheckLine>{SAID.refundLines[0]}</CheckLine>]]),
+  ...shown("CheckWarning", [[STATES.rest, () => <CheckWarning>{SAID.refundWarning}</CheckWarning>]]),
+  ...shown("DeleteAction", [
+    ...touched(() => remove),
+    [
+      STATES.icon,
+      () => (
+        <DeleteAction
+          name={PEOPLE.rohan}
+          icon={ACTION_ICONS.trash}
+          tone="danger"
+          send={taken}
+          refusal={() => SAID.wrong}
+          onDeleted={nothing}
+        />
+      ),
+    ],
+    [
+      STATES.off,
+      () => <DeleteAction disabled name={PEOPLE.rohan} send={taken} refusal={() => SAID.wrong} onDeleted={nothing} />,
+    ],
+  ]),
+  opening("DeleteAction", "Asking", "delete", () => <PressedOpen>{remove}</PressedOpen>),
+  ...shown("EmptyState", [
+    ["On a page", () => <EmptyState look="page" lines={[SAID.none, SAID.noneDetail]} action={book} />],
+    ["On a page, with an icon", () => <EmptyState look="page" icon={ACTION_ICONS.calendar} lines={[SAID.none]} />],
+    ["In a panel", () => <EmptyState look="panel" line={SAID.answered} />],
+    ["What to do next", () => <EmptyState look="next" line={SAID.none} detail={SAID.noneDetail} action={book} />],
+    ["One line", () => <EmptyState look="line" line={SAID.none} />],
+  ]),
+  ...shown(
+    "Loading",
+    [[STATES.busy, (ground) => <Loading label={SAID.loading} ground={ground === "ink" ? "ink" : "paper"} />]],
+    CARD_AND_INK,
+  ),
+  ...shown("Failed", [[STATES.wrong, failed]], CARD_AND_INK),
+  ...shown("PanelLoading", [[STATES.busy, () => <PanelLoading />]]),
+  ...shown("PanelMissing", [[STATES.empty, () => <PanelMissing line={SAID.missing} />]]),
+  ...shown("PanelFailed", [[STATES.wrong, () => <PanelFailed requestId={SAID.reference} onRetry={nothing} />]]),
+  ...shown("UpdateReady", [["None waiting", () => <UpdateReady resting={false} copy={SAID.update} />]]),
+  ...shown("MessagePreview", [[STATES.rest, () => <MessagePreview>{SAID.preview}</MessagePreview>]]),
+  ...shown("VisuallyHidden", [["Heard, not seen", () => <VisuallyHidden>{SAID.saved}</VisuallyHidden>]]),
+];

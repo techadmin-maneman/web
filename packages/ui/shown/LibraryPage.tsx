@@ -1,0 +1,120 @@
+// The library's page, at /_kit on a local build of the site, both apps and the console: every shared part in each of its
+// states, in that surface's own look, for the pictures a pull request is compared with (playwright.kit.config.ts) and
+// for anyone building a screen to look up. No other build carries it, and it asks the API nothing.
+// `?group=` shows one group, `?open=` one thing that opens, and `?theme=dark` the console in the dark.
+
+import { startFrom } from "@maneman/web-kit/clock";
+import { TextLink } from "../TextLink.tsx";
+import { typeLook } from "../type.ts";
+import { boxes } from "./boxes.tsx";
+import { buttons } from "./buttons.tsx";
+import { days } from "./days.tsx";
+import { facts } from "./facts.tsx";
+import styles from "./library-page.module.css";
+import { lists } from "./lists.tsx";
+import { messages } from "./messages.tsx";
+import { page } from "./page.tsx";
+import { pictures } from "./pictures.tsx";
+import type { Ground, Sample } from "./sample.tsx";
+import { sheets } from "./sheets.tsx";
+import { GROUPS, LIBRARY, type GroupName } from "./words.ts";
+
+/** The surface the page is drawn on, whose own stylesheet gives the parts their look. */
+export type Look = "site" | "app" | "tech" | "ops";
+
+const SAMPLES: Readonly<Record<GroupName, readonly Sample[]>> = {
+  buttons,
+  sheets,
+  boxes,
+  days,
+  messages,
+  lists,
+  facts,
+  page,
+  pictures,
+};
+
+/** The groups in the order the page lists them. */
+export const LIBRARY_GROUPS = Object.keys(GROUPS) as readonly GroupName[];
+
+/** Every sample on the page, in its order. */
+export const LIBRARY_SAMPLES: readonly Sample[] = LIBRARY_GROUPS.flatMap((group) => SAMPLES[group]);
+
+/** The moment every sample is drawn at, 10:00 am in India on 23 December 2026. */
+const DRAWN_AT = Date.parse("2026-12-23T10:00:00+05:30");
+
+const GROUND_LOOK: Readonly<Record<Ground, string | undefined>> = {
+  page: undefined,
+  card: styles.card,
+  ink: styles.ink,
+};
+
+/** A sample on one ground. */
+function On({ ground, sample }: { ground: Ground; sample: Sample }) {
+  return (
+    <div className={GROUND_LOOK[ground]} data-ground={ground === "page" ? undefined : ground}>
+      {sample.draw(ground)}
+    </div>
+  );
+}
+
+function Shown({ sample }: { sample: Sample }) {
+  return (
+    <div className={styles.sample} data-state={sample.state}>
+      <p className={typeLook("caption", styles.state)}>{sample.state}</p>
+      {sample.opens === undefined ? (
+        (sample.grounds ?? ["page"]).map((ground) => <On key={ground} ground={ground} sample={sample} />)
+      ) : (
+        <TextLink href={`?open=${sample.opens}`} data-opens={sample.opens}>
+          {LIBRARY.open}
+        </TextLink>
+      )}
+    </div>
+  );
+}
+
+/** A group's parts, each with its states beneath its name. */
+function Group({ name }: { name: GroupName }) {
+  const samples = SAMPLES[name];
+  const parts = [...new Set(samples.map(({ part }) => part))];
+  return (
+    <section className={styles.group} data-group={name} aria-labelledby={`library-${name}`}>
+      <h2 className={typeLook("section", styles.head)} id={`library-${name}`}>
+        {GROUPS[name]}
+      </h2>
+      {parts.map((part) => (
+        <div className={styles.part} key={part} data-part={part}>
+          <h3 className={typeLook("card", styles.name)}>{part}</h3>
+          <div className={styles.samples}>
+            {samples
+              .filter((sample) => sample.part === part)
+              .map((sample) => (
+                <Shown key={sample.state} sample={sample} />
+              ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+const isGroup = (name: string | null): name is GroupName => name !== null && Object.hasOwn(GROUPS, name);
+
+export function LibraryPage({ look }: { readonly look: Look }) {
+  // Before any part reads it, on every draw: a part counts from the moment the page is fixed at.
+  startFrom(DRAWN_AT - Date.now());
+  const asked = new URLSearchParams(window.location.search);
+  if (look === "ops" && asked.get("theme") === "dark") document.documentElement.dataset.theme = "dark";
+  const open = LIBRARY_SAMPLES.find(({ opens }) => opens !== undefined && opens === asked.get("open"));
+  const group = asked.get("group");
+  // The site's layout has the page's main already.
+  const Frame = look === "site" ? "div" : "main";
+  return (
+    <Frame className={styles.page} data-look={look === "tech" ? "light" : undefined} data-library={look}>
+      <h1 className={typeLook("page", styles.head)}>{LIBRARY.title}</h1>
+      {open !== undefined
+        ? open.draw("page")
+        : (isGroup(group) ? [group] : LIBRARY_GROUPS).map((name) => <Group key={name} name={name} />)}
+    </Frame>
+  );
+}

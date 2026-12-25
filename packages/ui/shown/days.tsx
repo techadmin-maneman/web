@@ -1,0 +1,271 @@
+// The library page's days, times and choices (./LibraryPage.tsx).
+
+import { HAIR_QUESTION_WORDS, NO_ANSWERS, type HairAnswers } from "@maneman/web-kit/hair-questions";
+import type { DayRange } from "../calendar-days.ts";
+import { ChoiceCard, TickBox } from "../ChoiceCard.tsx";
+import { Chip } from "../Chip.tsx";
+import { DateRange, DateRangeField } from "../DateRange.tsx";
+import { DateStrip } from "../DateStrip.tsx";
+import { Field, NumberInput } from "../Field.tsx";
+import { HairQuestions } from "../HairQuestions.tsx";
+import { RadioWithFields } from "../RadioWithFields.tsx";
+import { Segmented } from "../Segmented.tsx";
+import { SelectCard } from "../SelectCard.tsx";
+import { StarRating } from "../StarRating.tsx";
+import { TimeChoice } from "../TimeChoice.tsx";
+import { TimePicker } from "../TimePicker.tsx";
+import { ToggleButton } from "../ToggleButton.tsx";
+import { typeLook } from "../type.ts";
+import styles from "./library-page.module.css";
+import { EVERY_GROUND, Force, Kept, nothing, opening, PressedOpen, shown, touched, type Sample } from "./sample.tsx";
+import { DAYS, FIELDS, LONG_LINE, LONG_NAME, STATES } from "./words.ts";
+
+const CHOSEN: DayRange = { from: "2026-12-01", to: "2026-12-23" };
+const NONE: DayRange = { from: "", to: "" };
+
+const period = (start: DayRange, sheet = false) => (
+  <Kept start={start}>
+    {(range, keep) => <DateRange named sheet={sheet} label={DAYS.period} any={DAYS.any} range={range} onRange={keep} />}
+  </Kept>
+);
+
+const periodField = (props: { start: DayRange; error?: string; off?: boolean }) => (
+  <Kept start={props.start}>
+    {(range, keep) => (
+      <DateRangeField
+        label={DAYS.period}
+        error={props.error}
+        disabled={props.off ?? false}
+        range={range}
+        onRange={keep}
+      />
+    )}
+  </Kept>
+);
+
+const time = (props: { start: string; error?: string; off?: boolean; quarters?: boolean }) => (
+  <Kept start={props.start}>
+    {(value, keep) => (
+      <Field label={DAYS.start} error={props.error}>
+        {(control) => (
+          <TimePicker
+            {...control}
+            now
+            label={DAYS.start}
+            quarters={props.quarters ?? false}
+            disabled={props.off ?? false}
+            value={value}
+            onTime={keep}
+          />
+        )}
+      </Field>
+    )}
+  </Kept>
+);
+
+const LOOKS = ["filled", "ticked", "round"] as const;
+
+const card = (look: (typeof LOOKS)[number], checked: boolean, off = false) => (
+  <ChoiceCard name={`library-${look}`} look={look} checked={checked} disabled={off} onChange={nothing}>
+    {DAYS.service}
+  </ChoiceCard>
+);
+
+const views = [
+  ["day", DAYS.day],
+  ["week", DAYS.week],
+  ["month", DAYS.month, 3],
+] as const;
+
+const pill = (props: { pressed: boolean; filled?: boolean; count?: number; off?: boolean; onInk?: boolean }) => (
+  <ToggleButton
+    pressed={props.pressed}
+    filled={props.filled ?? false}
+    onInk={props.onInk ?? false}
+    disabled={props.off}
+    {...(props.count === undefined ? {} : { count: props.count })}
+  >
+    {DAYS.unpaid}
+  </ToggleButton>
+);
+
+const ASKED = { stage: true, remedies: true, skin: true };
+
+const questions = (start: HairAnswers, missed: string | null) => (
+  <Kept start={start}>
+    {(answers, keep) => (
+      <HairQuestions
+        asked={ASKED}
+        answers={answers}
+        words={HAIR_QUESTION_WORDS}
+        missed={{ stage: missed, remedies: null }}
+        onAnswers={keep}
+      />
+    )}
+  </Kept>
+);
+
+export const days: readonly Sample[] = [
+  ...shown("DateRange", [...touched(() => period(CHOSEN)), [STATES.empty, () => period(NONE)]]),
+  opening("DateRange", STATES.open, "period", () => <PressedOpen>{period(CHOSEN)}</PressedOpen>),
+  opening("DateRange", "Open in a sheet", "period-sheet", () => <PressedOpen>{period(CHOSEN, true)}</PressedOpen>),
+  ...shown("DateRangeField", [
+    [STATES.rest, () => periodField({ start: CHOSEN })],
+    [STATES.empty, () => periodField({ start: NONE })],
+    [STATES.wrong, () => periodField({ start: NONE, error: DAYS.any })],
+    [STATES.off, () => periodField({ start: CHOSEN, off: true })],
+  ]),
+  ...shown("DateStrip", [
+    [
+      STATES.chosen,
+      () => (
+        <Kept<string | null> start="2026-12-26">
+          {(day, keep) => <DateStrip name="library-days" days={DAYS.strip} chosen={day} onChoose={keep} />}
+        </Kept>
+      ),
+    ],
+    [STATES.empty, () => <DateStrip name="library-days-none" days={DAYS.strip} chosen={null} onChoose={nothing} />],
+  ]),
+  ...shown("TimeChoice", [
+    [
+      STATES.chosen,
+      () => (
+        <Kept<string | null> start="1000">
+          {(chosen, keep) => (
+            <TimeChoice
+              name="library-times"
+              periods={[
+                { name: DAYS.morning, times: DAYS.times },
+                { name: DAYS.afternoon, times: DAYS.laterTimes },
+              ]}
+              chosen={chosen}
+              fullWord={DAYS.full}
+              takenWord={DAYS.taken}
+              onChoose={keep}
+            />
+          )}
+        </Kept>
+      ),
+    ],
+  ]),
+  ...shown("TimePicker", [
+    [STATES.rest, () => time({ start: "10:30" })],
+    [STATES.empty, () => time({ start: "" })],
+    [STATES.wrong, () => time({ start: "", error: DAYS.full })],
+    [STATES.off, () => time({ start: "10:30", off: true })],
+  ]),
+  opening("TimePicker", STATES.open, "time", () => <PressedOpen>{time({ start: "10:30" })}</PressedOpen>),
+  opening("TimePicker", "Open, quarter hours", "time-quarters", () => (
+    <PressedOpen>{time({ start: "10:30", quarters: true })}</PressedOpen>
+  )),
+  ...shown("Segmented", [
+    ...touched(() => (
+      <Kept<"day" | "week" | "month" | null> start="day">
+        {(view, keep) => <Segmented label={DAYS.views} options={views} value={view} onChange={keep} />}
+      </Kept>
+    )),
+    [STATES.off, () => <Segmented disabled label={DAYS.views} options={views} value="week" onChange={nothing} />],
+  ]),
+  ...shown(
+    "ToggleButton",
+    [
+      ...touched((ground) => pill({ pressed: false, onInk: ground === "ink" })),
+      [STATES.chosen, (ground) => pill({ pressed: true, onInk: ground === "ink" })],
+      ["Chosen, filled", (ground) => pill({ pressed: true, filled: true, onInk: ground === "ink" })],
+      [STATES.count, (ground) => pill({ pressed: true, count: 3, onInk: ground === "ink" })],
+      [STATES.off, (ground) => pill({ pressed: false, off: true, onInk: ground === "ink" })],
+    ],
+    EVERY_GROUND,
+  ),
+  ...shown("Chip", [
+    ...touched(() => (
+      <Chip removeLabel={FIELDS.fewer} onRemove={nothing}>
+        {FIELDS.cities[0]}
+      </Chip>
+    )),
+    [
+      STATES.long,
+      () => (
+        <Chip removeLabel={FIELDS.fewer} onRemove={nothing}>
+          {LONG_NAME}
+        </Chip>
+      ),
+    ],
+  ]),
+  ...shown(
+    "ChoiceCard",
+    LOOKS.flatMap((look) => [
+      [`${look}, at rest`, () => card(look, false)] as const,
+      [`${look}, pointer over`, () => <Force as="hover">{card(look, false)}</Force>] as const,
+      [`${look}, chosen`, () => card(look, true)] as const,
+      [`${look}, not usable`, () => card(look, false, true)] as const,
+    ]),
+  ),
+  ...shown("ChoiceCard", [
+    [
+      STATES.lines,
+      () => (
+        <ChoiceCard name="library-lines" checked={false} onChange={nothing}>
+          {LONG_LINE}
+        </ChoiceCard>
+      ),
+    ],
+  ]),
+  ...shown("TickBox", [
+    [STATES.rest, () => <TickBox checked={false} />],
+    [STATES.chosen, () => <TickBox checked />],
+  ]),
+  ...shown("RadioWithFields", [
+    [
+      STATES.chosen,
+      () => (
+        <RadioWithFields chosen name="library-every" label={DAYS.everyFew} onChoose={nothing}>
+          <NumberInput aria-label={FIELDS.days} width="figure" defaultValue={30} />
+          <span className={typeLook("body")}>{FIELDS.days}</span>
+        </RadioWithFields>
+      ),
+    ],
+    [
+      STATES.rest,
+      () => (
+        <RadioWithFields chosen={false} name="library-set" label={DAYS.setDay} onChoose={nothing}>
+          <NumberInput disabled aria-label={FIELDS.day} width="figure" defaultValue={5} />
+        </RadioWithFields>
+      ),
+    ],
+  ]),
+  ...shown(
+    "SelectCard",
+    [
+      [
+        STATES.rest,
+        (ground) => (
+          <Kept<string> start="1b">
+            {(shade, keep) => (
+              <SelectCard
+                onInk={ground === "ink"}
+                label={DAYS.shade}
+                shown={DAYS.shades.find(({ value }) => value === shade)?.label}
+                value={shade}
+                options={DAYS.shades}
+                onChange={keep}
+              />
+            )}
+          </Kept>
+        ),
+      ],
+    ],
+    EVERY_GROUND,
+  ),
+  ...shown("StarRating", [
+    [STATES.empty, () => <StarRating label={DAYS.stars} starLabel={DAYS.star} value={null} onRate={nothing} />],
+    [STATES.chosen, () => <StarRating label={DAYS.stars} starLabel={DAYS.star} value={4} onRate={nothing} />],
+    [STATES.viewOnly, () => <StarRating label={DAYS.stars} starLabel={DAYS.star} value={5} />],
+    [STATES.off, () => <StarRating disabled label={DAYS.stars} starLabel={DAYS.star} value={null} onRate={nothing} />],
+  ]),
+  ...shown("HairQuestions", [
+    [STATES.empty, () => questions(NO_ANSWERS, null)],
+    [STATES.chosen, () => questions({ stage: "V", remedies: ["minoxidil"], skin: "" }, null)],
+    [STATES.wrong, () => questions(NO_ANSWERS, DAYS.missedStage)],
+  ]),
+];

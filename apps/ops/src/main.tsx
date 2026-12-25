@@ -13,11 +13,11 @@ reportUncaughtErrors();
 // The theme chosen in this browser, before anything is drawn.
 applyTheme(keptTheme());
 
-// The kit (./kit/KitScreen.tsx) is built into local builds alone: elsewhere the condition is false when the build
-// writes it, so its import is dropped with it.
-const KitScreen =
+// The library's page (packages/ui/shown/LibraryPage.tsx) is built into local builds alone: elsewhere the condition is
+// false when the build writes it, so its import is dropped with it.
+const LibraryPage =
   import.meta.env.MM_ENV === "local"
-    ? lazyScreen(() => import("./kit/KitScreen.tsx").then((module) => module.KitScreen))
+    ? lazyScreen(() => import("@maneman/ui/shown").then((module) => module.LibraryPage))
     : null;
 
 const root = document.getElementById("root");
@@ -28,9 +28,9 @@ createRoot(root).render(
   <StrictMode>
     <IconActions.Provider value>
       <AppBoundary>
-        {KitScreen !== null && window.location.pathname === "/_kit" ? (
+        {LibraryPage !== null && window.location.pathname === "/_kit" ? (
           <Suspense fallback={null}>
-            <KitScreen />
+            <LibraryPage look="ops" />
           </Suspense>
         ) : (
           <App />

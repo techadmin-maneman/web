@@ -78,10 +78,10 @@ function commitBuilt(): string {
 }
 
 /**
- * The pages a local build adds for the people building the app, which no other build carries and no phone is served:
- * the technician app's parts page (apps/tech/src/main.tsx). The budget counts what ships, so they are left out of it.
+ * The page a local build adds for the people building the app, which no other build carries and nobody is served: the
+ * library's (packages/ui/shown/LibraryPage.tsx). The budget counts what ships, so it is left out of it.
  */
-const LOCAL_ONLY = "PartsScreen-";
+const LOCAL_ONLY = "LibraryPage-";
 
 function everyScript(dist: string): string[] {
   // Only a local build's: any other carrying the page would count it, so nothing that ships is ever left out.

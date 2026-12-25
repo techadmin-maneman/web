@@ -1,0 +1,125 @@
+// The library's page, /_kit (packages/ui/shown/LibraryPage.tsx): every shared part that draws has a sample on it, and no
+// build but a local one carries it.
+
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { LIBRARY_GROUPS, LIBRARY_SAMPLES } from "../../../packages/ui/shown/LibraryPage.tsx";
+
+const UI = "packages/ui";
+const { exports: exported } = JSON.parse(readFileSync(`${UI}/package.json`, "utf8")) as {
+  exports: Readonly<Record<string, string>>;
+};
+const modules = Object.entries(exported)
+  .filter(([name, file]) => name !== "./shown" && /\.tsx?$/.test(file))
+  .map(([name, file]) => ({ name: name.slice(2), text: readFileSync(`${UI}/${file.slice(2)}`, "utf8") }));
+
+/** The components a module exports: a function or a class whose name opens with a capital. */
+const drawnBy = (text: string): string[] =>
+  [...text.matchAll(/^export (?:function|class|const) ([A-Z]\w*[a-z]\w*)(?=[(<:\s])(?! = createContext)/gm)].map(
+    (match) => match[1] ?? "",
+  );
+
+/** The modules that draw nothing: looks, hooks, words and the browser's own ways. It may only get shorter. */
+const DRAWS_NOTHING = [
+  "arrival",
+  "ask-first",
+  "calendar-days",
+  "change-in-dialog",
+  "classes",
+  "cssToken",
+  "hold-open",
+  "icon-actions",
+  "lazyScreen",
+  "media",
+  "motion",
+  "page-address",
+  "period-words",
+  "refresh",
+  "scanned",
+  "sheetHistory",
+  "target",
+  "type",
+  "useAskFocus",
+  "useAsync",
+  "useCamera",
+  "useFocusOnMount",
+  "useLoad",
+  "useMinute",
+  "useNearView",
+  "useOneAtATime",
+  "useOtpChallenge",
+  "useRowPanel",
+  "useRowSelection",
+  "useScreenTitle",
+  "useSecondsLeft",
+  "useTableView",
+  "useTurnstile",
+  "words",
+];
+
+const shown = new Set(LIBRARY_SAMPLES.map(({ part }) => part));
+
+describe("the library's page", () => {
+  it("shows every part the package exports", () => {
+    const missing = modules.flatMap(({ text }) => drawnBy(text)).filter((part) => !shown.has(part));
+    expect(missing).toEqual([]);
+  });
+
+  it("leaves out only the modules that draw nothing", () => {
+    const silent = modules.filter(({ text }) => drawnBy(text).length === 0).map(({ name }) => name);
+    expect(silent.sort()).toEqual([...DRAWS_NOTHING].sort());
+  });
+
+  it("shows nothing the package does not export", () => {
+    const drawn = new Set(modules.flatMap(({ text }) => drawnBy(text)));
+    expect([...shown].filter((part) => !drawn.has(part))).toEqual([]);
+  });
+
+  it("names each state of a part once, and each thing that opens once", () => {
+    const states = LIBRARY_SAMPLES.map(({ part, state }) => `${part}: ${state}`);
+    expect(states.filter((state, at) => states.indexOf(state) !== at)).toEqual([]);
+    const opens = LIBRARY_SAMPLES.flatMap((sample) => sample.opens ?? []);
+    expect(new Set(opens).size).toBe(opens.length);
+  });
+
+  it("lists the nine groups", () => {
+    expect(LIBRARY_GROUPS).toEqual([
+      "buttons",
+      "sheets",
+      "boxes",
+      "days",
+      "messages",
+      "lists",
+      "facts",
+      "page",
+      "pictures",
+    ]);
+  });
+});
+
+/** The built files under `dist`, where that build was made here. */
+const built = (dist: string): string[] =>
+  existsSync(dist) ? readdirSync(dist, { recursive: true }).map((file) => String(file).replaceAll("\\", "/")) : [];
+
+describe("a build that ships", () => {
+  it.each(["app", "ops", "tech"])("mounts the page in %s on a local build alone", (app) => {
+    const main = readFileSync(`apps/${app}/src/main.tsx`, "utf8");
+    expect(main.match(/@maneman\/ui\/shown/g)).toHaveLength(1);
+    expect(main).toMatch(
+      /import\.meta\.env\.MM_ENV === "local"\s+\? lazyScreen\(\(\) => import\("@maneman\/ui\/shown"\)/,
+    );
+  });
+
+  it("adds the site's route on a local build alone, and names it in no sitemap", async () => {
+    const config = readFileSync("site/astro.config.ts", "utf8");
+    expect(config.match(/_kit/g)).toHaveLength(1);
+    expect(config).toContain('if (environment === "local") injectRoute({ pattern: "/_kit"');
+    const { pagePath } = await import("../../../site/src/lib/static-files.ts");
+    expect(pagePath("_kit.html")).toBeNull();
+  });
+
+  it.each(["staging", "production"])("carries none of it for %s, where one was built here", (environment) => {
+    const files = ["apps/app", "apps/ops", "apps/tech", "site"].flatMap((root) => built(`${root}/dist/${environment}`));
+    expect(files.filter((file) => /LibraryPage-|(^|\/)Library\.|_kit/.test(file))).toEqual([]);
+  });
+});

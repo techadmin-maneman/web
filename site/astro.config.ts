@@ -113,13 +113,15 @@ export default defineConfig({
   integrations: [
     preact({ compat: true }),
     {
-      // The guides' list and the cities' page are built only while there is something to show on them.
+      // The guides' list and the cities' page are built only while there is something to show on them, and the
+      // library's page (packages/ui/shown/LibraryPage.tsx) on a local build alone.
       name: "mm-shown-pages",
       hooks: {
         "astro:config:setup": ({ injectRoute }) => {
           const shown = (block: { readonly publish: boolean }) => shownIn(environment, block);
           if (guides.some(shown)) injectRoute({ pattern: "/guides", entrypoint: "./src/routes/guides.astro" });
           if (shown(areasPage)) injectRoute({ pattern: "/areas", entrypoint: "./src/routes/areas.astro" });
+          if (environment === "local") injectRoute({ pattern: "/_kit", entrypoint: "./src/routes/library.astro" });
         },
       },
     },

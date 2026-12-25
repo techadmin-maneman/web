@@ -1,0 +1,9 @@
+---
+// The library's page at /_kit, on a local build alone (site/astro.config.ts): every shared part in the site's own look.
+import Library from "../islands/Library.tsx";
+import Site from "../layouts/Site.astro";
+---
+
+<Site title="The library" noindex>
+  <Library client:only="preact" />
+</Site>
