@@ -294,19 +294,25 @@ export async function keepPhotographsThatWillNotGoUp(
   return () => page.unroute(uploads);
 }
 
-/** Run in the page: from here until the page is loaded again, every ask of the store goes unanswered, its writes counted. */
+/**
+ * Run in the page: from here until the page is loaded again, every ask of the store goes unanswered, and each ask of one
+ * record is counted. A whole list read again is not: a screen reads its own once it has given up.
+ */
 export function silence(): void {
   const unanswered = () => new EventTarget() as unknown as IDBRequest<IDBValidKey>;
-  const asks = { get: unanswered, getAll: unanswered, getKey: unanswered };
-  const { dataset } = document.documentElement;
+  const page = globalThis as { recordsAsked?: number };
   const counted = () => {
-    dataset.keepsAsked = String(Number(dataset.keepsAsked ?? 0) + 1);
+    page.recordsAsked = (page.recordsAsked ?? 0) + 1;
     return unanswered();
   };
+  const asks = { get: counted, getAll: unanswered, getKey: counted };
   Object.assign(IDBObjectStore.prototype, asks, { put: counted, add: counted, delete: unanswered });
   Object.assign(IDBIndex.prototype, asks);
 }
 
-/** How many writes a store silenced has been asked to keep. */
-export const keepsAsked = (page: Page): Promise<number> =>
-  page.evaluate(() => Number(document.documentElement.dataset.keepsAsked ?? 0));
+/** How often a store silenced has been asked for one record, or to keep one. */
+export const recordsAsked = (page: Page): Promise<number> =>
+  page.evaluate(() => (globalThis as { recordsAsked?: number }).recordsAsked ?? 0);
+
+/** What one press asks of a store that never answers: the ask, and the same once more on a fresh connection. */
+export const ASKED_AGAIN = 2;

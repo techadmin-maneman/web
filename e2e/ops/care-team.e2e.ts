@@ -104,7 +104,7 @@ test("asks for a member's days of leave beneath their box when sent without them
 
 test("keeps the keyboard in a member's drawer once their leave is taken back", async ({ page }) => {
   const { team } = care;
-  const leave = { id: "0192f0c4-0000-7000-8000-00000000aa01", from: "2027-10-04", to: "2027-10-05", kind: "casual" };
+  const leave = { id: "0192f0c4-0000-7000-8000-00000000aa01", from: "2027-10-04", to: "2027-10-05" };
   let takenBack = false;
   const read = (route: Route) => {
     const away = { ...member, leave: takenBack ? [] : [leave] };
