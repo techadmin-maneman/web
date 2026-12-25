@@ -2,7 +2,7 @@
 
 - Status: accepted, on the owner's answer of 23 December 2026: "Words on the main button"
 - Date: 2026-12-25
-- Topic: Front ends
+- Topic: The ops console
 - Supersedes [0316](0316-every-console-action-an-icon.md)
 
 ## Context

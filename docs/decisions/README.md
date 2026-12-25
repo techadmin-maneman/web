@@ -485,6 +485,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0434](0434-task-exits.md) Each task that leaves the board is recorded, with how and who
 - [0438](0438-the-buying-screens-by-what-waits.md) Purchasing, Supply plan, Quality, Usage, Kit templates and Suppliers open on what waits
 - [0450](0450-one-design-standard.md) One design standard
+- [0460](0460-the-main-act-in-words.md) The main act in words, the rest one icon a verb
 
 ## Every decision, oldest first
 

@@ -118,7 +118,7 @@ describe("the review", () => {
     draw(holdOf());
     expect(payButton().disabled).toBe(true);
     const links = [...page.querySelectorAll("a")].filter((link) => /\/(terms|privacy)$/.test(link.href));
-    expect(links.map((link) => [link.textContent, link.target])).toEqual([
+    expect(links.map((link) => [link.textContent.split("\u2060")[0], link.target])).toEqual([
       [copy.agree.terms, "_blank"],
       [copy.agree.privacy, "_blank"],
     ]);

@@ -160,6 +160,11 @@
 }
 
 /* Where the message's name for the area comes from, and the way to a better one. */
+.named {
+  margin: var(--sp-8) 0 0;
+  color: var(--ui-text-muted);
+}
+
 /* The day a technician starts coming, which the launch's API takes and the board does not draw. */
 .field {
   margin-top: var(--sp-16);
