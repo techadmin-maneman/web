@@ -54,10 +54,17 @@ function sayNo(now: RefObject<PlacedQuestion>): void {
 /** The questions standing at each drawer's foot: one asked after another is that other's No, so one stands at a time. */
 const STANDING = new WeakMap<HTMLElement, Set<RefObject<PlacedQuestion>>>();
 
-/** Stands a question at the foot; what it gives back takes it away, and says whether it was the last. */
-function standAt(foot: HTMLElement, now: RefObject<PlacedQuestion>): () => boolean {
+/**
+ * Stands a question at the foot; what it gives back takes it away, and says whether it was the last. One drawn late, as
+ * this part was still loading when it was asked, is over where another asked since stands: null.
+ */
+function standAt(foot: HTMLElement, now: RefObject<PlacedQuestion>): (() => boolean) | null {
   const standing = STANDING.get(foot) ?? new Set();
   STANDING.set(foot, standing);
+  if ([...standing].some((other) => other.current.nth > now.current.nth)) {
+    sayNo(now);
+    return null;
+  }
   for (const other of standing) sayNo(other);
   standing.add(now);
   return () => {
@@ -127,10 +134,11 @@ function InOpenDrawer({ foot, ...asked }: PlacedQuestion & { readonly foot: Foot
   useWaysAreNo(element, now);
   useLayoutEffect(() => {
     if (element === null) return undefined;
+    const leave = standAt(element, now);
+    if (leave === null) return undefined;
     const was = document.activeElement;
     // Its answers are drawn in the foot from here, so they are as current as it is; the foot's own only step aside.
     const back = stand("");
-    const leave = standAt(element, now);
     block.current?.scrollIntoView({ block: "nearest" });
     safe.current?.focus({ preventScroll: true });
     return () => {

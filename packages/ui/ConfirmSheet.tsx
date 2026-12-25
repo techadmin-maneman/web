@@ -150,6 +150,10 @@ function useTyped(word: string | undefined) {
   return { matches, mark, field };
 }
 
+let asked = 0;
+/** Which question this is of all asked, in the order they were. */
+const nextAsked = () => (asked += 1);
+
 const isSomething = (part: ReactNode) => part !== undefined && part !== null && part !== false;
 
 export function ConfirmSheet({
@@ -171,6 +175,7 @@ export function ConfirmSheet({
 }: QuestionProps) {
   const place = useContext(QuestionPlace);
   const Place = place ?? InSheet;
+  const [nth] = useState(nextAsked);
   const safe = useRef<HTMLButtonElement>(null);
   const [isGoing, once] = useOneAtATime();
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -204,6 +209,7 @@ export function ConfirmSheet({
 
   return (
     <Place
+      nth={nth}
       title={title}
       words={words}
       safe={safe}

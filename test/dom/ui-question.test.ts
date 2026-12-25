@@ -2,12 +2,12 @@
 // goes once and is waited for, a refusal keeps it open, and in the console it stands in the drawer already open, its two
 // answers in the foot's place.
 
-import { act, createElement, Fragment, useState, type ReactNode } from "react";
+import { act, createElement, Fragment, lazy, Suspense, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CheckPanel } from "../../packages/ui/CheckPanel.tsx";
 import { ConfirmSheet, type QuestionProps } from "../../packages/ui/ConfirmSheet.tsx";
-import { QuestionPlace } from "../../packages/ui/question-place.ts";
+import { QuestionPlace, type PlacedQuestion } from "../../packages/ui/question-place.ts";
 import { DeleteAction } from "../../packages/ui/DeleteAction.tsx";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
@@ -320,6 +320,29 @@ describe("a question in the console", () => {
     expect(asked()).toBeNull();
     expect(button("Save")).toBeDefined();
     expect(isFocused("Ask another")).toBe(true);
+  });
+
+  it("stands the one asked last where both were asked while its part was loading", async () => {
+    const part = answered<{ default: typeof QuestionDrawer }>();
+    const Loaded = lazy(() => part.promise);
+    const Late = (asked: PlacedQuestion) => createElement(Suspense, null, createElement(Loaded, asked));
+    const ask = (name: string) =>
+      createElement(DeleteAction, {
+        key: name,
+        name,
+        send: () => new Promise<never>(() => undefined),
+        refusal: () => REFUSED,
+        onDeleted: () => undefined,
+      });
+    const both = createElement(Record, null, ask("One"), ask("Two"));
+    draw(createElement(QuestionPlace, { value: Late }, both));
+    press(deleting.label("Two"));
+    press(deleting.label("One"));
+    await part.give({ default: QuestionDrawer });
+    await frame();
+    const titles = [...document.querySelectorAll("[data-question] h3")].map((title) => title.textContent);
+    expect(titles).toEqual([askedIn(deleting.warning("One"))[0]]);
+    expect(isFocused(DISMISS.cancel)).toBe(true);
   });
 
   it("keeps the one asked first gone while the one asked after it is on its way", async () => {

@@ -6,6 +6,8 @@ import type { ButtonSize } from "./Button.tsx";
 
 /** A question as the place it stands in draws it. */
 export interface PlacedQuestion {
+  /** Its place among all asked: a later one has the higher. */
+  readonly nth: number;
   readonly title: string;
   /** All it says beneath its title; null where the title says it all. */
   readonly words: ReactNode;
