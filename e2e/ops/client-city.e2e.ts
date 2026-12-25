@@ -75,7 +75,11 @@ test("finds any city by its name, says what choosing it does, and puts them on i
 
   await box(page).fill("ja");
   await expect(dialog(page).getByRole("option")).toHaveText(["JaipurRajasthan", "JalandharPunjab"]);
+  // The first is marked as soon as something is typed, and the arrows go on from it.
+  await expect(option(page, "Jaipur")).toHaveAttribute("aria-selected", "true");
   await box(page).press("ArrowDown");
+  await expect(option(page, "Jalandhar")).toHaveAttribute("aria-selected", "true");
+  await box(page).press("ArrowUp");
   await box(page).press("Enter");
   await expect(box(page)).toHaveValue("Jaipur");
   await expect(dialog(page).getByRole("option")).toHaveCount(0);
