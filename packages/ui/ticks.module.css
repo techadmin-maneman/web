@@ -94,11 +94,11 @@
 
   @media (hover: hover) {
     :is(.checkLine:hover > .tick, .tickAlone:hover):not(:has(:disabled, [aria-invalid="true"], :checked)) {
-      border-color: var(--ui-strong);
+      border-color: var(--box-over, var(--ui-strong));
     }
 
     .checkLine:hover > .dotRoom > :not(:disabled, :checked) + .radioDot {
-      border-color: var(--ui-strong);
+      border-color: var(--box-over, var(--ui-strong));
     }
   }
 
@@ -199,6 +199,8 @@
   }
 
   .tickOnInk {
+    --box-over: var(--on-ink);
+
     border-color: var(--ink-line-strong);
     background: transparent;
     color: var(--ink);

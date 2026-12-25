@@ -6,6 +6,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { rolesIn } from "../contrast.ts";
 
 function stylesheets(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -70,6 +71,20 @@ describe("gold", () => {
   });
 
   // Waiting, low and to look at are amber wherever they stand: a row's rule says the same as the badge beside it.
+  // --ui-strong is gilt on the ink, where a box pointed at is white. The rest never stand there, or say so themselves.
+  it("never edges a box under a pointer on the ink", () => {
+    const elsewhere = ["packages/ui/popover.module.css .field:hover, .box:hover", ".choiceCard:hover"];
+    const gilded = stylesheets("packages/ui").flatMap((file) =>
+      [...readFileSync(file, "utf8").matchAll(/([^{};]*:hover[^{};]*)\{([^{}]*)\}/g)]
+        .filter(([, , body = ""]) => body.includes("border-color: var(--ui-strong)"))
+        .map(([, selector = ""]) => `${file.replaceAll("\\", "/")} ${selector.trim().replaceAll(/\s+/g, " ")}`)
+        .filter((rule) => !elsewhere.some((each) => rule.endsWith(each))),
+    );
+    expect(gilded).toEqual([]);
+    const ink = rolesIn("packages/brand/tokens.css", '[data-ground="ink"]');
+    expect([ink.get("--box-over"), ink.get("--ui-box-off")]).toEqual(["--white", "--ink-raised"]);
+  });
+
   it("never draws a state's rule or mark", () => {
     const states = stylesheets("packages/ui").flatMap((file) =>
       [...readFileSync(file, "utf8").matchAll(/(\.[\w.: -]+)\{([^{}]*)\}/g)]

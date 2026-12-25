@@ -122,7 +122,7 @@
     width: 100%;
     height: var(--field-height);
     margin-top: var(--field-gap);
-    padding: 0 var(--sp-8);
+    padding: 0 var(--field-inset);
     overflow: hidden;
     border: var(--hairline) solid var(--ui-line-control);
     border-radius: var(--radius-inner);
@@ -185,7 +185,7 @@
   @media (hover: hover) {
     .pill:has(.opener:hover),
     .line:enabled:hover:not([aria-invalid="true"]) {
-      border-color: var(--ui-strong);
+      border-color: var(--box-over, var(--ui-strong));
     }
 
     .pill:has(.opener:hover),

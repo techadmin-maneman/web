@@ -61,7 +61,7 @@
 
   @media (hover: hover) {
     .input:enabled:hover:not([aria-invalid="true"]) {
-      border-color: var(--ui-strong);
+      border-color: var(--box-over, var(--ui-strong));
     }
   }
 }

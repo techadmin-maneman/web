@@ -49,7 +49,7 @@
 
   @media (hover: hover) {
     .field:not([data-invalid="true"], [data-checking="true"], :has(.input:disabled)):hover .box {
-      border-color: var(--ui-strong);
+      border-color: var(--box-over, var(--ui-strong));
     }
   }
 

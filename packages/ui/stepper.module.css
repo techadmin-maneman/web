@@ -113,7 +113,7 @@
     }
 
     .typed:hover {
-      border-color: var(--ui-strong);
+      border-color: var(--box-over, var(--ui-strong));
     }
   }
 }

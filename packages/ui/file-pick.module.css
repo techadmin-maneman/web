@@ -25,7 +25,7 @@
 
   @media (hover: hover) {
     .box:has(.input:hover:not(:disabled, [aria-invalid="true"])) {
-      border-color: var(--ui-strong);
+      border-color: var(--box-over, var(--ui-strong));
     }
   }
 
