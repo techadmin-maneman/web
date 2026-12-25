@@ -66,7 +66,7 @@ const footLines = (
   paid: Parameters<typeof payLines>[2],
 ) => payLines(choice, offered, paid, replacesLine(choice, prefill));
 
-/** "Wed 23 Sep, 9 am": when the link closes. */
+/** "Wed 23 Sep, 9:00 am": when the link closes. */
 const whenOf = (instant: string) => dayTime(instant);
 
 /** The add-ons ticked that the visit chosen offers; null where it offers none, as a demo alone never does. */

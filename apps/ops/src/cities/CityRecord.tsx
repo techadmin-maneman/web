@@ -41,7 +41,7 @@ interface Props {
   readonly onDeleted: () => void;
 }
 
-/** A rule's figure as it reads: "200 metres", "6 pm". */
+/** A rule's figure as it reads: "200 metres", "6:00 pm". */
 const figureOf = (rule: CityRuleName, figure: number) =>
   rule === "reminder_hour"
     ? clockAt(`${String(figure).padStart(2, "0")}:00`)

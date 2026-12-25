@@ -53,7 +53,7 @@ export async function saveRule(
   return null;
 }
 
-/** "200 metres", "6 pm", "Monday". */
+/** "200 metres", "6:00 pm", "Monday". */
 function valueWords(figure: number, unit: string): string {
   return READ_AS[unit]?.say(figure) ?? copy.confirm.figure(figure, unit);
 }

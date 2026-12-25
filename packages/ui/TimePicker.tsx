@@ -1,6 +1,6 @@
 // The one way to choose a time of day, typed or tapped: a box with a clock at its end, "Choose a time" and then "9:30 am",
 // over a grid of the quarter hours (./TimeGrid.tsx), in a sheet on a phone. The end of a stretch of time, given its
-// `start`, says how long it is as well, "1 pm" and "1 h 30 min". Any minute may be typed, in either clock, "9:20 am" or
+// `start`, says how long it is as well, "1:00 pm" and "1 h 30 min". Any minute may be typed, in either clock, "9:20 am" or
 // "17:05"; with `quarters`, as a working day's hours are kept, the nearest quarter hour is taken once the box is left or
 // on Enter, and words for no time give way to the time it had. The value in and out is the 24-hour clock's "09:30", ""
 // while the box holds no time. WAI-ARIA's combobox over a grid: the arrow keys move in it, Enter takes, Escape closes it

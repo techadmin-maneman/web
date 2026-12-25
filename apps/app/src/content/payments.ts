@@ -27,7 +27,7 @@ export const payments = {
   moneyBack: (amount: string) => keptWhole(`+ ${amount}`),
   backTo: (method: string) => keptWhole(`back to your ${method}`),
   // A late fee's name, and a charge's row: what the client changed and when, "You cancelled at 9:14 am, for a visit
-  // at 10 am", with the dates when the two fall on different days.
+  // at 10:00 am", with the dates when the two fall on different days.
   lateFeeOf: (what: string) => `${what} · late fee`,
   /** A payment towards a fit not booked yet; its line names the hair system. */
   advance: "Advance",

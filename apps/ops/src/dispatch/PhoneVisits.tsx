@@ -27,7 +27,7 @@ export const kindOf = (block: Pick<Block, "type" | "one_visit">): string | undef
   return kind === null ? undefined : dispatch.kinds[kind];
 };
 
-/** When a visit is and whom it is for, "9 am · Rohit M.". */
+/** When a visit is and whom it is for, "9:00 am · Rohit M.". */
 export const titleOf = (time: string, client: string | null): ReactNode =>
   client === null ? (
     <>

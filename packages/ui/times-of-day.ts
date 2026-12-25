@@ -6,7 +6,7 @@ import { clockAt } from "@maneman/web-kit/dates";
 export const QUARTER = 15;
 const HOUR = 60;
 const DAY = 24 * HOUR;
-/** The hours in view first, 7 am to 8:45 pm, and the whole day's, each in two columns. */
+/** The hours in view first, 7:00 am to 8:45 pm, and the whole day's, each in two columns. */
 const WORKING = [
   [7, 14],
   [14, 21],

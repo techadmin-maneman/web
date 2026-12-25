@@ -144,9 +144,9 @@ export const booking = {
     recommended: "Recommended",
     /** Read after a time struck through. */
     taken: "taken",
-    /** The visit's time as the payment step states it: "Tue 18 Nov, arrives 9:30–10 am". */
+    /** The visit's time as the payment step states it: "Tue 18 Nov, arrives 9:30–10:00 am". */
     summary: (day: string, hours: string) => keptWhole(`${day}, arrives ${hours}`),
-    /** Above Continue, once a time is picked, as a sentence: "Tue 18 Nov, arrives 9:30–10 am." */
+    /** Above Continue, once a time is picked, as a sentence: "Tue 18 Nov, arrives 9:30–10:00 am." */
     chosen: (day: string, hours: string) => keptWhole(`${day}, arrives ${hours}.`),
     // A time already inside the notice.
     within: (hours: number) => keptWhole(`Under ${counted(hours, "hour", "hours")} away, changes are charged.`),

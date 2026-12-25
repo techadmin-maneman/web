@@ -342,7 +342,7 @@ export const tasks = {
   /** The second line, one per group: the one fact the group turns on. */
   subs: {
     /**
-     * "Moved to Wed 23 Sep, 9 am; has not agreed to WhatsApp": ops call, then say so on the row. A
+     * "Moved to Wed 23 Sep, 9:00 am; has not agreed to WhatsApp": ops call, then say so on the row. A
      * reason the API does not name says only that the client was not told.
      */
     untold_move: {
@@ -373,7 +373,7 @@ export const tasks = {
     /** "Sat 26 Sep to Mon 28 Sep · Sister's wedding" */
     leave_request: (days: string, note: string | null) => keptWhole(note === null ? days : `${days} · ${note}`),
     /**
-     * "Visit Tue 22 Sep, 10 am; no address yet". The client saves one in the app, whose Home asks for it,
+     * "Visit Tue 22 Sep, 10:00 am; no address yet". The client saves one in the app, whose Home asks for it,
      * or gives it to ops on the phone, who record it on their page; the task goes when either does (ADR 0092).
      */
     address_to_confirm: (when: string) => keptWhole(`Visit ${when} · no address`),

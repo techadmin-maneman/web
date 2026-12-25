@@ -149,7 +149,7 @@ export const technicians = {
   },
   week: {
     open: "Open on the board",
-    /** Under a day's name: "9 am to 8 pm", "Off", or their city's hours where they keep them every day. */
+    /** Under a day's name: "9:00 am to 8:00 pm", "Off", or their city's hours where they keep them every day. */
     hours: hoursFromTo,
     off: "Off",
     cityHours: "City’s hours",

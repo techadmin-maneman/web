@@ -1,5 +1,5 @@
 // Schedule (docs/prompts/tech-redesign.md, "Schedule"): today and the six days after it as a strip, each with how many
-// jobs; the day chosen down the hours, from 8 am to 8 pm or wider where a job lies outside them, each job a block as
+// jobs; the day chosen down the hours, from 8:00 am to 8:00 pm or wider where a job lies outside them, each job a block as
 // long as it lasts with the drive before it hatched, and the minute it is now on today. A job today, or one whose card
 // has opened, opens its card; a later one still locked, its preview. With no signal, today's and tomorrow's lists come
 // from the phone, and a day neither has says so. A step back shows the seven days before, and so on back; a step on
@@ -155,7 +155,7 @@ function blocksOf(day: DayAhead, today: boolean, names: ReadonlyMap<string, stri
   });
 }
 
-/** The hours to draw: 8 am to 8 pm, widened to the whole hours around any block outside them, within the day. */
+/** The hours to draw: 8:00 am to 8:00 pm, widened to the whole hours around any block outside them, within the day. */
 function hoursOf(blocks: readonly DayBlock[]): { readonly from: number; readonly to: number } {
   const first = Math.min(FIRST_HOUR, ...blocks.map((block) => block.start));
   const last = Math.max(LAST_HOUR, ...blocks.map((block) => block.start + block.minutes));

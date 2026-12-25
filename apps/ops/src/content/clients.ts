@@ -375,10 +375,10 @@ export const clients = {
         keptWhole(
           `Add ${/^[A-Z][a-z]/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name}: ${price ?? "free"} · ${lengthShort(minutes)} more`,
         ),
-      /** The panel's main action, once a time is chosen: "Book Tue 3 Nov, 2 pm", the hour and its am or pm on one line. */
+      /** The panel's main action, once a time is chosen: "Book Tue 3 Nov, 2:00 pm", the hour and its am or pm on one line. */
       bookAt: (day: string, time: string) => keptWhole(`Book ${day}, ${time.replace(" ", "\u00a0")}`),
       chooseTime: "Choose a time",
-      /** "Service visit, Wed 23 Sep, 11 am, with Sandeep Rawat." */
+      /** "Service visit, Wed 23 Sep, 11:00 am, with Sandeep Rawat." */
       summary: (visit: string, day: string, time: string, technician: string) =>
         keptWhole(`${visit}, ${day}, ${time}, with ${technician}.`),
       /** A technician the evening's re-plan may still change, fixed the evening before. */
@@ -405,7 +405,7 @@ export const clients = {
         notCopied: "Not copied. Select the link above.",
         /** The same, where the link is written out nowhere else: it is given to copy by hand. */
         notCopiedHere: (url: string) => `Not copied. Copy it by hand: ${url}`,
-        /** "7 am that day": a hold ending on its visit's own day. */
+        /** "7:00 am that day": a hold ending on its visit's own day. */
         thatDay: (clock: string) => keptWhole(`${clock} that day`),
         lettingGo: "Letting go…",
         letGone: "Let go. Book again.",
@@ -553,7 +553,7 @@ export const clients = {
         unknown: FAILED,
       },
     },
-    /** "9 am to 12 pm", as the dispatch drawer writes a window. */
+    /** "9:00 am to 12:00 pm", as the dispatch drawer writes a window. */
     time: hoursFromTo,
     types: {
       consultation: "Demo",

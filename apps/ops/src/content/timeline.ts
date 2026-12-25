@@ -50,7 +50,7 @@ export const timeline = {
   nothing: "Nothing yet.",
   earlier: "Show earlier",
   days: { today: "Today", yesterday: "Yesterday" },
-  /** A day within a line: "Follow-up set for today, 11 am". */
+  /** A day within a line: "Follow-up set for today, 11:00 am". */
   inLine: { yesterday: "yesterday", today: "today", tomorrow: "tomorrow" },
   contact: (way: string, outcome: string) => `${way}, ${outcome}`,
   /** A call the assistant made, and the drawer it opens. */
@@ -100,7 +100,7 @@ export const timeline = {
     closed: (what: string) => `Task closed: ${what}`,
     openedAt: (when: string) => keptWhole(`Opened ${when}`),
   },
-  /** A visit by its kind, and the time it was for: "Service visit moved to Sat 25 Sep, 9 am". */
+  /** A visit by its kind, and the time it was for: "Service visit moved to Sat 25 Sep, 9:00 am". */
   visit: {
     booked: (type: string, when: string) => keptWhole(`${type} booked for ${when}`),
     moved: (type: string, when: string) => keptWhole(`${type} moved to ${when}`),

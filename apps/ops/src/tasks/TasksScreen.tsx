@@ -191,7 +191,7 @@ interface QueueProps {
   readonly onFilter: (filter: TaskFilter) => void;
 }
 
-/** "Tue 24 Nov, 10 am": when a snoozed task comes back. */
+/** "Tue 24 Nov, 10:00 am": when a snoozed task comes back. */
 const untilWords = (until: string): string => dayTime(until);
 
 /** What a person may do to each row, and what follows: its owner changed, it closed, or it snoozed. */

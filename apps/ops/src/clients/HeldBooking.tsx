@@ -31,11 +31,11 @@ type HeldBooking = components["schemas"]["OpsHeldBookings"]["held"][number];
 const linkCopy = tasks.link;
 const copy = clients.visits.book.inTheWay;
 
-/** "Sun 22 Nov, 10 am", or the day alone for one held before holds kept their start. */
+/** "Sun 22 Nov, 10:00 am", or the day alone for one held before holds kept their start. */
 const whenOf = (date: string, startsAt: string | null) =>
   startsAt === null ? plainDay(date) : `${plainDay(date)}, ${clockOf(startsAt)}`;
 
-/** When a hold ends, written as its visit is: "7 am that day" on the visit's own day, else "Sat 21 Nov, 7 pm". */
+/** When a hold ends, written as its visit is: "7:00 am that day" on the visit's own day, else "Sat 21 Nov, 7:00 pm". */
 const untilOf = (instant: string, visitDate: string) =>
   indiaDate(instant) === visitDate ? copy.thatDay(clockOf(instant)) : whenOf(indiaDate(instant), instant);
 

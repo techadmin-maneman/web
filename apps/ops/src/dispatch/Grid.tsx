@@ -41,7 +41,7 @@ const whatOf = (block: Block) =>
     .filter((part): part is string => typeof part === "string")
     .join(" · ");
 
-/** "10:30 am", "4 pm": when a block starts, as every surface writes a time. */
+/** "10:30 am", "4:00 pm": when a block starts, as every surface writes a time. */
 const startOf = (block: Block): string => clockOf(block.starts_at);
 
 /** Each kind's ink, as the redesign draws it: a first fit, alone or with its consultation, on ink; the rest edged. */
@@ -156,7 +156,7 @@ interface CellProps {
   readonly ghosts: readonly Ghost[];
   /** Ops recorded leave for this technician on this day, so it takes no job. */
   readonly away: boolean;
-  /** Leave over part of the day, "2–5 pm": the day still takes jobs outside it. */
+  /** Leave over part of the day, "2:00–5:00 pm": the day still takes jobs outside it. */
   readonly awayHours: string | null;
   readonly found: Found;
   readonly onOpen: (job: Job, from: HTMLElement) => void;

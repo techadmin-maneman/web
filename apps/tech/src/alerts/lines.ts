@@ -15,7 +15,7 @@ const asGiven = (text: string | null): string | null => (text === null ? null : 
 /** One alert in the inbox, as its row says it. */
 export interface AlertLine {
   readonly id: string;
-  /** "9:02 am", "Yesterday, 8 pm" */
+  /** "9:02 am", "Yesterday, 8:00 pm" */
   readonly when: string;
   readonly title: string;
   readonly body: string;
@@ -27,7 +27,7 @@ type Alert = components["schemas"]["TechnicianAlert"];
 
 const MINUTE_MS = 60_000;
 
-/** "4 pm" today, "tomorrow 4 pm", or "Thu 12 Nov, 4 pm". */
+/** "4:00 pm" today, "tomorrow 4:00 pm", or "Thu 12 Nov, 4:00 pm". */
 function atOn(instant: string | null, now: Date): string {
   if (instant === null) return "";
   const day = todayInIndia(new Date(instant));
@@ -43,7 +43,7 @@ function whoOf(alert: Alert, instant: string | null, now: Date): string {
   return copy.job(atOn(instant, now), alert.type === null ? "job" : typesLower[alert.type]);
 }
 
-/** "9:02 am" today, "Yesterday, 8 pm", or "Mon 9 Nov, 8 pm". */
+/** "9:02 am" today, "Yesterday, 8:00 pm", or "Mon 9 Nov, 8:00 pm". */
 function whenOf(sentAt: string, now: Date): string {
   const day = todayInIndia(new Date(sentAt));
   const today = todayInIndia(now);

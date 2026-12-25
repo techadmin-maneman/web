@@ -495,7 +495,7 @@ export const job = localised({
   /** "9:30 am · service · 1 h 30 min", and "Tomorrow · …" for a job on another day. */
   when: (parts: readonly string[]) => parts.join(" · "),
   tomorrow: "Tomorrow",
-  /** The client's arrival window, named as the client app names it: "Arrive 9:30 to 10 am". */
+  /** The client's arrival window, named as the client app names it: "Arrive 9:30 am to 10:00 am". */
   arrive: (range: string) => `Arrive ${range}`,
   // The board writes "1 slot"; the visit's length says more.
   minutes: lengthOf,
@@ -1543,7 +1543,7 @@ export const alerts = localised({
   turnOn: "Turn on",
   turnOnFailed: "Couldn’t turn on alerts. Try again.",
   blocked: "Alerts are blocked in the phone’s settings.",
-  /** "the 2 pm service visit": a job whose client the phone may not name. */
+  /** "the 2:00 pm service visit": a job whose client the phone may not name. */
   job: (time: string, kind: string) => `the ${time} ${kind}`,
   /** "Leave in 8 min for Rohit M." */
   leave: (minutes: number, who: string) => `Leave in ${lengthShort(minutes)} for ${who}`,
@@ -1554,7 +1554,7 @@ export const alerts = localised({
   cancelled: (client: string | null, job: string) =>
     client === null ? `${capital(job)} was cancelled` : `${client}’s visit was cancelled`,
   reassigned: (who: string) => `${capital(who)} went to another technician`,
-  /** "First fit · Sector 43 · was 2 pm" */
+  /** "First fit · Sector 43 · was 2:00 pm" */
   was: (parts: readonly (string | null)[], time: string) =>
     [...parts.filter((part) => part !== null && part !== ""), `was ${time}`].join(" · "),
   /** "Running over · finish by 11:10 am" */
@@ -1567,10 +1567,10 @@ export const alerts = localised({
   /** "First: Rohit M., Sector 65" */
   first: (client: string | null, sector: string | null) =>
     `First: ${[client, sector].filter((part) => part !== null).join(", ")}`,
-  /** When it came: "9:02 am", "Yesterday, 8 pm", "Mon 9 Nov, 8 pm" */
+  /** When it came: "9:02 am", "Yesterday, 8:00 pm", "Mon 9 Nov, 8:00 pm" */
   yesterday: (time: string) => `Yesterday, ${time}`,
   earlier: (day: string, time: string) => `${day}, ${time}`,
-  /** "tomorrow 4 pm": a job's time on the next day. */
+  /** "tomorrow 4:00 pm": a job's time on the next day. */
   tomorrowAt: (time: string) => `tomorrow ${time}`,
   kitSent: "Your kit is on its way",
   itemsSent: "Items are on their way",

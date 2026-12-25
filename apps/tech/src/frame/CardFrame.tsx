@@ -25,7 +25,7 @@ function dayOf(date: string): string | null {
   return sayNow(plainDay(date));
 }
 
-/** "Arrive 9:30 to 10 am · service visit · prepaid", the line beneath the name, the day first when not today. */
+/** "Arrive 9:30 am to 10:00 am · service visit · prepaid", the line beneath the name, the day first when not today. */
 export function whenOf(job: Job): string {
   const parts = [dayOf(job.date), copy.arrive(arrival(job)), kindNameLower(job), badgesLower[job.badge]];
   return copy.when(parts.filter((part): part is string => part !== null));

@@ -286,7 +286,7 @@ export const care = {
     },
     /** Beside the chat of a number nobody is known by, as one that only wrote STOP. */
     noRecord: "No client record.",
-    /** "Thu 24 Sep, 12 pm · Service visit": the dot held to the time, so a narrow column breaks after it. */
+    /** "Thu 24 Sep, 12:00 pm · Service visit": the dot held to the time, so a narrow column breaks after it. */
     visit: (when: string, kind: string) => keptWhole(kind === "" ? when : `${when}\u00a0· ${kind}`),
     links: {
       visits: "Book or move a visit",

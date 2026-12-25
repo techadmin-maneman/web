@@ -75,7 +75,7 @@ function landsWords(to: Target, landsAt: string | null): string {
   return `${plainDay(to.date)}, ${windowWord(to.window)}`;
 }
 
-/** Where the job stands now, by its start: "Fri 19 Sep, 9 am". */
+/** Where the job stands now, by its start: "Fri 19 Sep, 9:00 am". */
 function stoodWords(job: Job): string | null {
   const { date } = whenOf(job);
   return date === null ? null : `${plainDay(date)}, ${clockOf(startOf(job))}`;

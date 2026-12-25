@@ -22,7 +22,7 @@ export function kindNameLower(job: Named): string {
   return job.one_visit ? oneVisit.nameLower : typesLower[job.type];
 }
 
-/** "4 pm" on a job today, "Tomorrow 9 am", "Thu 1 Oct 4 pm". */
+/** "4:00 pm" on a job today, "Tomorrow 9:00 am", "Thu 1 Oct 4:00 pm". */
 function startWords(start: string, now: Date): string {
   const time = clock(start);
   const date = todayInIndia(new Date(start));
@@ -33,7 +33,7 @@ function startWords(start: string, now: Date): string {
 }
 
 /**
- * A job by what the phone always holds, whether or not its card is open: "4 pm consultation · Gurgaon". `startsAt`
+ * A job by what the phone always holds, whether or not its card is open: "4:00 pm consultation · Gurgaon". `startsAt`
  * is the start the technician knew, which a job ops moved no longer has.
  */
 export function jobLabel(held: HeldJob | undefined, startsAt: string | null, now: Date = apiDate()): string {

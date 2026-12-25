@@ -92,7 +92,7 @@ export const issues = {
     failed: "That didn’t send. Try again.",
     limited: "That’s today’s limit. Message us on WhatsApp.",
     photoFailed: "A photo didn’t upload. Add it again.",
-    /** "We reply within an hour, 9 am–9 pm." */
+    /** "We reply within an hour, 9:00 am–9:00 pm." */
     note: (within: string, hours: string) => keptWhole(`We reply within ${within}, ${hours}.`),
   },
 } as const;

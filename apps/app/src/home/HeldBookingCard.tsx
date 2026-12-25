@@ -16,13 +16,13 @@ import { usePayableRead } from "./payable-read.ts";
 
 const copy = home.heldBooking;
 
-/** "Sun 22 Nov at 10 am", or the day alone for one held before holds kept their start. */
+/** "Sun 22 Nov at 10:00 am", or the day alone for one held before holds kept their start. */
 function whenOf(held: HeldBooking): string {
   const day = plainDay(held.date);
   return held.starts_at === null ? day : `${day}, ${clockOf(held.starts_at)}`;
 }
 
-/** The moment paying it last books it: "7 am that day" on the visit's own day, else "Sat 21 Nov at 7 pm". */
+/** The moment paying it last books it: "7:00 am that day" on the visit's own day, else "Sat 21 Nov at 7:00 pm". */
 function untilOf(held: HeldBooking): string {
   const day = indiaDate(held.open_until);
   const clock = clockOf(held.open_until);

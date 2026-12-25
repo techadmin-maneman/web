@@ -38,7 +38,7 @@ export type SnoozedTask = Tasks["snoozed"][number];
 
 const keyOf = ({ group, task }: SnoozedTask): string => `${group}/${task.id}`;
 
-/** "Tomorrow, 10 am", "Today, 10 am" or "Tue 24 Nov, 10 am": when a snoozed task comes back, its day and time each whole. */
+/** "Tomorrow, 10:00 am", "Today, 10:00 am" or "Tue 24 Nov, 10:00 am": when a snoozed task comes back, its day and time each whole. */
 function backWords(until: string): string {
   const day = indiaDate(until);
   const today = todayInIndia(apiNow());

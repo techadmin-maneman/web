@@ -41,7 +41,7 @@ export const noShows = {
       noShow: (name: string) => keptWhole(`${name} · no-show`),
       cancelled: (name: string) => keptWhole(`${name} · cancelled late`),
       moved: (name: string) => keptWhole(`${name} · moved late`),
-      /** The board's evidence beneath a late cancellation: "Cancelled 9:14 am · visit was 10 am", with the days if apart. */
+      /** The board's evidence beneath a late cancellation: "Cancelled 9:14 am · visit was 10:00 am", with the days if apart. */
       changed: (at: string, was: string) => keptWhole(`Cancelled ${at} · visit was ${was}`),
       /**
        * A charged no-show's evidence. The board writes the three facts here; they
@@ -103,7 +103,7 @@ export const noShows = {
       alt: "The door, as the technician found it",
       failed: "Couldn’t load the photo.",
     },
-    /** "Sat 19 Sep, 9 am to 12 pm". */
+    /** "Sat 19 Sep, 9:00 am to 12:00 pm". */
     booked: (date: string, from: string, to: string) => keptWhole(`${date}, ${hoursFromTo(from, to)}`),
     /** "2:08 pm · 5 h 8 min after the booked start", or before it, or at it. */
     checkIn: (time: string, offset: string) => keptWhole(`${time} · ${offset}`),

@@ -109,9 +109,9 @@ export const home = {
   credits: freeVisitsTile,
   /** A visit ops booked that waits on the payment link they sent: held until it is paid, then booked. */
   heldBooking: {
-    /** "Your first fit, Sun 22 Nov at 10 am, is held until 7 am that day." */
+    /** "Your first fit, Sun 22 Nov at 10:00 am, is held until 7:00 am that day." */
     line: (visit: string, when: string, until: string) => keptWhole(`Your ${visit}, ${when}, is held until ${until}.`),
-    /** "7 am that day": a hold ending on its visit's own day. */
+    /** "7:00 am that day": a hold ending on its visit's own day. */
     thatDay: (clock: string) => keptWhole(`${clock} that day`),
     pay: (amount: string) => keptWhole(`Pay ${amount} to confirm`),
     /** A fit whose price is net of the advance paid. */

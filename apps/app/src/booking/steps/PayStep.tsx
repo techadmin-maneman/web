@@ -76,7 +76,7 @@ function InsideNotice({ stake, hours }: { stake: Charged; hours: number }) {
   );
 }
 
-/** "Free until 9 am, Fri 2 Oct.", and what a change costs after that. */
+/** "Free until 9:00 am, Fri 2 Oct.", and what a change costs after that. */
 function FreeUntil({ hold, stake }: { hold: Hold; stake: Charged }) {
   const copy = booking.pay;
   const when = copy.freeUntil(dayTime(hold.free_until));

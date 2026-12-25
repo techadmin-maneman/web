@@ -19,7 +19,7 @@ import styles from "./care.module.css";
 
 const copy = care.panel;
 
-/** "Thu 24 Sep, 12 pm · Service visit" */
+/** "Thu 24 Sep, 12:00 pm · Service visit" */
 function visitLine(visit: ClientVisit): string {
   const kind = visit.service ?? (visit.type === null ? "" : dispatch.typeNames[visit.type]);
   return copy.visit(`${plainDay(visit.date)}, ${clockOf(visit.starts_at)}`, kind);

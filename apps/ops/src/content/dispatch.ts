@@ -141,7 +141,7 @@ export const dispatch = {
     /** Beside a trainee's name on the week: "In training until Tue 23 Sep". */
     inTraining: (day: string) => keptWhole(`In training until ${day}`),
     awayLabel: (technician: string, date: string) => keptWhole(`${technician} is away on ${date}`),
-    /** Leave over part of a day: "Away 2–5 pm". */
+    /** Leave over part of a day: "Away 2:00–5:00 pm". */
     awayFor: (hours: string) => keptWhole(`Away ${hours}`),
     awayForLabel: (technician: string, date: string, hours: string) =>
       keptWhole(`${technician} is away ${hours} on ${date}`),
@@ -264,7 +264,7 @@ export const dispatch = {
     /** A move to another day the client is asked to confirm: the visit is still here until they do. */
     proposal: (name: string, when: string) => keptWhole(`Waiting for ${name} to confirm ${when}.`),
     withdraw: "Withdraw",
-    /** Beneath the name: "Fri 19 Sep · 12 to 4 pm · Imran Qureshi". */
+    /** Beneath the name: "Fri 19 Sep · 12:00 pm to 4:00 pm · Imran Qureshi". */
     when: (date: string, time: string, technician: string) => keptWhole(`${date} · ${time} · ${technician}`),
     /** A technician the evening's re-plan may still change (docs/decisions/0290-allotted-the-evening-before.md). */
     draft: (technician: string) => keptWhole(`${technician}\u00a0·\u00a0draft`),
