@@ -100,6 +100,13 @@ describe("over a branch", () => {
     );
     expect(lostNote(flow, "other")).toBeNull();
   });
+
+  it("a kind is asked for once, however many of its calls have none", () => {
+    const steps = ["ring", "again"].map((id) => ({ ...ring(), id, kind: "call", asks: [] }));
+    const lost = steps.map(({ id }) => ({ ...gone("asked", "wants_demo"), call: id }));
+    const flow = { ...flowOf(lost), definition: { steps } } as unknown as FlowView;
+    expect(lostNote(flow, "asked")).toBe("Choose the kind of call. The flow can’t be published until then.");
+  });
 });
 
 describe("an answer", () => {

@@ -44,7 +44,11 @@ export const NOT_NAMES: ReadonlySet<string> = new Set([
     // Not heard, or not willing.
     "pardon repeat listen kyu kyoon matlab suno suniye sunai awaaz awaz ruko rukiye stop leave fraud scam spam fake bakwas nothing",
     "samjha samjhe phirse dobara chhodo chodo mat batana pata later nope nah yep yup alright fine correct exactly bye",
+    "arre arrey yaar yar achha accha acchha theek thik bilkul zaroor jaroor kaam kam bimar beemar busy vyast courier delivery",
+    "अरे यार बिल्कुल बिलकुल ज़रूर जरूर काम बिज़ी बिजी कूरियर कोरियर डिलीवरी",
     // What somebody is, or where, after "I am".
+    "delhi dilli gurgaon gurugram noida ghaziabad faridabad mumbai pune bangalore bengaluru hyderabad chennai kolkata jaipur",
+    "दिल्ली गुड़गांव गुड़गाँव गुरुग्राम नोएडा गाजियाबाद ग़ाज़ियाबाद फरीदाबाद फ़रीदाबाद मुंबई पुणे बेंगलुरु हैदराबाद चेन्नई कोलकाता जयपुर",
     "unwell sick ill fine tired asleep awake outside inside bahar andar out office travelling abroad retired married single bald",
     "नहीं नही ना हाँ हां हांजी जी क्या क्यों कौन कब कहाँ कहां नाम मेरा मेरी मैं हूँ हूं बस बाद में कोई रहने दो है हैं था थी",
     "कंपनी लिमिटेड सर मैडम हेलो हैलो हलो हाय नमस्ते नमस्कार बोलिए बोलो बोल कहिए ठीक अच्छा माफ़ माफ सॉरी थैंक्स धन्यवाद शुक्रिया",
@@ -104,7 +108,7 @@ const YOUR_NAME = String.raw`your (?:(?:good|full|first|own) )*name\b`;
 const AAPKA_NAAM = String.raw`\b(?:aap ?ka|apna) (?:(?:shubh|pura|poora|pehla) )*(?:naam|name)`;
 const AAPKA_NAAM_HI = "(?:आपका|अपना) (?:(?:शुभ|पूरा|पहला) )*नाम";
 /** What makes an asking of the bare words: a question mark, or a "please". */
-const ASKED = String.raw`,?(?: (?:please|pleej|plz|प्लीज़|प्लीज)[ .!।]*$|\?)`;
+const ASKED = String.raw`,?(?: (?:please|pleej|plz|प्लीज़|प्लीज)[ .!?।]*$|\?)`;
 const ASKS_NAME = new RegExp(
   [
     String.raw`\bwhat(?:['’]s| is) ${YOUR_NAME}`,
@@ -126,14 +130,16 @@ const ASKS_NAME = new RegExp(
 /** Something else asked in the same breath, "and who came last time": the answer may be to that. */
 const ASKS_MORE =
   /(?<![\p{L}\p{M}])(?:and|or|who|whose|when|where|which|aur|ya|kaun|kab|और|या|कौन|कब)(?![\p{L}\p{M}])/iu;
+const THANKS =
+  /^(?:thank you|thanks|dhanyav?wa+d|shukriya|धन्यवाद|शुक्रिया|थैंक यू)(?: (?:so|very) much| a lot| ji| जी)?[ .!।…]*$/iu;
+/** What we said, a sentence at a time, but for a word of thanks, which changes nothing of what was asked. */
+const sentencesOf = (said: string): string[] =>
+  (said.normalize("NFC").match(/[^.?!।…\n]+[.?!।…]*/gu) ?? [])
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => /\p{L}/u.test(sentence) && !THANKS.test(sentence));
 /** Whether the last sentence of what we said asks for their name, and for nothing else. */
-function isAsking(said: string): boolean {
-  const sentences = said.normalize("NFC").match(/[^.?!।…\n]+[.?!।…]*/gu) ?? [];
-  const last =
-    sentences
-      .filter((sentence) => /\p{L}/u.test(sentence))
-      .at(-1)
-      ?.trim() ?? "";
+function isAsking(sentences: readonly string[]): boolean {
+  const last = sentences.at(-1) ?? "";
   const asked = [...last.matchAll(ASKS_NAME)].at(-1);
   return asked !== undefined && !ASKS_MORE.test(last.slice(asked.index + asked[0].length));
 }
@@ -175,7 +181,8 @@ function gaveIt(name: readonly string[], turns: readonly Turn[]): boolean {
   let answersLeft = 0;
   return turns.some(({ who, said }) => {
     if (who === "assistant") {
-      answersLeft = isAsking(said) ? ANSWERED_WITHIN : 0;
+      const sentences = sentencesOf(said);
+      if (sentences.length > 0) answersLeft = isAsking(sentences) ? ANSWERED_WITHIN : 0;
       return false;
     }
     answersLeft -= 1;

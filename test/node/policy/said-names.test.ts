@@ -120,6 +120,9 @@ describe("a turn that is the answer to our asking for their name", () => {
     ["It helps us greet you. May I know your name?"],
     ["Your name please."],
     ["Your name, please"],
+    ["Your name, please?"],
+    ["May I know your name? Thank you."],
+    ["आपका नाम, प्लीज़? धन्यवाद।"],
     ["Thank you. Your good name please."],
     ["Aapka naam please."],
     ["Aapka shubh naam?"],
@@ -136,6 +139,11 @@ describe("a turn that is the answer to our asking for their name", () => {
     const later = [assistant(asks), person("Sorry?"), assistant(asks), person("कबीर")];
     expect(firstNameSaid("Kabir", later)).toBe("Kabir");
   });
+});
+
+it("a word of thanks of ours after the question leaves it asked", () => {
+  const turns = [assistant("May I know your name?"), assistant("Thank you."), person("Kabir")];
+  expect(firstNameSaid("Kabir", turns)).toBe("Kabir");
 });
 
 it.each(NAME_QUESTIONS)("the agent is told to ask in words that are known for asking: %s", (asks) => {
@@ -209,6 +217,8 @@ describe("a reply that is no name is none, though it was read as one", () => {
       "Han",
       "Sahi",
       "Later",
+      ...["Arre", "Yaar", "Achha", "Bilkul", "Kaam hai", "Bimar", "Courier", "Delhi", "Gurgaon"],
+      ...["अरे", "यार", "काम", "बिज़ी", "दिल्ली"],
     ],
     ...["मतलब", "सुनो", "दोबारा"],
   ])("%s", (said) => {

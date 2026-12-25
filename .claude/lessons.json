@@ -7566,7 +7566,7 @@
    "automate": "test"
   },
   {
-   "id": "M646",
+   "id": "M660",
    "class": "privacy",
    "triggers": [
     "vendor",
@@ -7581,7 +7581,7 @@
    "automate": "test"
   },
   {
-   "id": "M647",
+   "id": "M661",
    "class": "person",
    "triggers": [
     "vendor",
@@ -7595,7 +7595,7 @@
    "automate": "test"
   },
   {
-   "id": "M648",
+   "id": "M662",
    "class": "state",
    "triggers": [
     "jobs",
@@ -7609,7 +7609,7 @@
    "automate": "test"
   },
   {
-   "id": "M649",
+   "id": "M663",
    "class": "state",
    "triggers": [
     "ui"
@@ -7622,7 +7622,7 @@
    "automate": "test"
   },
   {
-   "id": "M650",
+   "id": "M664",
    "class": "layout",
    "triggers": [
     "ui",
@@ -7689,6 +7689,34 @@
    "source": "PR 51, third review: failed by security",
    "added": "2026-12-25",
    "ref": "test/node/policy/everyday-words.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M665",
+   "class": "state",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a thing that cannot be begun because of what was so before it was reached (a stop, no number), beside one ended by the same thing while it waited: both come to the one name, and the check after it sends both the same way",
+   "source": "PR 51, fifth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/never-rung.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M666",
+   "class": "privacy",
+   "triggers": [
+    "person",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "a list of words that hold a text back is measured on lines written by somebody who has not seen it, both what must stay and what must go, and what it cannot know is said in Known limits and never called closed",
+   "source": "PR 51, third to fifth reviews: failed by security",
+   "added": "2026-12-25",
+   "ref": "test/node/policy/free-text.test.ts",
    "automate": "test"
   }
  ]

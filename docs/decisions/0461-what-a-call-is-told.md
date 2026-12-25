@@ -33,8 +33,9 @@ their hair and what they wrote to us, and all of it would reach a company outsid
    erased, merged, given a new number or who asked us to stop meanwhile, asked of last, is not rung on what was read, and one whose visit or
    what they owe changed is told again (`isStillSo`, `src/domain/calls/what-is-known.ts`). Their last payment goes as its day
    and what it was for, never its sum. Skin and allergies are never read (`src/domain/clients/profile-to-tell.ts`). An address
-   goes as they gave it, landmark and all, but for any part that holds a code, a key, a lock, a password, an account, an
-   e-mail or a long number; how to get in, which is kept apart, is never sent. The area and whether we serve it are by what
+   goes as they typed it, landmark and all. A part in the common words for a code, a key, a lock or an account, or with an
+   e-mail or a long number, is left out; one put another way ("press 4417 to enter") goes with it. What is kept in the
+   place for how to get in is never sent. The area and whether we serve it are by what
    we hold of the city the console has them in, as staff may have set another since they gave a pincode.
    A visit done and to be paid by UPI is told as paid and not yet recorded, never as due.
 8. **Somebody with no name is called without one,** "Hi, this is Asha", and asked for it once. An opening line that cannot
@@ -57,7 +58,8 @@ their hair and what they wrote to us, and all of it would reach a company outsid
     known who did, no name and no answer is. A wish not to be called again is kept whoever said it, as it may have been them.
 14. **A call that stopped before its provider was asked to place it ends as "Not called", whatever stopped it:** its kind had
     no agent in time, nobody was calling, its hours or its wait were over, it had no words or an opening that needs the name
-    we lack, its number is none we may call, they asked us to stop, or their run ended. So does one whose provider refused our
+    we lack, its number is none we may call, they asked us to stop, before they came to it or as it waited, or their run
+    ended. So does one whose provider refused our
     key. It goes on by the step's next, not by its way for no answer, and a check with no path for it ends their run. One tried
     before keeps what that try came to. Two that rang nobody are told otherwise: one the provider was asked for and refused is
     "Couldn't connect", as the fault is there and is tried again; and one whose person had their fill of other calls nobody

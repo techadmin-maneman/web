@@ -35,29 +35,46 @@ export function mayBeTold(text: string, others: Names, own: Names): boolean {
 
 const STARTS = String.raw`(?<![\p{L}\p{M}])`;
 const ENDS = String.raw`(?![\p{L}\p{M}])`;
-/** What one of these words is run together with, where it is too short to look for within any word. */
-const OF_WHAT = "(?:gate|door|main|home|house|ghar|flat|card|atm|upi|wifi|bank|गेट|डोर|मेन|घर|फ्लैट|कार्ड|एटीएम|बैंक)?";
+const MARKS = String.raw`[\s\p{P}\p{S}]`;
+/** What a short word of a way in is run together with. */
+const OF_WHAT =
+  "(?:gate|door|main|home|house|ghar|flat|card|atm|upi|wifi|bank|entry|lobby|lift|tower|society|building|intercom|safe|गेट|डोर|मेन|घर|फ्लैट|कार्ड|एटीएम|बैंक|लिफ्ट)?";
 /** Words of a way in that are also typed a letter at a time, "p.i.n." or "c o d e", in Hindi a syllable at a time. */
 const LETTER_BY_LETTER = [
   ...["code", "key", "keys", "lock", "latch", "pin", "otp", "password", "passcode", "account", "acct"],
   ...["chabi", "chaabi", "kunji", "tala", "taala", "khata"],
   ...["कोड", "लॉक", "पिन", "ओटीपी", "पासवर्ड", "पासकोड", "अकाउंट", "चाबी", "चाभी", "कुंजी", "ताला", "खाता"],
-].map((word) => (word.normalize("NFC").match(/\p{L}\p{M}*/gu) ?? []).join(String.raw`[\s\p{P}\p{S}]{1,3}`));
+].map((word) => (word.normalize("NFC").match(/\p{L}\p{M}*/gu) ?? []).join(`${MARKS}{1,3}`));
 
 /**
- * A code, a key, a lock, a password or an account, in English and in Hindi in either script, however it is run together or
- * set apart: "gatecode", "pass-word", "p.i.n." and "a/c", but not the lock of a block, a clock and a flock.
+ * The common words for a code, a key, a lock, a password or an account, in English and in Hindi in either script, by their
+ * stems: "gatecode", "pass-word", "p.i.n.", "a/c" and "chabiyan", but not the lock of a block, a clock and a flock. A way in
+ * put in other words is not known for one.
  */
 const WAY_IN = new RegExp(
   [
-    String.raw`code|(?<![bcf])lock|latch|pass[\s\p{P}]{0,2}(?:wor?d|phrase)|pswd|account`,
-    String.raw`${STARTS}key(?!\p{L}*(?:nes|stone))|(?<!tur|mon|don|hoc|joc|mic|whis|smo)keys?${ENDS}`,
-    String.raw`${STARTS}${OF_WHAT}(?:kod|otp|[mt]?pin|chh?a+[bv]h?(?:i+|ee|y)|k(?:u|oo)nj(?:i+|ee)|ta+l(?:a+|e)|kha+t(?:a+|e))s?${ENDS}`,
-    String.raw`${STARTS}(?:acc|acc?n?ts?|a ?[/.\\] ?c|ए ?[/.\\] ?सी)${ENDS}`,
-    String.raw`${STARTS}(?:pass|pwd)[\s\p{P}\p{S}]*(?:(?:no|number|is)[\s\p{P}\p{S}]*)?\p{Nd}`,
-    String.raw`${STARTS}(?:a ?c|ए ?सी)[ .:#]*(?:(?:no|number|नंबर)[ .:#]*)?\p{Nd}{4}`,
-    String.raw`कोड|पास[\s\p{P}]{0,2}वर्ड|(?<!्)ल(?:ॉ|ाॅ)क|चा[बभव][ीि]|कु(?:ं|न्|ञ्)ज[ीि]|[अए]का(?:उ|ऊ)(?:ं|न्)ट`,
-    String.raw`${STARTS}${OF_WHAT}(?:पिन|पी[\s\p{P}]*आई[\s\p{P}]*एन|ओटीपी|ताल[ाेी]|तालों|खात[ाे]|खातों)${ENDS}`,
+    // A code, in figures or a word.
+    String.raw`code|combination|${STARTS}${OF_WHAT}(?:[ck]oad|kode|[ck]od|[mt]?pin)s?${ENDS}|otps?${ENDS}`,
+    String.raw`pin${MARKS}*(?:(?:no|number|is)${MARKS}*)?\p{Nd}{3}`,
+    String.raw`(?<!झि)कोड(?!रमा|ा|म)|कॉम्बिने?शन|${STARTS}${OF_WHAT}(?:पिन|पी${MARKS}*आई${MARKS}*एन|ओटीपी)${ENDS}`,
+    String.raw`\p{Nd}{3}[#*]|\*\p{Nd}{3}`,
+    // A password.
+    String.raw`pa+s+w[ao]*r?d|pass?${MARKS}{1,2}(?:wo?rd|phrase)|passphrase|pswd|प[ाॉ]स्?व[ाॉ]?र्ड|पास${MARKS}{1,2}वर्ड`,
+    String.raw`${STARTS}(?:wi${MARKS}?fi|net|gate|door)${MARKS}*(?:pass|pwd|pw)${ENDS}|${STARTS}pass *[:=]`,
+    String.raw`${STARTS}(?:pass|pwd|pw)${MARKS}*(?:(?:no|number|is)${MARKS}*)?\p{Nd}|वाई${MARKS}?फाई${MARKS}*पास${ENDS}`,
+    // A key.
+    String.raw`(?<!tur|mon|don|hoc|joc|mic|whis|smo)keys?${ENDS}`,
+    String.raw`key(?:pad|box|card|safe|ring|chain|hole|less|fob|tag|holder|guard)|chh?a+[bv]h?(?:i|ee|y)|k(?:u|oo)njh?(?:i|ee)`,
+    String.raw`चा[बभव][ीि]|कु(?:ं|न्|ञ्)ज[ीि]|की-?(?:कार्ड|पैड|बॉक्स|चेन)`,
+    // A lock or a latch.
+    String.raw`(?<![bcf]|sher|have)lock|latch|(?:digital|door|gate|smart)${MARKS}*lok${ENDS}|(?:ch|s)itk[ai]*n(?:i|ee)`,
+    String.raw`${STARTS}(?:${OF_WHAT}ta+l(?:a+|e|on)|ta+laband\p{L}*|k(?:u|oo)nd(?:i|ee)(?:y[ao]+n?)?|sa+nkal)${ENDS}`,
+    String.raw`(?<!्)ल(?:ॉ|ाॅ)क|${STARTS}${OF_WHAT}ल[ौा]क${ENDS}|${STARTS}${OF_WHAT}(?:ताल[ेी]ं?|तालों|ताला(?!ब(?!ं|न्)))|कु(?:ं|ण्)डी|[चस]ि?टक[ि]?नी|सांकल`,
+    // An account.
+    String.raw`a(?:c+|k+)(?:ou|o|au|u)n+t(?!an)|${STARTS}(?:acc|acc?n?ts?|a ?[/\\] ?c|ए ?[/\\] ?सी)${ENDS}`,
+    String.raw`${STARTS}(?:a\. ?c|ए\. ?सी)${MARKS}*\p{Nd}`,
+    String.raw`${STARTS}a ?c${MARKS}{0,3}(?:no|num|number)${ENDS}|${STARTS}(?:a ?c|ए ?सी)[ .:#]*(?:नंबर[ .:#]*)?\p{Nd}{4}`,
+    String.raw`[अए]का[उऊ](?:ं|न्)ट(?!े)|${STARTS}${OF_WHAT}(?:kha+t(?:a+|e|on?)|खात[ाे]|खातों)${ENDS}`,
     `${STARTS}(?:${LETTER_BY_LETTER.join("|")})${ENDS}`,
   ]
     .join("|")
@@ -67,11 +84,14 @@ const WAY_IN = new RegExp(
 /** More than four figures together, or seven, as few as a number to ring has, with no more than marks and spaces between. */
 const LONG_NUMBER = /\p{Nd}{5}|\p{Nd}(?:[^\p{L}\p{Nd}]*\p{Nd}){6}/u;
 
-/** Whether a part somebody typed of their address says where it is, and holds no way in, no number to ring or to write to. */
+/** Whether a part somebody typed of their address may go: no common word for a way in, no e-mail and no long number. */
 export function saysOnlyWhere(typed: string, pincode: string): boolean {
   const text = typed
     .normalize("NFKC")
     .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
+    // The dot under a letter is as often left out, and the two marks for a nasal are typed one for the other.
+    .replace(/\u093c/gu, "")
+    .replace(/\u0901/gu, "\u0902")
     .normalize("NFC")
     .replace(new RegExp(`(?:(?:\\bpin(?: ?code)?|पिन(?: ?कोड)?)[ :.-]*)?(?<!\\d)${pincode}(?!\\d)`, "giu"), " ");
   return !text.includes("@") && !LONG_NUMBER.test(text) && !WAY_IN.test(text);
