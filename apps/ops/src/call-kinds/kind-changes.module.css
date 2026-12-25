@@ -9,14 +9,14 @@
 }
 
 .marked ins {
-  background: var(--console-blue-wash);
-  box-shadow: 0 var(--hairline) 0 var(--console-blue);
+  background: var(--kind-new-ground);
+  box-shadow: 0 var(--hairline) 0 var(--kind-new-edge);
   text-decoration: none;
 }
 
 .marked del {
   margin-inline-end: var(--sp-4);
-  background: var(--console-red-wash);
+  background: var(--notice-bad-ground);
   color: var(--ui-error);
   text-decoration: line-through;
 }

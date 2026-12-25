@@ -266,6 +266,10 @@
   --kind-test: 28.5rem;
   --kind-test-narrow: 24rem;
   --kind-words: 68ch;
+
+  /* Its words that a draft adds: blue, in either theme. */
+  --kind-new-ground: var(--notice-info-ground);
+  --kind-new-edge: var(--visit-consultation-edge);
 }
 
 /* One type throughout on screen: titles, figures, initials and the frame's small capitals are Plex as the words are.
