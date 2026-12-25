@@ -138,6 +138,18 @@ function FormTitle({ id }: { id: string }) {
   );
 }
 
+/** Cancel, then Save. */
+function FormFoot({ busy, onCancel }: { busy: boolean; onCancel: () => void }) {
+  return (
+    <div className={styles.actions}>
+      <CancelButton disabled={busy} onClick={onCancel} />
+      <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
+        {copy.save}
+      </Button>
+    </div>
+  );
+}
+
 interface GivenAddressProps {
   readonly clientId: string;
   /** The address they have, which the form opens with; null for none. */
@@ -235,12 +247,7 @@ export function GivenAddressForm({ clientId, address, onSaved, onCancel }: Given
         error={invalid.includes("line1") ? copy.invalid : null}
       />
       {ADDRESS_FIELDS.filter(({ part }) => part !== "line1").map(field)}
-      <div className={styles.actions}>
-        <CancelButton disabled={busy} onClick={onCancel} />
-        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
-          {copy.save}
-        </Button>
-      </div>
+      <FormFoot busy={busy} onCancel={onCancel} />
       {problem !== null && <Refusal className={styles.error} said={problem} />}
     </form>
   );
