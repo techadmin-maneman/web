@@ -17,17 +17,35 @@ export function lazyScreen<Props extends object>(
   return lazy(async () => ({ default: await loadOrReload(load) }));
 }
 
+/** The longest a press waits for its part's code. */
+const PRESS_MS = 2000;
+
 /**
- * A part that a press opens, drawn in that press once its code is here: React keeps a lazy part back for 300 ms after
- * its first wait, however soon the code comes. `here` is the part, or null until it is fetched, by `fetch` or ahead.
+ * A part that a press opens and that the page can do without, drawn in that press once its code is here: React keeps a
+ * lazy part back for 300 ms after its first wait, however soon the code comes. `here` is the part, or null until it is
+ * fetched, by `fetch` or ahead; `missed` that a press waited for it in vain. Neither loads the page again nor fails it,
+ * so nothing typed beside it is lost.
  */
 export function pressedPart<Props extends object>(load: () => Promise<ComponentType<Props>>) {
   let part: ComponentType<Props> | null = null;
-  const keep = (loaded: ComponentType<Props>) => {
-    part = loaded;
+  let missed = false;
+  const bring = () =>
+    load().then((loaded) => {
+      part = loaded;
+    });
+  made.add(bring);
+  return {
+    here: () => part,
+    missed: () => part === null && missed,
+    /** Ends once the part is here, cannot be fetched or has taken too long. */
+    fetch: async () => {
+      const late = new Promise<void>((resolve) => {
+        setTimeout(resolve, PRESS_MS);
+      });
+      await Promise.race([bring().catch(() => undefined), late]);
+      missed = part === null;
+    },
   };
-  made.add(() => load().then(keep));
-  return { here: () => part, fetch: () => loadOrReload(load).then(keep) };
 }
 
 /** How many parts are fetched at once. */

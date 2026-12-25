@@ -4,7 +4,7 @@
 
 import { act, createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChoiceOptions, Field, Select, type Choice } from "../../packages/ui/Field.tsx";
 import { preloadScreens } from "../../packages/ui/lazyScreen.ts";
 
@@ -133,6 +133,50 @@ it("opens by itself as its code comes, then in the press", async () => {
   expect(list()).not.toBeNull();
 });
 
+/** The box as a page that has fetched nothing has it, with a note typed beside it. */
+async function drawnAfresh() {
+  vi.resetModules();
+  const { Select: Fresh, ChoiceOptions: Choices } = await import("../../packages/ui/Field.tsx");
+  act(() => {
+    root.render(
+      createElement("div", null, [
+        createElement("input", { key: 1, defaultValue: "Ring after six" }),
+        createElement(
+          Fresh,
+          { key: 2, "aria-label": "City", defaultValue: "c0" },
+          createElement(Choices, { choices: CITIES }),
+        ),
+      ]),
+    );
+  });
+}
+const heldBack = (): boolean => {
+  const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 });
+  act(() => {
+    select().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" }));
+    select().dispatchEvent(down);
+  });
+  return down.defaultPrevented;
+};
+
+it("leaves the browser's own list to answer where its code cannot be had, and loses nothing beside it", async () => {
+  vi.doMock("../../packages/ui/long-list.tsx", () => {
+    throw new Error("the file is not there");
+  });
+  const before = window.location.href;
+  await drawnAfresh();
+  expect(heldBack()).toBe(true);
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
+  expect(key("p")).toBe(false);
+  expect(heldBack()).toBe(false);
+  expect(page.querySelector("input")?.value).toBe("Ring after six");
+  expect(sessionStorage.length).toBe(0);
+  expect(window.location.href).toBe(before);
+  vi.doMock("../../packages/ui/long-list.tsx", (original) => original());
+});
+
 it("is drawn in the first press where its code was fetched ahead", async () => {
   vi.resetModules();
   vi.useFakeTimers();
@@ -154,4 +198,49 @@ it("is drawn in the first press where its code was fetched ahead", async () => {
   });
   press();
   expect(list()).not.toBeNull();
+});
+
+describe("the choices read again while the list is open", () => {
+  const chosen: string[] = [];
+  const draw = (choices: readonly Choice[], disabled = false) => {
+    act(() => {
+      root.render(
+        createElement(
+          Select,
+          {
+            "aria-label": "Technician",
+            value: "c0",
+            disabled,
+            onChange: (event) => {
+              chosen.push(event.target.value);
+            },
+          },
+          createElement(ChoiceOptions, { choices }),
+        ),
+      );
+    });
+  };
+  const rows = () => [...page.querySelectorAll<HTMLElement>('[role="option"]')];
+  beforeEach(() => {
+    chosen.length = 0;
+    draw(CITIES);
+    press();
+  });
+
+  it("draws them as they now are, and chooses the one pressed by its value", () => {
+    draw(CITIES.filter(([value]) => value !== "c2"));
+    expect(rows().map((row) => row.textContent)).not.toContain("City 2");
+    act(() => {
+      rows()
+        .find((row) => row.textContent === "City 5")
+        ?.click();
+    });
+    expect(chosen).toEqual(["c5"]);
+  });
+
+  it("closes, choosing nothing, where the box goes out of use", () => {
+    draw(CITIES, true);
+    expect(list()).toBeNull();
+    expect(chosen).toEqual([]);
+  });
 });

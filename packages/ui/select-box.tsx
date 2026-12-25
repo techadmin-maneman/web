@@ -31,22 +31,38 @@ const GLANCE = 10;
 /** The keys that open a list. */
 const OPENERS: readonly string[] = [" ", "Enter", "ArrowDown"];
 
-/** What can be chosen, each by its place among the options, and by its group where it has one. */
+/** What can be chosen, each by its value, and by its group where it has one. */
 const itemsOf = (select: HTMLSelectElement): readonly PickItem[] =>
-  [...select.options].flatMap((option, index) => {
+  [...select.options].flatMap((option) => {
     const group = option.parentElement instanceof HTMLOptGroupElement ? option.parentElement : null;
     if (option.disabled || group?.disabled === true) return [];
-    return [{ key: String(index), label: option.label, detail: group?.label, chosen: index === select.selectedIndex }];
+    return [{ key: option.value, label: option.label, detail: group?.label, chosen: option.selected }];
+  });
+
+const sameItems = (one: readonly PickItem[], other: readonly PickItem[]): boolean =>
+  one.length === other.length &&
+  one.every((item, at) => {
+    const beside = other[at];
+    return (
+      item.key === beside?.key &&
+      item.label === beside.label &&
+      item.detail === beside.detail &&
+      item.chosen === beside.chosen
+    );
   });
 
 /** Its name, as a screen reader has it. */
 const nameOf = (select: HTMLSelectElement): string =>
   select.getAttribute("aria-label") ?? select.labels[0]?.textContent ?? "";
 
-/** The option at `index` chosen as a person chooses it, so its form hears what the browser's own list would say. */
-function chooseAt(select: HTMLSelectElement, index: number): void {
-  if (select.selectedIndex === index) return;
-  select.selectedIndex = index;
+/**
+ * The option of this value chosen as a person chooses it, so its form hears what the browser's own list would say:
+ * nothing where it is chosen already, is gone since the list was drawn, or the box is not in use.
+ */
+function choose(select: HTMLSelectElement, value: string): void {
+  const option = [...select.options].find((each) => each.value === value && !each.disabled);
+  if (option === undefined || option.selected || select.disabled) return;
+  option.selected = true;
   select.dispatchEvent(new Event("input", { bubbles: true }));
   select.dispatchEvent(new Event("change", { bubbles: true }));
 }
@@ -63,26 +79,24 @@ function useLongList(own: Attributes) {
   useEffect(() => {
     if (!waiting) return undefined;
     let givenUp = false;
-    longList.fetch().then(
-      () => {
-        if (!givenUp) setItems((asked) => asked && [...asked]);
-      },
-      (error: unknown) => {
-        // The screen says so, as it does of any part whose code does not come.
-        if (!givenUp)
-          setItems(() => {
-            throw error;
-          });
-      },
-    );
+    void longList.fetch().then(() => {
+      if (!givenUp) setItems((asked) => (asked === null || longList.here() === null ? null : [...asked]));
+    });
     return () => {
       givenUp = true;
     };
   }, [waiting]);
+  // The choices may be read again while the list is open, and its box go out of use.
+  useEffect(() => {
+    if (items === null || box.current === null) return;
+    const now = box.current.disabled ? null : itemsOf(box.current);
+    if (now === null || !sameItems(now, items)) setItems(now);
+  }, [items, own.children, own.disabled]);
   // As the press began: one that closes the list does not open it again, and a finger has the phone's own.
   const press = useRef({ open: false, finger: false });
   const open = (select: HTMLSelectElement): boolean => {
-    const found = hasFinePointer() ? itemsOf(select) : [];
+    // Its code not to be had, the browser's own list answers, as it does a finger.
+    const found = hasFinePointer() && !longList.missed() ? itemsOf(select) : [];
     if (found.length <= GLANCE) return false;
     select.focus();
     if (!press.current.open) setItems(found);
@@ -125,7 +139,7 @@ function useLongList(own: Attributes) {
         setItems(null);
       }}
       onChoose={(key) => {
-        if (box.current !== null) chooseAt(box.current, Number(key));
+        if (box.current !== null) choose(box.current, key);
       }}
     />
   );
