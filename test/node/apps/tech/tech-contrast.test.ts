@@ -30,7 +30,8 @@ const PAIRINGS: readonly Pairing[] = [
   { text: "--ink-muted", ground: "--ink-deep", where: "labels: a stage’s name, a row’s key (the one below 7:1)" },
   { text: "--cool-200", ground: "--ink-deep", where: "the stage a job card is at, read in sunlight" },
   { text: "--error-on-ink", ground: "--ink-deep", where: "a check-in that failed, a job whose queue stopped" },
-  { text: "--ink-deep", ground: "--gilt", where: "the one primary action" },
+  { text: "--ink", ground: "--gilt", where: "the one primary action" },
+  { text: "--ink", ground: "--gilt-pressed", where: "the one primary action, pressed" },
   { text: "--ink-deep", ground: "--paper", where: "the offline banner, a ticked box (ADR 0025, item 59)" },
   { text: "--ink-tag", ground: "--ink-disabled", where: "an action not usable yet" },
   { text: "--ink-soft", ground: "--ink-frame", where: "the capture guide, an angle not taken yet" },
@@ -64,6 +65,7 @@ const LIGHT_PAIRINGS: readonly Pairing[] = [
   { text: "--ink-900", ground: "--disabled", where: "a person’s initials" },
   { text: "--ink-900", ground: "--amber-wash", where: "a note on the warm wash: a reschedule asked" },
   { text: "--white", ground: "--red-700", where: "a destructive action" },
+  { text: "--white", ground: "--sos-900", where: "a destructive action, pressed" },
   { text: "--white", ground: "--ink-500", where: "the tick on a no-show's or a fit not made's mark" },
   { text: "--white", ground: "--ink-900", where: "the sign on a Timeline's mark for what is done" },
   { text: "--white", ground: "--camera-900", where: "the camera’s head and its prompt" },
@@ -223,6 +225,10 @@ const GLYPH = /\.chevron\b/;
 const OWN = rolesIn("apps/tech/src/styles/tokens.css", ":root");
 
 /** Every token each rule sets as a text colour and as a ground, the rules that set both, and each glyph's. */
+const GROUND_PROPERTIES = new Set(["background", "background-color", "--button-fill", "--button-pressed"]);
+/** The clear button's press, a faint white over navy: its white words stand on more than 9:1 there. */
+const CLEAR_PRESSED = "--white-016";
+
 function coloursUsed(rules: [string, string][]): {
   texts: Set<string>;
   grounds: Set<string>;
@@ -235,21 +241,24 @@ function coloursUsed(rules: [string, string][]): {
   const both: [string, string, string][] = [];
   for (const [selector, body] of rules) {
     let text: string | null = null;
-    let ground: string | null = null;
+    // A button gives two: its fill at rest and its fill pressed (packages/ui/button.module.css).
+    const own: string[] = [];
     for (const declaration of body.split(";")) {
       const [property = "", value = ""] = declaration.split(/:(.*)/s).map((part) => part.trim());
       const token = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
       if (token === undefined) continue;
       if (property === "color") text = token;
-      if (property === "background" || property === "background-color") ground = OWN.get(token) ?? token;
+      if (GROUND_PROPERTIES.has(property) && token !== CLEAR_PRESSED) own.push(OWN.get(token) ?? token);
     }
-    if (text !== null && GLYPH.test(selector) && ground === null) {
+    if (text !== null && GLYPH.test(selector) && own.length === 0) {
       glyphs.add(text);
       continue;
     }
     if (text !== null) texts.add(text);
-    if (ground !== null) grounds.add(ground);
-    if (text !== null && ground !== null) both.push([selector, text, ground]);
+    for (const ground of own) {
+      grounds.add(ground);
+      if (text !== null) both.push([selector, text, ground]);
+    }
   }
   return { texts, grounds, both, glyphs };
 }
@@ -344,9 +353,9 @@ describe("what the older screens’ stylesheets use", () => {
     // line its own.
     expect(used.texts.size).toBeGreaterThanOrEqual(3);
     expect(used.both.length).toBeGreaterThanOrEqual(4);
-    expect(used.both).toContainEqual([".gold", "--ink-deep", "--gilt"]);
-    const firstSelector = used.both.map(([selector, text, ground]) => [selector.split(",")[0], text, ground]);
-    expect(firstSelector).toContainEqual([".outlineOnInk:disabled", "--ink-tag", "--ink-disabled"]);
+    expect(used.both).toContainEqual([".gold", "--ink", "--gilt"]);
+    expect(used.both).toContainEqual([".gold", "--ink", "--gilt-pressed"]);
+    expect(used.both).toContainEqual([".destructive", "--white", "--sos-900"]);
   });
 
   it("sets no text colour the pairings do not list", () => {
