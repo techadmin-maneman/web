@@ -1,5 +1,7 @@
-// The days a message counts to a day or from it, in either language: "in 2 days", "only two days", "परसों", "दो दिन में".
-// Read for one count alone, the one that was right as the message fell due: any other is of something else.
+// Whether a message may count the days to a day or from it, in either language: "in 2 days", "2 days left", "दो दिन में".
+// People put a count in more ways than can be listed, so only two things are looked for, wherever each stands: that very
+// count, and a word for days, hours or weeks. Words that have both and count something else are taken for it too: a
+// message not sent costs less than one that tells somebody the wrong day.
 
 /** A twenty or a thirty that is not the start of a twenty-one. */
 const NO_MORE = "(?![ -](?:one|two|three|four|five|six|seven|eight|nine))";
@@ -38,57 +40,76 @@ const COUNTS: readonly (readonly [string, string])[] = [
   ["thirty[ -]one", "इकतीस|इकत्तीस"],
 ];
 
-/** Not in a longer word or number, "2.5" and "twenty-two" included. */
-const STARTS = "(?<![\\p{L}\\p{M}\\p{Nd}]|\\p{Nd}[.,]|(?:twenty|thirty)[ -])";
-const ENDS = "(?![\\p{L}\\p{M}\\p{Nd}])";
-/** Between the two counts of a range: "2-3 days", "one or two days", "दो तीन दिन". */
-const TO = "(?: ?(?:[-–/]|or|to|या|से) ?| )";
-const DAYS =
-  "[ -]?(?:(?:more|full|whole|short|last|clear|extra|calendar) )?(?:days?|nights?)|" +
-  " ?(?:(?:और|ही|पूरे|पूरा) )?(?:दिन(?:ों)?|दिवस)";
-const HOURS = "[ -]?(?:hours?|hrs?)| ?घ(?:ं|ण्)ट(?:े|ों)";
-/** "A day" counts one only so: "once a day" and "have a great day" count none. */
-const A_DAY_AHEAD =
-  "(?:in|within|only|just) a day|a day (?:to go|left|away|more|later|remaining|or two|from (?:now|today))";
-const A_DAY_GONE = "a day (?:ago|back|on|since|after|later|earlier)|been a day";
-/** The days that have a word of their own, by how far off they are. */
-const NAMED = new Map([
-  [-3, "[नत]रसों"],
-  [-2, "day before yesterday|परसों|a day or two"],
-  [-1, `last (?:night|evening)|${A_DAY_GONE}`],
-  [1, A_DAY_AHEAD],
-  [2, "day after tomorrow|परसों"],
-  [3, "[नत]रसों"],
+/** Two days and three in hours, which are written in words too. */
+const IN_HOURS = new Map([
+  [48, ["forty[ -]eight", "अड़तालीस"]],
+  [72, ["seventy[ -]two", "बहत्तर"]],
 ]);
 
-/** A number in figures, ours or Hindi's own. */
-function inFigures(count: number): string {
+/** Not part of a longer number, "2.5", "1,200" and "twenty-two" included. */
+const COUNT_STARTS = "(?<![\\p{L}\\p{M}]|\\p{Nd}[.,]?|(?:twen|thir|for|fif|six|seven|eigh|nine)ty[ -])";
+const WORD_STARTS = "(?<![\\p{L}\\p{M}])";
+const WORD_ENDS = "(?![\\p{L}\\p{M}])";
+
+/** Each length of time a count may be of, and how many of its own make up so many days. */
+const LENGTHS = [
+  { one: "day|night", many: "days|nights|d", hindi: "दिन(?:ों)?|दिवस", of: (days: number) => days },
+  { one: "hour", many: "hours|hrs?|h", hindi: "घ(?:ं|ण्)ट(?:ा|े|ों)", of: (days: number) => days * 24 },
+  { one: "week|wk", many: "weeks|wks", hindi: "हफ़?्त(?:ा|े|ों)|सप्ताह(?:ों)?", of: (days: number) => days / 7 },
+] as const;
+
+/** A day that is none counted: one to choose, "pick a day" and "दिन चुनें", or any at all, "every day" and "हर दिन". */
+const OF_ANY = [
+  "(?:pick|choose|select|find|set|fix|name|suggest|book|share|confirm|change|tell us)(?: (?:a|an|the|your|any|another))?(?: (?:new|good|better|different|free))? (?:day|night|week)",
+  "(?:every|each|any|which|whichever|what|whatever|same|that|this|have a (?:good|great|nice|lovely|wonderful)) (?:day|night|week)",
+  "(?:once|twice|times|hours) (?:a|per) (?:day|night|week)",
+  "(?:day|night|week) (?:(?:that|which) (?:suits|works)|(?:that |which )?you (?:like|want|choose|pick|prefer)|(?:or|and) time)",
+  "(?:हर|किसी(?: भी)?|कोई(?: भी)?|किस|जिस|उस|इस|अपना|पसंद का) दिन",
+  "दिन (?:चुन(?:ें|िए|िये|ना|ने|कर)|तय|बताएँ|बताएं|बुक|और समय|या समय)",
+].join("|");
+
+/** The days that have words of their own, by how far off they are. */
+const NAMED = new Map([
+  [-3, "[नत]रसों"],
+  [-2, "day before yesterday|day or two|परसों"],
+  [-1, "last evening"],
+  [2, "day after tomorrow|day or two|परसों"],
+  [3, "[नत]रसों"],
+  [14, "fortnight"],
+  [-14, "fortnight"],
+]);
+
+const has = (text: string, pattern: string): boolean => new RegExp(pattern.normalize("NFC"), "iu").test(text);
+const hasWord = (text: string, words: string): boolean => has(text, `${WORD_STARTS}(?:${words})${WORD_ENDS}`);
+
+/** A number in figures, ours or Hindi's own, or in words. */
+function counted(count: number): string {
   const ours = String(count);
-  return `0?${ours}|०?${ours.replace(/\d/g, (figure) => String.fromCodePoint(0x0966 + Number(figure)))}`;
+  const hindi = ours.replace(/\d/g, (figure) => String.fromCodePoint(0x0966 + Number(figure)));
+  const inWords = COUNTS[count - 1] ?? IN_HOURS.get(count);
+  return [
+    `(?<!\\p{Nd}[.,]?)(?:0?${ours}|०?${hindi})(?![.,]?\\p{Nd})`,
+    ...(inWords === undefined ? [] : [`${COUNT_STARTS}(?:${inWords.join("|")})${WORD_ENDS}`]),
+  ].join("|");
 }
 
-/**
- * Whether a text counts the days to a day so many ahead, or gone by where that is less than none, however it puts it. The
- * days to come only grow fewer, so of a range it is the low count that a day makes untrue; of days gone by, the high one.
- */
-export function countsDays(text: string, days: number): boolean {
-  const size = Math.abs(days);
-  const count = [inFigures(size), ...(COUNTS[size - 1] ?? [])].join("|");
-  const any = `\\p{Nd}+|${COUNTS.flat().join("|")}`;
-  const asOne = (counted: string, unit: string) =>
-    days > 0
-      ? `(?<!${STARTS}(?:${any})${TO})(?:${counted})(?:${TO}(?:${any}))?(?:${unit})`
-      : `(?:${counted})(?:${unit})`;
-  const ways = [
-    asOne(count, DAYS),
-    asOne(inFigures(size * 24), HOURS),
-    `(?:days?|दिन) (?:left|to go|remaining|बाक़?ी|बचे) ?[:–-] ?(?:${count})`,
-    ...[NAMED.get(days) ?? []].flat(),
-  ];
-  // Without the marks WhatsApp has for bold and the like, and what is not seen.
+/** Whether a text may count the days to a day so many ahead, or gone by where that is less than none. */
+export function mayCountDays(text: string, days: number): boolean {
   const read = text
-    .replace(/[*_~`\p{Default_Ignorable_Code_Point}]/gu, "")
+    // The number of a detail put in as it goes, and the marks WhatsApp has for bold and the like.
+    .replace(/\{\{[^{}]*\}\}/g, " ")
+    .replace(/[*_~`\p{Default_Ignorable_Code_Point}]|\u20e3/gu, "")
     .replace(/\s+/g, " ")
-    .normalize("NFC");
-  return new RegExp(`${STARTS}(?:${ways.join("|")})${ENDS}`.normalize("NFC"), "iu").test(read);
+    .normalize("NFKC")
+    .replace(new RegExp(`${WORD_STARTS}(?:${OF_ANY})${WORD_ENDS}`.normalize("NFC"), "giu"), "; ");
+  const named = NAMED.get(days);
+  if (named !== undefined && hasWord(read, named)) return true;
+  return LENGTHS.some(({ one, many, hindi, of }) => {
+    const count = of(Math.abs(days));
+    if (!Number.isInteger(count)) return false;
+    // "A day", "another day" and "the last day" are one with no number.
+    if (count === 1 && hasWord(read, one)) return true;
+    if (has(read, `(?:${counted(count)})[ -]?(?:${one}|${many})${WORD_ENDS}`)) return true;
+    return hasWord(read, count === 1 ? hindi : `${many}|${hindi}`) && has(read, counted(count));
+  });
 }

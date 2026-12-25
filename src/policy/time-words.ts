@@ -4,7 +4,7 @@
 
 import { DAY_MS } from "../lib/durations.ts";
 import { addDays } from "../lib/india-time.ts";
-import { countsDays } from "./days-counted.ts";
+import { mayCountDays } from "./days-counted.ts";
 
 const TIMES_NAMED = ["tomorrow", "today", "soon", "counted", "yesterday", "since", "either"] as const;
 export type TimeNamed = (typeof TIMES_NAMED)[number];
@@ -91,7 +91,7 @@ export function timesNamed(text: string): TimeSaid[] {
 /**
  * What is untrue of a message that goes the day after it fell due, though it was true then: "today", but where that is
  * the day it is about, "tomorrow" once that day has come, and "yesterday" once it is two days gone. Any other "tomorrow"
- * may be of anything, and so may a count of days that was not right of it the day before.
+ * may be of anything, and so may any count of days but the one that was right of it the day before.
  */
 export function untrueADayOn(day: string | null, today: string): UntrueNow {
   const why = "it fell due the day before";
@@ -110,5 +110,5 @@ export function untrueNow(text: string, untrue: UntrueNow): string | undefined {
   if (first !== undefined) return first;
   const { yesterday, daysOff } = untrue;
   if (yesterday !== undefined && YESTERDAY_IN_HINDI.test(text.normalize("NFC"))) return yesterday;
-  return daysOff !== undefined && countsDays(text, daysOff.days) ? daysOff.why : undefined;
+  return daysOff !== undefined && mayCountDays(text, daysOff.days) ? daysOff.why : undefined;
 }

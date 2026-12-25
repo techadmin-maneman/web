@@ -52,7 +52,10 @@ messages to keep to the day.
    It counts in the day's limit on the day it goes. Set to "That day only", one that falls due after the hours goes at the
    next opening, or at that day's reminder hour where it goes from that, and not after that day. Carried
    to the next day so, it does not go once a visit it was ahead of has begun, or free visits have ended, nor where the
-   wait makes a "today", "tomorrow", "yesterday" or count of days ("in 2 days") in its words untrue.
+   wait makes a "today", "tomorrow" or "yesterday" in its words untrue. Nor does it go where its words have the count of
+   days there was to that visit or end as it fell due, or from it, beside a word for days, hours or weeks. That is asked
+   wherever each stands, so words that count something else are now and then held back too: one not sent costs less than
+   one that tells somebody the wrong day. A day to choose ("pick a day"), or any day ("every day"), is none counted.
    One that waits is let go, not sent, once a message about their visit is due behind it, so a promotion never holds back
    or loses a reminder.
 

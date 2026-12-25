@@ -371,6 +371,8 @@ describe("a promotional message for that day only, carried to the day after in a
     ["en", 22, "21:00", "they end the day after tomorrow", LATE_FOR_ITS_WORDS],
     ["en", 22, "21:00", "last 2 days to use them", LATE_FOR_ITS_WORDS],
     ["en", 22, "21:00", "use them within *2 days*", LATE_FOR_ITS_WORDS],
+    ["en", 22, "21:00", "offer 1 - 2 days left", LATE_FOR_ITS_WORDS],
+    ["en", 22, "21:00", "they end in forty-eight hours", LATE_FOR_ITS_WORDS],
     ["en", 22, "21:00", "we reply in 3 days", SENT],
     ["en", 22, "20:00", "they end in 2 days", SENT],
     ["hi", 22, "21:00", "दो दिन में खत्म", LATE_FOR_ITS_WORDS],
@@ -433,7 +435,13 @@ describe("a promotional message for that day only, carried to the day after in a
       ["goes the next morning with no day in its words", "21:00", "See you.", on(24, "09:00"), SENT],
       ["does not go once the visit has begun", "21:00", "See you.", on(24, "12:01"), TOO_LATE],
       ["says tomorrow the evening before", "20:00", "It is tomorrow.", on(23, "20:00"), SENT],
-      ["counts no day to go on the day of the visit", "21:00", "1 day to go.", on(24, "09:00"), LATE_FOR_ITS_WORDS],
+      [
+        "counts no day to go on the day of the visit",
+        "21:00",
+        "A day until we meet.",
+        on(24, "09:00"),
+        LATE_FOR_ITS_WORDS,
+      ],
     ])("%s", async (_what, due, words, at, comesTo) => {
       await flowOf(eveAt(due), await copied(from, words));
       await booked(on(21, "10:00"), on(24, "12:00"));

@@ -7810,8 +7810,8 @@
     "messaging"
    ],
    "check": "automated",
-   "text": "a rule about words that name a day covers the ways of counting to it (in 2 days, two days ago, the day after tomorrow, परसों, दो दिन में), in figures and in words, ahead and gone by, in both languages, wherever the count stands and never by a list of phrases round it, and leaves alone a count that was never of that day",
-   "source": "PR 51, eleventh and twelfth reviews: failed by logic",
+   "text": "a rule about words that name a day covers the ways of counting to it (in 2 days, two days ago, the day after tomorrow, परसों, दो दिन में), in figures and in words, ahead and gone by, in both languages, wherever the count stands. Free words are never read by a list of the phrases or marks round them, which is never whole: the rule takes the safe side for anything it can't tell apart, and says so",
+   "source": "PR 51, eleventh, twelfth and thirteenth reviews: failed by logic",
    "added": "2026-12-25",
    "ref": "test/node/policy/days-counted.test.ts",
    "automate": "test"
