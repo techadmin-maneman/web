@@ -27,8 +27,15 @@ export default defineConfig({
   expect: {
     // Two alike are taken before one is compared, and a group may be 15,000 px tall.
     timeout: 30_000,
-    // Two pale grounds may be 0.0055 apart: a looser look passes one drawn as the other.
-    toHaveScreenshot: { threshold: 0.005, maxDiffPixels: 10, animations: "disabled", caret: "hide", scale: "css" },
+    toHaveScreenshot: {
+      // Two pale grounds may be 0.0055 apart: a looser look passes one drawn as the other.
+      threshold: 0.005,
+      // `kit:pictures` keeps no picture that is a few pixels old: those would be spent out of the next one's ten.
+      maxDiffPixels: process.env.KIT_WRITE === undefined ? 10 : 0,
+      animations: "disabled",
+      caret: "hide",
+      scale: "css",
+    },
   },
   use: {
     // The builds' policies refuse a style that is added, and the run adds the one that stills the motion.

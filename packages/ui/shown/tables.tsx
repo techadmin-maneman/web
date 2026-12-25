@@ -192,7 +192,7 @@ export function OrdersTable({ first = false }: { first?: boolean }) {
             </>
           }
         >
-          {LISTS.pieces.map((piece) => (
+          {order.pieces.map((piece) => (
             <ExpandedRow
               key={piece.name}
               head={piece.name}

@@ -194,11 +194,11 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
               <ExpandListRow
                 open={open}
                 onToggle={nothing}
-                title={LISTS.orders[0].name}
-                meta={LISTS.orders[0].meta}
-                label={LISTS.orders[0].name}
+                title={LISTS.orders[1].name}
+                meta={LISTS.orders[1].meta}
+                label={LISTS.orders[1].name}
               >
-                {LISTS.pieces.map((piece) => (
+                {LISTS.orders[1].pieces.map((piece) => (
                   <ListRow key={piece.name} title={piece.name} end={piece.count} />
                 ))}
               </ExpandListRow>
