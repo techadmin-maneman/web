@@ -303,7 +303,7 @@ test("asks why before a move onto a blacked-out day, and sends the reason with i
   await moveTo(page, "Sandeep Yadav", "Sat 20 Sep");
 
   const picker = page.getByRole("dialog", { name: "Move Rohit Malhotra to Sandeep Yadav" });
-  await expect(picker).toContainText("Sat 20 Sep is a closed day.");
+  await expect(picker).toContainText("Sat 20 Sep is a closed day. Give a reason.");
   await reason(page, "Client asked");
   await expect(picker.getByRole("button", { name: opsCopy.dispatch.move.send })).toBeDisabled();
   await picker.getByLabel(opsCopy.dispatch.move.legend).fill("Their only free day before they travel");

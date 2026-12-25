@@ -23,13 +23,14 @@ function lastLine(published: WordsPublish | null): string {
   return published.by.includes("@") ? publish.last(day, published.by) : publish.lastAutomatic(day);
 }
 
-/** When the site's words were last published. */
+/** When the site's words were last published, and how many changes wait for the next, said once. */
 export function LastPublished({ published, unpublished }: { published: WordsPublish | null; unpublished: number }) {
   if (unpublished === 0) return <Note>{lastLine(published)}</Note>;
+  const waiting = publish.waiting(unpublished);
   // Changes not yet on the site, in a notice on the warm wash, as the redesign draws them.
   return (
     <Notice tone="warning" icon="info">
-      {lastLine(published)}
+      {published === null ? waiting : `${waiting} ${lastLine(published)}`}
     </Notice>
   );
 }

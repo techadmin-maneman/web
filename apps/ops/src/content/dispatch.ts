@@ -376,7 +376,7 @@ export const dispatch = {
     /** A move of a visit the technician had checked in at, chosen after the drawer's warning. */
     checkInCleared: "This clears the check-in.",
     /** A move onto a day ops blacked out goes only with a reason, kept with the move. */
-    blackout: (date: string) => keptWhole(`${date} is a closed day.`),
+    blackout: (date: string) => keptWhole(`${date} is a closed day. Give a reason.`),
     blackoutReason: "Reason",
     /**
      * A client's visit to another day, for a reason other than theirs: they are asked, and the visit stays put until
