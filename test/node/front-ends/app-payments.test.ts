@@ -2,7 +2,7 @@
 //, and of their service-visit credits, which never appeared there. Every name and figure is made
 // up.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CreditLine, Entry } from "../../../apps/app/src/api.ts";
 import {
   chargeEvidence,
@@ -24,6 +24,14 @@ import {
 } from "../../../apps/app/src/payments/entry.ts";
 import { payments } from "../../../apps/app/src/content.ts";
 import { plain } from "./plain-text.ts";
+
+// A day says its year where it is not this one: the year these are in.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2030-09-19T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const payment = (overrides: Record<string, unknown>) =>
   ({
@@ -216,9 +224,9 @@ describe("a visit’s payment the client was not home for", () => {
       visit_started_at: "2030-09-19T04:30:00.000Z",
     };
     expect(entryStatus(payment({ charge }))).toBe("Charged");
-    expect(plain(chargeEvidence(charge as never))).toBe("You cancelled at 9:14 am, for a visit at 10 am");
+    expect(plain(chargeEvidence(charge as never))).toBe("You cancelled at 9:14 am, for a visit at 10:00 am");
     expect(plain(chargeEvidence({ ...charge, at: "2030-09-16T10:05:00.000Z" } as never))).toBe(
-      "You cancelled on Mon 16 Sep at 3:35 pm, for a visit on Thu 19 Sep at 10 am",
+      "You cancelled on Mon 16 Sep, 3:35 pm, for a visit on Thu 19 Sep, 10:00 am",
     );
   });
 

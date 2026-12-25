@@ -8,8 +8,9 @@ import { ACTIONS, CellDetail, RowActions } from "@maneman/ui/Table";
 import { NoValue } from "@maneman/ui/NoValue";
 import { rowPath } from "@maneman/ui/target";
 import { WholeWords } from "@maneman/ui/WholeWords";
-import { indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { dotsKept, keptWhole } from "@maneman/web-kit/kept-whole";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import type { Stock } from "../api.ts";
 import { stockToSend as copy } from "../content/stock-to-send.ts";
 import { stockTransit } from "../content/stock-transit.ts";
@@ -125,7 +126,7 @@ export function To({ stock, move }: { readonly stock: Stock; readonly move: Move
 export function dayWord(day: string, today: string): string {
   const days = daysTo(day, today);
   if (days === 0) return copy.today;
-  return days === 1 ? copy.tomorrow : keptWhole(shortDate(day));
+  return days === 1 ? copy.tomorrow : keptWhole(plainDay(day));
 }
 
 /** Its day is today, or past. */

@@ -1,5 +1,6 @@
 // Technicians: the roster, a technician's page, their leave and phones, and the waiting list's line.
 
+import { daysFromTo, hoursFromTo } from "../lib/written.ts";
 import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -56,7 +57,7 @@ export const technicians = {
     /** The jobs checked in by the end of the arrival window, of all done: "92%". */
     onTime: (onTime: number, jobs: number) => keptWhole(`${String(Math.round((onTime / jobs) * 100))}%`),
     /** Beneath the table, where the board writes its own note: what the two columns count. */
-    period: (from: string, to: string) => keptWhole(`Jobs ${from} to ${to}`),
+    period: (from: string, to: string) => `Jobs ${daysFromTo(from, to)}`,
     /** The board's fifth column, which no route can answer (docs/open-points.md, item 59). */
   },
   /** A technician's head: where they stand today beside their name, their facts beneath, and its actions. */
@@ -106,7 +107,7 @@ export const technicians = {
     title: "Working hours",
     city: "Their city’s hours, every day",
     /** "Monday to Saturday · 9:00 am to 6:00 pm", one line a run of days with the same hours. */
-    line: (days: string, from: string, to: string) => keptWhole(`${days} · ${from} to ${to}`),
+    line: (days: string, from: string, to: string) => keptWhole(`${days} · ${hoursFromTo(from, to)}`),
     run: (first: string, last: string) => keptWhole(first === last ? first : `${first} to ${last}`),
     off: (days: string) => keptWhole(`Off ${days}`),
     worksOn: "Works on",
@@ -152,7 +153,7 @@ export const technicians = {
   week: {
     open: "Open on the board",
     /** Under a day's name: "9 am to 8 pm", "Off", or their city's hours where they keep them every day. */
-    hours: (from: string, to: string) => keptWhole(`${from} to ${to}`),
+    hours: hoursFromTo,
     off: "Off",
     cityHours: "City’s hours",
     /** Today's name in the week, said as well as drawn in amber. */
@@ -236,7 +237,7 @@ export const technicians = {
   leave: {
     none: "No leave recorded.",
     /** "19 to 23 Sep", and "19 Sep" for a single day. */
-    period: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),
+    period: daysFromTo,
     add: "Record leave",
     addLabel: (technician: string) => keptWhole(`Record leave for ${technician}`),
     /** The one day part of which is taken. */
@@ -248,7 +249,7 @@ export const technicians = {
     fromTime: "From",
     toTime: "Until",
     /** "21 Sep, 2:00 pm to 5:00 pm" */
-    hours: (date: string, from: string, to: string) => keptWhole(`${date}, ${from} to ${to}`),
+    hours: (date: string, from: string, to: string) => keptWhole(`${date}, ${hoursFromTo(from, to)}`),
     note: "Note (optional)",
     save: "Record",
     saving: "Recording…",

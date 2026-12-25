@@ -1,7 +1,8 @@
 // The words of Settings · Calls · Kinds of call: the list, adding one, and a kind's own page.
 
 import type { CallKindShape, Detail, DETAIL_GROUPS, KindChange } from "@rules/policy/call-kinds.ts";
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import type { components } from "../api-schema.ts";
 import { callSaid } from "./call-said.ts";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
@@ -201,8 +202,8 @@ export const callKinds = {
     /** Who changed the draft last, and when: "3 changes, the last by Neha, today, 4:05 pm". */
     by: (many: number, who: string, at: string, today: string) =>
       `${many === 1 ? "1 change by" : `${changes(many)}, the last by`} ${who}, ${
-        isToday(at, today) ? "today" : shortDate(indiaDate(at))
-      }, ${indiaClock(at)}`,
+        isToday(at, today) ? "today" : plainDay(indiaDate(at))
+      }, ${clockOf(at)}`,
     test: "Test call",
     notTested: "Not tested since these changes",
     neverTested: "Not tested yet",

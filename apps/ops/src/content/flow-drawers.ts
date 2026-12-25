@@ -1,6 +1,6 @@
 // What the drawers of a flow's page say: a row a line for the start, a step, a path or a fall-off, as it stands.
 
-import { indiaClock } from "@maneman/web-kit/dates";
+import { clockOf } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { flowPage, tree } from "./flows.ts";
@@ -248,7 +248,7 @@ export const editing = {
     done: "Published. Clients who start now get this version.",
     moved: "Someone changed this flow first. These are the changes and checks now.",
     movedBy: (who: string, at: string) =>
-      `${who} changed this flow at ${indiaClock(at)}. These are the changes and checks now.`,
+      `${who} changed this flow at ${clockOf(at)}. These are the changes and checks now.`,
     /** Published or discarded by someone else, so nothing is left to publish. */
     gone: "Someone changed this flow first. This is the flow as it is now.",
   },

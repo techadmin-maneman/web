@@ -7,7 +7,7 @@ import { Button } from "@maneman/ui/Button";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
-import { plainDate, plainRange } from "@maneman/web-kit/plain-date";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
@@ -363,7 +363,7 @@ function Links({ links, whole }: { links: readonly Link[]; whole: boolean }) {
 }
 
 function Counted({ ledger }: { ledger: Ledger }) {
-  useHeaderSub(copy.counted(...plainRange(ledger.from, ledger.to)));
+  useHeaderSub(copy.counted(ledger.from, ledger.to));
   return null;
 }
 

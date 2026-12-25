@@ -11,7 +11,6 @@ import { Field, Checkbox } from "@maneman/ui/Field";
 import { FilePick } from "@maneman/ui/FilePick";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button, RowButton } from "@maneman/ui/Button";
-import { shortDate } from "@maneman/web-kit/dates";
 import { useContext, createContext, useState } from "react";
 import { quantity } from "@maneman/web-kit/figures";
 import { CHOOSE, columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
@@ -33,6 +32,7 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { RowHead } from "@maneman/ui/RowHead";
 import { PincodeDrawer } from "./PincodeDrawer.tsx";
 import { WholeWords } from "@maneman/ui/WholeWords";
+import { plainDay } from "@maneman/web-kit/plain-date";
 
 const copy = areas.served;
 
@@ -76,12 +76,12 @@ export function PincodeRow({ pincode, chosen, onChoose, onSave, onDeleted }: Pin
       <td>{pincode.area}</td>
       <td>
         {pincode.served && pincode.paused_until !== null && (
-          <Badge tone="attention">{areas.pause.chip(shortDate(pincode.paused_until))}</Badge>
+          <Badge tone="attention">{areas.pause.chip(plainDay(pincode.paused_until))}</Badge>
         )}
         {pincode.served && pincode.paused_until === null && <Badge tone="done">{copy.yes}</Badge>}
         {!pincode.served && <Badge tone="neutral">{copy.no}</Badge>}
       </td>
-      <td>{pincode.launch_on === null ? "" : shortDate(pincode.launch_on)}</td>
+      <td>{pincode.launch_on === null ? "" : plainDay(pincode.launch_on)}</td>
       <td className={FIGURE}>{quantity(activeClients[id] ?? 0)}</td>
       <td className={FIGURE}>{pincode.waiting}</td>
       {chosen !== null && (

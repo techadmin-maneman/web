@@ -13,7 +13,8 @@ import { IconButton } from "@maneman/ui/IconButton";
 import { GLYPHS } from "@maneman/brand/icons";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
-import { addDays, dayClock, indiaTimeOf, minutesBetween, weekdayName } from "@maneman/web-kit/dates";
+import { addDays, clockAt, indiaTimeOf, minutesBetween, weekdayName } from "@maneman/web-kit/dates";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { useCallback, useId, useRef } from "react";
 import { api, type JobSummary, type PastJob } from "../api.ts";
 import { Failed, Loading } from "../frame/States.tsx";
@@ -28,7 +29,8 @@ import { useOutbox } from "../lib/useOutbox.ts";
 import { useRefreshTick } from "../lib/useRefreshTick.ts";
 import { useScreen } from "../lib/useScreen.ts";
 import { wayTo } from "../lib/navigate.ts";
-import { apiDate, dayMonth, spanEnds, todayInIndia } from "../lib/when.ts";
+import { apiDate, todayInIndia } from "../lib/when.ts";
+import { daysFromTo } from "../lib/written.ts";
 import { redirect } from "../route.ts";
 import { useSession } from "../session.ts";
 import { keptDay, keptDaySettled } from "../store/jobs.ts";
@@ -119,11 +121,11 @@ function metaOf(job: JobSummary, opens: boolean, closed: boolean, queued: readon
   return opens ? joined(kindName(job), job.sector) : joined(job.sector, jobCopy.minutes(lengthOf(job)));
 }
 
-/** A day's heading: today's said as such, "Today, Thu 12 Nov"; any other plainly, "Fri, 13 Nov", as the prototype. */
+/** A day's heading: today's said as such, "Today, Thu 12 Nov"; any other plainly, "Fri 13 Nov". */
 function dayTitle(date: string, today: string): string {
   const weekday = weekdayName(date).slice(0, 3);
-  if (date === today) return copy.today(weekday, dayMonth(date));
-  return copy.day(weekday, dayMonth(date));
+  if (date === today) return copy.today(weekday, plainDate(date));
+  return copy.day(weekday, plainDate(date));
 }
 
 /** A day's jobs as blocks: one whose card has opened by the client's name, a locked one by the visit, as previews. */
@@ -161,7 +163,7 @@ function hoursOf(blocks: readonly DayBlock[]): { readonly from: number; readonly
 }
 
 const hourWords = (minute: number) =>
-  dayClock(`${String(Math.floor(minute / 60) % 24).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`);
+  clockAt(`${String(Math.floor(minute / 60) % 24).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`);
 
 /** A day's count beneath its date: how many jobs, a dash for none, and nothing for a day that would not load. */
 function noteOf(day: Day): string | undefined {
@@ -174,8 +176,8 @@ const stripDay = (day: Day): StripDate => ({
   weekday: sayNow(weekdayName(day.date).slice(0, 3)),
   number: String(Number(day.date.slice(8, 10))),
   label: day.past
-    ? copy.pastDayLabel(weekdayName(day.date), dayMonth(day.date), day.jobs.length)
-    : copy.dayLabel(weekdayName(day.date), dayMonth(day.date), day.jobs?.length ?? null, day.settled),
+    ? copy.pastDayLabel(weekdayName(day.date), plainDate(day.date), day.jobs.length)
+    : copy.dayLabel(weekdayName(day.date), plainDate(day.date), day.jobs?.length ?? null, day.settled),
   open: true,
   note: noteOf(day),
 });
@@ -241,7 +243,7 @@ function DayView(props: {
 function Weeks({ from, today, jobs }: { readonly from: string; readonly today: string; readonly jobs: number | null }) {
   const after = addDays(from, SCHEDULE_DAYS);
   // Known before the week is read, so the steps keep their places while it loads.
-  const ends = spanEnds(from, addDays(from, SCHEDULE_DAYS - 1));
+  const days = daysFromTo(from, addDays(from, SCHEDULE_DAYS - 1));
   return (
     <div className={styles.weeks}>
       <IconButton
@@ -254,7 +256,7 @@ function Weeks({ from, today, jobs }: { readonly from: string; readonly today: s
         }}
       />
       <p className={styles.range} aria-live="polite">
-        {jobs === null ? copy.span(...ends) : copy.range(...ends, jobs)}
+        {jobs === null ? sayNow(days) : copy.range(days, jobs)}
       </p>
       <IconButton
         className={styles.week}

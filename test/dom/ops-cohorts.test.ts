@@ -577,13 +577,13 @@ describe("a client's use of the site and the app, on their page", () => {
     expect(page.textContent).toContain("Booked, never paid\nOpened the app, never booked");
     expect(page.textContent).toContain(`Entered a pincode${whenOf(PINCODE_AT)}`);
     // Drawn, the day keeps its figure and the time its am.
-    expect(whenOf(PINCODE_AT)).toBe(keptWhole("6 Dec, 10:15 am"));
+    expect(whenOf(PINCODE_AT)).toBe(keptWhole("Sun 6 Dec, 10:15 am"));
   });
 
   it("opens each recording, told apart by its action and time, and their PostHog page, beside the console", async () => {
     await show(createElement(SiteUse, { clientId: CLIENT }));
     expect(links()).toEqual([
-      [`${siteUse.recording}${siteUse.recordingOf("Entered a pincode", "6 Dec, 10:15 am")}`, RECORDING, "_blank"],
+      [`${siteUse.recording}${siteUse.recordingOf("Entered a pincode", "Sun 6 Dec, 10:15 am")}`, RECORDING, "_blank"],
       [siteUse.posthog, PERSON, "_blank"],
     ]);
   });
@@ -630,7 +630,7 @@ describe("a client's use beside their chat", () => {
   it("gives their cohorts and newest action, its recording and their PostHog page", async () => {
     await show(createElement(ClientUse, { personId: CLIENT }));
     expect(page.textContent).toContain("Booked, never paid\nOpened the app, never booked");
-    expect(page.textContent).toContain(siteUse.action("Entered a pincode", "6 Dec, 10:15 am"));
+    expect(page.textContent).toContain(siteUse.action("Entered a pincode", "Sun 6 Dec, 10:15 am"));
     expect(links().map(([, href]) => href)).toEqual([RECORDING, PERSON]);
   });
 

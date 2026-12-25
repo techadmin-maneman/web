@@ -10,7 +10,6 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Checkbox, ChoiceGroup, Field, NumberInput, Radio } from "@maneman/ui/Field";
 import { RadioWithFields } from "@maneman/ui/RadioWithFields";
 import { TimePicker } from "@maneman/ui/TimePicker";
-import { dayClock } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useId, useRef, useState } from "react";
 import type { Technician } from "../api.ts";
@@ -46,7 +45,7 @@ export function weekLines(days: readonly Day[]): string[] {
     const last = run.at(-1);
     if (first !== undefined && last !== undefined) {
       const span = copy.run(nameOf(first.weekday), nameOf(last.weekday));
-      lines.push(copy.line(span, dayClock(first.starts), dayClock(first.ends)));
+      lines.push(copy.line(span, first.starts, first.ends));
     }
     run = [];
   };

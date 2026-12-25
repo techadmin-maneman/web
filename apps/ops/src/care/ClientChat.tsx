@@ -7,8 +7,9 @@ import { Segmented } from "@maneman/ui/Segmented";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { dotted } from "@maneman/web-kit/kept-whole";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { hasNumber } from "@rules/lib/has-number.ts";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { care as copy } from "../content/care.ts";
@@ -31,7 +32,7 @@ const byUse = (a: Conversation, b: Conversation): number => {
 
 /** Each chat by its number, or its Instagram account; one that has neither left, by the day it was last written in, and the time where two share it. */
 function labelsOf(chats: readonly Conversation[]): (readonly [string, string])[] {
-  const dayOf = (chat: Conversation) => shortDate(indiaDate(chat.last_message_at));
+  const dayOf = (chat: Conversation) => plainDay(indiaDate(chat.last_message_at));
   return chats.map((chat) => {
     if (chat.instagram === "") return [chat.id, accountOf(chat.instagram)];
     if (chat.instagram !== null) return [chat.id, dotted(copy.instagram.mark, chat.instagram)];
@@ -39,7 +40,7 @@ function labelsOf(chats: readonly Conversation[]): (readonly [string, string])[]
     if (hasNumber(chat.mobile)) return [chat.id, number];
     const day = dayOf(chat);
     const shared = chats.some((each) => each !== chat && !isAnswered(each) && dayOf(each) === day);
-    return [chat.id, dotted(number, shared ? `${day}, ${indiaClock(chat.last_message_at)}` : day)];
+    return [chat.id, dotted(number, shared ? `${day}, ${clockOf(chat.last_message_at)}` : day)];
   });
 }
 

@@ -21,7 +21,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
 import { rowId, useTargetRow } from "@maneman/ui/target";
 import { firstShown } from "@maneman/ui/words";
-import { longDate, shortDate, indiaDate } from "@maneman/web-kit/dates";
+import { indiaDate, longDate } from "@maneman/web-kit/dates";
 import { useEffect, useRef, useState } from "react";
 import { type Grievance } from "../api.ts";
 import { Reach } from "../clients/index.ts";
@@ -38,6 +38,7 @@ import styles from "./grievances.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { grievancesApi } from "./grievances-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
+import { plainDay } from "@maneman/web-kit/plain-date";
 
 /** Where a grievance is in its answer: open, sending, or refused by the API. */
 type Answering =
@@ -150,15 +151,15 @@ function ConcernRows(props: { items: readonly Grievance[]; now: Date; onOpen: (i
                   {each.name}
                 </TextButton>
                 <CellDetail once={RAISED} name={raised}>
-                  {shortDate(indiaDate(each.raised_at))}
+                  {plainDay(indiaDate(each.raised_at))}
                 </CellDetail>
               </RowHead>
               <td className={styles.concern} title={each.text}>
                 {each.text}
               </td>
-              <td className={givesWay(RAISED)}>{shortDate(indiaDate(each.raised_at))}</td>
+              <td className={givesWay(RAISED)}>{plainDay(indiaDate(each.raised_at))}</td>
               <td>
-                <span className={styles.due}>{shortDate(indiaDate(each.due))}</span>
+                <span className={styles.due}>{plainDay(indiaDate(each.due))}</span>
                 <Left due={each.due} now={props.now} />
               </td>
             </tr>

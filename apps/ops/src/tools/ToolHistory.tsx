@@ -1,8 +1,8 @@
 // A tool's history, oldest first, on a thread of dots: bought, issued and received, in repair and back, checked, lost.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dayTime } from "@maneman/web-kit/plain-date";
 import { Timeline, type TimelineItem } from "@maneman/ui/Timeline";
-import { indiaClock, indiaDate } from "@maneman/web-kit/dates";
-import { plainDate } from "@maneman/web-kit/plain-date";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { tools as copy } from "../content/tools.ts";
 import styles from "./tools.module.css";
@@ -56,7 +56,7 @@ export function ToolHistory({ record, order }: { readonly record: ToolRecord; re
     const said = saidOf(event, record.history[at - 1], order);
     return {
       key: String(at),
-      when: words.when(plainDate(indiaDate(event.at)), indiaClock(event.at)),
+      when: keptWhole(dayTime(event.at)),
       who: said.who,
       text: said.text,
       tone: said.waits === true && at === last ? "waiting" : "ours",

@@ -1,7 +1,7 @@
 // What the drawer of "To send" holds (apps/ops/src/stock/send-lines.ts): its parcels, the pieces a hair patch's line
 // sends, where it could come from, and what a refused line asks once the list is read again.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Stock, StockToSend } from "../../../../../apps/ops/src/api.ts";
 import { purchasing } from "../../../../../apps/ops/src/content/purchasing.ts";
 import { stock as stockWords } from "../../../../../apps/ops/src/content/stock.ts";
@@ -19,6 +19,14 @@ import {
   type Pieces,
 } from "../../../../../apps/ops/src/stock/send-lines.ts";
 import type { Move } from "../../../../../apps/ops/src/stock/to-send.ts";
+
+// A day says its year where it is not this one: the year these are in.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2031-03-10T06:30:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const LISTED = "2031-03-10T05:00:00.000Z";
 const AGAIN = "2031-03-10T06:10:00.000Z";

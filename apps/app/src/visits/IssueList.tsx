@@ -7,7 +7,8 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Loading } from "@maneman/ui/States";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
-import { dayMonth, indiaDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { api, type Issue } from "../api.ts";
 import { ISSUE_CATEGORIES, issues } from "../content.ts";
 import { PageFailed } from "../frame/PageFailed.tsx";
@@ -42,7 +43,7 @@ export function IssueList() {
               <ListRow
                 key={issue.id}
                 title={issueTitle(issue)}
-                meta={issues.raised(issue.reference, dayMonth(indiaDate(issue.raised_at)))}
+                meta={issues.raised(issue.reference, plainDate(indiaDate(issue.raised_at)))}
                 end={<IssueState state={issue.state} />}
                 to={issuePath(issue)}
                 chevron

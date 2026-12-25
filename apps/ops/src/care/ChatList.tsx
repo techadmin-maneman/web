@@ -8,7 +8,8 @@ import { RowGroupTitle } from "@maneman/ui/RowGroupTitle";
 import type { RuleTone } from "@maneman/ui/Table";
 import { rowId } from "@maneman/ui/target";
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaDate, minutesBetween, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate, minutesBetween } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { care as copy } from "../content/care.ts";
 import { today } from "../content/today.ts";
 import { markOf } from "../lib/called.ts";
@@ -30,7 +31,7 @@ function lineOf({ last_line: line, last_message: kind }: Conversation): string {
 
 /** How long the chat has waited on us, "38 min"; one not waiting on us, the day it last moved. */
 function endOf(conversation: Conversation, now: string): string {
-  if (conversation.waiting_since === null) return shortDate(indiaDate(conversation.last_message_at));
+  if (conversation.waiting_since === null) return plainDay(indiaDate(conversation.last_message_at));
   return today.waited(minutesBetween(conversation.waiting_since, now));
 }
 

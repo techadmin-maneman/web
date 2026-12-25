@@ -1,5 +1,6 @@
 // The dispatch board's words: the week, a move and its reason, a block's drawer.
 
+import { daysFromTo } from "../lib/written.ts";
 import { distance } from "@maneman/web-kit/figures";
 import { changed, FAILED, hoursAndMinutes, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { areaWhole, keptWhole } from "@maneman/web-kit/kept-whole";
@@ -7,7 +8,7 @@ import { areaWhole, keptWhole } from "@maneman/web-kit/kept-whole";
 export const dispatch = {
   title: "Dispatch",
   /** Beside the title, as the board heads the week: "19 to 25 Sep". */
-  week: (from: string, to: string) => keptWhole(`${from} to ${to}`),
+  week: daysFromTo,
   /** A block's state, where it is no longer simply booked: drawn on the block itself. */
   chips: { completed: "Done", terminated: "Not done", proposal: "Move proposed", proposed: "Proposed" },
   /** The key beneath the board: a block's edge by its kind of visit. */

@@ -14,7 +14,6 @@ import {
 } from "../../apps/ops/src/care/MessagesScreen.tsx";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
-import { plainRange } from "../../packages/web-kit/plain-date.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { RECORD } from "../../e2e/ops/fixtures/clients.ts";
@@ -91,7 +90,7 @@ beforeEach(() => {
         if (address.pathname === "/api/care-team/leave") return Promise.resolve(Response.json({ id: LEAVE.id }));
         if (address.pathname === "/api/care-team/move-all") return Promise.resolve(Response.json({ moved: 12 }));
         if (address.pathname.startsWith("/api/care-team/")) return Promise.resolve(Response.json({ ok: true }));
-        const replied = ourReply("2026-09-21T05:20:00.000Z", "Yes, 6 pm works.");
+        const replied = ourReply("2026-09-21T05:20:00.000Z", "Yes, 6:00 pm works.");
         return Promise.resolve(
           Response.json({
             conversation: { ...ARJUN, state: "waiting" },
@@ -203,8 +202,8 @@ beforeEach(() => {
                 delivered_at: "2026-09-20T04:00:05.000Z",
                 read_at: null,
               },
-              ourReply("2026-09-20T05:00:00.000Z", "Your visit is at 6 pm.", null, "131047"),
-              ourReply("2026-09-20T05:10:00.000Z", "See you at 6 pm.", "2026-09-20T05:12:00.000Z"),
+              ourReply("2026-09-20T05:00:00.000Z", "Your visit is at 6:00 pm.", null, "131047"),
+              ourReply("2026-09-20T05:10:00.000Z", "See you at 6:00 pm.", "2026-09-20T05:12:00.000Z"),
               {
                 kind: "in",
                 at: ARJUN.last_message_at,
@@ -316,7 +315,7 @@ describe("the Messages page", () => {
     );
     expect(plain(reminder)).toContain(`${copy.thread.automatic} · Visit reminder · 9:30 am · ${copy.thread.delivered}`);
     const [refused, delivered] = [...document.body.querySelectorAll("li")].filter((each) =>
-      each.textContent.includes("6 pm."),
+      each.textContent.includes("6:00 pm."),
     );
     expect(refused?.textContent).toContain(copy.thread.refused("131047"));
     expect(plain(refused)).not.toContain(` · ${copy.thread.delivered}`);
@@ -589,7 +588,7 @@ describe("the Messages page", () => {
       await answered();
     });
     const panel = document.body.querySelector(`[aria-label="${copy.panel.title}"]`);
-    expect(panel?.textContent).toContain(copy.panel.visit("Thu 24 Sep, 12 pm", "Service visit"));
+    expect(panel?.textContent).toContain(copy.panel.visit("Thu 24 Sep, 12:00 pm", "Service visit"));
     expect(panel?.textContent).toContain("Gurgaon");
     expect(panel?.querySelector(`a[href$="/payments"]`)?.textContent).toBe(copy.panel.links.payments);
   });
@@ -633,9 +632,9 @@ describe("the Messages page", () => {
     const team = document.body.querySelector('[aria-labelledby="care-team"]') ?? page;
     expect(team.textContent).toContain("ravi@maneman.test");
     expect(team.textContent).toContain(copy.team.weekdays[0]);
-    expect(team.textContent).toContain(copy.team.period(...plainRange(LEAVE.from, LEAVE.to)));
+    expect(team.textContent).toContain(copy.team.period(LEAVE.from, LEAVE.to));
     expect(team.textContent).toContain(copy.team.offShift + copy.team.coveredBy("ravi@maneman.test"));
-    expect(team.textContent).toContain(copy.team.you.on("9 am"));
+    expect(team.textContent).toContain(copy.team.you.on("9:00 am"));
     // How many of each member's devices ring for a message waiting on us.
     const last = [...team.querySelectorAll("tbody tr")].map((row) => row.lastElementChild?.textContent);
     expect(last).toEqual([copy.team.alerts.devices(2), copy.team.alerts.off]);
@@ -731,7 +730,7 @@ describe("the Messages page", () => {
       path: "/api/care-team/leave",
       body: { email: "asha@maneman.test", from: "2026-11-02", to: "2026-11-03", leave_type: "casual" },
     });
-    await click(button(copy.team.takeBackLabel(copy.team.period(...plainRange(LEAVE.from, LEAVE.to)))));
+    await click(button(copy.team.takeBackLabel(copy.team.period(LEAVE.from, LEAVE.to))));
     expect(asked).toContain(`/api/care-team/leave/${LEAVE.id}/delete`);
   });
 
@@ -744,7 +743,7 @@ describe("the Messages page", () => {
     const box = document.body.querySelector("textarea");
     act(() => {
       if (box !== null) {
-        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box, "Yes, 6 pm works.");
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box, "Yes, 6:00 pm works.");
         box.dispatchEvent(new Event("input", { bubbles: true }));
       }
     });
@@ -755,7 +754,7 @@ describe("the Messages page", () => {
       });
     };
     await press(copy.compose.send);
-    expect(posted).toEqual([{ path: `/api/conversations/${ARJUN.id}/replies`, body: { text: "Yes, 6 pm works." } }]);
+    expect(posted).toEqual([{ path: `/api/conversations/${ARJUN.id}/replies`, body: { text: "Yes, 6:00 pm works." } }]);
     expect(document.body.querySelector('[role="status"]')?.textContent).toBe(copy.compose.sent);
     // Close chat, in the chat's head, opens a drawer asking what it was about, on its open report's, with its own
     // Close chat.

@@ -1,5 +1,6 @@
 // A client's page, and finding one (board B): their visits, pieces, consents, payments, photos and profile.
 
+import { hoursFromTo } from "../lib/written.ts";
 import { quantity } from "@maneman/web-kit/figures";
 import type { DENSITIES } from "@maneman/web-kit/hair-profile";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, RAZORPAY_DOWN, UNCONFIRMED } from "./common.ts";
@@ -552,7 +553,7 @@ export const clients = {
       },
     },
     /** "9 am to 12 pm", as the dispatch drawer writes a window. */
-    time: (from: string, to: string) => keptWhole(`${from} to ${to}`),
+    time: hoursFromTo,
     types: {
       consultation: "Demo",
       first_fit: "First fit",
@@ -834,7 +835,6 @@ export const clients = {
     history: {
       title: "Hair profile history",
       /** "12 Dec 2026, 10:25 am" */
-      when: (date: string, time: string) => keptWhole(`${date}, ${time}`),
       /** Read aloud for the arrow between what a value was and what it became. */
       to: "to",
       cleared: "Cleared",
@@ -898,7 +898,7 @@ export const clients = {
      * is the log it promises the city head, each opening before this one.
      */
     before: "Opened before",
-    beforeRow: (by: string, date: string, time: string) => keptWhole(`${by} · ${date}, ${time}`),
+    beforeRow: (by: string, at: string) => keptWhole(`${by} · ${at}`),
     neverBefore: "Never opened before.",
     /** The earlier visits' photographs, fetched only when asked for. */
     earlier: (visits: number) => keptWhole(`Show ${String(visits)} earlier ${visits === 1 ? "visit" : "visits"}`),

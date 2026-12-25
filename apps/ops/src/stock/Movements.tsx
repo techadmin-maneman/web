@@ -11,8 +11,9 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { ANY_DAY, someDays, useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { amountsWhole, dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { dayTime } from "@maneman/web-kit/plain-date";
 import { useState } from "react";
 import type { Stock, StockMovements } from "../api.ts";
 import { firstShown } from "../content/common.ts";
@@ -44,7 +45,7 @@ const saying = (stock: Stock) => ({
   item: (row: Movement) =>
     stock.consumables.find((each) => each.code === row.consumable_code)?.name ?? row.consumable_code,
   place: (row: Movement) => placeName(stock, row.place_id),
-  when: (row: Movement) => `${shortDate(indiaDate(row.at))}, ${indiaClock(row.at)}`,
+  when: (row: Movement) => dayTime(row.at),
   change: (row: Movement) => words.change(row.quantity, skuOf(stock, row.consumable_code)),
   why: (row: Movement) => words.reasons[row.reason],
   who: (row: Movement) => (row.reason === "used" ? placeName(stock, row.by) : recordedBy(row.by)),

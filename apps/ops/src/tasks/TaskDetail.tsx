@@ -13,9 +13,10 @@ import { CLOSE, tasks } from "../content.ts";
 import { Left } from "../lib/Left.tsx";
 import { orderCalled, patchCalled, taskClientPath, technicianOf, visitDayOf } from "../lib/task-links.ts";
 import { nameParts } from "../lib/who.ts";
-import { indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { BookFromTask } from "./BookFromTask.tsx";
 import { DecideLink } from "./DecideLink.tsx";
 import { CallAboutMove } from "./CallAboutMove.tsx";
@@ -100,7 +101,7 @@ function aboutOf(task: Task, subject: string): { term: string; details: string }
 /** What failed of a refund, what was sent since and what is left, once some was sent. */
 function refundLines({ facts }: Task): { term: string; details: string }[] {
   if (facts.group !== "payment_to_refund" || facts.failed === null || facts.sent === null) return [];
-  const sumOn = ({ amount, at }: { amount: number; at: string }) => `${rupees(amount)}, ${shortDate(indiaDate(at))}`;
+  const sumOn = ({ amount, at }: { amount: number; at: string }) => `${rupees(amount)}, ${plainDay(indiaDate(at))}`;
   return [
     { term: tasks.about.refundFailed, details: sumOn(facts.failed) },
     { term: tasks.about.sentSince, details: sumOn(facts.sent) },

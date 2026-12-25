@@ -4,18 +4,12 @@
 
 import { distance } from "@maneman/web-kit/figures";
 import { apiNow } from "@maneman/web-kit/clock";
-import {
-  addDays,
-  dayMonth,
-  indiaClock,
-  indiaTimeOf,
-  shortDate,
-  todayInIndia as indiaToday,
-} from "@maneman/web-kit/dates";
-import { timeRange } from "@rules/lib/time-range.ts";
+import { addDays, clockOf, todayInIndia as indiaToday } from "@maneman/web-kit/dates";
+import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { runsOver as runsInto } from "@rules/policy/tech-alerts.ts";
 // The schema rather than ../api.ts, so these can be read and tested in Node without the fetch client.
 import type { components } from "../api-schema.ts";
+import { hoursFromTo } from "./written.ts";
 
 type JobSummary = components["schemas"]["TechnicianDayJob"];
 
@@ -29,30 +23,20 @@ export const dayAfter = (isoDate: string): string => addDays(isoDate, 1);
 export const dayBefore = (isoDate: string): string => addDays(isoDate, -1);
 export const daysAfter = (isoDate: string, days: number): string => addDays(isoDate, days);
 
-/** "22 Aug", as the job card dates the last visit. */
-export { dayMonth } from "@maneman/web-kit/dates";
+/** "Thu 12 Nov": a day as Today's head and Leave's fields write it, and nothing for none chosen. */
+export const dayDate = (isoDate: string): string => (isoDate === "" ? "" : plainDay(isoDate));
 
-/** "Thu, 12 Nov": a day as Today's head and Leave's fields write it. */
-export const dayDate = (isoDate: string): string => (isoDate === "" ? "" : shortDate(isoDate).replace(" ", ", "));
+/** "9:30 am", "4:00 pm": every time the app writes, the head of Today, a job's row and its card alike. */
+export const clock = clockOf;
 
-/** Two days as a span's ends, the month written once where both share it: "12", "18 Nov"; or "28 Nov", "4 Dec". */
-export function spanEnds(from: string, to: string): readonly [string, string] {
-  const sameMonth = from.slice(0, 7) === to.slice(0, 7);
-  return [sameMonth ? String(Number(from.slice(8, 10))) : dayMonth(from), dayMonth(to)];
-}
-
-/** "9:30 am", "4 pm": every time the app writes, the head of Today, a job's row and its card alike. */
-export const clock = indiaClock;
-
-/** When something was asked or done: its time today, or "12 Nov, 9:05 am" on an earlier day. */
+/** When something was asked or done: its time today, or "Thu 12 Nov, 9:05 am" on an earlier day. */
 export function stamp(instant: string, now: Date = apiDate()): string {
-  const day = todayInIndia(new Date(instant));
-  return day === todayInIndia(now) ? indiaClock(instant) : `${dayMonth(day)}, ${indiaClock(instant)}`;
+  return todayInIndia(new Date(instant)) === todayInIndia(now) ? clockOf(instant) : dayTime(instant);
 }
 
-/** "11:30 am–12 pm": when the technician is to arrive, from the start to the end of the client's arrival window. */
+/** "11:30 am to 12:00 pm": when the technician is to arrive, from the start to the end of the client's arrival window. */
 export const arrival = (job: { readonly starts_at: string; readonly arrives_by: string }): string =>
-  timeRange(indiaTimeOf(job.starts_at), indiaTimeOf(job.arrives_by)).replace("–", " to ");
+  hoursFromTo(job.starts_at, job.arrives_by);
 
 /** Whether a job under way runs into the next one, by the rule the API's running-over alert follows. */
 export const runsOver = (job: JobSummary, now: Date): boolean =>

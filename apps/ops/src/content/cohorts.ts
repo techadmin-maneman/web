@@ -1,6 +1,6 @@
 // The Cohorts page's words (docs/posthog/DESIGN.md). No design draws it; every word here is ours.
 
-import { quantity } from "@maneman/web-kit/figures";
+import { counted, quantity } from "@maneman/web-kit/figures";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import type { CohortStatus } from "@rules/policy/lead-groups.ts";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
@@ -46,8 +46,8 @@ export const cohorts = {
     before: (booked: number, came: number) =>
       keptWhole(came === 0 ? "None came before" : `Before:\u00a0${share(booked, came)}`),
     /** Beneath the table: which days "before" is, and the day its people are counted as they stood on. */
-    daysBefore: (days: number, [from, to]: readonly [string, string], stoodOn: string) =>
-      keptWhole(`Before: ${quantity(days)} days, ${from} to ${to}, as of ${stoodOn}`),
+    daysBefore: (days: number, range: string, stoodOn: string) =>
+      keptWhole(`Before: ${counted(days, "day", "days")}, ${range}, as of ${stoodOn}`),
     dayBefore: (day: string, stoodOn: string | null) =>
       keptWhole(`Before: ${day}${stoodOn === null ? "" : `, as of ${stoodOn}`}`),
     keptSince: (day: string) => keptWhole(`Compares only days after ${day}.`),

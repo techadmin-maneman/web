@@ -25,6 +25,7 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Me, OneVisitPrice, VisitSummary } from "../api.ts";
 import { BOOKING_URL, home, messages, ONE_VISIT, VISIT_TYPES, windowText } from "../content.ts";
 import { apiNow } from "@maneman/web-kit/clock";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { bookingName, oneVisitOf } from "../lib/visit.ts";
 import { useSession } from "../session.ts";
 import { AppLink, Shell } from "../frame/Shell.tsx";
@@ -197,6 +198,7 @@ function Consultation(props: {
 }) {
   const { me } = useSession();
   const copy = home.consultation;
+  // For the WhatsApp message its buttons write.
   const date = shortDate(props.date);
   const begun = props.begun === true;
   const price = props.price ?? null;
@@ -293,7 +295,7 @@ function BeingBooked({ booking }: { booking: NonNullable<Me["being_booked"]> }) 
         <h2 className={styles.eyebrow} id="next">
           {home.next.label}
         </h2>
-        <p className={styles.date}>{shortDate(booking.date)}</p>
+        <p className={styles.date}>{plainDay(booking.date)}</p>
         <p className={styles.window}>{windowText(booking.window, booking.hours)}</p>
         <p className={styles.place}>{bookingName(booking)}</p>
         <p className={styles.free}>{booking.paid ? copy.paid : copy.free}</p>
@@ -442,7 +444,7 @@ function Consulted({
       <h2 className={styles.eyebrow} id="consulted">
         {copy.label}
       </h2>
-      <p className={styles.consultedWhen}>{copy.when(shortDate(consulted.date), technician)}</p>
+      <p className={styles.consultedWhen}>{copy.when(plainDay(consulted.date), technician)}</p>
       {product !== undefined && <p>{copy.recommends(technician, product.name)}</p>}
       {!held && <BookNext className={styles.book} offerOther={false} />}
       <ServiceOwnPatch />

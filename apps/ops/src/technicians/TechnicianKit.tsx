@@ -21,10 +21,11 @@ import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView } from "@maneman/ui/useTableView";
 import { states } from "@maneman/ui/words";
-import { indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { amountOf, skusFor } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { errorText } from "@maneman/web-kit/refusal";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { useCallback, useRef, useState, type RefObject } from "react";
 import { api, type Stock, type TechnicianSummary } from "../api.ts";
@@ -112,7 +113,7 @@ function KitRow({
           consumable !== undefined && <StateBadge state={stateOf(kitStock, consumable, place)} />
         )}
       </td>
-      <td>{holding.counted_at === null ? <NoValue /> : shortDate(indiaDate(holding.counted_at))}</td>
+      <td>{holding.counted_at === null ? <NoValue /> : plainDay(indiaDate(holding.counted_at))}</td>
       {ask !== null && (
         <td className={ACTIONS}>
           {/* A count needs something on record to count against. */}

@@ -2,12 +2,12 @@
 
 import type { Loaded } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaClock, indiaDate, listDate, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate, listDate, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
 
 export const dayOf = (at: string): string => listDate(indiaDate(at), yearInIndia(apiNow()));
 
 /** Today by the clock, before by the day. */
-export const whenOf = (at: string): string => (indiaDate(at) === todayInIndia(apiNow()) ? indiaClock(at) : dayOf(at));
+export const whenOf = (at: string): string => (indiaDate(at) === todayInIndia(apiNow()) ? clockOf(at) : dayOf(at));
 
 export const loadedAs = <From, To>(loaded: Loaded<From>, cut: (value: From) => To): Loaded<To> =>
   loaded.state === "loaded" ? { state: "loaded", value: cut(loaded.value) } : loaded;

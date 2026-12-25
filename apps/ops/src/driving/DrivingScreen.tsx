@@ -2,7 +2,7 @@
 // by city and by technician, a day or a week a row, what booking plans for them against what they took; and every
 // city's learned drive times, each with its drives and whether it has enough to be used.
 
-import { plainRange } from "@maneman/web-kit/plain-date";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { Field, Select } from "@maneman/ui/Field";
 import { Stack } from "@maneman/ui/Layout";
 import { Note } from "@maneman/ui/Note";
@@ -16,7 +16,7 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { dayClock, shortDate } from "@maneman/web-kit/dates";
+import { clockAt } from "@maneman/web-kit/dates";
 import { quantity } from "@maneman/web-kit/figures";
 import { useCallback, useState } from "react";
 import { hoursAndMinutes } from "../content/common.ts";
@@ -115,7 +115,7 @@ function ByCity({ report, by, everyCity }: Shown) {
                     <th scope="row" className={styles.who}>
                       {row.city}
                     </th>
-                    <td>{shortDate(row.period)}</td>
+                    <td>{plainDay(row.period)}</td>
                     <Figures row={row} />
                   </tr>
                 ))}
@@ -155,7 +155,7 @@ function ByTechnician({ report, by, everyCity }: Shown) {
                   {row.name}
                 </th>
                 <td>{row.city}</td>
-                <td>{shortDate(row.period)}</td>
+                <td>{plainDay(row.period)}</td>
                 <Figures row={row} />
               </tr>
             ))}
@@ -208,7 +208,7 @@ function Learned({ report, everyCity }: Omit<Shown, "by">) {
                       {row.city}
                     </th>
                     <td>{copy.dayKinds[row.day_kind]}</td>
-                    <td>{dayClock(`${String(row.hour).padStart(2, "0")}:00`)}</td>
+                    <td>{clockAt(`${String(row.hour).padStart(2, "0")}:00`)}</td>
                     <td className={FIGURE}>{copy.pace(row.factor_pct)}</td>
                     <td className={FIGURE}>{quantity(row.drives)}</td>
                     <td>{enough(row) ? copy.yes : copy.notYet}</td>
@@ -226,7 +226,7 @@ function Learned({ report, everyCity }: Omit<Shown, "by">) {
 
 /** The days the figures count, beside the page's title. */
 function Span({ from, to }: { from: string; to: string }) {
-  useHeaderSub(copy.span(...plainRange(from, to)));
+  useHeaderSub(copy.span(from, to));
   return null;
 }
 

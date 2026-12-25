@@ -1,6 +1,7 @@
 // No-shows: the case, the charge, its ruling and a client's dispute.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { hoursFromTo } from "../lib/written.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /**
@@ -101,7 +102,7 @@ export const noShows = {
       failed: "Couldn’t load the photo.",
     },
     /** "Sat 19 Sep, 9 am to 12 pm". */
-    booked: (date: string, from: string, to: string) => keptWhole(`${date}, ${from} to ${to}`),
+    booked: (date: string, from: string, to: string) => keptWhole(`${date}, ${hoursFromTo(from, to)}`),
     /** "2:08 pm · 5 h 8 min after the booked start", or before it, or at it. */
     checkIn: (time: string, offset: string) => keptWhole(`${time} · ${offset}`),
     after: (span: string) => keptWhole(`${span} after the booked start`),
@@ -143,7 +144,6 @@ export const noShows = {
       none: "No reminder sent",
     },
     /** "Fri 18 Sep, 6:03 pm". */
-    dated: (date: string, time: string) => keptWhole(`${date}, ${time}`),
     /**
      * The board's "15 min · closed 11:47", counted from the check-in to the
      * close, not the wait the rules asked for. When the check-in reached us

@@ -1,5 +1,6 @@
 // Reports › Driving (docs/decisions/0294-learned-drive-times.md): the words of the page.
 
+import { daysFromTo } from "../lib/written.ts";
 import { quantity } from "@maneman/web-kit/figures";
 import { hoursAndMinutes } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -17,7 +18,7 @@ export const driving = {
   by: "Show",
   bys: { day: "By day", week: "By week" },
   /** "24 Aug to 20 Sep"; one day said once. */
-  span: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),
+  span: daysFromTo,
   drives: "Drives",
   planned: "Planned",
   actual: "Taken",

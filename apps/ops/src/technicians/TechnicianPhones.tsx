@@ -11,7 +11,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
-import { indiaClock, longDate } from "@maneman/web-kit/dates";
+import { longDate } from "@maneman/web-kit/dates";
 import { useRef, useState } from "react";
 import { type Device, type Technician } from "../api.ts";
 import { technicians } from "../content.ts";
@@ -21,6 +21,7 @@ import { useSaid } from "../lib/said.ts";
 import shared from "./technicians.module.css";
 import styles from "./technician-phones.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
+import { dayTime } from "@maneman/web-kit/plain-date";
 import { techniciansApi } from "./technicians-api.ts";
 
 const copy = technicians.phones;
@@ -29,7 +30,7 @@ const copy = technicians.phones;
 const phoneName = (phone: Device) => copy.label(phone.label ?? copy.unlabelled, phone.device_id.slice(-4));
 
 /** "22 Sep 2027, 10:30 am". */
-const dateAndTime = (instant: string) => `${longDate(instant)}, ${indiaClock(instant)}`;
+const dateAndTime = (instant: string) => dayTime(instant);
 
 /** Where a revoke is: not asked for, asked about, sending, or refused by the API. */
 type Revoking =

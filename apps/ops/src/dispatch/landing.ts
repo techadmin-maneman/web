@@ -2,7 +2,8 @@
 // own answer, or why it was refused, naming the technician and the window the board asked for, since the API answers
 // with the code alone.
 
-import { indiaClock, shortDate } from "@maneman/web-kit/dates";
+import { clockOf } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import type { Board, Moved, Proposed } from "../api.ts";
 import { dispatch } from "../content.ts";
 import { phoneWords } from "../lib/phone.ts";
@@ -41,7 +42,7 @@ export function doneNotice(job: Job, to: Target, moved: Moved): Notice {
 export function askedNotice(job: Job, to: Target, proposed: Proposed): Notice {
   const copy = dispatch.landing.asked;
   const person = personOf(job);
-  const when = `${shortDate(to.date)}, ${atOf(to)}`;
+  const when = `${plainDay(to.date)}, ${atOf(to)}`;
   if (proposed.client_notice === "call" && person !== null) {
     return { tone: "done", text: copy.call(person.name, phoneWords(person.mobile), when), call: null };
   }
@@ -51,11 +52,11 @@ export function askedNotice(job: Job, to: Target, proposed: Proposed): Notice {
 /** Why a move was refused, in the board's words. Nothing was written either way. */
 export function moveRefusal(job: Job, to: Target, code: string): string {
   const copy = dispatch.landing;
-  if (code === "past_day") return copy.pastDay(shortDate(to.date));
-  if (code === "window_passed") return copy.windowPassed(shortDate(to.date), atOf(to));
-  if (code === "blackout") return copy.blackout(shortDate(to.date));
-  if (code === "clash") return copy.clash(to.technician.name, shortDate(to.date), atOf(to));
-  if (code === "on_leave") return copy.onLeave(to.technician.name, shortDate(to.date));
+  if (code === "past_day") return copy.pastDay(plainDay(to.date));
+  if (code === "window_passed") return copy.windowPassed(plainDay(to.date), atOf(to));
+  if (code === "blackout") return copy.blackout(plainDay(to.date));
+  if (code === "clash") return copy.clash(to.technician.name, plainDay(to.date), atOf(to));
+  if (code === "on_leave") return copy.onLeave(to.technician.name, plainDay(to.date));
   if (code === "back_to_back") return copy.backToBack(to.technician.name);
   if (code === "other_city") return copy.otherCity(to.technician.name);
   if (code === "not_trained") return copy.notTrained(to.technician.name);
@@ -63,7 +64,7 @@ export function moveRefusal(job: Job, to: Target, code: string): string {
   if (code === "does_not_fit") {
     const type = typeOf(job);
     const typeName = type === null ? nameOf(job) : dispatch.typeNames[type];
-    return copy.doesNotFit(typeName, to.technician.name, shortDate(to.date), atOf(to));
+    return copy.doesNotFit(typeName, to.technician.name, plainDay(to.date), atOf(to));
   }
   const errors: Readonly<Record<string, string | undefined>> = copy.errors;
   return errors[code] ?? copy.errors.unknown;
@@ -77,7 +78,7 @@ function placeOn(board: Board, job: Job): { readonly words: string; readonly unc
       const block = day.blocks.find((each) => each.appointment_id === idOf(job));
       if (block === undefined) continue;
       return {
-        words: dispatch.landing.supersededWhere(row.name, shortDate(day.date), indiaClock(block.starts_at)),
+        words: dispatch.landing.supersededWhere(row.name, plainDay(day.date), clockOf(block.starts_at)),
         unchanged: row.technician_id === shown.technicianId && block.starts_at === shown.startsAt,
       };
     }

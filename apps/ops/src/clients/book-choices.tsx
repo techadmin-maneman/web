@@ -2,7 +2,8 @@
 // (docs/decisions/0192-free-remakes.md).
 
 import { Field, Select } from "@maneman/ui/Field";
-import { indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import type { VisitAvailability } from "../api.ts";
 import { clients } from "../content.ts";
 import styles from "./visit-dialog.module.css";
@@ -12,7 +13,7 @@ const copy = clients.visits.book;
 type Owed = VisitAvailability["owed"][number];
 
 const owedLabel = (owed: Owed): string => {
-  const since = shortDate(indiaDate(owed.since));
+  const since = plainDay(indiaDate(owed.since));
   if (owed.why === "partial") return copy.owed.partial(since);
   return owed.why === "recall" ? copy.owed.recall(owed.piece_code) : copy.owed.failed(owed.piece_code, since);
 };

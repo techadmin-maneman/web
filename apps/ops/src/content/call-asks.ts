@@ -1,7 +1,7 @@
 // What Growth read as they decide whether our assistant calls a number nobody has proved
 // (docs/decisions/0446-who-may-be-called.md): on the task's row on Tasks, and in its drawer.
 
-import { indiaClock } from "@maneman/web-kit/dates";
+import { clockOf } from "@maneman/web-kit/dates";
 import { FAILED, NOT_PERMITTED, OFFLINE } from "./common.ts";
 
 /** Where they left their number with us. */
@@ -40,7 +40,7 @@ export const callAsks = {
     flow: "Flow",
   },
   notProved: (mobile: string) => `${mobile}, not\u00a0proved`,
-  left: (day: string, at: string, where: keyof typeof WHERE) => `${day}, ${indiaClock(at)}, ${WHERE[where]}`,
+  left: (day: string, at: string, where: keyof typeof WHERE) => `${day}, ${clockOf(at)}, ${WHERE[where]}`,
   says: "What the call would say",
   errors: { not_permitted: NOT_PERMITTED, offline: OFFLINE, unknown: FAILED },
 } as const;

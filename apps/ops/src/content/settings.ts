@@ -1,5 +1,6 @@
 // Settings: the rules, the services and their prices, discount codes, the consumables, the job sheet and staff.
 
+import { daysFromTo } from "../lib/written.ts";
 import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
 import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED, WAITING_FOR } from "./common.ts";
@@ -604,7 +605,7 @@ export const settings = {
     uncounted: "Booked visits couldn’t be counted. Check the dispatch board.",
     none: "No closed days.",
     /** "20 to 22 Oct"; one day is written by its caller, "Tue 20 Oct". */
-    period: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),
+    period: daysFromTo,
     setBy: (who: string, when: string) => keptWhole(`Closed by ${who} on ${when}`),
     booked: (visits: number) => `${String(visits)} ${visits === 1 ? "visit" : "visits"} still booked.`,
     show: "See on the board",

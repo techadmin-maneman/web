@@ -2,7 +2,6 @@
 // week, month or quarter. First replies counted in Care hours, same-day closes, the backlog now, what chats were
 // about, the remedies given, and the replies of each Care person.
 
-import { plainRange } from "@maneman/web-kit/plain-date";
 import { Field, Select } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { BarChart } from "@maneman/ui/BarChart";
@@ -146,7 +145,7 @@ function PeopleTable({ numbers }: { numbers: CareNumbers }) {
 
 /** The days the figures count, beside the page's title. */
 function Span({ from, to }: { from: string; to: string }) {
-  useHeaderSub(copy.span(...plainRange(from, to)));
+  useHeaderSub(copy.span(from, to));
   return null;
 }
 

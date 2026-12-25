@@ -1,7 +1,7 @@
 // The times of day a time picker offers (./TimePicker.tsx), in minutes from midnight: every quarter hour, those of the
 // working day in view first.
 
-import { dayClock } from "@maneman/web-kit/dates";
+import { clockAt } from "@maneman/web-kit/dates";
 
 export const QUARTER = 15;
 const HOUR = 60;
@@ -23,7 +23,7 @@ export const timeAt = (minutes: number): string =>
   `${String(Math.floor(minutes / HOUR)).padStart(2, "0")}:${String(minutes % HOUR).padStart(2, "0")}`;
 
 /** "9:30 am". */
-export const clockAt = (minutes: number): string => dayClock(timeAt(minutes));
+export const minuteClock = (minutes: number): string => clockAt(timeAt(minutes));
 
 /** 11:45 pm, the day's last quarter hour. */
 export const LAST_QUARTER = DAY - QUARTER;

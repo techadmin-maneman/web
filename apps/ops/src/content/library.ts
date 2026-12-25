@@ -1,6 +1,6 @@
 // The words of Settings · Calls · Library: the list, adding and replacing a file, and an item's drawer.
 
-import { indiaClock, indiaDate, listDate } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate, listDate } from "@maneman/web-kit/dates";
 import type { components } from "../api-schema.ts";
 import type { WordPart } from "../library/unreadable.ts";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
@@ -100,7 +100,7 @@ export const library = {
 
   /** Under an item's name: when it was last checked, made or retired. */
   checked: (at: string, today: string, who: string) => `Checked ${dayWithin(at, today)} by ${who}`,
-  made: (at: string, today: string) => `Made ${dayWithin(at, today)}, ${indiaClock(at)}, from the site`,
+  made: (at: string, today: string) => `Made ${dayWithin(at, today)}, ${clockOf(at)}, from the site`,
   retiredOn: (at: string, today: string, who: string) => `Retired ${dayWithin(at, today)} by ${who}`,
   hidden: "Shown to those who may see Prices.",
   notMade: "Not made yet.",

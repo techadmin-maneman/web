@@ -9,8 +9,8 @@ import { Link } from "@maneman/ui/router";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import type { Job } from "../api.ts";
 import { clientRecord as copy } from "../content.ts";
-import { dayMonth } from "../lib/when.ts";
 import { shortMonth } from "@maneman/web-kit/dates";
+import { plainDate } from "@maneman/web-kit/plain-date";
 
 import { PhotoTiles } from "./PhotoTiles.tsx";
 import styles from "./client-record.module.css";
@@ -31,12 +31,12 @@ export function visitsOf(job: Pick<Job, "client_visits" | "date">): string | nul
 function Handoff({ handoff }: { handoff: NonNullable<Job["handoff"]> }) {
   return (
     <div>
-      <SectionHead title={copy.handoff} size="list" end={copy.handoffBy(handoff.technician, dayMonth(handoff.date))} />
+      <SectionHead title={copy.handoff} size="list" end={copy.handoffBy(handoff.technician, plainDate(handoff.date))} />
       <p className={styles.handoffNote}>{handoff.note}</p>
       {handoff.photos.length > 0 && (
         <>
           <PhotoTiles photos={handoff.photos} alt={copy.photo} tall />
-          <p className={styles.caption}>{copy.afterPhotos(dayMonth(handoff.date))}</p>
+          <p className={styles.caption}>{copy.afterPhotos(plainDate(handoff.date))}</p>
         </>
       )}
     </div>

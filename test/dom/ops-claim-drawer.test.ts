@@ -14,6 +14,14 @@ import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 
+// A day says its year where it is not this one: the year these are in.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2027-09-21T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const CHAT = "8c1d9f4b-5e6a-4b7c-9d8e-3f4a5b6c7d8e";
 const EARLIER = "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e";
 const CLAIMED = "c3d4e5f6-a7b8-4c9d-8e0f-1a2b3c4d5e6f";

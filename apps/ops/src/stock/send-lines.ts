@@ -2,7 +2,7 @@
 // transfer or order, grouped into parcels; the pieces a hair patch's line sends; the places it could come from; and what
 // a refused line asks once the list is read again.
 
-import { indiaClock, indiaDate } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import type { Stock, StockToSend, StockUnits } from "../api.ts";
 import { purchasing } from "../content/purchasing.ts";
@@ -183,7 +183,7 @@ function sentSince({ move, listedAt }: Line, list: StockToSend): string | null {
     .filter(({ at }) => at >= listedAt)
     .sort((a, b) => b.at.localeCompare(a.at));
   if (last === undefined) return null;
-  return copy.sentBefore(last.kind, staffName(last.by), indiaDate(last.at), indiaClock(last.at));
+  return copy.sentBefore(last.kind, staffName(last.by), indiaDate(last.at), clockOf(last.at));
 }
 
 const ranOut = ({ code, fields }: Failure): boolean =>

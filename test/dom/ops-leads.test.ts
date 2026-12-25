@@ -97,7 +97,7 @@ describe("how a lead's days read", () => {
       ...{ at: "2026-12-15T05:30:00.000Z", why: "follow_up" as const, late: false },
       ...over,
     });
-    expect(plain(nextTold(next({}), TODAY))).toBe("Tomorrow, 11 am");
+    expect(plain(nextTold(next({}), TODAY))).toBe("Tomorrow, 11:00 am");
     expect(plain(nextTold(next({ why: "patch_ending" }), TODAY))).toBe("Tomorrow");
     const whyOf = (why: NonNullable<Lead["next"]>["why"], was: Lead["was_lost"] = null) =>
       plain(whyNext({ next: next({ why }), was_lost: was }));
@@ -227,7 +227,7 @@ describe("the list", () => {
     await show(createElement(LeadsScreen));
     const rows = [...page.querySelectorAll("li")].map((row) => row.textContent.replaceAll("\u00a0", " "));
     expect(rows[0]).toContain("Karan BhatiaTrying to reach · Gurgaon");
-    expect(rows[0]).toContain("Today, 11 am");
+    expect(rows[0]).toContain("Today, 11:00 am");
     expect(rows[1]).toContain("+91 98100 04102");
     expect(rows[2]).toContain(copy.filters.followUps.none);
     expect(rows[3]).toContain("The price");
@@ -356,7 +356,7 @@ describe("a lead's Follow-up tab", () => {
 
   it("says where they stand, and takes the keyboard nowhere", async () => {
     await show(tab());
-    for (const words of ["Trying to reach", "Today, 11 am", "Neha"]) expect(shown()).toContain(words);
+    for (const words of ["Trying to reach", "Today, 11:00 am", "Neha"]) expect(shown()).toContain(words);
     expect(document.activeElement).toBe(document.body);
   });
 

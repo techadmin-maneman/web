@@ -1,6 +1,7 @@
 // Operations · Supply plan (docs/decisions/0180-supply-plan.md). No design draws it; every word here is ours. Only the
 // Supply plan page reads it, loaded when it opens.
 
+import { daysFromTo } from "../lib/written.ts";
 import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
@@ -143,7 +144,7 @@ export const supplyPlan = {
     /** "+20%", "−10%" */
     change: (percent: number) => keptWhole(percent < 0 ? `−${String(-percent)}%` : `+${String(percent)}%`),
     /** "1 Nov to 15 Nov 2026" */
-    days: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),
+    days: daysFromTo,
     remove: (name: string) => keptWhole(`Remove ${name}`),
     removeShort: "Remove",
     removed: "Event removed.",

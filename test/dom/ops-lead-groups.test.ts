@@ -285,7 +285,7 @@ describe("the people who reached us", () => {
 
   it("says which days before is", async () => {
     await show();
-    expect(page.textContent).toContain(copy.leads.daysBefore(30, ["8 Oct", "6 Nov"], "6 Nov"));
+    expect(page.textContent).toContain(copy.leads.daysBefore(30, "8 Oct to 6 Nov", "6 Nov"));
     expect(page.textContent).not.toContain(copy.leads.keptSince("16 Dec"));
   });
 
@@ -299,7 +299,7 @@ describe("the people who reached us", () => {
   it("names one day before by its weekday", async () => {
     before = { ...DAYS_BEFORE, from: "2026-12-05", to: "2026-12-05", stood_on: "2026-12-05" };
     await show();
-    expect(page.textContent).toContain(copy.leads.dayBefore("Sat, 5 Dec", null));
+    expect(page.textContent).toContain(copy.leads.dayBefore("Sat 5 Dec", null));
   });
 
   it("says when it cannot be read, and is read again on asking", async () => {

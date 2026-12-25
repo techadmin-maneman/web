@@ -3,9 +3,10 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import type { TimelineLine as Drawn } from "@maneman/ui/TimelineDays";
-import { addDays, indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { addDays, clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { hasName } from "@rules/lib/person-name.ts";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { channelNamed } from "@rules/policy/channels.ts";
@@ -48,20 +49,18 @@ interface Said {
 }
 
 /** "Sat 25 Sep", with its year where that is not this one. */
-export const dayOf = (day: string, today: string): string =>
-  keptWhole(day.slice(0, 4) === today.slice(0, 4) ? shortDate(day) : `${shortDate(day)} ${day.slice(0, 4)}`);
+export const dayOf = (day: string): string => keptWhole(plainDay(day));
 
 /** A day's heading: "Today", "Yesterday", or the day. */
 export function headingOf(day: string, today: string): string {
   if (day === today) return copy.days.today;
-  return day === addDays(today, -1) ? copy.days.yesterday : dayOf(day, today);
+  return day === addDays(today, -1) ? copy.days.yesterday : dayOf(day);
 }
 
-const timeOf = (instant: string): string => keptWhole(indiaClock(instant));
-export const momentOf = (instant: string, today: string): string =>
-  `${dayOf(indiaDate(instant), today)}, ${timeOf(instant)}`;
+const timeOf = (instant: string): string => keptWhole(clockOf(instant));
+export const momentOf = (instant: string): string => `${dayOf(indiaDate(instant))}, ${timeOf(instant)}`;
 
-/** A moment near today by its name: "today, 11 am". */
+/** A moment near today by its name: "today, 11:00 am". */
 function nearOf(instant: string, today: string): string {
   const day = indiaDate(instant);
   const near = [
@@ -69,7 +68,7 @@ function nearOf(instant: string, today: string): string {
     [addDays(today, 1), copy.inLine.tomorrow],
     [addDays(today, -1), copy.inLine.yesterday],
   ].find(([named]) => named === day);
-  return near === undefined ? momentOf(instant, today) : `${near[1] ?? ""}, ${timeOf(instant)}`;
+  return near === undefined ? momentOf(instant) : `${near[1] ?? ""}, ${timeOf(instant)}`;
 }
 
 function stageSaid(line: Of<"stage">): Said {
@@ -93,14 +92,14 @@ function stageSaid(line: Of<"stage">): Said {
 const howWords = (how: NonNullable<Of<"task">["how"]>, reason: string | null): string =>
   how === "closed" && reason !== null ? tasks.done.closed(reason) : tasks.done.hows[how];
 
-function taskSaid(line: Of<"task">, { lines, today }: About): Said {
+function taskSaid(line: Of<"task">, { lines }: About): Said {
   const what = line.text ?? tasks.groups[line.group];
   const icon = ACTION_ICONS.squareCheck;
   // One closed has left the Tasks page: it opens the tab it was about, unless that is this one.
   const tab = taskTabOf(line.group);
   const closed = tab === "timeline" ? null : tab;
   if (line.event === "closed") {
-    const opened = copy.task.openedAt(momentOf(line.opened_at, today));
+    const opened = copy.task.openedAt(momentOf(line.opened_at));
     // How it left, beside who cleared it: the system where an exit says nobody did; neither for one that left before.
     const how = line.how === null ? null : howWords(line.how, line.reason);
     return {
@@ -114,17 +113,17 @@ function taskSaid(line: Of<"task">, { lines, today }: About): Said {
   return { icon, what: copy.task.opened(what), opens: isOpen ? "/tasks" : closed };
 }
 
-function visitSaid(line: Of<"visit">, today: string): Said {
+function visitSaid(line: Of<"visit">): Said {
   const visit = { icon: ACTION_ICONS.calendar, opens: "visits" as const };
   const type = clients.visits.types[line.type];
-  const when = momentOf(line.start, today);
+  const when = momentOf(line.start);
   switch (line.event) {
     case "booked":
       return { ...visit, what: copy.visit.booked(type, when), text: line.text };
     case "moved":
       return {
         ...{ ...visit, what: copy.visit.moved(type, when) },
-        text: line.was_start === null ? null : copy.visit.was(momentOf(line.was_start, today)),
+        text: line.was_start === null ? null : copy.visit.was(momentOf(line.was_start)),
       };
     case "cancelled":
       return { ...visit, what: copy.visit.cancelled(type), text: dotted(copy.visit.was(when), line.text) };
@@ -202,7 +201,7 @@ function saidOf(line: Line, about: About): Said {
     case "task":
       return taskSaid(line, about);
     case "visit":
-      return visitSaid(line, about.today);
+      return visitSaid(line);
     case "payment":
       return paymentSaid(line);
     case "order":

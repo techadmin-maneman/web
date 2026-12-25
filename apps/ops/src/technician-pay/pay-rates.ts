@@ -1,8 +1,8 @@
 // What a grade is paid for a kind of visit in a city, as the Technician pay page reads it from the rates the API
 // answers (docs/decisions/0122-technician-pay-per-visit.md): a city's own rate, else every city's, which stands in.
 
-import { shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import type { PayKind, PayRate, TechnicianPay } from "../api.ts";
 import { technicianPay } from "../content/technician-pay.ts";
 
@@ -47,7 +47,7 @@ function ratesLater(pay: TechnicianPay, cell: RateCell): string[] {
     .filter((rate) => isCell(rate, cell) && rate.effective_from > pay.today)
     .map((rate) =>
       rate.amount === null
-        ? copy.laterNone(shortDate(rate.effective_from))
-        : copy.later(rupees(rate.amount), shortDate(rate.effective_from)),
+        ? copy.laterNone(plainDay(rate.effective_from))
+        : copy.later(rupees(rate.amount), plainDay(rate.effective_from)),
     );
 }

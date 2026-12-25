@@ -2,7 +2,7 @@
 // the arrow keys are on in it.
 
 import { apiNow } from "@maneman/web-kit/clock";
-import { dayClock, indiaTimeOf } from "@maneman/web-kit/dates";
+import { clockAt, indiaTimeOf } from "@maneman/web-kit/dates";
 import { typedTime } from "@maneman/web-kit/typed";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { earlyOrLate, LAST_QUARTER, minutesOf, QUARTER, quarterNear, timeAt } from "./times-of-day.ts";
@@ -85,7 +85,7 @@ export function usePickingTime(props: TimeProps, phone: boolean) {
     show: () => {
       setOpen(true);
     },
-    words: typed ?? (value === "" ? "" : dayClock(value)),
+    words: typed ?? (value === "" ? "" : clockAt(value)),
     unread,
     /** Said once the box is left, on Enter, or as its form is sent. */
     saysUnread: settled && unread,

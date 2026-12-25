@@ -15,7 +15,7 @@ import {
 import { Button } from "@maneman/ui/Button";
 import { TextButton } from "@maneman/ui/TextLink";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import type { Block, Board, BoardRow, Unassigned } from "../api.ts";
 import { dispatch, tasks } from "../content.ts";
 import { cellsOf, hourLabel, minuteOfDay, stepsOf } from "../lib/day-cells.ts";
@@ -27,6 +27,7 @@ import { Legend } from "./Grid.tsx";
 import { Icon } from "@maneman/ui/Icon";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { NoValue } from "@maneman/ui/NoValue";
+import { plainDay } from "@maneman/web-kit/plain-date";
 
 const copy = dispatch.day;
 const { tight } = dispatch.routes;
@@ -130,7 +131,7 @@ function rowCells(props: Props, row: BoardRow, steps: readonly number[], visits:
               props.onLand(to);
             }}
           >
-            {copy.placeLabel(indiaClock(cell.free.starts_at), row.name)}
+            {copy.placeLabel(clockOf(cell.free.starts_at), row.name)}
           </Button>
         ),
       };
@@ -146,7 +147,7 @@ function rowCells(props: Props, row: BoardRow, steps: readonly number[], visits:
     // A proposed move says so where the kind would go; a visit that records no kind gives its time alone.
     const kindWord = named === null ? null : dispatch.kinds[named];
     const what = ghostOf === undefined ? kindWord : dispatch.chips.proposed;
-    const at = indiaClock(ghostOf === undefined ? block.starts_at : (block.proposal?.starts_at ?? block.starts_at));
+    const at = clockOf(ghostOf === undefined ? block.starts_at : (block.proposal?.starts_at ?? block.starts_at));
     const drive = driveTo(cell.busy);
     return {
       key,
@@ -209,8 +210,8 @@ function nobodyRow(props: Props, steps: readonly number[], jobs: readonly Unassi
             </TextButton>
             <span className={styles.dayVisitWhat}>
               {job.type === null
-                ? indiaClock(job.starts_at)
-                : `${indiaClock(job.starts_at)} · ${dispatch.typeNames[job.type]}`}
+                ? clockOf(job.starts_at)
+                : `${clockOf(job.starts_at)} · ${dispatch.typeNames[job.type]}`}
             </span>
           </span>
         ),
@@ -302,7 +303,7 @@ export function DayBoard(props: Props) {
     };
   });
   const nobodyShown = nobody.filter((job) => ofKind(job, props.kind));
-  const label = copy.label(shortDate(props.date));
+  const label = copy.label(plainDay(props.date));
   return (
     <>
       <VisuallyHidden as="h2" id="day-board">

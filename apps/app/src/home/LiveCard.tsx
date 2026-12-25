@@ -8,7 +8,8 @@ import { CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
 import { ButtonLink, buttonLook } from "@maneman/ui/Button";
 import { StepProgress, stepStates } from "@maneman/ui/Progress";
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaClock, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { clockOf, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { VisitSummary } from "../api.ts";
@@ -50,7 +51,7 @@ function arrivingAround(visit: VisitSummary): string | null {
   if (update === null || minutes === null) return null;
   const said = Date.parse(update.at);
   const from = update.kind === "running_late" ? Math.max(Date.parse(visit.arrives_by), said) : said;
-  return indiaClock(new Date(from + minutes * MINUTE_MS).toISOString());
+  return clockOf(new Date(from + minutes * MINUTE_MS).toISOString());
 }
 
 /** The card's title, and the line beneath it. */
@@ -131,7 +132,7 @@ function Word({ visit, technician }: { visit: VisitSummary; technician: string }
   if (update === null) return null;
   return (
     <p className={styles.word}>
-      <strong>{`${technician}, ${indiaClock(update.at)}: `}</strong>
+      <strong>{`${technician}, ${clockOf(update.at)}: `}</strong>
       {`“${live.word[update.kind](update.minutes)}”`}
     </p>
   );
@@ -205,7 +206,7 @@ function Body({
       );
     case "arrived":
       return visit.waits_until === null ? null : (
-        <p className={styles.line}>{live.waits(indiaClock(visit.waits_until))}</p>
+        <p className={styles.line}>{live.waits(clockOf(visit.waits_until))}</p>
       );
     case "in_progress": {
       const starting = fitStarting(visit, technician);
@@ -266,7 +267,7 @@ export function LiveCard({
     <div className={home.card} data-ground="ink">
       <h2 className={home.eyebrow} id={label.id}>
         {MOVING.has(state) && <span className={styles.pulse} aria-hidden="true" />}
-        {visit.date === today ? live.today : shortDate(visit.date)}
+        {visit.date === today ? live.today : plainDay(visit.date)}
       </h2>
       <div aria-live="polite">
         <p className={home.date}>{title}</p>

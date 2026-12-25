@@ -5,7 +5,7 @@
 import { ICONS } from "@maneman/brand/icons";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { IconButton } from "@maneman/ui/IconButton";
-import { shortDate } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import type { ReactNode } from "react";
 import type { Job } from "../api.ts";
 import { badgesLower, job as copy } from "../content.ts";
@@ -22,7 +22,7 @@ function dayOf(date: string): string | null {
   const today = todayInIndia();
   if (date === today) return null;
   if (date === dayAfter(today)) return copy.tomorrow;
-  return sayNow(shortDate(date));
+  return sayNow(plainDay(date));
 }
 
 /** "Arrive 9:30 to 10 am · service visit · prepaid", the line beneath the name, the day first when not today. */

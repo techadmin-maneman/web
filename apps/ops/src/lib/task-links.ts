@@ -2,10 +2,11 @@
 // dispatch board settles opens its visit's drawer there.
 
 import { isWrittenTask } from "@rules/policy/tasks.ts";
-import { indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
 import type { Task, TaskGroup } from "../api.ts";
 import { tasks } from "../content.ts";
 import { rowPath } from "@maneman/ui/target";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { clientPath, dispatchPath, technicianPath, type ClientTab } from "../route.ts";
 import { DECIDED_IN } from "../tasks/decided.ts";
 import { calledOf } from "./called.ts";
@@ -106,7 +107,7 @@ export function patchCalled(facts: Task["facts"]): string | null {
 
 /** The day of a task's visit, where what it turns on holds the visit's start, else the day it has waited from. */
 export const visitDayOf = (facts: Task["facts"], since: string): string =>
-  shortDate(indiaDate(("starts_at" in facts ? facts.starts_at : undefined) ?? since));
+  plainDay(indiaDate(("starts_at" in facts ? facts.starts_at : undefined) ?? since));
 
 /** What a task with nobody to name is called by: the day of its visit. */
 export const visitCalled = (facts: Task["facts"], since: string): string => tasks.visit(visitDayOf(facts, since));

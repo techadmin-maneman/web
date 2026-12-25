@@ -1,5 +1,6 @@
 // Tasks: every queue ops work through, a payment link's state, and the alerts that need a hand.
 
+import { daysFromTo } from "../lib/written.ts";
 import { quantity } from "@maneman/web-kit/figures";
 import type { components } from "../api-schema.ts";
 import type { LinkState } from "../tasks/payment-link.ts";
@@ -566,7 +567,7 @@ export const tasks = {
   },
   /** A technician's ask for leave, decided in its task's drawer; an approval records the leave. */
   leave: {
-    days: (from: string, to: string) => keptWhole(`${from} to ${to}`),
+    days: daysFromTo,
     approve: "Approve",
     decline: "Decline",
     sending: "Saving…",

@@ -1,3 +1,4 @@
+import { daysFromTo } from "../lib/written.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 // The Funnel page's words (docs/decisions/0288-attribution-and-conversions.md). No design draws it; every word here is
 // ours.
@@ -17,7 +18,7 @@ export const funnel = {
   channel: "Channel",
   allChannels: "All channels",
   /** Beside the title: the days counted, one day said once. */
-  counted: (from: string, to: string) => (from === to ? from : `${from} to ${to}`),
+  counted: daysFromTo,
   channels: {
     total: "All channels",
     /** Beneath a count, where its own column has no room: "Rs. 4,767 each". */

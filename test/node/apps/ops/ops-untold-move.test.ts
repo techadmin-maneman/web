@@ -9,13 +9,13 @@ import { plain } from "../../front-ends/plain-text.ts";
 describe("an untold move on the Tasks board", () => {
   it("says the client has not agreed to WhatsApp", () => {
     expect(plain(untoldMoveOf({ starts_at: "2026-09-23T03:30:00.000Z", reason: "no_consent" }))).toBe(
-      "Moved to Wed 23 Sep, 9 am · not opted in to WhatsApp",
+      "Moved to Wed 23 Sep, 9:00 am · not opted in to WhatsApp",
     );
   });
 
   it("says the WhatsApp did not go, for a client who had agreed", () => {
     expect(plain(untoldMoveOf({ starts_at: "2026-09-23T03:30:00.000Z", reason: "not_sent" }))).toBe(
-      "Moved to Wed 23 Sep, 9 am · WhatsApp failed",
+      "Moved to Wed 23 Sep, 9:00 am · WhatsApp failed",
     );
   });
 });

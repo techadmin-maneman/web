@@ -1,11 +1,16 @@
 // The profile: the address, what the client has agreed to, and the account.
 
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
-import { timeOfDay, UNBROKEN } from "@rules/lib/time-range.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { lengthWords } from "@maneman/web-kit/visit-length";
+import { hoursFromTo } from "../lib/written.ts";
 
 /** What ops typed, ended as a sentence is. */
 const ended = (typed: string): string => (/[.!?]$/.test(typed) ? typed : `${typed}.`);
+
+/** Minutes past midnight as a time of the day, "09:30". */
+const timeOf = (minute: number): string =>
+  `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 
 /** What every visit's photographs are. */
 export const VISIT_PHOTOS = "Photos at every visit: five angles, for your record. Only you and our team see them.";
@@ -163,24 +168,14 @@ export const profile = {
     notLoaded: "Your signed-in devices didn’t load.",
   },
   support: {
-    /** "We reply within an hour, 9 am–9 pm daily." */
+    /** "We reply within an hour, 9:00 am–9:00 pm daily." */
     hint: (within: string, hours: string) => keptWhole(`We reply within ${within}, ${hours} daily.`),
     /** How soon Care answer, as the card says it: "an hour", "2 hours", "30 minutes". */
-    within: (minutes: number) => {
-      if (minutes === 60) return "an hour";
-      if (minutes % 60 === 0) return `${String(minutes / 60)} hours`;
-      return `${String(minutes)} minutes`;
-    },
+    within: (minutes: number) => (minutes === 60 ? "an hour" : lengthWords(minutes)),
     /** Their named Care person, before when Care reply: "Asha, your Care person · We reply within …". */
     named: (person: string, hint: string) => keptWhole(`${person}, your Care person · ${hint}`),
-    /** "9 am–9 pm" */
-    hours: (opens: string, closes: string) => keptWhole(`${opens}–${closes}`),
-    /** A time of the day, minutes past midnight, as the card says it: "9:30 am", "12 noon", "7 pm". */
-    time: (minute: number) =>
-      timeOfDay(
-        `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`,
-        UNBROKEN,
-      ),
+    /** Two times of the day, minutes past midnight: "9:00 am–9:00 pm". */
+    hours: (opens: number, closes: number) => hoursFromTo(timeOf(opens), timeOf(closes)),
   },
   // The client's rights over their data (docs/decisions/0049-dpdp.md).
   data: {

@@ -21,11 +21,12 @@ import { CellDetail, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { dayMonth, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
+import { plainDay, plainDate } from "@maneman/web-kit/plain-date";
 import type { ReactNode } from "react";
 import type { DiscountCode } from "../api.ts";
 import { settings } from "../content/settings.ts";
@@ -43,14 +44,12 @@ export const discountOf = (code: DiscountCode): string =>
     : copy.percentOff(code.value, code.cap === null ? null : rupees(code.cap));
 export const coversOf = (code: DiscountCode): string => code.covers.map((kind) => copy.coverShort[kind]).join(", ");
 export const dayOf = (instant: string | null): ReactNode =>
-  instant === null ? <NoValue /> : shortDate(indiaDate(instant));
+  instant === null ? <NoValue /> : plainDay(indiaDate(instant));
 export const usesOf = (code: DiscountCode): string =>
   code.max_uses === null ? quantity(code.uses) : copy.usesOf(code.uses, code.max_uses);
 
 export const endsOf = (code: DiscountCode, today: string): string =>
-  code.expires_on === null
-    ? copy.noEnd
-    : (code.expires_on < today ? copy.ended : copy.ends)(shortDate(code.expires_on));
+  code.expires_on === null ? copy.noEnd : (code.expires_on < today ? copy.ended : copy.ends)(plainDay(code.expires_on));
 
 /** Where a code stands: live, past its end, or switched off; its chip, and a pill in its row. */
 export const stateOf = (code: DiscountCode, today: string): "live" | "ended" | "off" => {
@@ -80,8 +79,8 @@ function CodeHead({ code, onOpen }: { code: DiscountCode; onOpen: (id: string) =
 
 /** Where a code stands, and as the table narrows the day it ends beneath: of one switched off, since when it has been. */
 function StateCell({ code, today }: { code: DiscountCode; today: string }) {
-  const off = code.switched_off === null ? null : shortDate(indiaDate(code.switched_off.at));
-  const ends = code.expires_on === null ? copy.noEnd : copy.ends(shortDate(code.expires_on));
+  const off = code.switched_off === null ? null : plainDay(indiaDate(code.switched_off.at));
+  const ends = code.expires_on === null ? copy.noEnd : copy.ends(plainDay(code.expires_on));
   return (
     <td>
       <Badge tone={STATE_TONES[stateOf(code, today)]}>
@@ -114,7 +113,7 @@ function CodeRow(props: {
       <td className={styles.figure}>
         {usesOf(code)}
         <CellDetail once={LAST_USED}>
-          {code.last_used === null ? <NoValue /> : copy.last(dayMonth(indiaDate(code.last_used)))}
+          {code.last_used === null ? <NoValue /> : copy.last(plainDate(indiaDate(code.last_used)))}
         </CellDetail>
       </td>
       <td className={styles.figure}>{quantity(code.clients)}</td>

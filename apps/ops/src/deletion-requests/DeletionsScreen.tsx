@@ -7,7 +7,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
-import { indiaDate, longDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate, longDate } from "@maneman/web-kit/dates";
 import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -38,6 +38,7 @@ import { Choices, ConfirmDelete, RejectReason, type Choice } from "./DeletionDec
 import { Refusal } from "@maneman/ui/Refusal";
 import { deletionRequestsApi } from "./deletion-requests-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
+import { plainDay } from "@maneman/web-kit/plain-date";
 
 /** Where a request is in its decision: listed, asked about, sending, or refused by the API. */
 type Deciding =
@@ -251,9 +252,9 @@ function RequestRows({ requests, now, mayDecide, onOpen }: RowsProps) {
                   {request.name}
                 </TextButton>
               </RowHead>
-              <td>{shortDate(indiaDate(request.requested_at))}</td>
+              <td>{plainDay(indiaDate(request.requested_at))}</td>
               <td>
-                <span className={styles.due}>{shortDate(indiaDate(request.due))}</span>
+                <span className={styles.due}>{plainDay(indiaDate(request.due))}</span>
                 <Left due={request.due} now={now} />
               </td>
               <td>{copy.settle[request.settle_first ?? "none"]}</td>

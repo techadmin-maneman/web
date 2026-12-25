@@ -3,7 +3,8 @@
 // money over the charges kept on it (docs/decisions/0096-a-no-shows-charge-and-its-dispute.md). A ruling needs a
 // reason and a charge is asked about once more; the server never charges by itself (src/policy/no-show.ts).
 
-import { plainDay } from "@maneman/web-kit/plain-date";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
@@ -16,7 +17,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { Panel } from "@maneman/ui/Panel";
 import { type Loaded, useLoad } from "@maneman/ui/useLoad";
-import { indiaClock, indiaDate, minutesBetween, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate, indiaTimeOf, minutesBetween, todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useHeaderSub } from "../frame/PageHead.tsx";
@@ -80,7 +81,7 @@ function Money() {
   return (
     <Panel
       titleId="day-money"
-      title={copy.title(shortDate(day.date), isToday)}
+      title={copy.title(plainDay(day.date), isToday)}
       actions={<DayPick shown={asked ?? day.date} onDay={setAsked} />}
     >
       <dl className={styles.figures}>
@@ -117,19 +118,19 @@ function offsetOf(minutesLate: number): string {
 }
 
 /** An instant as the queue dates one: "Fri 18 Sep, 6:03 pm". */
-const datedOf = (instant: string) => copy.dated(shortDate(indiaDate(instant)), indiaClock(instant));
+const datedOf = (instant: string) => keptWhole(dayTime(instant));
 
 function bookedOf(each: NoShowCase): string {
   if (each.window_start === null || each.window_end === null) return noShows.money.charges.undated;
   return copy.booked(
-    shortDate(indiaDate(each.window_start)),
-    indiaClock(each.window_start),
-    indiaClock(each.window_end),
+    plainDay(indiaDate(each.window_start)),
+    indiaTimeOf(each.window_start),
+    indiaTimeOf(each.window_end),
   );
 }
 
 function checkInOf(each: NoShowCase): string {
-  const time = indiaClock(each.checked_in_at);
+  const time = clockOf(each.checked_in_at);
   return each.minutes_late === null ? time : copy.checkIn(time, offsetOf(each.minutes_late));
 }
 
@@ -148,7 +149,7 @@ function messageOf(each: NoShowCase): string {
  */
 function waitedOf(each: NoShowCase): string {
   if (each.closed_at === null) return copy.notClosed;
-  const closed = indiaClock(each.closed_at);
+  const closed = clockOf(each.closed_at);
   const byPhone = minutesBetween(each.checked_in_at, each.closed_at);
   const withUs = minutesBetween(each.received_at, each.closed_at);
   return byPhone === withUs ? copy.waited(byPhone, closed) : copy.waitedBoth(byPhone, withUs, closed);
@@ -270,7 +271,7 @@ function CaseFacts({ each, now }: { each: NoShowCase; now: Date }) {
         <Left due={each.due} now={now} />
       </div>
       <p className={styles.caseSub}>
-        {each.visit_date === null ? copy.undated : copy.visit(shortDate(each.visit_date))}
+        {each.visit_date === null ? copy.undated : copy.visit(plainDay(each.visit_date))}
         {each.technician !== null && ` · ${copy.attended(each.technician)}`}
       </p>
       <Facts each={each} />

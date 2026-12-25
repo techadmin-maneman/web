@@ -2,7 +2,7 @@
 // where they came from. Where they stand is in ../lib/lead-standing.ts, which Cohorts shares.
 
 import type { BadgeTone } from "@maneman/ui/Badge";
-import { addDays, indiaClock, indiaDate } from "@maneman/web-kit/dates";
+import { addDays, clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { areaWhole, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { channelNamed } from "@rules/policy/channels.ts";
 import { leads as copy } from "../content/leads.ts";
@@ -27,7 +27,7 @@ function dayTold(day: string, today: string): string {
 
 /** A moment to come, or one gone: "Today, 11 am", "Wed 16 Dec, 11 am". */
 const momentTold = (instant: string, today: string): string =>
-  `${dayTold(indiaDate(instant), today)}, ${keptWhole(indiaClock(instant))}`;
+  `${dayTold(indiaDate(instant), today)}, ${keptWhole(clockOf(instant))}`;
 
 /** When they were last in touch: by the hour for today and yesterday, by the day before that. */
 export function lastTold(instant: string, today: string): string {

@@ -4,7 +4,7 @@
 
 import type { BadgeTone } from "@maneman/ui/Badge";
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaClock, minutesBetween } from "@maneman/web-kit/dates";
+import { clockOf, minutesBetween } from "@maneman/web-kit/dates";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import type { ReactNode } from "react";
 import type { Tasks } from "../api.ts";
@@ -80,7 +80,7 @@ function comingUp(road: Road): AsideRow[] {
       starts: block.starts_at,
       row: {
         key: block.appointment_id,
-        lead: indiaClock(block.starts_at),
+        lead: clockOf(block.starts_at),
         title: block.person?.name ?? block.client ?? dispatch.unnamed,
         meta: dotted(kindOf(block), technician),
         state: stateOf(block, now),
@@ -91,7 +91,7 @@ function comingUp(road: Road): AsideRow[] {
     starts: job.starts_at,
     row: {
       key: job.appointment_id,
-      lead: indiaClock(job.starts_at),
+      lead: clockOf(job.starts_at),
       title: job.person?.name ?? job.client ?? dispatch.unnamed,
       meta: kindOf(job) ?? undefined,
       state: { words: taskWords.groups.unassigned_visit, tone: "error" as const },

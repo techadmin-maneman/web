@@ -3,7 +3,7 @@
 // written by the same two routes, so the board holds them under one type.
 
 import type { Block, Board, BoardClient, BookingWindow, BoardRow, MoveReason, Shown, Unassigned } from "../api.ts";
-import { indiaDate, indiaClock } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { areaWhole } from "@maneman/web-kit/kept-whole";
 import { asksTheClient } from "@rules/policy/dispatch.ts";
 import { dispatch } from "../content.ts";
@@ -36,7 +36,7 @@ export interface Target {
 }
 
 /** When a move puts the job: "10:30 am" once a start is chosen, else its window. */
-export const atOf = (to: Target): string => (to.start === undefined ? windowWord(to.window) : indiaClock(to.start));
+export const atOf = (to: Target): string => (to.start === undefined ? windowWord(to.window) : clockOf(to.start));
 
 export const idOf = (job: Job): string => (job.kind === "block" ? job.block.appointment_id : job.job.appointment_id);
 

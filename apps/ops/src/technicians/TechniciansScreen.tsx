@@ -5,7 +5,6 @@
 import { NoValue } from "@maneman/ui/NoValue";
 import { Note } from "@maneman/ui/Note";
 import { StateBadge, stateOf, useGrades, useKitsShort, type RosterState } from "./roster-status.tsx";
-import { plainRange } from "@maneman/web-kit/plain-date";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { quantity } from "@maneman/web-kit/figures";
 import { textLinkLook } from "@maneman/ui/TextLink";
@@ -357,7 +356,7 @@ function RosterTable({
 
 /** The days the figures count, beneath the table. */
 function Period({ from, to }: { from: string; to: string }) {
-  return <Note>{technicians.work.period(...plainRange(from, lastDay(to)))}</Note>;
+  return <Note>{technicians.work.period(from, lastDay(to))}</Note>;
 }
 
 /** Beside the title: how many there are, in the header's city or everyone's ("6 in Gurgaon"). */

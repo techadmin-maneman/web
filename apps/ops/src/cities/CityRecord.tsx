@@ -4,7 +4,7 @@
 // nothing but those names is deleted, with them (docs/decisions/0283-changed-and-deleted-while-unused.md).
 
 import type { Sent } from "@maneman/web-kit/api";
-import { dayClock } from "@maneman/web-kit/dates";
+import { clockAt } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import type { paths } from "../api-schema.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
@@ -44,7 +44,7 @@ interface Props {
 /** A rule's figure as it reads: "200 metres", "6 pm". */
 const figureOf = (rule: CityRuleName, figure: number) =>
   rule === "reminder_hour"
-    ? dayClock(`${String(figure).padStart(2, "0")}:00`)
+    ? clockAt(`${String(figure).padStart(2, "0")}:00`)
     : `${String(figure)} ${rules.units[rule]}`;
 
 /** A rule the city sets for itself: its figure, or the national rule's while it sets none. */

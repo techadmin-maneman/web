@@ -12,9 +12,11 @@ import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
+import { daysFromTo } from "../lib/written.ts";
+import { quantity } from "@maneman/web-kit/figures";
 import { apiNow } from "@maneman/web-kit/clock";
-import { addDays, indiaClock, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
-import { plainDay, plainRange } from "@maneman/web-kit/plain-date";
+import { addDays, todayInIndia } from "@maneman/web-kit/dates";
+import { dayTime } from "@maneman/web-kit/plain-date";
 import { useCallback, useState } from "react";
 import { marketing as copy } from "../content/marketing.ts";
 import { useHeaderSub } from "../frame/PageHead.tsx";
@@ -28,7 +30,6 @@ import { MarketingPeople, type Asked } from "./MarketingPeople.tsx";
 import { GooglePanel, MetaPanel } from "./WhyPanels.tsx";
 
 const GAP = "\u00a0";
-const rangeWords = (from: string, to: string) => plainRange(from, to).join(" to ");
 
 /** The ads' figures at the head, each against the days before. */
 function Tiles({ ads, money, prior }: { ads: Total; money: boolean; prior: boolean }) {
@@ -37,9 +38,9 @@ function Tiles({ ads, money, prior }: { ads: Total; money: boolean; prior: boole
   return (
     <StatTiles>
       <StatTile label={copy.tiles.spend} value={whole(now.spend)} note={note(whole(before.spend))} />
-      <StatTile label={copy.tiles.leads} value={now.leads} note={note(String(before.leads))} />
-      <StatTile label={copy.tiles.booked} value={now.booked} note={note(String(before.booked))} />
-      <StatTile label={copy.tiles.fits} value={now.fits} note={note(String(before.fits))} />
+      <StatTile label={copy.tiles.leads} value={quantity(now.leads)} note={note(quantity(before.leads))} />
+      <StatTile label={copy.tiles.booked} value={quantity(now.booked)} note={note(quantity(before.booked))} />
+      <StatTile label={copy.tiles.fits} value={quantity(now.fits)} note={note(quantity(before.fits))} />
       {money && (
         <StatTile label={copy.tiles.revenue} value={whole(now.revenue ?? 0)} note={note(whole(before.revenue ?? 0))} />
       )}
@@ -52,11 +53,7 @@ function Stale({ read }: { read: Marketing }) {
   const failing = read.reads.filter((r) => r.failing && r.read_at !== null);
   return failing.map((r) => {
     const at = r.read_at ?? "";
-    return (
-      <Note key={r.source}>
-        {copy.stale(copy.sources[r.source], `${plainDay(indiaDate(at))} at ${indiaClock(at)}`)}
-      </Note>
-    );
+    return <Note key={r.source}>{copy.stale(copy.sources[r.source], dayTime(at))}</Note>;
   });
 }
 
@@ -64,7 +61,7 @@ function Whole({ read, range }: { read: Marketing; range: DayRange }) {
   const [asked, setAsked] = useState<Asked | null>(null);
   const channels = treeOf(read.channels);
   const sums = totals(channels, read.money);
-  const then = read.before === null ? null : rangeWords(read.before.from, read.before.to);
+  const then = read.before === null ? null : daysFromTo(read.before.from, read.before.to);
   const onPeople: OnPeople = (path, step, name, n) => {
     setAsked({ path, step, name, n });
   };
@@ -74,7 +71,7 @@ function Whole({ read, range }: { read: Marketing; range: DayRange }) {
         <EmptyState look="panel" line={copy.empty} />
       </Panel>
     );
-  const joined = copy.people.joinedIn(rangeWords(read.days.from ?? read.days.to, read.days.to));
+  const joined = copy.people.joinedIn(daysFromTo(read.days.from ?? read.days.to, read.days.to));
   return (
     <>
       <Tiles ads={sums.ads} money={read.money} prior={then !== null} />
@@ -118,7 +115,7 @@ export function MarketingScreen() {
   const [loaded, retry] = useLoad(read, `marketing ${range.from} ${range.to}`);
   const before = loaded.state === "loaded" && !nothingIn(loaded.value) ? loaded.value.before : null;
   const span = before === null ? 0 : plainSpan(before.from, before.to);
-  useHeaderSub(before === null || span === 0 ? GAP : copy.against(span, rangeWords(before.from, before.to)));
+  useHeaderSub(before === null || span === 0 ? GAP : copy.against(span, daysFromTo(before.from, before.to)));
   return (
     <div className={form.screen}>
       <Toolbar label={copy.days}>

@@ -16,7 +16,7 @@ import { CellDetail, columnWidth, type ColumnWidth, givesWay, Table, TableScroll
 import { PeriodRange } from "@maneman/ui/TableTools";
 import { ClearButton, Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
-import { shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { ANY_DAY, type Period } from "@maneman/ui/useTableView";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -33,6 +33,7 @@ import { discountCodesApi } from "./discount-codes-api.ts";
 import { FIND_AFTER_MS } from "./FindCode.tsx";
 import styles from "./discount-codes.module.css";
 import { NoValue } from "@maneman/ui/NoValue";
+import { plainDay } from "@maneman/web-kit/plain-date";
 
 const copy = settings.discountCodes.uses;
 const cols = copy.columns;
@@ -45,7 +46,7 @@ const BY = "second";
 type Use = DiscountCodeUses["uses"][number];
 const usesOf = (page: DiscountCodeUses): readonly Use[] => page.uses;
 
-const dateOf = (use: Use) => shortDate(todayInIndia(Date.parse(use.at)));
+const dateOf = (use: Use) => plainDay(todayInIndia(Date.parse(use.at)));
 const visitOf = (use: Use): string | null =>
   use.visit !== null && use.visit in clients.visits.types
     ? clients.visits.types[use.visit as keyof typeof clients.visits.types]

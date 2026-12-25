@@ -70,8 +70,10 @@ describe("a line in Hindi", () => {
   it("words what a rule holds, so a count, a date or a part in it is in Hindi too", () => {
     expect(toHindi("Map · 12 min drive")).toBe("नक्शा · 12 मिनट ड्राइव");
     expect(toHindi("Expired 31 Oct 2026")).toBe("31 अक्टू 2026 को एक्सपायर");
-    expect(toHindi("Ops moved this job to 9 am on Mon 5 Oct.")).toBe("ऑप्स ने यह जॉब सोम 5 अक्टू, 9 am पर कर दिया।");
-    expect(toHindi("Opens at 9 am on Mon 16 Nov.")).toBe("सोम 16 नवं, 9 am खुलेगा।");
+    expect(toHindi("Ops moved this job to Mon 5 Oct, 9:00 am.")).toBe(
+      "ऑप्स ने यह जॉब सोम 5 अक्टू, 9:00 am पर कर दिया।",
+    );
+    expect(toHindi("Opens Mon 16 Nov, 9:00 am.")).toBe("सोम 16 नवं, 9:00 am खुलेगा।");
   });
 
   it("says one lost in the singular and more, or both kinds, in the plural", () => {
@@ -85,7 +87,7 @@ describe("a line in Hindi", () => {
   });
 
   it("moves a job named by its time to a time, and keeps a space after a line and a place's own words", () => {
-    expect(toHindi("2 pm की सर्विस विज़िट moved to 4:15 pm")).toBe("2 pm की सर्विस विज़िट का समय 4:15 pm हुआ");
+    expect(toHindi("2:00 pm की सर्विस विज़िट moved to 4:15 pm")).toBe("2:00 pm की सर्विस विज़िट का समय 4:15 pm हुआ");
     expect(toHindi("Note from Imran: ")).toBe("Imran का नोट: ");
     expect(toHindi("18 min drive to Sun City, Sector 54")).toBe("Sun City, Sector 54 तक 18 मिनट ड्राइव");
     // The week's span on Schedule.
@@ -94,7 +96,7 @@ describe("a line in Hindi", () => {
     expect(toHindi("Arrive 11:11 to 11:41 am · service visit")).toBe(
       "11:11 से 11:41 am के बीच पहुँचें · सर्विस विज़िट",
     );
-    expect(toHindi("Arrive 11:30 am to 12 pm")).toBe("11:30 am से 12 pm के बीच पहुँचें");
+    expect(toHindi("Arrive 11:30 am to 12:00 pm")).toBe("11:30 am से 12:00 pm के बीच पहुँचें");
   });
 
   it("tries no rule on a line longer than any the catalogs word", () => {

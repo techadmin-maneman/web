@@ -86,8 +86,8 @@ describe("the Driving page", () => {
   it("lists every learned drive time, and which booking plans with", async () => {
     await opened();
     const rows = [...page.querySelectorAll("tbody tr")].map((row) => row.textContent);
-    expect(rows).toContain(`GurgaonWeekdays10 am140%24${copy.yes}`);
-    expect(rows).toContain(`GurgaonWeekends5 pm90%3${copy.notYet}`);
+    expect(rows).toContain(`GurgaonWeekdays10:00 am140%24${copy.yes}`);
+    expect(rows).toContain(`GurgaonWeekends5:00 pm90%3${copy.notYet}`);
     expect(page.textContent).toContain(copy.used(20));
   });
 
@@ -95,7 +95,7 @@ describe("the Driving page", () => {
     answer = { ...REPORT, learning: { use: "estimate", min_drives: 20 } };
     await opened();
     const rows = [...page.querySelectorAll("tbody tr")].map((row) => row.textContent);
-    expect(rows).toContain(`GurgaonWeekdays10 am140%24${copy.yes}`);
+    expect(rows).toContain(`GurgaonWeekdays10:00 am140%24${copy.yes}`);
     expect(page.textContent).toContain(copy.estimateOnly);
   });
 

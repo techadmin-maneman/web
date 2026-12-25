@@ -1,7 +1,6 @@
 // What an entry in the log touched, by the name a sentence or its details give it: the one the log's read found, or
 // where a record is known by what it is rather than a name, as a closed day or a target is, the words for that.
 
-import { plainRange } from "@maneman/web-kit/plain-date";
 import { apiNow } from "@maneman/web-kit/clock";
 import { listMonth, yearInIndia } from "@maneman/web-kit/dates";
 import type { components } from "../api-schema.ts";
@@ -55,7 +54,7 @@ const wordsFor = (named: Readonly<Partial<Record<string, string>>>, code: unknow
 function daysClosed({ subject, detail }: Touched): string | null {
   const from = textOf(detail?.from) ?? subject?.id;
   if (from === undefined) return null;
-  const days = settings.blackouts.period(...plainRange(from, textOf(detail?.to) ?? from));
+  const days = settings.blackouts.period(from, textOf(detail?.to) ?? from);
   const city = textOf(detail?.city);
   return city === null ? days : settings.blackouts.named(days, city);
 }

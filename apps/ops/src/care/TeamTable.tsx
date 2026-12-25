@@ -1,9 +1,8 @@
 // The Care team's table (./CareTeam.tsx): a member a row, each opening their record, with how many clients the team has
 // between them.
 
-import { indiaClock } from "@maneman/web-kit/dates";
+import { clockOf } from "@maneman/web-kit/dates";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
-import { plainRange } from "@maneman/web-kit/plain-date";
 import { CellDetail, givesWay, Table } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { TextButton } from "@maneman/ui/TextLink";
@@ -16,14 +15,13 @@ import { AlertsOf } from "./PhoneAlerts.tsx";
 const copy = care.team;
 
 /** A member's leave, as its days read. */
-export const periodOf = (leave: CareMember["leave"][number]): string =>
-  copy.period(...plainRange(leave.from, leave.to));
+export const periodOf = (leave: CareMember["leave"][number]): string => copy.period(leave.from, leave.to);
 
 /** On shift, off it, or a day off; and who covers them while they are off. */
 function stateOf(member: CareMember): string {
   if (!member.on_team) return copy.leftTeam;
   if (member.day_off) return copy.dayOff;
-  return member.on_shift_since === null ? copy.offShift : copy.onShift(indiaClock(member.on_shift_since));
+  return member.on_shift_since === null ? copy.offShift : copy.onShift(clockOf(member.on_shift_since));
 }
 
 export function todayOf(member: CareMember): string {

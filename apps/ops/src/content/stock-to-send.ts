@@ -1,8 +1,8 @@
 // Stock's first tab, "To send" (docs/decisions/0451-what-to-send-or-order.md): the words of its rows, cards and states.
 
-import { shortDate } from "@maneman/web-kit/dates";
 import { amountOf, quantity, skusOf, type Sku } from "@maneman/web-kit/figures";
 import { codeWhole, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { plainDay } from "@maneman/web-kit/plain-date";
 
 const several = (count: number, one: string): string => amountOf(count, one);
 /** Whole SKUs as SKUs, "2 bottles"; a part of one in its unit, "250 ml". */
@@ -55,18 +55,18 @@ export const stockToSend = {
   today: "Today",
   tomorrow: "Tomorrow",
   sentToday: "Sent today",
-  sentOn: (day: string): string => keptWhole(`Sent ${shortDate(day)}`),
+  sentOn: (day: string): string => keptWhole(`Sent ${plainDay(day)}`),
   sentAgo: (days: number): string => keptWhole(`Sent ${several(days, "day")} ago`),
   draft: "Draft order",
   approved: "Approved",
   ordered: "Ordered",
-  due: (day: string): string => keptWhole(`Due ${shortDate(day)}`),
+  due: (day: string): string => keptWhole(`Due ${plainDay(day)}`),
   late: (days: number): string => keptWhole(`${several(days, "day")} late`),
   places: (count: number): string => several(count, "place"),
   onWayOf: (way: number, all: number): string => `${quantity(way)} of ${quantity(all)}`,
   /** "First fit on Wed 29 Sep, Delhi", before why no hair patch is known for it. */
   fit: (kind: string, day: string, city: string | null): string =>
-    keptWhole(`${kind} on ${shortDate(day)}${city === null ? "" : `, ${city}`}`),
+    keptWhole(`${kind} on ${plainDay(day)}${city === null ? "" : `, ${city}`}`),
   transferLabel: (what: string, to: string): string => keptWhole(`Transfer ${what} to ${to}`),
   orderLabel: (what: string, supplier: string): string => keptWhole(`Order ${what} from ${supplier}`),
   /** Over the table with rows chosen: "Transfer 3, order 1". */
@@ -87,8 +87,7 @@ export const stockToSend = {
     /** The box's name, read out: "Bonding glue, bottles". */
     howMany: (item: string, sku: string): string => `${item}, ${sku}`,
     forPlace: (place: string): string => keptWhole(`For ${place}`),
-    tooLate: (lead: number, day: string): string =>
-      keptWhole(`Takes ${several(lead, "day")}, needed ${shortDate(day)}`),
+    tooLate: (lead: number, day: string): string => keptWhole(`Takes ${several(lead, "day")}, needed ${plainDay(day)}`),
     choose: "Choose a place",
     /** "Transfer sent."; "2 transfers sent, 1 order drafted." */
     done: ({ transfer, order }: { transfer: number; order: number }): string => {
@@ -102,7 +101,7 @@ export const stockToSend = {
   },
   /** Why one was refused: "Asha Menon sent this on Tue 21 Sep, 11:30 am." */
   sentBefore: (kind: "transfer" | "order", who: string, day: string, time: string): string =>
-    keptWhole(`${who} ${kind === "order" ? "ordered" : "sent"} this on ${shortDate(day)}, ${time}.`),
+    keptWhole(`${who} ${kind === "order" ? "ordered" : "sent"} this on ${plainDay(day)}, ${time}.`),
   already_sent: "Somebody else has met this need already.",
   /** "MM-ACT-0000031-K has gone. Now MM-ACT-0000034-R.": the pieces picked, and those picked in their place. */
   pieceGone: (gone: readonly string[], next: readonly string[]): string =>

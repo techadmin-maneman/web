@@ -16,7 +16,7 @@ import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { classes } from "@maneman/ui/classes";
 import { useLoad } from "@maneman/ui/useLoad";
-import { fullMonth, shortDate } from "@maneman/web-kit/dates";
+import { fullMonth } from "@maneman/web-kit/dates";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
 import { areaWhole, keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
@@ -35,6 +35,7 @@ import styles from "./partner-commission.module.css";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { partnerCommissionApi } from "./partner-commission-api.ts";
 import { NoValue } from "@maneman/ui/NoValue";
+import { plainDay } from "@maneman/web-kit/plain-date";
 
 const copy = partnerCommission;
 const columns = copy.columns;
@@ -170,7 +171,7 @@ const PAID = "second";
 
 function StatementRows({ statement, ...row }: { statement: PartnerStatement } & RowProps) {
   const { payout } = statement;
-  const paid = payout === null ? null : copy.paid(rupees(payout.amount), shortDate(payout.paid_on));
+  const paid = payout === null ? null : copy.paid(rupees(payout.amount), plainDay(payout.paid_on));
   const reference = payout === null ? <NoValue /> : <span className={styles.reference}>{payout.reference}</span>;
   return (
     <>
