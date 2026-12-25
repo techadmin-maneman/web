@@ -82,7 +82,8 @@ async function readBack(
 ): Promise<void> {
   const { db, now, log } = pass;
   if (!budget.spend(1)) return;
-  const found = await provider.read(call.provider_call_id, await versionOfCall(db, call));
+  const version = await versionOfCall(db, call);
+  const found = await provider.read(call.provider_call_id, version);
   const isOurs = found.state === "ended" && (found.reference === null || found.reference === referenceOf(call));
   if (!isOurs) {
     if (found.state === "ended") log.error("call_not_ours", { call: call.id });
@@ -92,7 +93,7 @@ async function readBack(
     return;
   }
   const isAgain = call.is_wanted === 1 && isTriedAgain(found, { made: call.tries, most: call.tries_most });
-  const answers = answersOf(JSON.parse(call.asks) as Ask[], found.answers);
+  const answers = answersOf(version?.finds ?? (JSON.parse(call.asks) as Ask[]), found.answers);
   const ends = endTry(
     db,
     { ...call, from: "placed" },

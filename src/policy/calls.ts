@@ -2,6 +2,7 @@
 // results, the answers a step asked it to find out, and which calls are tried again.
 
 import { indiaDate } from "../lib/india-time.ts";
+import type { Find } from "./call-kinds.ts";
 import type { Ask } from "./flow-asks.ts";
 
 export const CALL_RESULTS = [
@@ -101,13 +102,15 @@ function dayOf(given: string): string | null {
   return !Number.isNaN(at.getTime()) && indiaDate(at) === given ? given : null;
 }
 
+/** A time of day, "16:30". */
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const NUMBER = /^-?\d+(\.\d+)?$/;
 
 /**
  * What was given for one question, as its type has it: a yes or a number may come as text. Null where it does not fit,
  * which is an answer not known.
  */
-function answerOf(ask: Ask, given: unknown): Answer | null {
+function answerOf(ask: Ask | Find, given: unknown): Answer | null {
   switch (ask.type) {
     case "yes_no":
       if (given === "true" || given === "false") return given === "true";
@@ -117,6 +120,8 @@ function answerOf(ask: Ask, given: unknown): Answer | null {
       return typeof given === "number" && Number.isFinite(given) ? given : null;
     case "day":
       return typeof given === "string" ? dayOf(given) : null;
+    case "time":
+      return typeof given === "string" && TIME.test(given.trim()) ? given.trim() : null;
     case "one_of":
       return typeof given === "string" && ask.options.includes(given) ? given : null;
     case "words":
@@ -124,8 +129,8 @@ function answerOf(ask: Ask, given: unknown): Answer | null {
   }
 }
 
-/** The answers that fit what the step asked, by key. One missing, or of another type, is left out and never guessed. */
-export const answersOf = (asks: readonly Ask[], given: Readonly<Record<string, unknown>>): Answers =>
+/** The answers that fit what its kind, or a step of no kind, asked, by key. One missing, or of another type, is left out and never guessed. */
+export const answersOf = (asks: readonly (Ask | Find)[], given: Readonly<Record<string, unknown>>): Answers =>
   Object.fromEntries(
     asks.flatMap((ask) => {
       const answer = Object.hasOwn(given, ask.key) ? answerOf(ask, given[ask.key]) : null;

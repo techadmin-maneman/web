@@ -297,6 +297,19 @@ describe("a call of a kind whose agent is live", () => {
     expect(await kept()).toEqual({ ...before, answers: JSON.stringify({ bald: true }) });
   });
 
+  it("brings back an answer its kind gained since the flow was published", async () => {
+    const finds = [{ key: "best_time", name: "Best time for a visit", type: "time" as const }];
+    await approve(KIND, { finds });
+    await run("UPDATE call_agents SET kind_version = kind_version + 1");
+    await minute(1, provider());
+    const asked = namesOf({ finds, scorecard: [], never: [] }).answers.keys().next().value ?? "";
+    const extracted_data = nested("done", { [asked]: "16:30" });
+    await run("UPDATE calls SET ask_at = ?1", after(2).toISOString());
+    read = { id: "exec-1", status: "completed", conversation_duration: 9, extracted_data };
+    await minute(3, provider());
+    expect(await theCall()).toMatchObject({ result: "done", answers: JSON.stringify({ best_time: "16:30" }) });
+  });
+
   it.each(["opening_en", "opening_hi", "brief"])(
     "is placed to nobody without a first name where its %s says one, as with a script",
     async (part) => {
