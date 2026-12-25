@@ -396,7 +396,6 @@ describe("a drawer where something was changed by a plain press or a key", () =>
     createElement(DateRangeField, {
       range: { from: "2026-12-01", to: "2026-12-03" },
       onRange: gone,
-      today: "2026-12-10",
     });
   const daysCleared = async () => {
     act(() => {
