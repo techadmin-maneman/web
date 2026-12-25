@@ -431,10 +431,10 @@ test("sorts the movements by a column, and narrows them by a list or a search", 
   await movements.getByRole("button", { name: opsCopy.tables.clear, exact: true }).click();
   await expect(rows).toHaveCount(3);
 
-  await movements.getByLabel(opsCopy.tables.search).fill("imran");
+  await movements.getByRole("searchbox", { name: opsCopy.tables.search }).fill("imran");
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(1)).toContainText(stock.movements.reasons.used);
-  await movements.getByLabel(opsCopy.tables.search).fill("nothing like it");
+  await movements.getByRole("searchbox", { name: opsCopy.tables.search }).fill("nothing like it");
   await expect(movements.getByText(opsCopy.tables.none)).toBeVisible();
 });
 

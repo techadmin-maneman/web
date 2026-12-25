@@ -144,7 +144,7 @@ test("sorts the waitlist by a column, and narrows it by a search", async ({ page
     "ascending",
   );
   await expect(rows.nth(1)).toContainText("122018");
-  await page.getByLabel(opsCopy.tables.search).fill("bandra");
+  await page.getByRole("searchbox", { name: opsCopy.tables.search }).fill("bandra");
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(1)).toContainText("400050");
 });
@@ -176,9 +176,9 @@ test.describe("by city", () => {
       "aria-sort",
       "ascending",
     );
-    await page.getByLabel(opsCopy.tables.search).fill("mumbai");
+    await page.getByRole("searchbox", { name: opsCopy.tables.search }).fill("mumbai");
     await expect(page.getByRole("table").getByRole("row")).toHaveCount(4);
-    await page.getByLabel(opsCopy.tables.search).fill("no pincode");
+    await page.getByRole("searchbox", { name: opsCopy.tables.search }).fill("no pincode");
     await expect(page.getByRole("table").getByRole("row")).toHaveCount(2);
     expect(await axeViolations(page)).toEqual([]);
   });
