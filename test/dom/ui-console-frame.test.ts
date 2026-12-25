@@ -315,12 +315,12 @@ describe("a record's figures, and a tab with nothing yet", () => {
       createElement(FigureGrid, {
         figures: [
           { label: "Paid to date", value: "Rs. 31,000" },
-          { label: "Replace by", value: "4 Nov", tone: "warning" },
+          { label: "Replace by", value: "4 Nov", tone: "error" },
         ],
       }),
     );
     expect(markup.indexOf("Paid to date")).toBeLessThan(markup.indexOf("Rs. 31,000"));
-    expect(markup).toMatch(/<dd class="[^"]*warning[^"]*">4 Nov<\/dd>/);
+    expect(markup).toMatch(/<dd class="[^"]*error[^"]*">4 Nov<\/dd>/);
   });
 
   it("says what is missing and why, with the next action", () => {

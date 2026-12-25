@@ -62,6 +62,8 @@
 }
 
 .title:focus {
+  --focus-ring: var(--no-ring);
+
   outline: none;
 }
 
@@ -85,6 +87,9 @@
 
 /* Drawn inside, since the bar runs to the frame's edges, where a ring outside would be cut. */
 .bar:focus-visible {
+  --focus-ring: var(--no-ring);
+
+  outline-color: var(--focus-colour);
   outline-offset: var(--focus-inset);
 }
 

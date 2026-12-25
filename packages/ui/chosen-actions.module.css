@@ -5,6 +5,8 @@
 @layer ui {
   /* Where the keyboard goes once the bar does: not itself a thing to press, so no ring. */
   .place:focus {
+    --focus-ring: var(--no-ring);
+
     outline: none;
   }
 

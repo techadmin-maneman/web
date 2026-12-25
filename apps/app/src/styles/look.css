@@ -1,120 +1,79 @@
 /*
  * The client app's look (docs/prompts/client-redesign.md; docs/decisions/0252-client-app-redesign.md): a white ground,
  * navy for titles, primary buttons, section rules and the next visit's card, gold for the one most important thing on a
- * screen, IBM Plex Sans throughout, and corners square, as the client app has always drawn them (owner, ruling 10). The
- * shared parts draw their paper looks in the --ui-* roles (packages/brand/tokens.css and packages/ui/base.css), so here
- * the roles take the brief's colours, and the parts follow. The whole app takes it at once.
- *
- * A control's edge is --stone, 3:1 on the white (WCAG 1.4.11), where the brief's stone is 1.9:1. Rules between rows keep
- * --line-200.
+ * screen, IBM Plex Sans throughout, and the shared corners. Its colours are the shared roles
+ * (packages/brand/tokens.css and packages/ui/base.css): what is set here is only where this app differs.
  */
 
 :root {
-  --ui-ground: var(--white-000);
-  --ui-raised: var(--white-000);
-  --ui-tint: var(--grid-100);
-  --ui-shade: var(--disabled);
-  --ui-box: var(--white-000);
-  --ui-box-off: var(--disabled);
-  --ui-text: var(--ink-900);
-  --ui-text-soft: var(--ink-500);
-  --ui-text-muted: var(--ink-500);
-  --ui-text-quiet: var(--ink-500);
-  --ui-toggle-text: var(--ink-900);
-  --ui-hint: var(--ink-500);
-  --ui-line: var(--line-200);
-  --ui-line-control: var(--stone);
-  --ui-strong: var(--navy-900);
-  --ui-on-strong: var(--white-000);
-  --ui-strong-pressed: var(--navy-700);
-  --ui-error: var(--red-700);
-  --ui-attention: var(--gold-700);
-  --ui-accent: var(--brass-500);
+  /* The page is white until its cards stand on the shared grey (packages/brand/tokens.css), so a quiet button on it is
+     tinted, as in a card. */
+  --ui-ground: var(--white);
+  --ui-quiet: var(--ui-tint);
 
-  /* The roles a part on a ground reads (packages/brand/tokens.css). */
-  --surface: var(--white-000);
-  --on-surface: var(--ink-900);
-  --on-surface-muted: var(--ink-500);
-  --border-subtle: var(--line-200);
-  --border-control: var(--stone);
-  --status-error: var(--red-700);
-  --status-warning: var(--red-700);
-  --status-saved: var(--green-700);
-  --status-done: var(--green-700);
-  --status-note: var(--ink-500);
-  /* Gold's words are for white alone; on a badge's tint they fall under 4.5:1, so a state to look at is navy. */
-  --status-attention: var(--navy-900);
-
-  /* Square corners, Plex's semibold for titles and actions, the brief's sizes: a 52 px primary button and field. */
-  --ui-radius-button: 0;
-  --ui-radius-box: 0;
+  /* Plex's semibold for titles and actions, the brief's sizes. */
   --title-font: var(--font-plex);
   --title-weight: var(--weight-semibold);
   --action-weight: var(--weight-semibold);
-  --focus-colour: var(--navy-900);
   --screen-gutter: var(--sp-20);
-  --action-height: var(--btn-client);
   --action-text: var(--fs-16);
   /* A section's title in Plex's semibold, as written: sentence case, no capitals or letter-spacing. */
   --caps-font: var(--font-plex);
   --caps-weight: var(--weight-semibold);
   --caps-variant: normal;
   --caps-tracking: normal;
-  --control-height: var(--tap);
   --control-text: var(--fs-15);
   --control-weight: var(--weight-medium);
-  --small-height: var(--tap);
-  --small-text: var(--fs-15);
-  --field-height: var(--btn-client);
   --field-text: var(--fs-16);
   --message-size: var(--fs-14);
   --radio-size: var(--sp-20);
   --check-text: var(--fs-15);
-  --label-text: var(--ink-900);
+  --label-text: var(--ui-text);
   --label-weight: var(--weight-medium);
   --check-row-height: var(--tap);
   --check-box-size: var(--sp-24);
 
   /* The tab bar on white: its current tab in navy under a 2 px navy mark; a sheet's panel on white. */
-  --nav-ground: var(--white-000);
-  --nav-rule: var(--line-200);
-  --nav-text: var(--ink-500);
-  --nav-text-current: var(--navy-900);
-  --nav-label: var(--ink-500);
-  --tab-mark: var(--navy-900);
+  --nav-ground: var(--ui-raised);
+  --nav-rule: var(--ui-line);
+  --nav-text: var(--ui-text-muted);
+  --nav-text-current: var(--ui-title);
+  --nav-label: var(--ui-text-muted);
+  --tab-mark: var(--ui-strong);
   --tab-mark-inset: 30%;
   /* A toast, over the tab bar, as the design sets it. */
   --toast-lift: calc(var(--sp-72) + var(--sp-12) + env(safe-area-inset-bottom));
   /* A tab's count boxed in navy, as the bell's is. */
-  --nav-count-ground: var(--navy-900);
-  --nav-count-text: var(--white-000);
+  --nav-count-ground: var(--ui-strong);
+  --nav-count-text: var(--ui-on-strong);
   --nav-count-weight: var(--weight-semibold);
   /* A choice of views, as Visits' Upcoming, Past and Issues: an edged track as wide as the page, the chosen one filled
      in navy, a count boxed in brass. */
   --segmented-display: flex;
   --segmented-grow: 1 1 0;
-  --segmented-edge: var(--line-200);
-  --segmented-track: var(--white-000);
+  --segmented-edge: var(--ui-line);
+  --segmented-track: var(--ui-raised);
   --segmented-weight: var(--weight-medium);
-  --segmented-on: var(--navy-900);
-  --segmented-on-edge: var(--navy-900);
-  --segmented-on-text: var(--white-000);
-  --segmented-count: var(--brass-500);
-  --segmented-count-text: var(--navy-900);
+  --segmented-on: var(--ui-strong);
+  --segmented-on-edge: var(--ui-strong);
+  --segmented-on-text: var(--ui-on-strong);
+  --segmented-count: var(--ui-accent);
+  --segmented-count-text: var(--ui-strong);
   --segmented-on-count: var(--gilt);
-  --sheet-ground: var(--white-000);
-  --sheet-text: var(--ink-900);
+  --sheet-ground: var(--ui-raised);
+  --sheet-text: var(--ui-text);
   /* Rows run the column's width under hairlines, with no box, ruled above the first and below the last as the design
      draws every list: a row's title 16/500, its meta 14. */
   --list-edge: 0;
+  --list-corner: 0;
   --list-edge-block: var(--hairline) solid var(--ui-line);
   --row-pad-x: 0;
   --row-lead-text: var(--fs-15);
-  --row-lead-colour: var(--ink-900);
+  --row-lead-colour: var(--ui-text);
   --row-lead-wrap: normal;
   --row-lead-align: flex-start;
   --row-lead-width: auto;
-  --choice-rule-top: var(--hairline) solid var(--line-200);
+  --choice-rule-top: var(--hairline) solid var(--ui-line);
   --row-title-text: var(--fs-16);
   --row-title-weight: var(--weight-medium);
   --row-meta-text: var(--fs-14);
@@ -122,30 +81,30 @@
   /* A document, as a receipt, is a row between hairlines, as the design's lists are. */
   --document-pad: 0;
   --document-edge: 0;
-  --document-rule: var(--line-200);
+  --document-rule: var(--ui-line);
   --document-ground: transparent;
-  --document-hover: var(--wash-100);
+  --document-hover: var(--ui-tint);
 
   /* The before and after slider on white: a white line, and its handle white with navy arrows. */
-  --compare-ground: var(--grid-100);
-  --compare-line: var(--white-000);
-  --compare-knob: var(--white-000);
-  --compare-knob-edge: var(--line-200);
-  --compare-knob-text: var(--navy-900);
+  --compare-ground: var(--ui-tint);
+  --compare-line: var(--ui-raised);
+  --compare-knob: var(--ui-raised);
+  --compare-knob-edge: var(--ui-line);
+  --compare-knob-text: var(--ui-strong);
   /* A short list's numbers in navy's semibold, as the design numbers its steps. */
-  --steps-number: var(--navy-900);
+  --steps-number: var(--ui-strong);
   --steps-number-weight: var(--weight-semibold);
 
   /* Booking's days and times, as the design draws them: the one picked in navy; a day's figure 20/600; three times to
      a row, 46 px, under names in Plex's semibold with what is open beside them; a taken time on white, struck through.
      Their edges are a control's stone. */
-  --pick-edge: var(--stone);
-  --pick-on: var(--navy-900);
-  --pick-on-text: var(--white-000);
+  --pick-edge: var(--ui-line-control);
+  --pick-on: var(--ui-strong);
+  --pick-on-text: var(--ui-on-strong);
   --strip-number-size: var(--fs-20);
   --strip-number-weight: var(--weight-semibold);
-  --strip-off-ground: var(--grid-100);
-  --strip-off-text: var(--stone);
+  --strip-off-ground: var(--ui-tint);
+  --strip-off-text: var(--ui-line-control);
   --time-columns: 3;
   --time-height: calc(var(--sp-48) - var(--sp-2));
   --time-weight: var(--weight-medium);
@@ -153,18 +112,20 @@
   --time-name-weight: var(--weight-semibold);
   --time-name-caps: normal;
   --time-name-tracking: normal;
-  --time-name-colour: var(--ink-900);
-  --time-taken-ground: var(--white-000);
-  --time-taken-edge: var(--grid-100);
-  --time-taken-text: var(--stone);
+  --time-name-colour: var(--ui-text);
+  --time-taken-ground: var(--ui-raised);
+  --time-taken-edge: var(--ui-tint);
+  --time-taken-text: var(--ui-line-control);
+}
 
-  /* The one circle the client app draws besides its radios and spinners (owner, ruling 10). */
-  --compare-knob-radius: 50%;
+/* A card or a sheet opened from a navy card is on the same white page as any other. */
+:root [data-ground="card"] {
+  --ui-ground: var(--white);
 }
 
 body {
-  background: var(--white-000);
-  color: var(--ink-900);
+  background: var(--ui-ground);
+  color: var(--ui-text);
   font-family: var(--font-plex);
   line-height: var(--lh-145);
 }

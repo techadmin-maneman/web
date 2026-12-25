@@ -127,6 +127,27 @@ test("takes an answer that stands as theirs, though who is signed in is not read
   read();
 });
 
+for (const hasTouch of [false, true])
+  test.describe(`by ${hasTouch ? "a finger" : "a mouse"}`, () => {
+    test.use({ hasTouch, isMobile: hasTouch, viewport: { width: 1440, height: 900 } });
+    test("keeps a row's height as its buttons load", async ({ page }) => {
+      let load = (): void => undefined;
+      const held = new Promise<void>((done) => (load = done));
+      await page.route("**/assets/AskDecision-*.js", async (route) => {
+        await held;
+        await route.continue();
+      });
+      await open(page, ASKS, NO_ALERTS, asking().answers);
+      const rohit = row(page, ROHIT.name);
+      await expect(rohit).toBeVisible();
+      await expect(callOf(rohit, ROHIT.name)).toHaveCount(0);
+      const before = await boxOf(rohit);
+      load();
+      await expect(callOf(rohit, ROHIT.name)).toBeVisible();
+      expect(await boxOf(rohit)).toEqual(before);
+    });
+  });
+
 const OVER: readonly { reply: Stands | "not_found"; words: string }[] = [
   { reply: { outcome: "proved", decided_by: null }, words: copy.ended.proved },
   { reply: { outcome: "stopped", decided_by: null }, words: copy.ended.stopped },

@@ -5,7 +5,7 @@
   flex-shrink: 0;
 }
 
-/* A move the client has not heard of, behind the oxblood rule the no-show queue gives what needs doing. */
+/* A move the client has not heard of, behind the amber rule the no-show queue gives what needs doing. */
 .untold {
   display: flex;
   flex-direction: column;
@@ -144,10 +144,12 @@
 /* Back, the day or week shown, and on, joined in one box with a rule between each, as the design draws them: the box
    as tall as Book a visit beside it. */
 .stepper {
+  --reach-x: 0%; /* its three meet */
+
   gap: 0;
   white-space: nowrap;
   border: var(--hairline) solid var(--ui-line-control);
-  border-radius: var(--ui-radius-box);
+  border-radius: var(--radius-control);
   background: var(--ui-box);
 }
 
@@ -160,11 +162,11 @@
 
 /* Its ends rounded as the box is, so a press or the keyboard's ring keeps inside it. */
 .stepper > :first-child {
-  border-radius: var(--ui-radius-box) 0 0 var(--ui-radius-box);
+  border-radius: var(--radius-control) 0 0 var(--radius-control);
 }
 
 .stepper > :last-child {
-  border-radius: 0 var(--ui-radius-box) var(--ui-radius-box) 0;
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
 }
 
 .stepper > * + * {

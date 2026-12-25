@@ -6,15 +6,10 @@
   gap: var(--sp-12);
 }
 
-.label,
-.labelOnInk {
+.label {
   margin: 0;
   font-size: var(--fs-14);
-  color: var(--ink-500);
-}
-
-.labelOnInk {
-  color: var(--mist-300);
+  color: var(--ui-text-muted);
 }
 
 .links {

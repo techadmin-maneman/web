@@ -1,21 +1,12 @@
 // What axe cannot see in the console: a control that takes the keyboard without drawing that it has (WCAG
 // 2.4.7). The skip link that comes first is console.e2e.ts's.
 
-import type { Page } from "@playwright/test";
+import { focusRing } from "../focus-ring.ts";
 import { expect, test } from "../support.ts";
 import { answer, json, TASKS, TASKS_READ_ON } from "./fixtures.ts";
 import { open } from "./settings-fixtures.ts";
 import { tasks, shell } from "../../apps/ops/src/content.ts";
 import { staffName } from "../../apps/ops/src/lib/who.ts";
-
-/** Whether the element the keyboard is on draws a ring: an outline wider than nothing. Null on nothing. */
-const ringDrawn = (page: Page) =>
-  page.evaluate(() => {
-    const focused = document.activeElement;
-    if (focused === null || focused === document.body) return null;
-    const style = getComputedStyle(focused);
-    return style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0;
-  });
 
 test("draws where the keyboard is on the navigation and the Tasks board, in the order they come", async ({ page }) => {
   await page.clock.setFixedTime(TASKS_READ_ON);
@@ -25,11 +16,11 @@ test("draws where the keyboard is on the navigation and the Tasks board, in the 
   let seen = 0;
   for (let press = 0; press < 30; press += 1) {
     await page.keyboard.press("Tab");
-    const drawn = await ringDrawn(page);
+    const drawn = await focusRing(page);
     if (drawn === null) continue;
     seen += 1;
     const name = await page.evaluate(() => document.activeElement?.textContent.trim().slice(0, 40) ?? "");
-    expect(drawn, `"${name}" takes the keyboard without a ring`).toBe(true);
+    expect(drawn, `"${name}" takes the keyboard without a ring`).not.toBe("none");
   }
   expect(seen).toBeGreaterThan(20);
 });

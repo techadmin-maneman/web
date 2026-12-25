@@ -117,7 +117,7 @@ function BookButton(props: {
 }) {
   const shared = { ref: props.buttonRef, "aria-haspopup": "dialog", onClick: props.onClick } as const;
   return props.primary ? (
-    <Button icon={ACTION_ICONS.calendarPlus} {...shared} variant="primary" size="compact">
+    <Button icon={ACTION_ICONS.calendarPlus} {...shared} variant="primary" size="small" inRow>
       {props.children}
     </Button>
   ) : (

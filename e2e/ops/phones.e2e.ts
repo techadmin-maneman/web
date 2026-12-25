@@ -242,13 +242,18 @@ test("keeps each of a client's hair profile values whole, and its Change, inside
   const changes = profile.getByRole("button", { name: new RegExp(`^${EDITING.change} `) });
   await expect(changes.first()).toBeVisible();
   const edge = await profile.evaluate((region) => region.getBoundingClientRect().right);
-  // Each row's value is what its Change is described by.
+  // Each row's value is what its Change is described by. Change is an icon with no words to cut, and a finger's reach
+  // around it that is not drawn.
   const past = await changes.evaluateAll(
     (buttons, right) =>
       buttons
         .flatMap((button) => [button, document.getElementById(button.getAttribute("aria-describedby") ?? "")])
         .filter((each) => each !== null)
-        .filter((each) => each.getBoundingClientRect().right > right || each.scrollWidth > each.clientWidth + 1)
+        .filter(
+          (each) =>
+            each.getBoundingClientRect().right > right ||
+            (each.tagName !== "BUTTON" && each.scrollWidth > each.clientWidth + 1),
+        )
         .map((each) => each.textContent),
     edge,
   );

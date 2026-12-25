@@ -9,7 +9,7 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  background: var(--ink-deep);
+  background: var(--tech-night);
 }
 
 .head {
@@ -19,13 +19,13 @@
   align-items: center;
   min-height: var(--tech-min);
   padding: var(--sp-8) var(--sp-20);
-  border-bottom: var(--hairline) solid var(--ink-rule);
+  border-bottom: var(--hairline) solid var(--tech-night-rule);
 }
 
 .foot {
   flex-shrink: 0;
   padding: var(--sp-16) var(--sp-20) calc(var(--sp-24) + env(safe-area-inset-bottom));
-  border-top: var(--hairline) solid var(--ink-rule);
+  border-top: var(--hairline) solid var(--tech-night-rule);
 }
 
 /* The one action, the column's width. */

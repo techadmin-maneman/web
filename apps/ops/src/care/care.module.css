@@ -135,6 +135,7 @@
   width: 100%;
   height: auto;
   border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--radius-card);
 }
 
 /* One of Care's own actions in that row, its icon beside the links. */
@@ -203,7 +204,7 @@
    shaded, as only the team sees it. */
 .composeBox {
   border: var(--hairline) solid var(--ui-line-control);
-  border-radius: var(--ui-radius-box);
+  border-radius: var(--radius-control);
   background: var(--ui-box);
 }
 

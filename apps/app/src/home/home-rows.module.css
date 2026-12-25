@@ -5,8 +5,8 @@
   justify-content: center;
   width: var(--sp-40);
   height: var(--sp-40);
-  background: var(--wash-100);
-  color: var(--navy-900);
+  background: var(--ui-tint);
+  color: var(--ui-title);
   font-size: var(--fs-15);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;

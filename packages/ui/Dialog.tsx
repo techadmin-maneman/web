@@ -72,6 +72,7 @@ export function Dialog({
     <dialog
       ref={dialog}
       className={className}
+      data-ground="card"
       aria-labelledby={labelledBy}
       tabIndex={-1}
       onCancel={(event) => {

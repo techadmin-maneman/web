@@ -6,7 +6,7 @@
  */
 
 .dialog {
-  --focus-colour: var(--white-000);
+  --focus-colour: var(--on-ink);
 }
 
 .sheet p,
@@ -21,7 +21,8 @@
 
 .loading {
   height: var(--skeleton-card);
-  background: var(--grid-100);
+  border-radius: var(--radius-card);
+  background: var(--ui-tint);
 }
 
 /* Booking's full screen: the panel fills the frame, and only its body scrolls. */
@@ -48,10 +49,13 @@
 }
 
 .topButton {
-  color: var(--ink-900);
+  color: var(--ui-text);
 }
 
 .topButton:focus-visible {
+  --focus-ring: var(--no-ring);
+
+  outline-color: var(--focus-colour);
   outline-offset: var(--focus-inset);
 }
 
@@ -79,8 +83,8 @@
 .footer {
   flex-shrink: 0;
   padding: var(--sp-12) var(--screen-gutter) calc(var(--sp-12) + env(safe-area-inset-bottom));
-  border-top: var(--hairline) solid var(--line-200);
-  background: var(--white-000);
+  border-top: var(--hairline) solid var(--ui-line);
+  background: var(--ui-ground);
 }
 
 .footer .primary {
@@ -93,23 +97,24 @@
   gap: var(--sp-12);
   margin-bottom: var(--sp-16);
   padding: var(--sp-16);
-  background: var(--wash-100);
+  border-radius: var(--radius-card);
+  background: var(--ui-tint);
   font-size: var(--fs-14);
   line-height: var(--lh-145);
 }
 
 .noticeError {
-  background: var(--red-050);
-  color: var(--red-900);
+  background: var(--status-error-wash);
+  color: var(--status-error);
 }
 
 .noticeIcon {
   flex-shrink: 0;
-  color: var(--ink-900);
+  color: var(--ui-text);
 }
 
 .noticeError .noticeIcon {
-  color: var(--red-700);
+  color: var(--status-error);
 }
 
 .noticeTitle {
@@ -118,10 +123,11 @@
 
 /* The earliest open time, on the wash, taken at a tap. */
 .suggest {
-  --ui-raised: var(--wash-100);
+  --ui-raised: var(--ui-tint);
   --row-pad-x: var(--sp-16);
   /* A wash tile, unruled, as the design draws it. */
   --list-edge-block: 0;
+  --list-corner: var(--radius-card);
 
   margin-top: var(--sp-4);
 }
@@ -173,17 +179,17 @@
   gap: var(--sp-8);
   margin-bottom: var(--sp-16);
   font-size: var(--fs-13);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .holding b {
   font-variant-numeric: tabular-nums;
-  color: var(--ink-900);
+  color: var(--ui-text);
 }
 
 .facts {
   margin: 0;
-  border-top: var(--hairline) solid var(--line-200);
+  border-top: var(--hairline) solid var(--ui-line);
 }
 
 .fact {
@@ -191,12 +197,12 @@
   justify-content: space-between;
   gap: var(--sp-16);
   padding: var(--sp-12) 0;
-  border-bottom: var(--hairline) solid var(--line-200);
+  border-bottom: var(--hairline) solid var(--ui-line);
   font-size: var(--fs-15);
 }
 
 .fact dt {
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .fact dd {
@@ -218,7 +224,7 @@
 .factNote {
   font-size: var(--fs-13);
   font-variant-numeric: tabular-nums;
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .amount {
@@ -229,7 +235,7 @@
 /* A credit covers it, or a code took some off: the price before, struck through. */
 .was {
   font-variant-numeric: tabular-nums;
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 /* Moving or cancelling: its title, the line from now to the visit, and the words. */
@@ -244,15 +250,15 @@
 }
 
 .changeLine {
-  --ui-tint: var(--brass-500);
-  --ui-strong: var(--ink-500);
+  --ui-tint: var(--ui-accent);
+  --ui-strong: var(--ui-text-muted);
 
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: var(--sp-4) var(--sp-12);
   margin: var(--sp-12) 0 var(--sp-8);
   font-size: var(--fs-13);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
   white-space: nowrap;
 }
 
@@ -260,7 +266,7 @@
   grid-column: 1 / -1;
 }
 
-/* When a change starts to cost, beside the visit, as near the line's brass as the width allows. */
+/* When a change starts to cost, at the line's end. */
 .changeFrom {
   justify-self: end;
 }
@@ -269,7 +275,7 @@
   margin-top: var(--sp-4);
   font-size: var(--fs-14);
   line-height: var(--lh-145);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 /* What every visit's photographs are, one quiet line beneath the ticks (over the sheet's paragraphs' margin of none). */
@@ -277,7 +283,7 @@
   margin: var(--sp-16) 0 0;
   font-size: var(--fs-13);
   line-height: var(--lh-145);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .windows {
@@ -309,12 +315,12 @@
   margin-top: var(--sp-12);
   font-size: var(--fs-14);
   line-height: var(--lh-145);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 /* A late fee's figure with GST, muted beside the ex-GST one. */
 .inclusive {
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 /* "Remind me on WhatsApp the day before": the whole line is the target. */
@@ -326,13 +332,13 @@
 .sheet .why {
   font-size: var(--fs-15);
   line-height: var(--lh-160);
-  color: var(--ink-900);
+  color: var(--ui-text);
 }
 
 .label {
   margin: var(--sp-20) 0 0;
   font-size: var(--fs-15);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 /* The sheets' buttons (packages/ui/Button.tsx), the width of the sheet: the action 56 px, any other 48. */
@@ -367,7 +373,7 @@
 .offlineLine {
   font-size: var(--fs-15);
   line-height: var(--lh-160);
-  color: var(--ink-900);
+  color: var(--ui-text);
 }
 
 .changeTitle {
@@ -379,7 +385,7 @@
 .sheet .terms {
   margin-top: var(--sp-16);
   padding-top: var(--sp-16);
-  border-top: var(--hairline) solid var(--line-200);
+  border-top: var(--hairline) solid var(--ui-line);
   font-size: var(--fs-16);
   line-height: var(--lh-160);
   font-variant-numeric: tabular-nums;
@@ -389,7 +395,7 @@
   padding-top: 0;
   padding-left: var(--sp-16);
   border-top: 0;
-  border-left: var(--rule-strong) solid var(--error-on-paper);
+  border-left: var(--rule-strong) solid var(--status-error);
 }
 
 /* The move sheet's way to the cancel sheet: quiet, and still a full target. */
@@ -406,13 +412,13 @@
   margin-top: var(--sp-8);
   font-size: var(--fs-14);
   line-height: var(--lh-160);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .sheet .problem {
   margin-top: var(--sp-16);
   font-size: var(--fs-15);
-  color: var(--error-on-paper);
+  color: var(--status-error);
 }
 
 .footer .problem {
@@ -431,7 +437,7 @@
   font-size: var(--fs-15);
   line-height: var(--lh-160);
   font-variant-numeric: tabular-nums;
-  color: var(--ink-900);
+  color: var(--ui-text);
 }
 
 .pair {
@@ -449,9 +455,9 @@
   margin-top: 0;
 }
 
-/* A time inside the notice: a change is charged, said in oxblood. */
+/* A time inside the notice: a change is charged, said in red. */
 .late {
-  color: var(--error-on-paper);
+  color: var(--status-error);
 }
 
 /* Ask for a time: the day, the part of the day, and the note, one beneath the other. */
@@ -462,7 +468,7 @@
 }
 
 .requestNote {
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
   font-size: var(--fs-13);
 }
 

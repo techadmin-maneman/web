@@ -6,8 +6,8 @@ import styles from "./caps.module.css";
 export const capsLook = (className?: string): string => classes(styles.caps, className);
 
 /**
- * A badge's look: a state, "Prepaid" or "At visit", in small capitals beside what it is about. Brass on paper, muted on
- * ink, or the paper itself on ink for the job in hand. The caller's class sets its place alone.
+ * A badge's look: a state, "Prepaid" or "At visit", in small capitals beside what it is about. Amber on a card, muted on
+ * ink, or white on ink for the job in hand. The caller's class sets its place alone.
  */
 export const badgeLook = (tone: "brass" | "muted" | "onInk", className?: string): string =>
   classes(styles.caps, styles.badge, styles[tone], className);

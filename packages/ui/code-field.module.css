@@ -47,6 +47,7 @@
     justify-content: center;
     height: var(--code-box-height);
     border: var(--hairline) solid var(--border-control);
+    border-radius: var(--radius-control);
     background: var(--code-box-ground);
     font-size: var(--fs-24);
     font-variant-numeric: tabular-nums;

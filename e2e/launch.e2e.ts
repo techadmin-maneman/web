@@ -179,7 +179,7 @@ test("the mark search engines are given is served, on white", async ({ request }
     .raw()
     .toBuffer({ resolveWithObject: true });
   expect([info.width, info.height]).toEqual([512, 512]);
-  expect([...data.subarray(0, 4)]).toEqual([253, 253, 251, 255]);
+  expect([...data.subarray(0, 4)]).toEqual([255, 255, 255, 255]);
 });
 
 // The icon's own style is served under the site's policy, which refuses a page's.

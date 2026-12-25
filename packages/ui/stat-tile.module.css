@@ -10,6 +10,7 @@
     min-width: 0;
     padding: var(--sp-16) var(--sp-20);
     border: var(--hairline) solid var(--ui-line);
+    border-radius: var(--radius-card);
     background: var(--ui-raised);
     color: var(--ui-text);
     text-decoration: none;
@@ -39,7 +40,7 @@
     flex-direction: column;
     overflow: hidden;
     border: var(--hairline) solid var(--ui-line);
-    border-radius: var(--ui-radius-box);
+    border-radius: var(--radius-card);
     background: var(--ui-raised);
   }
 
@@ -87,6 +88,7 @@
     border: 0;
     border-top: var(--hairline) solid var(--ui-line);
     border-left: var(--hairline) solid var(--ui-line);
+    border-radius: 0;
   }
 
   /* A figure on its way, in the figure's room. */
@@ -130,10 +132,17 @@
   }
 
   .warning {
-    color: var(--ui-error);
+    color: var(--status-warning);
+  }
+
+  .error {
+    color: var(--status-error);
   }
 
   .link:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
 

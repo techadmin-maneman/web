@@ -275,7 +275,7 @@ export function VisitCard({
   const [noted, setNoted] = useState<string | null>(null);
   const clientNote = noted ?? visit.client_note;
   return (
-    <div className={styles.card}>
+    <div className={styles.card} data-ground="ink">
       {label !== undefined && (
         <h2 className={styles.eyebrow} id={label.id}>
           {label.text}

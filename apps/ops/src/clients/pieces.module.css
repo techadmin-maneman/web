@@ -10,7 +10,7 @@
   color: var(--ui-text-muted);
 }
 
-/* The piece still in wear: its replacement date in brass, the others' quiet. */
+/* The piece still in wear: its replacement date in amber, the others' quiet. */
 .dueSoon {
   color: var(--status-attention);
 }

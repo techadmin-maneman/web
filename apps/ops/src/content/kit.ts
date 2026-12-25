@@ -98,7 +98,7 @@ export const kit = {
   tiles: [
     { label: "Visits today", value: 18 },
     { label: "Unassigned", value: 3, tone: "attention" },
-    { label: "Overdue tasks", value: 4, tone: "warning" },
+    { label: "Overdue tasks", value: 4, tone: "error" },
   ] as const,
   facts: [
     { term: "Status", details: "Fitted" },
@@ -150,7 +150,7 @@ export const kit = {
   pickerGroups: ["Stores", "Kits"] as const,
   pickerDetails: ["2 low", "1 below zero"] as const,
   rows: [
-    { lead: "9:30 am", title: "Replacement order", meta: "Meera Iyer · Gurgaon", end: "3 days late", tone: "warning" },
+    { lead: "9:30 am", title: "Replacement order", meta: "Meera Iyer · Gurgaon", end: "3 days late", tone: "error" },
     { lead: "11:00 am", title: "Address to confirm", meta: "Kunal Shah · Mumbai", end: "Today", tone: "attention" },
     { lead: "2:30 pm", title: "Service visit", meta: "Arif Khan · Gurgaon", end: "Tomorrow" },
   ] as const,

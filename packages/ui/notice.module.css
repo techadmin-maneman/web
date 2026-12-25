@@ -21,7 +21,10 @@
     height: 1lh;
   }
 
+  /* A quiet button stands white on a wash as grey as itself. */
   .info {
+    --ui-quiet: var(--ui-raised);
+
     background: var(--notice-info-ground);
   }
 

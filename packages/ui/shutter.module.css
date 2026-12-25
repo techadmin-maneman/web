@@ -7,7 +7,7 @@
     width: calc(var(--sp-64) + var(--sp-8));
     height: calc(var(--sp-64) + var(--sp-8));
     padding: var(--sp-4);
-    border: calc(var(--rule-strong) * 2) solid var(--white-000);
+    border: calc(var(--rule-strong) * 2) solid var(--white);
     border-radius: 50%;
     background: transparent;
     cursor: pointer;
@@ -28,7 +28,7 @@
     width: 100%;
     height: 100%;
     border-radius: 50%;
-    background: var(--white-000);
+    background: var(--white);
   }
 
   @media (prefers-reduced-motion: reduce) {

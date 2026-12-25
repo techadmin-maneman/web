@@ -350,7 +350,7 @@ const endToneOf = (state: State | null): EndTone => {
   return state.tone === "error" ? "error" : "warning";
 };
 
-const BELOW = { rule: "warning" } as const;
+const BELOW = { rule: "error" } as const;
 
 /** A place's phone row of an item, or an item's of a place: how it stands at the end, else what is held. */
 function KeptListRow({ view, kept }: { readonly view: View; readonly kept: Kept }) {

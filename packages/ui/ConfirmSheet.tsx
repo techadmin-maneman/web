@@ -23,7 +23,7 @@ type Ground =
       readonly body?: string | undefined;
       /** The risky answer first and the safe one last, filled. */
       readonly safeLast?: boolean;
-      /** The answer that cannot be taken back in the error's words on a control's quiet edge, not a red one. */
+      /** The answer that cannot be taken back, said quietly (./Button.tsx's `dangerQuiet`). */
       readonly quietYes?: boolean;
     };
 
@@ -61,7 +61,7 @@ export function ConfirmSheet({
 
   return (
     <Sheet labelledBy={titleId} rises={false} outsideTapCloses={false} onCancel={onNo}>
-      <div className={classes(styles.sheet, onPaper && styles.paper)}>
+      <div className={classes(styles.sheet, onPaper && styles.paper)} data-ground={onPaper ? "card" : "ink"}>
         <h2 className={styles.title} id={titleId}>
           {title}
         </h2>

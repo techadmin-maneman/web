@@ -19,6 +19,8 @@
   }
 
   .row:focus-visible {
+    --focus-ring: var(--no-ring);
+
     outline: var(--focus-width) solid var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
@@ -31,6 +33,7 @@
     width: var(--check-box-size);
     height: var(--check-box-size);
     border: var(--rule-strong) solid var(--ui-line-control);
+    border-radius: var(--radius-tick);
   }
 
   .boxDone {

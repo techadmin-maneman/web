@@ -70,7 +70,11 @@ export function SheetPanel({
   readonly className?: string | undefined;
   readonly children: ReactNode;
 }) {
-  return <div className={classes(styles.panel, className)}>{children}</div>;
+  return (
+    <div className={classes(styles.panel, className)} data-ground="card">
+      {children}
+    </div>
+  );
 }
 
 /**

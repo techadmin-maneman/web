@@ -2,6 +2,8 @@
 
 /* A rule a link led to takes focus, its ring inside the panel so the panel's edge never cuts it. */
 .rule:focus-visible {
+  --focus-ring: var(--no-ring);
+
   outline: var(--focus-width) solid var(--focus-colour);
   outline-offset: var(--focus-inset);
 }

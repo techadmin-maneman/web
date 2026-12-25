@@ -9,7 +9,7 @@
   justify-content: flex-end;
   min-height: calc(var(--sp-64) * 2);
   padding: var(--sp-12) var(--screen-gutter);
-  background: var(--placeholder);
+  background: var(--ui-shade);
 }
 
 .mapIcon {

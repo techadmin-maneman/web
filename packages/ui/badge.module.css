@@ -10,12 +10,12 @@
     align-items: center;
     min-height: var(--badge-height);
     padding: 0 var(--sp-8);
-    border-radius: var(--badge-radius);
+    border-radius: var(--radius-pill);
     font-size: var(--badge-text);
     font-weight: var(--weight-medium);
     line-height: var(--lh-130);
     white-space: nowrap;
-    background: color-mix(in srgb, currentcolor 12%, var(--ui-raised));
+    background: var(--status-note-wash);
   }
 
   /* A dot in the state's colour before its words, where the app's look draws one. */
@@ -30,22 +30,26 @@
   }
 
   .neutral {
-    color: var(--on-surface-muted);
+    color: var(--status-note);
   }
 
   .done {
+    background: var(--status-done-wash);
     color: var(--status-done);
   }
 
   .attention {
+    background: var(--status-warning-wash);
     color: var(--status-attention);
   }
 
   .warning {
+    background: var(--status-warning-wash);
     color: var(--status-warning);
   }
 
   .error {
+    background: var(--status-error-wash);
     color: var(--status-error);
   }
 }

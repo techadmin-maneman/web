@@ -18,8 +18,8 @@
   }
 
   .done {
-    background: var(--ui-strong);
-    color: var(--ui-on-strong);
+    background: var(--ui-title);
+    color: var(--ui-raised);
   }
 
   .now {

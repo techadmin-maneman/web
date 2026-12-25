@@ -10,7 +10,7 @@
 .gst {
   margin: 0;
   font-size: var(--fs-13);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 /* The line ops wrote for a service, under its name: a row that carries one grows to hold it. Its price stands on the
@@ -26,7 +26,7 @@
   display: block;
   margin-top: var(--sp-4);
   font-size: var(--fs-13);
-  color: var(--brass-text);
+  color: var(--ui-attention);
 }
 
 /* A replacement's choice of hair system (./TierStep.tsx), as the design draws its tiers. */
@@ -34,7 +34,7 @@
 .tierDue {
   margin: 0;
   font-size: var(--fs-14);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 /* Each hair system a card, the whole of it the choice (packages/ui ChoiceCard, its ticked look), its words spaced. */
@@ -56,7 +56,7 @@
 /* What ops wrote of it, beneath its name. */
 .tierWords {
   font-size: var(--fs-14);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .tierName {
@@ -69,7 +69,8 @@
 .tierChange {
   margin: var(--sp-4) 0 var(--sp-12);
   padding: var(--sp-12) var(--sp-16);
-  background: var(--wash-100);
+  border-radius: var(--radius-card);
+  background: var(--ui-tint);
   font-size: var(--fs-14);
   line-height: var(--lh-145);
 }
@@ -83,18 +84,19 @@
   padding-top: var(--sp-12);
   font-size: var(--fs-13);
   line-height: var(--lh-145);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 /* Each add-on under the visit chosen (./AddOnChoice.tsx): a box edged in the line, in the ink once ticked, as a chosen
    card is; its words across the box, the price on the name's line. */
 .addOn {
   margin-top: var(--sp-12);
-  border: var(--hairline) solid var(--line-200);
+  border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--radius-card);
 }
 
 .addOnOn {
-  border: var(--rule-strong) solid var(--ink-900);
+  border: var(--rule-strong) solid var(--ui-strong);
 }
 
 /* The box's room inside its edge is the label's own, so a tap anywhere in the box ticks it. */
