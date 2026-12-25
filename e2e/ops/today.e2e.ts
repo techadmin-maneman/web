@@ -11,7 +11,7 @@ import { today as copy } from "../../apps/ops/src/content/today.ts";
 import { states } from "../../packages/ui/words.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
 
-// Friday 19 September 2025, 12 noon in India: the board's first day, its morning visits begun at 9 and nobody there.
+// Friday 19 September 2025, 12:00 pm in India: the board's first day, its morning visits begun at 9 and nobody there.
 const NOON = new Date("2025-09-19T06:30:00.000Z");
 
 const CARE = {

@@ -121,6 +121,15 @@ test("adds up the entries that match, narrowed to a period, a month's own entry 
   await expect(total(page)).toContainText("Rs. 40,000");
 });
 
+test("keeps an entry's own paise, and adds them up in whole rupees", async ({ page }) => {
+  await open(page, { "GET /api/spend": json({ ...LIST, entries: [{ ...FLYERS, amount: 123_456 }] }) });
+  await expect(entries(page).getByRole("cell", { name: "Rs. 1,234.56", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: copy.removeLabel("14 Aug 2026", "Gurgaon", "Rs. 1,234.56") }),
+  ).toBeVisible();
+  await expect(total(page)).toContainText("Rs. 1,235");
+});
+
 test("takes off several entries chosen together, what they come to said first", async ({ page }) => {
   const gone: string[] = [];
   const spend = keeping(SEVERAL);

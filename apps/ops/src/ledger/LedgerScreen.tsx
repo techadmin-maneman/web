@@ -7,7 +7,7 @@ import { Button } from "@maneman/ui/Button";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
-import { plainDate, plainRange } from "@maneman/web-kit/plain-date";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
@@ -29,7 +29,7 @@ import { DateRange } from "@maneman/ui/DateRange";
 import type { DayRange } from "@maneman/ui/calendar-days";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { sumOf } from "@maneman/web-kit/figures";
-import { rupees } from "@maneman/web-kit/money";
+import { roundRupees, rupees } from "@maneman/web-kit/money";
 import { type ReactNode, useCallback, useState } from "react";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useCity } from "../lib/city.ts";
@@ -119,8 +119,8 @@ const LINK_WIDTHS: readonly (ColumnWidth | undefined)[] = ["short", "amount", un
 
 /** What the payments that match came to: one that failed, or is not taken yet, took nothing. */
 const PAYMENT_TOTALS: Readonly<Partial<Record<number, (rows: readonly Payment[]) => string>>> = {
-  5: (rows) => rupees(sumOf(rows, (row) => (row.captured_at === null ? 0 : row.amount))),
-  6: (rows) => rupees(sumOf(rows, (row) => row.refunded_amount)),
+  5: (rows) => roundRupees(sumOf(rows, (row) => (row.captured_at === null ? 0 : row.amount))),
+  6: (rows) => roundRupees(sumOf(rows, (row) => row.refunded_amount)),
 };
 
 const COLUMNS: readonly Column<Payment>[] = copy.payments.columns.map((label, at) => ({
@@ -350,7 +350,7 @@ function Links({ links, whole }: { links: readonly Link[]; whole: boolean }) {
                   <RowHead>{copy.links.total}</RowHead>
                   <td />
                   <td />
-                  <td className={styles.figure}>{rupees(sumOf(links, (link) => link.amount))}</td>
+                  <td className={styles.figure}>{roundRupees(sumOf(links, (link) => link.amount))}</td>
                   <td />
                 </tr>
               </tfoot>
@@ -363,7 +363,7 @@ function Links({ links, whole }: { links: readonly Link[]; whole: boolean }) {
 }
 
 function Counted({ ledger }: { ledger: Ledger }) {
-  useHeaderSub(copy.counted(...plainRange(ledger.from, ledger.to)));
+  useHeaderSub(copy.counted(ledger.from, ledger.to));
   return null;
 }
 

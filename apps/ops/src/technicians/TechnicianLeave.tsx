@@ -6,7 +6,7 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { plainDate, plainRange } from "@maneman/web-kit/plain-date";
+import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { classes } from "@maneman/ui/classes";
 import { Toast } from "@maneman/ui/Toast";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -18,7 +18,7 @@ import { describedBy, Missing } from "@maneman/ui/Missing";
 import { RadioWithFields } from "@maneman/ui/RadioWithFields";
 import { Button } from "@maneman/ui/Button";
 import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
-import { dayClock, indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { useCallback, useId, useState } from "react";
 import { type JobOnLeave, type StandingLeave, type TechnicianSummary } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -42,8 +42,8 @@ const copy = technicians.leave;
 /** "19 Sep 2026 to 23 Sep 2026", one date on its own, or one date and the hours of it away. */
 const periodOf = (leave: StandingLeave) =>
   leave.from_time !== null && leave.to_time !== null
-    ? copy.hours(plainDate(leave.from), dayClock(leave.from_time), dayClock(leave.to_time))
-    : copy.period(...plainRange(leave.from, leave.to));
+    ? copy.hours(plainDay(leave.from), leave.from_time, leave.to_time)
+    : copy.period(leave.from, leave.to);
 
 /** Why it was refused, in the console's words; nothing changed either way. */
 function refusal(code: string): string {
@@ -53,7 +53,7 @@ function refusal(code: string): string {
 
 function StrandedJob({ job, technician }: { job: JobOnLeave; technician: TechnicianSummary }) {
   const words = copy.stranded;
-  const when = `${shortDate(indiaDate(job.starts_at))}, ${indiaClock(job.starts_at)}`;
+  const when = dayTime(job.starts_at);
   const client = job.client ?? words.noClient;
   const onBoard = dispatchPath({ from: indiaDate(job.starts_at), find: technician.name, visit: job.appointment_id });
   return (

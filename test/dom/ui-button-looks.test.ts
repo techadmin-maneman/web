@@ -12,7 +12,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { Button, ButtonLink, BUTTON_VARIANTS, type ButtonVariant } from "../../packages/ui/Button.tsx";
-import { tokenRatio } from "../node/contrast.ts";
+import { hexOf, ratio } from "../node/contrast.ts";
 
 const withoutComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -84,12 +84,100 @@ describe.each(BUTTON_VARIANTS)("the %s button", (variant) => {
   );
 });
 
-describe("a look that sets the brand's own colours", () => {
-  const colour = (value: string | undefined) => /^var\((--[\w-]+)\)$/.exec(value ?? "")?.[1] ?? "";
+/** The custom properties one selector sets in a stylesheet, as written. */
+function propertiesIn(file: string, selector: string): [string, string][] {
+  return rulesOf(readFileSync(file, "utf8"))
+    .filter((rule) => rule.selectors.includes(selector))
+    .flatMap((rule) => rule.declarations)
+    .filter((declaration) => declaration.startsWith("--"))
+    .map((declaration) => {
+      const colon = declaration.indexOf(":");
+      return [declaration.slice(0, colon), declaration.slice(colon + 1).trim()];
+    });
+}
 
-  it.each(["gold", "destructive"] as const)("reads at 4.5:1 or more in %s, at rest and pressed", (variant) => {
-    const [fill, pressed, words] = LOOKS[variant].map(colour);
-    for (const ground of [fill, pressed]) expect(tokenRatio(words ?? "", ground ?? "")).toBeGreaterThanOrEqual(4.5);
+const SHARED = [
+  ...propertiesIn("packages/brand/tokens.css", ":root"),
+  ...propertiesIn("packages/ui/base.css", ":root"),
+];
+const NAVY = propertiesIn("packages/brand/tokens.css", '[data-ground="ink"]');
+const LIGHT = propertiesIn("apps/tech/src/styles/look.css", '[data-look="light"]');
+
+/** Every ground a button stands on, as the roles that hold there: each surface's own over the shared ones. */
+const GROUNDS: Readonly<Record<string, ReadonlyMap<string, string>>> = {
+  "the client app": new Map([...SHARED, ...propertiesIn("apps/app/src/styles/look.css", ":root")]),
+  "the site": new Map([...SHARED, ...propertiesIn("site/src/styles/tokens-site.css", ":root")]),
+  "the console": new Map(SHARED),
+  "the console in the dark": new Map([
+    ...SHARED,
+    ...propertiesIn("apps/ops/src/styles/theme.css", ':root[data-theme="dark"]'),
+  ]),
+  "the technician app": new Map([...SHARED, ...LIGHT]),
+  "the technician app's camera": new Map([
+    ...SHARED,
+    ...LIGHT,
+    ...propertiesIn("apps/tech/src/styles/look.css", '[data-look="light"] [data-chrome="camera"]'),
+  ]),
+  "a navy card": new Map([...SHARED, ...NAVY]),
+};
+
+/** The colour a value comes to on a ground, a clear one showing the ground beneath it. */
+function colourOn(ground: ReadonlyMap<string, string>, value: string): string {
+  if (value === "transparent") return colourOn(ground, "var(--ui-ground)");
+  const [, name = "", fallback] = /^var\((--[\w-]+)(?:, (.+))?\)$/.exec(value) ?? [];
+  const set = ground.get(name);
+  if ((set === undefined || set === "initial") && fallback !== undefined) return colourOn(ground, fallback);
+  return set?.startsWith("var(") === true || set === "transparent" ? colourOn(ground, set) : hexOf(name);
+}
+
+/** What a look's rule for a button that cannot be used sets, over the button's own. */
+function offLook(variant: ButtonVariant, property: string): string | undefined {
+  return valueIn(`.${variant}:disabled`, property);
+}
+
+describe.each(Object.entries(GROUNDS))("a button on %s", (name, ground) => {
+  const readable = (words: string, fill: string) => ratio(colourOn(ground, words), colourOn(ground, fill));
+
+  it.each(["primary", "destructive"] as const)("is filled in the shade when a %s one cannot be used", (variant) => {
+    expect(offLook(variant, "background")).toBe("var(--ui-shade)");
+    expect(offLook(variant, "color")).toBe("var(--ui-text-muted)");
+    expect(offLook(variant, "border-color")).toBeUndefined();
+    expect(colourOn(ground, "var(--ui-shade)")).not.toBe(colourOn(ground, "var(--ui-ground)"));
+    expect(readable("var(--ui-text-muted)", "var(--ui-shade)")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps a second one's words readable when it cannot be used", () => {
+    const [words = "", fill = ""] = [offLook("secondary", "color"), offLook("secondary", "background")];
+    expect(readable(words, fill)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  const onNavy = name === "a navy card";
+  it.each(BUTTON_VARIANTS.filter((variant) => variant !== "onNavy" || onNavy))(
+    "reads at 4.5:1 or more in %s, at rest and pressed",
+    (variant) => {
+      const [fill = "transparent", pressed, words] = LOOKS[variant];
+      // The clear one's press is a faint white over the navy.
+      for (const under of [fill, pressed]) expect(readable(words, under)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+});
+
+describe("a second button that takes something away", () => {
+  // The camera has none.
+  it.each(Object.entries(GROUNDS).filter(([name]) => !name.endsWith("camera")))(
+    "reads its red words at 4.5:1 or more on %s, at rest and pressed",
+    (_name, ground) => {
+      const words = colourOn(ground, valueIn(".secondary.danger", "color") ?? "");
+      for (const under of LOOKS.secondary.slice(0, 2)) {
+        expect(ratio(words, colourOn(ground, under ?? "transparent"))).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+});
+
+describe("a button on navy that cannot be used", () => {
+  it.each(["gold", "onNavy"] as const)("is %s at half its strength", (variant) => {
+    expect(offLook(variant, "opacity")).toBe("var(--off-half)");
   });
 });
 

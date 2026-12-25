@@ -1,8 +1,39 @@
-// Figures as the apps write them: a quantity in India's grouping, an amount in its unit or in whole SKUs, and a
-// distance in metres or kilometres.
+// Figures as the apps write them: a quantity in India's grouping, so many of a thing, an amount in its unit or in
+// whole SKUs, a share, a distance, a drive and a hair patch's size.
+
+import { lengthShort } from "./visit-length.ts";
 
 /** 1234.5 → "1,234.5", 100000 → "1,00,000": a count or a measure, to one decimal at most. */
 export const quantity = (value: number): string => value.toLocaleString("en-IN", { maximumFractionDigits: 1 });
+
+/** 1, "day", "days" → "1 day"; 3 → "3 days"; 1693 → "1,693 days". */
+export const counted = (n: number, one: string, many: string): string =>
+  `${quantity(n)} ${Math.abs(n) === 1 ? one : many}`;
+
+/** A per cent's figure without its sign: whole from 10 up, to one decimal below it. */
+function shareFigure(value: number): string {
+  const size = Math.abs(value);
+  const tenths = Math.round(size * 10) / 10;
+  return quantity(tenths < 10 ? tenths : Math.round(size));
+}
+
+/** The sign of a figure as written, a true minus: none where it is written as nought. */
+const signOf = (value: number, figure: string): string => (value < 0 && figure !== "0" ? "−" : "");
+
+/** A share, from its per cent: 94 → "94%", 9.96 → "10%", 1.25 → "1.3%", 5 → "5%". */
+export function percent(value: number): string {
+  const figure = shareFigure(value);
+  return `${signOf(value, figure)}${figure}%`;
+}
+
+/** A rate somebody typed, as they typed it: 12.5 → "12.5%", where a share worked out is rounded. */
+export const percentTyped = (value: number): string => `${String(value)}%`;
+
+/** A change in a share or a count, from its per cent: "+14%", "−7.5%", and "0%" for none. */
+export function percentChange(value: number): string {
+  const figure = shareFigure(value);
+  return `${value > 0 && figure !== "0" ? "+" : signOf(value, figure)}${figure}%`;
+}
 
 /** What a figure of each row comes to over all of them. */
 export const sumOf = <Row>(rows: readonly Row[], figure: (row: Row) => number): number =>
@@ -58,5 +89,13 @@ export const sizedName = (name: string, item: Pick<Sku, "unit" | "sku_size">): s
 
 /** 240 → "240 m", 1400 → "1.4 km": how far, from metres. */
 export function distance(metres: number): string {
-  return metres < 1000 ? `${String(Math.round(metres))} m` : `${(metres / 1000).toFixed(1)} km`;
+  const whole = Math.round(metres);
+  return whole < 1000 ? `${String(whole)} m` : `${(whole / 1000).toFixed(1)} km`;
 }
+
+/** 25, 9.4 → "9.4 km, 25 min drive"; its minutes alone where the kilometres are not known: "25 min drive". */
+export const driveWords = (minutes: number, km: number | null): string =>
+  `${km === null ? "" : `${distance(km * 1000)}, `}${lengthShort(minutes)} drive`;
+
+/** A hair patch's size, length first: 10, 8 → "10 × 8 in". */
+export const patchSize = (length: number, width: number): string => `${String(length)} × ${String(width)} in`;

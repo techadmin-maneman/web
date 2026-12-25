@@ -1,13 +1,15 @@
 // The dispatch board's words: the week, a move and its reason, a block's drawer.
 
-import { distance } from "@maneman/web-kit/figures";
-import { changed, FAILED, hoursAndMinutes, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { daysFromTo } from "../lib/written.ts";
+import { lengthShort } from "@maneman/web-kit/visit-length";
+import { counted, distance, driveWords, percent } from "@maneman/web-kit/figures";
+import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { areaWhole, keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const dispatch = {
   title: "Dispatch",
   /** Beside the title, as the board heads the week: "19 to 25 Sep". */
-  week: (from: string, to: string) => keptWhole(`${from} to ${to}`),
+  week: daysFromTo,
   /** A block's state, where it is no longer simply booked: drawn on the block itself. */
   chips: { completed: "Done", terminated: "Not done", proposal: "Move proposed", proposed: "Proposed" },
   /** The key beneath the board: a block's edge by its kind of visit. */
@@ -15,7 +17,7 @@ export const dispatch = {
   /** A job with neither a client nor a kind on it, which a title still has to name. */
   unnamed: "this visit",
   /** A day's head: how much of its working technicians' time is booked. */
-  util: (percent: number) => keptWhole(`${String(percent)}% booked`),
+  util: (share: number) => keptWhole(`${percent(share)} booked`),
   /**
    * The board letters 92 and 88 per cent in amber and leaves 67 and
    * below quiet, so the peak reads without a chart. It writes no line, and this
@@ -92,13 +94,13 @@ export const dispatch = {
         [
           zone,
           `${String(visits)} ${visits === 1 ? "visit" : "visits"}`,
-          `${String(Number((minutes / 60).toFixed(1)))} h\u00a0booked`,
+          `${lengthShort(minutes).replaceAll(" ", "\u00a0")} booked`,
         ]
           .filter((part) => part !== null)
           .join(" · "),
       ),
     /** The drive to a visit, from the technician's visit before or their home: "24 min drive". */
-    drive: (minutes: number) => keptWhole(`${String(minutes)} min drive`),
+    drive: (minutes: number) => keptWhole(driveWords(minutes, null)),
     /** A visit past its start with nobody there yet. */
     late: "Running late",
     /** On a phone, over one technician's visits: "Imran Qureshi · 4 visits". */
@@ -139,7 +141,7 @@ export const dispatch = {
     /** Beside a trainee's name on the week: "In training until Tue 23 Sep". */
     inTraining: (day: string) => keptWhole(`In training until ${day}`),
     awayLabel: (technician: string, date: string) => keptWhole(`${technician} is away on ${date}`),
-    /** Leave over part of a day: "Away 2–5 pm". */
+    /** Leave over part of a day: "Away 2:00 pm to 5:00 pm". */
     awayFor: (hours: string) => keptWhole(`Away ${hours}`),
     awayForLabel: (technician: string, date: string, hours: string) =>
       keptWhole(`${technician} is away ${hours} on ${date}`),
@@ -262,7 +264,7 @@ export const dispatch = {
     /** A move to another day the client is asked to confirm: the visit is still here until they do. */
     proposal: (name: string, when: string) => keptWhole(`Waiting for ${name} to confirm ${when}.`),
     withdraw: "Withdraw",
-    /** Beneath the name: "Fri 19 Sep · 12 to 4 pm · Imran Qureshi". */
+    /** Beneath the name: "Fri 19 Sep · 12:00 pm to 4:00 pm · Imran Qureshi". */
     when: (date: string, time: string, technician: string) => keptWhole(`${date} · ${time} · ${technician}`),
     /** A technician the evening's re-plan may still change (docs/decisions/0290-allotted-the-evening-before.md). */
     draft: (technician: string) => keptWhole(`${technician}\u00a0·\u00a0draft`),
@@ -283,12 +285,12 @@ export const dispatch = {
       note: "Client’s note",
     },
     /** "Service visit · 1 h 30 min": the time it holds on the board. */
-    type: (name: string, minutes: number) => keptWhole(`${name} · ${hoursAndMinutes(minutes)}`),
+    type: (name: string, minutes: number) => keptWhole(`${name} · ${lengthShort(minutes)}`),
     /** "Sector 65 · 122018": the area the visit's pincode is in, and the pincode. */
     area: (area: string, pincode: string | null) =>
       keptWhole(pincode === null ? areaWhole(area) : `${areaWhole(area)} · ${pincode}`),
     /** The drive to it: "24 min". */
-    drive: (minutes: number) => keptWhole(`${String(minutes)} min`),
+    drive: (minutes: number) => keptWhole(lengthShort(minutes)),
     // The board draws a scheduled visit only, and names no state.
     states: {
       scheduled: "Scheduled",
@@ -372,7 +374,7 @@ export const dispatch = {
      * The board's extra line inside the notice the visit was sold under, which the board writes as 24 hours. The
      * client keeps the free change they had: their own change counts from the time before we moved it (ADR 0096).
      */
-    soon: (hours: number) => keptWhole(`Less than ${String(hours)} hours away. No charge to the client.`),
+    soon: (hours: number) => keptWhole(`Less than ${counted(hours, "hour", "hours")} away. No charge to the client.`),
     /** A move of a visit the technician had checked in at, chosen after the drawer's warning. */
     checkInCleared: "This clears the check-in.",
     /** A move onto a day ops blacked out goes only with a reason, kept with the move. */
@@ -404,17 +406,17 @@ export const dispatch = {
     none: "No visits this day.",
     driveTimes: { off: "Drive times are off.", unavailable: "Some drive times are unavailable." },
     noPin: "no pin",
-    drive: (minutes: number, km: number) => keptWhole(`${String(minutes)} min · ${distance(km * 1000)}`),
+    drive: (minutes: number, km: number) => keptWhole(driveWords(minutes, km)),
     /** A drive longer than the gap between two visits. */
     tight: (minutes: number, gap: number) =>
-      keptWhole(`${String(minutes)} min drive, ${String(Math.max(gap, 0))} min gap`),
+      keptWhole(`${driveWords(minutes, null)}, ${lengthShort(Math.max(gap, 0))} gap`),
   },
   /** Choosing where a job lands: a technician's day from the list, then a start. */
   landing: {
     /** The bar above the board while a job is in hand, with the slot-size hint the brief asks for. */
     moving: (job: string, size: string) => keptWhole(`Moving ${job}, ${size}.`),
     /** "a first fit, 3 h". */
-    size: (type: string, minutes: number) => keptWhole(`${type}, ${hoursAndMinutes(minutes)}`),
+    size: (type: string, minutes: number) => keptWhole(`${type}, ${lengthShort(minutes)}`),
     /** While the board asks where the job would fit. */
     checking: "Finding space…",
     /** Where it can go: a technician's day with room. */

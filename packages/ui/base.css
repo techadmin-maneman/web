@@ -68,9 +68,9 @@
     --count-height: var(--icon-sm);
     /* An outline's edge on the ink, 3:1 or more on every ink ground (WCAG 1.4.11), where the boards draw a fainter line. */
     --edge-on-ink: var(--ink-line-strong);
-    /* An outlined button that cannot be used (./button.module.css): filled in the shade, unless a look leaves it
-       clear. */
-    --outline-off-ground: var(--ui-shade);
+    /* A second button that cannot be used (./button.module.css): unset, so it is filled in the shade where it stands,
+       unless a look leaves it clear. */
+    --outline-off-ground: initial;
     --outline-off-edge: transparent;
     /* A quiet button's edge: none, its fill parts it from the ground, unless a look draws one. */
     --ui-quiet-line: transparent;

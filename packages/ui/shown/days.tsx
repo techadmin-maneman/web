@@ -22,6 +22,7 @@ import {
   EVERY_GROUND,
   Force,
   Kept,
+  named,
   nothing,
   opening,
   over,
@@ -170,7 +171,11 @@ const questions = (start: HairAnswers, missed: string | null) => (
 );
 
 export const days: readonly Sample[] = [
-  ...shown("DateRange", [...touched(() => period(CHOSEN)), [STATES.empty, () => period(NONE)]]),
+  ...shown("DateRange", [
+    ...touched(() => period(CHOSEN)),
+    ...named("Its cross", [over(() => period(CHOSEN), 1), reached(() => period(CHOSEN), 1)]),
+    [STATES.empty, () => period(NONE)],
+  ]),
   opening("DateRange", STATES.open, "period", () => <PressedOpen>{period(CHOSEN)}</PressedOpen>),
   opening("DateRange", "Open in a sheet", "period-sheet", () => <PressedOpen>{period(CHOSEN, true)}</PressedOpen>),
   ...shown("DateRangeField", [

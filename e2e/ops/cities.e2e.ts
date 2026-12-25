@@ -253,7 +253,7 @@ test("shows a city’s own rule beside the national one, and gives it back to th
   await expect(radius).toHaveAccessibleDescription(/400 metres/);
   await expect(
     record.getByRole("button", { name: `${EDITING.change} ${copy.rules.names.reminder_hour}` }).locator(".."),
-  ).toContainText(copy.rules.national("6 pm"));
+  ).toContainText(copy.rules.national("6:00 pm"));
 
   await radius.click();
   const box = record.getByRole("textbox", { name: copy.rules.names.checkin_radius_m });
@@ -320,7 +320,7 @@ test("withdraws a city’s price still to come, asked first", async ({ page }) =
     .getByRole("button", { name: copy.prices.withdrawing.label(copy.prices.items.service, "Mumbai") })
     .click();
   await expect(prices).toContainText(
-    copy.prices.withdrawing.warning(copy.prices.items.service, "Mumbai", "1 Oct 2027"),
+    copy.prices.withdrawing.warning(copy.prices.items.service, "Mumbai", "Fri 1 Oct 2027"),
   );
   await prices.getByRole("button", { name: copy.prices.withdrawing.confirm, exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: copy.prices.withdrawn })).toBeVisible();

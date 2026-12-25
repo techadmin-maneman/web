@@ -10,10 +10,11 @@ import { Button } from "@maneman/ui/Button";
 import { type Loaded, useLoad } from "@maneman/ui/useLoad";
 import { fullMonth } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import type { ReactNode } from "react";
 import { api } from "../api.ts";
 import { me, month as monthCopy, reference } from "../content.ts";
-import { dayMonth, todayInIndia } from "../lib/when.ts";
+import { todayInIndia } from "../lib/when.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./me.module.css";
 
@@ -78,7 +79,7 @@ export function Incentives() {
   const total = lines.reduce((sum, line) => sum + (line.amount ?? 0), 0);
   return (
     <section className={styles.section} aria-labelledby="me-incentives">
-      <SectionHead id="me-incentives" size="list" title={copy.title(month)} end={copy.upTo(dayMonth(today))} />
+      <SectionHead id="me-incentives" size="list" title={copy.title(month)} end={copy.upTo(plainDate(today))} />
       <Waiting loaded={loaded} failed={copy.failed} onRetry={retry} />
       {loaded.state === "loaded" && lines.length === 0 && (
         <p className={typeLook("secondary", styles.quiet)}>{copy.none}</p>

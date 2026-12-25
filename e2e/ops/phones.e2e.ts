@@ -441,7 +441,7 @@ test("stands Book a visit's times four to a row on a 360 px phone", async ({ pag
   await page.setViewportSize({ width: 360, height: 760 });
   await openVisits(page);
   await page.getByRole("button", { name: opsCopy.clients.visits.book.open }).click();
-  const time = panel(page).getByRole("radio", { name: "12 pm", exact: true });
+  const time = panel(page).getByRole("radio", { name: "12:00 pm", exact: true });
   await expect(time).toBeVisible();
   const columns = await time.evaluate((radio) => {
     const grid = radio.closest("label")?.parentElement;

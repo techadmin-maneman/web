@@ -266,7 +266,7 @@ test("each read surface meets WCAG 2.2 AA", async ({ page }) => {
   await expect(page.getByRole("heading", { name: appCopy.home.next.label })).toBeVisible();
   await scan();
   await tab(page, "Visits").click();
-  await expect(page.getByText(/day · 12–12:30\spm · Imran$/)).toBeVisible();
+  await expect(page.getByText(/day · 12:00–12:30\spm · Imran$/)).toBeVisible();
   await scan();
   await page.goto(`/visits/${client.service.id}`);
   await expect(page.getByRole("button", { name: "Tax invoice PDF, opens in a new tab", exact: true })).toBeVisible();

@@ -116,8 +116,8 @@ describe("the window times", () => {
   // Each window's name stands above its hours, two to a row, as every Settings value does.
   it("say each window's hours as the times in force read them", async () => {
     await show();
-    expect(said()).toContain(`${copy.window.morning}9 am–12 noon`);
-    expect(said()).toContain(`${copy.window.evening}6–9 pm`);
+    expect(said()).toContain(`${copy.window.morning}9:00 am to 12:00 pm`);
+    expect(said()).toContain(`${copy.window.evening}6:00 pm to 9:00 pm`);
     expect(said()).toContain(copy.none);
   });
 
@@ -137,7 +137,7 @@ describe("the window times", () => {
       ],
     };
     await show();
-    expect(said()).toContain(`${copy.window.morning} 9:30 am–12:30 pm`);
+    expect(said()).toContain(`${copy.window.morning} 9:30 am to 12:30 pm`);
   });
 
   // A change set for the wrong day could not be taken back.
@@ -165,9 +165,9 @@ describe("the window times", () => {
     await show();
     await press(copy.formTitle);
     type(copy.start(copy.window.evening, 1), "18:30");
-    expect(said()).toContain(`${copy.window.afternoon}: 12–6 pm → 12–6:30 pm`);
-    expect(said()).toContain(`${copy.window.evening}: 6–9 pm → 6:30–9 pm`);
-    expect(said()).toContain(`${copy.window.morning}: 9 am–12 noon`);
+    expect(said()).toContain(`${copy.window.afternoon}: 12:00 pm to 6:00 pm → 12:00 pm to 6:30 pm`);
+    expect(said()).toContain(`${copy.window.evening}: 6:00 pm to 9:00 pm → 6:30 pm to 9:00 pm`);
+    expect(said()).toContain(`${copy.window.morning}: 9:00 am to 12:00 pm`);
     await press(copy.add);
     expect(sent).toEqual([
       {

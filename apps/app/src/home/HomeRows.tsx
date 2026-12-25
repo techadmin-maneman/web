@@ -7,8 +7,8 @@ import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
-import { dayMonth } from "@maneman/web-kit/dates";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { NotificationsRow } from "../alerts/index.ts";
 import { api, type Me } from "../api.ts";
@@ -65,10 +65,7 @@ function LeadRows({ me }: { me: Me }) {
         meta={
           hours === null
             ? undefined
-            : support.hint(
-                support.within(hours.first_reply),
-                support.hours(support.time(hours.opens_minute), support.time(hours.closes_minute)),
-              )
+            : support.hint(support.within(hours.first_reply), support.hours(hours.opens_minute, hours.closes_minute))
         }
         href={whatsappChat(whatsapp.number)}
         chevron
@@ -98,7 +95,7 @@ function LastVisit() {
       <ListRows>
         <ListRow
           icon={CLIENT_ICONS.calendar}
-          title={`${dayMonth(last.date)} · ${visitTitle(last)}`}
+          title={`${plainDate(last.date)} · ${visitTitle(last)}`}
           meta={last.technician === null ? undefined : firstNameOf(last.technician.name)}
           to={`/visits/${last.id}`}
           chevron

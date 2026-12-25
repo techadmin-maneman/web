@@ -7,11 +7,11 @@ import { Stepper } from "@maneman/ui/Stepper";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { amountOf } from "@maneman/web-kit/figures";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { useId, useState } from "react";
 import { api, type Kit } from "../api.ts";
 import { kit as kitCopy, steps } from "../content.ts";
 import { sayKnown, sayNow, theirs } from "../lang/index.ts";
-import { dayMonth } from "../lib/when.ts";
 import { ItemName } from "./ItemName.tsx";
 import { NotDone, type Problem } from "./NotDone.tsx";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -117,7 +117,7 @@ export function DeliverySection(props: {
         id={headId}
         size="list"
         title={copy.titles[delivery.kind]}
-        end={kitCopy.coming.sent(dayMonth(indiaDate(delivery.sent_at)))}
+        end={kitCopy.coming.sent(plainDate(indiaDate(delivery.sent_at)))}
       />
       <ul className={styles.list}>
         {delivery.lines.map((line) => (

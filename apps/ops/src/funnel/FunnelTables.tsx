@@ -7,8 +7,8 @@ import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
 import { classes } from "@maneman/ui/classes";
 import { columnWidth, type ColumnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { roundRupees } from "@maneman/web-kit/money";
 import { quantity } from "@maneman/web-kit/figures";
-import { rupees } from "@maneman/web-kit/money";
 import { channelNamed } from "@rules/policy/channels.ts";
 import { HEARD_FROM } from "@rules/policy/heard-from.ts";
 import { funnel as copy } from "../content/funnel.ts";
@@ -21,7 +21,8 @@ const COHORT_WIDTHS: readonly (ColumnWidth | undefined)[] = [undefined, "count",
 export function Cohorts({ figures }: { figures: Acquisition }) {
   const { cohort_complete: complete, cohorts } = figures;
   if (cohorts === undefined) return null;
-  const shown = (amount: number, whole: boolean) => (whole ? rupees(amount) : copy.cohorts.soFar(rupees(amount)));
+  const shown = (amount: number, whole: boolean) =>
+    whole ? roundRupees(amount) : copy.cohorts.soFar(roundRupees(amount));
   return (
     <Panel titleId="funnel-cohorts" title={copy.cohorts.title}>
       {cohorts.length === 0 ? (

@@ -44,7 +44,12 @@ export const KNOWN: readonly Known[] = [
     "Segmented: Pressed = ",
   ),
   ...known(CONSOLE, "the console draws every action as its icon", "DeleteAction: At rest = With an icon"),
-  ...known(APPS, "a row's ground under a pointer is the apps' own", "ListRow: Pointer over = ", "ListRow: Pressed = "),
+  ...known(
+    [...PHONES, "site-1440"],
+    "its ground under a pointer shows on the console's cards alone",
+    "ListRow: Pointer over = ",
+    "ListRow: Pressed = ",
+  ),
   ...known(
     [...PHONES, "site-1440"],
     "a table's row is lit in the console alone, whose cards are not its ground's colour",
@@ -101,10 +106,12 @@ export const KNOWN: readonly Known[] = [
     "ProblemCard: Opens: Pointer over = ",
     "ProblemCard: Opens: Pressed = ",
   ),
-  ...known(APPS, "nothing says that it opens", "ComparePair: At rest = Opens: At rest"),
+  ...known(["ops-dark"], "its name is underlined in a hairline's grey, dark on dark", "Apart: Pointer over = "),
+  ...known(ALL, "nothing says that it opens", "ComparePair: At rest = Opens: At rest"),
   ...known(
     APPS,
     "the console's menu, whose ring is navy on navy in an app",
+    "NavAccount: Keyboard focus (ink) = ",
     "NavButton: Keyboard focus (ink) = ",
     "NavItem: Keyboard focus (ink) = ",
     "NavSubItem: Keyboard focus (ink) = ",

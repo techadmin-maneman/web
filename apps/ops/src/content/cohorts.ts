@@ -1,6 +1,6 @@
 // The Cohorts page's words (docs/posthog/DESIGN.md). No design draws it; every word here is ours.
 
-import { quantity } from "@maneman/web-kit/figures";
+import { counted, percent, quantity } from "@maneman/web-kit/figures";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import type { CohortStatus } from "@rules/policy/lead-groups.ts";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
@@ -19,7 +19,7 @@ const inLine = (words: string) => words.charAt(0).toLowerCase() + words.slice(1)
 const standing = (count: number, status: CohortStatus) =>
   keptWhole(`${quantity(count)} ${inLine(statuses[status]).replaceAll(" ", "\u00a0")}`);
 
-const share = (part: number, whole: number) => keptWhole(`${String(Math.round((part / whole) * 100))}%`);
+const share = (part: number, whole: number) => percent((part / whole) * 100);
 
 export const cohorts = {
   /** The days both tables count the people who joined in. */
@@ -46,8 +46,8 @@ export const cohorts = {
     before: (booked: number, came: number) =>
       keptWhole(came === 0 ? "None came before" : `Before:\u00a0${share(booked, came)}`),
     /** Beneath the table: which days "before" is, and the day its people are counted as they stood on. */
-    daysBefore: (days: number, [from, to]: readonly [string, string], stoodOn: string) =>
-      keptWhole(`Before: ${quantity(days)} days, ${from} to ${to}, as of ${stoodOn}`),
+    daysBefore: (days: number, range: string, stoodOn: string) =>
+      keptWhole(`Before: ${counted(days, "day", "days")}, ${range}, as of ${stoodOn}`),
     dayBefore: (day: string, stoodOn: string | null) =>
       keptWhole(`Before: ${day}${stoodOn === null ? "" : `, as of ${stoodOn}`}`),
     keptSince: (day: string) => keptWhole(`Compares only days after ${day}.`),

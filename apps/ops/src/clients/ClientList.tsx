@@ -15,7 +15,7 @@ import { columnWidth, rowRule, type RuleTone, Table } from "@maneman/ui/Table";
 import { ListRow, ListRows, type EndTone } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { useLoad } from "@maneman/ui/useLoad";
-import { indiaClock, indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { hasName } from "@rules/lib/person-name.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { type ClientList as Listed, type ClientListQuery, type TaskGroup, type Tasks } from "../api.ts";
@@ -43,6 +43,7 @@ import { filtersOn, ListNarrowing } from "../lib/ListNarrowing.tsx";
 import { ListPages, useListPages } from "../lib/list-pages.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { plainDay } from "@maneman/web-kit/plain-date";
 
 const copy = clients.list;
 
@@ -92,8 +93,10 @@ function nextVisitOf(client: Listed["clients"][number], today: string): ReactNod
   if (client.under_way) return copy.underWay;
   if (client.next_visit === null) return <NoValue />;
   const day = indiaDate(client.next_visit);
-  if (day < today) return copy.overdue(shortDate(day));
-  return keptWhole(`${shortDate(day)}, ${indiaClock(client.next_visit)}`);
+  if (day < today) return copy.overdue(plainDay(day));
+  // A day in another year says it, and is the longer for it: its time goes beneath where the column is short.
+  const [on, at] = [keptWhole(`${plainDay(day)},`), keptWhole(clockOf(client.next_visit))];
+  return day.slice(0, 4) === today.slice(0, 4) ? `${on}\u00a0${at}` : `${on} ${at}`;
 }
 
 /** The task waiting longest on a client, by when it falls due, from the board the navigation reads. */
@@ -225,7 +228,7 @@ function Rows({ listed, needs, query }: { listed: Listed; needs: Needs; query: C
                 <td>
                   <Stage client={client} />
                 </td>
-                <td>{nextVisitOf(client, today)}</td>
+                <td className={styles.nextVisit}>{nextVisitOf(client, today)}</td>
                 <td>
                   {need !== undefined && (
                     <Badge tone={rule === "error" ? "error" : "attention"}>{tasks.groups[need.group]}</Badge>

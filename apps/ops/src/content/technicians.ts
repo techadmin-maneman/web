@@ -1,6 +1,8 @@
 // Technicians: the roster, a technician's page, their leave and phones, and the waiting list's line.
 
-import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
+import { daysFromTo, hoursFromTo } from "../lib/written.ts";
+import { lengthShort } from "@maneman/web-kit/visit-length";
+import { amountOf, counted, percent, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
@@ -41,22 +43,18 @@ export const technicians = {
   /** The two columns counted from the jobs themselves (src/domain/dispatch/technician-work.ts). */
   work: {
     /** The average itself: "1 h 24 min", and "48 min" under the hour. */
-    average: (hours: number, minutes: number) => {
-      if (hours === 0) return `${String(minutes)} min`;
-      if (minutes === 0) return `${String(hours)} h`;
-      return `${String(hours)} h ${String(minutes)} min`;
-    },
+    average: lengthShort,
     /** Over how many days back the two columns count; ops's own period is the first choice. */
     over: "Over",
-    days: (days: number) => keptWhole(days === 365 ? "Last 12 months" : `Last ${String(days)} days`),
+    days: (days: number) => keptWhole(days === 365 ? "Last 12 months" : `Last ${counted(days, "day", "days")}`),
     /** The same on a phone, where the period's segments share one row. */
-    shortDays: (days: number) => keptWhole(days === 365 ? "1 year" : `${String(days)} days`),
+    shortDays: (days: number) => keptWhole(days === 365 ? "1 year" : counted(days, "day", "days")),
     /** When the phone timed fewer jobs than were finished, the average says what it is of: "13 of 14 timed". */
     base: (timed: number, jobs: number) => keptWhole(`${String(timed)} of ${String(jobs)} timed`),
     /** The jobs checked in by the end of the arrival window, of all done: "92%". */
-    onTime: (onTime: number, jobs: number) => keptWhole(`${String(Math.round((onTime / jobs) * 100))}%`),
+    onTime: (onTime: number, jobs: number) => percent((onTime / jobs) * 100),
     /** Beneath the table, where the board writes its own note: what the two columns count. */
-    period: (from: string, to: string) => keptWhole(`Jobs ${from} to ${to}`),
+    period: (from: string, to: string) => `Jobs ${daysFromTo(from, to)}`,
     /** The board's fifth column, which no route can answer (docs/open-points.md, item 59). */
   },
   /** A technician's head: where they stand today beside their name, their facts beneath, and its actions. */
@@ -82,7 +80,7 @@ export const technicians = {
   /** The four figures beneath a technician's head. */
   figures: {
     toCome: "Visits to come",
-    jobs: (days: number) => keptWhole(`Jobs, last ${String(days)} days`),
+    jobs: (days: number) => keptWhole(`Jobs, last ${counted(days, "day", "days")}`),
     jobCount: (jobs: number) => keptWhole(`${quantity(jobs)} ${jobs === 1 ? "job" : "jobs"}`),
     onTime: "On time",
     /** How many items their kit is short of for the visits allotted to them: "2 items". */
@@ -106,7 +104,7 @@ export const technicians = {
     title: "Working hours",
     city: "Their city’s hours, every day",
     /** "Monday to Saturday · 9:00 am to 6:00 pm", one line a run of days with the same hours. */
-    line: (days: string, from: string, to: string) => keptWhole(`${days} · ${from} to ${to}`),
+    line: (days: string, from: string, to: string) => keptWhole(`${days} · ${hoursFromTo(from, to)}`),
     run: (first: string, last: string) => keptWhole(first === last ? first : `${first} to ${last}`),
     off: (days: string) => keptWhole(`Off ${days}`),
     worksOn: "Works on",
@@ -151,8 +149,8 @@ export const technicians = {
   },
   week: {
     open: "Open on the board",
-    /** Under a day's name: "9 am to 8 pm", "Off", or their city's hours where they keep them every day. */
-    hours: (from: string, to: string) => keptWhole(`${from} to ${to}`),
+    /** Under a day's name: "9:00 am to 8:00 pm", "Off", or their city's hours where they keep them every day. */
+    hours: hoursFromTo,
     off: "Off",
     cityHours: "City’s hours",
     /** Today's name in the week, said as well as drawn in amber. */
@@ -236,7 +234,7 @@ export const technicians = {
   leave: {
     none: "No leave recorded.",
     /** "19 to 23 Sep", and "19 Sep" for a single day. */
-    period: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),
+    period: daysFromTo,
     add: "Record leave",
     addLabel: (technician: string) => keptWhole(`Record leave for ${technician}`),
     /** The one day part of which is taken. */
@@ -248,7 +246,7 @@ export const technicians = {
     fromTime: "From",
     toTime: "Until",
     /** "21 Sep, 2:00 pm to 5:00 pm" */
-    hours: (date: string, from: string, to: string) => keptWhole(`${date}, ${from} to ${to}`),
+    hours: (date: string, from: string, to: string) => keptWhole(`${date}, ${hoursFromTo(from, to)}`),
     note: "Note (optional)",
     save: "Record",
     saving: "Recording…",

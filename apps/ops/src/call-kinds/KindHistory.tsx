@@ -5,7 +5,8 @@ import { typeLook } from "@maneman/ui/type";
 import { RowButton } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { Panel } from "@maneman/ui/Panel";
-import { dayMonth, indiaDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { staffName, whoWords } from "../lib/who.ts";
 import history from "../lib/word-history.module.css";
@@ -35,7 +36,7 @@ export function KindHistory({ history: past, onBack }: Props) {
       <div className={classes(styles.inset, styles.past)}>
         <ol className={history.versions}>
           {past.map((each, at) => {
-            const by = copy.history.by(staffName(whoWords(each.approved.by)), dayMonth(indiaDate(each.approved.at)));
+            const by = copy.history.by(staffName(whoWords(each.approved.by)), plainDate(indiaDate(each.approved.at)));
             return (
               <li key={each.version} className={history.version}>
                 <span className={typeLook("secondary", history.when)}>{by}</span>

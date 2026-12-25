@@ -16,6 +16,7 @@
 // One that holds more than a list, as a calendar, is `bare`: what it holds draws its own frame, over everything, beside
 // the button it is given, where a drawer's edge cannot cut it (./useBeside.ts).
 
+import { quantity } from "@maneman/web-kit/figures";
 import { ICONS } from "@maneman/brand/icons";
 import {
   useEffect,
@@ -97,7 +98,7 @@ function Shown(props: {
   return (
     <>
       {children}
-      {count !== undefined && count > 0 && <span className={styles.count}>{count}</span>}
+      {count !== undefined && count > 0 && <span className={styles.count}>{quantity(count)}</span>}
     </>
   );
 }

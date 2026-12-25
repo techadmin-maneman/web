@@ -8,8 +8,8 @@ import { Button } from "@maneman/ui/Button";
 import { Radio } from "@maneman/ui/Field";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
-import { dayMonth } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { useCallback } from "react";
 import { api, type Job, type Options } from "../api.ts";
 import { options as copy } from "../content.ts";
@@ -88,7 +88,7 @@ function Looks({ looks }: { looks: Options["looks"] }) {
       </h2>
       <div className={styles.looks}>
         {looks.map((look) => (
-          <img key={look.id} className={styles.look} src={look.url} alt={copy.look(dayMonth(look.made_on))} />
+          <img key={look.id} className={styles.look} src={look.url} alt={copy.look(plainDate(look.made_on))} />
         ))}
       </div>
     </section>

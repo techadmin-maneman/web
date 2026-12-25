@@ -12,10 +12,10 @@ import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, Table, TableScroll 
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { roundRupees, rupees } from "@maneman/web-kit/money";
 import { fullDate, fullMonth } from "@maneman/web-kit/dates";
 import { sumOf } from "@maneman/web-kit/figures";
 import { dotsKept } from "@maneman/web-kit/kept-whole";
-import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { channelNamed } from "@rules/policy/channels.ts";
 import { spend as copy } from "../content/spend.ts";
@@ -39,7 +39,7 @@ const dayWords = (entry: SpendEntry) =>
 const daysOf = (entry: SpendEntry): string | readonly [string, string] =>
   entry.spent_date ?? [`${entry.month}-01`, `${entry.month}-31`];
 
-const totalOf = (entries: readonly SpendEntry[]) => rupees(sumOf(entries, (entry) => entry.amount));
+const totalOf = (entries: readonly SpendEntry[]) => roundRupees(sumOf(entries, (entry) => entry.amount));
 
 /** An entry as its buttons name it: its day, its city and its amount. */
 const nameOf = (entry: SpendEntry) => [dayWords(entry), entry.city ?? copy.national, rupees(entry.amount)] as const;

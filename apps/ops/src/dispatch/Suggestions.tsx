@@ -7,7 +7,7 @@ import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Panel } from "@maneman/ui/Panel";
 import { useLoad } from "@maneman/ui/useLoad";
-import { indiaClock, indiaDate } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { distance } from "@maneman/web-kit/figures";
 import { useCallback, useState } from "react";
 import type { BoardRow, Unassigned } from "../api.ts";
@@ -81,7 +81,7 @@ export function Suggestions(props: {
               >
                 {[
                   suggestion.technician.name,
-                  copy.free(indiaClock(suggestion.start.starts_at)),
+                  copy.free(clockOf(suggestion.start.starts_at)),
                   ...(suggestion.km === null ? [] : [copy.away(distance(suggestion.km * 1000))]),
                 ].join(" · ")}
               </ChoiceCard>

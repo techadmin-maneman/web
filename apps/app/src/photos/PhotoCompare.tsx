@@ -10,7 +10,8 @@ import { Compare, COMPARE_BEFORE } from "@maneman/ui/Compare";
 import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { Icon } from "@maneman/ui/Icon";
 import { ARRIVE } from "@maneman/ui/motion";
-import { fullDate, shortDate } from "@maneman/web-kit/dates";
+import { fullDate } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { useEffect, useState } from "react";
 import type { Angle, PhotoTimeline } from "../api.ts";
 import { photos, VISIT_TYPES } from "../content.ts";
@@ -43,7 +44,7 @@ function Picker(props: { label: string; visits: readonly Visit[]; chosen: Visit;
 }
 
 /** A side's tag: a first fit by that name, which is where a client's story starts; any other visit by its day. */
-const tagOf = (visit: Visit) => (visit.type === "first_fit" ? VISIT_TYPES.first_fit : shortDate(visit.date));
+const tagOf = (visit: Visit) => (visit.type === "first_fit" ? VISIT_TYPES.first_fit : plainDay(visit.date));
 
 /** Both sides of one angle; the earlier is cut at the divider. */
 function Sides(props: { from: Visit; to: Visit; angle: Angle; className?: string; onFailed: () => void }) {

@@ -5,7 +5,7 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { indiaClock } from "@maneman/web-kit/dates";
+import { clockOf } from "@maneman/web-kit/dates";
 import { useCallback, useEffect, useState } from "react";
 import { mapLink } from "@rules/policy/safety.ts";
 import { api, type OpenSos } from "../api.ts";
@@ -28,11 +28,11 @@ function OneSos({ sos, mayHandle, onHandled }: { sos: OpenSos; mayHandle: boolea
   return (
     <div className={styles.sos} role="alert">
       <div className={styles.what}>
-        <p className={styles.title}>{copy.title(sos.technician.name, indiaClock(sos.sent_at))}</p>
+        <p className={styles.title}>{copy.title(sos.technician.name, clockOf(sos.sent_at))}</p>
         <p className={styles.line}>
-          {sos.visit === null ? copy.noVisit : copy.visit(sos.visit.client_name, indiaClock(sos.visit.starts_at))}
+          {sos.visit === null ? copy.noVisit : copy.visit(sos.visit.client_name, clockOf(sos.visit.starts_at))}
           {" · "}
-          {sos.safe_at === null ? copy.call : copy.safe(indiaClock(sos.safe_at))}
+          {sos.safe_at === null ? copy.call : copy.safe(clockOf(sos.safe_at))}
         </p>
       </div>
       <div className={styles.actions}>
@@ -47,7 +47,7 @@ function OneSos({ sos, mayHandle, onHandled }: { sos: OpenSos; mayHandle: boolea
             target="_blank"
             rel="noopener noreferrer"
           >
-            {copy.map(indiaClock(sos.position.at))}
+            {copy.map(clockOf(sos.position.at))}
           </ButtonLink>
         )}
         {mayHandle && (

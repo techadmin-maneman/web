@@ -31,9 +31,9 @@ test("books the service of a patch we did not supply, by payment link", async ({
   await page.getByRole("button", { name: book.open }).click();
   const booking = panel(page);
   await booking.getByRole("radio", { name: book.kinds.service, exact: true }).check();
-  await booking.getByRole("radio", { name: "12 pm", exact: true }).check();
+  await booking.getByRole("radio", { name: "12:00 pm", exact: true }).check();
   await expect(booking).toContainText(book.pays.link("Rs. 1,200"));
-  await booking.getByRole("button", { name: book.bookAt("Thu 23 Sep", "12 pm") }).click();
+  await booking.getByRole("button", { name: book.bookAt("Thu 23 Sep", "12:00 pm") }).click();
   await expect(booking.getByRole("status").filter({ hasText: "Rs. 1,200" })).toContainText(own.name);
   expect(sent).toMatchObject([{ client: CLIENT.id, kind: "service", tier: "own_patch" }]);
 });

@@ -10,7 +10,7 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { clockOf } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { useEffect, useRef, useState } from "react";
@@ -24,6 +24,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { CoverChoice } from "./book-choices.tsx";
 import { payLines } from "./book-pays.ts";
 import { Refusal } from "@maneman/ui/Refusal";
+import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { clientsApi } from "./clients-api.ts";
 import { WhatIsBooked, WhenAndWho } from "./BookSteps.tsx";
 import { copy, type Choice, kindOf, type Picked, slotOf } from "./book-slot.ts";
@@ -66,8 +67,8 @@ const footLines = (
   paid: Parameters<typeof payLines>[2],
 ) => payLines(choice, offered, paid, replacesLine(choice, prefill));
 
-/** "Wed 23 Sep, 9 am": when the link closes. */
-const whenOf = (instant: string) => `${shortDate(indiaDate(instant))}, ${indiaClock(instant)}`;
+/** "Wed 23 Sep, 9:00 am": when the link closes. */
+const whenOf = (instant: string) => dayTime(instant);
 
 /** The add-ons ticked that the visit chosen offers; null where it offers none, as a demo alone never does. */
 const tickedOffered = (choice: Choice, offered: VisitAvailability, ticked: readonly string[]) =>
@@ -88,7 +89,7 @@ function outcomeOf(booked: VisitBooked): string {
 function Booked({ booked }: { booked: VisitBooked }) {
   const { name } = booked.technician;
   const technician = booked.technician_draft ? copy.draftTechnician(name) : name;
-  const summary = copy.summary(booked.service.name, shortDate(booked.date), indiaClock(booked.starts_at), technician);
+  const summary = copy.summary(booked.service.name, plainDay(booked.date), clockOf(booked.starts_at), technician);
   const outcome = outcomeOf(booked);
   return (
     <>
@@ -247,8 +248,7 @@ function BookFoot(props: {
   blocked: boolean;
 }) {
   const { day, chosen } = props;
-  const label =
-    day === undefined || chosen === null ? copy.chooseTime : copy.bookAt(shortDate(day), indiaClock(chosen));
+  const label = day === undefined || chosen === null ? copy.chooseTime : copy.bookAt(plainDay(day), clockOf(chosen));
   return (
     <div className={shared.foot}>
       {props.lines.length === 1 ? (

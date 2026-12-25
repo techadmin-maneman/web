@@ -330,6 +330,7 @@
   --ui-box: var(--ink);
   --ui-tint: var(--ink-raised);
   --ui-pressed: var(--ink-disabled);
+  --ui-shade: var(--ink-disabled);
   --ui-text: var(--white);
   --ui-title: var(--white);
   --ui-text-soft: var(--mist-300);

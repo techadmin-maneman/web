@@ -39,8 +39,10 @@ test("draws the week, every technician and the jobs on their days", async ({ pag
   ]);
   await expect(page.getByRole("button", { name: ROHIT_BLOCK })).toContainText("Sec 65 · service");
   // Each block says when it starts, not only its window.
-  await expect(page.getByRole("button", { name: ROHIT_BLOCK })).toContainText("9 am");
-  await expect(page.getByRole("button", { name: "Sanjay B., Sat 20 Sep, 9 am" })).toContainText("Sec 43 · first fit");
+  await expect(page.getByRole("button", { name: ROHIT_BLOCK })).toContainText("9:00 am");
+  await expect(page.getByRole("button", { name: "Sanjay B., Sat 20 Sep, 9:00 am" })).toContainText(
+    "Sec 43 · first fit",
+  );
 });
 
 // The visits by kind, a chip each, a consultation and fit in one visit a kind of its own.
@@ -53,7 +55,7 @@ test("shows one kind of visit alone from its chip, and every kind again from All
 
   await kinds.getByRole("radio", { name: opsCopy.dispatch.kinds.first_fit, exact: true }).click();
   await expect(kinds.getByRole("radio", { name: opsCopy.dispatch.kinds.first_fit, exact: true })).toBeChecked();
-  await expect(page.getByRole("button", { name: "Sanjay B., Sat 20 Sep, 9 am" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sanjay B., Sat 20 Sep, 9:00 am" })).toBeVisible();
   await expect(page.getByRole("button", { name: ROHIT_BLOCK })).toHaveCount(0);
 
   await kinds.getByRole("radio", { name: opsCopy.dispatch.kinds.all, exact: true }).click();
@@ -76,20 +78,45 @@ test("draws each job as tall as the slots it takes, so its size reads from its h
   const heightOf = async (name: string) => (await page.getByRole("button", { name }).boundingBox())?.height ?? 0;
 
   const oneSlot = await heightOf(ROHIT_BLOCK);
-  const slotAndAHalf = await heightOf("Kunal M., Tue 23 Sep, 12 pm");
-  const twoSlots = await heightOf("Sanjay B., Sat 20 Sep, 9 am");
+  const slotAndAHalf = await heightOf("Kunal M., Tue 23 Sep, 12:00 pm");
+  const twoSlots = await heightOf("Sanjay B., Sat 20 Sep, 9:00 am");
 
   expect(Math.abs(oneSlot - 42)).toBeLessThanOrEqual(1);
   expect(Math.abs(slotAndAHalf - 63)).toBeLessThanOrEqual(1);
   expect(Math.abs(twoSlots - 84)).toBeLessThanOrEqual(1);
 });
 
+// A name and its time share a line where both fit, and the time goes beneath where they do not.
+for (const width of [1280, 1366, 1440]) {
+  test(`shows each client's name whole on the week at ${String(width)}, clear of its time`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    await page.evaluate(() => document.fonts.ready);
+    const names = await page
+      .getByRole("table")
+      .locator("td button span[title]")
+      .evaluateAll((all) =>
+        all.map((name) => {
+          const time = name.nextElementSibling?.getBoundingClientRect();
+          const box = name.getBoundingClientRect();
+          return {
+            name: name.textContent,
+            whole: name.scrollWidth <= name.clientWidth,
+            clear: time !== undefined && (time.left >= box.right || time.top >= box.bottom),
+          };
+        }),
+      );
+    expect(names).toHaveLength(26);
+    expect(names.filter(({ whole, clear }) => !whole || !clear)).toEqual([]);
+  });
+}
+
 test("marks the days a technician is away, and still shows the jobs already on them", async ({ page }) => {
   await open(page);
   // Faizan is away on the Sunday and the Monday, and holds a job on each.
   await expect(page.getByText("Faizan Ali is away on Sun 21 Sep")).toBeAttached();
   await expect(page.getByText("Faizan Ali is away on Mon 22 Sep")).toBeAttached();
-  await expect(page.getByRole("button", { name: "Nitin R., Sun 21 Sep, 12 pm" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Nitin R., Sun 21 Sep, 12:00 pm" })).toBeVisible();
   await expect(page.getByText("Faizan Ali is away on Tue 23 Sep")).toHaveCount(0);
   // The mark was named by an aria-label on a plain span, which ARIA forbids.
   await expect(page.locator("main span[aria-label]")).toHaveCount(0);
@@ -121,7 +148,7 @@ test("marks leave over part of a day with its hours, and not as a day away", asy
   const sandeep = BOARD.technicians[1]?.technician_id ?? "";
   const part = { technician_id: sandeep, from: "2025-09-23", to: "2025-09-23", from_time: "14:00", to_time: "17:00" };
   await open(page, { [READ_BOARD]: json({ ...BOARD, leave: [...BOARD.leave, { ...part, note: null }] }) });
-  await expect(page.getByText("Sandeep Yadav is away 2–5 pm on Tue 23 Sep")).toBeAttached();
+  await expect(page.getByText("Sandeep Yadav is away 2:00 pm to 5:00 pm on Tue 23 Sep")).toBeAttached();
   await expect(page.getByText("Sandeep Yadav is away on Tue 23 Sep")).toHaveCount(0);
 });
 
@@ -136,8 +163,8 @@ test("says how much of a day the job takes, and lists only the technicians' days
   await expect(page.getByText("Moving Rohit M., service visit, 1 h 30 min.")).toBeVisible();
   // Each line's kept-whole spaces read as plain ones.
   const days = (await listed(page).allInnerTexts()).map((day) => day.replaceAll("\u00a0", " "));
-  expect(days).toContain("Arjun Negi · Sun 21 Sep · from 9 am");
-  expect(days).toContain("Faizan Ali · Tue 23 Sep · from 9 am");
+  expect(days).toContain("Arjun Negi · Sun 21 Sep · from 9:00 am");
+  expect(days).toContain("Faizan Ali · Tue 23 Sep · from 9:00 am");
   // Faizan is away on the Sunday, and Arjun's Tuesday has no room at all.
   expect(days.filter((day) => day.startsWith("Faizan Ali · Sun 21 Sep"))).toEqual([]);
   expect(days.filter((day) => day.startsWith("Arjun Negi · Tue 23 Sep"))).toEqual([]);
@@ -147,7 +174,7 @@ test("says how much of a day the job takes, and lists only the technicians' days
   // Sandeep's Saturday afternoon is full: his day's sheet offers the morning and the evening.
   await moveTo(page, "Sandeep Yadav", "Sat 20 Sep");
   const starts = page.getByRole("dialog").getByLabel(opsCopy.dispatch.move.start).locator("option");
-  await expect(starts).toHaveText(["9 am", "4 pm"]);
+  await expect(starts).toHaveText(["9:00 am", "4:00 pm"]);
 });
 
 test("names leave when the server refuses a move onto a day off", async ({ page }) => {
@@ -212,7 +239,7 @@ test("opens a block’s drawer with the client, the badge, and both ways to reac
   await press(page, ROHIT_BLOCK);
 
   const drawer = page.getByRole("dialog", { name: "Rohit Malhotra" });
-  await expect(drawer).toContainText("Fri 19 Sep · 9 am · Imran Qureshi");
+  await expect(drawer).toContainText("Fri 19 Sep · 9:00 am · Imran Qureshi");
   await expect(drawer).toContainText(opsCopy.dispatch.drawer.badges.prepaid);
   await expect(drawer).toContainText("Service visit · 1 h 30 min");
   await expect(drawer).toContainText("Sec 65 · 122018");
@@ -235,9 +262,9 @@ test("opens a block’s drawer with the client, the badge, and both ways to reac
 // A building pin far from the door blocked the job, and ops had no way to let the technician in.
 test("lets the technician check in to a visit today past the geofence, with a reason", async ({ page }) => {
   const startsAt = ROHIT_JOB?.starts_at ?? "";
-  await page.clock.setFixedTime(new Date(Date.parse(startsAt) - 30 * 60_000));
+  const before = new Date(Date.parse(startsAt) - 30 * 60_000);
   const sent = sentTo(page, `/api/visits/${ROHIT_JOB?.appointment_id ?? ""}/let-in`);
-  await open(page, { [`POST /api/visits/${ROHIT_JOB?.appointment_id ?? ""}/let-in`]: json({ let_in: true }) });
+  await open(page, { [`POST /api/visits/${ROHIT_JOB?.appointment_id ?? ""}/let-in`]: json({ let_in: true }) }, before);
   await press(page, ROHIT_BLOCK);
   await page
     .getByRole("dialog", { name: "Rohit Malhotra" })
@@ -254,7 +281,7 @@ test("lets the technician check in to a visit today past the geofence, with a re
 });
 
 test("offers no way past the geofence for a visit on another day", async ({ page }) => {
-  await open(page);
+  await open(page, {}, new Date("2025-09-18T02:30:00Z"));
   await press(page, ROHIT_BLOCK);
   await expect(
     page.getByRole("dialog", { name: "Rohit Malhotra" }).getByRole("button", { name: opsCopy.dispatch.drawer.letIn }),

@@ -6,11 +6,16 @@
 // screens.
 //
 //   npm run build:site -- --env local && npm run build:app -- --env local && npm run build:tech -- --env local
-//   node scripts/ci/lighthouse.ts
+//   node scripts/ci/lighthouse.ts              every page
+//   node scripts/ci/lighthouse.ts book gurgaon  the pages named
 //
-// Each page is audited three times and judged by the median of each score and metric, since one run on a shared
-// machine varies by half a second. Reports go to lighthouse/ (git-ignored), the median run's; every figure is
-// printed, and the run fails on any the page's budget names.
+// Each page is audited three times and judged by the median of each score and metric. Reports go to lighthouse/
+// (git-ignored), the median run's; every figure is printed.
+//
+// Lighthouse loads the page at full speed and works out from that load what a slow phone would see. Its largest paint
+// counts every script that arrived before the paint, so a few milliseconds either way move it by up to a second. A
+// page over its budget is therefore audited again with the slow network and processor applied to the load itself, and
+// the run fails on what is over there too. Such an audit takes half a minute, too long for every page.
 //
 // Lighthouse measures a page load, so it cannot measure INP, which needs real
 // interactions; Total Blocking Time is its stand-in, held to the same 200 ms.
@@ -99,6 +104,11 @@ const PAGES: readonly { name: string; url: string; budget: Budget }[] = [
 /** How many times each page is audited; the median of them is what is judged. */
 const RUNS = 3;
 
+type Audited = NonNullable<Awaited<ReturnType<typeof lighthouse>>>;
+
+/** "simulate" works the slow phone out from a load at full speed; "devtools" slows the load itself. */
+type Throttling = "simulate" | "devtools";
+
 const median = (values: readonly number[]): number =>
   [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? Infinity;
 
@@ -107,6 +117,66 @@ const answers = (url: string) =>
     (response) => response,
     () => null,
   );
+
+async function audit(url: string, throttlingMethod: Throttling): Promise<Audited> {
+  const result = await lighthouse(url, {
+    port: DEBUG_PORT,
+    output: "html",
+    logLevel: "error",
+    onlyCategories: [...CATEGORIES],
+    skipAudits: ["is-crawlable"],
+    throttlingMethod,
+  });
+  if (result === undefined) throw new Error(`Lighthouse returned nothing for ${url}`);
+  return result;
+}
+
+const lcpOf = (run: Audited) => run.lhr.audits["largest-contentful-paint"]?.numericValue ?? Infinity;
+
+/** Keeps the report of the run whose largest paint is the median. */
+function keepReport(name: string, runs: readonly Audited[]): void {
+  const kept = [...runs].sort((a, b) => lcpOf(a) - lcpOf(b))[Math.floor(runs.length / 2)];
+  if (kept === undefined) return;
+  writeFileSync(`lighthouse/${name}.html`, Array.isArray(kept.report) ? kept.report.join("") : kept.report);
+}
+
+const scoreOf = (runs: readonly Audited[], category: (typeof CATEGORIES)[number]) =>
+  median(runs.map((run) => run.lhr.categories[category]?.score ?? 0));
+
+const valueOf = (runs: readonly Audited[], metric: (typeof METRICS)[number]) =>
+  median(runs.map((run) => run.lhr.audits[metric]?.numericValue ?? Infinity));
+
+function print(name: string, runs: readonly Audited[]): void {
+  const scores = CATEGORIES.map((category) => `${category} ${String(Math.round(scoreOf(runs, category) * 100))}`);
+  const values = METRICS.map(
+    (metric) => `${metric} ${valueOf(runs, metric).toFixed(metric === "cumulative-layout-shift" ? 3 : 0)}`,
+  );
+  console.log(`${name.padEnd(7)} ${[...scores, ...values].join(" · ")}`);
+}
+
+/** The median figures over a page's budget: what each is called, and by how much. */
+function overBudget(budget: Budget, runs: readonly Audited[]): Map<string, string> {
+  const over = new Map<string, string>();
+  for (const category of CATEGORIES) {
+    const score = scoreOf(runs, category);
+    const minimum = budget.scores[category];
+    if (minimum !== undefined && score < minimum) over.set(category, `${String(score)} < ${String(minimum)}`);
+  }
+  for (const metric of METRICS) {
+    const value = valueOf(runs, metric);
+    const maximum = budget.metrics[metric];
+    if (maximum !== undefined && value >= maximum) over.set(metric, `${String(value)} ≥ ${String(maximum)}`);
+  }
+  return over;
+}
+
+/** A page's audits on a slowed load. Where two agree on what is over, a third cannot move the median across. */
+async function auditSlowed(url: string, budget: Budget): Promise<Audited[]> {
+  const first = await audit(url, "devtools");
+  const second = await audit(url, "devtools");
+  const over = [first, second].map((run) => [...overBudget(budget, [run]).keys()].join());
+  return over[0] === over[1] ? [first, second] : [first, second, await audit(url, "devtools")];
+}
 
 /** Waits for the local mm-api, and makes sure it is the local one and not another server on the port. */
 async function waitForLocalApi(url: string): Promise<void> {
@@ -128,6 +198,11 @@ function stop(child: ChildProcess): void {
   if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"]);
   else process.kill(-child.pid);
 }
+
+const named = process.argv.slice(2);
+const unknown = named.filter((name) => !PAGES.some((page) => page.name === name));
+if (unknown.length > 0) throw new Error(`no page is called ${unknown.join(", ")}`);
+const pages = named.length === 0 ? PAGES : PAGES.filter((page) => named.includes(page.name));
 
 for (const port of [SITE_PORT, APP_PORT, TECH_PORT, API_PORT]) {
   if ((await answers(`http://127.0.0.1:${String(port)}/`)) !== null) throw new Error(`port ${String(port)} is in use`);
@@ -161,44 +236,20 @@ const failures: string[] = [];
 try {
   await waitForLocalApi(`http://127.0.0.1:${String(API_PORT)}/api/health`);
   mkdirSync("lighthouse", { recursive: true });
-  for (const page of PAGES) {
-    const runs: NonNullable<Awaited<ReturnType<typeof lighthouse>>>[] = [];
-    for (let run = 0; run < RUNS; run += 1) {
-      const result = await lighthouse(page.url, {
-        port: DEBUG_PORT,
-        output: "html",
-        logLevel: "error",
-        onlyCategories: [...CATEGORIES],
-        skipAudits: ["is-crawlable"],
-      });
-      if (result === undefined) throw new Error(`Lighthouse returned nothing for ${page.url}`);
-      runs.push(result);
-    }
-    const lcpOf = (run: (typeof runs)[number]) => run.lhr.audits["largest-contentful-paint"]?.numericValue ?? Infinity;
-    // The report kept is the run whose largest paint is the median.
-    const kept = [...runs].sort((a, b) => lcpOf(a) - lcpOf(b))[Math.floor(RUNS / 2)];
-    if (kept !== undefined) {
-      writeFileSync(`lighthouse/${page.name}.html`, Array.isArray(kept.report) ? kept.report.join("") : kept.report);
-    }
+  for (const page of pages) {
+    const runs: Audited[] = [];
+    for (let run = 0; run < RUNS; run += 1) runs.push(await audit(page.url, "simulate"));
+    keepReport(page.name, runs);
+    print(page.name, runs);
+    const over = overBudget(page.budget, runs);
+    if (over.size === 0) continue;
 
-    const line: string[] = [];
-    for (const category of CATEGORIES) {
-      const score = median(runs.map((run) => run.lhr.categories[category]?.score ?? 0));
-      const minimum = page.budget.scores[category];
-      line.push(`${category} ${String(Math.round(score * 100))}`);
-      if (minimum !== undefined && score < minimum) {
-        failures.push(`${page.name}: ${category} ${String(score)} < ${String(minimum)}`);
-      }
+    const slowed = await auditSlowed(page.url, page.budget);
+    keepReport(`${page.name}-slowed`, slowed);
+    print(`${page.name}, slowed`, slowed);
+    for (const [figure, by] of overBudget(page.budget, slowed)) {
+      if (over.has(figure)) failures.push(`${page.name}: ${figure} ${by}`);
     }
-    for (const audit of METRICS) {
-      const value = median(runs.map((run) => run.lhr.audits[audit]?.numericValue ?? Infinity));
-      const maximum = page.budget.metrics[audit];
-      line.push(`${audit} ${value.toFixed(audit === "cumulative-layout-shift" ? 3 : 0)}`);
-      if (maximum !== undefined && value >= maximum) {
-        failures.push(`${page.name}: ${audit} ${String(value)} ≥ ${String(maximum)}`);
-      }
-    }
-    console.log(`${page.name.padEnd(7)} ${line.join(" · ")}`);
   }
 } finally {
   await browser.close();

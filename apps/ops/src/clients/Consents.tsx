@@ -66,8 +66,8 @@ function UsageRow({ usage }: { usage: UsageChoice }) {
       <td className={usage.measured ? undefined : styles.withdrawn}>
         {usage.measured ? copy.usage.on : copy.usage.off}
       </td>
-      <td className={styles.quiet}>{usage.at === null ? clients.unknown : longDate(usage.at)}</td>
-      <td className={styles.quiet}>{usage.at === null ? clients.unknown : copy.sources.app_profile}</td>
+      <td className={styles.quiet}>{usage.at === null ? <NoValue /> : longDate(usage.at)}</td>
+      <td className={styles.quiet}>{usage.at === null ? <NoValue /> : copy.sources.app_profile}</td>
     </tr>
   );
 }

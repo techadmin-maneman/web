@@ -10,12 +10,12 @@ import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
 import { DateInput, Field } from "@maneman/ui/Field";
 import { TimePicker } from "@maneman/ui/TimePicker";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Panel } from "@maneman/ui/Panel";
 import { useLoad } from "@maneman/ui/useLoad";
-import { dayMonth, longDate, shortDate } from "@maneman/web-kit/dates";
-import { timeRange, UNBROKEN } from "@rules/lib/time-range.ts";
+import { hoursFromTo } from "../lib/written.ts";
 import { windowTimesOf } from "@rules/policy/slot-times.ts";
 import { WINDOW_SLOT_MAP } from "@rules/config/scheduling.ts";
 import { useState } from "react";
@@ -28,6 +28,7 @@ import { useAccess } from "../lib/access.ts";
 import { whoWords } from "../lib/who.ts";
 import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { settingsApi } from "./settings-api.ts";
 import styles from "./window-times.module.css";
 
@@ -43,7 +44,7 @@ interface Draft {
 
 const hoursOf = (times: { unitStarts: readonly string[]; dayEnd: string }) => {
   const windows = windowTimesOf(times);
-  return (window: (typeof WINDOWS)[number]) => timeRange(windows[window].start, windows[window].end, UNBROKEN);
+  return (window: (typeof WINDOWS)[number]) => hoursFromTo(windows[window].start, windows[window].end);
 };
 
 /** A half-slot's box name: the window it belongs to, and which of that window's half-slots it is. */
@@ -55,7 +56,7 @@ function startLabel(unit: number): string {
 /** The times in force, a window a row, under "In force since" their first day, as the redesign titles them. */
 function InForce({ times }: { times: SlotTimes }) {
   const hours = hoursOf({ unitStarts: times.in_force.unit_starts, dayEnd: times.in_force.day_end });
-  const since = times.in_force.applies_from === null ? null : dayMonth(times.in_force.applies_from);
+  const since = times.in_force.applies_from === null ? null : plainDay(times.in_force.applies_from);
   return (
     <Panel titleId="window-times" title={copy.inForceSince(since)}>
       <SettingPairs>
@@ -142,7 +143,7 @@ function ChangeForm(props: { times: SlotTimes; onSet: () => void; onCancel: () =
           {WINDOWS.map((window) => (
             <li key={window}>{copy.change(copy.window[window], was(window), now(window))}</li>
           ))}
-          <li>{copy.from(longDate(draft.from))}</li>
+          <li>{copy.from(plainDay(draft.from))}</li>
         </ul>
       )}
     </AddForm>
@@ -160,7 +161,7 @@ function Withdraw({ from, onWithdrawn }: { from: string; onWithdrawn: () => void
   return (
     <DeleteAction
       icon={null}
-      name={shortDate(from)}
+      name={plainDay(from)}
       words={copy.withdrawing}
       send={() => settingsApi.withdrawSlotTimes(from)}
       refusal={(code) => errorText(copy.errors, { code })}
@@ -179,7 +180,7 @@ function Changes({ times, onWithdrawn }: { times: SlotTimes; onWithdrawn: () => 
     <ul className={form.rules} data-table="">
       {times.changes.map((change) => (
         <li key={`${change.applies_from}-${change.set_at}`} className={form.rule}>
-          {copy.setBy(shortDate(change.applies_from), whoWords(change.set_by), longDate(change.set_at))}
+          {copy.setBy(plainDay(change.applies_from), whoWords(change.set_by), plainDay(indiaDate(change.set_at)))}
           <br />
           {copy.sets(setsOf(change))}
           {mayWithdraw && toCome && change === last && (

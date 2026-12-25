@@ -119,8 +119,8 @@ test("opens a hair system’s labels after its delivery, the latest batch chosen
 
   const labels = labelsPanel(page);
   await expect(labels.getByLabel(stockLabels.place)).toHaveValue("central");
-  await expect(choice(labels, `${HAIR.name} · HS-1 · Labelled Tue 21 Sep, 12 pm`)).toBeChecked();
-  await expect(choice(labels, `${HAIR.name} · Labelled Tue 14 Sep, 12 pm`)).not.toBeChecked();
+  await expect(choice(labels, `${HAIR.name} · HS-1 · Labelled Tue 21 Sep, 12:00 pm`)).toBeChecked();
+  await expect(choice(labels, `${HAIR.name} · Labelled Tue 14 Sep, 12:00 pm`)).not.toBeChecked();
   expect(await axeViolations(page)).toEqual([]);
   await labels.getByRole("button", { name: stockLabels.print(2) }).click();
 
@@ -207,7 +207,7 @@ test("prints a batch and a lot chosen together, the lot’s label once a box", a
   await showView(page, stock.views.names.labels);
   const labels = labelsPanel(page);
   await choice(labels, TAPE_ROW).check();
-  await choice(labels, `${HAIR.name} · HS-1 · Labelled Tue 21 Sep, 12 pm`).check();
+  await choice(labels, `${HAIR.name} · HS-1 · Labelled Tue 21 Sep, 12:00 pm`).check();
   await labels
     .getByRole("group", { name: tables.chosen(2) })
     .getByRole("button", { name: /^Print/ })

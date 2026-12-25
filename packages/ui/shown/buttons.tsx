@@ -26,8 +26,10 @@ import {
   focused,
   Force,
   Kept,
+  named,
   nothing,
   opening,
+  over,
   pressed,
   shown,
   Stage,
@@ -92,6 +94,12 @@ const look = (variant: ButtonVariant): readonly Sample[] =>
 
 /** An action as the console draws it, its icon in place of its words. */
 const asIcon = (action: ReactNode) => <IconActions.Provider value>{action}</IconActions.Provider>;
+
+const toned = (tone: "plain" | "muted" | "onNavy") => (
+  <TextLink href={here} tone={tone}>
+    {ACTS.terms}
+  </TextLink>
+);
 
 /** The words of an action drawn as its icon, shown as the keyboard comes to it. */
 function TipShown() {
@@ -183,31 +191,15 @@ export const buttons: readonly Sample[] = [
   ),
   ...shown(
     "TextLink",
-    [
-      [
-        "Tone: onNavy",
-        () => (
-          <TextLink href={here} tone="onNavy">
-            {ACTS.terms}
-          </TextLink>
-        ),
-      ],
-    ],
+    [["Tone: onNavy", () => toned("onNavy")], ...named("Tone: onNavy", [over(() => toned("onNavy"))])],
     ["ink"],
   ),
   ...shown("TextLink", [
     ...touched(() => <TextLink href={here}>{ACTS.all}</TextLink>),
     ...(["plain", "muted"] as const).map(
-      (tone) =>
-        [
-          `Tone: ${tone}`,
-          () => (
-            <TextLink href={here} tone={tone}>
-              {ACTS.terms}
-            </TextLink>
-          ),
-        ] as const,
+      (tone) => [`Tone: ${tone}`, () => toned(tone)] as const,
     ),
+    ...named("Tone: muted", [over(() => toned("muted"))]),
     [
       "In a new tab",
       () => (

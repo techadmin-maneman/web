@@ -1,7 +1,8 @@
 // Operations · Supply plan (docs/decisions/0180-supply-plan.md). No design draws it; every word here is ours. Only the
 // Supply plan page reads it, loaded when it opens.
 
-import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
+import { daysFromTo } from "../lib/written.ts";
+import { amountOf, counted, percent, percentChange, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 
@@ -21,7 +22,7 @@ export const supplyPlan = {
   pastHorizon: (items: readonly { readonly name: string; readonly days: number }[], forecastDays: number) =>
     keptWhole(
       `The ${String(forecastDays)}-day forecast is too short for ` +
-        `${items.map((item) => `${item.name} (${String(item.days)} days)`).join(", ")}. Raise it ` +
+        `${items.map((item) => `${item.name} (${counted(item.days, "day", "days")})`).join(", ")}. Raise it ` +
         "in Settings, Supply plan.",
     ),
   /** A line's columns: its item; for a transfer, where from; its figures; and for an order, what it costs. */
@@ -129,21 +130,18 @@ export const supplyPlan = {
     /** A figure on a phone's row, after its column's name: "Expected 40". */
     said: (column: string, figure: string) => `${column} ${figure}`.replaceAll(" ", "\u00a0"),
     /** "18%" */
-    percent: (value: number) => keptWhole(`${String(value)}%`),
+    percent,
     /** "+4%", "−7%" */
-    bias: (value: number) => {
-      if (value === 0) return "0%";
-      return keptWhole(value < 0 ? `−${String(-value)}%` : `+${String(value)}%`);
-    },
+    bias: percentChange,
   },
   events: {
     title: "Events",
     none: "No events ahead.",
     columns: ["Event", "City", "Days", "Change", ""],
     /** "+20%", "−10%" */
-    change: (percent: number) => keptWhole(percent < 0 ? `−${String(-percent)}%` : `+${String(percent)}%`),
+    change: percentChange,
     /** "1 Nov to 15 Nov 2026" */
-    days: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),
+    days: daysFromTo,
     remove: (name: string) => keptWhole(`Remove ${name}`),
     removeShort: "Remove",
     removed: "Event removed.",

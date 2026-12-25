@@ -5,7 +5,7 @@
 import { quantity } from "@maneman/web-kit/figures";
 
 /** Beneath a list that stops at its first so many. */
-export const firstShown = (count: number) => `Showing the first ${String(count)}`;
+export const firstShown = (count: number) => `Showing the first ${quantity(count)}`;
 
 /** A long list's search and pages (./ListTools.tsx). */
 export const LIST_TOOLS = {
@@ -74,7 +74,7 @@ export const tables = {
   from: "From",
   to: "To",
   clear: "Clear",
-  count: (matching: number, total: number) => `${String(matching)} of ${String(total)}`,
+  count: (matching: number, total: number) => `${quantity(matching)} of ${quantity(total)}`,
   none: "Nothing matches.",
   /** A table with no rows at all, before any search: nothing has come yet. */
   empty: "Nothing here yet.",
@@ -82,14 +82,14 @@ export const tables = {
   /** The last row, what each column that adds up comes to over every row that matches. */
   total: "Total",
   /** Rows chosen to act on together (./useRowSelection.ts): "3 chosen". */
-  chosen: (count: number) => `${String(count)} chosen`,
+  chosen: (count: number) => `${quantity(count)} chosen`,
   clearChosen: "Clear",
   /** The head's box, taking every row shown. */
   chooseAll: "Choose every row shown",
   /** A row's box, by the row's name: "Choose TEST1". */
   choose: (name: string) => `Choose ${name}`,
   /** An action on the rows chosen that it reaches: "Delete 3". */
-  onChosen: (action: string, count: number) => `${action} ${String(count)}`,
+  onChosen: (action: string, count: number) => `${action} ${quantity(count)}`,
   /** A row sent whose answer never came: it may have gone through. */
   unconfirmed: "1 not confirmed. Check before trying again.",
 } as const;
@@ -101,7 +101,9 @@ const NAMES_SHORT = 3;
 /** Rows by name in a question: "TEST1, TEST2 and TYPO10", and for many, "TEST1, TEST2, TEST3 and 9 more". */
 export const named = (names: readonly string[]): string =>
   new Intl.ListFormat("en-IN", { type: "conjunction" }).format(
-    names.length <= NAMES_MOST ? names : [...names.slice(0, NAMES_SHORT), `${String(names.length - NAMES_SHORT)} more`],
+    names.length <= NAMES_MOST
+      ? names
+      : [...names.slice(0, NAMES_SHORT), `${quantity(names.length - NAMES_SHORT)} more`],
   );
 
 /** Deleting something added by mistake: asked once, then gone for good (./DeleteAction.tsx). */
@@ -113,8 +115,8 @@ export const deleting = {
   sending: "Deleting…",
   /** Several at once (./ChosenActions.tsx): the question, and after it how many went and how many did not. */
   several: (names: readonly string[]) => `Delete ${named(names)}?`,
-  done: (count: number) => `${String(count)} deleted.`,
-  notDone: (count: number) => `${String(count)} not deleted.`,
+  done: (count: number) => `${quantity(count)} deleted.`,
+  notDone: (count: number) => `${quantity(count)} not deleted.`,
   /** A switch that reaches everyone asks for a word typed before it goes. */
   typeToConfirm: (word: string) => `Type ${word} to confirm`,
 } as const;
@@ -134,7 +136,7 @@ export const review = {
 
 /** Beneath a box for someone's own words, how much room is left (./WordsField.tsx). */
 export const charactersLeft = (count: number) =>
-  count === 1 ? "1 character left" : `${String(count)} characters left`;
+  count === 1 ? "1 character left" : `${quantity(count)} characters left`;
 
 /**
  * The ways out of a form or a question, said the same everywhere (./CancelButton.tsx): Cancel; Keep it, where what is

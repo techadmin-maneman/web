@@ -9,8 +9,8 @@ import { ProgressLine } from "@maneman/ui/Progress";
 import { Button } from "@maneman/ui/Button";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
+import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { useEffect, useRef, useState } from "react";
 import { api, type Address, type Hold, type MoveTerms } from "../../api.ts";
 import { ActionWithMissing } from "../../frame/ActionWithMissing.tsx";
@@ -77,10 +77,10 @@ function InsideNotice({ stake, hours }: { stake: Charged; hours: number }) {
   );
 }
 
-/** "Free until 9 am, Fri 2 Oct.", and what a change costs after that. */
+/** "Free until 9:00 am, Fri 2 Oct.", and what a change costs after that. */
 function FreeUntil({ hold, stake }: { hold: Hold; stake: Charged }) {
   const copy = booking.pay;
-  const when = copy.freeUntil(`${indiaClock(hold.free_until)}, ${shortDate(indiaDate(hold.free_until))}`);
+  const when = copy.freeUntil(dayTime(hold.free_until));
   if (stake.kind === "late_fee") {
     return (
       <>
@@ -111,9 +111,7 @@ function ChangeLine({ hold }: { hold: Hold }) {
     <div className={typeLook("caption", styles.changeLine)} aria-hidden="true">
       <ProgressLine className={styles.changeTrack} value={0.75} />
       <span>{copy.now}</span>
-      <span
-        className={styles.changeFrom}
-      >{`${shortDate(indiaDate(hold.free_until))}, ${indiaClock(hold.free_until)}`}</span>
+      <span className={styles.changeFrom}>{dayTime(hold.free_until)}</span>
       <span>{copy.theVisit}</span>
     </div>
   );
@@ -196,7 +194,7 @@ function HeldFacts(props: {
           <span className={typeLook("caption", styles.factNote)}>{booking.length(hold.service.minutes)}</span>
         )}
       </Fact>
-      <Fact name={copy.when}>{booking.when.summary(shortDate(hold.date), arrivalHours(hold))}</Fact>
+      <Fact name={copy.when}>{booking.when.summary(plainDay(hold.date), arrivalHours(hold))}</Fact>
       <Fact name={copy.technician}>{copy.assigned}</Fact>
       {props.address !== null && (
         <Fact name={copy.address}>

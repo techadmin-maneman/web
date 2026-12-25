@@ -7,10 +7,11 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
+import { plainDay } from "@maneman/web-kit/plain-date";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
-import { longDate } from "@maneman/web-kit/dates";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Drawer } from "@maneman/ui/Drawer";
@@ -69,7 +70,7 @@ function ChangeFacts({ change, now }: { change: ChangeProps["change"]; now: Date
         </OpsLink>
         <Left due={change.due} now={now} />
       </div>
-      <p className={typeLook("body", styles.when)}>{copy.requested(longDate(change.requested_at))}</p>
+      <p className={typeLook("body", styles.when)}>{copy.requested(plainDay(indiaDate(change.requested_at)))}</p>
       <p className={styles.move}>{copy.move(phoneWords(change.old_mobile), phoneWords(change.new_mobile))}</p>
       {/* Ops confirm the change with the client on the new number. */}
       <Reach name={change.name} mobile={change.new_mobile} />

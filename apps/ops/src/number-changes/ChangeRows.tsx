@@ -21,7 +21,8 @@ import { rowId } from "@maneman/ui/target";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useTableView } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { type NumberChange } from "../api.ts";
 import { numberChanges } from "../content.ts";
 import { Left } from "../lib/Left.tsx";
@@ -146,7 +147,7 @@ function ChangeRows({ changes, now, mayDecide, busy, refused, onOpen, onConfirm 
                   {change.name}
                 </TextButton>
                 <CellDetail once={ASKED} name={copy.columns[3]}>
-                  {shortDate(indiaDate(change.requested_at))}
+                  {plainDay(indiaDate(change.requested_at))}
                 </CellDetail>
               </RowHead>
               <td className={styles.number}>
@@ -156,7 +157,7 @@ function ChangeRows({ changes, now, mayDecide, busy, refused, onOpen, onConfirm 
                 </CellDetail>
               </td>
               <td className={classes(styles.number, givesWay(TO))}>{phoneWords(change.new_mobile)}</td>
-              <td className={givesWay(ASKED)}>{shortDate(indiaDate(change.requested_at))}</td>
+              <td className={givesWay(ASKED)}>{plainDay(indiaDate(change.requested_at))}</td>
               <td>
                 <span id={rowId(HELD, change.id)}>{checkOf(change)}</span>
                 <CellDetail once={ANSWER_BY} name={copy.columns[5]}>

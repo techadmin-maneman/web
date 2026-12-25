@@ -5,9 +5,9 @@
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Toast } from "@maneman/ui/Toast";
+import { roundRupeesChange } from "@maneman/web-kit/money";
 import type { Success } from "@maneman/web-kit/api";
 import { inSkus, pluralOf, sumOf } from "@maneman/web-kit/figures";
-import { roundRupees } from "@maneman/web-kit/money";
 import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
@@ -207,8 +207,7 @@ function differenceWords(line: Line): string {
   return by === 0 ? "0" : copy.signed(by, inSkus(Math.abs(by), line));
 }
 
-const signedRupees = (paise: number): string =>
-  Math.round(paise / 100) === 0 ? roundRupees(0) : copy.signed(paise, roundRupees(Math.abs(paise)));
+const signedRupees = (paise: number): string => keptWhole(roundRupeesChange(paise));
 
 /** What a difference is worth at cost, in words: blank while the costs are read, null where they cannot be. */
 function valueWords(costs: Costs, lines: readonly Line[]): string | null {

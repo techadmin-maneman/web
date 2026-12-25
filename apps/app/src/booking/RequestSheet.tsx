@@ -8,7 +8,8 @@ import { Segmented } from "@maneman/ui/Segmented";
 import { Sheet } from "@maneman/ui/Sheet";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { apiNow } from "@maneman/web-kit/clock";
-import { shortDate, todayInIndia, weekdayDate } from "@maneman/web-kit/dates";
+import { todayInIndia, weekdayDate } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { useRef, useState } from "react";
 import type { BookingWindow } from "../api.ts";
 import { BOOKING_WINDOW_ORDER, booking, missing, WINDOW_NAMES } from "../content.ts";
@@ -55,7 +56,7 @@ export function RequestSheet(props: {
   const send = () => {
     if (day === null) return;
     const asked = booking.asking(props.message, {
-      day: shortDate(day),
+      day: plainDay(day),
       window: WINDOW_NAMES[part].toLowerCase(),
       name: me.name,
       what: props.what,

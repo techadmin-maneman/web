@@ -3,8 +3,8 @@
 // switched off waits here too, saying whose it was. It stands beneath the board, across its width, and only while it
 // holds a job: an empty tray is not drawn.
 
+import { shortWeekday } from "@maneman/web-kit/dates";
 import { Tile } from "@maneman/ui/Tile";
-import { shortDate } from "@maneman/web-kit/dates";
 import type { BookingWindow, Unassigned } from "../api.ts";
 import { dispatch } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -14,7 +14,7 @@ import { NoValue } from "@maneman/ui/NoValue";
 
 /** "Sat, evening", as the tray writes the day and window offered; either alone where only one is known, else null. */
 export function offeredWord(date: string | null, window: BookingWindow | null): string | null {
-  const known = [date === null ? null : shortDate(date).slice(0, 3), window === null ? null : windowWord(window)];
+  const known = [date === null ? null : shortWeekday(date), window === null ? null : windowWord(window)];
   const parts = known.filter((part) => part !== null);
   return parts.length === 0 ? null : parts.join(", ");
 }

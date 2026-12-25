@@ -24,7 +24,7 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import form from "@maneman/ui/forms.module.css";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
-import { shortDate, indiaDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useEffect, useRef, useState } from "react";
 import { care } from "../content/care.ts";
@@ -35,6 +35,7 @@ import { useDaysAsked } from "../lib/days-asked.ts";
 import { useSaid } from "../lib/said.ts";
 import { Refusal, Refused } from "@maneman/ui/Refusal";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { api } from "../api.ts";
 import { careApi, type RemedyReason } from "./care-api.ts";
 import styles from "./care.module.css";
@@ -288,10 +289,10 @@ function RemediesTable({ view, decide }: { view: TableView<Remedy>; decide: Deci
                   {remedy.visits}
                 </CellDetail>
               </td>
-              <td className={givesWay(VISITS_AND_DAY)}>{shortDate(indiaDate(remedy.given_at))}</td>
+              <td className={givesWay(VISITS_AND_DAY)}>{plainDay(indiaDate(remedy.given_at))}</td>
               <td>
                 <Badge tone={STATE_TONES[remedy.state]}>{copy.states[remedy.state]}</Badge>
-                <CellDetail once={VISITS_AND_DAY}>{shortDate(indiaDate(remedy.given_at))}</CellDetail>
+                <CellDetail once={VISITS_AND_DAY}>{plainDay(indiaDate(remedy.given_at))}</CellDetail>
               </td>
               <td className={givesWay(NOTE)}>{remedy.note ?? <NoValue />}</td>
               <td className={ACTIONS}>

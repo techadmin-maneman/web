@@ -3,10 +3,18 @@
 // its job, the day ahead's day, or nowhere for a job no longer the technician's. NOW is 11 November 2026, 10:50 am in
 // India. Every name here is made up.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../../../../apps/tech/src/api-schema.ts";
 import { linesOf } from "../../../../../apps/tech/src/alerts/lines.ts";
 import { plain } from "../../../front-ends/plain-text.ts";
+
+// The year its days are in, so that none of them is said with it.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-11-12T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 type Alert = components["schemas"]["TechnicianAlert"];
 
@@ -54,7 +62,7 @@ describe("an alert's row", () => {
   it("says a job moved, with its kind, area and old time, naming the day where it is not today", () => {
     expect(
       lineOf({ kind: "job_moved", starts_at: "2026-11-12T10:45:00Z", was_starts_at: "2026-11-11T08:30:00Z" }),
-    ).toMatchObject({ title: "Rohit M. moved to tomorrow 4:15 pm", body: "Service visit · Sector 65 · was 2 pm" });
+    ).toMatchObject({ title: "Rohit M. moved to tomorrow 4:15 pm", body: "Service visit · Sector 65 · was 2:00 pm" });
     expect(
       lineOf({
         kind: "job_moved",
@@ -62,7 +70,7 @@ describe("an alert's row", () => {
         starts_at: "2026-11-11T10:45:00Z",
         was_starts_at: "2026-11-13T08:30:00Z",
       })?.title,
-    ).toBe("The Fri 13 Nov, 2 pm service visit moved to 4:15 pm");
+    ).toBe("The Fri 13 Nov, 2:00 pm service visit moved to 4:15 pm");
   });
 
   it("says a job was called off or given to another, and opens nothing, the job no longer the technician's", () => {
@@ -96,7 +104,7 @@ describe("an alert's row", () => {
         starts_at: "2026-11-12T04:00:00Z",
       }),
     ).toMatchObject({
-      when: "Yesterday, 8 pm",
+      when: "Yesterday, 8:00 pm",
       title: "Tomorrow: 4 jobs from 9:30 am",
       body: "First: Rohit M., Sector 65",
       to: "/week/2026-11-12",

@@ -8,7 +8,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ChoiceGroup, Field, Radio, Select, TextArea } from "@maneman/ui/Field";
-import { indiaClock, shortDate } from "@maneman/web-kit/dates";
+import { clockOf } from "@maneman/web-kit/dates";
 import { useState } from "react";
 import type { MoveReason } from "../api.ts";
 import type { Sent } from "./useMove.ts";
@@ -28,6 +28,7 @@ import {
   windowWord,
 } from "./job.ts";
 import { apiNow } from "@maneman/web-kit/clock";
+import { plainDay } from "@maneman/web-kit/plain-date";
 
 const AN_HOUR = 60 * 60 * 1000;
 
@@ -68,14 +69,14 @@ function askLine(job: Job): string {
 
 /** "Sat 20 Sep, 10:30 am" where the board knows the start the move takes; else "Sat 20 Sep, morning". */
 function landsWords(to: Target, landsAt: string | null): string {
-  if (landsAt !== null) return `${shortDate(to.date)}, ${indiaClock(landsAt)}`;
-  return `${shortDate(to.date)}, ${windowWord(to.window)}`;
+  if (landsAt !== null) return `${plainDay(to.date)}, ${clockOf(landsAt)}`;
+  return `${plainDay(to.date)}, ${windowWord(to.window)}`;
 }
 
-/** Where the job stands now, by its start: "Fri 19 Sep, 9 am". */
+/** Where the job stands now, by its start: "Fri 19 Sep, 9:00 am". */
 function stoodWords(job: Job): string | null {
   const { date } = whenOf(job);
-  return date === null ? null : `${shortDate(date)}, ${indiaClock(startOf(job))}`;
+  return date === null ? null : `${plainDay(date)}, ${clockOf(startOf(job))}`;
 }
 
 interface Props {
@@ -121,7 +122,7 @@ function StartChoice(props: {
         >
           {props.starts.map((start) => (
             <option key={start} value={start}>
-              {indiaClock(start)}
+              {clockOf(start)}
             </option>
           ))}
         </Select>
@@ -188,7 +189,7 @@ export function MovePicker({ job, to, starts, blackout, sending, clearingCheckIn
       </ChoiceGroup>
       {blackout && (
         <>
-          <p className={typeLook("body", styles.consequence)}>{copy.blackout(shortDate(to.date))}</p>
+          <p className={typeLook("body", styles.consequence)}>{copy.blackout(plainDay(to.date))}</p>
           <Field className={styles.blackoutReason} label={copy.blackoutReason}>
             {(control) => (
               <TextArea

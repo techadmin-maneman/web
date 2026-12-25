@@ -2,7 +2,8 @@
 // reads it, loaded when the tab opens. What a contact, a consent, a task and how they reached us are called is in those
 // pages' own words (./leads.ts, ./clients.ts, ./tasks.ts).
 
-import { quantity } from "@maneman/web-kit/figures";
+import { lengthShort } from "@maneman/web-kit/visit-length";
+import { patchSize, quantity } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { AskOutcome, ToldResult } from "@rules/policy/calls.ts";
 
@@ -49,7 +50,7 @@ export const timeline = {
   nothing: "Nothing yet.",
   earlier: "Show earlier",
   days: { today: "Today", yesterday: "Yesterday" },
-  /** A day within a line: "Follow-up set for today, 11 am". */
+  /** A day within a line: "Follow-up set for today, 11:00 am". */
   inLine: { yesterday: "yesterday", today: "today", tomorrow: "tomorrow" },
   contact: (way: string, outcome: string) => `${way}, ${outcome}`,
   /** A call the assistant made, and the drawer it opens. */
@@ -66,7 +67,7 @@ export const timeline = {
       const minutes = Math.floor(seconds / 60);
       const rest = seconds % 60;
       if (minutes === 0) return keptWhole(`${String(rest)} sec`);
-      return keptWhole(rest === 0 ? `${String(minutes)} min` : `${String(minutes)} min ${String(rest)} sec`);
+      return keptWhole(rest === 0 ? lengthShort(minutes) : `${lengthShort(minutes)} ${String(rest)} sec`);
     },
     tries: (tries: number, most: number) => keptWhole(`${String(tries)} of ${String(most)}`),
     stopped: "Asked us not to call again. Calls and messages have stopped.",
@@ -99,7 +100,7 @@ export const timeline = {
     closed: (what: string) => `Task closed: ${what}`,
     openedAt: (when: string) => keptWhole(`Opened ${when}`),
   },
-  /** A visit by its kind, and the time it was for: "Service visit moved to Sat 25 Sep, 9 am". */
+  /** A visit by its kind, and the time it was for: "Service visit moved to Sat 25 Sep, 9:00 am". */
   visit: {
     booked: (type: string, when: string) => keptWhole(`${type} booked for ${when}`),
     moved: (type: string, when: string) => keptWhole(`${type} moved to ${when}`),
@@ -126,9 +127,8 @@ export const timeline = {
   order: {
     placed: "Custom order placed",
     cancelled: "Custom order cancelled",
-    /** Length by width: "Mane Man Essential 10×8 in". */
-    what: (product: string, length: number, width: number) =>
-      keptWhole(`${product} ${String(length)}×${String(width)} in`),
+    /** Length by width: "Mane Man Essential 10 × 8 in". */
+    what: (product: string, length: number, width: number) => keptWhole(`${product} ${patchSize(length, width)}`),
   },
   tryOn: "Try-on made",
   consent: {

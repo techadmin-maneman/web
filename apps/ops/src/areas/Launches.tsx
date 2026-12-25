@@ -11,7 +11,7 @@ import { DateInput, Field, Fieldset } from "@maneman/ui/Field";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { addDays, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { addDays, todayInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useContext, useState } from "react";
 import type { LaunchReadiness, PincodeLaunch } from "../api.ts";
@@ -29,6 +29,7 @@ import { OffCities } from "./off-cities.tsx";
 import shared from "./areas.module.css";
 import { areasApi } from "./areas-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
+import { plainDay } from "@maneman/web-kit/plain-date";
 
 const copy = areas.launches;
 
@@ -51,7 +52,7 @@ const STOPS: ReadonlySet<LaunchReadiness["check"]> = new Set(["technicians", "fi
 const heldWhy = (because: string) => (because.startsWith("not_ready") ? copy.held.not_ready : copy.held.no_technician);
 
 function LaunchRow({ launch, onCancel }: { launch: PincodeLaunch; onCancel: (() => void) | null }) {
-  const day = shortDate(launch.go_live_on);
+  const day = plainDay(launch.go_live_on);
   return (
     <li className={shared.launchItem}>
       <p className={shared.launchLine}>
@@ -102,7 +103,7 @@ export function LaunchList() {
       {launches.length === 0 && <p className={typeLook("body", shared.note)}>{copy.none}</p>}
       {asking !== null && (
         <CheckPanel
-          question={copy.cancelCheck(asking.city, shortDate(asking.go_live_on))}
+          question={copy.cancelCheck(asking.city, plainDay(asking.go_live_on))}
           busy={busy}
           onSend={() => void cancel(asking)}
           onBack={() => {
@@ -181,7 +182,7 @@ function ScheduleForm(props: {
     once(async () => {
       setCode(null);
       const answer = await areasApi.schedule(props.city, props.pincodes, day);
-      if (answer.ok) props.onDone(copy.scheduled(props.pincodes.length, shortDate(day)));
+      if (answer.ok) props.onDone(copy.scheduled(props.pincodes.length, plainDay(day)));
       else setCode(answer.code);
     });
   const off = useContext(OffCities).off.has(props.city);
@@ -240,7 +241,7 @@ function PauseForm(props: {
         return;
       }
       const count = props.pincodes.length;
-      props.onDone(until, until === null ? words.resumed(count) : words.paused(count, shortDate(until)));
+      props.onDone(until, until === null ? words.resumed(count) : words.paused(count, plainDay(until)));
     });
   return (
     <Fieldset className={form.group} legend={words.title(props.pincodes.length)} legendLook="title">

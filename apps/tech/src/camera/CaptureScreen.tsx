@@ -13,6 +13,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useCamera } from "@maneman/ui/useCamera";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Angle, Phase } from "../api.ts";
 import { capture as copy, visit as visitCopy } from "../content.ts";
@@ -21,7 +22,6 @@ import { JobFailed } from "../frame/JobFailed.tsx";
 import { Loading } from "../frame/States.tsx";
 import { ANGLES, anglesRefused, anglesTaken, type TakenAngle } from "../lib/sets.ts";
 import { buzz } from "../lib/haptics.ts";
-import { dayMonth } from "../lib/when.ts";
 import { useScreen } from "../lib/useScreen.ts";
 import { go } from "../route.ts";
 import { useStep } from "../steps/index.ts";
@@ -48,7 +48,7 @@ type LastVisit = { readonly date: string; readonly technician: string | null } |
 /** What Compare names: the visit before photographs are set beside, by its day and who did it; the before set after. */
 function compareLabel(phase: Phase, last: LastVisit): string {
   if (phase === "after" || last === null) return copy.compareWith[phase];
-  return copy.compareWithVisit(dayMonth(last.date), last.technician === null ? null : theirs(last.technician));
+  return copy.compareWithVisit(plainDate(last.date), last.technician === null ? null : theirs(last.technician));
 }
 
 /** The label over the photograph compared with: whose it is and the angle, "12 Oct, Imran K. · top". */
@@ -56,7 +56,7 @@ function comparedLabel(phase: Phase, last: LastVisit, angle: Angle): string {
   const whose =
     phase === "after" || last === null
       ? copy.comparedWith[phase]
-      : copy.visitOf(dayMonth(last.date), last.technician === null ? null : theirs(last.technician));
+      : copy.visitOf(plainDate(last.date), last.technician === null ? null : theirs(last.technician));
   return copy.compared(whose, copy.angles[angle].toLowerCase());
 }
 

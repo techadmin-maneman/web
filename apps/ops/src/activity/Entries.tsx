@@ -10,8 +10,9 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
 import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
 import { apiNow } from "@maneman/web-kit/clock";
-import { addDays, indiaClock, indiaDate, longDate, weekdayDate, todayInIndia } from "@maneman/web-kit/dates";
+import { addDays, clockOf, indiaDate, todayInIndia, weekdayDate } from "@maneman/web-kit/dates";
 import { Timeline, type TimelineItem } from "@maneman/ui/Timeline";
+import { dayTime } from "@maneman/web-kit/plain-date";
 import { useState, type ReactNode } from "react";
 import type { ActivityEntry } from "../api.ts";
 import { activity } from "../content/activity.ts";
@@ -68,7 +69,7 @@ function Sentence({ entry }: { entry: ActivityEntry }) {
 }
 
 function Entry({ entry, onOpen }: { entry: ActivityEntry; onOpen: () => void }) {
-  const clock = indiaClock(entry.at);
+  const clock = clockOf(entry.at);
   return (
     <ListRow
       mark={<Initials name={initialsName(sentenceOf(entry).who.words)} small />}
@@ -118,7 +119,7 @@ function Details({ entry, onClose }: { entry: ActivityEntry; onClose: () => void
   const { subject } = entry;
   const code = (words: string) => <code className={typeLook("secondary", styles.call)}>{words}</code>;
   const items = [
-    { term: columns.when, details: `${longDate(entry.at)}, ${indiaClock(entry.at)}` },
+    { term: columns.when, details: dayTime(entry.at) },
     {
       term: columns.who,
       details: (
@@ -174,7 +175,7 @@ function Day({ day, title, children }: { day: string; title: string; children: R
 function Thread({ entries, onOpen }: { entries: readonly ActivityEntry[]; onOpen: (entry: ActivityEntry) => void }) {
   const today = todayInIndia(apiNow());
   const items = entries.map((entry): TimelineItem => {
-    const when = copy.when(dayWords(indiaDate(entry.at), today), indiaClock(entry.at));
+    const when = copy.when(dayWords(indiaDate(entry.at), today), clockOf(entry.at));
     return {
       key: String(entry.id),
       tone: entry.actor.kind === "client" ? "theirs" : "ours",

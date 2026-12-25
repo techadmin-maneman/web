@@ -77,7 +77,6 @@ export const tools = {
   /** A tool's history, a line each: what happened, and where or why beneath it. */
   history: {
     failed: "Couldn’t load its history.",
-    when: (day: string, clock: string) => keptWhole(`${day}, ${clock}`),
     at: (...parts: readonly string[]) => keptWhole(parts.join(", ")),
     added: "Received",
     moved: "Moved",

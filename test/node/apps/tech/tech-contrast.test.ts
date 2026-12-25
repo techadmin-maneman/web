@@ -138,7 +138,8 @@ function stylesheets(dir: string): string[] {
 
 /**
  * The shared button this app draws on the ink (packages/ui/Button.tsx), read with the app's own rules. It draws none in
- * gold: every look's words are held to 4.5:1 on their fill, at rest and pressed, in test/dom/ui-button-looks.test.ts.
+ * gold: every look's words are held to 4.5:1 on their fill, at rest, pressed and not usable, on this app's grounds and
+ * the others', in test/dom/ui-button-looks.test.ts.
  */
 const SHARED_BUTTONS = { file: "packages/ui/button.module.css", looks: [".onNavy"] } as const;
 

@@ -18,7 +18,6 @@ import { type TechnicianPay as Pay } from "../api.ts";
 import { technicianPay } from "../content/technician-pay.ts";
 import { useAccess } from "../lib/access.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
-import { shortDate } from "@maneman/web-kit/dates";
 import { GradeFromRow, GradeHistory } from "./GradeFrom.tsx";
 import { PayRates } from "./PayRates.tsx";
 import { PayStatement } from "./PayStatement.tsx";
@@ -26,6 +25,7 @@ import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./technician-pay.module.css";
 import { Drawer } from "@maneman/ui/Drawer";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { technicianPayApi } from "./technician-pay-api.ts";
 
 const copy = technicianPay.technicians;
@@ -66,7 +66,7 @@ function LaterGrade({ pay, technician }: { pay: Pay; technician: PayTechnician }
   const name = pay.grades.find((grade) => grade.id === next.grade_id)?.name ?? technicianPay.grading.none;
   return (
     <span className={typeLook("secondary", styles.later)}>
-      {technicianPay.grading.later(name, shortDate(next.effective_from))}
+      {technicianPay.grading.later(name, plainDay(next.effective_from))}
     </span>
   );
 }

@@ -15,7 +15,7 @@ import { TimelineDays, TimelineKinds } from "../TimelineDays.tsx";
 import { faceWithHair, faceWithout } from "./faces.tsx";
 import styles from "./library-page.module.css";
 import { PICTURES } from "./page-words.ts";
-import { focused, Kept, nothing, onCards, opening, over, reached, shown, type Sample } from "./sample.tsx";
+import { focused, Kept, named, nothing, onCards, opening, over, reached, shown, type Sample } from "./sample.tsx";
 import { DAYS, FIELDS, LONG_LINE, PEOPLE, STATES } from "./words.ts";
 
 const gone = (what: string) => ({ icon: ACTION_ICONS.eyeOff, gone: what });
@@ -152,34 +152,36 @@ const board = (
 const HOUR = 60;
 
 const column = () => (
-  <DayColumn
-    label={PICTURES.day}
-    from={9 * HOUR}
-    to={12 * HOUR}
-    hour={(minute) => PICTURES.hours[minute / HOUR - 9] ?? ""}
-    now={10 * HOUR}
-    nowLabel={PICTURES.now}
-    blocks={[
-      {
-        key: "fit",
-        start: 9 * HOUR,
-        minutes: 45,
-        look: "done",
-        title: PEOPLE.karan,
-        meta: PICTURES.kindNames.fit,
-      },
-      { key: "drive", start: 10 * HOUR + 8, minutes: 20, look: "drive", title: PICTURES.drive },
-      {
-        key: "visit",
-        start: 10.5 * HOUR,
-        minutes: 90,
-        look: "visit",
-        title: PEOPLE.rohan,
-        meta: DAYS.service,
-        to: "#library",
-      },
-    ]}
-  />
+  <div className={styles.belowHour}>
+    <DayColumn
+      label={PICTURES.day}
+      from={9 * HOUR}
+      to={12 * HOUR}
+      hour={(minute) => PICTURES.hours[minute / HOUR - 9] ?? ""}
+      now={10 * HOUR}
+      nowLabel={PICTURES.now}
+      blocks={[
+        {
+          key: "fit",
+          start: 9 * HOUR,
+          minutes: 45,
+          look: "done",
+          title: PEOPLE.karan,
+          meta: PICTURES.kindNames.fit,
+        },
+        { key: "drive", start: 10 * HOUR + 8, minutes: 20, look: "drive", title: PICTURES.drive },
+        {
+          key: "visit",
+          start: 10.5 * HOUR,
+          minutes: 90,
+          look: "visit",
+          title: PEOPLE.rohan,
+          meta: DAYS.service,
+          to: "#library",
+        },
+      ]}
+    />
+  </div>
 );
 
 /** What a panel holds. */
@@ -188,7 +190,10 @@ const IN_PANELS = ["TimelineDays", "TimelineKinds", "BarChart"];
 export const pictures: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("ComparePair", [
     [STATES.rest, () => pair(false)],
-    ...focused(() => pair(true)).map(([state, draw]) => [`Opens: ${state}`, draw] as const),
+    ...named(
+      "Opens",
+      focused(() => pair(true)),
+    ),
     [
       "One picture deleted",
       () => (

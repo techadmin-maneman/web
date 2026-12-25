@@ -5,7 +5,7 @@
 
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { refundDestination } from "../payments/index.ts";
-import { fullDate, indiaDate, shortDate, weekdayName } from "@maneman/web-kit/dates";
+import { fullDate, indiaDate, weekdayName } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Sheet } from "@maneman/ui/Sheet";
@@ -14,6 +14,7 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, type BookableType, type CancelTerms, type Me, type MoveTerms } from "../api.ts";
 import { booking, change, states } from "../content.ts";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { usage } from "../lib/usage.ts";
 import { whatsappWith } from "../lib/whatsapp.ts";
 import { useSession } from "../session.ts";
@@ -205,7 +206,7 @@ export function ChangeSheet(props: {
         return { title: states.loading, body: <div className={styles.loading} aria-busy="true" /> };
       case "move":
         return {
-          title: change.move.title(visit.name, shortDate(visit.date)),
+          title: change.move.title(visit.name, plainDay(visit.date)),
           body: (
             <MoveStep
               terms={step.terms}

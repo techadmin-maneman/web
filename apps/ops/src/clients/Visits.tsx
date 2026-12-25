@@ -26,7 +26,7 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { indiaClock, longDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { clockOf, indiaTimeOf, longDate, todayInIndia } from "@maneman/web-kit/dates";
 import { useRef, useState } from "react";
 import type { ClientRecord, ClientVisit } from "../api.ts";
 import { OpsButtonLink } from "../frame/Shell.tsx";
@@ -203,7 +203,7 @@ function partsOf({ listed, onCode, lost, onOpen }: RowProps) {
 function VisitRow(props: RowProps) {
   const { visit, when } = props.listed;
   const parts = partsOf(props);
-  const time = copy.time(indiaClock(visit.starts_at), indiaClock(visit.ends_at));
+  const time = copy.time(indiaTimeOf(visit.starts_at), indiaTimeOf(visit.ends_at));
   const pending = visit.technician !== null && visit.technician_pending;
   return (
     <tr className={rowRule(when === "overdue" ? "error" : undefined)}>
@@ -255,7 +255,7 @@ function VisitLine(props: RowProps) {
   const what = dotted(whatOf(visit), visit.technician?.name, pending ? copy.draft : null);
   return (
     <ListRow
-      title={keptWhole(dotted(plainDay(visit.date), indiaClock(visit.starts_at)))}
+      title={keptWhole(dotted(plainDay(visit.date), clockOf(visit.starts_at)))}
       meta={
         <>
           {what === "" ? <NoValue /> : what}
@@ -286,7 +286,7 @@ function VisitLine(props: RowProps) {
 function NothingBooked({ record, booking }: { record: ClientRecord; booking: Booking }) {
   const next = record.next_visit;
   const kind = next === null ? null : copy.book.kinds[next.type];
-  const due = next === null || kind === null ? undefined : copy.dueOn(kind, shortDate(next.due_on));
+  const due = next === null || kind === null ? undefined : copy.dueOn(kind, plainDay(next.due_on));
   return (
     <EmptyState
       look="next"

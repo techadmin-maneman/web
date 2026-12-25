@@ -5,7 +5,8 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Field, Select } from "@maneman/ui/Field";
 import { Button } from "@maneman/ui/Button";
-import { indiaClock, shortDate } from "@maneman/web-kit/dates";
+import { clockOf } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { useState, type Ref } from "react";
 import type { BoardRow, Room } from "../api.ts";
 import { dispatch } from "../content.ts";
@@ -48,12 +49,12 @@ function destinationsOf(inHand: InHand, rows: readonly BoardRow[], dates: readon
         const [first] = inHand.startsAt(technician.technician_id, date) ?? [];
         if (first === undefined) return [];
         const km = inHand.kmAt(technician.technician_id, date);
-        const from = dispatch.landing.from(indiaClock(first.starts_at));
+        const from = dispatch.landing.from(clockOf(first.starts_at));
         return [
           {
             key: `${technician.technician_id}/${date}`,
             target: { technician, date, window: first.window },
-            label: dispatch.landing.listOption(technician.name, shortDate(date), from, km),
+            label: dispatch.landing.listOption(technician.name, plainDay(date), from, km),
             km,
           },
         ];

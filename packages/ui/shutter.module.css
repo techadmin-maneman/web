@@ -24,16 +24,16 @@
   }
 
   .ring {
-    --less-motion: var(--dim);
-
     position: absolute;
     inset: 0;
     border: var(--sp-4) solid var(--white);
     border-radius: 50%;
   }
 
-  /* Three quarters drawn and turning, as a spinner is. */
+  /* Three quarters drawn and turning, as a spinner is; with less motion it dims instead. */
   .shutter[aria-busy="true"] .ring {
+    --less-motion: var(--dim);
+
     border-top-color: transparent;
     animation: turn var(--duration-spin) linear infinite;
   }

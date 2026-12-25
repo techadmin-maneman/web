@@ -100,8 +100,8 @@ describe("a technician's week", () => {
   it("reads as runs of days with the same hours, Monday first, then the days off", () => {
     const days = [1, 2, 3, 4, 5].map((weekday) => ({ weekday, starts: "09:00", ends: "18:00" }));
     expect(plain(weekLines([...days, { weekday: 6, starts: "10:00", ends: "14:30" }]))).toEqual([
-      "Monday to Friday · 9 am to 6 pm",
-      "Saturday · 10 am to 2:30 pm",
+      "Monday to Friday · 9:00 am to 6:00 pm",
+      "Saturday · 10:00 am to 2:30 pm",
       "Off Sunday",
     ]);
     expect(weekLines([])).toEqual([copy.city]);
