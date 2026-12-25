@@ -115,7 +115,7 @@ describe("a name that is not heard as theirs is not kept", () => {
     ["we said our own name and asked for none", [assistant("My name is Asha."), person("Kabir")]],
     ["it is another's", [assistant("What is your name?"), person("Kabir ki patni")]],
     ["it is whose they are", [assistant("What is your name?"), person("I am Kabir's brother")]],
-    ["they send us to him", [assistant("What is your name?"), person("Ask Kabir")]],
+    ["they send us on to somebody", [assistant("What is your name?"), person("Ask Kabir")]],
     ["they say it is not theirs", [assistant("What is your name?"), person("Not Kabir")]],
     ["they say whom they know", [assistant("What is your name?"), person("My friend Kabir")]],
     ["they begin a sentence in Hindi with it", [person("Main Kabir ko jaanta hoon")]],

@@ -146,7 +146,7 @@ describe("a text with a number, an account or a way in stays", () => {
     "username rohitrao",
     "wifi is rohit44",
     "passkey is birthday",
-    "call him on ninety eight eleven twenty two thirty three forty four",
+    "call them on ninety eight eleven twenty two thirty three forty four",
     "saath paanch chaar",
     "use 98 then 11 then 22",
     "come on 12 then",
