@@ -75,7 +75,11 @@ test("finds any city by its name, says what choosing it does, and puts them on i
 
   await box(page).fill("ja");
   await expect(dialog(page).getByRole("option")).toHaveText(["JaipurRajasthan", "JalandharPunjab"]);
+  // The first is marked as soon as something is typed, and the arrows go on from it.
+  await expect(option(page, "Jaipur")).toHaveAttribute("aria-selected", "true");
   await box(page).press("ArrowDown");
+  await expect(option(page, "Jalandhar")).toHaveAttribute("aria-selected", "true");
+  await box(page).press("ArrowUp");
   await box(page).press("Enter");
   await expect(box(page)).toHaveValue("Jaipur");
   await expect(dialog(page).getByRole("option")).toHaveCount(0);
@@ -337,14 +341,14 @@ test("finds any city in India for a lead from a call, as on their page, and send
   await form.getByLabel(foundUs.call.name).fill("Vikram Rao");
   await form.getByLabel(foundUs.call.mobile).fill("9811113333");
   await form.getByLabel(foundUs.call.channel).selectOption("society");
-  await expect(saveLead).toBeEnabled();
-
   await city.fill("ja");
   await expect(cities).toHaveText(["JaipurRajasthan", "JalandharPunjab"]);
   // A name typed and not chosen is asked for, never sent.
-  await expect(saveLead).toBeDisabled();
   await expect(form).toContainText(copy.errors.city);
   expect(await axeViolations(page)).toEqual([]);
+  await saveLead.click();
+  await expect(city).toBeFocused();
+  expect(sent).toEqual([]);
   await cities.filter({ hasText: /^Jaipur/ }).click();
   await expect(city).toHaveValue("Jaipur");
   await expect(form).toContainText(copy.joins("Jaipur", null));
