@@ -9,7 +9,6 @@ import { ACTION_ICONS } from "../../packages/brand/action-icons.ts";
 import { Button } from "../../packages/ui/Button.tsx";
 import { IconActions } from "../../packages/ui/icon-actions.ts";
 import { SHOWS_AFTER } from "../../packages/ui/useLate.ts";
-import { TextButton } from "../../packages/ui/TextLink.tsx";
 import { VisuallyHidden } from "../../packages/ui/VisuallyHidden.tsx";
 
 let page: HTMLElement;
@@ -234,12 +233,12 @@ describe("a button that names an icon", () => {
     expect(drawn(false, waiting).disabled).toBe(true);
   });
 
-  it("as a text button that cannot act yet, stays reachable and does nothing on a tap", () => {
+  it("in words with no icon does the same while it cannot act yet", () => {
     let taps = 0;
     const waiting = createElement(
-      TextButton,
-      { icon: ACTION_ICONS.x, disabled: true, onClick: () => (taps += 1) },
-      "Clear",
+      Button,
+      { variant: "secondary", words: true, disabled: true, onClick: () => (taps += 1) },
+      "Withdraw",
     );
     const button = drawn(true, waiting);
     expect(button.disabled).toBe(false);
@@ -248,12 +247,6 @@ describe("a button that names an icon", () => {
       button.click();
     });
     expect(taps).toBe(0);
-  });
-
-  it("as a text button, does the same", () => {
-    const more = createElement(TextButton, { icon: ACTION_ICONS.chevronDown }, "Show 4 more");
-    const button = drawn(true, more);
-    expect(button.querySelector("svg")).not.toBeNull();
-    expect(button.dataset.tip).toBe("Show 4 more");
+    expect(drawn(false, waiting).disabled).toBe(true);
   });
 });
