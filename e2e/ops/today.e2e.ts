@@ -5,7 +5,7 @@ import { expect, test } from "../support.ts";
 import { answer, BOARD, chooseCity, fails, json, TASKS, type OpsReply } from "./fixtures.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
-import { shell, tables } from "../../apps/ops/src/content.ts";
+import { shell } from "../../apps/ops/src/content.ts";
 import { tasks } from "../../apps/ops/src/content/tasks.ts";
 import { today as copy } from "../../apps/ops/src/content/today.ts";
 import { states } from "../../packages/ui/words.ts";
