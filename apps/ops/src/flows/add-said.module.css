@@ -33,6 +33,6 @@
   margin-block-start: var(--sp-8);
 }
 
-.tries input {
+.tries :is(input, :has(> * > input)) {
   margin-block-start: 0;
 }

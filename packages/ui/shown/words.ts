@@ -128,6 +128,7 @@ export const FIELDS = {
   allCities: "All cities",
   choose: "Choose",
   noCity: "Choose a city.",
+  pieces: "Pieces that came",
   noDays: "Enter 1 to 90 days.",
   before: "Before",
   visits: [

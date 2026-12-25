@@ -51,13 +51,13 @@
 }
 
 /* Its boxes have no label over them, so none of the room under one. */
-.addKey > input {
+.addKey > :is(input, :has(input)) {
   margin-top: 0;
 }
 
 /* On a phone the key takes a line, and its figure the next, up to the button. */
 @media (max-width: 600px) {
-  .addKey > input {
+  .addKey > :is(input, :has(input)) {
     flex: 1;
     max-width: none;
   }

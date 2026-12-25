@@ -17,7 +17,6 @@ import {
   TextField,
   TextInput,
 } from "../Field.tsx";
-import { FilePick } from "../FilePick.tsx";
 import { MobileInput } from "../MobileInput.tsx";
 import { PhotoPick } from "../PhotoPick.tsx";
 import { ScanField } from "../ScanField.tsx";
@@ -25,11 +24,11 @@ import { SearchInput } from "../SearchInput.tsx";
 import { Icon } from "../Icon.tsx";
 import { addresses } from "./addresses.tsx";
 import { choices } from "./choices.tsx";
+import { files } from "./files.tsx";
 import styles from "./library-page.module.css";
 import {
   EVERY_GROUND,
   focused,
-  Given,
   Kept,
   named,
   nothing,
@@ -125,22 +124,7 @@ const dayAndNote = (
   </div>
 );
 
-type FileState = Partial<Pick<React.ComponentProps<typeof FilePick>, "disabled" | "reading">>;
-
-/** A report to choose, as Spend's import asks for one. */
-const upload = (more: FileState = {}, error?: string) =>
-  boxed(FIELDS.report, (control) => <FilePick {...control} {...more} accept=".csv,text/csv" onFile={nothing} />, {
-    error,
-  });
-
-const report = new File(["Day,Campaign,Cost\n".repeat(2600)], FIELDS.reportName);
-const longReport = new File(["Day,Campaign,Cost\n".repeat(90000)], FIELDS.reportLongName);
-
-const uploaded = (file: File, more?: FileState, error?: string) => () => (
-  <Given file={file}>{upload(more, error)}</Given>
-);
-
-const days = (more: { disabled?: boolean; readOnly?: boolean } = {}, error?: string) =>
+const days = (more: { disabled?: boolean } = {}, error?: string) =>
   boxed(
     FIELDS.every,
     (control) => (
@@ -229,15 +213,23 @@ export const boxes: readonly Sample[] = [
     ],
     EVERY_GROUND,
   ),
-  ...shown("NumberInput", [
-    ...focused(() => days()),
-    over(() => days()),
-    [STATES.wrong, () => days({}, FIELDS.noDays)],
-    [STATES.off, () => days({ disabled: true })],
-    [STATES.locked, () => days({ readOnly: true })],
-    ["In rupees", () => price("2200")],
-    ["In lakhs", () => price("250000.50")],
-  ]),
+  ...shown(
+    "NumberInput",
+    [
+      ...focused(() => days()),
+      over(() => days()),
+      [STATES.wrong, () => days({}, FIELDS.noDays)],
+      [STATES.off, () => days({ disabled: true })],
+      // The pieces counted by their labels, as a delivery's are.
+      [
+        STATES.locked,
+        () => boxed(FIELDS.pieces, (control) => <NumberInput {...control} readOnly width="figure" defaultValue={3} />),
+      ],
+      ["In rupees", () => price("2200")],
+      ["In lakhs", () => price("250000.50")],
+    ],
+    ["card"],
+  ),
   ...shown("DateInput", [
     [STATES.rest, () => boxed(FIELDS.day, (control) => <DateInput {...control} defaultValue="2026-12-26" />)],
     [STATES.off, () => boxed(FIELDS.day, (control) => <DateInput {...control} disabled defaultValue="2026-12-26" />)],
@@ -391,17 +383,7 @@ export const boxes: readonly Sample[] = [
     ["card"],
   ),
   ...shown("RangeInput", [[STATES.rest, () => <RangeInput aria-label={FIELDS.share} defaultValue={20} />]]),
-  ...shown("FilePick", [
-    [STATES.rest, () => upload()],
-    over(() => upload()),
-    reached(() => upload()),
-    [STATES.off, () => upload({ disabled: true })],
-    [STATES.chosen, uploaded(report)],
-    ...named(STATES.chosen, [over(uploaded(report)), reached(uploaded(report))]),
-    [STATES.busy, uploaded(report, { reading: true, disabled: true })],
-    [STATES.wrong, uploaded(report, {}, FIELDS.notReport)],
-    [STATES.long, uploaded(longReport)],
-  ]),
+  ...files,
   ...shown("PhotoPick", [
     ["As a button", () => photos("button")],
     ["As a tile", () => photos("tile")],

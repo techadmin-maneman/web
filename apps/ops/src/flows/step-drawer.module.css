@@ -129,7 +129,7 @@
 }
 
 /* A length's number takes what its figures need, and the box beside it the rest. */
-.pair > input {
+.pair > :has(input) {
   flex: none;
   width: var(--sp-64);
 }

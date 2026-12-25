@@ -26,10 +26,11 @@ const letters = new Intl.Segmenter("en-IN");
 /** A file's name, cut at its middle where it is longer than its line, so its end stays in view. */
 function FileName({ name }: { readonly name: string }) {
   const each = Array.from(letters.segment(name), ({ segment }) => segment);
+  const end = each.slice(-END).join("").trimStart();
   return (
     <span className={typeLook("secondary", classes(strong, styles.name))}>
-      <span className={styles.start}>{each.slice(0, -END).join("")}</span>
-      <span className={styles.end}>{each.slice(-END).join("")}</span>
+      <span className={styles.start}>{name.slice(0, name.length - end.length)}</span>
+      <span className={styles.end}>{end}</span>
     </span>
   );
 }

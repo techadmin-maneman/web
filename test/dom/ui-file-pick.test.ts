@@ -103,6 +103,13 @@ describe("an upload box", () => {
     expect(start).not.toBe("");
   });
 
+  it("breaks a name no wider than its words, so no space is left at the cut", () => {
+    drawn();
+    pick(report("december, second copy.csv"));
+    expect(page.querySelector('[class*="end"]')?.textContent).toBe("copy.csv");
+    expect(described(box())).toContain("december, second copy.csv");
+  });
+
   it("puts another in its place, and keeps the one it has where the picker is closed", () => {
     const heard = drawn();
     pick(report());
