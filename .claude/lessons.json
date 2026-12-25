@@ -7191,6 +7191,33 @@
    "added": "2026-12-25",
    "ref": "test/node/front-ends/library-page.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M629",
+   "class": "a11y",
+   "triggers": [
+    "ui",
+    "focus"
+   ],
+   "check": "automated",
+   "text": "a keyboard ring is seen strongly or it is not there: a pale one is not made up for by its length, and the control a sheet or menu opens on is held to it too",
+   "source": "PR 66 review round 4: the dark console's sheet opened on a cross whose ring was as dark as the sheet",
+   "added": "2026-12-25",
+   "ref": "e2e/kit/judge.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M630",
+   "class": "ci",
+   "triggers": [
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a kept picture is written again however little has changed; one left a few pixels old uses up the room the next comparison has",
+   "source": "PR 66 review round 4: four kept pictures still showed a straight apostrophe the builds no longer drew",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/library-page.test.ts",
+   "automate": "test"
   }
  ]
 }

@@ -223,13 +223,7 @@ export function ChangeSheet(props: {
           body: <CancelStep terms={step.terms} changed={step.changed} credits={me.credits} problem={problem} />,
           foot: (
             <>
-              <Button
-                variant="primary"
-                size="control"
-                disabled={busy}
-                busy={busy}
-                onClick={() => void cancel(step.terms)}
-              >
+              <Button variant="primary" size="control" busy={busy} onClick={() => void cancel(step.terms)}>
                 {cancelButton(step.terms)}
               </Button>
               {closeButton(change.cancel.keep)}

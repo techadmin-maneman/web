@@ -301,7 +301,7 @@ function Controls(props: {
           {copy.finish}
         </Button>
       ) : (
-        <Shutter label={copy.take} disabled={!props.canTake || props.busy} onTake={props.onTake} />
+        <Shutter label={copy.take} disabled={!props.canTake} saving={props.busy} onTake={props.onTake} />
       )}
     </div>
   );

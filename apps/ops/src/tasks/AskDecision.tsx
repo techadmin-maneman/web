@@ -8,6 +8,7 @@ import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Notice } from "@maneman/ui/Notice";
 import { Refusal } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { callAsks as copy } from "../content/call-asks.ts";
@@ -65,6 +66,7 @@ function goOnFromAnswers(): void {
 export function AskDecision(props: AskStepProps) {
   const { task, subject, me, asked, onDecided, inDrawer = false, onRefused } = props;
   const [busy, once] = useOneAtATime();
+  const pressed = usePressed(busy);
   const [refused, setOwnRefused] = useState<string | null>(null);
   const setRefused = onRefused ?? setOwnRefused;
   const isLate = asked.stands !== null;
@@ -76,7 +78,7 @@ export function AskDecision(props: AskStepProps) {
       </span>
     );
   const decide = (decision: Answer) => () =>
-    void once(async () => {
+    once(async () => {
       setRefused(null);
       const late = (stands: AskStands) => {
         goOnFromAnswers();
@@ -93,10 +95,10 @@ export function AskDecision(props: AskStepProps) {
   if (inDrawer)
     return (
       <div className={typeLook("body", shared.cardActions)}>
-        <Button variant="primary" size="small" disabled={busy} onClick={decide("call")}>
+        <Button variant="primary" size="small" {...pressed("call", decide("call"))}>
           {copy.call}
         </Button>
-        <Button icon={VERBS.decline} variant="secondary" size="small" disabled={busy} onClick={decide("dont_call")}>
+        <Button icon={VERBS.decline} variant="secondary" size="small" {...pressed("dont_call", decide("dont_call"))}>
           {copy.dontCall}
         </Button>
         {why}
@@ -106,14 +108,13 @@ export function AskDecision(props: AskStepProps) {
   // the one pressed is gone from the page and the keyboard goes on.
   return (
     <span key={String(isLate)} className={classes(shared.asked, isLate && shared.askedGone)}>
-      <RowButton icon={VERBS.approve} aria-label={copy.callLabel(subject)} disabled={busy} onClick={decide("call")}>
+      <RowButton icon={VERBS.approve} aria-label={copy.callLabel(subject)} {...pressed("call", decide("call"))}>
         {copy.call}
       </RowButton>
       <RowButton
         icon={VERBS.decline}
         aria-label={copy.dontCallLabel(subject)}
-        disabled={busy}
-        onClick={decide("dont_call")}
+        {...pressed("dont_call", decide("dont_call"))}
       >
         {copy.dontCall}
       </RowButton>

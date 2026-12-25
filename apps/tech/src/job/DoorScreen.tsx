@@ -325,7 +325,7 @@ function AtTheDoor({ job, queued }: { job: Job; queued: readonly Queued[] }) {
       back={`/jobs/${job.id}`}
       safety={job.id}
       foot={
-        <Button variant="primary" size="action" disabled={starting} busy={starting} onClick={start}>
+        <Button variant="primary" size="action" busy={starting} onClick={start}>
           {jobCopy.start}
         </Button>
       }

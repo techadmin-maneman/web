@@ -11,7 +11,7 @@ const PHONES: readonly Look[] = ["site-390", ...APPS];
 const DESKS: readonly Look[] = ["site-1440", ...CONSOLE];
 const ALL: readonly Look[] = [...PHONES, ...DESKS];
 
-interface Known {
+export interface Known {
   /** How the run's own line on it begins (./judge.ts). */
   readonly line: string;
   readonly looks: readonly Look[];
@@ -71,6 +71,11 @@ export const KNOWN: readonly Known[] = [
     "Narrowing: At rest (card) = Once a head gives way (card)",
     "Narrowing: Pointer over (card) = ",
   ),
+  ...known(
+    ["app"],
+    "its ring is white, for the photograph it stands on, which this run hides (packages/brand/tokens.css)",
+    "Compare: Keyboard focus = ",
+  ),
   // Faults of the parts, each for the change that draws the part anew
   ...known(
     ALL,
@@ -115,6 +120,13 @@ export const KNOWN: readonly Known[] = [
     "NavButton: Keyboard focus (ink) = ",
     "NavItem: Keyboard focus (ink) = ",
     "NavSubItem: Keyboard focus (ink) = ",
+  ),
+  ...known([...APPS, ...CONSOLE], "its ring is the visit's own colour", "DayColumn: Keyboard focus = "),
+  ...known(
+    ["ops-dark"],
+    "the ring on its cross is as dark as the sheet",
+    "open-picker-sheet: Keyboard focus",
+    "open-period-sheet: Keyboard focus",
   ),
   ...known(PHONES, "its hours are cut on a phone, where no screen draws it", "DayTimeline: At rest: "),
 ];

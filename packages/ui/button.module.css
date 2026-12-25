@@ -19,6 +19,9 @@
     align-items: center;
     justify-content: center;
     gap: var(--sp-8);
+    /* A word wider than the row breaks (.words), and no other: a row too narrow for its buttons never breaks one. */
+    max-width: 100%;
+    overflow-wrap: break-word;
     padding-block: calc(var(--sp-8) - var(--hairline));
     border: var(--hairline) solid transparent;
     border-radius: var(--radius-control);
@@ -123,6 +126,10 @@
     vertical-align: middle;
   }
 
+  .words {
+    min-width: 0;
+  }
+
   /* A row's button set off from the words before it (RowButton's `beside`). */
   .beside {
     margin-left: var(--sp-8);
@@ -134,6 +141,7 @@
     display: grid;
     align-items: center;
     justify-items: center;
+    gap: inherit;
     min-width: 0;
   }
 
@@ -145,7 +153,7 @@
   .shown {
     display: inline-flex;
     align-items: center;
-    gap: var(--sp-8);
+    gap: inherit;
   }
 
   .room {
@@ -159,6 +167,17 @@
   /* The room of the spinner or the icon before them. */
   .marked {
     padding-inline-start: calc(var(--icon-sm) + var(--sp-8));
+  }
+
+  /* Sized by its words alone, those showing taking the width that leaves. */
+  .inPair > .shown {
+    justify-content: center;
+    width: 0;
+    min-width: 100%;
+  }
+
+  .inPair > .room {
+    padding: 0;
   }
 
   /* ---- Looks --------------------------------------------------------------- */

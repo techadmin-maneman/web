@@ -26,11 +26,14 @@ and published). On the two phone apps, words that act were underlined like links
    record's name in a list, or a piece of content, that opens it, and nothing else. The site's wait for its own redesign.
 6. **One that cannot act yet keeps saying what it waits for.** On the console it is `aria-disabled` rather than
    `disabled`, so the pointer and the keyboard still reach it, and its tip says what is missing.
-7. The icons stay Lucide's, each joined into one path.
+7. **Only the button pressed turns busy.** Busy is never disabled. The others that wait on it send nothing meanwhile and
+   keep their look and the keyboard (`packages/ui/usePressed.ts`).
+8. The icons stay Lucide's, each joined into one path.
 
 ## Consequences
 
 - A new act on the console takes a verb there is, adds one with an icon of its own, or is in words.
 - The flows' screens keep their own icons until they are drawn again.
 - Tests: `test/node/architecture/console-action-icons.test.ts`, `test/node/architecture/bare-words.test.ts`,
-  `test/node/packages/brand-verbs.test.ts`, `test/dom/ui-button.test.ts`, `e2e/ops/action-tips.e2e.ts`.
+  `test/node/architecture/busy-buttons.test.ts`, `test/node/packages/brand-verbs.test.ts`,
+  `test/dom/ui-button.test.ts`, `test/dom/sent-once.test.ts`, `e2e/ops/action-tips.e2e.ts`.

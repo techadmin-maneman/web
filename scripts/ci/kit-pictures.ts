@@ -18,6 +18,8 @@ if (what !== "check" && what !== "write") {
 
 const run = ["playwright", "test", "-c", "playwright.kit.config.ts", ...rest];
 if (what === "write") run.push("--update-snapshots=changed");
+/** Tells the run to write a picture that differs at all (playwright.kit.config.ts). */
+const WRITES = what === "write" ? { KIT_WRITE: "1" } : {};
 
 /** Where Playwright's image keeps its browsers. */
 const inTheImage = existsSync("/ms-playwright");
@@ -42,7 +44,8 @@ function inDocker(): readonly string[] {
     ...WRITTEN.map((path) => `${resolve(path)}:/work/${path}`),
   ].flatMap((mount) => ["--volume", mount]);
   const started = ["sh", "-c", COPIED, "sh", ...run];
-  return ["run", "--rm", "--name", "mm-kit", "--ipc=host", ...mounts, "--workdir", "/work", image, ...started];
+  const told = Object.entries(WRITES).flatMap(([name, value]) => ["--env", `${name}=${value}`]);
+  return ["run", "--rm", "--name", "mm-kit", "--ipc=host", ...told, ...mounts, "--workdir", "/work", image, ...started];
 }
 
 /** Packs each picture tighter, every pixel as it was: they are kept in git for good. */
@@ -58,7 +61,7 @@ async function pack(): Promise<void> {
 }
 
 const { status, error } = inTheImage
-  ? spawnSync("npx", run, { stdio: "inherit" })
+  ? spawnSync("npx", run, { stdio: "inherit", env: { ...process.env, ...WRITES } })
   : spawnSync("docker", inDocker(), { stdio: "inherit" });
 if (error !== undefined) {
   console.error(`kit pictures: ${inTheImage ? "npx" : "Docker"} did not start: ${error.message}`);

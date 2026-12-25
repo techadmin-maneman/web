@@ -70,7 +70,7 @@ export function DiscountCode({ jobId, onChecking }: { jobId: string; onChecking:
         variant="secondary"
         size="control"
         className={styles.second}
-        disabled={typed.trim() === "" || checking}
+        disabled={typed.trim() === ""}
         busy={checking}
         busyLabel={copy.applying}
         onClick={() => void apply()}

@@ -25,6 +25,47 @@ function Rejected({ rejected }: { rejected: NonNullable<Profile["deletion_reject
   );
 }
 
+/** The question asked before the request is made, and what it says where one did not go through. */
+function Confirm(props: {
+  readonly busy: boolean;
+  readonly failed: boolean;
+  readonly onYes: () => void;
+  readonly onNo: () => void;
+}) {
+  const copy = profile.deletion;
+  return (
+    <div className={styles.confirm} aria-busy={props.busy}>
+      <p className={typeLook("secondary", styles.cardBody)}>{copy.confirm}</p>
+      {props.failed && (
+        <InlineMessage tone="error" className={styles.error}>
+          {copy.failed}
+        </InlineMessage>
+      )}
+      <div className={styles.row}>
+        <Button
+          variant="secondary"
+          tone="danger"
+          size="control"
+          className={styles.danger}
+          busy={props.busy}
+          onClick={props.onYes}
+        >
+          {copy.yes}
+        </Button>
+        <Button
+          variant="secondary"
+          size="control"
+          className={styles.secondary}
+          disabled={props.busy}
+          onClick={props.onNo}
+        >
+          {copy.no}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 interface DeletionCardProps {
   readonly deletion: Profile["deletion"];
   readonly rejected: Profile["deletion_rejected"];
@@ -74,38 +115,15 @@ export function DeletionCard({ deletion, rejected, law, onRequested }: DeletionC
       );
     }
     return (
-      <div className={styles.confirm} aria-busy={busy}>
-        <p className={typeLook("secondary", styles.cardBody)}>{copy.confirm}</p>
-        {failed && (
-          <InlineMessage tone="error" className={styles.error}>
-            {copy.failed}
-          </InlineMessage>
-        )}
-        <div className={styles.row}>
-          <Button
-            variant="secondary"
-            tone="danger"
-            size="control"
-            className={styles.danger}
-            disabled={busy}
-            onClick={() => void request()}
-          >
-            {copy.yes}
-          </Button>
-          <Button
-            variant="secondary"
-            size="control"
-            className={styles.secondary}
-            disabled={busy}
-            onClick={() => {
-              setConfirming(false);
-              setFailed(false);
-            }}
-          >
-            {copy.no}
-          </Button>
-        </div>
-      </div>
+      <Confirm
+        busy={busy}
+        failed={failed}
+        onYes={() => void request()}
+        onNo={() => {
+          setConfirming(false);
+          setFailed(false);
+        }}
+      />
     );
   }
 

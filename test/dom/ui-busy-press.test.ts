@@ -80,6 +80,27 @@ describe.each(Object.entries(PRESSED))("%s", (_name, draw) => {
   });
 });
 
+describe.each([
+  ["Button", (onClick: () => void) => createElement(Button, { variant: "secondary", settling: true, onClick }, "Save")],
+  [
+    "IconButton",
+    (onClick: () => void) => createElement(IconButton, { d: ICONS.cross, label: "Close", settling: true, onClick }),
+  ],
+])("%s waiting for one beside it", (_name, draw) => {
+  it("sends nothing, is said unavailable, and keeps the keyboard and its look", () => {
+    const { asked, button, send } = drawn((_busy, onClick) => draw(onClick), false);
+    button.focus();
+    send(click(1));
+    send(click(0));
+    expect(asked).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.getAttribute("aria-busy")).toBeNull();
+    // What the stylesheets leave its colours to (packages/ui/button.module.css, icon-button.module.css).
+    expect(button.dataset.settling).toBe("true");
+  });
+});
+
 describe("HoldButton", () => {
   it.each([
     ["a finger", () => new PointerEvent("pointerdown", { bubbles: true, pointerId: 1 })],

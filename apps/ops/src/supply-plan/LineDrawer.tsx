@@ -99,7 +99,7 @@ function Reject(props: {
       </div>
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onKeep} />
-        <Button type="submit" variant="secondary" words tone="danger" busy={busy} disabled={why === ""}>
+        <Button type="submit" variant="secondary" words busy={busy} disabled={why === ""}>
           {copy.confirmReject}
         </Button>
       </FormActions>

@@ -4,8 +4,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { STILL } from "../../scripts/lib/still.ts";
 import { holds } from "../holds.ts";
-import { spilt, unshown, widths } from "./judge.ts";
-import { KNOWN } from "./known.ts";
+import { ringUnseen, spilt, stretched, unshown, widths } from "./judge.ts";
+import { KNOWN, type Known } from "./known.ts";
 import { KIT_LOOKS } from "./looks.ts";
 import { PLANTED, PLANTED_IN } from "./planted.ts";
 import { undrawn } from "./rules.ts";
@@ -21,7 +21,6 @@ const PSEUDO = {
 
 /** The samples that do not fit the narrowest phone at larger text, by part and state. It may only get shorter. */
 const TOO_WIDE = [
-  ["Button", "A long name"],
   ["DateStrip", "Chosen"],
   ["DateStrip", "Empty"],
   ["DateStrip", "Keyboard focus"],
@@ -169,11 +168,23 @@ for (const group of GROUPS) {
   });
 }
 
+/** Every line found is let stand, and every line let stand is found. */
+function settles(found: readonly string[], known: readonly Known[]): void {
+  const unknown = found.filter((line) => !known.some((each) => line.startsWith(each.line)));
+  expect.soft(unknown, "a state that looks as at rest, or a sample that is cut or stretched").toEqual([]);
+  const mended = known.filter(({ line }) => !found.some((each) => each.startsWith(line)));
+  expect.soft(mended, "mended: take it off the list").toEqual([]);
+}
+
 for (const group of GROUPS) {
   test(`${group}, each state shown`, async ({ page }, { project }) => {
     await open(page, project.name, { group });
     const { still } = await force(page);
-    const found = [...(await spilt(page, "[data-state] > div")), ...(await unshown(page, still))];
+    const found = [
+      ...(await spilt(page, "[data-state] > div")),
+      ...(await stretched(page)),
+      ...(await unshown(page, still)),
+    ];
     const parts = await page
       .locator("[data-part]")
       .evaluateAll((all: HTMLElement[]) => all.map((part) => part.dataset.part ?? ""));
@@ -181,10 +192,7 @@ for (const group of GROUPS) {
       ({ line, looks }) =>
         looks.some((look) => look === project.name) && parts.some((part) => line.startsWith(`${part}:`)),
     );
-    const unknown = found.filter((line) => !known.some((each) => line.startsWith(each.line)));
-    expect.soft(unknown, "a state that looks as at rest, or a sample that is cut").toEqual([]);
-    const mended = known.filter(({ line }) => !found.some((each) => each.startsWith(line)));
-    expect.soft(mended, "mended: take it off the list").toEqual([]);
+    settles(found, known);
   });
 }
 
@@ -222,6 +230,7 @@ test("what opens", async ({ page }, { project }) => {
     .evaluateAll((links) => links.map((link) => link.getAttribute("data-opens") ?? ""));
   expect(names.length).toBeGreaterThan(0);
   const closed = await widths(page);
+  const unseen: string[] = [];
   for (const name of names) {
     await open(page, project.name, { open: name });
     await opened(page, name);
@@ -239,7 +248,12 @@ test("what opens", async ({ page }, { project }) => {
     const panel = 'dialog[open], :popover-open, [role="listbox"]';
     expect.soft(await spilt(page, panel), `${name}: cut, or past what holds it`).toEqual([]);
     await expect.soft(page).toHaveScreenshot(`open-${name}.png`);
+    if (await ringUnseen(page)) unseen.push(`open-${name}: Keyboard focus`);
   }
+  settles(
+    unseen,
+    KNOWN.filter(({ line, looks }) => line.startsWith("open-") && looks.some((look) => look === project.name)),
+  );
 });
 
 test("larger text", async ({ page }, { project }) => {

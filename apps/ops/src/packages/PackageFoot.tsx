@@ -4,6 +4,7 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { addDays } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -40,6 +41,7 @@ function Order(props: {
   readonly onChanged: (body: Packages) => void;
 }) {
   const { busy, refused, send } = useSend(props.onChanged);
+  const pressed = usePressed(busy);
   const codes = props.packages.packages.map((each) => each.code);
   const at = codes.indexOf(props.chosen.code);
   const moved = (by: number) => {
@@ -54,9 +56,7 @@ function Order(props: {
         icon={VERBS.moveUp}
         variant="secondary"
         size="small"
-        busy={busy}
-        disabled={at <= 0}
-        onClick={() => void send(() => packagesApi.order(moved(-1)))}
+        {...pressed("up", () => send(() => packagesApi.order(moved(-1))), at <= 0)}
       >
         {copy.foot.up}
       </Button>
@@ -64,9 +64,7 @@ function Order(props: {
         icon={VERBS.moveDown}
         variant="secondary"
         size="small"
-        busy={busy}
-        disabled={at >= codes.length - 1}
-        onClick={() => void send(() => packagesApi.order(moved(1)))}
+        {...pressed("down", () => send(() => packagesApi.order(moved(1))), at >= codes.length - 1)}
       >
         {copy.foot.down}
       </Button>

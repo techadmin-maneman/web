@@ -13,6 +13,7 @@ import { QrCamera } from "@maneman/ui/ScanField";
 import { scanned as labelOf } from "@maneman/ui/scanned";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed, type Pressed } from "@maneman/ui/usePressed";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { useState } from "react";
 import { api, type Kit } from "../api.ts";
@@ -126,10 +127,9 @@ function PieceActions(props: {
   readonly offline: boolean;
   readonly busy: boolean;
   readonly scanning: boolean;
-  readonly canReportMissing: boolean;
   readonly onScan: () => void;
   readonly onReceive: () => void;
-  readonly onMissing: () => void;
+  readonly missing: Pressed;
 }) {
   const { offline, busy } = props;
   return (
@@ -139,6 +139,7 @@ function PieceActions(props: {
           variant="primary"
           size="action"
           className={styles.pair}
+          inPair
           busy={busy}
           disabled={offline}
           onClick={props.onReceive}
@@ -158,14 +159,7 @@ function PieceActions(props: {
           <span>{scanLabel(offline, props.scanning)}</span>
         </Button>
       )}
-      <Button
-        variant="secondary"
-        size="action"
-        className={styles.pair}
-        busy={busy}
-        disabled={offline || !props.canReportMissing}
-        onClick={props.onMissing}
-      >
+      <Button variant="secondary" size="action" className={styles.pair} inPair {...props.missing}>
         {copy.coming.reportMissing}
       </Button>
     </div>
@@ -188,8 +182,10 @@ function Pieces(props: {
   const [scanning, setScanning] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, once] = useOneAtATime();
+  const pressed = usePressed(busy);
   const [product, details] = nameParts(topUp.name);
   const unscanned = topUp.units.length - scanned.length;
+  const someIn = scanned.length > 0 && unscanned > 0;
   // Null receives the whole top-up unscanned, its labels lost or unreadable.
   const receive = (labels: readonly string[] | null, rest: "on_its_way" | "missing") =>
     once(async () => {
@@ -234,21 +230,20 @@ function Pieces(props: {
         offline={offline}
         busy={busy}
         scanning={scanning}
-        canReportMissing={scanned.length > 0 && unscanned > 0}
         onScan={() => {
           setScanning(!scanning);
         }}
         onReceive={() => void receive(scanned, "on_its_way")}
-        onMissing={() => void receive(scanned, "missing")}
+        missing={pressed("missing", () => receive(scanned, "missing"), offline || !someIn)}
       />
-      {scanned.length > 0 && unscanned > 0 && !offline && (
-        <RowButton className={styles.rest} disabled={busy} onClick={() => void receive(scanned, "on_its_way")}>
+      {someIn && !offline && (
+        <RowButton className={styles.rest} {...pressed("rest", () => receive(scanned, "on_its_way"))}>
           {copy.coming.restToCome(scanned.length)}
         </RowButton>
       )}
       {/* Offered before any piece is scanned, so it is never beside receiving the pieces scanned. */}
       {scanned.length === 0 && unscanned > 0 && !offline && (
-        <RowButton className={styles.rest} disabled={busy} onClick={() => void receive(null, "on_its_way")}>
+        <RowButton className={styles.rest} {...pressed("all", () => receive(null, "on_its_way"))}>
           {copy.coming.receiveAll}
         </RowButton>
       )}

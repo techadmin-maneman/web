@@ -129,7 +129,7 @@ function AtTheJob({ job, queued }: { job: Job; queued: readonly Queued[] }) {
         <Button
           variant="primary"
           size="action"
-          disabled={checkIn.busy || checkIn.notYet}
+          disabled={checkIn.notYet}
           busy={checkIn.busy}
           aria-describedby={helperId}
           onClick={checkIn.arrive}

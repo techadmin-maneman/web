@@ -60,7 +60,7 @@ function Withdrawal({ problem, busy, onWithdraw }: { problem: string | null; bus
           {problem}
         </InlineMessage>
       )}
-      <Button variant="secondary" size="small" inRow className={styles.withdraw} disabled={busy} onClick={onWithdraw}>
+      <Button variant="secondary" size="small" inRow className={styles.withdraw} busy={busy} onClick={onWithdraw}>
         {copy.withdraw}
       </Button>
     </>
@@ -120,7 +120,7 @@ function ProvingCodes({
           )}
         </div>
       ))}
-      <Button variant="primary" size="control" className={styles.primary} type="submit" disabled={busy}>
+      <Button variant="primary" size="control" className={styles.primary} type="submit" busy={busy}>
         {copy.check}
       </Button>
       {children}
@@ -174,7 +174,7 @@ function StartChange({
           />
         )}
       </Field>
-      <Button variant="secondary" size="action" className={styles.primary} type="submit" disabled={busy}>
+      <Button variant="secondary" size="action" className={styles.primary} type="submit" busy={busy}>
         {copy.start}
       </Button>
     </form>

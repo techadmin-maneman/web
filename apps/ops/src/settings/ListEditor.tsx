@@ -9,6 +9,7 @@ import { Button } from "@maneman/ui/Button";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { longDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useEffect, useId, useRef, useState, type Ref } from "react";
@@ -213,7 +214,13 @@ function AddItem(props: {
 }
 
 /** What is off the list, each able to go back on while there is room. */
-function Removed(props: { off: readonly ListItem[]; shut: boolean; onPutBack: (item: ListItem) => void }) {
+function Removed(props: {
+  off: readonly ListItem[];
+  full: boolean;
+  busy: boolean;
+  onPutBack: (item: ListItem) => void;
+}) {
+  const pressed = usePressed(props.busy);
   return (
     <div className={styles.retired}>
       <p className={typeLook("body", styles.retiredTitle)}>{copy.retired}</p>
@@ -226,10 +233,13 @@ function Removed(props: { off: readonly ListItem[]; shut: boolean; onPutBack: (i
               variant="secondary"
               size="small"
               aria-label={copy.putBack(item.label)}
-              disabled={props.shut}
-              onClick={() => {
-                props.onPutBack(item);
-              }}
+              {...pressed(
+                item.code,
+                () => {
+                  props.onPutBack(item);
+                },
+                props.full,
+              )}
             >
               {copy.putBackButton}
             </Button>
@@ -376,7 +386,12 @@ export function ListEditor(props: Props) {
           />
         )}
         {off.length > 0 && (
-          <Removed off={off} shut={lines.length >= most || busy} onPutBack={(item) => void press([...lines, item])} />
+          <Removed
+            off={off}
+            full={lines.length >= most}
+            busy={busy}
+            onPutBack={(item) => void press([...lines, item])}
+          />
         )}
       </div>
     </Panel>

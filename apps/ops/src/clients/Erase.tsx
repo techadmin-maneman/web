@@ -156,7 +156,9 @@ export function Erase({ clientId, name, requested, onErased }: EraseProps) {
       {(erasing.step === "closed" || erasing.step === "failed") && (
         <div className={deletionStyles.actions}>
           <Button
-            variant="destructive"
+            words
+            variant="secondary"
+            tone="danger"
             size="small"
             ref={opener}
             aria-label={copy.openLabel(name)}

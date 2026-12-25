@@ -197,7 +197,7 @@ function Client({ each }: { each: NoShowCase }) {
 type Ruling =
   | { readonly step: "open" }
   | { readonly step: "confirming" }
-  | { readonly step: "sending" }
+  | { readonly step: "sending"; readonly choice: Choice }
   | { readonly step: "failed"; readonly code: string };
 
 /** What charging keeps of what was paid and what it refunds, as one question: "Keep Rs. 1,234 of the Rs. 1,234 paid?" */
@@ -294,7 +294,7 @@ function Case({ each, now, may, onDecided }: CaseProps) {
   const chargeButton = useRef<HTMLButtonElement>(null);
 
   const decide = async (choice: Choice) => {
-    setRuling({ step: "sending" });
+    setRuling({ step: "sending", choice });
     const answer = await paymentsApi.decideNoShow(each.id, choice, reason.trim());
     if (answer.ok) onDecided();
     else setRuling({ step: "failed", code: answer.code });
@@ -304,6 +304,8 @@ function Case({ each, now, may, onDecided }: CaseProps) {
   if (!may.charge) return <CaseFacts each={each} now={now} />;
 
   const sending = ruling.step === "sending";
+  const waiving = sending && ruling.choice === "waived";
+  const charging = sending && !waiving;
   const noReason = reason.trim() === "";
   return (
     <>
@@ -336,8 +338,8 @@ function Case({ each, now, may, onDecided }: CaseProps) {
         <div className={styles.actions}>
           <ChargeButton
             caseId={each.id}
-            sending={sending}
-            disabled={noReason}
+            sending={charging}
+            disabled={noReason || waiving}
             waits={describedBy(waitsId, noReason)}
             buttonRef={chargeButton}
             onClick={() => {
@@ -349,7 +351,8 @@ function Case({ each, now, may, onDecided }: CaseProps) {
               words
               variant="secondary"
               size="small"
-              disabled={sending || noReason}
+              busy={waiving}
+              disabled={noReason || charging}
               aria-describedby={describedBy(waitsId, noReason)}
               onClick={() => void decide("waived")}
             >

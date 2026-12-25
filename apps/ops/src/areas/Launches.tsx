@@ -11,6 +11,7 @@ import { DateInput, Field, Fieldset } from "@maneman/ui/Field";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { addDays, todayInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useContext, useState } from "react";
@@ -243,6 +244,7 @@ function PauseForm(props: {
       const count = props.pincodes.length;
       props.onDone(until, until === null ? words.resumed(count) : words.paused(count, plainDay(until)));
     });
+  const pressed = usePressed(busy);
   return (
     <Fieldset className={form.group} legend={words.title(props.pincodes.length)} legendLook="title">
       <div className={form.fields}>
@@ -262,17 +264,11 @@ function PauseForm(props: {
       <FormActions>
         <BackButton onClick={props.onBack} />
         {props.anyPaused && (
-          <Button icon={VERBS.resume} variant="secondary" disabled={busy} onClick={() => void send(null)}>
+          <Button icon={VERBS.resume} variant="secondary" {...pressed("resume", () => send(null))}>
             {words.resume}
           </Button>
         )}
-        <Button
-          variant="primary"
-          busy={busy}
-          busyLabel={words.pausing}
-          disabled={day === ""}
-          onClick={() => void send(day)}
-        >
+        <Button variant="primary" busyLabel={words.pausing} {...pressed("pause", () => send(day), day === "")}>
           {words.pause}
         </Button>
       </FormActions>

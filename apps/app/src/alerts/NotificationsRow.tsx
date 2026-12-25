@@ -30,7 +30,7 @@ export function NotificationsRow() {
           <Button
             variant="secondary"
             size="small"
-            disabled={busy}
+            busy={busy}
             onClick={() =>
               void once(async () => {
                 setHere(await turnOnNotifications(key));

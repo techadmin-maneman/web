@@ -1,0 +1,254 @@
+// Where a second press would cost most, signing off a fit (apps/app/src/home/SignOffPanel.tsx), ruling on a disputed
+// charge (apps/ops/src/payments/Disputes.tsx), deciding free visits (apps/ops/src/care/Remedies.tsx), signing a phone out
+// (apps/app/src/profile/SessionsCard.tsx) and a code at login (apps/app/src/login/CodeScreen.tsx): while the first is on its way its button is busy, not off, so it keeps the
+// keyboard, and another press, by the keyboard too, sends nothing. Of two together only the one pressed is busy.
+
+import { act, createElement, useState, type ReactElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DISPUTES } from "../../e2e/ops/fixtures/queues.ts";
+import type { Me, VisitSummary } from "../../apps/app/src/api.ts";
+import { live, login, profile } from "../../apps/app/src/content.ts";
+import { SignOffPanel } from "../../apps/app/src/home/SignOffPanel.tsx";
+import { CodeScreen } from "../../apps/app/src/login/CodeScreen.tsx";
+import { SessionsCard } from "../../apps/app/src/profile/SessionsCard.tsx";
+import { SessionContext } from "../../apps/app/src/session.ts";
+import { RemediesPanel } from "../../apps/ops/src/care/Remedies.tsx";
+import { care } from "../../apps/ops/src/content/care.ts";
+import { noShows } from "../../apps/ops/src/content.ts";
+import { Disputes } from "../../apps/ops/src/payments/Disputes.tsx";
+import { forgetKept } from "../../packages/ui/useLoad.ts";
+import { contractChecked, notTheApi } from "./contract-fetch.ts";
+import { answered } from "./render-hook.ts";
+
+let page: HTMLDivElement;
+let root: Root;
+let sent: string[];
+
+beforeEach(() => {
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  sent = [];
+  page = document.createElement("div");
+  document.body.append(page);
+  root = createRoot(page);
+});
+
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  page.remove();
+  forgetKept();
+  vi.unstubAllGlobals();
+});
+
+/** The screen drawn, its reads answered and its writes counted and never answered. */
+async function show(surface: "client" | "ops", element: ReactElement, reads: (path: string) => unknown) {
+  vi.stubGlobal(
+    "fetch",
+    contractChecked(surface, (url: string, init?: RequestInit) => {
+      const path = new URL(url, "https://fake.maneman.test").pathname;
+      if ((init?.method ?? "GET") !== "GET") {
+        sent.push(path);
+        return new Promise<Response>(() => undefined);
+      }
+      const body = reads(path);
+      return Promise.resolve(body === undefined ? notTheApi() : Response.json(body));
+    }),
+  );
+  act(() => {
+    root.render(element);
+  });
+  await answered();
+}
+
+function button(words: string): HTMLButtonElement {
+  const found = [...page.querySelectorAll("button")].find((each) => each.textContent.includes(words));
+  if (found === undefined) throw new Error(`no button says ${words}`);
+  return found;
+}
+
+/** Pressed by a finger, or by the keyboard, whose Enter or Space a browser turns into a click that counts none. */
+async function press(each: HTMLButtonElement, by: "finger" | "keyboard" = "finger") {
+  act(() => {
+    each.focus();
+    each.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: by === "finger" ? 1 : 0 }));
+  });
+  await answered();
+}
+
+/** Pressed once and again both ways while it is on its way: one thing sent, and the button still under the keyboard. */
+async function sendsOnce(each: HTMLButtonElement) {
+  await press(each);
+  expect(sent).toHaveLength(1);
+  await press(each);
+  await press(each, "keyboard");
+  expect(sent).toHaveLength(1);
+  expect(each.disabled).toBe(false);
+  expect(each.getAttribute("aria-busy")).toBe("true");
+  expect(document.activeElement).toBe(each);
+}
+
+describe("signing off a fit", () => {
+  const copy = live.signOff;
+  const visit = {
+    id: "11111111-1111-4111-8111-111111111111",
+    type: "replacement",
+    sign_off: { state: "asked", checks: null, flag_text: null, asks: 1, signed_at: null },
+  } as unknown as VisitSummary;
+  const panel = createElement(
+    SessionContext,
+    {
+      value: {
+        me: { guarantee_days: 14 } as unknown as Me,
+        offline: false,
+        refresh: () => undefined,
+        reread: () => Promise.resolve(true),
+        logOut: () => Promise.resolve(true),
+      },
+    },
+    createElement(SignOffPanel, { visit, technician: "Imran" }),
+  );
+
+  it("is sent once however often it is pressed", async () => {
+    await show("client", panel, () => undefined);
+    for (const check of Object.values(copy.checks)) await press(button(check));
+    await sendsOnce(button(copy.happy));
+  });
+});
+
+/** Beside the one pressed: it waits, neither busy nor off. */
+function waitsBeside(other: HTMLButtonElement): void {
+  expect(other.getAttribute("aria-busy")).toBeNull();
+  expect(other.disabled).toBe(false);
+  expect(other.dataset.settling).toBe("true");
+}
+
+describe("ruling on a disputed charge", () => {
+  const copy = noShows.dispute;
+
+  it.each([
+    [copy.refund, copy.uphold],
+    [copy.uphold, copy.refund],
+  ])("%s is sent once, and %s waits meanwhile", async (pressed, other) => {
+    const read = (path: string) => (path === "/api/no-shows/disputes" ? DISPUTES : undefined);
+    await show("ops", createElement(Disputes, { onRuled: () => undefined, onCount: () => undefined }), read);
+    const box = page.querySelector("textarea");
+    if (box === null) throw new Error("no box for the reason");
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(
+        box,
+        "The photograph is dark.",
+      );
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await sendsOnce(button(pressed));
+    waitsBeside(button(other));
+  });
+});
+
+describe("deciding free visits", () => {
+  const copy = care.remedy;
+  const REMEDIES = {
+    remedies: [
+      {
+        id: "a4000000-0000-4000-8000-000000000001",
+        person: { id: "b4000000-0000-4000-8000-000000000001", name: "Arjun Nair", mobile: "+919810000011" },
+        visits: 2,
+        reason: "fit_problem",
+        note: null,
+        given_by: "care@example.com",
+        given_at: "2026-09-20T08:00:00.000Z",
+        state: "awaiting",
+      },
+    ],
+    more: false,
+  };
+
+  it.each([
+    [copy.approve, copy.decline],
+    [copy.decline, copy.approve],
+  ])("%s is sent once, and %s waits meanwhile", async (pressed, other) => {
+    await show("ops", createElement(RemediesPanel), (path) => (path === "/api/remedies" ? REMEDIES : undefined));
+    await sendsOnce(button(pressed));
+    waitsBeside(button(other));
+  });
+});
+
+describe("signing a phone out", () => {
+  const copy = profile.sessions;
+  const device = (at: number) => ({
+    id: `d4000000-0000-4000-8000-00000000000${String(at)}`,
+    device: `Phone ${String(at)}`,
+    signed_in_at: "2026-09-10T08:00:00.000Z",
+    last_used_at: "2026-09-20T08:00:00.000Z",
+    this_device: at === 1,
+  });
+
+  it("is sent once, and signing out the rest, asked beside it, waits", async () => {
+    const sessions = { sessions: [device(1), device(2), device(3)] };
+    await show("client", createElement(SessionsCard), (path) => (path === "/api/sessions" ? sessions : undefined));
+    await press(button(copy.signOutOthers));
+    const row = page.querySelector<HTMLButtonElement>(`[aria-label="${copy.signOutOf("Phone 2")}"]`);
+    if (row === null) throw new Error("no way to sign the phone out");
+    await sendsOnce(row);
+    const rest = [...page.querySelectorAll("button")].findLast((each) => each.textContent === copy.yes);
+    if (rest === undefined || rest === row) throw new Error("the rest are not asked about");
+    waitsBeside(rest);
+  });
+});
+
+describe("a code at login", () => {
+  const copy = login.code;
+  const nothing = () => undefined;
+
+  /** The screen, busy from its first press on, as while the API is asked. */
+  function Asking() {
+    const [busy, setBusy] = useState(false);
+    const send = (what: string) => () => {
+      sent.push(what);
+      setBusy(true);
+    };
+    return createElement(CodeScreen, {
+      mobile: "9810000011",
+      challenge: {
+        challenge_id: "c4000000-0000-4000-8000-000000000001",
+        channel: "whatsapp",
+        expires_in_s: 600,
+        resend_in_s: 0,
+        sms_in_s: 0,
+      },
+      sentAt: 0,
+      busy,
+      problem: null,
+      turnstileBox: nothing,
+      onVerify: send("verify"),
+      onResend: send("resend"),
+      onSms: send("sms"),
+      onFresh: send("fresh"),
+      onBack: nothing,
+      onHelp: nothing,
+    });
+  }
+
+  it("sent again turns only its own button busy, never Continue", async () => {
+    await show("client", createElement(Asking), nothing);
+    await sendsOnce(button(copy.resend));
+    waitsBeside(button(copy.sms));
+    expect(button(copy.submit).getAttribute("aria-busy")).toBeNull();
+  });
+
+  it("typed turns only Continue busy", async () => {
+    await show("client", createElement(Asking), nothing);
+    const box = page.querySelector("input");
+    if (box === null) throw new Error("no box for the code");
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, "123456");
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(sent).toEqual(["verify"]);
+    expect(button(copy.submit).getAttribute("aria-busy")).toBe("true");
+    waitsBeside(button(copy.resend));
+    waitsBeside(button(copy.sms));
+  });
+});

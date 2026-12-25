@@ -150,7 +150,7 @@ function WhenFooter(props: {
         variant="primary"
         size="action"
         className={styles.primary}
-        disabled={props.chosen === null || props.busy}
+        disabled={props.chosen === null}
         aria-describedby={describedBy("pick-time", props.chosen === null)}
         busy={props.busy}
         onClick={props.onNext}

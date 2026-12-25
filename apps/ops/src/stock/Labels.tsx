@@ -69,7 +69,7 @@ function Unlabelled(props: {
                   variant="secondary"
                   busy={sending}
                   busyLabel={copy.labelling}
-                  disabled={busy}
+                  disabled={busy && !sending}
                   aria-label={sending ? undefined : copy.labelThemOf(name, toLabel)}
                   onClick={() => void label(code, toLabel)}
                 >

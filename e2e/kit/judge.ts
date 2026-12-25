@@ -3,6 +3,8 @@
 
 import type { Page } from "@playwright/test";
 
+type Place = readonly [x: number, y: number, width: number, height: number];
+
 /** A sample's box, or one button of a row of them, as the page is pictured. */
 interface Box {
   /** "RowOpener: Pressed", and the ground where it is not the page's own. */
@@ -11,9 +13,11 @@ interface Box {
   readonly ground: string;
   /** Whether a mouse or the keyboard makes the state. */
   readonly forced: boolean;
+  /** Whether the state is the keyboard's, so that what shows it is a ring. */
+  readonly ringed: boolean;
   /** Whether nothing in it can be used. */
   readonly off: boolean;
-  readonly place: readonly [x: number, y: number, width: number, height: number];
+  readonly place: Place;
 }
 
 /** Room about a box that its part may draw in: a ring round a control, a shadow. */
@@ -38,12 +42,15 @@ const DIFFERS: readonly Change[] = [
   { pixels: 100, colour: 3 },
 ];
 
+/** A ring is thin, so a pale one is not made up for by its length: it is seen strongly or not at all. */
+const RING_DIFFERS: readonly Change[] = [{ pixels: 40, colour: 32 }];
+
 /** Each sample's box on each ground, moved to begin on a whole pixel. */
 function boxes(page: Page): Promise<Box[]> {
   return page.locator("[data-library]").evaluate(
     (library, { around, cannot }) => {
       const found: Box[] = [];
-      const add = (box: Element, part: string, state: string, on: string, forced: boolean, off: boolean) => {
+      const add = (box: Element, part: string, state: string, on: string, force: string | undefined, off: boolean) => {
         const { left, top, width, height } = box.getBoundingClientRect();
         const at = [left + window.scrollX, top + window.scrollY].map((edge) => Math.max(0, Math.round(edge) - around));
         const size = [width, height].map((side) => Math.ceil(side) + around * 2);
@@ -52,7 +59,8 @@ function boxes(page: Page): Promise<Box[]> {
           name: `${part}: ${state}${on === "page" ? "" : ` (${on})`}`,
           part,
           ground: on,
-          forced,
+          forced: force !== undefined,
+          ringed: force === "focus-visible",
           off,
           place,
         });
@@ -68,11 +76,12 @@ function boxes(page: Page): Promise<Box[]> {
           const buttons = [...each].filter((one) => one.matches("button"));
           const controls = [...box.querySelectorAll("button, input, select, textarea")];
           const off = controls.length > 0 && controls.every((control) => control.matches(cannot));
-          if (buttons.length === 0) add(box, part, state, on, box.querySelector("[data-force]") !== null, off);
+          const marked = box.querySelector<HTMLElement>("[data-force]")?.dataset.force;
+          if (buttons.length === 0) add(box, part, state, on, marked, off);
           for (const button of buttons) {
             const { force } = button.dataset;
             const its = force ?? (button.ariaBusy === "true" ? "busy" : button.matches(cannot) ? "disabled" : "rest");
-            add(button, `${part}, ${state}`, its, on, force !== undefined, its === "disabled");
+            add(button, `${part}, ${state}`, its, on, force, its === "disabled");
           }
         }
       }
@@ -81,6 +90,48 @@ function boxes(page: Page): Promise<Box[]> {
     { around: AROUND, cannot: CANNOT },
   );
 }
+
+/** A box of one picture held against a box of the same size in another, or in the same one. */
+interface Pair {
+  readonly one: readonly [picture: number, place: Place];
+  readonly other: readonly [picture: number, place: Place];
+  readonly changes: readonly Change[];
+}
+
+/** Which pairs look the same: none of the changes asked for is there. */
+function alike(page: Page, pictures: readonly Buffer[], pairs: readonly Pair[]): Promise<boolean[]> {
+  return page.evaluate(
+    async ({ taken, asked }) => {
+      const pens = await Promise.all(
+        taken.map(async (base64) => {
+          const bytes = Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
+          const drawn = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+          const pen = new OffscreenCanvas(drawn.width, drawn.height).getContext("2d", { willReadFrequently: true });
+          pen?.drawImage(drawn, 0, 0);
+          return pen;
+        }),
+      );
+      const read = ([picture, place]: Pair["one"]) => {
+        const pen = pens[picture];
+        if (!pen) throw new Error("the browser gives no canvas to read the picture with");
+        return pen.getImageData(...place).data;
+      };
+      return asked.map((pair) => {
+        const [one, other] = [read(pair.one), read(pair.other)];
+        return pair.changes.every(({ pixels, colour }) => {
+          let differ = 0;
+          for (let at = 0; at < one.length && differ < pixels; at += 4) {
+            if ([0, 1, 2].some((c) => Math.abs((one[at + c] ?? 0) - (other[at + c] ?? 0)) >= colour)) differ += 1;
+          }
+          return differ < pixels;
+        });
+      });
+    },
+    { taken: pictures.map((picture) => picture.toString("base64")), asked: pairs },
+  );
+}
+
+const sameSize = (one: Box, other: Box) => one.place[2] === other.place[2] && one.place[3] === other.place[3];
 
 /**
  * The samples that do not show their state: one a mouse or the keyboard makes, or one that cannot be used, drawn as it is
@@ -101,48 +152,75 @@ export async function unshown(page: Page, still: () => Promise<void>): Promise<s
       control.removeAttribute("aria-disabled");
     }
   });
-  const pictures = [forced, stilled, await shot()].map((picture) => picture.toString("base64"));
-  return page.evaluate(
-    async ({ pictures: taken, all: each, changes }) => {
-      const read = async (base64: string) => {
-        const bytes = Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
-        const drawn = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
-        const pen = new OffscreenCanvas(drawn.width, drawn.height).getContext("2d", { willReadFrequently: true });
-        if (pen === null) throw new Error("the browser gives no canvas to read the picture with");
-        pen.drawImage(drawn, 0, 0);
-        return (box: Box) => pen.getImageData(...box.place).data;
-      };
-      const same = (one: Uint8ClampedArray, other: Uint8ClampedArray) =>
-        changes.every(({ pixels, colour }) => {
-          let differ = 0;
-          for (let at = 0; at < one.length && differ < pixels; at += 4) {
-            if ([0, 1, 2].some((c) => Math.abs((one[at + c] ?? 0) - (other[at + c] ?? 0)) >= colour)) differ += 1;
-          }
-          return differ < pixels;
-        });
-      const [withState, without, usable] = await Promise.all(taken.map(read));
-      if (withState === undefined || without === undefined || usable === undefined) {
-        throw new Error("three pictures are read");
-      }
-      const alone = each
-        .filter(
-          (box) => (box.forced && same(withState(box), without(box))) || (box.off && same(without(box), usable(box))),
-        )
-        .map(({ name }) => `${name} = without it`);
-      const others = each.filter(({ forced: byMouse }) => !byMouse).map((box) => ({ ...box, picture: without(box) }));
-      const pairs = others.flatMap((one, at) =>
-        others
-          .slice(at + 1)
-          .filter(
-            ({ part, ground, picture }) =>
-              part === one.part && ground === one.ground && picture.length === one.picture.length,
-          )
-          .filter((other) => same(one.picture, other.picture))
-          .map((other) => `${one.name} = ${other.name.slice(one.part.length + 2)}`),
-      );
-      return [...alone, ...pairs];
-    },
-    { pictures, all, changes: DIFFERS },
+  const pictures = [forced, stilled, await shot()];
+  const [WITH, WITHOUT, USABLE] = [0, 1, 2] as const;
+  const asked: (Pair & { readonly line: string })[] = [];
+  for (const [at, box] of all.entries()) {
+    const { name, part, ground, place } = box;
+    const one = [WITHOUT, place] as const;
+    const line = `${name} = without it`;
+    if (box.forced) {
+      asked.push({ line, one, other: [WITH, place], changes: box.ringed ? RING_DIFFERS : DIFFERS });
+      continue;
+    }
+    if (box.off) asked.push({ line, one, other: [USABLE, place], changes: DIFFERS });
+    for (const other of all.slice(at + 1)) {
+      if (other.forced || other.part !== part || other.ground !== ground || !sameSize(box, other)) continue;
+      const named = `${name} = ${other.name.slice(part.length + 2)}`;
+      asked.push({ line: named, one, other: [WITHOUT, other.place], changes: DIFFERS });
+    }
+  }
+  const same = await alike(page, pictures, asked);
+  return asked.filter((_, at) => same[at]).map(({ line }) => line);
+}
+
+/** Whether what has opened puts the keyboard on a button and draws no ring there that can be seen. */
+export async function ringUnseen(page: Page): Promise<boolean> {
+  const place = await page.evaluate((around): Place | null => {
+    const on = document.activeElement;
+    if (!on?.matches(":is(button, a):focus-visible")) return null;
+    const { left, top, width, height } = on.getBoundingClientRect();
+    on.setAttribute("data-ringed", "");
+    const at = [left, top].map((edge) => Math.max(0, Math.floor(edge) - around));
+    return [at[0] ?? 0, at[1] ?? 0, Math.ceil(width) + around * 2, Math.ceil(height) + around * 2];
+  }, AROUND);
+  if (place === null) return false;
+  const shot = () => page.screenshot({ animations: "disabled", caret: "hide", scale: "css" });
+  const ringed = await shot();
+  const bare = await page.addStyleTag({
+    content:
+      "[data-ringed], [data-ringed]::before, [data-ringed]::after { outline: none !important; box-shadow: none !important; }",
+  });
+  const without = await shot();
+  await bare.evaluate((style) => {
+    style.parentNode?.removeChild(style);
+  });
+  const [unseen = false] = await alike(
+    page,
+    [ringed, without],
+    [{ one: [0, place], other: [1, place], changes: RING_DIFFERS }],
+  );
+  return unseen;
+}
+
+/** The pills drawn wider than their own words ask: a pill stands beside others, and is never a page wide. */
+export function stretched(page: Page): Promise<string[]> {
+  return page.locator('[data-state="As a pill"] > div').evaluateAll((samples: HTMLElement[]) =>
+    samples.flatMap((sample) => {
+      let pill = sample.querySelector<HTMLElement>("button, input, select");
+      while (pill && pill !== sample && parseFloat(getComputedStyle(pill).borderTopWidth) === 0)
+        pill = pill.parentElement;
+      const part = sample.closest<HTMLElement>("[data-part]")?.dataset.part ?? "";
+      if (!pill || pill === sample) return [`${part}: As a pill: no edge is found`];
+      const drawn = pill.getBoundingClientRect().width;
+      const before = pill.style.width;
+      pill.style.width = "max-content";
+      const own = pill.getBoundingClientRect().width;
+      pill.style.width = before;
+      return drawn > own + 1
+        ? [`${part}: As a pill: ${String(Math.round(drawn))} px wide, its words ask ${String(Math.round(own))}`]
+        : [];
+    }),
   );
 }
 

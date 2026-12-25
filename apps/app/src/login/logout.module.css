@@ -22,7 +22,6 @@
   font-weight: var(--weight-medium);
 }
 
-.icon {
-  flex-shrink: 0;
+.row svg {
   color: var(--ui-title);
 }

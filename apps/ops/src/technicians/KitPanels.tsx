@@ -16,6 +16,7 @@ import { TextButton } from "@maneman/ui/TextLink";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { apiNow } from "@maneman/web-kit/clock";
 import { clockOf, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
@@ -217,26 +218,25 @@ function SettleButtons(props: {
   readonly busy: boolean;
   readonly onSettle: (outcome: Outcome) => void;
 }) {
-  const { item, busy } = props;
+  const { item } = props;
+  const pressed = usePressed(props.busy);
   return (
     <RowActions>
       {item.back_to !== null && (
         <RowButton
           icon={VERBS.giveBack}
-          disabled={busy}
-          onClick={() => {
+          {...pressed("back", () => {
             props.onSettle("back");
-          }}
+          })}
         >
           {copy.back(nameOf(item), item.back_to)}
         </RowButton>
       )}
       <RowButton
         icon={VERBS.writeOff}
-        disabled={busy}
-        onClick={() => {
+        {...pressed("lost", () => {
           props.onSettle("lost");
-        }}
+        })}
       >
         {copy.lost(nameOf(item))}
       </RowButton>

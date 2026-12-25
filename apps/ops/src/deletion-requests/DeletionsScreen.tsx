@@ -190,7 +190,9 @@ function RowDecision({ request, onOpen }: { request: DeletionRequest; onOpen: (i
     <td className={ACTIONS}>
       <RowActions>
         <Button
-          variant="destructive"
+          words
+          variant="secondary"
+          tone="danger"
           size="small"
           inRow
           aria-label={copy.deleteLabel(request.name)}

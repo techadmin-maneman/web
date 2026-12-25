@@ -20,6 +20,7 @@ import { rewardOf } from "./reward.ts";
 import { HOUSE, type ShareFlow, type Which } from "./share-flow.ts";
 import { withCard } from "./share.ts";
 import { strong, typeLook } from "@maneman/ui/type";
+import { usePressed } from "@maneman/ui/usePressed";
 import referSheet from "./refer.module.css";
 import styles from "./share-steps.module.css";
 
@@ -92,7 +93,7 @@ export function ChoiceStep({ flow, onClose }: StepProps) {
           variant="primary"
           size="action"
           className={referSheet.primary}
-          disabled={flow.busy}
+          busy={flow.busy}
           onClick={flow.continueToShare}
         >
           {refer.card.next}
@@ -125,14 +126,14 @@ export function ConsentStep({ flow }: Pick<StepProps, "flow">) {
 
 /** What the consent sheet asks: to use their own card, or the example. */
 export function ConsentFoot({ flow }: Pick<StepProps, "flow">) {
+  const pressed = usePressed(flow.busy);
   return (
     <div className={referSheet.stack}>
       <Button
         variant="primary"
         size="action"
         className={referSheet.primary}
-        disabled={flow.busy}
-        onClick={() => void flow.makeTheirOwn(true)}
+        {...pressed("own", () => flow.makeTheirOwn(true))}
       >
         {refer.consent.allow}
       </Button>
@@ -140,8 +141,7 @@ export function ConsentFoot({ flow }: Pick<StepProps, "flow">) {
         variant="secondary"
         size="action"
         className={referSheet.outline}
-        disabled={flow.busy}
-        onClick={() => void flow.takeTheExample()}
+        {...pressed("example", () => flow.takeTheExample())}
       >
         {refer.consent.instead}
       </Button>
@@ -227,7 +227,7 @@ export function ShareStep({ flow, onClose }: StepProps) {
               className={styles.way}
               onClick={() => void flow.sharing(flow.otherApps)}
             >
-              <Icon d={GLYPHS.otherApps} size="md" />
+              <Icon d={GLYPHS.share} size="md" />
               <span>{refer.preview.other}</span>
             </Button>
             <Button
@@ -236,7 +236,7 @@ export function ShareStep({ flow, onClose }: StepProps) {
               className={styles.way}
               onClick={() => void flow.sharing(flow.copyLink)}
             >
-              <Icon d={GLYPHS.copyLink} size="md" />
+              <Icon d={GLYPHS.copy} size="md" />
               <span>{flow.copied ? refer.preview.copied : refer.preview.copy}</span>
             </Button>
           </div>

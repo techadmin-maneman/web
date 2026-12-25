@@ -31,7 +31,7 @@ export function ActionWithMissing(props: {
         className={props.className}
         type={props.type ?? "button"}
         form={props.form}
-        disabled={waiting || props.busy === true || props.held === true}
+        disabled={waiting || props.held === true}
         aria-describedby={describedBy(props.id, waiting)}
         busy={props.busy}
         onClick={props.onClick}

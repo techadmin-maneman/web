@@ -22,6 +22,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FormActions } from "@maneman/ui/FormActions";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import form from "@maneman/ui/forms.module.css";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
 import { indiaDate } from "@maneman/web-kit/dates";
@@ -239,21 +240,20 @@ function NotDecided({ said }: { said: readonly string[] }) {
 /** Approve or decline, one press at a time. */
 function DecideButtons({ remedy, decide }: { remedy: Remedy; decide: Decide }) {
   const [busy, once] = useOneAtATime();
+  const pressed = usePressed(busy);
   return (
     <RowActions>
       <RowButton
         icon={VERBS.approve}
-        busy={busy}
         aria-label={copy.approveLabel(whom(remedy))}
-        onClick={() => void once(() => decide(remedy, true))}
+        {...pressed("approve", () => once(() => decide(remedy, true)))}
       >
         {copy.approve}
       </RowButton>
       <RowButton
         icon={VERBS.decline}
-        busy={busy}
         aria-label={copy.declineLabel(whom(remedy))}
-        onClick={() => void once(() => decide(remedy, false))}
+        {...pressed("decline", () => once(() => decide(remedy, false)))}
       >
         {copy.decline}
       </RowButton>

@@ -48,7 +48,7 @@ export function ProposedMove({ visitId, proposal }: { visitId: string; proposal:
           size="control"
           className={styles.accept}
           busy={answered === "accepting"}
-          disabled={offline || answered === "accepting"}
+          disabled={offline}
           onClick={() => void accept()}
         >
           {copy.accept(plainDay(proposal.date))}

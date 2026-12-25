@@ -375,7 +375,7 @@ function CloseForm(props: {
         />
       )}
       <FormActions>
-        <Button variant="primary" disabled={busy} onClick={() => void shut()}>
+        <Button variant="primary" busy={busy} onClick={() => void shut()}>
           {compose.closeChat}
         </Button>
       </FormActions>

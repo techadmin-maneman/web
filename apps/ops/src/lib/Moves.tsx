@@ -2,6 +2,7 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { IconButton } from "@maneman/ui/IconButton";
+import { usePressed } from "@maneman/ui/usePressed";
 import styles from "./moves.module.css";
 
 /** What one does, by its words; null where it can't, as the first can't go up nor the last down. */
@@ -14,6 +15,7 @@ export function Moves(props: {
   readonly onDown: Press;
   readonly onRemove: Press;
 }) {
+  const pressed = usePressed(props.busy);
   const buttons = [
     [props.words.up, VERBS.moveUp, props.onUp],
     [props.words.down, VERBS.moveDown, props.onDown],
@@ -29,8 +31,7 @@ export function Moves(props: {
           size="small"
           label={label}
           title={label}
-          disabled={onPress === null || props.busy}
-          onClick={onPress ?? undefined}
+          {...pressed(d, () => onPress?.(), onPress === null)}
         />
       ))}
     </span>

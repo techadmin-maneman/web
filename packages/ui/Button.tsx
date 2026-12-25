@@ -103,12 +103,21 @@ function useDrawn(variant: ButtonVariant, icon: string | undefined, words: boole
   };
 }
 
+/** Words alone, in a box that lets one longer than the button break; anything else as it is, set apart by the button's gap. */
+function inBox(children: ReactNode): ReactNode {
+  const parts: readonly unknown[] = Array.isArray(children) ? children : [children];
+  const wordsAlone = parts.every((part) => typeof part === "string" || typeof part === "number");
+  return wordsAlone ? <span className={styles.words}>{children}</span> : children;
+}
+
 /**
  * A button that can be busy: its spinner before its busy words, or before its own. The words not showing hold their
- * room in the same cell, so the button is as wide as the longer of the two from the start and never moves.
+ * room in the same cell, so the button is as wide as the longer of the two from the start and never moves. One whose row
+ * sets its width keeps none for the spinner: busy, its words wrap within the width it has.
  */
 function BusyWords(props: {
   readonly late: boolean;
+  readonly inPair: boolean;
   readonly icon: ReactNode;
   readonly busyLabel: ReactNode;
   readonly children: ReactNode;
@@ -116,10 +125,10 @@ function BusyWords(props: {
   const { late, icon, busyLabel = props.children, children } = props;
   const other = late ? children : busyLabel;
   return (
-    <span className={styles.cell}>
+    <span className={classes(styles.cell, props.inPair && styles.inPair)}>
       <span className={styles.shown}>
         {late ? <Spinner size="sm" atOnce /> : icon}
-        <span>{late ? busyLabel : children}</span>
+        <span className={styles.words}>{late ? busyLabel : children}</span>
       </span>
       <span
         className={classes(styles.room, (late ? icon !== undefined : true) && styles.marked)}
@@ -137,9 +146,11 @@ export type ButtonProps = Look &
     readonly busy?: boolean;
     /** Its words while it is busy, "Saving"; its own words where none are given. */
     readonly busyLabel?: ReactNode;
+    /** One of two that share a row's width evenly: busy, it wraps its words rather than push the other to a line below. */
+    readonly inPair?: boolean;
     /**
-     * Its screen still arriving: a tap meant for the screen before is ignored, and a screen reader hears it
-     * unavailable, but it is not drawn dim, since it is about to be ready.
+     * About to be ready: its screen still arriving, or what a button beside it sent on its way (./usePressed.ts). A tap
+     * is ignored, and a screen reader hears it unavailable, but it is not drawn dim.
      */
     readonly settling?: boolean;
     readonly ref?: Ref<HTMLButtonElement>;
@@ -154,6 +165,7 @@ export function Button({
   className,
   busy,
   busyLabel,
+  inPair = false,
   settling = false,
   words = false,
   type = "button",
@@ -184,14 +196,14 @@ export function Button({
   const own = (
     <>
       {mark}
-      {children}
+      {inBox(children)}
     </>
   );
   const inWords =
     busy === undefined ? (
       own
     ) : (
-      <BusyWords late={late} icon={mark} busyLabel={busyLabel}>
+      <BusyWords late={late} inPair={inPair} icon={mark} busyLabel={busyLabel}>
         {children}
       </BusyWords>
     );
@@ -273,7 +285,7 @@ export function ButtonLink({
       data-tip={drawn.iconOnly ? (rest["aria-label"] ?? textOf(children)) : undefined}
     >
       {drawn.icon !== undefined && <Icon d={drawn.icon} size={iconSize ?? "sm"} />}
-      {drawn.iconOnly ? <VisuallyHidden>{children}</VisuallyHidden> : children}
+      {drawn.iconOnly ? <VisuallyHidden>{children}</VisuallyHidden> : inBox(children)}
     </a>
   );
 }
