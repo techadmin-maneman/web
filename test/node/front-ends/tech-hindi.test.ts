@@ -115,9 +115,12 @@ describe("a line in Hindi", () => {
 describe("a line that holds a figure", () => {
   // Each at the figure that changes its English: one of a thing, a thousand metres, a job on another day.
   const NOON = new Date("2026-10-01T06:30:00.000Z");
-  const demo = { type: "consultation", one_visit: false, starts_at: null, sector: "Gurgaon" } as const;
+  const demo = { type: "consultation", one_visit: false, sector: "Gurgaon", client: null } as const;
   const job = (startsAt: string): string =>
-    content.changed.line(jobLabel(demo, startsAt, NOON), content.whatStopped({ note: null, fields: ["time"] }, NOON));
+    content.changed.line(
+      jobLabel({ ...demo, starts_at: startsAt }, null, NOON),
+      content.whatStopped({ note: null, fields: ["time"] }, NOON),
+    );
   const LINES: readonly (readonly [string, () => string])[] = [
     ["an offer open for an hour", () => content.closeOut.advance.sheet.openFor(1)],
     ["an offer open for a day", () => content.closeOut.advance.sheet.openFor(24)],
