@@ -7218,6 +7218,20 @@
    "added": "2026-12-25",
    "ref": "test/node/front-ends/library-page.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M631",
+   "class": "ci",
+   "triggers": [
+    "ui",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a page for the people building an app is a build of its own: built with the app, even as a lazy part, it puts its styles in the app's one stylesheet and cuts the shared scripts anew, so the first screen loads more; the first load's files and bytes are compared with main's, on each surface",
+   "source": "PR 66 CI: the technician app's largest paint went past its budget on the local build",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/library-page.test.ts",
+   "automate": "test"
   }
  ]
 }

@@ -12,6 +12,7 @@ import { useRef, useState } from "react";
 import { counts as copy } from "../content/counts.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
+import { goOnFrom } from "../lib/go-on-from.ts";
 import { CountClasses, type CountTask, type CountTasks } from "./CountClasses.tsx";
 import { CountList, type Chip } from "./CountList.tsx";
 import { countsApi } from "./counts-api.ts";
@@ -61,11 +62,8 @@ function Loaded(props: {
   const access = useAccess();
   /** A count that moved on is under another chip, its row gone: the keyboard goes to the chip shown. */
   const close = () => {
+    goOnFrom(() => chips.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]') ?? null);
     setOpen(null);
-    requestAnimationFrame(() => {
-      if (document.activeElement !== document.body) return;
-      chips.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
-    });
   };
   return (
     <div className={form.screen}>

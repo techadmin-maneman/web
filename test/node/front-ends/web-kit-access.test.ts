@@ -1,5 +1,5 @@
 // The mark that sends an app's page past its service worker to Access's sign-in, and comes off once the page is back
-// (packages/web-kit/access.ts).
+// (packages/web-kit/access.ts); and the page a local build's worker leaves alone.
 
 import { describe, expect, it } from "vitest";
 import { markedForSignIn, unmarked } from "../../../packages/web-kit/access.ts";
@@ -23,5 +23,14 @@ describe("the sign-in mark", () => {
 
   it("is nothing to take off a page that carries none", () => {
     expect(unmarked(PAGE)).toBeNull();
+  });
+});
+
+describe("the library's page", () => {
+  const answered = (path: string) =>
+    answerFor({ method: "GET", mode: "navigate", url: `http://app.localhost${path}` }, "http://app.localhost");
+
+  it("is left to the network by a local build's worker, as the app's own pages are not", () => {
+    expect([answered("/_kit?group=lists"), answered("/visits")]).toEqual([null, "shell"]);
   });
 });

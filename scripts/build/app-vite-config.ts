@@ -2,10 +2,12 @@
 // dist/<environment>, which scripts/build/build-*.ts give their _headers; the Worker, the environment and the commit
 // named in the page; the app's own React; no data: URLs; and, in development, /api/* sent to mm-api as Cloudflare
 // routes it. An app with a service worker builds it as a second entry, served as /sw.js so its scope is the whole app.
+// A local build is followed by one more, of the library's page alone (./library-build.ts).
 
 import type { Plugin, PluginOption, UserConfig } from "vite";
 import { ENVIRONMENTS, isEnvironmentName } from "../../src/config/environments.ts";
 import { themeColor } from "../../packages/web-kit/pwa.ts";
+import { LIBRARY_BUILD, libraryApart } from "./library-build.ts";
 import { RULES_ALIAS } from "./rules-alias.ts";
 
 interface AppBuild {
@@ -47,6 +49,7 @@ export function appViteConfig(app: AppBuild): UserConfig {
   }
   /** The commit built, which scripts/lib/spa-build.ts passes in and the smoke tests compare with the deploy's. */
   const version = process.env.MM_VERSION ?? "unversioned";
+  const library = process.env[LIBRARY_BUILD] === "1";
 
   /**
    * Names the Worker, the environment and the commit in the page, for the smoke tests (scripts/lib/smoke.ts), and the
@@ -69,13 +72,14 @@ export function appViteConfig(app: AppBuild): UserConfig {
 
   return {
     root: app.root,
-    plugins: [app.react, identify, themeColor(), ...(app.plugins ?? [])],
+    plugins: [app.react, identify, themeColor(), ...(library ? [] : [libraryApart, ...(app.plugins ?? [])])],
     // packages/ui imports React too, as a peer: one copy of it in each bundle, the app's.
     resolve: { dedupe: ["react", "react-dom"], alias: RULES_ALIAS },
     define: { "import.meta.env.MM_ENV": JSON.stringify(environment) },
     build: {
       outDir: `dist/${environment}`,
-      emptyOutDir: true,
+      emptyOutDir: !library,
+      assetsDir: library ? "_kit" : "assets",
       // No data: URLs: the content security policy allows none.
       assetsInlineLimit: 0,
       // One stylesheet, read before the first screen paints. Split by chunk, six of them queued with the scripts and
@@ -84,7 +88,7 @@ export function appViteConfig(app: AppBuild): UserConfig {
       // Maps only where a deploy asks, and hidden, so no page names one: Sentry reads them, and the deploy deletes them
       // before the app ships, so none is served (scripts/release/sentry-maps.ts).
       sourcemap: process.env.MM_SOURCE_MAPS === "1" ? "hidden" : false,
-      rolldownOptions: entriesOf(app),
+      rolldownOptions: library ? { input: `${app.root}/_kit.html` } : entriesOf(app),
     },
     server: {
       port: app.port,
