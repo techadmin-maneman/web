@@ -14,8 +14,10 @@ import {
   aChat,
   aChatMessage,
   aHairProfile,
+  aHold,
   anAddress,
   aPayment,
+  aPaymentLink,
   aPerson,
   aTechnician,
   aVisit,
@@ -130,6 +132,26 @@ describe("each detail", () => {
       "- Last paid: never",
       "- What they bought: nothing",
     ]);
+  });
+
+  it.each([
+    ["still to come", "scheduled", 2, false, "Rs. 9,000 to be paid at their visit on Wed 7 Oct"],
+    ["done, with nothing paid yet", "completed", -2, false, "Rs. 9,000 for their visit of Sat 3 Oct"],
+    ["done, and asked for by a link too", "completed", -2, true, "Rs. 9,000 for their visit of Sat 3 Oct"],
+    ["cancelled", "cancelled", 2, false, "nothing"],
+  ])("tells what a visit paid by UPI owes once: %s", async (_, status, days, linked, due) => {
+    const { id: technician } = await aTechnician({ name: "Vikram Sethi" });
+    const technician_id = technician ?? "";
+    const window_start = after(days * 24 * 60).toISOString();
+    const { id: visit } = await aVisit({ person_id: PERSON, technician_id, status, window_start });
+    const appointment_id = visit ?? "";
+    const owes = { amount: 900_000, amount_ex_gst: 900_000 };
+    await aHold({ ...{ person_id: PERSON, technician_id, appointment_id, state: "booked", pay_at_visit: 1 }, ...owes });
+    if (linked) await aPaymentLink({ appointment_id, ...owes });
+    expect(await told(["amount_due"])).toBe(`- Amount due: ${due}`);
+    await aPayment({ person_id: PERSON, appointment_id, kind: "visit", amount: owes.amount });
+    await run("UPDATE payment_links SET paid_at = 'x'");
+    expect(await told(["amount_due"])).toBe("- Amount due: nothing");
   });
 
   it("goes without one that cannot be read, and with the rest", async () => {

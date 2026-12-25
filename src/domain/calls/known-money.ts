@@ -11,44 +11,54 @@ import { daySaid } from "./day-said.ts";
 
 const NOTHING = "nothing";
 
-interface DueThen {
+interface DueByUpi {
   readonly amount: number;
   readonly date: string;
+  /** Whether the visit is over, with its payment not yet in. */
+  readonly done: number;
 }
 
-/** What they pay on the day of a visit booked so, while nothing of theirs has paid for it. */
-async function dueAtVisits(db: D1Database, personId: string): Promise<DueThen[]> {
+/**
+ * What a visit booked to be paid by UPI owes, while nothing of theirs has paid for it. One that is over and has a link
+ * to pay by as well owes the one sum, which `owedPayments` tells.
+ */
+async function dueByUpi(db: D1Database, personId: string): Promise<DueByUpi[]> {
   const { results } = await db
     .prepare(
-      `SELECT h.amount, a.window_start AS date FROM appointments a JOIN slot_holds h ON h.appointment_id = a.id
-       WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND a.window_start IS NOT NULL AND ${statusIn("a.status", VISIT_LIVE)}
+      `SELECT h.amount, a.window_start AS date, a.status = 'completed' AS done
+       FROM appointments a JOIN slot_holds h ON h.appointment_id = a.id
+       WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND a.window_start IS NOT NULL
+         AND (${statusIn("a.status", VISIT_LIVE)} OR (a.status = 'completed' AND NOT EXISTS (
+           SELECT 1 FROM payment_links l WHERE l.appointment_id = a.id AND l.add_on IS NULL AND l.paid_at IS NULL
+             AND l.cancelled_at IS NULL)))
          AND h.pay_at_visit = 1 AND h.state = 'booked' AND h.amount > 0
          AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.appointment_id = a.id AND ${visitOwnPayment("p")}
            AND ${statusIn("p.status", PAYMENT_HELD)})
        ORDER BY a.window_start`,
     )
     .bind(personId)
-    .all<DueThen>();
-  return results.map(({ amount, date }) => ({ amount, date: indiaDate(new Date(date)) }));
+    .all<DueByUpi>();
+  return results.map((due) => ({ ...due, date: indiaDate(new Date(due.date)) }));
 }
 
 /** Each thing due, as their app asks for it, and what it is for, never by the name of a patch. */
 export async function amountDue(db: D1Database, personId: string, now: Date): Promise<string> {
-  const [owed, held, then] = await Promise.all([
+  const [owed, held, byUpi] = await Promise.all([
     owedPayments(db, personId, now),
     heldToPayOf(db, personId, now),
-    dueAtVisits(db, personId),
+    dueByUpi(db, personId),
   ]);
+  const forVisit = (amount: number, date: string) => `${rupees(amount)} for their visit of ${daySaid(date, now)}`;
   const all = [
     ...owed.map(({ purpose, amount, date }) =>
-      purpose === "advance"
-        ? `${rupees(amount)}, an advance on their fit`
-        : `${rupees(amount)} for their visit of ${daySaid(date, now)}`,
+      purpose === "advance" ? `${rupees(amount)}, an advance on their fit` : forVisit(amount, date),
     ),
     ...held.map(
       ({ amount, type, date }) => `${rupees(amount)} to book their ${visitName(type)} of ${daySaid(date, now)}`,
     ),
-    ...then.map(({ amount, date }) => `${rupees(amount)} to be paid at their visit on ${daySaid(date, now)}`),
+    ...byUpi.map(({ amount, date, done }) =>
+      done === 1 ? forVisit(amount, date) : `${rupees(amount)} to be paid at their visit on ${daySaid(date, now)}`,
+    ),
   ];
   return all.length === 0 ? NOTHING : all.join("; ");
 }
