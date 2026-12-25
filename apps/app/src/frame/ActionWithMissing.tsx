@@ -14,6 +14,8 @@ export function ActionWithMissing(props: {
   readonly busy?: boolean;
   /** Held for another reason than something missing: the hold run out, or offline. */
   readonly held?: boolean;
+  /** Another button's send is on its way: a press does nothing meanwhile, and it keeps its look. */
+  readonly settling?: boolean;
   readonly type?: "submit" | "button";
   /** The id of the form it submits, where it stands at a sheet's foot, outside it. */
   readonly form?: string;
@@ -34,6 +36,7 @@ export function ActionWithMissing(props: {
         disabled={waiting || props.held === true}
         aria-describedby={describedBy(props.id, waiting)}
         busy={props.busy}
+        settling={props.settling === true && !waiting && props.held !== true}
         onClick={props.onClick}
       >
         {props.children}

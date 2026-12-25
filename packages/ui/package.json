@@ -55,6 +55,7 @@
     "./InlineMessage": "./InlineMessage.tsx",
     "./Layout": "./Layout.tsx",
     "./ListRow": "./ListRow.tsx",
+    "./keyboard-kept": "./keyboard-kept.ts",
     "./lazyScreen": "./lazyScreen.ts",
     "./Mark": "./Mark.tsx",
     "./MobileInput": "./MobileInput.tsx",

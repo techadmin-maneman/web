@@ -5,10 +5,12 @@ import { App } from "./App.tsx";
 import { applyTheme, keptTheme } from "./lib/theme.ts";
 import { AppBoundary } from "./frame/ErrorBoundary.tsx";
 import { ActionTips } from "@maneman/ui/ActionTips";
+import { keepTheKeyboard } from "@maneman/ui/keyboard-kept";
 import { IconActions } from "@maneman/ui/icon-actions";
 import "./styles/global.css";
 
 reportUncaughtErrors();
+keepTheKeyboard();
 // The theme chosen in this browser, before anything is drawn.
 applyTheme(keptTheme());
 

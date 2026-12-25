@@ -352,7 +352,8 @@ function Case({ each, now, may, onDecided }: CaseProps) {
               variant="secondary"
               size="small"
               busy={waiving}
-              disabled={noReason || charging}
+              settling={charging && !noReason}
+              disabled={noReason}
               aria-describedby={describedBy(waitsId, noReason)}
               onClick={() => void decide("waived")}
             >

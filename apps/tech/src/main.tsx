@@ -7,10 +7,12 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { keptLanguage } from "./lang/kept.ts";
 import { ActionTips } from "@maneman/ui/ActionTips";
+import { keepTheKeyboard } from "@maneman/ui/keyboard-kept";
 import { ErrorBoundary } from "./frame/ErrorBoundary.tsx";
 import "./styles/global.css";
 
 reportUncaughtErrors();
+keepTheKeyboard();
 takeSignInMark();
 
 const root = document.getElementById("root");

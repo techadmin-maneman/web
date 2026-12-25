@@ -74,6 +74,7 @@ test("enters a discount code on a visit not yet paid for, says when one does not
 
   await row.getByRole("button", { name: "Take the discount code off the visit of 25 Sep 2027" }).click();
   await expect(row.getByRole("button", { name: "Enter a discount code on the visit of 25 Sep 2027" })).toBeVisible();
+  await expect(page.locator(":is(h1, h2, h3):focus")).toHaveCount(1);
 });
 
 // Once the one visit was booked, ops no longer saw the code the client gave when booking on the site.

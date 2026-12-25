@@ -71,7 +71,6 @@ export function useFitAsk(
   const read = product === null ? null : fitStandingOf(job, product, listen.queued);
   const going = useAskGoing(job, product, listen.queued);
   const standing = going && (read === "unasked" || read === "not_this_one") ? "asked" : read;
-  const [busy, once] = useOneAtATime();
   const { readAgain } = listen;
   useEffect(() => {
     if (standing !== "asked" && standing !== "other_paid") return;
@@ -90,17 +89,15 @@ export function useFitAsk(
     /** What there is to upload before the client is asked, while the ask is on the phone; null otherwise. */
     unsent,
     sends,
-    busy,
     // Another hair system paid for waits, dimmed, until ops give that payment back; the card then lets it go.
     action: sends || standing === "other_paid" ? copy.send : undefined,
     unfinished: unsent ?? waitsOn,
-    send: () =>
-      once(async () => {
-        if (product === null) return;
-        // The ask held for another hair system goes, so the one chosen last is asked.
-        await dropOtherAsk(job.id, { product });
-        await queueAndSend("fit_approval", job.id, { product }, job.starts_at);
-      }),
+    send: async () => {
+      if (product === null) return;
+      // The ask held for another hair system goes, so the one chosen last is asked.
+      await dropOtherAsk(job.id, { product });
+      await queueAndSend("fit_approval", job.id, { product }, job.starts_at);
+    },
   };
 }
 

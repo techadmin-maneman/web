@@ -64,7 +64,7 @@ function Applied(props: {
         inRow
         busy={props.removing}
         busyLabel={copy.removing}
-        disabled={props.busy && !props.removing}
+        settling={props.busy && !props.removing}
         onClick={props.onRemove}
       >
         {copy.remove}
@@ -119,7 +119,8 @@ function CodeForm(props: {
               size="control"
               busy={props.sending}
               busyLabel={copy.applying}
-              disabled={(props.held && !props.sending) || empty}
+              settling={props.held && !props.sending && !empty}
+              disabled={empty}
               aria-describedby={describedBy("discount-code", empty)}
             >
               {copy.apply}
