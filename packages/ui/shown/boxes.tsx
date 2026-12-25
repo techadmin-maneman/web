@@ -58,7 +58,7 @@ const amount = (value: string) => (control: FieldControl) => (
 
 const text = (
   ground: Ground,
-  extra: { label?: string; error?: string; value?: string; off?: boolean; width?: "amount" } = {},
+  extra: { label?: string; error?: string; value?: string; off?: boolean; locked?: boolean; width?: "amount" } = {},
 ) => (
   <Field label={extra.label ?? FIELDS.name} onInk={ground === "ink"} error={extra.error}>
     {(control) => (
@@ -66,6 +66,7 @@ const text = (
         {...control}
         onInk={ground === "ink"}
         disabled={extra.off}
+        readOnly={extra.locked}
         {...(extra.width === undefined ? {} : { width: extra.width })}
         defaultValue={extra.value ?? PEOPLE.rohan}
       />
@@ -139,8 +140,40 @@ const uploaded = (file: File, more?: FileState, error?: string) => () => (
   <Given file={file}>{upload(more, error)}</Given>
 );
 
-const days = (off: boolean) =>
-  boxed(DAYS.howMany, (control) => <NumberInput {...control} disabled={off} width="figure" defaultValue={30} />);
+const days = (more: { disabled?: boolean; readOnly?: boolean } = {}, error?: string) =>
+  boxed(
+    FIELDS.every,
+    (control) => (
+      <NumberInput
+        {...control}
+        {...more}
+        width="figure"
+        unit={FIELDS.days}
+        defaultValue={error === undefined ? 30 : 0}
+      />
+    ),
+    { error },
+  );
+
+const price = (typed: string) =>
+  boxed(FIELDS.price, (control) => <NumberInput {...control} before={FIELDS.rupees} defaultValue={typed} />);
+
+const cityBox = (error?: string) =>
+  boxed(
+    FIELDS.city,
+    (control) => (
+      <Select {...control}>
+        {error !== undefined && <option value="">{FIELDS.choose}</option>}
+        <ChoiceOptions choices={FIELDS.cities.map((city) => [city, city])} />
+      </Select>
+    ),
+    { error },
+  );
+
+const note = (typed: string, error?: string) =>
+  boxed(FIELDS.note, (control) => <TextArea {...control} defaultValue={typed} />, { error });
+
+const find = (value: string) => <SearchInput label={FIELDS.find} value={value} onChange={nothing} />;
 
 const dayPill = () => (
   <div className={styles.row}>
@@ -148,12 +181,13 @@ const dayPill = () => (
   </div>
 );
 
-const mobile = (ground: Ground, error?: string) => (
+const mobile = (ground: Ground, error?: string, off = false) => (
   <Field label={FIELDS.mobile} onInk={ground === "ink"} error={error}>
     {(control) => (
       <MobileInput
         {...control}
         prefix="+91"
+        disabled={off}
         onInk={ground === "ink"}
         value={error === undefined ? PEOPLE.mobileDigits : ""}
         onChange={nothing}
@@ -183,19 +217,26 @@ export const boxes: readonly Sample[] = [
     "TextInput",
     [
       ...focused((ground) => text(ground)),
+      over((ground) => text(ground)),
       [STATES.empty, (ground) => text(ground, { value: "" })],
       [
         STATES.wrong,
         (ground) => text(ground, { label: FIELDS.price, value: "0", width: "amount", error: FIELDS.zero }),
       ],
       [STATES.off, (ground) => text(ground, { off: true })],
+      [STATES.locked, (ground) => text(ground, { locked: true })],
       [STATES.long, (ground) => text(ground, { value: LONG_NAME })],
     ],
     EVERY_GROUND,
   ),
   ...shown("NumberInput", [
-    [STATES.rest, () => days(false)],
-    [STATES.off, () => days(true)],
+    ...focused(() => days()),
+    over(() => days()),
+    [STATES.wrong, () => days({}, FIELDS.noDays)],
+    [STATES.off, () => days({ disabled: true })],
+    [STATES.locked, () => days({ readOnly: true })],
+    ["In rupees", () => price("2200")],
+    ["In lakhs", () => price("250000.50")],
   ]),
   ...shown("DateInput", [
     [STATES.rest, () => boxed(FIELDS.day, (control) => <DateInput {...control} defaultValue="2026-12-26" />)],
@@ -203,13 +244,9 @@ export const boxes: readonly Sample[] = [
   ]),
   ...shown("DayInput", [["As a pill", dayPill], ...named("As a pill", [reached(dayPill)])]),
   ...shown("Select", [
-    ...focused(() =>
-      boxed(FIELDS.city, (control) => (
-        <Select {...control}>
-          <ChoiceOptions choices={FIELDS.cities.map((city) => [city, city])} />
-        </Select>
-      )),
-    ),
+    ...focused(() => cityBox()),
+    over(() => cityBox()),
+    [STATES.wrong, () => cityBox(FIELDS.noCity)],
     [
       STATES.empty,
       () =>
@@ -280,7 +317,9 @@ export const boxes: readonly Sample[] = [
     ],
   ]),
   ...shown("TextArea", [
-    ...focused(() => boxed(FIELDS.note, (control) => <TextArea {...control} defaultValue={FIELDS.noteText} />)),
+    ...focused(() => note(FIELDS.noteText)),
+    over(() => note(FIELDS.noteText)),
+    [STATES.wrong, () => note("", FIELDS.noteLong)],
     [
       STATES.filled,
       () => (
@@ -308,7 +347,12 @@ export const boxes: readonly Sample[] = [
   ]),
   ...shown(
     "MobileInput",
-    [...focused((ground) => mobile(ground)), [STATES.wrong, (ground) => mobile(ground, FIELDS.noMobile)]],
+    [
+      ...focused((ground) => mobile(ground)),
+      over((ground) => mobile(ground)),
+      [STATES.wrong, (ground) => mobile(ground, FIELDS.noMobile)],
+      [STATES.off, (ground) => mobile(ground, undefined, true)],
+    ],
     EVERY_GROUND,
   ),
   ...shown(
@@ -326,8 +370,9 @@ export const boxes: readonly Sample[] = [
     EVERY_GROUND,
   ),
   ...shown("SearchInput", [
-    ...focused(() => <SearchInput label={FIELDS.find} value="" onChange={nothing} />),
-    [STATES.filled, () => <SearchInput label={FIELDS.find} value={PEOPLE.rohan} onChange={nothing} />],
+    ...focused(() => find("")),
+    over(() => find("")),
+    [STATES.filled, () => find(PEOPLE.rohan)],
     [STATES.finding, () => <SearchInput finding label={FIELDS.find} value={PEOPLE.rohan} onChange={nothing} />],
   ]),
   ...shown(
