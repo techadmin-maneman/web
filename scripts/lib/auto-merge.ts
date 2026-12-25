@@ -36,6 +36,7 @@ export const SENSITIVE_PATHS = [
   "playwright.kit.config.ts",
   "scripts/ci/kit-pictures.ts",
   "scripts/lib/still.ts",
+  "scripts/lib/static-server.ts",
   "e2e/holds.ts",
   // Payments, refunds, credits, discounts, prices, invoices, receipts, and what Books keeps of them
   "src/domain/money/",
