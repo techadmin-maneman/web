@@ -156,6 +156,7 @@ export function Erase({ clientId, name, requested, onErased }: EraseProps) {
       {(erasing.step === "closed" || erasing.step === "failed") && (
         <div className={deletionStyles.actions}>
           <Button
+            words
             variant="secondary"
             tone="danger"
             size="small"

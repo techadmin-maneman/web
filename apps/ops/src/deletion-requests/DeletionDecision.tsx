@@ -134,6 +134,7 @@ export function Choices(props: {
   return (
     <div className={shared.actions}>
       <Button
+        words
         variant="secondary"
         tone="danger"
         size="small"

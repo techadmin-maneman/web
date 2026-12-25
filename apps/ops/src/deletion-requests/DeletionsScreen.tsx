@@ -190,6 +190,7 @@ function RowDecision({ request, onOpen }: { request: DeletionRequest; onOpen: (i
     <td className={ACTIONS}>
       <RowActions>
         <Button
+          words
           variant="secondary"
           tone="danger"
           size="small"
