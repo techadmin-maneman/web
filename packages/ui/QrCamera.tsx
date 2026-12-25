@@ -150,8 +150,10 @@ export function QrCamera({
   const { video, found, state, asking, askAgain } = useReader(reads);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // Its words and its button are under the picture, which may be all a phone has room for.
-    if (state === "refused") root.current?.scrollIntoView({ block: "nearest" });
+    if (state !== "refused") return;
+    // Its words, then its button: they are under the picture, which may be all a phone has room for.
+    for (const said of root.current?.querySelectorAll('[role="alert"], button') ?? [])
+      said.scrollIntoView({ block: "nearest" });
   }, [state]);
   return (
     <div ref={root} className={styles.camera}>

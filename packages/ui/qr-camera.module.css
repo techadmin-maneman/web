@@ -9,9 +9,15 @@
   .camera {
     display: grid;
     gap: var(--sp-8);
+    /* As wide as the box a label is typed in, above it, however wide the page. */
+    max-width: min(100%, var(--box-text-max));
     margin-top: var(--sp-8);
-    /* Brought into view, it stands clear of a phone's tab bar. */
-    scroll-margin-block-end: calc(var(--sp-64) + var(--sp-16));
+  }
+
+  /* Brought into view, they stand clear of a phone's tab bar and what is beneath it. */
+  .note,
+  .retry {
+    scroll-margin-block: var(--sp-64) calc(var(--sp-64) + var(--sp-16) + env(safe-area-inset-bottom));
   }
 
   .view {
