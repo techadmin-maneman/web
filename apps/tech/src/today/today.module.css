@@ -179,6 +179,11 @@
   color: var(--ui-text-soft);
 }
 
+/* How long a job takes, at a size of its own, so it stands on one line beside the job. */
+.rowLength {
+  font-size: var(--fs-14);
+}
+
 /* A job done with: its time and name quieter, so the eye goes to what is left. */
 .quiet {
   color: var(--ui-text-soft);

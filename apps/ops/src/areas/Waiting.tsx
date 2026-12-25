@@ -10,7 +10,6 @@ import { Field, DateInput } from "@maneman/ui/Field";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { errorText } from "@maneman/web-kit/refusal";
 import { classes } from "@maneman/ui/classes";
-import { capsLook } from "@maneman/ui/Caps";
 import { Table } from "@maneman/ui/Table";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
@@ -169,7 +168,7 @@ function AddPanel({
   const panel = useFocusOnMount<HTMLElement>();
   return (
     <section className={shared.launch} aria-labelledby="add" ref={panel} tabIndex={-1}>
-      <p className={capsLook(typeLook("body", shared.launchLabel))} id="add">
+      <p className={typeLook("body", shared.launchLabel)} id="add">
         {areas.add.label(area.pincode)}
       </p>
       <AddPincode pincode={area.pincode} cities={cities} onAdded={onAdded} onCancel={onCancel} />
@@ -215,7 +214,7 @@ function AreaRow({ area, thisYear, onChoose }: { area: Area; thisYear: number; o
       </th>
       <td className={shared.area}>
         <AreaWords area={area} onChoose={onChoose} />
-        {area.served && <span className={capsLook(typeLook("body", shared.live))}>{waitlist.live}</span>}
+        {area.served && <span className={typeLook("body", shared.live)}>{waitlist.live}</span>}
       </td>
       <td className={shared.area}>{area.place ?? <NoValue />}</td>
       <td className={shared.count}>{area.waiting}</td>

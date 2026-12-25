@@ -6,7 +6,6 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
-import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
 import { indiaClock, indiaDate, minutesBetween, shortDate } from "@maneman/web-kit/dates";
@@ -127,7 +126,7 @@ function Dispute({ each, now, may, onRuled }: DisputeProps) {
   return (
     <section aria-labelledby={titleId}>
       <div className={shared.caseHead}>
-        <p className={capsLook(typeLook("body", styles.disputeLabel))}>{copy.label}</p>
+        <p className={typeLook("body", styles.disputeLabel)}>{copy.label}</p>
         <Left due={each.due} now={now} />
       </div>
       <h3 className={typeLook("section", styles.disputeTitle)} id={titleId}>

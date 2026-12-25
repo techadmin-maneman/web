@@ -3,9 +3,10 @@
 // lockup, its line and the number; the links in groups, each city served among them, side by side on a wide screen and
 // folded on a phone; then the notices, and the company as the law has it named (ADR 0386). It has no Book: a page's own
 // call to book is above it.
+import { classes } from "@maneman/ui/classes";
 import { DisclosureSign, ruledDisclosureLook as ruled } from "@maneman/ui/Disclosure";
 import { textLinkLook } from "@maneman/ui/TextLink";
-import { typeLook } from "@maneman/ui/type";
+import { strong, typeLook } from "@maneman/ui/type";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { areasPage, cityPage } from "../content/guides.ts";
@@ -91,7 +92,7 @@ const year = new Date().getFullYear();
       <nav class="groups" aria-label={footer.pagesLabel}>
         {groups.map((group) => (
           <div class="group">
-            <span class={typeLook("caption", "title")}>{group.title}</span>
+            <span class={typeLook("caption", classes(strong, "title"))}>{group.title}</span>
             {/* A phone's row: the links after it show while it is open, with no script, and once in the page. */}
             <details class={ruled.details}>
               <summary class={typeLook("body", ruled.summary)}>

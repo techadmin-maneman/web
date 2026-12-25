@@ -133,7 +133,9 @@ const LOOKS: Readonly<Record<DayBlock["look"], string | undefined>> = {
 function Label({ block }: { readonly block: DayBlock }) {
   const words = (
     <>
-      <span className={typeLook("caption", classes(strong, styles.title))}>{block.title}</span>
+      <span className={typeLook("caption", classes(block.look !== "drive" && strong, styles.title))}>
+        {block.title}
+      </span>
       {block.meta !== undefined && <span className={typeLook("caption", styles.meta)}>{block.meta}</span>}
     </>
   );

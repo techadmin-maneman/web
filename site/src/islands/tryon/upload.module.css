@@ -21,8 +21,11 @@
   outline: none;
 }
 
+/* The page's own headline, at a section's size on every other page of the site. */
 .title {
   margin-top: var(--sp-4);
+  font-size: var(--site-fs-section);
+  line-height: var(--site-lh-section);
   text-wrap: balance;
 }
 

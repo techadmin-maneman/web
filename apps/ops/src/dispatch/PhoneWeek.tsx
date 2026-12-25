@@ -1,7 +1,6 @@
 // The board's week on a phone (./DispatchScreen.tsx), where seven days across run off its edge: the chosen technician's
 // (./PhoneTools.tsx) a day at a time, each day's visits (./PhoneVisits.tsx) beneath it.
 
-import { capsLook } from "@maneman/ui/Caps";
 import { TextButton } from "@maneman/ui/TextLink";
 import { shortDate } from "@maneman/web-kit/dates";
 import { useMemo } from "react";
@@ -52,7 +51,7 @@ export function PhoneWeek({ board, ...shown }: Props) {
   const visits = shown.row.days.reduce((sum, day) => sum + day.blocks.length, 0);
   return (
     <section aria-labelledby="phone-visits" className={styles.visits}>
-      <h2 id="phone-visits" className={capsLook(typeLook("body", styles.label))}>
+      <h2 id="phone-visits" className={typeLook("body", styles.label)}>
         {dispatch.day.phoneHead(shown.row.name, visits)}
       </h2>
       {board.dates.map((date) => (

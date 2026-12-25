@@ -2,7 +2,6 @@
 // on top, then the chosen technician's (./PhoneTools.tsx, ./PhoneVisits.tsx). Each visit opens the drawer it opens on a
 // desk.
 
-import { capsLook } from "@maneman/ui/Caps";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { indiaClock, indiaDate } from "@maneman/web-kit/dates";
 import { useMemo } from "react";
@@ -28,7 +27,7 @@ export function PhoneDay({ board, narrowed, ...day }: Props) {
     <div className={styles.visits}>
       {nobody.length > 0 && (
         <section aria-labelledby="phone-nobody" className={styles.section}>
-          <h2 id="phone-nobody" className={capsLook(typeLook("body", styles.label))}>
+          <h2 id="phone-nobody" className={typeLook("body", styles.label)}>
             {tasks.groups.unassigned_visit}
           </h2>
           <ListRows>
@@ -47,7 +46,7 @@ export function PhoneDay({ board, narrowed, ...day }: Props) {
         </section>
       )}
       <section aria-labelledby="phone-visits" className={styles.section}>
-        <h2 id="phone-visits" className={capsLook(typeLook("body", styles.label))}>
+        <h2 id="phone-visits" className={typeLook("body", styles.label)}>
           {dispatch.day.phoneHead(row.name, visits)}
         </h2>
         <DayVisits {...day} days={days} narrowed={narrowed} none="panel" />

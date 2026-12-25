@@ -94,10 +94,8 @@ function AddOnChoice({ offered, ticked, onChange }: AddOnTicks) {
               }}
               label={
                 <span class={styles.addOnWords}>
-                  <span class={typeLook("body")}>{formLine(consultation.plan.addOn(addOn.name, addOn.minutes))}</span>
-                  <span class={`${typeLook("body")} ${styles.addOnPrice ?? ""}`}>
-                    {keptWhole(rupees(addOn.price.amount))}
-                  </span>
+                  <span>{formLine(consultation.plan.addOn(addOn.name, addOn.minutes))}</span>
+                  <span class={styles.addOnPrice}>{keptWhole(rupees(addOn.price.amount))}</span>
                 </span>
               }
             />
@@ -146,7 +144,7 @@ export function PlanChoice(props: {
               onPlanChange(option.id);
             }}
           >
-            <span class={typeLook("body")}>{formLine(option.label)}</span>
+            <span>{formLine(option.label)}</span>
           </ChoiceCard>
         ))}
       </div>

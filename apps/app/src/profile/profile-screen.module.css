@@ -51,3 +51,8 @@
   margin: 0;
   color: var(--ui-text-muted);
 }
+
+/* When Care replies, at a size of its own, so it stands on one line. */
+.help {
+  font-size: var(--fs-14);
+}

@@ -82,9 +82,13 @@ const {
      the look their own rules give them. */
   :global(:where(.text-page) :where(h2)) {
     margin: var(--sp-32) 0 var(--sp-12);
-    font-size: var(--site-fs-article-head);
-    font-weight: var(--weight-semibold);
-    color: var(--site-navy);
+  }
+  /* Beneath the text styles, so a heading that asks for one draws in it. */
+  @layer base {
+    :global(.text-page h2) {
+      font-size: var(--site-fs-article-head);
+      color: var(--site-navy);
+    }
   }
   :global(:where(.text-page) :where(p)) {
     margin: 0 0 var(--site-gap-paragraph);

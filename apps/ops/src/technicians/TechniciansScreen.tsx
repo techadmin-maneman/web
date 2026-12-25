@@ -17,7 +17,6 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { CellDetail, FIGURE, givesWay, Table, type GivesWay } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
-import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
 import { addDays, listDate, todayInIndia } from "@maneman/web-kit/dates";
@@ -97,7 +96,7 @@ function LeaveCell({ leave, today }: { leave: readonly Leave[]; today: string })
   if (next === undefined) return <NoValue />;
   const year = Number(today.slice(0, 4));
   if (next.from <= today)
-    return <span className={capsLook(typeLook("body", shared.away))}>{technicians.away(listDate(next.to, year))}</span>;
+    return <span className={typeLook("body", shared.away)}>{technicians.away(listDate(next.to, year))}</span>;
   return <span>{technicians.from(listDate(next.from, year))}</span>;
 }
 

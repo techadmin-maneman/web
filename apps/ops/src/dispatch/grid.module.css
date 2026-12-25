@@ -302,5 +302,9 @@
   padding: var(--sp-2) var(--sp-8);
   border-left-width: var(--sp-4);
   border-left-style: solid;
+}
+
+/* In the words around it, but where its kind has a colour of its own. */
+:where(.key) {
   color: inherit;
 }

@@ -6,7 +6,6 @@
 import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { errorText } from "@maneman/web-kit/refusal";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { capsLook } from "@maneman/ui/Caps";
 import { hiddenLook } from "@maneman/ui/VisuallyHidden";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -133,7 +132,7 @@ function BuildingSearch({
 function FormTitle({ id }: { id: string }) {
   const inDrawer = useContext(InDrawer);
   return (
-    <h3 className={inDrawer ? hiddenLook : capsLook(typeLook("body", styles.title))} id={id}>
+    <h3 className={inDrawer ? hiddenLook : typeLook("body", styles.title)} id={id}>
       {copy.title}
     </h3>
   );

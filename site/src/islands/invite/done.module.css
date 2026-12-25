@@ -140,7 +140,6 @@
   justify-self: center;
   min-height: var(--tap);
   align-content: center;
-  color: inherit;
 }
 
 /* Where the app is not open, the way back is an outline at every width. */

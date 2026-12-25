@@ -81,7 +81,7 @@ function ProfileRows({ now }: { now: Profile | null }) {
       <ListRow
         icon={CLIENT_ICONS.chat}
         title={profileMenu.help}
-        meta={now === null ? undefined : helpLine(now)}
+        meta={now === null ? undefined : <span className={styles.help}>{helpLine(now)}</span>}
         href={whatsappChat(whatsapp.number)}
         chevron
       />

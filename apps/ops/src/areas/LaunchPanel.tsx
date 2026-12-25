@@ -7,7 +7,6 @@ import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { MessagePreview } from "@maneman/ui/MessagePreview";
 import { Toast } from "@maneman/ui/Toast";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { type ReactNode } from "react";
 import { areas, BOOKING_URL } from "../content.ts";
@@ -49,7 +48,7 @@ export function LaunchPanel(props: Props) {
   // It opens beneath a list, so it is brought into view and read from its head.
   return (
     <section className={shared.launch} aria-labelledby="launch" ref={panel} tabIndex={-1}>
-      <p className={capsLook(typeLook("body", shared.launchLabel))} id="launch">
+      <p className={typeLook("body", shared.launchLabel)} id="launch">
         {label}
       </p>
       <p className={typeLook("section", shared.launchTitle)}>{copy.title(alerts)}</p>

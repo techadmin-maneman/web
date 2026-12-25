@@ -54,12 +54,14 @@
 }
 
 /* When, what and how long, where, and what it costs: a line each, beside its icon. */
+/* At a size of its own, so the hours and how long the visit takes stand on one line. */
 .facts {
   display: flex;
   flex-direction: column;
   gap: var(--sp-8);
   margin: var(--sp-16) 0 0;
   padding: 0;
+  font-size: var(--fs-14);
   list-style: none;
   color: var(--ui-text);
 }

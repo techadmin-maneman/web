@@ -10,7 +10,6 @@ import { textLinkLook } from "@maneman/ui/TextLink";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
-import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { FIGURE, Table } from "@maneman/ui/Table";
@@ -68,7 +67,7 @@ function GrantHead({ grant, now }: { grant: Held; now: Date }) {
   const overdue = daysUntil(grant.due, now) < 0;
   return (
     <div className={styles.grantHead}>
-      <span className={typeLook("body")}>
+      <span className={styles.pair}>
         <OpsLink className={styles.person} to={clientPath(grant.referrer.person_id, "visits")}>
           {grant.referrer.name}
         </OpsLink>{" "}
@@ -154,7 +153,7 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
       <GrantHead grant={grant} now={now} />
       <ul className={styles.signals}>
         {grant.signals.map((signal) => (
-          <li key={signal} className={capsLook(typeLook("body", styles.signal))}>
+          <li key={signal} className={typeLook("body", styles.signal)}>
             {copy.signals[signal]}
           </li>
         ))}

@@ -6,7 +6,6 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { errorText } from "@maneman/web-kit/refusal";
-import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { indiaClock, longDate } from "@maneman/web-kit/dates";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -177,7 +176,7 @@ function VisitPhotos({ visit, shown }: Visit) {
         if (ofPhase.length === 0) return null;
         return (
           <div key={phase}>
-            <p className={capsLook(typeLook("body", styles.phase))}>{copy.phases[phase]}</p>
+            <p className={typeLook("body", styles.phase)}>{copy.phases[phase]}</p>
             <div className={styles.grid}>
               {ofPhase.map((each) => (
                 <Tile key={each.photo.id} shown={each} visit={visit} />
@@ -195,7 +194,7 @@ function VisitPhotos({ visit, shown }: Visit) {
 function Before({ view }: { view: PhotoView }) {
   return (
     <section className={styles.before} aria-labelledby="photos-before">
-      <h4 className={capsLook(typeLook("body", styles.phase))} id="photos-before">
+      <h4 className={typeLook("body", styles.phase)} id="photos-before">
         {copy.before}
       </h4>
       {view.before.length === 0 ? (
@@ -244,7 +243,7 @@ export function Photos({ photos, name }: { photos: ReturnType<typeof usePhotos>;
   if (state.step === "open") {
     return (
       <section className={styles.photos} aria-label={copy.title(name)}>
-        <p className={capsLook(typeLook("body", styles.eyebrow))}>{copy.opened(indiaClock(state.view.logged_at))}</p>
+        <p className={typeLook("body", styles.eyebrow)}>{copy.opened(indiaClock(state.view.logged_at))}</p>
         {state.shown.map((each) => (
           <VisitPhotos key={each.visit.visit_id} visit={each.visit} shown={each.shown} />
         ))}
@@ -257,7 +256,7 @@ export function Photos({ photos, name }: { photos: ReturnType<typeof usePhotos>;
 
   return (
     <section className={styles.photos} aria-label={copy.title(name)}>
-      <p className={capsLook(typeLook("body", styles.eyebrow))}>{copy.locked}</p>
+      <p className={typeLook("body", styles.eyebrow)}>{copy.locked}</p>
       <h3 className={typeLook("section", styles.photosTitle)}>{copy.title(name)}</h3>
       <p className={typeLook("body", styles.warning)}>{copy.warning(firstNameOf(name))}</p>
       {state.step === "opening" ? (
