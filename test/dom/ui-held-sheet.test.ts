@@ -183,6 +183,34 @@ describe("a sheet with its answer on its way", () => {
     expect(document.activeElement?.textContent).toBe("It is cancelled");
   });
 
+  it("takes the focus when the button that had it goes, and leaves it where it was given meanwhile", async () => {
+    const holding = async (...labels: readonly string[]) => {
+      await act(async () => {
+        const children = labels.map((label) => createElement("button", { key: label, type: "button" }, label));
+        root.render(createElement(Sheet, { title: "Safety", closeLabel: "Close", onClose, children }));
+        await Promise.resolve();
+      });
+      return [...document.querySelectorAll("button")].find((each) => each.textContent === labels[0]);
+    };
+    (await holding("Hold for SOS", "Call ops"))?.focus();
+    await holding("Call ops");
+    expect(document.activeElement).toBe(document.querySelector("dialog"));
+
+    (await holding("Hold for SOS", "Call ops"))?.focus();
+    act(() => {
+      root.render(
+        createElement(Sheet, {
+          title: "Safety",
+          closeLabel: "Close",
+          onClose,
+          children: createElement("button", { key: "Call ops", type: "button", ref: (it) => it?.focus() }, "Call ops"),
+        }),
+      );
+    });
+    await Promise.resolve();
+    expect(document.activeElement?.textContent).toBe("Call ops");
+  });
+
   it("keeps its Escape from what it stands in", () => {
     const heard: string[] = [];
     const stop = (event: KeyboardEvent) => {

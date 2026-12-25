@@ -77,6 +77,32 @@ function useKeptEscape(dialog: RefObject<HTMLDialogElement | null>, ways: RefObj
 }
 
 /**
+ * What had the focus may be taken off the panel, as a button is once what it asks for is done. The panel takes the focus
+ * then, or it would fall to the page behind. Focus given meanwhile, as to a step's title, is left where it is.
+ */
+function useKeptFocus(dialog: RefObject<HTMLDialogElement | null>): void {
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (element === null) return undefined;
+    let last: Element | null = null;
+    const note = () => {
+      last = document.activeElement;
+    };
+    const taken = new MutationObserver(() => {
+      if (last?.isConnected !== false || document.activeElement !== document.body || topmost() !== element) return;
+      last = null;
+      element.focus({ preventScroll: true });
+    });
+    element.addEventListener("focusin", note);
+    taken.observe(element, { childList: true, subtree: true });
+    return () => {
+      element.removeEventListener("focusin", note);
+      taken.disconnect();
+    };
+  }, [dialog]);
+}
+
+/**
  * Opens the dialog for as long as it is drawn (./useModal.ts), and gives what it listens for. While it is held its
  * Escape is kept from the browser, which would close it on a second one whatever was said; a dialog opened over it
  * keeps its own.
@@ -93,6 +119,7 @@ export function useWaysOut(dialog: RefObject<HTMLDialogElement | null>, given: W
   }, [dialog]);
   useBack(ways, given.inHistory);
   useKeptEscape(dialog, ways);
+  useKeptFocus(dialog);
 
   const { held } = given;
   useEffect(() => {
