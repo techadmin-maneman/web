@@ -227,7 +227,7 @@ export function documentedBolna() {
     return answer;
   };
   const keeper = createBolnaAgents({ apiKey: "a-key", environment: "staging" }, { fetch: http, log: createLogger() });
-  return Object.assign(world, { keeper, addAgent, liveOf });
+  return Object.assign(world, { http, keeper, addAgent, liveOf });
 }
 export type DocumentedBolna = ReturnType<typeof documentedBolna>;
 

@@ -117,7 +117,7 @@ const LANGUAGES_AT = "tasks.0.tools_config.multilingual_config.languages";
  * What an agent of ours never has, by which it would send a talk elsewhere or say other words: one that does was given
  * it there. The names are the schema's (https://www.bolna.ai/docs/api-reference/agent/v2/create.md).
  */
-const NEVER_OURS = [
+export const NEVER_OURS = [
   "webhook_url",
   "ingest_source_config",
   ...[
