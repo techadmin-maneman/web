@@ -206,6 +206,7 @@ describe("what is added at the provider, that we never sent", () => {
   };
   const part = (name: string) => tools()[name] as Record<string, unknown>;
   const llm = () => part("llm_agent") as { llm_config: Record<string, unknown>; routes?: unknown };
+  const inEnglish = (name: string) => tools().multilingual_config.languages.en?.[name] as Record<string, unknown>;
   const result = () => agent().categories.find(({ name }) => name === "result");
 
   it.each<readonly [string, () => unknown]>([
@@ -217,6 +218,14 @@ describe("what is added at the provider, that we never sent", () => {
     ["an answer of its own", () => (llm().routes = { routes: [{ route_name: "price", response: "Said" }] })],
     ["another listener", () => (part("transcriber").deepgram_host = "elsewhere.example")],
     ["another voice", () => (part("synthesizer").fallbacks = [{ provider: "elevenlabs" }])],
+    [
+      "another listener in one language",
+      () => Object.assign(inEnglish("transcriber"), { deepgram_host: "elsewhere.example" }),
+    ],
+    [
+      "another voice in one language",
+      () => Object.assign(inEnglish("synthesizer"), { fallbacks: [{ provider: "x" }] }),
+    ],
     ["a third language to speak", () => (tools().multilingual_config.languages.ta = { welcome_message: "Said" })],
     ["a prompt in a third language", () => (live().composition_by_language.ta = [{ type: "text", text: "Said" }])],
     ...Object.entries(RULES).map(
@@ -351,6 +360,12 @@ describe("what is kept of a change at the provider", () => {
       "our titles up to it are gone",
       () => {
         says((all) => all.replaceAll(/^# (How you speak|Prices).*$/gm, "Then"));
+      },
+    ],
+    [
+      "a sum is said short, as a list may have it",
+      () => {
+        says((all) => all.replace("Ask how it is.", "Say it is 18k for lace."));
       },
     ],
     ["an opening line says one", () => (live().agent_config.agent_welcome_message = "Only 31,400 today")],

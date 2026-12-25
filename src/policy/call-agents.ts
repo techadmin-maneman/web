@@ -87,6 +87,9 @@ const evened = (text: string): string => text.replace(/\s+/g, " ").trim().toLowe
 /** Every figure of three or more, its commas left out: "24,500" is 24500. */
 const figuresIn = (text: string): string[] =>
   (text.match(/\p{Nd}[\p{Nd},]*/gu) ?? []).map((figure) => figure.replaceAll(",", "")).filter((all) => all.length > 2);
+/** Every sum said short: "18k" and "2 lakh" have no figure of three. */
+const shortSumsIn = (text: string): string[] =>
+  (text.match(/\p{Nd}+\s?(?:k|thousand|lakhs?|lacs?|crores?)(?!\p{L})/giu) ?? []).map(evened);
 /** A line of a price file shorter than this is no telling line. */
 const TELLING_LINE = 12;
 
@@ -95,7 +98,7 @@ const TELLING_LINE = 12;
  * brief, and only whoever may see prices reads those, so such words are never shown.
  */
 export function maySayPrice(said: string, sent: readonly AgentWords[], ours: string): boolean {
-  if (holdsPrice(said)) return true;
+  if (holdsPrice(said) || shortSumsIn(said).some((sum) => !shortSumsIn(ours).includes(sum))) return true;
   const all = inOneText(sent);
   const from = all.indexOf(`# ${PRICES_TITLE}`);
   if (from < 0) return false;
