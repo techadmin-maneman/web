@@ -2,6 +2,7 @@
 // safety.md): that ops can see the technician's location until the visit closes, while it is under way; the SOS held
 // for three seconds, which alerts ops and shares where they are; and ops' line and 112. Once sent it says when, and
 // "I'm safe" tells ops so; the SOS can be raised again after it, and the sheet starts afresh once ops have handled it.
+// The sheet can be closed at any time, as the SOS goes too; one that fails then opens it again, to say so.
 
 import { GLYPHS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
@@ -13,7 +14,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { OPS_NUMBER } from "@maneman/web-kit/whatsapp";
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { api } from "../api.ts";
 import { ops, safety as copy } from "../content.ts";
 import { buzz } from "../lib/haptics.ts";
@@ -30,6 +31,37 @@ type SosState =
   | { readonly state: "none" }
   | { readonly state: "sent"; readonly at: string; readonly safe: boolean }
   | { readonly state: "failed" };
+
+/**
+ * An SOS that did not go and is not said yet. Kept by the app, not the screen it was raised on, which may have been left
+ * while it was on its way: the shield there now says it, or that of the next visit's screen opened.
+ */
+const unsaid = { failed: false, say: new Set<() => void>() };
+
+function didNotGo(): void {
+  unsaid.failed = true;
+  for (const say of unsaid.say) say();
+}
+
+/** Runs `onFailed` for an SOS that did not go, once. */
+function useDidNotGo(onFailed: () => void): void {
+  const told = useRef(onFailed);
+  useEffect(() => {
+    told.current = onFailed;
+  });
+  useEffect(() => {
+    const say = () => {
+      if (!unsaid.failed) return;
+      unsaid.failed = false;
+      told.current();
+    };
+    unsaid.say.add(say);
+    say();
+    return () => {
+      unsaid.say.delete(say);
+    };
+  }, []);
+}
 
 /**
  * Whether the phone is sharing where it is: the visit checked in and not closed, by what landed or is on its way. Read
@@ -183,7 +215,7 @@ function useSos(jobId: string | null) {
       // A read that set out while this one was on its way answers from before it.
       raised.current += 1;
       if (!answer.ok) {
-        setSos({ state: "failed" });
+        didNotGo();
         return;
       }
       buzz();
@@ -200,7 +232,10 @@ function useSos(jobId: string | null) {
       setSafeFailed(!answer.ok);
       if (answer.ok) setSos((was) => (was.state === "sent" ? { ...was, safe: true } : was));
     });
-  return { sos, sending, safeFailed, read, raise, safe };
+  const failed = () => {
+    setSos({ state: "failed" });
+  };
+  return { sos, sending, safeFailed, read, raise, safe, failed };
 }
 
 /** The shield in a visit's header, and the sheet it opens. */
@@ -212,7 +247,11 @@ export function Safety({
   readonly className?: string | undefined;
 }) {
   const [open, setOpen] = useState(false);
-  const { sos, sending, safeFailed, read, raise, safe } = useSos(jobId);
+  const { sos, sending, safeFailed, read, raise, safe, failed } = useSos(jobId);
+  useDidNotGo(() => {
+    failed();
+    setOpen(true);
+  });
   return (
     <>
       <IconButton

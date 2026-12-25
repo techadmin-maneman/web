@@ -72,6 +72,7 @@ export function DisputeSheet(props: { visitId: string; onClose: (disputed: boole
       ref={dialog}
       title={step === "writing" ? copy.title : copy[step]}
       closeLabel={booking.close}
+      held={busy}
       foot={step === "writing" || step === "failed" ? foot[step] : foot.done}
       onClose={() => {
         props.onClose(step !== "writing" && step !== "failed");

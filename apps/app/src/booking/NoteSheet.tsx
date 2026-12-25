@@ -86,7 +86,7 @@ export function NoteSheet(props: {
   }[step.kind];
 
   return (
-    <Sheet ref={dialog} title={title} closeLabel={booking.close} foot={foot} onClose={props.onClose}>
+    <Sheet ref={dialog} title={title} closeLabel={booking.close} held={busy} foot={foot} onClose={props.onClose}>
       {step.kind === "writing" && (
         <form
           id={formId}

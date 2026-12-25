@@ -146,6 +146,27 @@ test("an SOS that cannot go says to call ops or 112 now", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: safety.failed })).toBeVisible();
 });
 
+test("the sheet closes while an SOS is on its way, and one that cannot go opens it again to say so", async ({
+  page,
+}) => {
+  await onAStep(page);
+  const { promise: letGo, resolve: refuse } = Promise.withResolvers<undefined>();
+  await page.route("**/api/tech/sos", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await letGo;
+    return route.abort("internetdisconnected");
+  });
+  await hold(page, 3400);
+  await expect(page.getByRole("status").filter({ hasText: safety.sending })).toBeVisible();
+  await page.getByRole("button", { name: safety.close, exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  refuse(undefined);
+  await expect(page.getByRole("alert").filter({ hasText: safety.failed })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}/checklist$`));
+});
+
 test("an I'm safe that cannot go says to call ops, and forgets it for the next SOS", async ({ page }) => {
   const fake = await onAStep(page);
   await hold(page, 3400);

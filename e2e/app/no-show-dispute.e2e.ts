@@ -60,7 +60,11 @@ test("sends the dispute with the client’s words, and says it is with us", asyn
   const visitId = await charged(page, null);
   const disputed = `/api/visits/${visitId}/dispute`;
   assertInContract("client", "POST", disputed, 201, { state: "open" });
-  await page.route(`**${disputed}`, (route) => route.fulfill({ status: 201, json: { state: "open" } }));
+  const { promise: letGo, resolve: answer } = Promise.withResolvers<undefined>();
+  await page.route(`**${disputed}`, async (route) => {
+    await letGo;
+    await route.fulfill({ status: 201, json: { state: "open" } });
+  });
 
   await page.getByRole("button", { name: appCopy.dispute.title }).click();
   const sheet = page.getByRole("dialog", { name: appCopy.dispute.title });
@@ -69,6 +73,12 @@ test("sends the dispute with the client’s words, and says it is with us", asyn
   const sent = page.waitForRequest((request) => request.url().endsWith(disputed) && request.method() === "POST");
   await sheet.getByRole("button", { name: appCopy.dispute.send }).click();
   expect((await sent).postDataJSON()).toEqual({ reason: "I was home all morning. Nobody rang the bell." });
+  // It stays until it is answered, so what came of it is seen.
+  await expect(sheet.getByRole("button", { name: appCopy.booking.close, exact: true })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(sheet.getByLabel(appCopy.dispute.label)).toBeVisible();
+  answer(undefined);
   // The sheet is named by its title, which now says the dispute is with us, and has the focus, so it is read out.
   await expect(page.getByRole("dialog").getByRole("heading", { name: appCopy.dispute.sent })).toBeFocused();
 });

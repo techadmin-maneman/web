@@ -176,8 +176,6 @@ export function ChangeSheet(props: {
     void show(props.start);
   }, [show, props.start]);
 
-  const close = () => dialog.current?.close();
-
   const cancel = (terms: CancelTerms) =>
     once(async () => {
       setProblem(null);
@@ -196,7 +194,7 @@ export function ChangeSheet(props: {
   if (step.kind === "picking") return <PickAnother type={visit.type} terms={step.terms} onClose={onClose} />;
 
   const closeButton = (label: string) => (
-    <Button variant="secondary" size="control" onClick={close}>
+    <Button variant="secondary" size="control" disabled={busy} onClick={() => dialog.current?.close()}>
       {label}
     </Button>
   );
@@ -259,6 +257,7 @@ export function ChangeSheet(props: {
       ref={dialog}
       title={shown.title}
       closeLabel={booking.close}
+      held={busy}
       foot={shown.foot}
       onClose={() => {
         onClose(changed.current);
