@@ -73,9 +73,9 @@
     }
 
     /* Beside a mark or an action a phone's line is this short, and at text a third larger shorter still: its longest word
-       is still whole. "Technicians" and "commission" are 8rem wide. */
-    @container page-heading (width < 8.5rem) {
-      .heading .title.long {
+       is still whole. "Technicians" and "commission" are 8rem wide, a phone number 10rem. */
+    @container page-heading (width < 10.5rem) {
+      .heading .title:is(.long, .number) {
         font-size: var(--fs-18);
       }
     }
@@ -96,6 +96,10 @@
       --initials-size: var(--tap);
 
       align-items: flex-start;
+    }
+
+    .lead:has(.number) {
+      gap: var(--sp-8);
     }
   }
 
