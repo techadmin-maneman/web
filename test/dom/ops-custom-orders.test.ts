@@ -424,7 +424,7 @@ describe("the client’s custom orders", () => {
     expect(document.body.textContent).toContain(copy.raise.raisedFree);
   });
 
-  it("cancels a free order while its purchase order is a draft, asked on a line beneath its row, and not once it is sent", async () => {
+  it("cancels a free order while its purchase order is a draft, asked in a drawer, and not once it is sent", async () => {
     const free = {
       ...ORDER,
       status: "paid",

@@ -523,7 +523,7 @@ export const clients = {
           declinedPaid: "Ends as a free demo. Closing refunds their payment.",
         },
       },
-      /** What Close visit waits for, said beneath it. */
+      /** What Close visit still needs, each at its box. */
       waits: {
         choice: "Choose one.",
         times: "Set a time.",

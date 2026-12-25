@@ -219,7 +219,7 @@ test("keeps a recall's lot code on one line of its drawer's title", async ({ pag
   expect(lines).toBe(1);
 });
 
-test("says why a recall could not be closed beneath its button, and once it is, in the list too", async ({ page }) => {
+test("says why a recall could not be closed above its button, and once it is, in the list too", async ({ page }) => {
   let closed_at: string | null = null;
   let presses = 0;
   await answer(page, {

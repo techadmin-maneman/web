@@ -193,7 +193,7 @@ function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }
   );
 }
 
-/** A recall closed once it is dealt with; a refusal said beneath its button. */
+/** A recall closed once it is dealt with; a refusal said above its button. */
 function CloseRecall({ id, onClosed }: { id: string; onClosed: OnRecall }) {
   const [busy, once] = useOneAtATime();
   const [failure, setFailure] = useState<Failure | null>(null);

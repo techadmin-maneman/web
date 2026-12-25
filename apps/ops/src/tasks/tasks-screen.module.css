@@ -220,7 +220,7 @@
   }
 }
 
-/* A snoozed task's drawer foot, on a phone: Unsnooze, and why it was refused beneath it. */
+/* A snoozed task's drawer foot, on a phone: Unsnooze. */
 .snoozedFoot {
   display: flex;
   flex: 1;

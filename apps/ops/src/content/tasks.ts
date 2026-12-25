@@ -720,7 +720,7 @@ export const tasks = {
     outcomes: {
       resent: "Sent again.",
       sent: "Link created and sent.",
-      not_texted: "Test number, not sent.",
+      not_texted: "Test number, not\u00a0sent.",
       paid: "Already paid.",
       refused: "Razorpay refused it. Send one from Razorpay.",
       closed: "Link closed. Send one from Razorpay.",

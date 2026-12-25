@@ -52,7 +52,7 @@ function Figures({ line }: { readonly line: Line }) {
   );
 }
 
-/** Sends one decision at a time, and says what was refused beneath its buttons. */
+/** Sends one decision at a time, and says what was refused above its buttons. */
 function useDecision(onDecided: OnDecided) {
   const [busy, once] = useOneAtATime();
   const [failure, setFailure] = useState<Failure | null>(null);

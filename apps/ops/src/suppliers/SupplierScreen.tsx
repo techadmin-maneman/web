@@ -250,7 +250,7 @@ function SupplierPage({ supplier, suppliers, tab, onSaved: setSuppliers }: PageP
   );
 }
 
-/** A link that names no supplier, as a gone client's page reads (../clients/Erase.tsx NoClient). */
+/** A link that names no supplier. */
 function NoSupplier() {
   return <EmptyState look="next" line={copy.missing} action={<OpsLink to="/suppliers">{copy.find}</OpsLink>} />;
 }

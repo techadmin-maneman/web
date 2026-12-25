@@ -85,7 +85,6 @@ export const foundUs = {
       organic_social: "Social media",
       direct: "Already knew us",
     },
-    /** What Save lead waits for, said beneath it. */
     saved: "Client added.",
     known: "Already on record. Call saved.",
     open_client: "Open their record",

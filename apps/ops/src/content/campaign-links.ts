@@ -74,7 +74,7 @@ export const campaignLinks = {
   },
   /** "3 h × Rs. 1,500", what staff on the day cost, the rate as the money formatter writes it. */
   staffNote: (hours: number, rate: string) => `${String(hours)} h × ${rate}`,
-  /** What Make link waits for, said beneath it. */
+  /** What Make link still needs, each at its box. */
   missing: {
     /** A cost typed as anything but whole digits, named by its box. */
     figures: {

@@ -1,5 +1,5 @@
-// Add pincodes by district (apps/ops/src/areas/OpenCity.tsx): Add says beneath it that a city is still to
-// choose, which a screen reader hears as Add's description.
+// Add pincodes by district (apps/ops/src/areas/OpenCity.tsx): Add pressed with no city chosen sends nothing, marks the
+// city and goes to it.
 import { expect, test } from "../support.ts";
 import { json } from "./fixtures.ts";
 import { expectFingerLines } from "./finger-lines.ts";
@@ -17,7 +17,7 @@ const pin = (pincode: string, area: string) => ({
   held: null,
 });
 
-test("says a city is still to choose beneath Add, until one is chosen", async ({ page }) => {
+test("marks the city still to choose as Add is pressed, until one is chosen", async ({ page }) => {
   await open(page, "/settings/areas", {
     "GET /api/pincode-directory/states": json({ states: ["UTTAR PRADESH"] }),
     "GET /api/pincode-directory/districts": json({
