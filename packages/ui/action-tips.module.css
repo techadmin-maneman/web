@@ -17,7 +17,7 @@
     left: var(--tip-x);
     max-width: var(--skeleton-card);
     margin: 0;
-    padding: 6px 10px;
+    padding: calc(var(--sp-12) / 2) calc(var(--sp-20) / 2);
     border: 0;
     border-radius: var(--radius-inner);
     background: var(--ui-title);

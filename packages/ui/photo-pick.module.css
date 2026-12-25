@@ -30,9 +30,9 @@
     text-decoration: underline;
   }
 
+  /* A button's own look says it cannot be used (./button.module.css). */
   .tile[aria-disabled="true"],
-  .words[aria-disabled="true"],
-  .button[aria-disabled="true"] {
+  .words[aria-disabled="true"] {
     opacity: var(--busy-opacity);
     cursor: default;
   }

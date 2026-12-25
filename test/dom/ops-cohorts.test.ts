@@ -382,7 +382,9 @@ describe("a cohort's WhatsApp message", () => {
     const answer = holdAnswers();
     await press(buttonIn(drawer(), review.send));
 
-    expect(buttonIn(drawer(), review.sending)?.disabled).toBe(true);
+    // Busy from the first moment, before its busy words are drawn: a second press sends nothing.
+    expect(buttonIn(drawer(), review.send)?.getAttribute("aria-busy")).toBe("true");
+    await press(buttonIn(drawer(), review.send));
     expect(drawer()?.querySelector(`button[aria-label="${CLOSE}"]`)).toBeNull();
     await pressEscape();
     expect(drawer()).not.toBeNull();

@@ -30,12 +30,11 @@ const PAIRINGS: readonly Pairing[] = [
   { text: "--ink-muted", ground: "--ink-deep", where: "labels: a stage’s name, a row’s key (the one below 7:1)" },
   { text: "--cool-200", ground: "--ink-deep", where: "the stage a job card is at, read in sunlight" },
   { text: "--error-on-ink", ground: "--ink-deep", where: "a check-in that failed, a job whose queue stopped" },
-  { text: "--ink", ground: "--gilt", where: "the one primary action" },
-  { text: "--ink", ground: "--gilt-pressed", where: "the one primary action, pressed" },
   { text: "--ink-deep", ground: "--paper", where: "the offline banner, a ticked box (ADR 0025, item 59)" },
   { text: "--ink-tag", ground: "--ink-disabled", where: "an action not usable yet" },
   { text: "--ink-soft", ground: "--ink-frame", where: "the capture guide, an angle not taken yet" },
   { text: "--paper", ground: "--ink-raised", where: "an angle taken, a chosen outcome" },
+  { text: "--white", ground: "--ink-deep", where: "a banner’s button" },
   // The shared parts' words light on the ink (packages/brand/tokens.css), the paper in the apps.
   { text: "--on-ink", ground: "--ink-deep", where: "an onInk field's and an outline's words" },
 ];
@@ -138,10 +137,10 @@ function stylesheets(dir: string): string[] {
 }
 
 /**
- * The shared buttons this app draws (packages/ui/Button.tsx): gold for the one
- * action, outlined on ink for the others. Their rules are read with the app's own.
+ * The shared button this app draws on the ink (packages/ui/Button.tsx), read with the app's own rules. It draws none in
+ * gold: every look's words are held to 4.5:1 on their fill, at rest and pressed, in test/dom/ui-button-looks.test.ts.
  */
-const SHARED_BUTTONS = { file: "packages/ui/button.module.css", looks: [".gold", ".outlineOnInk"] } as const;
+const SHARED_BUTTONS = { file: "packages/ui/button.module.css", looks: [".onNavy"] } as const;
 
 /**
  * The screens redrawn in the new look, which carry data-look="light", and the look itself. Each redesign PR adds the
@@ -207,7 +206,7 @@ const isRedrawn = (file: string) => REDRAWN.some((place) => slashed(file).starts
 
 /** The older screens' rules on the ink, with the shared buttons' rules for the looks they draw. */
 function inkRules(): [string, string][] {
-  // A look by its whole class name: the site's .goldOnNavy is not the technician's .gold.
+  // A look by its whole class name.
   const shared = rulesOf(SHARED_BUTTONS.file).filter(([selector]) =>
     SHARED_BUTTONS.looks.some((look) => new RegExp(`\\${look}(?![\\w-])`).test(selector)),
   );
@@ -349,12 +348,9 @@ describe("what the older screens’ stylesheets use", () => {
   const used = coloursUsed(inkRules());
 
   it("reads every stylesheet’s colours, so the checks below check something", () => {
-    // Few, since the older screens are nearly all redrawn: the shared buttons' two are most of what is left.
-    expect(used.texts.size).toBeGreaterThanOrEqual(2);
-    expect(used.both.length).toBeGreaterThanOrEqual(4);
-    expect(used.both).toContainEqual([".gold", "--ink", "--gilt"]);
-    expect(used.both).toContainEqual([".gold", "--ink", "--gilt-pressed"]);
-    expect(used.both).toContainEqual([".destructive", "--white", "--sos-900"]);
+    // Few, since the older screens are nearly all redrawn: the page's own words, and a banner's button.
+    expect([...used.texts].sort()).toEqual(["--on-ink", "--white"]);
+    expect(used.both.map(([, text, ground]) => [text, ground])).toEqual([["--on-ink", "--ink-deep"]]);
   });
 
   it("sets no text colour the pairings do not list", () => {

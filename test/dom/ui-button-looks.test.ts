@@ -12,6 +12,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { Button, ButtonLink, BUTTON_VARIANTS, type ButtonVariant } from "../../packages/ui/Button.tsx";
+import { tokenRatio } from "../node/contrast.ts";
 
 const withoutComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -81,6 +82,15 @@ describe.each(BUTTON_VARIANTS)("the %s button", (variant) => {
       }
     },
   );
+});
+
+describe("a look that sets the brand's own colours", () => {
+  const colour = (value: string | undefined) => /^var\((--[\w-]+)\)$/.exec(value ?? "")?.[1] ?? "";
+
+  it.each(["gold", "destructive"] as const)("reads at 4.5:1 or more in %s, at rest and pressed", (variant) => {
+    const [fill, pressed, words] = LOOKS[variant].map(colour);
+    for (const ground of [fill, pressed]) expect(tokenRatio(words ?? "", ground ?? "")).toBeGreaterThanOrEqual(4.5);
+  });
 });
 
 describe("a press", () => {
