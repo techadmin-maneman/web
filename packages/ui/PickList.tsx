@@ -87,6 +87,45 @@ function useOpened(root: RefObject<HTMLElement | null>, taker: RefObject<HTMLEle
   }, [root, taker]);
 }
 
+/** One row: a tick's room where the list has them, a person's initials, the name and what is said of it. */
+function Row(props: {
+  readonly id: string;
+  readonly item: PickItem;
+  readonly typed: string;
+  readonly marked: boolean;
+  readonly ticks: boolean;
+  readonly onMark: () => void;
+  readonly onTake: () => void;
+}) {
+  const { item } = props;
+  return (
+    <button
+      type="button"
+      id={props.id}
+      role="option"
+      tabIndex={-1}
+      aria-selected={item.chosen === true}
+      data-marked={props.marked}
+      className={typeLook("body", styles.option)}
+      onPointerMove={(event) => {
+        if (event.pointerType === "mouse") props.onMark();
+      }}
+      onPointerDown={(event) => {
+        // The keyboard stays where it is until the choice is made.
+        event.preventDefault();
+      }}
+      onClick={props.onTake}
+    >
+      {props.ticks && <span className={styles.tick}>{item.chosen === true && <Icon d={ICONS.tick} size="xs" />}</span>}
+      {item.person !== undefined && <Initials name={item.person} small />}
+      <span className={styles.label}>
+        <Matched name={item.label} typed={props.typed} />
+      </span>
+      {item.detail !== undefined && <span className={typeLook("caption", styles.detail)}>{item.detail}</span>}
+    </button>
+  );
+}
+
 export function PickList(props: {
   /** What it chooses, read out as the list's name. */
   readonly label: string;
@@ -141,33 +180,20 @@ export function PickList(props: {
         {...(long ? {} : { tabIndex: 0, "aria-activedescendant": marked, onKeyDown })}
       >
         {shown.map((item, index) => (
-          <button
+          <Row
             key={item.key}
-            type="button"
             id={optionId(index)}
-            role="option"
-            tabIndex={-1}
-            aria-selected={item.chosen === true}
-            data-marked={index === at}
-            className={typeLook("body", styles.option)}
-            onPointerMove={(event) => {
-              if (event.pointerType === "mouse") setMarked(index);
+            item={item}
+            typed={typed}
+            marked={index === at}
+            ticks={ticks}
+            onMark={() => {
+              setMarked(index);
             }}
-            onPointerDown={(event) => {
-              // The keyboard stays where it is until the choice is made.
-              event.preventDefault();
-            }}
-            onClick={() => {
+            onTake={() => {
               take(item);
             }}
-          >
-            {ticks && <span className={styles.tick}>{item.chosen === true && <Icon d={ICONS.tick} size="xs" />}</span>}
-            {item.person !== undefined && <Initials name={item.person} small />}
-            <span className={styles.label}>
-              <Matched name={item.label} typed={typed} />
-            </span>
-            {item.detail !== undefined && <span className={typeLook("caption", styles.detail)}>{item.detail}</span>}
-          </button>
+          />
         ))}
       </div>
       <p className={typeLook("secondary", styles.none)} role="status">

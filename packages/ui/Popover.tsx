@@ -13,64 +13,25 @@
 //     {(close) => cities.map((city) => <PopoverChoice key={city} chosen={city === chosen} … />)}
 //   </Popover>
 //
-// One that holds more than a list, as a calendar, is `bare`: what it holds draws its own frame, over everything, beside
-// the button it is given, where a drawer's edge cannot cut it (./useBeside.ts).
+// One that holds more than a list, as a calendar, draws its own frame: ./BesideButton.tsx.
 
 import { quantity } from "@maneman/web-kit/figures";
 import { ICONS } from "@maneman/brand/icons";
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ButtonHTMLAttributes,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { Suspense, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
+import { lazyScreen } from "./lazyScreen.ts";
 import { useIsPhone } from "./media.ts";
 import { leave } from "./overlay-leave.ts";
-import { Sheet } from "./Sheet.tsx";
 import { typeLook } from "./type.ts";
 import { useBeside } from "./useBeside.ts";
+import { useDismissed } from "./useDismissed.ts";
 import { focusMenu, MENU_ITEM, useMenuKeys } from "./useMenuKeys.ts";
 import { CLOSE } from "./words.ts";
 import styles from "./popover.module.css";
 
-/** A press outside the popover closes it, and so does Escape, which hands the keyboard back to its button. */
-function useDismissed(
-  open: boolean,
-  trigger: RefObject<HTMLElement | null>,
-  setOpen: (open: boolean) => void,
-): readonly [RefObject<HTMLDivElement | null>, () => void] {
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (event: PointerEvent) => {
-      if (event.target instanceof Node && root.current?.contains(event.target) !== true) setOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      // The popover alone, not the drawer it may stand in, which the browser would close on the same key.
-      event.preventDefault();
-      setOpen(false);
-      trigger.current?.focus();
-    };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open, trigger, setOpen]);
-  const close = () => {
-    setOpen(false);
-    trigger.current?.focus();
-  };
-  return [root, close];
-}
+/** A phone's alone, so a desk's first page does without it. */
+const Sheet = lazyScreen(() => import("./Sheet.tsx").then((module) => module.Sheet));
 
 const TRIGGERS = {
   plain: typeLook("secondary", styles.trigger),
@@ -137,28 +98,6 @@ function Panel(props: {
   );
 }
 
-/** The panel on a phone, where its items stand in a sheet under its name. */
-function InSheet(props: {
-  readonly id: string;
-  readonly title: string;
-  readonly onClose: (open: false) => void;
-  readonly children: ReactNode;
-}) {
-  return (
-    <Sheet
-      title={props.title}
-      closeLabel={CLOSE}
-      onClose={() => {
-        props.onClose(false);
-      }}
-    >
-      <div id={props.id} className={typeLook("body", styles.inSheet)}>
-        {props.children}
-      </div>
-    </Sheet>
-  );
-}
-
 export function Popover({
   label,
   title,
@@ -168,7 +107,6 @@ export function Popover({
   icon,
   count,
   busy = false,
-  bare,
   className,
   children,
 }: {
@@ -197,8 +135,6 @@ export function Popover({
   readonly count?: number | undefined;
   /** Working on what was last chosen in it: drawn dimmed, said to a screen reader, and a press does nothing. */
   readonly busy?: boolean;
-  /** No frame of its own, as what it holds draws one; and its button's own look, with what a form's Field gives it. */
-  readonly bare?: ButtonHTMLAttributes<HTMLButtonElement>;
   readonly className?: string | undefined;
   readonly children: (close: () => void, button: RefObject<HTMLButtonElement | null>) => ReactNode;
 }) {
@@ -206,7 +142,7 @@ export function Popover({
   const byKey = useRef(false);
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
-  const inSheet = useIsPhone() && bare === undefined;
+  const inSheet = useIsPhone();
   const [root, close] = useDismissed(open && !inSheet, trigger, setOpen);
   const held = open && children(close, trigger);
   return (
@@ -219,9 +155,8 @@ export function Popover({
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         aria-busy={busy ? true : undefined}
-        {...bare}
         onKeyDown={(event) => {
-          if (event.key !== "ArrowDown" || bare !== undefined || busy) return;
+          if (event.key !== "ArrowDown" || busy) return;
           event.preventDefault();
           byKey.current = true;
           setOpen(true);
@@ -235,17 +170,22 @@ export function Popover({
           {button}
         </Shown>
       </button>
-      {open && bare !== undefined && (
-        <div id={id} className={classes(styles.bare, styles[align])} data-ground="card">
-          {held}
-        </div>
-      )}
       {open && inSheet && (
-        <InSheet id={id} title={title ?? label} onClose={setOpen}>
-          {held}
-        </InSheet>
+        <Suspense fallback={null}>
+          <Sheet
+            title={title ?? label}
+            closeLabel={CLOSE}
+            onClose={() => {
+              setOpen(false);
+            }}
+          >
+            <div id={id} className={typeLook("body", styles.inSheet)}>
+              {held}
+            </div>
+          </Sheet>
+        </Suspense>
       )}
-      {open && !inSheet && bare === undefined && (
+      {open && !inSheet && (
         <Panel id={id} align={align} trigger={trigger} byKey={byKey} onClose={close}>
           {held}
         </Panel>

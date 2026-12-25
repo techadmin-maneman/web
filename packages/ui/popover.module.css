@@ -183,18 +183,6 @@
     white-space: normal;
   }
 
-  .bare {
-    position: absolute;
-  }
-
-  .start {
-    left: 0;
-  }
-
-  .end {
-    right: 0;
-  }
-
   .note {
     margin: 0;
     padding: var(--sp-8) var(--row-pad);

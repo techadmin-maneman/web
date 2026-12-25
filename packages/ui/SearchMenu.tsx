@@ -227,6 +227,27 @@ function Over(props: { readonly at: RefObject<HTMLElement | null>; readonly chil
   );
 }
 
+/** The box's icon, or a spinner in its place while the results are asked for. */
+const mark = (state: SearchState) => (
+  <span className={boxStyles.icon}>
+    {state === "finding" ? <Spinner size="sm" atOnce /> : <Icon d={GLYPHS.search} size="xs" />}
+  </span>
+);
+
+/** The panel where it stands: beneath the box in the page's own flow, or over what follows. */
+function Panel(props: {
+  readonly inPlace: boolean;
+  readonly at: RefObject<HTMLElement | null>;
+  readonly children: ReactNode;
+}) {
+  if (!props.inPlace) return <Over at={props.at}>{props.children}</Over>;
+  return (
+    <div className={classes(styles.panel, styles.inPlace)} data-ground="card">
+      {props.children}
+    </div>
+  );
+}
+
 export function SearchMenu({
   label,
   value,
@@ -271,9 +292,7 @@ export function SearchMenu({
   const menu = useMenu(value, results, stands, inPlace);
   const box = (own: FieldControl) => (
     <div className={boxStyles.box}>
-      <span className={boxStyles.icon}>
-        {state === "finding" ? <Spinner size="sm" atOnce /> : <Icon d={GLYPHS.search} size="xs" />}
-      </span>
+      {mark(state)}
       <TextInput
         {...own}
         ref={inputRef}
@@ -301,12 +320,6 @@ export function SearchMenu({
       )}
     </div>
   );
-  const found = (
-    <>
-      <Results id={id} label={label} groups={shown} active={menu.active} typed={value} onChoose={menu.choose} />
-      <Said state={state} nothing={results.length === 0} none={none} />
-    </>
-  );
   return (
     <div className={classes(styles.root, className)} ref={menu.root}>
       {control === undefined ? (
@@ -316,14 +329,12 @@ export function SearchMenu({
       ) : (
         <div className={boxStyles.search}>{box(control)}</div>
       )}
-      {menu.open &&
-        ((inPlace ?? stands) === true ? (
-          <div className={classes(styles.panel, styles.inPlace)} data-ground="card">
-            {found}
-          </div>
-        ) : (
-          <Over at={menu.root}>{found}</Over>
-        ))}
+      {menu.open && (
+        <Panel inPlace={(inPlace ?? stands) === true} at={menu.root}>
+          <Results id={id} label={label} groups={shown} active={menu.active} typed={value} onChoose={menu.choose} />
+          <Said state={state} nothing={results.length === 0} none={none} />
+        </Panel>
+      )}
     </div>
   );
 }

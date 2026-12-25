@@ -1,0 +1,15 @@
+/* A button and what it opens, whose own frame is placed beside it (./BesideButton.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  .root {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .panel {
+    position: absolute;
+    left: 0;
+  }
+}
