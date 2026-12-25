@@ -2,8 +2,7 @@
 // one written already is sent (src/queues/messaging.ts): a retry at night waits for the next opening too.
 
 import { waitsForCalls } from "../../config/message-kinds.ts";
-import { DAY_MS } from "../../lib/durations.ts";
-import { addDays, indiaDate } from "../../lib/india-time.ts";
+import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import type { Logger } from "../../log.ts";
 import { NOT_CALLED } from "../../policy/calls.ts";
 import { hourHasCome } from "../../policy/city-settings.ts";
@@ -55,11 +54,13 @@ export const clockOf = (run: Pick<OpenRun, "reach">, pass: Pass): Clock => ({
 export function latestOf(step: Action, wait: Wait, pass: Pick<Pass, "hours" | "now" | "promotionTimes">): Late {
   if (step.late !== "same_day" || !isPromotional(step)) return step.late ?? "any";
   if (step.goes === "from_reminder_hour" && isHourTooLate(pass)) return { days: 2 };
-  const { now, promotionTimes } = pass;
+  const { now } = pass;
+  const { closes } = pass.promotionTimes;
   const isInDays = !("events" in wait.until) && "days" in wait.until.by;
-  if (isInDays && timeOf(wait) < timeOfMinute(promotionTimes.closes)) return "same_day";
-  const closed = lastPromotionTime(promotionTimes, new Date(now.getTime() - DAY_MS));
-  return { minutes: Math.ceil((now.getTime() - closed.getTime()) / 60_000) };
+  if (isInDays && timeOf(wait) < timeOfMinute(closes)) return "same_day";
+  // One with a time of day is late from the moment after it, so one due just as they close is looked for from before.
+  const closed = indiaInstant(addDays(indiaDate(now), -1), timeOfMinute(isInDays ? closes - 1 : closes));
+  return { minutes: (now.getTime() - closed.getTime()) / 60_000 };
 }
 
 /** The hours ops set as they stand now: each city's reminder hour, and the promotional ones. */

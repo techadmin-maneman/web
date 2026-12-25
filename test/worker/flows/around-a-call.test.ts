@@ -237,6 +237,51 @@ describe("a promotional message for that day only, written at the next opening",
   });
 });
 
+describe("a promotional message for that day only, whose visit comes before it can go the day after", () => {
+  const eveAt = (at: string): FlowStep => ({
+    ...{ id: "eve", kind: "wait", next: "theirs" },
+    until: { before: "visit", by: { days: 1 }, at },
+  });
+  const theirs = async (goes: string) =>
+    ({ ...say(await passed(added(promotional())), { late: "same_day" }), goes }) as FlowStep;
+  const looks = (...times: string[]) =>
+    minutes(on(21, "10:01"), on(23, "19:00"), on(23, "21:00"), ...times.map((time) => on(24, time)));
+
+  it.each([
+    ["from the reminder hour, after a visit at five", "17:00", "from_reminder_hour", []],
+    ["from the reminder hour, as a visit begins", "18:00", "from_reminder_hour", []],
+    ["from the reminder hour, before a visit at seven", "19:00", "from_reminder_hour", ["theirs 24 18:00"]],
+    ["as the hours open, as a visit begins", "09:00", "any_time", []],
+    ["as the hours open, before a visit at ten", "10:00", "any_time", ["theirs 24 09:00"]],
+  ])("goes only ahead of it: %s", async (_which, visit, goes, written) => {
+    await flowOf(eveAt("21:00"), await theirs(goes));
+    await booked(on(21, "10:00"), on(24, visit));
+    await looks("09:00", "18:00", "20:00");
+    expect(await sent()).toEqual(written);
+  });
+
+  it.each([
+    ["17:00", []],
+    ["19:00", ["theirs 24 18:00"]],
+  ])("goes only ahead of it behind a call nobody took, the visit at %s", async (visit, written) => {
+    await flowOf(EVE, CALL, await theirs("from_reminder_hour"));
+    await booked(on(21, "10:00"), on(24, visit));
+    await looks("09:00", "18:00", "20:00");
+    expect(await sent()).toEqual(written);
+  });
+
+  it.each([
+    ["is sent while the visit is still to come", "11:59", SENT],
+    ["is let go once it has begun, though written before", "12:00", TOO_LATE],
+  ])("%s", async (_what, at, comesTo) => {
+    await flowOf(eveAt("21:00"), await theirs("any_time"));
+    await booked(on(21, "10:00"), on(24, "12:00"));
+    await looks("09:00");
+    expect(await sent()).toEqual(["theirs 24 09:00"]);
+    expect(await sentAt(on(24, at))).toEqual(comesTo);
+  });
+});
+
 describe("a promotional message for that day only, waiting for the morning by the hours ops set", () => {
   const given = (now: Date) => ({ db: env.DB, now, log });
   const LOOKS = {

@@ -288,7 +288,7 @@ function judge(
   // Told of a day of theirs, it is as late once that has begun, however they came; with none to tell of, it is not sent.
   const isGone = hasDayGone(step, wait, run, at.now);
   if (isGone === true || (isGone === null && !isAsTheyCome)) return { is: "past", after: wait.id };
-  const late = isAsTheyCome ? "any" : lateFrom(step, came, at);
+  const late = isAsTheyCome ? "any" : lateFrom(step, came, run, at);
   const span = openSpan({ wait, late, next }, at.now, at.valueOf);
   if (span === null) return { is: "stands", after: wait.id };
   const instant = moment.toISOString();

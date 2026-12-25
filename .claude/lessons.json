@@ -7759,6 +7759,20 @@
    "added": "2026-12-25",
    "ref": "test/node/flows/promotion-span.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M670",
+   "class": "state",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a rule that lets a message go later than its day is tried with what it was ahead of (the visit) falling in between: before it, as it begins, and begun between the writing and the sending, at the usual hours and not only at odd ones",
+   "source": "PR 51, eighth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/flows/around-a-call.test.ts",
+   "automate": "test"
   }
  ]
 }

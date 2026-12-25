@@ -1,5 +1,5 @@
 // How far back a promotional message for its day only is looked for (src/domain/flows/promotion-hours.ts): no further than
-// one that waits for the morning can be, as a run taken on past its day is over. It is 9 am on 24 September 2026 in India.
+// one that waits for the morning can be, as a run taken on past its day is over. `now` is 9 am in India.
 
 import { describe, expect, it } from "vitest";
 import { latestOf } from "../../../src/domain/flows/promotion-hours.ts";
@@ -35,7 +35,7 @@ describe("the earliest visit a promotional message for its day only is looked fo
     ["is of yesterday's, due as they are over", day("18:30"), "any_time", 1110, "20T00:00"],
     ["is of yesterday's, due after them", day("19:00"), "any_time", 1110, "20T00:00"],
     ["is of yesterday's, the reminder hour after them", day(), "from_reminder_hour", 1020, "20T00:00"],
-    ["is of yesterday's close, by the hour", hours, "any_time", 1110, "21T18:29"],
+    ["is of yesterday's close, by the hour", hours, "any_time", 1110, "21T18:30"],
   ] as const)("%s", (_which, until, goes, closes, earliest) => {
     expect(from(until, promotion(goes), closes)).toBe(earliest);
   });

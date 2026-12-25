@@ -192,11 +192,13 @@ export function hasDayGone({ late }: Action, { until }: Wait, { moments }: RunNo
 
 /**
  * How late a step due at `came` may go. One for that day only whose day is over before it may first go, as a promotional
- * message due once the day's hours for those are, has the day it first may instead.
+ * message due once the day's hours for those are, has the day it first may instead, until a visit it was ahead of begins.
  */
-export function lateFrom(step: Action, came: Date | null, { now, firstDay }: Clock): Late {
+export function lateFrom(step: Action, came: Date | null, { moments: { visit } }: RunNow, at: Clock): Late {
+  const { now, firstDay } = at;
   const late = step.late ?? "any";
   if (late !== "same_day" || came === null || firstDay === undefined) return late;
+  if (visit !== undefined && came < visit && visit <= now) return late;
   const day = firstDay(step, came);
   return day > indiaDate(came) && indiaDate(now) <= day ? "any" : late;
 }
@@ -205,7 +207,11 @@ export function lateFrom(step: Action, came: Date | null, { now, firstDay }: Clo
 function mayGo({ step, wait, moment, following }: Placed, run: RunNow, at: Clock): boolean {
   if (run.waiting.has(step.id) || hasDayGone(step, wait, run, at.now) !== false) return false;
   const next = following !== undefined && isWait(following) ? following : undefined;
-  const span = openSpan({ wait, late: lateFrom(step, cameAt(wait, moment, at.valueOf), at), next }, at.now, at.valueOf);
+  const span = openSpan(
+    { wait, late: lateFrom(step, cameAt(wait, moment, at.valueOf), run, at), next },
+    at.now,
+    at.valueOf,
+  );
   if (span === null) return false;
   const instant = moment.toISOString();
   const inTime = instant < span.to && (span.from === null || instant >= span.from);
