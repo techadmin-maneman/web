@@ -169,7 +169,7 @@
    above the other where they don't fit, as "Pick another time" beside a proposed move. */
 .action {
   flex: 1;
-  min-width: max-content;
+  min-width: fit-content;
   text-align: center;
 }
 

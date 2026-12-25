@@ -12,5 +12,5 @@
 /* Alike in width where both labels fit so; else the longer takes what its words need. */
 .reach > * {
   flex: 1;
-  min-width: max-content;
+  min-width: fit-content;
 }

@@ -401,11 +401,12 @@
   margin-top: var(--sp-16);
 }
 
-/* Side by side, both 48 px (size="control"), each its words on one line: one above the other where they don't fit. */
+/* Side by side, both 48 px (size="control"), each its words on one line: one above the other where they don't fit,
+   and on two lines where a whole row is too narrow. */
 .pair .primary,
 .pair .secondary {
   flex: 1;
-  min-width: max-content;
+  min-width: fit-content;
   margin-top: 0;
 }
 

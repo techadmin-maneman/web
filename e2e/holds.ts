@@ -83,11 +83,15 @@ function spills(page: Page, within: string) {
         (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "",
       );
       if (own.length === 0) return [];
-      const words = document.createRange();
-      words.setStartBefore(own[0] as Node);
-      words.setEndAfter(own.at(-1) as Node);
-      const [text, edge] = [words.getBoundingClientRect(), box.getBoundingClientRect()];
-      const out = text.right > edge.right + 1 || text.left < edge.left - 1;
+      // Its own words, one run at a time: a link between them is held to this box's edge below, and words kept for a
+      // screen reader inside it are not measured.
+      const edge = box.getBoundingClientRect();
+      const out = own.some((run) => {
+        const words = document.createRange();
+        words.selectNodeContents(run);
+        const text = words.getBoundingClientRect();
+        return text.right > edge.right + 1 || text.left < edge.left - 1;
+      });
       return out ? [`${box.tagName.toLowerCase()} "${box.textContent.trim().slice(0, 40)}"`] : [];
     });
     // A box running past its parent's edge, as a row of buttons wider than its card, though each keeps its words. A box
