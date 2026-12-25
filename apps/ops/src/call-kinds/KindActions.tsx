@@ -1,6 +1,7 @@
 // What may be done with a whole kind of call, at the right of its page's head, and at the foot of a phone's: its draft
 // approved or discarded, a version before brought back as a draft, and the kind retired or brought back.
 
+import { VERBS } from "@maneman/brand/action-icons";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
@@ -135,6 +136,7 @@ export type KindActs = ReturnType<typeof useKindActs>;
 function More({ kind, acts: { ask, setCame, busy }, phone }: { kind: Kind; acts: KindActs; phone: boolean }) {
   return (
     <Popover
+      look="box"
       label={copy.more}
       button={copy.more}
       settling={busy}
@@ -175,7 +177,7 @@ export function KindButtons({ kind, acts, phone }: { kind: Kind; acts: KindActs;
   if (kind.retired !== null) {
     return (
       <PageActions>
-        <Button variant="secondary" words busy={acts.busy} onClick={() => void acts.restore()}>
+        <Button icon={VERBS.restore} variant="secondary" busy={acts.busy} onClick={() => void acts.restore()}>
           {copy.restore.button}
         </Button>
       </PageActions>

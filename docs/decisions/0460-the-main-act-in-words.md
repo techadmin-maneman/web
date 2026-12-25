@@ -19,7 +19,8 @@ and published). On the two phone apps, words that act were underlined like links
    one a drawer.
 2. **Any other act there is the icon of its verb, from `VERBS`** (`packages/brand/action-icons.ts`), its words its name
    and its tip. No two verbs share an icon. A verb with none, such as withdraw, uphold or release, is in words:
-   `words` on the button.
+   `words` on the button. So is one that shares a verb's word and not its meaning, as erasing a person or closing an order:
+   `console-action-icons.test.ts` names each.
 3. **Confirming takes the look of the act.** It is in words; red, white on red, only when it cannot be undone.
 4. **At a foot, Cancel comes first and the main act last**, in the markup too, so the keyboard meets them in that order. A drawer
    with boxes to fill has its Cancel at the foot; given nothing else to do, it closes the drawer.

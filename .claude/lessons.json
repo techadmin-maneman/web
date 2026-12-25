@@ -7694,6 +7694,61 @@
   },
   {
    "id": "M665",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a box opened by a press low on a phone's step: it takes the keyboard and comes into view clear of the pinned foot, at 360 px with text at 130% and at 390 by 664, nothing scrolled by hand",
+   "source": "PR-67-round-3",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M666",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a button drawn in words on the console though its verb has an icon elsewhere: its verb's icon, or named in the guard with why",
+   "source": "PR-67-round-3",
+   "added": "2026-12-25",
+   "ref": "test/node/architecture/console-action-icons.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M667",
+   "class": "async",
+   "triggers": [
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a panel left open by the keyboard while another button of the same bar sends: its own yes waits, and what was typed in it stays",
+   "source": "PR-67-round-3",
+   "added": "2026-12-25",
+   "ref": "test/dom/sent-once.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M668",
+   "class": "layout",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "a button given a box where it had none: an old margin that lined up its bare icon, and the room between the box and its card's edge",
+   "source": "PR-67-round-3",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/layout.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M669",
    "class": "ui",
    "triggers": [
     "style",
@@ -7707,7 +7762,7 @@
    "automate": "test"
   },
   {
-   "id": "M666",
+   "id": "M670",
    "class": "ui",
    "triggers": [
     "shared"
@@ -7720,7 +7775,7 @@
    "automate": "test"
   },
   {
-   "id": "M667",
+   "id": "M671",
    "class": "async",
    "triggers": [
     "async",
@@ -7734,7 +7789,7 @@
    "automate": "test"
   },
   {
-   "id": "M668",
+   "id": "M672",
    "class": "async",
    "triggers": [
     "async",
@@ -7748,7 +7803,7 @@
    "automate": "test"
   },
   {
-   "id": "M669",
+   "id": "M673",
    "class": "a11y",
    "triggers": [
     "ui",

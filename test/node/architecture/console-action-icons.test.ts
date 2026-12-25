@@ -82,6 +82,8 @@ const DRAWN: Readonly<Partial<Record<keyof typeof VERBS, Readonly<Record<string,
     "supply-plan/DemandEvents.tsx": "copy.removeShort",
   },
   restore: {
+    "call-kinds/KindActions.tsx": "copy.restore.button",
+    "library/ItemDrawer.tsx": "copy.restore.button",
     "items/Retirement.tsx": "copy.restore",
     "leads/LeadRows.tsx": "copy.lost.reopen",
     "packages/PackageFoot.tsx": "copy.foot.restore",
@@ -118,12 +120,57 @@ const DRAWN: Readonly<Partial<Record<keyof typeof VERBS, Readonly<Record<string,
     "discount-codes/CodeRecord.tsx": "copy.switching",
     "technicians/TechnicianSwitch.tsx": "copy.openLabel",
   },
+  retire: { "library/ItemDrawer.tsx": "copy.retire.button" },
+  retry: {
+    "call-kinds/AgentSays.tsx": "copy.agent.tryAgain",
+  },
   switchOn: { "staff/Staff.tsx": "words.starting" },
   undo: {
     "clients/PieceFailure.tsx": "copy.undo",
     "settings/Rules.tsx": "copy.undo",
   },
 };
+
+/**
+ * Acts that say a verb with an icon and are in words all the same, by the file and the words, with why. Each is another
+ * act than the icon says, or the last press of one.
+ */
+const IN_WORDS: Readonly<Record<string, string>> = {
+  "areas/NotReady.tsx copy.launch": "the last press of the launch, its reason typed above it",
+  "deletion-requests/DeletionDecision.tsx copy.delete": "erases a person, where the bin deletes a thing",
+  "deletion-requests/DeletionsScreen.tsx copy.delete": "erases a person, where the bin deletes a thing",
+  "items/Retirement.tsx copy.retire": "the last press of the retiring, its day chosen above it",
+  "marketing/Brought.tsx copy.brought.reset": "the columns, in the panel that chooses them",
+  "purchasing/Receiving.tsx copy.receive.close": "closes an order, where the cross closes a panel",
+  "quality/Recall.tsx copy.close": "closes a recall, where the cross closes a panel",
+  "technicians/TechnicianLeave.tsx copy.take": "cancels a leave, where the hand takes a task",
+};
+
+/** A verb by another name in the words' own keys. */
+const ALSO: Readonly<Record<string, keyof typeof VERBS>> = { tryAgain: "retry" };
+
+/** A tag's own props, without what is inside their {expressions}. */
+const outsideBraces = (tag: string): string => {
+  let depth = 0;
+  let outside = "";
+  for (let at = 0; at < tag.length; at += 1) {
+    const ch = tag.charAt(at);
+    if (ch === "}") depth -= 1;
+    if (depth === 0) outside += ch;
+    if (ch === "{") depth += 1;
+  }
+  return outside;
+};
+
+/** The words of each button drawn in words though an icon says its verb. */
+const inWordsOf = (source: string): string[] =>
+  tagsIn(source)
+    .filter(({ name, text }) => BUTTONS.has(name) && /\swords(?=[\s=/>])/.test(outsideBraces(text)) && !isMain(text))
+    .flatMap(({ end }) => {
+      const words = /^\s*\{([\w.]+)\}/.exec(source.slice(end))?.[1];
+      const says = words?.split(".").slice(1) ?? [];
+      return words !== undefined && says.some((key) => Object.hasOwn(VERBS, ALSO[key] ?? key)) ? [words] : [];
+    });
 
 /** The verb whose icon stands last before an act's words, where it stands in the same element. */
 const verbBefore = (source: string, words: string) =>
@@ -137,6 +184,8 @@ const verbBefore = (source: string, words: string) =>
 interface Tag {
   readonly name: string;
   readonly text: string;
+  /** Where its children start in the file. */
+  readonly end: number;
 }
 
 function filesUnder(directory: string): string[] {
@@ -158,7 +207,7 @@ function tagsIn(source: string): Tag[] {
       else if (ch === "}") depth -= 1;
       else if (ch === ">" && depth === 0) break;
     }
-    return { name: match[1] ?? "", text: source.slice(match.index, end + 1) };
+    return { name: match[1] ?? "", text: source.slice(match.index, end + 1), end: end + 1 };
   });
 }
 
@@ -236,6 +285,17 @@ describe("the console's buttons", () => {
         .map(([file, words]) => `${file}: ${words} is not drawn as ${verb}`),
     );
     expect(other).toEqual([]);
+  });
+
+  it("are in words only where no icon says the act, or for a reason named here", () => {
+    const found = FILES.filter(({ file }) => !isFlow(file)).flatMap(({ file }) =>
+      inWordsOf(readFileSync(`${ROOT}/${file}`, "utf8")).map((words) => `${file} ${words}`),
+    );
+    expect(found.toSorted()).toEqual(Object.keys(IN_WORDS).toSorted());
+    expect(
+      inWordsOf(`<Button words size="small" onClick={() => { go(); }}>\n  {copy.agent.tryAgain}\n</Button>`),
+    ).toEqual(["copy.agent.tryAgain"]);
+    expect(inWordsOf(`<Button words size="small">{copy.uphold}</Button>`)).toEqual([]);
   });
 
   it("name only verbs there are", () => {

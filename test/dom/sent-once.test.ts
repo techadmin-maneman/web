@@ -180,12 +180,14 @@ describe("tasks chosen together", () => {
     onOwner: nothing,
     onClosed: nothing,
   } as unknown as Acting;
-  const bar = createElement(BulkActions, {
-    rows: [{ group: "partial_visit", task, owner: null }],
-    actingOn: () => acting,
-    onClear: nothing,
-    onKeep: nothing,
-  });
+  const barOf = (one: Task) =>
+    createElement(BulkActions, {
+      rows: [{ group: "partial_visit", task: one, owner: null }],
+      actingOn: () => acting,
+      onClear: nothing,
+      onKeep: nothing,
+    });
+  const bar = barOf(task);
   const close = closeWords("partial_visit").open;
   const three = [copy.take(1), copy.assignTo, close];
 
@@ -212,6 +214,33 @@ describe("tasks chosen together", () => {
     expect(sent).toHaveLength(1);
     expect(button(words).getAttribute("aria-busy")).toBe("true");
     for (const other of three.filter((each) => each !== words)) waitsBeside(button(other));
+  });
+
+  it("Close's panel, open as they are taken, waits with its reason", async () => {
+    await show("ops", bar, nothing);
+    await press(button(close));
+    typed("Seen to by phone.");
+    await press(button(copy.take(1)), "keyboard");
+    waitsBeside(button(copy.close(1)));
+    act(() => {
+      page.querySelector("form")?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    await answered();
+    expect(sent).toHaveLength(1);
+    expect(button(copy.take(1)).getAttribute("aria-busy")).toBe("true");
+    expect(button(close).getAttribute("aria-busy")).toBeNull();
+    expect(page.querySelector<HTMLInputElement>("form input")?.value).toBe("Seen to by phone.");
+  });
+
+  it("the names to assign to, open as they are taken, wait too", async () => {
+    // A task of its own: the same write again would only join the one before, which is never answered.
+    await show("ops", barOf({ ...task, id: "98000000-0000-4000-8000-000000000002" }), nothing);
+    await press(button(copy.assignTo));
+    await press(button(copy.take(1)), "keyboard");
+    await press(button(staffName("anil@maneman.in")));
+    expect(sent).toHaveLength(1);
+    expect(button(copy.take(1)).getAttribute("aria-busy")).toBe("true");
+    expect(button(staffName("anil@maneman.in"))).toBeDefined();
   });
 });
 

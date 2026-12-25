@@ -145,6 +145,8 @@ export function PickList(props: {
   /** What it chooses, read out as the list's name. */
   readonly label: string;
   readonly items: readonly PickItem[];
+  /** What was sent beside it is on its way: a choice does nothing, and the list stays for when that ends. */
+  readonly held?: boolean;
   readonly onChoose: (key: string) => void;
   readonly onClose: () => void;
 }) {
@@ -155,6 +157,7 @@ export function PickList(props: {
   const box = useRef<HTMLInputElement>(null);
   const long = items.length > GLANCE;
   const take = ({ key }: PickItem) => {
+    if (props.held === true) return;
     props.onClose();
     props.onChoose(key);
   };
