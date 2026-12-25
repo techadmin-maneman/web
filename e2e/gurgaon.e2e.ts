@@ -442,6 +442,10 @@ test("says why no new code came after a wrong one, marking the boxes only for th
   await form.press(booking.confirmNumber);
   await expect(form.part.getByText(numberCode.wrong(2))).toBeVisible();
   await expect(form.code).toHaveAttribute("aria-invalid", "true");
+  // The line opens over a moment, taking the link beneath it along: pressed on its way, it is scrolled to and missed.
+  await form.part.evaluate((part) =>
+    Promise.all(part.getAnimations({ subtree: true }).map(({ finished }) => finished)),
+  );
 
   await form.part.getByRole("button", { name: numberCode.again }).click();
   await expect(form.part.getByText(referral.errors.rateLimited)).toBeVisible();

@@ -196,7 +196,7 @@ test("copies a template, changes one, and says where another has the name", asyn
   // On a window too short for the form, what Save came to is at the name's box, far above it.
   await page.setViewportSize({ width: 1440, height: 400 });
   await copying.getByRole("button", { name: copy.save }).click();
-  await expect(copying.getByRole("paragraph").filter({ hasText: copy.errors.name })).toBeInViewport();
+  await expect(copying.getByRole("alert").filter({ hasText: copy.errors.name })).toBeInViewport();
   await expect(copying.getByText(copy.name, { exact: true })).toBeInViewport();
   await page.keyboard.press("Escape");
 

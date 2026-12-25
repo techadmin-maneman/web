@@ -132,7 +132,7 @@ test("the fields the API refuses are marked where they are, the first focused, a
   await expect(page.getByLabel(referralCopy.referral.address.pincode)).toHaveCount(0);
   await expect(page.getByText(/at our end/)).toHaveCount(0);
   await mobile.fill("9810000001");
-  await expect(mobile).toHaveAttribute("aria-invalid", "false");
+  await expect(mobile).not.toHaveAttribute("aria-invalid", "true");
 });
 
 test("the address the API refuses is marked where it is, focused, and not blamed on us", async ({ page }) => {

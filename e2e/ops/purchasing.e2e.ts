@@ -519,7 +519,7 @@ for (const [box, words] of [
       "POST /api/purchase-orders/{id}/receipts": fails(400, "invalid_request", [`lines.0.${box}`]),
     });
     await form.getByRole("group", { name: copy.receive.failedPoints }).getByRole("checkbox").check();
-    const refused = form.getByRole("paragraph").filter({ hasText: words });
+    const refused = form.getByRole("alert").filter({ hasText: words });
     await form.getByRole("button", { name: copy.receive.send }).click();
     await expect(refused).toBeInViewport();
     await form.getByRole("button", { name: copy.receive.send }).click();
@@ -544,7 +544,7 @@ test("reads the checks again when a receipt lacks what its pieces failed, what w
 
   const failed = form.getByRole("group", { name: copy.receive.failedPoints });
   await expect(failed.getByRole("checkbox")).toHaveCount(1);
-  await expect(failed.getByRole("paragraph").filter({ hasText: copy.errors.qc_failed_points })).toBeInViewport();
+  await expect(failed.getByRole("alert").filter({ hasText: copy.errors.qc_failed_points })).toBeInViewport();
   await expect(send).toBeDisabled();
   await expect(form.getByLabel(copy.receive.lot)).toHaveValue("HS-9");
   await expect(form.getByLabel(copy.receive.invoice)).toHaveValue("INV-88");
@@ -643,7 +643,7 @@ test("says an invoice is received already, in its own words", async ({ page }) =
   });
   await form.getByLabel(copy.receive.invoice).fill("INV-88");
   await form.getByRole("button", { name: copy.receive.send }).click();
-  const said = form.getByRole("paragraph").filter({ hasText: copy.receive.errors.supplier_invoice });
+  const said = form.getByRole("alert").filter({ hasText: copy.receive.errors.supplier_invoice });
   await expect(said).toBeInViewport();
   await expect(form.getByLabel(copy.receive.invoice)).toHaveValue("INV-88");
 });
@@ -658,8 +658,8 @@ test("a tick takes away what its line was refused for, and leaves the invoice's 
   const failed = form.getByRole("group", { name: copy.receive.failedPoints });
   await failed.getByRole("checkbox", { name: "Hair density" }).check();
   await form.getByRole("button", { name: copy.receive.send }).click();
-  const invoice = form.getByRole("paragraph").filter({ hasText: copy.receive.errors.supplier_invoice });
-  const points = failed.getByRole("paragraph").filter({ hasText: copy.errors.qc_failed_points });
+  const invoice = form.getByRole("alert").filter({ hasText: copy.receive.errors.supplier_invoice });
+  const points = failed.getByRole("alert").filter({ hasText: copy.errors.qc_failed_points });
   await expect(invoice).toBeVisible();
   await expect(points).toBeVisible();
   await failed.getByRole("checkbox").first().check();

@@ -79,7 +79,7 @@ test("brings into view that the client chosen was refused, and says it at Change
   await panel.getByLabel(copy.client, { exact: true }).fill("Rohit");
   await panel.getByRole("button", { name: ROHIT.name }).click();
   await panel.getByLabel(copy.time, { exact: true }).scrollIntoViewIfNeeded();
-  const refused = panel.getByRole("paragraph").filter({ hasText: copy.errors.client });
+  const refused = panel.getByRole("alert").filter({ hasText: copy.errors.client });
   await panel.getByRole("button", { name: copy.add }).click();
   await expect(refused).toBeInViewport();
   await expect(panel.getByRole("button", { name: copy.change })).toHaveAccessibleDescription(copy.errors.client);
@@ -244,14 +244,27 @@ test("says under its box why a task was refused, and keeps the panel open", asyn
 });
 
 // The box is held while the task is sent, and the browser takes the focus from one it was pressed in.
-test("gives the focus back to the box Enter was pressed in, once the task is refused", async ({ page }) => {
+test("gives the focus to the box a task is refused for", async ({ page }) => {
   await open(page, TASKS, undefined, { "POST /api/tasks": fails(400, "invalid_request", ["due"]) });
   await page.getByRole("button", { name: copy.open }).click();
   const panel = page.getByRole("dialog", { name: copy.title });
   const what = panel.getByLabel(copy.what, { exact: true });
   await what.fill("Check the kit count");
   await what.press("Enter");
-  await expect(panel.getByText(copy.errors.due).first()).toBeVisible();
+  await expect(panel.getByRole("alert")).toHaveText(copy.errors.due);
+  await expect(panel.getByLabel(copy.day, { exact: true })).toBeFocused();
+});
+
+test("gives the focus back to the box Enter was pressed in, where no box is why a task was refused", async ({
+  page,
+}) => {
+  await open(page, TASKS, undefined, { "POST /api/tasks": fails(503, "unavailable") });
+  await page.getByRole("button", { name: copy.open }).click();
+  const panel = page.getByRole("dialog", { name: copy.title });
+  const what = panel.getByLabel(copy.what, { exact: true });
+  await what.fill("Check the kit count");
+  await what.press("Enter");
+  await expect(panel.getByRole("alert")).toBeVisible();
   await expect(what).toBeFocused();
 });
 

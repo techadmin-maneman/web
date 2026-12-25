@@ -367,7 +367,7 @@ test("adds a wait where it was asked for, and gives the keyboard back", async ({
   await add(page, "wait");
   const drawer = drawerOf(page, words.add.wait);
   await button(drawer, words.add.wait).click();
-  await expect(drawer.getByRole("paragraph").filter({ hasText: words.length(0, 365) })).toBeVisible();
+  await expect(drawer.getByRole("alert").filter({ hasText: words.length(0, 365) })).toBeVisible();
   expect(server.sent).toEqual([]);
   await box(drawer, drawers.comesAfter).selectOption({ label: drawers.theStart });
   await drawer.getByRole("textbox").or(drawer.getByRole("spinbutton")).fill("4");
