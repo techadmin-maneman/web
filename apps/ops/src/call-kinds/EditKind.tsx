@@ -9,7 +9,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { RefusedBoxes } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Refusal } from "@maneman/ui/Refusal";
 import { Notice } from "@maneman/ui/Notice";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed, type Pressed } from "@maneman/ui/usePressed";
@@ -203,7 +203,6 @@ export function EditDrawer(
         {copy.save}
       </Button>
       {removing !== undefined && <Remove asks={removing.asks} body={removing.body} {...removal} />}
-      {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   );
   return (
@@ -228,6 +227,7 @@ export function EditDrawer(
         </RefusedBoxes.Provider>
       </form>
       {late !== null && <Theirs {...late} now={read} own={props.holds ?? parts} />}
+      {refusal !== null && <Refusal said={refusal} />}
       {question}
     </Drawer>
   );

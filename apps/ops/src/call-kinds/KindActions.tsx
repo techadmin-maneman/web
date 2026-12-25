@@ -252,6 +252,7 @@ export function KindAsked({ kind, acts, onKind }: { kind: Kind; acts: KindActs; 
           body={isOnCalls(kind) ? body : stays}
           yes={button}
           no={keep(many)}
+          tone="danger"
           onYes={() => void discard()}
           onNo={no}
         />

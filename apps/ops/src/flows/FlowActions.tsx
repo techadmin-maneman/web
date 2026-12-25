@@ -211,6 +211,7 @@ function SheetAsked({ flow, acts }: { flow: Flow; acts: Acts }) {
         body={making.remove.body}
         yes={making.remove.button}
         no={making.remove.keep}
+        tone="danger"
         onYes={() => void remove()}
         onNo={ask(null)}
       />
@@ -224,6 +225,7 @@ function SheetAsked({ flow, acts }: { flow: Flow; acts: Acts }) {
       body={words.discard.body}
       yes={words.discard.button}
       no={words.discard.keep(changes)}
+      tone="danger"
       onYes={() => void discard(mark)}
       onNo={ask(null)}
     />

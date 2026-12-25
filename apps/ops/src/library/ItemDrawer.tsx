@@ -9,8 +9,8 @@ import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { HANDED_ON } from "@maneman/ui/EditableRow";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Drawer } from "@maneman/ui/Drawer";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { ChoiceRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
+import { Notice } from "@maneman/ui/Notice";
 import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
 import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
@@ -245,12 +245,6 @@ function Foot({ item, acts, onReplace, onRetire }: Record<"onReplace" | "onRetir
       <Button icon={VERBS.retire} variant="secondary" size="small" settling={acts.busy} onClick={onRetire}>
         {copy.retire.button}
       </Button>
-      {acts.came?.why === "used" && (
-        <InlineMessage tone="error">
-          <LinkedNames items={item.used_by} to={kindPath} />
-          {copy.retire.used(item.used_by.length)}
-        </InlineMessage>
-      )}
     </>
   );
 }
@@ -323,6 +317,12 @@ function OpenedItem(props: Opened & { readonly item: Item; readonly onItem: (ite
         </div>
         {!item.own && !item.hidden && (
           <History item={item} onAsk={item.mine && item.retired === null ? setAsked : null} />
+        )}
+        {acts.came?.why === "used" && (
+          <Notice tone="bad" live>
+            <LinkedNames items={item.used_by} to={kindPath} />
+            {copy.retire.used(item.used_by.length)}
+          </Notice>
         )}
       </Drawer>
       {asked !== null && (
