@@ -8,7 +8,7 @@ interface StandsAs {
   readonly isSynced: boolean;
   readonly fault: "unreachable" | "refused" | "too_long" | null;
   /** Whether it was refused, sent again by somebody and refused once more. */
-  readonly again?: true;
+  readonly again?: boolean;
   /** Which words its calls go by: those approved, the ones before, or none, as they wait. */
   readonly goesBy: "approved" | "before" | "none";
 }

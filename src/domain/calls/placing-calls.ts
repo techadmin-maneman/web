@@ -235,7 +235,7 @@ export async function serveCalls(
     // Asked before the calls are picked, so that a kind whose calls wait takes no other's place.
     const heard =
       ready && (await kindsHeard({ ...calling, db, provider, now, log: pass.log }, await kindsDue(served, ready)));
-    const due = await callsToPlace(served, heard && heard.kinds);
+    const due = await callsToPlace(served, heard?.kinds ?? null);
     taken = await each(pass, due, (call) => place(served, { ...calling, provider }, call));
     if (heard?.isKeyRefused === true) taken = [...taken, false];
   }

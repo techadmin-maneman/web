@@ -7241,6 +7241,49 @@
    "added": "2026-12-25",
    "ref": "test/dom/ops-call-kind-words.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M632",
+   "class": "concurrency",
+   "triggers": [
+    "async",
+    "vendor",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a limited batch picked before a check that may put items off: what is put off is picked again and holds up every other. Ask the check first and pick among those that passed. Test ten of one stuck kind with one of another due after them",
+   "source": "PR 50, third review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/kinds-not-heard.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M633",
+   "class": "security",
+   "triggers": [
+    "vendor",
+    "data"
+   ],
+   "check": "automated",
+   "text": "we read one by its name, and the vendor may hold several: gather all of the name and ask the rule of each, and a part it leaves out is not known, never taken as ours. The fake keeps the answer that hurts, not the first",
+   "source": "PR 50, third review: failed by security",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/agents-in-use.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M634",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "an error names the cause that a person can really meet, checked against the caps of each part, and what it offers leads to where that is mended. A test that reaches the state with a value the API refuses proves nothing of the words",
+   "source": "PR 50, third review: failed by UI",
+   "added": "2026-12-25",
+   "ref": "test/dom/ops-call-kind-words.test.ts",
+   "automate": "test"
   }
  ]
 }

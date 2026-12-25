@@ -310,20 +310,20 @@ export const toldOf = (db: D1Database, personId: string, now: Date): D1PreparedS
     )
     .bind(personId, now.toISOString());
 
-/** That call `c` may be placed now. It binds the time itself. */
+/** That call `c`, due, may be placed now. */
 const mayBePlacedSql = (c: string, served: Served, bind: Bind): string =>
-  `${c}.state = 'due' AND ${c}.due_at <= ${bind(served.pass.now.toISOString())}
-   AND ${mayGoNowSql(c, served, bind)} AND ${mayStillGoSql(c, served, bind)}`;
+  `${mayGoNowSql(c, served, bind)} AND ${mayStillGoSql(c, served, bind)}`;
 /** The kind of call the step of call `c` names. */
 const kindSql = (c: string): string => `${stepSql(c)} ->> '$.call_kind'`;
 
 /** Those of `kinds` with a call that may be placed now, the longest due first. */
 export async function kindsDue(served: Served, kinds: readonly string[]): Promise<readonly string[]> {
-  const { values, bind } = binding(JSON.stringify(kinds));
+  const { values, bind } = binding(served.pass.now.toISOString(), JSON.stringify(kinds));
   const { results } = await served.pass.db
     .prepare(
       `SELECT ${kindSql("c")} AS kind FROM calls c
-       WHERE ${mayBePlacedSql("c", served, bind)} AND kind IN (SELECT value FROM json_each(?1))
+       WHERE c.state = 'due' AND c.due_at <= ?1 AND ${mayBePlacedSql("c", served, bind)}
+         AND kind IN (SELECT value FROM json_each(?2))
        GROUP BY kind ORDER BY MIN(c.due_at)`,
     )
     .bind(...values)
@@ -336,13 +336,13 @@ export async function kindsDue(served: Served, kinds: readonly string[]): Promis
  * needed: a call of any other waits for its own, for as long as its step does.
  */
 export async function callsToPlace(served: Served, kinds: readonly string[] | null): Promise<Try[]> {
-  const { values, bind } = binding(PER_MINUTE);
+  const { values, bind } = binding(served.pass.now.toISOString(), PER_MINUTE);
   const ofReady =
     kinds === null ? "TRUE" : `${kindSql("c")} IN (SELECT value FROM json_each(${bind(JSON.stringify(kinds))}))`;
   const { results } = await served.pass.db
     .prepare(
-      `SELECT c.id, c.tries FROM calls c WHERE ${mayBePlacedSql("c", served, bind)} AND ${ofReady}
-       ORDER BY c.due_at LIMIT ?1`,
+      `SELECT c.id, c.tries FROM calls c WHERE c.state = 'due' AND c.due_at <= ?1
+         AND ${mayBePlacedSql("c", served, bind)} AND ${ofReady} ORDER BY c.due_at LIMIT ?2`,
     )
     .bind(...values)
     .all<Try>();

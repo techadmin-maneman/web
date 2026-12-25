@@ -113,8 +113,11 @@ export const LONG_KIND: Kind = {
 const [DAWN, LUNCH, TEATIME] = ["2027-08-31T00:31:00.000Z", "2027-08-31T09:10:00.000Z", "2027-08-31T10:42:00.000Z"];
 const UP_TO_DATE: Agent = { state: "up_to_date", waits: false, synced: TEATIME, fault: null, changed_outside: null };
 const FIRST: Agent = { ...UP_TO_DATE, state: "getting_ready", waits: true, synced: null };
-const failed = (why: NonNullable<Agent["fault"]>["why"], since: string, over: number | null = null, again = false) => ({
-  fault: { why, over, again, since },
+const failed = (why: NonNullable<Agent["fault"]>["why"], since: string, again = false) => ({
+  fault: {
+    ...{ why, again, since },
+    too_long: why === "too_long" ? { pages: 3, longest: { id: "library_questions", name: "Demo questions" } } : null,
+  },
 });
 /** How an agent may stand, each as the page is to say it later that same day. */
 export const AGENTS = {
@@ -123,8 +126,8 @@ export const AGENTS = {
   ready: FIRST,
   late: { ...FIRST, ...failed("unreachable", LUNCH) },
   refused: { ...UP_TO_DATE, state: "not_updated", ...failed("refused", TEATIME) },
-  refusedAgain: { ...UP_TO_DATE, state: "not_updated", ...failed("refused", "2027-08-31T11:10:00.000Z", null, true) },
-  tooLong: { ...UP_TO_DATE, state: "not_updated", ...failed("too_long", TEATIME, 1240) },
+  refusedAgain: { ...UP_TO_DATE, state: "not_updated", ...failed("refused", "2027-08-31T11:10:00.000Z", true) },
+  tooLong: { ...UP_TO_DATE, state: "not_updated", ...failed("too_long", TEATIME) },
   outside: {
     ...UP_TO_DATE,
     synced: DAWN,

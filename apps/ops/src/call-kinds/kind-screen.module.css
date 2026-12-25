@@ -33,15 +33,16 @@
   flex: none;
 }
 
-/* What is told of a kind's agent. With nothing in it, it takes no room of the column's. */
+/* What is told of a kind's agent. */
 .told {
   display: grid;
   gap: var(--sp-20);
   min-width: 0;
 }
 
+/* Out of the column, whose gap it would add once more. */
 .told:empty {
-  margin-block-start: calc(-1 * var(--sp-20));
+  position: absolute;
 }
 
 /* What a notice says, with what may be done about it beside it, or beneath where there is no room. */

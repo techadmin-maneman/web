@@ -407,6 +407,17 @@ test("can be read by anyone a tab at a time on a phone, its buttons clear of the
   }
 });
 
+test("says nothing of an agent that is well, and leaves no room for it above the page", async ({ page }) => {
+  await answer(page, { [KIND]: json({ kind: withAgent(AGENTS.current) }) });
+  await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+  const told = page.locator("#content [role=status]:empty");
+  await expect(told).toHaveCount(1);
+  const first = page.getByRole("region", { name: copy.says, exact: true });
+  await expect(first).toBeVisible();
+  const [column, panel] = [await told.locator("..").boundingBox(), await first.boundingBox()];
+  expect(panel?.y).toBe(column?.y);
+});
+
 for (const size of [
   { width: 320, zoom: 1 },
   { width: 390, zoom: 1.3 },
@@ -433,7 +444,7 @@ for (const size of [
     await answer(page, {
       [KIND]: (route) => json(server)(route),
       "GET /api/call-kinds": json(
-        kindsWith({ demo_booking: REFUSED_IN_LIST, after_fit: { ...REFUSED_IN_LIST, why: "too_long" } }),
+        kindsWith({ demo_booking: REFUSED_IN_LIST, due: { ...REFUSED_IN_LIST, why: "too_long" } }),
       ),
     });
     await page.setViewportSize({ width: size.width, height: 760 });
