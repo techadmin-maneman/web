@@ -54,14 +54,11 @@
 
 /* The way to take a photograph out, over its corner. */
 .remove {
+  --icon-button-ground: var(--ui-raised);
+
   position: absolute;
   top: 0;
   right: 0;
-  background: var(--ui-raised);
-}
-
-.remove:active {
-  background: var(--ui-pressed);
 }
 
 .visits {

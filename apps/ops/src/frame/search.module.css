@@ -1,12 +1,9 @@
 /* The search on a phone (./Search.tsx): its button on the page's head, then the sheet's box across the sheet's width. */
 
 .field {
-  border-radius: var(--radius-control);
-  background: var(--surface);
-}
+  --icon-button-ground: var(--surface);
 
-.field:active {
-  background: var(--ui-pressed);
+  border-radius: var(--radius-control);
 }
 
 .sheet {

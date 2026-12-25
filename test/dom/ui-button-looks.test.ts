@@ -359,30 +359,21 @@ describe("a class an app hands a button", () => {
   });
 
   // An icon button may stand on a ground of a screen's own, as over a photograph. A screen's rule wins over the shared
-  // part's, so one that paints it at rest paints its press too.
-  it("shows an icon button's press wherever it paints the ground beneath it", () => {
-    const painted = COMPONENTS.filter(({ fileName }) => fileName.startsWith("apps/"))
-      .flatMap((source) => {
-        const stylesheets = stylesheetsOf(source);
-        return everyNode(source).flatMap((node) => {
-          const isDrawn = ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node);
-          if (!isDrawn || node.tagName.getText() !== "IconButton") return [];
-          const given = classNameGiven(node);
-          return given === undefined
-            ? []
-            : everyNode(given).flatMap((part) =>
-                ts.isPropertyAccessExpression(part) && stylesheets.has(part.expression.getText())
-                  ? [`${stylesheets.get(part.expression.getText()) ?? ""} .${part.name.text}`]
-                  : [],
-              );
-        });
-      })
-      .filter((each) => looksSet(each).some((declaration) => declaration.startsWith("background")));
-    expect(painted.length).toBeGreaterThan(0);
-    for (const each of painted) {
-      const [stylesheet = "", name = ""] = each.split(" .");
-      expect(readFileSync(stylesheet, "utf8"), each).toContain(`.${name}:active {`);
-    }
+  // part's, its press included, so the screen names the ground (--icon-button-ground) and never paints it.
+  it("never paints the ground of an icon button, whose press would not show", () => {
+    const painted = COMPONENTS.filter(({ fileName }) => fileName.startsWith("apps/")).flatMap((source) => {
+      const stylesheets = stylesheetsOf(source);
+      return everyNode(source).flatMap((node) => {
+        const isDrawn = ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node);
+        const given = isDrawn && node.tagName.getText() === "IconButton" ? classNameGiven(node) : undefined;
+        return (given === undefined ? [] : everyNode(given))
+          .filter(ts.isPropertyAccessExpression)
+          .map((part) => `${stylesheets.get(part.expression.getText()) ?? ""} .${part.name.text}`)
+          .filter((each) => stylesheets.size > 0 && !each.startsWith(" "));
+      });
+    });
+    expect(painted).toContain("apps/app/src/issues/raise.module.css .remove");
+    expect(painted.filter((each) => looksSet(each).some((said) => said.startsWith("background")))).toEqual([]);
   });
 
   it("is read through every component that passes its class on to a button", () => {
