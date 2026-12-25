@@ -330,7 +330,7 @@
 /* At a desk its Change stands at the foot of its words, clear of the card's own edge. */
 @media (min-width: 761px) {
   .serviceEvery {
-    padding-bottom: var(--sp-12);
+    margin-bottom: var(--sp-12);
   }
 }
 

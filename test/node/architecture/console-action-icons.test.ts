@@ -152,14 +152,14 @@ const ALSO: Readonly<Record<string, keyof typeof VERBS>> = { tryAgain: "retry" }
 /** A tag's own props, without what is inside their {expressions}. */
 const outsideBraces = (tag: string): string => {
   let depth = 0;
-  return [...tag]
-    .filter((ch) => {
-      if (ch === "}") depth -= 1;
-      const outside = depth === 0;
-      if (ch === "{") depth += 1;
-      return outside;
-    })
-    .join("");
+  let outside = "";
+  for (let at = 0; at < tag.length; at += 1) {
+    const ch = tag.charAt(at);
+    if (ch === "}") depth -= 1;
+    if (depth === 0) outside += ch;
+    if (ch === "{") depth += 1;
+  }
+  return outside;
 };
 
 /** The words of each button drawn in words though an icon says its verb. */

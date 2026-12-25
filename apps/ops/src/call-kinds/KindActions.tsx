@@ -136,12 +136,13 @@ export type KindActs = ReturnType<typeof useKindActs>;
 function More({ kind, acts: { ask, setCame, busy }, phone }: { kind: Kind; acts: KindActs; phone: boolean }) {
   return (
     <Popover
+      look="box"
       label={copy.more}
       button={copy.more}
       settling={busy}
       align={phone ? "start" : "end"}
       side={phone ? "above" : "below"}
-      className={styles.more}
+      className={phone ? styles.more : undefined}
     >
       {(close) => (
         <>
