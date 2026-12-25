@@ -114,8 +114,9 @@ jobs:
           echo "base=$(git rev-parse "$BASE")" >> "$GITHUB_OUTPUT"
           git diff --name-only "$BASE...HEAD" | tee changed.txt
           # docs/ and design/ are read-only reference, .claude/ is the coding agent's own, and the notes at the root are
-          # read by people. Everything else, src/ and the configs included, can change what a build or a browser sees.
-          if grep -qvE '^(docs/.+|design/.+|\.claude/.+|[^/]+\.md)$' changed.txt; then
+          # read by people. Everything else, src/ and the configs included, can change what a build or a browser sees; so
+          # do the pictures in docs/fidelity/kit/, which the library's page is compared with.
+          if grep -qE '^docs/fidelity/kit/' changed.txt || grep -qvE '^(docs/.+|design/.+|\.claude/.+|[^/]+\.md)$' changed.txt; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
             echo "code=false" >> "$GITHUB_OUTPUT"
@@ -395,6 +396,22 @@ jobs:
       - name: Lighthouse on /, /try, /book, an invite's landing and the client and technician apps, mobile profile, against the budgets
         if: matrix.part == 'lighthouse'
         run: npm run lighthouse
+
+      # Every shared part in each surface's look, against the pictures kept in docs/fidelity/kit. After Lighthouse, so
+      # nothing competes with it for the machine.
+      - name: The library page's pictures are the ones kept
+        id: kit
+        if: matrix.part == 'lighthouse'
+        run: npm run kit:check
+      - name: The pictures that differ, the kept one, the new one and the two laid over each other
+        if: failure() && steps.kit.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kit-pictures
+          path: |
+            test-results/kit/
+            test-results/kit-report/
+          retention-days: 14
 
       - name: Traces of failed tests
         if: failure()

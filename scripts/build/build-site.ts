@@ -17,6 +17,7 @@ import { parseArgs } from "node:util";
 import { PRODUCTION_LIVE } from "../../site/src/lib/flags.ts";
 import { fetchSiteBuild } from "../lib/site-words.ts";
 import { buildComingSoon } from "./coming-soon.ts";
+import { LIBRARY_BUILD } from "./library-build.ts";
 
 const { values } = parseArgs({
   options: {
@@ -52,8 +53,13 @@ if (verb === "build") {
   writeFileSync("site/.care-times.json", JSON.stringify(read.careTimes));
   writeFileSync("site/.served-cities.json", JSON.stringify(read.cities));
 }
-const astro = spawnSync(process.execPath, ["node_modules/astro/bin/astro.mjs", ...command, "--root", "site"], {
-  env: { ...process.env, MM_ENV: environment },
-  stdio: "inherit",
-});
-process.exit(astro.status ?? 1);
+/** Runs Astro, with the library's page alone or without it, and gives how it ended. */
+function astro(library: "0" | "1"): number {
+  const run = spawnSync(process.execPath, ["node_modules/astro/bin/astro.mjs", ...command, "--root", "site"], {
+    env: { ...process.env, MM_ENV: environment, [LIBRARY_BUILD]: library },
+    stdio: "inherit",
+  });
+  return run.status ?? 1;
+}
+const ended = astro("0");
+process.exit(ended === 0 && verb === "build" && environment === "local" ? astro("1") : ended);

@@ -27,16 +27,20 @@
       "project": ["src/**/*.ts!", "site/src/**/*.{ts,tsx,astro}!", "scripts/**/*.ts"],
       "ignore": ["site/src/lib/api-schema.ts"]
     },
-    // Each app's service worker is an entry its Vite config names, which knip reads.
+    // Each app's service worker is an entry its Vite config names, which knip reads. Its library page is one that
+    // _kit.html names (scripts/build/library-build.ts).
     "apps/app": {
+      "entry": ["src/library.tsx"],
       "project": ["src/**/*.{ts,tsx}!", "sw/**/*.ts!"],
       "ignore": ["src/api-schema.ts"]
     },
     "apps/tech": {
+      "entry": ["src/library.tsx"],
       "project": ["src/**/*.{ts,tsx}!", "sw/**/*.ts!"],
       "ignore": ["src/api-schema.ts"]
     },
     "apps/ops": {
+      "entry": ["src/library.tsx"],
       "project": ["src/**/*.{ts,tsx}!"],
       "ignore": ["src/api-schema.ts"]
     },

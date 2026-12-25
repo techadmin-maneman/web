@@ -4,8 +4,7 @@
 // its boxes alike: the stricter of the two ways a phone enlarges text. The other way, a browser's own text size, grows
 // the words and leaves the boxes (`growsWith`).
 
-import type { Locator, Page } from "@playwright/test";
-import { expect } from "./support.ts";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /** A width, and how much the text is enlarged: 1 for none, 1.3 for 130%. */
 export interface Size {

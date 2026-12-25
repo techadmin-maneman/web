@@ -115,7 +115,7 @@ this map, or when the map names something that no longer exists.
 - **Routes** (`src/routes/`): `ops/stock`, `ops/stock.places`, `ops/stock.transit`, `ops/stock.read`, `ops/stock.units`,
   `ops/stock.schemas`, `ops/stock-match`, `ops/count-tasks`, `ops/stock-usage`, `ops/recalls`, `ops/stock-quality`,
   `ops/consumables`, `ops/hair-systems`, `ops/tools`, `ops/kit-templates`, `ops/technician-kit`, `tech/kit`
-- **Screens:** `apps/ops/src/stock/`, `apps/ops/src/tools/`, `apps/ops/src/kit-templates/`, `apps/ops/src/items/`, `apps/ops/src/kit/`, `apps/ops/src/counts/`,
+- **Screens:** `apps/ops/src/stock/`, `apps/ops/src/tools/`, `apps/ops/src/kit-templates/`, `apps/ops/src/items/`, `apps/ops/src/counts/`,
   `apps/ops/src/quality/`, `apps/ops/src/usage/`, and the technician app's kit, `apps/tech/src/kit/`
 - **Tests:** `test/worker/inventory/`, `e2e/ops/stock.e2e.ts`,
   `e2e/ops/consumables.e2e.ts`, `e2e/ops/tools.e2e.ts`, `e2e/ops/kit-templates.e2e.ts`, `e2e/ops/counts.e2e.ts`, `e2e/ops/quality.e2e.ts`, `e2e/ops/usage.e2e.ts`
