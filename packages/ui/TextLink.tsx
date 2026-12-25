@@ -40,7 +40,7 @@ export const textLinkLook = ({
   classes(
     styles.words,
     styles[tone],
-    compact && typeLook("secondary", styles.compact),
+    compact && typeLook("body", styles.compact),
     inline && styles.inline,
     quiet && styles.quiet,
     tight !== false && styles.tight,

@@ -36,7 +36,6 @@ import list from "./choice-list.module.css";
 const labelLook = typeLook("secondary", classes(strong, styles.label));
 const errorLook = typeLook("secondary", styles.error);
 const boxLook = typeLook("body", styles.box);
-const pillLook = typeLook("secondary", styles.pill);
 
 /** What a field gives its control. */
 export interface FieldControl {
@@ -151,7 +150,7 @@ interface Sized {
 
 const lineOf = ({ compact, onInk, width }: Sized) =>
   classes(
-    compact === true ? typeLook("secondary", styles.compact) : styles.line,
+    compact === true ? styles.compact : styles.line,
     onInk === true && styles.onInk,
     width !== undefined && WIDTHS[width],
   );
@@ -245,7 +244,7 @@ export function DayInput({
 }: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "width"> &
   Sized & { readonly shown: string; readonly pill?: boolean }) {
   return (
-    <span className={classes(boxLook, lineOf({ width: width ?? "date" }), styles.day, pill && pillLook, className)}>
+    <span className={classes(boxLook, lineOf({ width: width ?? "date" }), styles.day, pill && styles.pill, className)}>
       <span className={styles.dayShown} aria-hidden="true">
         {shown}
       </span>
@@ -282,7 +281,7 @@ export function Select({
   return (
     <select
       {...rest}
-      className={classes(boxLook, lineOf({ compact, onInk, width }), styles.select, pill && pillLook, className)}
+      className={classes(boxLook, lineOf({ compact, onInk, width }), styles.select, pill && styles.pill, className)}
     />
   );
 }
@@ -384,11 +383,8 @@ export type LegendLook = "label" | "title" | "hidden";
 
 function LegendOf({ look, children }: { readonly look: LegendLook; readonly children: ReactNode }) {
   if (look === "hidden") return <VisuallyHidden as="legend">{children}</VisuallyHidden>;
-  return (
-    <legend className={typeLook(look === "title" ? "section" : "secondary", classes(strong, styles.legend))}>
-      {children}
-    </legend>
-  );
+  const style = look === "title" ? "section" : "secondary";
+  return <legend className={typeLook(style, classes(strong, styles.legend))}>{children}</legend>;
 }
 
 /** Fields that belong together under one name: a fieldset and its legend. */
@@ -473,7 +469,7 @@ export function ChoiceGroup({
 
 /** A file to choose or drop, as a photograph or a supplier's invoice: the browser's own chooser, in a box to drop on. */
 export function FileInput({ className, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
-  return <input {...rest} type="file" className={classes(boxLook, typeLook("secondary", styles.file), className)} />;
+  return <input {...rest} type="file" className={classes(boxLook, styles.file, className)} />;
 }
 
 /**

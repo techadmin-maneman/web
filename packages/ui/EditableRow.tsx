@@ -187,6 +187,9 @@ function useEditing<Draft>(
   return { draft, setDraft, refusal, saved, busy, changeButton, reading, form, open, dismiss, keep, mayChange };
 }
 
+/** A row's name is as large as its value; an item's stands small above its words. */
+const nameLook = (item = false) => typeLook(item ? "secondary" : "body", styles.label);
+
 /**
  * The row as it reads: its name, its value, and Change for a person who may change it, "Saved" beside once a change
  * is kept. On a page it is drawn as the redesign draws a setting, the value and Change at the row's end; in a drawer
@@ -194,6 +197,7 @@ function useEditing<Draft>(
  */
 function ReadingRow(props: {
   readonly label: string;
+  readonly item?: boolean;
   readonly note?: ReactNode;
   readonly value: ReactNode;
   readonly words: EditingWords;
@@ -221,10 +225,10 @@ function ReadingRow(props: {
       data-roomed=""
     >
       {props.note === undefined ? (
-        <span className={typeLook("secondary", styles.label)}>{props.label}</span>
+        <span className={nameLook(props.item)}>{props.label}</span>
       ) : (
         <span className={styles.naming}>
-          <span className={typeLook("secondary", styles.label)}>{props.label}</span>
+          <span className={nameLook(props.item)}>{props.label}</span>
           <span className={typeLook("secondary", styles.note)}>{props.note}</span>
         </span>
       )}
@@ -298,7 +302,9 @@ const Save = <Draft,>({ row, words }: { row: Editing<Draft>; words: EditingWords
 );
 
 /** The row opened in place: its box beside its name, Save and Cancel, and why a change was refused beneath. */
-function InlineEditing<Draft>(props: OpenProps<Draft> & { readonly id?: string; readonly className?: string }) {
+function InlineEditing<Draft>(
+  props: OpenProps<Draft> & { readonly id?: string; readonly className?: string; readonly item: boolean },
+) {
   const { row, words, unit } = props;
   const { control, errorId } = useControl(row.refusal !== null);
   if (row.draft === null) return null;
@@ -315,7 +321,7 @@ function InlineEditing<Draft>(props: OpenProps<Draft> & { readonly id?: string; 
         void row.keep();
       }}
     >
-      <label className={typeLook("secondary", styles.label)} htmlFor={control.id}>
+      <label className={nameLook(props.item)} htmlFor={control.id}>
         {props.label}
       </label>
       <span className={styles.edit}>
@@ -413,6 +419,7 @@ export function EditableRow<Draft>({
     return (
       <ReadingRow
         label={label}
+        item={item}
         note={note}
         value={value}
         words={words}
@@ -434,7 +441,7 @@ export function EditableRow<Draft>({
   }
 
   return (
-    <InlineEditing label={label} value={value} words={words} unit={unit} row={row} id={id} className={look}>
+    <InlineEditing label={label} value={value} words={words} unit={unit} row={row} id={id} className={look} item={item}>
       {children}
     </InlineEditing>
   );
