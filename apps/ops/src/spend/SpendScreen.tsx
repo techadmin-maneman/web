@@ -5,6 +5,7 @@
 import { Button } from "@maneman/ui/Button";
 import { VERBS } from "@maneman/brand/action-icons";
 import { SelectField, TextField } from "@maneman/ui/FieldRows";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -143,6 +144,9 @@ function SpendForm({
   });
   const [busy, once] = useOneAtATime();
   const [failure, setFailure] = useState<Failure | null>(null);
+  const missing = useMissing({ amount: isRupees(draft.amount) ? null : "" }, (box) =>
+    boxError(copy.errors, failure, box),
+  );
   const add = () =>
     once(async () => {
       setFailure(null);
@@ -163,24 +167,19 @@ function SpendForm({
       onAdded(answer.body);
     });
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        void add();
-      }}
-    >
+    <form onSubmit={missing.press(add)}>
       <SpendFields
         list={list}
         draft={draft}
         onDraft={(change) => {
           setDraft({ ...draft, ...change });
         }}
-        refused={(box) => boxError(copy.errors, failure, box)}
+        refused={missing.at}
       />
       <Refused failed={failure} errors={copy.errors} boxes={SPEND_BOXES} />
       <FormActions>
         <CancelButton disabled={busy} onClick={onCancel} />
-        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.adding} disabled={!isRupees(draft.amount)}>
+        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.adding}>
           {copy.add}
         </Button>
       </FormActions>

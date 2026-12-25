@@ -5,6 +5,7 @@
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
 import { Button } from "@maneman/ui/Button";
+import { useMissing } from "@maneman/ui/useMissing";
 import { VERBS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
 import { care } from "../content/care.ts";
@@ -147,6 +148,7 @@ function CreditForm({
   const [adjusting, setAdjusting] = useState<Adjusting>({ step: "open" });
   const visits = visitsOf(typed);
   const sending = adjusting.step === "sending";
+  const missing = useMissing({ visits: visits === null ? "" : null, reason: reason === "" ? "" : null });
 
   const send = async (change: { visits: number; reason: Reason }) => {
     setAdjusting({ step: "sending" });
@@ -160,12 +162,11 @@ function CreditForm({
 
   return (
     <form
-      onSubmit={(event) => {
-        event.preventDefault();
+      onSubmit={missing.press(() => {
         if (visits !== null && reason !== "") void send({ visits, reason });
-      }}
+      })}
     >
-      <Field label={creditCopy.change}>
+      <Field label={creditCopy.change} error={missing.at("visits")}>
         {(control) => (
           <TextInput
             {...control}
@@ -180,7 +181,13 @@ function CreditForm({
           />
         )}
       </Field>
-      <ChoiceGroup className={styles.reasons} legend={creditCopy.reason} disabled={sending} ruled>
+      <ChoiceGroup
+        className={styles.reasons}
+        legend={creditCopy.reason}
+        error={missing.at("reason")}
+        disabled={sending}
+        ruled
+      >
         {creditCopy.reasons.map((each) => (
           <Radio
             key={each.reason}
@@ -199,13 +206,7 @@ function CreditForm({
       )}
       <FormActions>
         <CancelButton />
-        <Button
-          type="submit"
-          variant="primary"
-          busy={sending}
-          busyLabel={creditCopy.saving}
-          disabled={visits === null || reason === ""}
-        >
+        <Button type="submit" variant="primary" busy={sending} busyLabel={creditCopy.saving}>
           {creditCopy.save}
         </Button>
       </FormActions>

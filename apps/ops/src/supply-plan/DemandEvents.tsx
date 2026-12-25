@@ -27,6 +27,7 @@ import { ViewRows } from "@maneman/ui/ListRow";
 import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { supplyPlanApi } from "./supply-plan-api.ts";
 
@@ -106,17 +107,18 @@ function CityPick(props: {
 function AddEvent({ cities, onAdded }: { cities: readonly string[]; onAdded: (calendar: Calendar) => void }) {
   const [draft, setDraft] = useState(EMPTY);
   const [failure, setFailure] = useState<Failure | null>(null);
-  const refused = (box: string) => boxError(copy.errors, failure, box);
   const edit = (field: keyof typeof EMPTY) => (text: string) => {
     setDraft((was) => ({ ...was, [field]: text }));
   };
   const percent = Number(draft.percent);
-  const ready =
-    draft.name.trim() !== "" &&
-    draft.startsOn !== "" &&
-    draft.endsOn !== "" &&
-    draft.percent.trim() !== "" &&
-    Number.isInteger(percent);
+  const missing = useMissing(
+    {
+      name: draft.name.trim() === "" ? "" : null,
+      days: draft.startsOn === "" || draft.endsOn === "" ? "" : null,
+      uplift_percent: draft.percent.trim() === "" || !Number.isInteger(percent) ? "" : null,
+    },
+    (box) => boxError(copy.errors, failure, box),
+  );
   const [busy, once] = useOneAtATime();
   const add = async () => {
     setFailure(null);
@@ -136,28 +138,28 @@ function AddEvent({ cities, onAdded }: { cities: readonly string[]; onAdded: (ca
   return (
     <div className={form.group}>
       <Fieldset className={form.fields} legend={copy.add} legendLook="hidden" disabled={busy}>
-        <DemandEntry wide label={copy.name} value={draft.name} onChange={edit("name")} error={refused("name")} />
+        <DemandEntry wide label={copy.name} value={draft.name} onChange={edit("name")} error={missing.at("name")} />
         <DateRangeField
           className={form.field}
           range={{ from: draft.startsOn, to: draft.endsOn }}
-          error={refused("starts_on") ?? refused("ends_on")}
+          error={missing.at("days") ?? missing.at("starts_on") ?? missing.at("ends_on")}
           onRange={({ from, to }) => {
             setDraft((was) => ({ ...was, startsOn: from, endsOn: to }));
           }}
         />
-        <CityPick cities={cities} city={draft.city} onCity={edit("city")} error={refused("city")} />
+        <CityPick cities={cities} city={draft.city} onCity={edit("city")} error={missing.at("city")} />
         <DemandEntry
           label={copy.percent}
           type="number"
           value={draft.percent}
           onChange={edit("percent")}
-          error={refused("uplift_percent")}
+          error={missing.at("uplift_percent")}
         />
       </Fieldset>
       <Refused errors={copy.errors} failed={failure} boxes={EVENT_BOXES} />
       <FormActions>
         <CancelButton />
-        <Button variant="primary" busy={busy} disabled={!ready} onClick={() => void once(add)}>
+        <Button variant="primary" busy={busy} onClick={missing.press(() => once(add))}>
           {copy.save}
         </Button>
       </FormActions>

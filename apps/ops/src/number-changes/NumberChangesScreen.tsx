@@ -11,6 +11,7 @@ import { plainDay } from "@maneman/web-kit/plain-date";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -94,9 +95,10 @@ function ReasonStep(props: {
   readonly onDecline: () => void;
   readonly onCancel: () => void;
 }) {
+  const missing = useMissing({ reason: props.reason.trim() === "" ? "" : null });
   return (
     <div className={styles.reason}>
-      <Field label={copy.reason.label} look={{ label: styles.reasonLabel }}>
+      <Field label={copy.reason.label} look={{ label: styles.reasonLabel }} error={missing.at("reason")}>
         {(control) => (
           <TextArea
             {...control}
@@ -119,8 +121,7 @@ function ReasonStep(props: {
           variant="secondary"
           busy={props.sending}
           busyLabel={copy.deciding}
-          disabled={props.reason.trim() === ""}
-          onClick={props.onDecline}
+          onClick={missing.press(props.onDecline)}
         >
           {copy.reason.confirm}
         </Button>

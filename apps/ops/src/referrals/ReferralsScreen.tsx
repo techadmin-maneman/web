@@ -11,6 +11,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
+import { useMissing } from "@maneman/ui/useMissing";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { FIGURE, Table } from "@maneman/ui/Table";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
@@ -30,7 +31,6 @@ import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./referrals.module.css";
 import { RefusedPress } from "@maneman/ui/Refusal";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { WAITING_FOR } from "../content/common.ts";
 import { referralsApi } from "./referrals-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -85,8 +85,6 @@ function GrantHead({ grant, now }: { grant: Held; now: Date }) {
 
 /** Why it is refused, asked for where Refuse stood; Cancel hands the keyboard back to it. */
 function RefuseReason(props: {
-  /** The grant's, so the line saying what Refuse waits for is its own. */
-  readonly id: string;
   readonly reason: string;
   readonly onReason: (reason: string) => void;
   readonly sending: boolean;
@@ -94,9 +92,10 @@ function RefuseReason(props: {
   readonly onCancel: () => void;
 }) {
   const copy = referrals.queue;
+  const missing = useMissing({ reason: props.reason.trim() === "" ? WAITING_FOR.reason : null });
   return (
     <div className={styles.reason}>
-      <Field label={copy.reason.label} hint={copy.reason.final}>
+      <Field label={copy.reason.label} hint={copy.reason.final} error={missing.at("reason")}>
         {(control) => (
           <TextArea
             {...control}
@@ -118,17 +117,11 @@ function RefuseReason(props: {
           words
           busy={props.sending}
           busyLabel={copy.deciding}
-          disabled={props.reason.trim() === ""}
-          aria-describedby={describedBy(`keep-waits-${props.id}`, props.reason.trim() === "" && !props.sending)}
-          onClick={props.onKeep}
+          onClick={missing.press(props.onKeep)}
         >
           {copy.reason.confirm}
         </Button>
       </div>
-      <Missing
-        id={`keep-waits-${props.id}`}
-        what={props.reason.trim() === "" && !props.sending ? WAITING_FOR.reason : null}
-      />
     </div>
   );
 }
@@ -161,7 +154,6 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
       </ul>
       {asking && (
         <RefuseReason
-          id={grant.id}
           reason={reason}
           onReason={setReason}
           sending={sending}
