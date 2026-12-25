@@ -98,6 +98,9 @@
     .root {
       --pick-height: calc(var(--sp-48) + var(--sp-4));
       --pick-pad: var(--sp-12);
+
+      /* As wide as its sheet, which turns with the phone. */
+      min-width: 0;
     }
 
     /* The rows' fill stands out past their words, and the box keeps the sheet's line. */
