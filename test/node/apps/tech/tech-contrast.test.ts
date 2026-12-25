@@ -60,6 +60,7 @@ const LIGHT_PAIRINGS: readonly Pairing[] = [
   { text: "--white", ground: "--green-700", where: "a day's mark, done" },
   { text: "--ink-900", ground: "--ui-tint", where: "a quiet button’s words" },
   { text: "--ink-900", ground: "--cool-100", where: "a problem card’s words under a pointer" },
+  { text: "--ink-900", ground: "--cool-200", where: "a quiet button’s words, pressed" },
   { text: "--red-700", ground: "--cool-100", where: "a problem card’s title under a pointer" },
   { text: "--red-700", ground: "--disabled", where: "an action that takes something away, pressed" },
   { text: "--ink-900", ground: "--disabled", where: "a person’s initials" },
@@ -349,9 +350,8 @@ describe("what the older screens’ stylesheets use", () => {
   const used = coloursUsed(inkRules());
 
   it("reads every stylesheet’s colours, so the checks below check something", () => {
-    // Fewer as the older screens are redrawn: Schedule, Kit and Leave took theirs to the new look, and the storage
-    // line its own.
-    expect(used.texts.size).toBeGreaterThanOrEqual(3);
+    // Few, since the older screens are nearly all redrawn: the shared buttons' two are most of what is left.
+    expect(used.texts.size).toBeGreaterThanOrEqual(2);
     expect(used.both.length).toBeGreaterThanOrEqual(4);
     expect(used.both).toContainEqual([".gold", "--ink", "--gilt"]);
     expect(used.both).toContainEqual([".gold", "--ink", "--gilt-pressed"]);
