@@ -86,13 +86,6 @@
   width: 100%;
 }
 
-/* A take-off refused, beneath the alerts, as far in as they are. */
-.addNote {
-  box-sizing: border-box;
-  padding: var(--sp-12) var(--note-inset) 0;
-  max-width: none;
-}
-
 .noteActions {
   display: flex;
   gap: var(--sp-8);

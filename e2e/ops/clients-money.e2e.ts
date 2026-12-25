@@ -547,7 +547,8 @@ test("refunds an advance in full, with no amount to type", async ({ page }) => {
   await expect(drawer.getByRole("spinbutton")).toHaveCount(0);
   await drawer.getByRole("textbox", { name: copy.refundReason }).fill("Chose not to go ahead");
   await drawer.getByRole("button", { name: copy.refundConfirm("Rs. 9,000") }).click();
-  await expect(payment.getByRole("status")).toHaveText(copy.refundAsked("Rs. 9,000"));
+  await expect(page.getByRole("status")).toHaveText(copy.refundAsked("Rs. 9,000"));
+  await expect(payment).toContainText(copy.refundAsked("Rs. 9,000"));
   await expect(page.getByRole("heading", { name: copy.title, exact: true })).toBeFocused();
   expect(sent).toEqual([{ reason: "Chose not to go ahead", key: expect.any(String), seen: advance.refunds }]);
 });
@@ -604,7 +605,8 @@ test("sends a refund again, once Razorpay would not make one, from a drawer open
   await drawer.getByRole("button", { name: DISMISS.cancel }).click();
   await read;
   await send();
-  await expect(payment.getByRole("status")).toHaveText(copy.refundAsked("Rs. 2,360"));
+  await expect(page.getByRole("status")).toHaveText(copy.refundAsked("Rs. 2,360"));
+  await expect(payment).toContainText(copy.refundAsked("Rs. 2,360"));
   expect(sent.map(({ seen }) => seen)).toEqual([paid?.refunds, refunds]);
 });
 

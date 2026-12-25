@@ -273,10 +273,12 @@ test("lets the technician check in to a visit today past the geofence, with a re
 
   const panel = page.getByRole("dialog", { name: "Allow Imran Qureshi to check in" });
   const confirm = panel.getByRole("button", { name: opsCopy.dispatch.drawer.letIn });
-  await expect(confirm).toBeDisabled();
+  await confirm.click();
+  expect(sent).toEqual([]);
   await panel.getByRole("textbox", { name: opsCopy.dispatch.letIn.reason }).fill("The pin is at the society gate");
   await confirm.click();
-  await expect(panel.getByRole("status")).toContainText("Imran Qureshi can check in now");
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole("status")).toHaveText(opsCopy.dispatch.letIn.done("Imran Qureshi"));
   expect(sent).toEqual([{ reason: "The pin is at the society gate" }]);
 });
 

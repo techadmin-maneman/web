@@ -2,6 +2,7 @@
 // the launches ops have scheduled, each cancelled once asked; the chosen pincodes scheduled for a later day, with what
 // their city still needs; and served ones paused, taking no new clients till a day, or resumed.
 
+import { EmptyState } from "@maneman/ui/EmptyState";
 import { VERBS } from "@maneman/brand/action-icons";
 import { AreaSection } from "./AreaSection.tsx";
 import { Badge } from "@maneman/ui/Badge";
@@ -105,7 +106,7 @@ export function LaunchList() {
 
   return (
     <AreaSection id="area-launches" title={copy.title}>
-      {launches.length === 0 && <p className={typeLook("body", shared.note)}>{copy.none}</p>}
+      {launches.length === 0 && <EmptyState look="panel" line={copy.none} />}
       {asking !== null && (
         <CheckPanel
           question={copy.cancelCheck(asking.city, plainDay(asking.go_live_on))}

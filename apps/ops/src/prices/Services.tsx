@@ -20,7 +20,7 @@ import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { rulePath } from "../route.ts";
 import { isOwnPatch } from "@rules/policy/own-patch.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { pricesApi } from "./prices-api.ts";
 
 const copy = settings.services;
@@ -135,8 +135,13 @@ export function Services() {
   const mayPrice = access.mayCall("POST /api/prices");
   const mayOpenRules = access.mayCall("GET /api/settings");
 
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="services" title={copy.consultation}>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   const current = loaded.value;
   const sold = current.services.filter(({ kind, tier }) => kind === "consultation" || isOwnPatch(kind, tier));
 

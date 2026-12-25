@@ -2,6 +2,7 @@
 // head with Call and New order; tabs of its items, orders and claims; and beside them, or beneath on a phone, the last
 // twelve months at a glance and its record's details, each changed where it reads.
 
+import { EmptyState } from "@maneman/ui/EmptyState";
 import { VERBS } from "@maneman/brand/action-icons";
 import { ButtonLink } from "@maneman/ui/Button";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -38,7 +39,6 @@ import { countryName } from "./country.ts";
 import { SupplierItems } from "./SupplierItems.tsx";
 import { SupplierRecord } from "./SupplierRecord.tsx";
 import { suppliersApi, type Supplier, type Suppliers } from "./suppliers-api.ts";
-import { typeLook } from "@maneman/ui/type";
 import styles from "./supplier-screen.module.css";
 
 const copy = settings.suppliers;
@@ -252,19 +252,12 @@ function SupplierPage({ supplier, suppliers, tab, onSaved: setSuppliers }: PageP
 
 /** A link that names no supplier, as a gone client's page reads (../clients/Erase.tsx NoClient). */
 function NoSupplier() {
-  return (
-    <section className={styles.missing} aria-label={copy.missing}>
-      <h2 className={typeLook("page", styles.missingName)}>{copy.missing}</h2>
-      <OpsLink className={typeLook("body", styles.missingBack)} to="/suppliers">
-        {copy.find}
-      </OpsLink>
-    </section>
-  );
+  return <EmptyState look="next" line={copy.missing} action={<OpsLink to="/suppliers">{copy.find}</OpsLink>} />;
 }
 
 export function SupplierScreen({ supplierId, tab }: { supplierId: string; tab: SupplierTab }) {
   const [loaded, retry, setSuppliers] = useLoad(loadSuppliers);
-  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "loading") return <PanelLoading shape="page" />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />;
   const supplier = loaded.value.suppliers.find((each) => each.id === supplierId);
   if (supplier === undefined) return <NoSupplier />;

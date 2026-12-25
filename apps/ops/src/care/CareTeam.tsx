@@ -314,7 +314,7 @@ export function CareTeam() {
   const { loaded, reread, retry } = useLiveLoad(load, EVERY_MS);
   const [open, setOpen] = useState<string | null>(null);
   const mayManage = useAccess().mayCall("POST /api/care-team/days-off");
-  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "loading") return <PanelLoading people />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const { team } = loaded.value;
   if (team.length === 0) {

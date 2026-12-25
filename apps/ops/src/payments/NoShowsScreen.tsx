@@ -31,7 +31,6 @@ import { clientPath } from "../route.ts";
 import { Charges } from "./Charges.tsx";
 import { Disputes } from "./Disputes.tsx";
 import { Distance } from "./Distance.tsx";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { PanelWaits } from "../lib/PanelWaits.tsx";
 import styles from "./no-shows.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -74,8 +73,19 @@ function Money() {
   const [loaded, retry] = useLoad(load);
   const copy = noShows.money;
 
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    // The day asked for, or today, which is the one read first.
+    const day = asked ?? indiaToday();
+    return (
+      <Panel
+        titleId="day-money"
+        title={copy.title(plainDay(day), day === indiaToday())}
+        actions={<DayPick shown={day} onDay={setAsked} />}
+      >
+        <PanelWaits loaded={loaded} onRetry={retry} shape="figures" />
+      </Panel>
+    );
+  }
 
   const day = loaded.value;
   const isToday = day.date === indiaToday();

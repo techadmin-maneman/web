@@ -3,6 +3,7 @@
 // failed (ADR 0273). A phone keeps the list it got with the job and an item taken off is kept, so older records still
 // read. Until ops save a list, src/config/job-sheet.ts's stands.
 
+import { Panel } from "@maneman/ui/Panel";
 import { Field, Select } from "@maneman/ui/Field";
 import { Stack } from "@maneman/ui/Layout";
 import { Toolbar } from "@maneman/ui/Toolbar";
@@ -12,7 +13,7 @@ import { type JobSheet as Sheet, type VisitType } from "../api.ts";
 import { dispatch } from "../content.ts";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { ListEditor, ListRead } from "./ListEditor.tsx";
 import { settingsApi } from "./settings-api.ts";
 
@@ -97,8 +98,13 @@ export function JobSheet() {
   const access = useAccess();
   const mayChangeChecklists = access.mayCall("POST /api/job-sheet/checklists/{visit_type}");
 
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="checklist" title={copy.checklist(typeName(kind))}>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   const current = loaded.value;
   const checklist = current.checklists.find((each) => each.visit_type === kind);
 

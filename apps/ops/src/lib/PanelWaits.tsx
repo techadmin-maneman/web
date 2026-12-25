@@ -1,7 +1,7 @@
 // A page's panel before its list comes: its title and what narrows it stand where they will, so nothing moves as the
 // rows arrive. A screen draws its own Panel about these, in place of the whole page's shape.
 
-import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { PanelFailed, PanelLoading, type LoadingShape } from "@maneman/ui/States";
 import { Narrowing } from "@maneman/ui/TableTools";
 import type { Loaded } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
@@ -11,13 +11,16 @@ export function PanelWaits({
   loaded,
   onRetry,
   people,
+  shape,
 }: {
   readonly loaded: Exclude<Loaded<unknown>, { readonly state: "loaded" }>;
   readonly onRetry: () => void;
   /** Rows of people, each with a face. */
   readonly people?: boolean;
+  /** What is coming, where it is not rows. */
+  readonly shape?: LoadingShape;
 }) {
-  if (loaded.state === "loading") return <PanelLoading people={people} />;
+  if (loaded.state === "loading") return <PanelLoading people={people} shape={shape} />;
   return <PanelFailed onRetry={onRetry} requestId={loaded.requestId} />;
 }
 

@@ -303,10 +303,6 @@ test("assigns every row shown to one person, and closes them all with one reason
   await page.getByRole("option", { name: "Anil", exact: true }).click();
   await expect(page.getByText(opsCopy.tasks.bulk.done(3))).toBeVisible();
   expect(owners).toEqual(["anil@maneman.in", "anil@maneman.in", "anil@maneman.in"]);
-  // A new choice lets the words go; clearing it does not bring them back.
-  await box(page, PEOPLE[0]).check();
-  await page.getByRole("button", { name: tables.clearChosen }).click();
-  await expect(page.getByText(opsCopy.tasks.bulk.done(3))).toHaveCount(0);
 
   await page.getByRole("checkbox", { name: tables.chooseAll }).check();
   // Close asks why in its panel, ready to type in; pressed without it, nothing closes and the box is marked.

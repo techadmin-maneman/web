@@ -2,7 +2,7 @@
 // days side by side, Sunday to Saturday, each day's hours under its name and each visit in its day as the board has
 // it, opening there.
 
-import { PanelFailed } from "@maneman/ui/States";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { lengthShort } from "@maneman/web-kit/visit-length";
 import { addDays, clockOf, todayInIndia } from "@maneman/web-kit/dates";
@@ -52,7 +52,7 @@ function Visits({ technician }: { technician: Technician }) {
   const sunday = addDays(today, -new Date(`${today}T00:00:00Z`).getUTCDay());
   const read = useCallback(() => techniciansApi.board(sunday), [sunday]);
   const [loaded, retry] = useLoad(read);
-  if (loaded.state === "loading") return null;
+  if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const row = loaded.value.technicians.find((each) => each.technician_id === technician.id);
   // The board's own seven days, read from this week's Sunday, so a day is the board's whether or not they work it.

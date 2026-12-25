@@ -10,7 +10,8 @@ import form from "@maneman/ui/forms.module.css";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
 import { SearchInput } from "@maneman/ui/SearchInput";
-import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { classes } from "@maneman/ui/classes";
 import { CellDetail, columnWidth, type ColumnWidth, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { PeriodRange } from "@maneman/ui/TableTools";
@@ -211,8 +212,13 @@ function Uses({ query }: { query: Partial<Asked> }) {
   const read = useCallback((cursor?: string) => discountCodesApi.uses({ ...query, cursor }), [query]);
   const { loaded, retry, loadingOlder, olderFailed, showOlder } = useLog(read, usesOf);
   const phone = useIsPhone();
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="discount-uses" title={copy.title} titleHidden>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   const { rows: uses, next } = loaded.value;
   const filtered = Object.keys(query).length > 0;
   return (

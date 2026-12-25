@@ -21,7 +21,8 @@ import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useTargetRow } from "@maneman/ui/target";
 import { settingsPath } from "../route.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelLoading } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { RuleRows, saveRule } from "./RuleFields.tsx";
 import { QcPoints } from "./QcPoints.tsx";
 import {
@@ -183,7 +184,8 @@ function Meter({ name, held, most }: { readonly name: string; readonly held: num
 /** What photographs and referral cards hold in R2, and the database, once read; nothing while they are not. */
 function Storage() {
   const [loaded] = useLoad(settingsApi.storage);
-  if (loaded.state !== "loaded") return null;
+  if (loaded.state === "loading") return <PanelLoading shape="text" />;
+  if (loaded.state === "failed") return null;
   const storage = loaded.value;
   return (
     <div className={typeLook("body", styles.storage)} data-roomed="">
@@ -205,8 +207,14 @@ export function Rules({ groups }: { readonly groups: readonly RuleGroupId[] }) {
   useTargetRow(loaded.state === "loaded", "start");
   useHeaderSub(allowed.mayChange ? undefined : copy.viewOnly);
 
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  if (latest === null) return <PanelLoading />;
+  if (latest === null || loaded.state !== "loaded") {
+    const [first] = groups;
+    return (
+      <Panel titleId="rules" title={first === undefined ? settings.title : GROUP_NAMES[first]}>
+        {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={retry} />}
+      </Panel>
+    );
+  }
 
   const sections = sectionsOf(latest.settings).filter((section) => groups.includes(section.id));
   const keep = (next: OpsSetting) => {

@@ -364,9 +364,10 @@ test("asks ops to call a client who has not agreed to WhatsApp, and records the 
   await reason(page, "Client asked");
   await press(page, "Move");
 
-  const status = page.getByRole("status");
-  await expect(status).toContainText(opsCopy.dispatch.landing.moved.call("Vikram Sethi", "+91 98100 00002"));
-  await status.getByRole("button", { name: opsCopy.dispatch.landing.told }).click();
+  await expect(page.getByRole("alert")).toHaveText(
+    opsCopy.dispatch.landing.moved.call("Vikram Sethi", "+91 98100 00002"),
+  );
+  await page.getByRole("button", { name: opsCopy.dispatch.landing.told }).click();
   await expect(page.getByRole("status")).toHaveText(opsCopy.dispatch.landing.toldDone(VIKRAM.name));
   expect(told).toHaveLength(1);
   expect(VIKRAM_JOB?.person?.whatsapp_visits).toBe(false);
