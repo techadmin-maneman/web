@@ -190,7 +190,7 @@ test("says a claim its link names is loading, then that it did not load, and ope
   await expect(claimDrawer(page, 9)).toContainText(copy.claims.states.rejected);
   // The claim comes into the drawer already open: another would slide in over it.
   await expect(claimDrawer(page, 9)).toHaveAttribute("data-opened", "once");
-  await expect(claimDrawer(page, 9)).toBeFocused();
+  await expect(claimDrawer(page, 9).getByRole("heading", { level: 2 }).first()).toBeFocused();
   await expect(waiting).toHaveCount(0);
   await expect(page.getByText(states.failed, { exact: true })).toHaveCount(0);
 });
