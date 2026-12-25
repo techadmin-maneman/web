@@ -192,15 +192,17 @@ export function hasDayGone({ late }: Action, { until }: Wait, { moments }: RunNo
 
 /**
  * How late a step due at `came` may go. One for that day only whose day is over before it may first go, as a promotional
- * message due once the day's hours for those are, has the day it first may instead, until a visit it was ahead of begins.
+ * message due once the day's hours for those are, has the day it first may instead, until a visit it was ahead of begins, or the free visits it was ahead of end.
  */
-export function lateFrom(step: Action, came: Date | null, { moments: { visit } }: RunNow, at: Clock): Late {
+export function lateFrom(step: Action, came: Date | null, { moments, facts }: RunNow, at: Clock): Late {
   const { now, firstDay } = at;
   const late = step.late ?? "any";
   if (late !== "same_day" || came === null || firstDay === undefined) return late;
-  if (visit !== undefined && came < visit && visit <= now) return late;
-  const day = firstDay(step, came);
-  return day > indiaDate(came) && indiaDate(now) <= day ? "any" : late;
+  // One called off never begins, and a service is due still once it has come to be.
+  const day = facts.has("visit_cancelled") ? undefined : (moments.visit ?? moments.credits_end);
+  if (day !== undefined && came < day && day <= now) return late;
+  const first = firstDay(step, came);
+  return first > indiaDate(came) && indiaDate(now) <= first ? "any" : late;
 }
 
 /** Whether a step may be done now: its wait has come, it is not late, and nothing holds it back. */

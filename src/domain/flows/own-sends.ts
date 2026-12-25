@@ -35,6 +35,8 @@ export interface OwnSend {
   readonly visitId: string | null;
   /** Whether that one stands and is still to come. */
   readonly visitAhead: boolean;
+  /** The times its words may not name, where it waited for the hours and goes the day after it fell due. */
+  readonly untrue: UntrueNow;
 }
 
 interface Skip {
@@ -165,16 +167,18 @@ export async function ownSendOf(db: D1Database, queued: Queued, now: Date): Prom
   if (messageKindOf({ template: id, own: { ...own, hasWords: true } }) !== queued.kind) {
     return { skip: "its step now sends another message" };
   }
+  let untrue: UntrueNow = {};
   // A copy of the code's is held to what it says as the first is, where it is composed.
   if (from === null) {
     const by = { flow: found.flow_id, runId, step: queued.flow_step ?? "" };
     const wasHeld = queued.late_from !== null;
-    const refused = await stillGoes(db, { ...by, writtenAt: queued.created_at, wasHeld }, now);
-    if (refused !== null) return { skip: refused };
+    const stands = await stillGoes(db, { ...by, writtenAt: queued.created_at, wasHeld }, now);
+    if ("skip" in stands) return stands;
+    untrue = stands.untrue;
   }
   if (isOff) return { skip: CALLED_OFF };
   const isAboutVisit = found.subject_kind === "appointment" && startsAboutVisit(found.event);
-  return { id, ...own, visitId: isAboutVisit ? found.subject_id : null, visitAhead: found.visit_ahead === 1 };
+  return { id, ...own, visitId: isAboutVisit ? found.subject_id : null, visitAhead: found.visit_ahead === 1, untrue };
 }
 
 /** A message of ops' own as it goes to one person. */
@@ -209,7 +213,7 @@ function untrueOfVisit(start: Date, { written, now }: { readonly written: string
  */
 export async function composeOwnMessage(
   db: D1Database,
-  { id, kind, visitId }: Pick<OwnSend, "id" | "kind" | "visitId">,
+  { id, kind, visitId, untrue = {} }: Pick<OwnSend, "id" | "kind" | "visitId"> & Partial<Pick<OwnSend, "untrue">>,
   {
     personId,
     origin,
@@ -231,7 +235,7 @@ export async function composeOwnMessage(
   const start = person.visit_at === null ? null : new Date(person.visit_at);
   const day = start === null ? null : indiaDate(start);
   return {
-    untrue: start === null || person.stands === 0 ? {} : untrueOfVisit(start, at),
+    untrue: { ...untrue, ...(start === null || person.stands === 0 ? {} : untrueOfVisit(start, at)) },
     template: id,
     params: [firstNameOf(person.name), day === null ? "" : shortDate(day), `${origin}/book`],
     hindi: day === null ? {} : { 2: hindiDate(day) },

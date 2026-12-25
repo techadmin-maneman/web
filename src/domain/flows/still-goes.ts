@@ -4,11 +4,14 @@
 // and judged by the engine's own code, as though the step were not done. Its reminder hour alone is not asked again. In a
 // flow ops made it is asked too whether a later run has said it since.
 
+import { indiaDate } from "../../lib/india-time.ts";
 import { createLogger } from "../../log.ts";
 import { walkedBy } from "../../policy/flow-after-messages.ts";
 import { holdsPlace, isTakenBack, settle } from "../../policy/flow-place.ts";
-import { isMet, walk, type Action, type Walkable } from "../../policy/flow-walk.ts";
+import { isMet, walk, type Action, type Clock, type Walkable } from "../../policy/flow-walk.ts";
+import { untrueADayOn } from "../../policy/time-words.ts";
 import { cityReminderHours } from "../cities/city-rules.ts";
+import type { Staleness } from "../messages/visit-messages.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { sourcesOf } from "./made-flows.ts";
 import { openRuns, type OpenRun } from "./open-runs.ts";
@@ -71,9 +74,9 @@ function isHeldBack({ steps }: Walkable, step: string, { lastLeft, now: facts }:
   return (said?.unless ?? []).some((each) => "sent" in each && isMet(each, read, now));
 }
 
-/** Whether the run would do the step now, from where it was as the step was reached, with every fact as it stands. */
+/** Whether the run would do the step now by a clock, from where it was as the step was reached, with every fact as it stands. */
 function wouldDo(
-  pass: Pass,
+  { pass, at }: { readonly pass: Pass; readonly at: Clock },
   flow: FlowToRun,
   { run, source }: { readonly run: OpenRun; readonly source: Source },
   { step, writtenAt }: Written,
@@ -87,7 +90,6 @@ function wouldDo(
   const then = { ...run, now: { ...run.now, done: doneBefore } };
   const facts = nowOf(then, { flow: version, gone: source.gone, now: pass.now });
   if (isHeldBack(version, step, run, pass.now)) return false;
-  const at = clockOf(run, pass);
   if (holdsPlace(version)) {
     // The step a path aside goes back to is not known here: a run that ended has lost it.
     if (isTakenBack(version, step, facts)) return false;
@@ -96,20 +98,27 @@ function wouldDo(
   return walk(version, facts, at, run.from).open.some((open) => open.step.id === step);
 }
 
-/** Why a message no longer goes; null while it does. */
-export async function stillGoes(db: D1Database, written: Written, now: Date): Promise<string | null> {
+/** Why a message no longer goes, or what its words may not say while it does. */
+export async function stillGoes(db: D1Database, written: Written, now: Date): Promise<Staleness> {
   const [figures, cities, [loaded]] = await Promise.all([
     readOpsInputs(db, now),
     cityReminderHours(db),
     loadFlows(db, [written.flow]),
   ]);
   const flow = loaded?.flow ?? null;
-  if (flow === null) return "its flow cannot be run";
+  if (flow === null) return { skip: "its flow cannot be run" };
   const { promotionTimes } = figures;
   const hours = { national: figures.reminderHour, cities };
   const pass: Pass = { db, now, log: createLogger(), hours, valueOf: figuresOf(figures), kinds: {}, promotionTimes };
   const found = await readAgain(pass, written);
-  if (found === null) return "what it is about has changed";
-  if (isClosed(pass, flow, found) || !wouldDo(pass, flow, found, written)) return "its step would not go now";
-  return (await saidSince(db, written)) ? "a later one says it" : null;
+  if (found === null) return { skip: "what it is about has changed" };
+  if (isClosed(pass, flow, found) || !wouldDo({ pass, at: clockOf(found.run, pass) }, flow, found, written)) {
+    return { skip: "its step would not go now" };
+  }
+  if (await saidSince(db, written)) return { skip: "a later one says it" };
+  // By a clock that gives it no later day than its own, one that waited for the hours would not go.
+  if (wouldDo({ pass, at: pass }, flow, found, written)) return { untrue: {} };
+  const { visit, service_due, credits_end } = found.run.now.moments;
+  const day = visit ?? service_due ?? credits_end;
+  return { untrue: untrueADayOn(day === undefined ? null : indiaDate(day), indiaDate(now)) };
 }

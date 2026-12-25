@@ -2,7 +2,9 @@
 // weeks on". At another time they would be untrue, so a flow is not published so nor words approved so
 // (./flow-timing.ts), and a message late for them is not sent (../queues/send-content.ts).
 
-const TIMES_NAMED = ["tomorrow", "today", "soon", "counted", "since", "either"] as const;
+import { addDays } from "../lib/india-time.ts";
+
+const TIMES_NAMED = ["tomorrow", "today", "soon", "counted", "yesterday", "since", "either"] as const;
 export type TimeNamed = (typeof TIMES_NAMED)[number];
 
 /** Why a message would be untrue were it to go now, by the time its words might name; none for a time that holds. */
@@ -53,9 +55,11 @@ const PATTERNS: Readonly<Record<TimeNamed, RegExp>> = {
     `(?:in|within) (?:about |around |the next )?(?:${MANY}) (?:${UNITS})|(?:${MANY}) (?:${UNITS}) (?:to go|from now)|` +
       `(?:${MANY_IN_HINDI}) (?:घंटे|घंटों|मिनट)(?: के अंदर| के भीतर| में)`,
   ),
+  /** In Hindi it is the word for tomorrow. */
+  yesterday: whole("yesterday"),
   // Hindi is written with the dot under फ and without.
   since: whole(
-    "(?:days?|weeks?|months?) (?:on|ago)|yesterday|last week|पिछले हफ़?्त(?:ा|े)|" +
+    "(?:days?|weeks?|months?) (?:on|ago)|last week|पिछले हफ़?्त(?:ा|े)|" +
       "(?:दिन(?:ों)?|हफ़?्त(?:ा|े|ों)|महीन(?:ा|े|ों)) पहले",
   ),
   /** Days or weeks away, still to come or gone by: "two days later", and परसों, which is either side of today. */
@@ -72,6 +76,20 @@ export function timesNamed(text: string): TimeSaid[] {
     const [word] = PATTERNS[time].exec(read) ?? [];
     return word === undefined ? [] : [{ time, word }];
   });
+}
+
+/**
+ * What is untrue of a message that goes the day after it fell due, though it was true then: "today", but where that is
+ * the day it is about, "tomorrow" once that day has come, and "yesterday" once it is two days gone. In Hindi one word is
+ * both. Without a day of theirs, "tomorrow" may be of anything.
+ */
+export function untrueADayOn(day: string | null, today: string): UntrueNow {
+  const why = "it fell due the day before";
+  return {
+    ...(day === today ? {} : { today: why }),
+    ...(day === today || day === addDays(today, -2) ? { tomorrow: why } : {}),
+    ...(day === addDays(today, -2) ? { yesterday: why } : {}),
+  };
 }
 
 /** Why a text is not sent now: the first time it names that no longer holds; undefined where all do. */

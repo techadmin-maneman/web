@@ -7773,6 +7773,20 @@
    "added": "2026-12-25",
    "ref": "test/worker/flows/around-a-call.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M671",
+   "class": "state",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a rule about the day a run is about is tried for every day a run can have (a visit, one called off, a service due, free visits ending) and with words that name a day, today, tomorrow and yesterday, in both languages, as sent",
+   "source": "PR 51, ninth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/flows/around-a-call.test.ts",
+   "automate": "test"
   }
  ]
 }

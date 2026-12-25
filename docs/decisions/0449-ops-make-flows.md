@@ -50,8 +50,9 @@ messages to keep to the day.
    ([0319](0319-rules-that-hold-together.md)).
 9. **The hours are asked as the step comes up and again as the message is sent,** so one tried again at night waits too.
    It counts in the day's limit on the day it goes. Set to "That day only", one that falls due after the hours goes at the
-   next opening, or at that day's reminder hour where it goes from that, and not after that day, nor once a
-   visit it was ahead of has begun. One whose words name a time the wait would make untrue is not sent.
+   next opening, or at that day's reminder hour where it goes from that, and not after that day. Carried
+   to the next day so, it does not go once a visit it was ahead of has begun, or free visits have ended, nor where the
+   wait makes a "today", "tomorrow" or "yesterday" in its words untrue.
    One that waits is let go, not sent, once a message about their visit is due behind it, so a promotion never holds back
    or loses a reminder.
 

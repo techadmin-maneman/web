@@ -177,7 +177,7 @@ describe("a flow ops made", () => {
       step: "again",
       writtenAt: later(2 * DAY).toISOString(),
     };
-    expect(await stillGoes(env.DB, written, later(2 * DAY + 1))).toBeNull();
+    expect(await stillGoes(env.DB, written, later(2 * DAY + 1))).toEqual({ untrue: {} });
   });
 
   it("is served though another of ops' flows fails, which is told", async () => {

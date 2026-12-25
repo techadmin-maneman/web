@@ -19,7 +19,7 @@ import { sendMessage } from "../../../src/queues/messaging.ts";
 import { captureLogs, fakeDependencies, markDatabase } from "../basics.ts";
 import { LIMITS, run } from "../calls/someone-to-call.ts";
 import { LINES, type Line } from "../calls/two-providers.ts";
-import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aChat, aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { aboutTheirVisit, added, passAll, promotional } from "../messages/own-message-fixtures.ts";
 import { config, log } from "../messages/visit-messages-fixtures.ts";
 import { FIGURES, passOf as timedPass } from "./timed-pass.ts";
@@ -81,7 +81,8 @@ async function setHours(opens: number, closes: number): Promise<void> {
 }
 
 /** A flow ops made for each visit booked, with these steps. */
-async function flowOf(...steps: FlowStep[]): Promise<void> {
+const flowOf = (...steps: FlowStep[]) => flowFrom("visit_booked", ...steps);
+async function flowFrom(event: string, ...steps: FlowStep[]): Promise<void> {
   const at = on(1, "08:00").toISOString();
   await run(
     `INSERT INTO flows (id, name, position, is_on, locked, step_locks, begins_at, made_at)
@@ -89,7 +90,7 @@ async function flowOf(...steps: FlowStep[]): Promise<void> {
     at,
   );
   const definition = {
-    ...{ starts: [{ event: "visit_booked", often: "every_time" }], only_for: [], leaves: [], falls: [] },
+    ...{ starts: [{ event, often: "every_time" }], only_for: [], leaves: [], falls: [] },
     steps: [...steps, { id: "end", kind: "end", outcome: "done" }],
   };
   await run(
@@ -279,6 +280,100 @@ describe("a promotional message for that day only, whose visit comes before it c
     await looks("09:00");
     expect(await sent()).toEqual(["theirs 24 09:00"]);
     expect(await sentAt(on(24, at))).toEqual(comesTo);
+  });
+});
+
+describe("a promotional message for that day only, carried to the day after in a flow about another day", () => {
+  /** A run of theirs of a flow of ops' own, by the day it is about: what was called off, or is due or ends, on the 24th. */
+  const about = async (event: string, [kind, id]: readonly [string, string], counted: Date, moment = counted) => {
+    await run(
+      `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at, started_at)
+       VALUES ('r1', 'ready', 1, ?1, ?2, ?3, ?4, ?5, ?6, ?6)`,
+      ...[PERSON, kind, id, event, counted.toISOString(), moment.toISOString()],
+    );
+  };
+  const theirs = async (goes: string, en: string, hi = en) => {
+    const words = promotional().words;
+    const said = {
+      en: { ...words.en, text: `Hi {{1}}, ${en}.\nPick a day: {{3}}` },
+      hi: { labels: words.hi?.labels ?? [], text: `नमस्ते {{1}}, ${hi}।\nदिन चुनें: {{3}}` },
+    };
+    const message = await passed(added({ ...promotional(), words: said }));
+    return { ...say(message, { late: "same_day" }), goes } as FlowStep;
+  };
+  const hourOn = (step: string): FlowStep => ({
+    ...{ id: "eve", kind: "wait", next: step },
+    until: { after: "trigger", by: { hours: 1 } },
+  });
+  const calledOff = async (visit: string, step: FlowStep) => {
+    await flowFrom("visit_cancelled", hourOn("theirs"), step);
+    await aVisit({
+      ...{ id: "v", person_id: PERSON, type: "service", status: "cancelled" },
+      ...{ window_start: on(24, visit).toISOString() },
+    });
+    await about("visit_cancelled", ["appointment", "v"], on(23, "20:30"));
+    await minutes(on(23, "21:30"), on(24, "09:00"), on(24, "18:00"));
+  };
+  const LATE_FOR_ITS_WORDS = { state: "skipped", why: "it fell due the day before" };
+
+  it.each([
+    ["08:30", "any_time", "09:00"],
+    ["11:00", "any_time", "09:00"],
+    ["17:00", "from_reminder_hour", "18:00"],
+    ["19:00", "from_reminder_hour", "18:00"],
+  ])("goes about a visit called off that was at %s, as it never begins, %s", async (visit, goes, at) => {
+    await calledOff(visit, await theirs(goes, "sorry this one is off", "यह विज़िट नहीं होगी"));
+    expect(await sent()).toEqual([`theirs 24 ${at}`]);
+    expect(await sentAt(on(24, at))).toEqual(SENT);
+  });
+
+  const DAYS = {
+    "of free visits that end": async (step: FlowStep, day: number) => {
+      const until = { before: "credits_end", by: { days: 24 - day }, at: "21:00" } as const;
+      await flowFrom("credits_ending", { id: "eve", kind: "wait", until, next: "theirs" }, step);
+      await about("credits_ending", ["credit_ledger", "c1"], on(24, "23:59"), on(20, "10:00"));
+    },
+    "of a service due": async (step: FlowStep, day: number) => {
+      const until = { before: "service_due", by: { days: 24 - day }, at: "21:00" } as const;
+      await flowFrom("service_due", { id: "eve", kind: "wait", until, next: "theirs" }, step);
+      // Thirty days on, it is due on the 24th.
+      const done = new Date("2026-08-25T10:00:00+05:30").toISOString();
+      const visit = { id: "v", person_id: PERSON, type: "service", status: "completed" };
+      await aVisit({ ...visit, window_start: done, synced_at: done });
+      await about("service_due", ["appointment", "v"], new Date(done), on(20, "10:00"));
+    },
+  };
+  describe.each(Object.entries(DAYS))("%s", (_of, start) => {
+    it.each([
+      ["en", "it is tomorrow", LATE_FOR_ITS_WORDS],
+      ["hi", "it is tomorrow", LATE_FOR_ITS_WORDS],
+      ["en", "it is soon", SENT],
+      ["hi", "it is soon", SENT],
+      ["en", "it is today", SENT],
+    ])("in %s, the evening before, says no day the wait made untrue: %s", async (language, words, comesTo) => {
+      await aChat({ mobile_e164: "+919810000001", language, last_inbound_at: on(23, "12:00").toISOString() });
+      const hindi = words.includes("tomorrow") ? "कल है" : "पास है";
+      await start(await theirs("any_time", words, hindi), 23);
+      await minutes(on(23, "21:00"), on(24, "09:00"));
+      expect(await sent()).toEqual(["theirs 24 09:00"]);
+      expect(await sentAt(on(24, "09:00"))).toEqual(comesTo);
+    });
+  });
+
+  it("does not go once their free visits have ended", async () => {
+    await DAYS["of free visits that end"](await theirs("any_time", "use what is left", "जो बचा है"), 24);
+    await minutes(on(24, "21:00"), on(25, "09:00"), on(25, "18:00"));
+    expect(await sent()).toEqual([]);
+  });
+
+  it.each([
+    ["it is today", LATE_FOR_ITS_WORDS],
+    ["it is time", SENT],
+  ])("goes the day after a service came due, but where its words say that day: %s", async (words, comesTo) => {
+    await DAYS["of a service due"](await theirs("any_time", words, "समय है"), 24);
+    await minutes(on(24, "21:00"), on(25, "09:00"));
+    expect(await sent()).toEqual(["theirs 25 09:00"]);
+    expect(await sentAt(on(25, "09:00"))).toEqual(comesTo);
   });
 });
 
