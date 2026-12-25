@@ -169,6 +169,8 @@ export const editing = {
       end: (end: string) => end,
     },
     now: (what: string, before: string, now: string) => `${what}: ${before}, now ${now}`,
+    kind: (name: string) => `kind ${name}`,
+    noKind: "not chosen",
     /** Several places have quotes of their own. */
     after: (place: string) => (place.startsWith("“") ? `after ${place}` : `after “${place}”`),
     /** Which of a flow's waits one is, by the times they come at. */
@@ -202,6 +204,7 @@ export const editing = {
     fallRemoved: (change: string, on: string) => `Removed: Fall-off, ${change}: on “${on}”`,
   },
   checks: {
+    kinds: "Every call has a kind, and branches ask what it finds out",
     waits: "The waits are in order",
     launches: "Launch messages go only to those who said yes",
     leads: "Every path and fall-off leads somewhere",
@@ -234,6 +237,9 @@ export const editing = {
     untrueNow: (message: string, word: string) =>
       `“${message}” says “${word}”, and now goes at another time. Change its words or when it goes.`,
     words: (step: string) => `“${step}” has words that can’t go out yet.`,
+    noKind: (call: string) => `“${call}” has no kind of call. Choose one.`,
+    answerGone: (call: string, kind: string, answer: string) =>
+      `“${call}” is ${kind} now, which doesn’t find out “${answer}”. Change the branch, or the kind.`,
     callsOff: "Calls aren’t switched on yet.",
     whole: "The flow doesn’t join up. Discard the changes and start again.",
   },

@@ -2,6 +2,7 @@
 // and what stops it going live.
 
 import { z } from "@hono/zod-openapi";
+import { CallKindShape } from "../../policy/call-kinds.ts";
 import { MESSAGE_CONSENTS } from "../../policy/consents.ts";
 import { WORDING_STANDINGS } from "../../policy/wording-standings.ts";
 
@@ -20,7 +21,18 @@ const ChangeSchema = z
     z.object({ change: z.enum(["added", "moved"]), step: Named, on: PutOnSchema }).strict(),
     z
       .object({
-        change: z.enum(["removed", "until", "past", "goes", "late", "unless", "off", "call", "paths_order"]),
+        change: z.enum([
+          "removed",
+          "until",
+          "past",
+          "goes",
+          "late",
+          "unless",
+          "off",
+          "call_kind",
+          "call",
+          "paths_order",
+        ]),
         step: Named,
       })
       .strict(),
@@ -37,9 +49,10 @@ const FaultSchema = z
   .union([
     z.object({ check: z.literal("waits"), step: Named, before: Named }).strict(),
     z.object({ check: z.literal("nowhere"), of: z.enum(["step", "fall", "aside"]), id: Named }).strict(),
-    z.object({ check: z.enum(["unreached", "launches", "approved", "day"]), step: Named }).strict(),
+    z.object({ check: z.enum(["unreached", "launches", "approved", "day", "no_kind"]), step: Named }).strict(),
     z.object({ check: z.enum(["empty", "calls_off"]) }).strict(),
     z.object({ check: z.literal("new_words"), step: Named, standing: z.enum(WORDING_STANDINGS) }).strict(),
+    z.object({ check: z.literal("answer_gone"), step: Named, call: Named, answer: Named }).strict(),
     z.object({ check: z.literal("untrue"), step: Named, word: z.string(), wait: z.union([Named, z.null()]) }).strict(),
     z.object({ check: z.literal("words"), step: Named, problem: z.string() }).strict(),
     z.object({ check: z.literal("whole"), problem: z.string() }).strict(),
@@ -93,3 +106,13 @@ export const DraftStateSchema = z
   })
   .strict()
   .openapi("FlowDraft");
+
+/** A kind a flow's call may be of. */
+export const CallKindNow = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    finds: CallKindShape.shape.finds,
+    told: CallKindShape.shape.told,
+  })
+  .strict();

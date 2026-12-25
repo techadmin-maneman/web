@@ -17,6 +17,7 @@ import { MADE_UP } from "../../policy/made-up-person.ts";
 import type { CallingProvider, Turn } from "../../providers/calling/index.ts";
 import { callStanding } from "../flows/call-standing.ts";
 import type { CallAt } from "../flows/call-wordings.ts";
+import { kindsNow } from "../flows/kinds-now.ts";
 import { testMobileOf } from "../ops/staff-mobiles.ts";
 import { opsEntry, recordAudit, type Written } from "../platform/audit.ts";
 import { versionInUse } from "./call-agents.ts";
@@ -87,7 +88,7 @@ export async function placeTestCall(
     mobileE164: found.mobileE164,
     language,
     script: said,
-    asks,
+    asks: version?.finds ?? asks,
     about: version === null ? "" : toldOfThem(version.told, theirs),
   });
   if (placed.state === "placed") return { state: "calling", id: placed.id };
@@ -121,6 +122,13 @@ async function wordsTried(db: D1Database, { flow, step }: CallAt, reference: str
   return row === null ? null : storedJson(CallWords, row.words, "call_wordings.words");
 }
 
+/** What a call of these words finds out: its kind's answers, as its agent carries them, or its own where it has none. */
+async function findsOf(db: D1Database, { name }: CallingProvider, words: CallWords): Promise<readonly Ask[]> {
+  const { call_kind: kind, asks } = words;
+  if (kind === undefined) return asks;
+  return (await versionInUse(db, name, kind))?.finds ?? (await kindsNow(db)).get(kind) ?? asks;
+}
+
 /** What a test has come to by now; null for a call that is no test of this step's, so that no client's is ever told. */
 export async function readTestCall(
   { db, provider }: { readonly db: D1Database; readonly provider: CallingProvider },
@@ -134,13 +142,14 @@ export async function readTestCall(
   const words = await wordsTried(db, at, now.reference);
   if (words === null) return null;
   const { result, seconds, transcript } = now;
-  const answers = answersOf(words.asks, now.answers);
+  const asks = await findsOf(db, provider, words);
+  const answers = answersOf(asks, now.answers);
   return {
     state: "ended",
     result,
     seconds,
     note: keptNote(now.note),
-    found: words.asks.map(({ key, name, type }) => ({ name, type, answer: answers[key] ?? null })),
+    found: asks.map(({ key, name, type }) => ({ name, type, answer: answers[key] ?? null })),
     transcript,
   };
 }

@@ -54,6 +54,8 @@ interface AskRefusal {
 export type CallWordRefusal =
   | { readonly at: "en" | "hi"; readonly why: Refusal | "language" }
   | { readonly at: "asks"; readonly ask: null; readonly why: "too_many" }
+  /** It names a kind of call that is not there, or is retired. */
+  | { readonly at: "call_kind"; readonly why: "gone" }
   /** `ask` is the place of the thing to find out that is refused, from 0. */
   | ({ readonly at: "asks"; readonly ask: number } & AskRefusal);
 

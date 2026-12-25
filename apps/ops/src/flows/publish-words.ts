@@ -211,6 +211,10 @@ export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): s
         [drawers.goesTo(skipWords(was, before ?? "")), drawers.goesTo(skipWords(now, after ?? ""))],
       );
     }
+    case "call_kind": {
+      const [had, has] = [was, now].map((flow) => kindName(flow, change.step) ?? copy.noKind);
+      return copy.now(named(now, change.step), copy.kind(had ?? ""), has ?? "");
+    }
     case "unless":
     case "call":
       return copy.changed(named(now, change.step));
@@ -259,6 +263,16 @@ const drafted = (flow: FlowRead, faults: readonly PublishFault[]): string[] => [
   ),
 ];
 
+/** The name of a call's kind; null where it has none that is there. */
+export function kindName({ definition, call_kinds: kinds = [] }: FlowRead, call: string): string | null {
+  const step = definition.steps.find(({ id }) => id === call);
+  return step?.kind === "call" ? (kinds.find(({ id }) => id === step.call_kind)?.name ?? null) : null;
+}
+
+/** What an answer its call no longer finds out was called: by its key, as a kind that has it says. */
+export const goneName = ({ call_kinds: kinds = [] }: FlowRead, answer: string): string =>
+  kinds.flatMap(({ finds }) => finds).find(({ key }) => key === answer)?.name ?? answer;
+
 function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFault[] = []): string {
   switch (fault.check) {
     case "launches": {
@@ -290,6 +304,10 @@ function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFa
       return wrong.whole;
     case "empty":
       return wrong.empty;
+    case "no_kind":
+      return wrong.noKind(named(flow, fault.step));
+    case "answer_gone":
+      return wrong.answerGone(named(flow, fault.call), kindName(flow, fault.call) ?? "", goneName(flow, fault.answer));
     case "calls_off":
       return wrong.callsOff;
     case "day": {
@@ -334,6 +352,8 @@ const CHECK_OF = {
   approved: "approved",
   words: "approved",
   new_words: "approved",
+  no_kind: "kinds",
+  answer_gone: "kinds",
   calls_off: null,
   untrue: null,
 } as const satisfies Record<PublishFault["check"], keyof typeof right | null>;
@@ -346,6 +366,7 @@ export interface Check {
 /** Every check in words: what is wrong first, then each that is met. */
 export function checksOf(flow: FlowRead, faults: readonly PublishFault[]): Check[] {
   const failed = new Set<string | null>(faults.map(({ check }) => CHECK_OF[check]));
+  if (!flow.definition.steps.some(({ kind }) => kind === "call")) failed.add("kinds");
   const bad = [...new Set(faults.map((fault) => faultWords(flow, fault, faults)))];
   // With nothing to send, no other check has anything to tell of.
   if (faults.some(({ check }) => check === "empty")) return bad.map((words) => ({ isMet: false, words }));

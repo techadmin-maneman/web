@@ -186,7 +186,14 @@ function accepted(definition: unknown): FlowDefinition | null {
   if (refused.length > 0) return null;
   const faults = publishFaults(flow, {
     ...{ locks: {}, made: true, valueOf: () => null, approved: new Set([OWN_WORDS]), launches: new Set() },
-    ...{ standings: new Map(), callsToApprove: new Set(), callsOn: true, times: new Map(), was: null },
+    ...{
+      standings: new Map(),
+      callsToApprove: new Set(),
+      callsOn: true,
+      kinds: new Map(),
+      times: new Map(),
+      was: null,
+    },
   });
   return faults.length === 0 ? flow : null;
 }
@@ -209,7 +216,15 @@ function afterOurs(definition: unknown): FlowDefinition | null {
     return null;
   const faults = publishFaults(now, {
     ...{ locks, made: false, valueOf: () => null, approved: new Set([OWN_WORDS, "visit_cancelled_v2"]) },
-    ...{ launches: new Set(), standings: new Map(), callsToApprove: new Set(), callsOn: true, times: new Map(), was },
+    ...{
+      launches: new Set(),
+      standings: new Map(),
+      callsToApprove: new Set(),
+      callsOn: true,
+      kinds: new Map(),
+      times: new Map(),
+      was,
+    },
   });
   return faults.length === 0 ? now : null;
 }

@@ -76,21 +76,18 @@ const evened = (value: unknown): string =>
       : each,
   );
 
+/** A call's words. What one of a kind finds out is its kind's to say, and approved there. */
 export const callWordsOf = ({ call_kind: kind, script, asks, tries, hours_apart, longest }: CallWords): CallWords => ({
   ...(kind === undefined ? {} : { call_kind: kind }),
   script,
-  asks,
+  asks: kind === undefined ? asks : [],
   tries,
   hours_apart,
   longest,
 });
 
-/** What is approved of a call's words: not what it finds out where it names a kind, as the kind's own approval covers that. */
-const approvedOf = (words: CallWords): CallWords =>
-  words.call_kind === undefined ? callWordsOf(words) : { ...callWordsOf(words), asks: [] };
-
 export const sameCallWords = (one: CallWords, other: CallWords): boolean =>
-  evened(approvedOf(one)) === evened(approvedOf(other));
+  evened(callWordsOf(one)) === evened(callWordsOf(other));
 
 type Starts = Pick<FlowDefinition, "starts">;
 

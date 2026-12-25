@@ -186,7 +186,7 @@ async function place(
     mobileE164: call.mobile_e164,
     language,
     script: said,
-    asks,
+    asks: version?.finds ?? asks,
     about,
   });
   if (placed.state === "placed" && !(await callPlaced(db, { ...call, kind }, placed, now)))

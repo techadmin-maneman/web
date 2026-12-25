@@ -91,7 +91,14 @@ describe("where not everyone who comes to a message has a visit", () => {
   const faults = (flow: FlowDefinition) =>
     publishFaults(flow, {
       ...{ locks: {}, made: true, valueOf: () => null, approved: new Set(["first_v1", "told_v1"]), was: null },
-      ...{ launches: new Set(), standings: new Map(), callsToApprove: new Set(), callsOn: true, times: new Map() },
+      ...{
+        launches: new Set(),
+        standings: new Map(),
+        callsToApprove: new Set(),
+        callsOn: true,
+        kinds: new Map(),
+        times: new Map(),
+      },
     });
   const told = { check: "day", step: "told" };
 

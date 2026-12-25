@@ -5,7 +5,7 @@
 import { z } from "zod";
 
 import { CALL_HOURS, CALL_RESULTS, LONGEST_CALL_NAME, MOST_TRIES, NOT_CALLED } from "./calls.ts";
-import { Ask, Id } from "./flow-asks.ts";
+import { Ask, Id, mayBeAnswer } from "./flow-asks.ts";
 import { nightProblems } from "./flow-daytime.ts";
 import { FLOW_CHANGES } from "./flow-changes.ts";
 import { isReadable } from "./word-checks.ts";
@@ -387,14 +387,17 @@ function conditionProblem(steps: Steps, at: string, condition: Condition): strin
     const results: readonly string[] = STEP_RESULTS[read.kind];
     return results.includes(condition.result) ? null : `${at} reads ${condition.result}, no result of ${read.id}`;
   }
+  return answerProblem(read, at, condition);
+}
+
+type ReadsAnswer = Extract<Condition, { answer: string }>;
+/** What is wrong with a condition that reads what a call found out; null where nothing is. */
+export function answerProblem(read: FlowStep, at: string, condition: ReadsAnswer): string | null {
   const ask = read.kind === "call" ? read.asks.find((each) => each.key === condition.answer) : undefined;
   if (ask === undefined) return `${at} reads ${condition.answer}, which ${read.id} does not ask`;
-  if ("known" in condition) return null;
-  const fits =
-    ask.type === "yes_no"
-      ? typeof condition.is === "boolean"
-      : ask.type === "one_of" && ask.options.some((option) => option === condition.is);
-  return fits ? null : `${at} reads an answer ${condition.answer} cannot have`;
+  return "known" in condition || mayBeAnswer(ask, condition.is)
+    ? null
+    : `${at} reads an answer ${condition.answer} cannot have`;
 }
 
 /** Whether a path taken because a message went leads to a step: it may count from that message, whichever run sent it. */

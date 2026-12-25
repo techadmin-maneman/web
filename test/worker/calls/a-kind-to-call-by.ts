@@ -58,6 +58,7 @@ export async function aCallOfAKind(
       await line.meanwhile();
       return { state: "placed", id: `sparrow/${call.reference}`, kindVersion: null };
     },
+    find: () => Promise.resolve([]),
     stop: () => Promise.resolve(false),
     read: (id) => Promise.resolve(held.get(id) ?? { state: "under_way" }),
     newsOf: () => null,

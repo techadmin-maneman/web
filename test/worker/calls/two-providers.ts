@@ -34,7 +34,11 @@ export interface Line {
 
 /** One agent, for a step that names no kind. */
 export const ANY_KIND = () =>
-  Promise.resolve([{ kind: null as unknown as string, id: "an-agent", version: "a-version", kindVersion: 1 }]);
+  Promise.resolve(
+    [null as unknown as string, "demo_booking"].map((kind) => ({
+      ...{ kind, id: "an-agent", version: "a-version", kindVersion: 1 },
+    })),
+  );
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 

@@ -18,7 +18,7 @@ import { callsToApprove } from "../../domain/flows/call-wordings.ts";
 import { wordingStandings } from "../../domain/messages/wordings.ts";
 import { FLOW_EVENTS, FlowDefinition, StepLocks } from "../../policy/flows.ts";
 import { mostPressing, WORDING_STANDINGS, type WordingStanding } from "../../policy/wording-standings.ts";
-import { DraftStateSchema, StepMessageSchema } from "./flows.schemas.ts";
+import { CallKindNow, DraftStateSchema, StepMessageSchema } from "./flows.schemas.ts";
 
 const ProblemsSchema = z.array(z.string()).openapi({
   description:
@@ -128,6 +128,9 @@ export const FlowSchema = z
     }),
     calls_to_approve: z.array(z.string()).openapi({
       description: "The calls whose new words no one has approved, by their step's ID.",
+    }),
+    call_kinds: z.array(CallKindNow).openapi({
+      description: "The kinds a call of it may be of, in their list's order: those approved and not retired.",
     }),
     campaign_links: z.array(z.object({ id: z.string(), name: z.string() }).strict()).openapi({
       description: "The campaign links any of its versions is only for, but one deleted since.",

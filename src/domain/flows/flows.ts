@@ -13,6 +13,7 @@ import { flowChanges } from "../../policy/flow-diff.ts";
 import { isPromotionTime, PROMOTION_TIMES, type PromotionTimes } from "../../policy/promotion-times.ts";
 import { settingStates } from "../platform/ops-settings.ts";
 import { callsToApprove } from "./call-wordings.ts";
+import { kindsToChoose, type KindNow } from "./kinds-now.ts";
 import { comingInto, type Coming, type ComingReads } from "./coming.ts";
 import { draftState, faultsNow, markOf, type DraftState } from "./draft-state.ts";
 import { stepOf, versionOf as runVersionOf } from "./runs.ts";
@@ -239,6 +240,8 @@ export interface FlowInFull extends Flow {
   readonly messages: (StepMessage & { readonly new_words: WordingStanding | null })[];
   /** The calls whose new words no one has approved, by step. */
   readonly calls_to_approve: string[];
+  /** The kinds its calls may be of now, with what each finds out and is told. */
+  readonly call_kinds: KindNow[];
   /** What an edit made now is made from: the draft, or the version in force without one; null with neither. */
   readonly mark: string | null;
   /** Null without a draft. */
@@ -291,12 +294,11 @@ export async function flowInFull(
     version === flow.in_force?.version ? "here" : "older",
   );
   const versions = [flow.in_force, flow.draft].flatMap((version) => version?.definition ?? []);
-  const [said, standings, waitingCalls] = await Promise.all([
+  const [said, standings, calls] = await Promise.all([
     stepMessages(db, versions),
     wordingStandings(db),
-    callsToApprove(db),
+    callsToApprove(db).then((waiting) => waiting.get(id) ?? new Set<string>()),
   ]);
-  const calls = waitingCalls.get(id) ?? new Set();
   const [was, draft] = [flow.in_force?.definition ?? null, flow.draft?.definition ?? null];
   const edited = results.find((row) => row.version === (flow.draft ?? flow.in_force)?.version)?.definition ?? null;
   const byStep = (at: readonly (InIt & { readonly step: string | null })[]) =>
@@ -321,6 +323,7 @@ export async function flowInFull(
     call_hours: callTimesNow(valueOf),
     messages: said.messages.map((each) => ({ ...each, new_words: standings.get(each.template) ?? null })),
     calls_to_approve: [...calls],
+    call_kinds: [...(await kindsToChoose(db))],
     campaign_links: await linksNamed(db, flow.versions),
     mark: edited === null ? null : await markOf(edited),
     draft_state: await draftState(db, id, {

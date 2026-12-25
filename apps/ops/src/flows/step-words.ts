@@ -2,6 +2,7 @@
 // long a wait is, what a path is for, when a message goes and how late it still may.
 
 import { rungBetween, type CallTimes } from "@rules/policy/calls.ts";
+import type { Ask } from "@rules/policy/flow-asks.ts";
 import { textOf } from "@rules/policy/flow-edits.ts";
 import type { FlowDefinition, FlowStep, Length } from "@rules/policy/flows.ts";
 import { dayClock } from "@maneman/web-kit/dates";
@@ -40,6 +41,8 @@ export interface FlowRead {
   readonly definition: FlowDefinition;
   readonly links: readonly { readonly setting: string; readonly key?: string; readonly value: number | null }[];
   readonly reminder_hour: number | null;
+  /** The kinds a call may be of; none where they were not read. */
+  readonly call_kinds?: readonly { readonly id: string; readonly name: string; readonly finds: readonly Ask[] }[];
   /** The times in Settings, which every call's own hours are cut to. */
   readonly call_hours: CallTimes;
   /** As a release last brought it, which the page's own names for its branches were written for. */

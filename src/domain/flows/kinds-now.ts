@@ -1,0 +1,36 @@
+// The kinds a flow's call may be of, as they are now (docs/decisions/0453-kinds-of-call.md): those approved and not retired,
+// each by its approved version. What changes one is in src/domain/calls/call-kind-changes.ts.
+
+import { z } from "zod";
+import { storedJson } from "../../lib/stored-json.ts";
+import { CallKindShape } from "../../policy/call-kinds.ts";
+import type { KindsNow } from "../../policy/flow-kinds.ts";
+
+const Shape = z.object({ finds: CallKindShape.shape.finds, told: CallKindShape.shape.told });
+
+/** A kind a call may be of: what it finds out, and what it is told of the person. */
+export interface KindNow extends z.infer<typeof Shape> {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** Every one of them, in their list's order. */
+export async function kindsToChoose(db: D1Database): Promise<readonly KindNow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT k.id, k.name, v.shape FROM call_kinds k JOIN call_kind_versions v ON v.kind_id = k.id
+       WHERE k.retired_at IS NULL AND v.version = (SELECT MAX(a.version) FROM call_kind_versions a
+         WHERE a.kind_id = k.id AND a.approved_at IS NOT NULL)
+       ORDER BY k.position, k.id`,
+    )
+    .all<{ readonly id: string; readonly name: string; readonly shape: string }>();
+  return results.map(({ id, name, shape }) => ({ id, name, ...storedJson(Shape, shape, "call_kind_versions.shape") }));
+}
+
+export const kindsNow = async (db: D1Database): Promise<KindsNow> =>
+  new Map((await kindsToChoose(db)).map(({ id, finds }) => [id, finds]));
+
+/** Holds while none of these kinds is retired, their IDs in JSON bound at `kinds`. */
+export const noneRetiredSql = (kinds: number): string =>
+  `NOT EXISTS (SELECT 1 FROM call_kinds k JOIN json_each(?${String(kinds)}) n ON n.value = k.id
+               WHERE k.retired_at IS NOT NULL)`;

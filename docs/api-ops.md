@@ -62579,7 +62579,8 @@ Request body:
                   "day",
                   "number",
                   "words",
-                  "one_of"
+                  "one_of",
+                  "time"
                 ]
               },
               "answer": {
@@ -79250,6 +79251,125 @@ Request body:
       },
       "description": "The calls whose new words no one has approved, by their step's ID."
     },
+    "call_kinds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "finds": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "yes_no",
+                        "day",
+                        "time",
+                        "number",
+                        "words"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "type"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "one_of"
+                      ]
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "minItems": 2
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "type",
+                    "options"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "told": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "first_name",
+                "full_name",
+                "language",
+                "lead_or_client",
+                "area",
+                "area_served",
+                "address",
+                "visit_day",
+                "visit_time",
+                "technician_first_name",
+                "fit_date",
+                "patch_range",
+                "service_due",
+                "hair_profile",
+                "amount_due",
+                "last_payment",
+                "bought",
+                "staff_notes",
+                "chats"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "finds",
+          "told"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The kinds a call of it may be of, in their list's order: those approved and not retired."
+    },
     "campaign_links": {
       "type": "array",
       "items": {
@@ -79332,6 +79452,7 @@ Request body:
     "call_hours",
     "messages",
     "calls_to_approve",
+    "call_kinds",
     "campaign_links",
     "waiting",
     "awaiting_yes",
@@ -80402,6 +80523,10 @@ Request body:
                 "minLength": 1,
                 "maxLength": 60
               },
+              "call_kind": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+              },
               "script": {
                 "type": "object",
                 "properties": {
@@ -80438,6 +80563,7 @@ Request body:
                           "enum": [
                             "yes_no",
                             "day",
+                            "time",
                             "number",
                             "words"
                           ]
@@ -82570,6 +82696,7 @@ Request body:
             "late",
             "unless",
             "off",
+            "call_kind",
             "call",
             "paths_order"
           ]
@@ -82756,7 +82883,8 @@ Request body:
             "unreached",
             "launches",
             "approved",
-            "day"
+            "day",
+            "no_kind"
           ]
         },
         "step": {
@@ -82813,6 +82941,33 @@ Request body:
         "check",
         "step",
         "standing"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "check": {
+          "type": "string",
+          "enum": [
+            "answer_gone"
+          ]
+        },
+        "step": {
+          "type": "string"
+        },
+        "call": {
+          "type": "string"
+        },
+        "answer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "check",
+        "step",
+        "call",
+        "answer"
       ],
       "additionalProperties": false
     },
@@ -83878,6 +84033,10 @@ Request body:
                     "minLength": 1,
                     "maxLength": 60
                   },
+                  "call_kind": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                  },
                   "script": {
                     "type": "object",
                     "properties": {
@@ -83914,6 +84073,7 @@ Request body:
                               "enum": [
                                 "yes_no",
                                 "day",
+                                "time",
                                 "number",
                                 "words"
                               ]
@@ -87713,6 +87873,7 @@ Request body:
                 "enum": [
                   "yes_no",
                   "day",
+                  "time",
                   "number",
                   "words"
                 ]
@@ -87819,6 +87980,10 @@ Request body:
 {
   "type": "object",
   "properties": {
+    "call_kind": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
     "script": {
       "type": "object",
       "properties": {
@@ -87855,6 +88020,7 @@ Request body:
                 "enum": [
                   "yes_no",
                   "day",
+                  "time",
                   "number",
                   "words"
                 ]
@@ -88696,7 +88862,8 @@ Request body:
                   "day",
                   "number",
                   "words",
-                  "one_of"
+                  "one_of",
+                  "time"
                 ]
               },
               "answer": {
@@ -90452,6 +90619,7 @@ Request body:
         "client.link_tag",
         "client.link_untag",
         "client.named",
+        "client.name_said",
         "client.rename",
         "client.merge",
         "client.number_remove",

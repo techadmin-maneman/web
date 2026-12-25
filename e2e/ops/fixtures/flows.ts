@@ -115,6 +115,7 @@ export const AFTER_THE_DEMO: Flow = {
   nobody_yet: false,
   on_older: 0,
   calls_to_approve: [],
+  call_kinds: [],
   mark: "mark-1",
   draft_state: null,
   step_locks: { going_ahead: "all" },

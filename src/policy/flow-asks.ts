@@ -23,3 +23,9 @@ export const ASK_TYPES = [
   "one_of",
   "time",
 ] as const satisfies readonly Ask["type"][];
+
+/** Whether a branch may ask if an answer is this: a yes or no, or a choice of its list. */
+export const mayBeAnswer = (ask: Ask, is: boolean | string): boolean =>
+  ask.type === "yes_no"
+    ? typeof is === "boolean"
+    : ask.type === "one_of" && ask.options.some((option) => option === is);
