@@ -468,6 +468,19 @@ describe("a question in the console", () => {
     expect(isFocused("Ask another")).toBe(true);
   });
 
+  it("asks nothing over one whose act is on its way, which says alone what came of it", async () => {
+    const answer = answered<string | null>();
+    draw(inConsole(createElement(Record, { onYes: () => answer.promise }, createElement(Another))));
+    press("Ask");
+    press(YES);
+    press("Ask another");
+    await frame();
+    await answer.give(REFUSED);
+    expect(document.querySelectorAll("[data-question]")).toHaveLength(1);
+    expect(asked()?.textContent).toContain(REFUSED);
+    expect(foot()?.querySelectorAll("[role=group]")).toHaveLength(1);
+  });
+
   it("stands the one asked last where both were asked while its part was loading", async () => {
     const part = answered<{ default: typeof QuestionDrawer }>();
     const Loaded = lazy(() => part.promise);

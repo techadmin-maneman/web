@@ -55,13 +55,14 @@ function sayNo(now: RefObject<PlacedQuestion>): void {
 const STANDING = new WeakMap<HTMLElement, Set<RefObject<PlacedQuestion>>>();
 
 /**
- * Stands a question at the foot; what it gives back takes it away, and says whether it was the last. One drawn late, as
- * this part was still loading when it was asked, is over where another asked since stands: null.
+ * Stands a question at the foot; what it gives back takes it away, and says whether it was the last. It is over at once,
+ * null, where another's act is on its way, which nothing can be asked over, or where it is drawn late, as this part was
+ * still loading when it was asked, and another asked since stands.
  */
 function standAt(foot: HTMLElement, now: RefObject<PlacedQuestion>): (() => boolean) | null {
   const standing = STANDING.get(foot) ?? new Set();
   STANDING.set(foot, standing);
-  if ([...standing].some((other) => other.current.nth > now.current.nth)) {
+  if ([...standing].some(({ current }) => current.held || current.nth > now.current.nth)) {
     sayNo(now);
     return null;
   }
