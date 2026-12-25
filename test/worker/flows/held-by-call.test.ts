@@ -71,13 +71,13 @@ describe("what promotes", () => {
     });
   });
 
-  it.each<readonly [string, Rung, string?]>([
-    ["is not placed yet", { state: "due" }],
-    ["was taken by nobody", { state: "ended", result: "no_answer", seconds: 0 }],
-    ["did not connect", { state: "ended", result: "failed", seconds: 0 }],
-    ["was read, and they said nothing of it", { state: "ended", result: "done", seconds: 40 }],
+  it.each<readonly [string, Rung, string]>([
+    ["is not placed yet", { state: "due" }, PERSON],
+    ["was taken by nobody", { state: "ended", result: "no_answer", seconds: 0 }, PERSON],
+    ["did not connect", { state: "ended", result: "failed", seconds: 0 }, PERSON],
+    ["was read, and they said nothing of it", { state: "ended", result: "done", seconds: 40 }, PERSON],
     ["was to somebody else", { state: "placing" }, ANOTHER],
-  ])("goes where the call %s", async (_what, call, to = PERSON) => {
+  ])("goes where the call %s", async (_what, call, to) => {
     await aCallTo(to, call, before(20));
     expect(await goes()).toBe(true);
   });
