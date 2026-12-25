@@ -1,11 +1,11 @@
 // The upload box (packages/ui/FilePick.tsx): what is chosen stands in it by its name and size, another takes its place,
-// and Remove empties it; and the text of a file its caller hears (apps/ops/src/lib/use-file-text.ts), never one replaced
+// and Remove empties it; and the text of a file its caller hears (apps/ops/src/lib/useFileText.ts), never one replaced
 // or removed before it was read.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { useFileText } from "../../apps/ops/src/lib/use-file-text.ts";
+import { useFileText } from "../../apps/ops/src/lib/useFileText.ts";
 import { Field } from "../../packages/ui/Field.tsx";
 import { FilePick } from "../../packages/ui/FilePick.tsx";
 import { files } from "../../packages/ui/words.ts";

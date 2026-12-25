@@ -223,7 +223,7 @@ export const boxes: readonly Sample[] = [
       // The pieces counted by their labels, as a delivery's are.
       [
         STATES.locked,
-        () => boxed(FIELDS.pieces, (control) => <NumberInput {...control} readOnly width="figure" defaultValue={3} />),
+        () => boxed(FIELDS.came, (control) => <NumberInput {...control} readOnly width="figure" defaultValue={3} />),
       ],
       ["In rupees", () => price("2200")],
       ["In lakhs", () => price("250000.50")],

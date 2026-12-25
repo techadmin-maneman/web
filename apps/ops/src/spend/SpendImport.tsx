@@ -16,7 +16,7 @@ import { type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { spend as copy } from "../content/spend.ts";
-import { useFileText } from "../lib/use-file-text.ts";
+import { useFileText } from "../lib/useFileText.ts";
 import { readSpendCsv, type SpendRead } from "./spend-csv.ts";
 import { spendApi } from "./spend-api.ts";
 

@@ -22,7 +22,7 @@ import type { Stock } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
 import { useAccess } from "../lib/access.ts";
 import { saveFile } from "../lib/save-file.ts";
-import { useFileText } from "../lib/use-file-text.ts";
+import { useFileText } from "../lib/useFileText.ts";
 import {
   movementsTemplate,
   readMovements,

@@ -187,7 +187,7 @@ test("says what a file that is not the template waits for, and keeps the file it
   const picker = page.waitForEvent("filechooser");
   await drawer.getByLabel(words.file).click();
   await picker;
-  await expect(drawer.getByText("stock-movements.csv")).toBeVisible();
+  await expect(drawer.getByText(words.templateName)).toBeVisible();
   await expect(drawer.getByText(words.read(1), { exact: true })).toBeVisible();
   await drawer.getByRole("button", { name: files.remove }).click();
   await expect(drawer.getByText(files.choose, { exact: true })).toBeVisible();
