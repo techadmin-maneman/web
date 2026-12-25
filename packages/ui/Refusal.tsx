@@ -54,9 +54,13 @@ export function Refusal({
 }
 
 /** What one press outside a form was refused: the message at the window's foot, the page read again as above. */
-export function RefusedPress({ said }: { readonly said: string | null }) {
+export function RefusedPress({ said, again }: { readonly said: string | null; readonly again?: () => void }) {
   useRereadOnChange(said);
-  return said === null ? null : <Toast tone="failed">{said}</Toast>;
+  return said === null ? null : (
+    <Toast tone="failed" again={again}>
+      {said}
+    </Toast>
+  );
 }
 
 /** The first box marked wrong in the smallest part of the page that holds one and this line, a <form> or not. */

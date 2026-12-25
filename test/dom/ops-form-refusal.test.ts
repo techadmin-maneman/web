@@ -89,4 +89,17 @@ describe("one press refused, outside a form", () => {
     expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toBe("Unknown place.");
     expect(refresh).toHaveBeenCalledWith("Unknown place.");
   });
+
+  it("sends it again from the message, once", () => {
+    const again = vi.fn();
+    act(() => {
+      root.render(createElement(RefusedPress, { said: "That didn’t save.", again }));
+    });
+    const button = document.querySelector<HTMLElement>("[data-messages] button");
+    act(() => {
+      button?.click();
+      button?.click();
+    });
+    expect(again).toHaveBeenCalledTimes(1);
+  });
 });

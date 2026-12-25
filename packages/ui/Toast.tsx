@@ -3,12 +3,26 @@
 // them has gone. Only for a plain confirmation, "Saved" or "Recorded": a message the reader must act on or copy, as a
 // payment link or a code just made, stays beside its form (./InlineMessage.tsx).
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { say, type Saying } from "./say.ts";
 
-export function Toast({ tone, children }: { readonly tone?: Saying["tone"]; readonly children: string }) {
+export function Toast({
+  tone,
+  again,
+  children,
+}: {
+  readonly tone?: Saying["tone"];
+  /** Try again, for what failed: as the screen last gave it, and never a reason to say the words twice. */
+  readonly again?: (() => void) | undefined;
+  readonly children: string;
+}) {
+  const latest = useRef(again);
   useEffect(() => {
-    say({ words: children, tone });
-  }, [children, tone]);
+    latest.current = again;
+  });
+  const offers = again !== undefined;
+  useEffect(() => {
+    say({ words: children, tone, again: offers ? () => latest.current?.() : undefined });
+  }, [children, tone, offers]);
   return null;
 }
