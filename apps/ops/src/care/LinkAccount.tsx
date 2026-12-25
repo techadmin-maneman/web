@@ -111,7 +111,6 @@ function SaveNew({ conversationId, onThread }: LinkProps) {
           {(control) => (
             <MobileInput
               {...control}
-              className={styles.mobile}
               prefix="+91"
               value={mobile}
               onChange={(event) => {

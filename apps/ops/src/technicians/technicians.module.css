@@ -95,7 +95,6 @@ td:has(.base) {
 .select {
   display: block;
   width: 100%;
-  margin-top: var(--sp-8);
 }
 
 /* ---- One phone, and its revoke ------------------------------------------- */

@@ -67,7 +67,6 @@
   display: block;
   width: 100%;
   min-height: var(--sp-48);
-  margin-top: var(--sp-8);
   resize: vertical;
 }
 

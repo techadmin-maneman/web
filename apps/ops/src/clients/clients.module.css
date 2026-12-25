@@ -266,11 +266,6 @@
   margin-block: calc(-1 * var(--sp-8));
 }
 
-/* A mobile number's box as far beneath its label as every other box. */
-.mobile {
-  margin-top: var(--sp-8);
-}
-
 /* A name and its value on one baseline, a link's words at its tap height included. */
 .addressRow {
   display: flex;
@@ -416,7 +411,6 @@
 .numberField {
   display: block;
   width: var(--ops-piece-column);
-  margin-top: var(--sp-8);
 }
 
 /* The reasons, set as a move's are: a square that fills with ink when chosen. */

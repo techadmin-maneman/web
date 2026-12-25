@@ -6,6 +6,7 @@
 // those are the shared TimePicker and DateRange.
 
 import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOTS = ["apps/ops/src", "apps/app/src", "apps/tech/src", "site/src"];
@@ -92,5 +93,47 @@ describe("the controls the apps and the site draw", () => {
     const end = (name: string) => `<Field label={copy.${name}}>{(control) => <DateInput {...control} />}</Field>`;
     expect(periodOfTwoBoxes(end("from") + end("to"))).toBe(true);
     expect(periodOfTwoBoxes(end("received") + end("expires"))).toBe(false);
+  });
+});
+
+/** A box in its Field, by the names its Field gives it, up to the class a screen puts on it. */
+const FIELDS_BOX = /\{\.\.\.control\}(?:(?!\/>|<).)*?className=\{(\w+)\.(\w+)\}/gs;
+const ROOM_ABOVE = /(?:^|[;\s])margin(?:-top|-block|-block-start)?:(?!\s*0[;\s])/;
+
+/** Each class of a stylesheet that adds room above what wears it. */
+const roomyIn = (css: string): Set<string> =>
+  new Set(
+    [...withoutComments(css).matchAll(/([^{}]*)\{([^{}]*)\}/g)]
+      .filter(([, , rules = ""]) => ROOM_ABOVE.test(rules))
+      .flatMap(([, selector = ""]) => [...selector.matchAll(/\.([\w-]+)/g)].map(([, name = ""]) => name)),
+  );
+
+/** The boxes of a screen that stand another room beneath their label than every other: one with a hidden label may. */
+const outOfLevel = (text: string, sheet: (name: string) => string): string[] =>
+  [...text.matchAll(FIELDS_BOX)]
+    .filter(({ index }) => !text.slice(text.lastIndexOf("<Field", index), index).includes("labelHidden"))
+    .filter(([, sheetName = "", name = ""]) => roomyIn(sheet(sheetName)).has(name))
+    .map(([, , name = ""]) => name);
+
+describe("a box in its field", () => {
+  it("takes its room beneath its label from the shared part, never from a screen's own class", () => {
+    const found = ROOTS.flatMap(filesUnder)
+      .filter((path) => path.endsWith(".tsx"))
+      .flatMap((path) => {
+        const text = readFileSync(path, "utf8");
+        const sheet = (name: string) => {
+          const from = new RegExp(`import ${name} from "(\\.[^"]+\\.module\\.css)"`).exec(text)?.[1];
+          return from === undefined ? "" : readFileSync(join(dirname(path), from), "utf8");
+        };
+        return outOfLevel(text, sheet).map((name) => `${path}: .${name}`);
+      });
+    expect(found, "Take the margin out: every box stands --field-gap beneath its label.").toEqual([]);
+  });
+
+  it("would catch one that adds its own", () => {
+    const screen = '<Field label="Mobile">{(control) => (<TextInput {...control} className={styles.box} />)}</Field>';
+    expect(outOfLevel(screen, () => ".box { margin-top: var(--sp-8); }")).toEqual(["box"]);
+    expect(outOfLevel(screen, () => ".box { margin-top: 0; width: 100%; }")).toEqual([]);
+    expect(outOfLevel(screen.replace("<Field ", "<Field labelHidden "), () => ".box { margin: 8px 0; }")).toEqual([]);
   });
 });

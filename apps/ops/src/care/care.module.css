@@ -300,8 +300,3 @@
   margin-left: auto;
   gap: var(--sp-8);
 }
-
-/* A mobile number's box as far beneath its label as every other box. */
-.mobile {
-  margin-top: var(--sp-8);
-}

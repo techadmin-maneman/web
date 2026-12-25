@@ -25,7 +25,6 @@ import { foundUs } from "../content/found-us.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { clientPath } from "../route.ts";
 import { useAccess } from "../lib/access.ts";
-import styles from "./clients.module.css";
 import { clientsApi } from "./clients-api.ts";
 import type { CityDraft } from "./FindCity.tsx";
 
@@ -144,7 +143,6 @@ function CallForm(props: { onTaken: (taken: { personId: string; known: boolean }
           {(control) => (
             <MobileInput
               {...control}
-              className={styles.mobile}
               prefix="+91"
               value={mobile}
               onChange={(event) => {
