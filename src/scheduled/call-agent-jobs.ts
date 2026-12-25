@@ -4,12 +4,22 @@
 import { ALERT_WORDS } from "../config/alert-words.ts";
 import { checkAgents } from "../domain/calls/checking-agents.ts";
 import { keepAgents, TOLD_AFTER_MS, type Keeping } from "../domain/calls/keeping-agents.ts";
-import { partOfBudget } from "../lib/call-budget.ts";
+import { createCallBudget, type CallBudget } from "../lib/call-budget.ts";
 import type { CronContext, CronJob } from "./cron.ts";
 import { STILL_RUNNING } from "./schedule.ts";
 
 /** Enough to make one agent whole; the rest of the run's outside calls are for the jobs that share its minute. */
 const CALLS_AT_MOST = 25;
+
+/** The run's budget, of which these jobs take no more than their part. */
+function partOf(budget: CallBudget): CallBudget {
+  const own = createCallBudget(CALLS_AT_MOST);
+  return {
+    spend: (wanted) => (own.left() < wanted ? own.spend(wanted) : budget.spend(wanted) && own.spend(wanted)),
+    left: () => Math.min(own.left(), budget.left()),
+    ranOut: () => own.ranOut() || budget.ranOut(),
+  };
+}
 
 const keepingOf = ({ env, deps, log, budget }: CronContext): Keeping | null =>
   deps.callAgents === null
@@ -17,7 +27,7 @@ const keepingOf = ({ env, deps, log, budget }: CronContext): Keeping | null =>
     : {
         db: env.DB,
         keeper: deps.callAgents,
-        budget: partOfBudget(budget, CALLS_AT_MOST),
+        budget: partOf(budget),
         now: deps.now(),
         log,
       };
