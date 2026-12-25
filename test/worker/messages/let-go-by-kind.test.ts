@@ -248,11 +248,13 @@ async function letGoAfter({ write }: Row, meanwhile: () => Promise<unknown>) {
   await aCallTo(PERSON, { state: "ended", result: "failed", seconds: 40 }, later(-30));
   expect(await send(id, 1)).toEqual({ state: "queued", to: [] });
   await meanwhile();
-  const of = await env.DB.prepare("SELECT person_id FROM outbound_messages WHERE id = ?1").bind(id).first("person_id");
+  const of = await env.DB.prepare("SELECT person_id FROM outbound_messages WHERE id = ?1")
+    .bind(id)
+    .first<string>("person_id");
   await run(
     `INSERT INTO lead_contacts (id, person_id, way, outcome, logged_by, at)
      VALUES ('l', ?1, 'call', 'spoke', 'ops@maneman.in', ?2)`,
-    ...[of, iso(30)],
+    ...[of ?? "", iso(30)],
   );
   return send(id, 62);
 }
