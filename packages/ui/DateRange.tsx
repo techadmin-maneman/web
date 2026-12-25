@@ -19,6 +19,7 @@ import { BesideButton } from "./BesideButton.tsx";
 import { classes } from "./classes.ts";
 import { DATES } from "./date-words.ts";
 import { Field, RefusedBoxes, type FieldControl } from "./Field.tsx";
+import { DrawerChanged } from "./hold-open.ts";
 import { Icon } from "./Icon.tsx";
 import { lazyScreen } from "./lazyScreen.ts";
 import { useIsPhone } from "./media.ts";
@@ -148,6 +149,7 @@ function DaysBox({
   readonly disabled: boolean;
 }) {
   const { label, range, say = asGiven } = props;
+  const changed = useContext(DrawerChanged);
   const [waiting, setWaiting] = useState<string | null>(null);
   const shown = waiting === null ? realDays(range) : { from: waiting, to: "" };
   const chosen = formWords(shown);
@@ -157,6 +159,10 @@ function DaysBox({
   return (
     <Opens
       {...props}
+      onRange={(days) => {
+        changed();
+        props.onRange(days);
+      }}
       onWaiting={setWaiting}
       button={{ ...control, disabled, className: typeLook("body", styles.line) }}
       className={styles.whole}

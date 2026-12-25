@@ -5,13 +5,20 @@
 import { act, createElement, useContext, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
+import { ItemLine } from "../../apps/ops/src/lib/ItemLine.tsx";
+import { PieceList } from "../../apps/ops/src/stock/PieceScans.tsx";
 import { BackButton, CancelButton } from "../../packages/ui/CancelButton.tsx";
 import { Dialog } from "../../packages/ui/Dialog.tsx";
 import { Drawer, DrawerFoot, type DrawerProps } from "../../packages/ui/Drawer.tsx";
+import { Popover } from "../../packages/ui/Popover.tsx";
+import { SearchMenu } from "../../packages/ui/SearchMenu.tsx";
 import { writeSent } from "../../packages/ui/hold-open.ts";
+import { TimePicker } from "../../packages/ui/TimePicker.tsx";
 import { CLOSE } from "../../packages/ui/words.ts";
 import { useOneAtATime } from "../../packages/ui/useOneAtATime.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { twoFrames } from "./render-hook.ts";
 
 let page: HTMLElement;
@@ -348,6 +355,104 @@ describe("a press outside a drawer", () => {
     draw(drawer("held", "x", { busy: true }));
     pressOutside(dialogOf("held"));
     expect(dismissed).toEqual([]);
+  });
+});
+
+describe("a drawer where something was changed by a plain press or a key", () => {
+  const nothing = () => undefined;
+  const gone = vi.fn();
+  const line = () =>
+    createElement(ItemLine, {
+      words: { item: "Item", remove: "Remove" },
+      items: [["tape", "Tape"]],
+      code: "tape",
+      onCode: nothing,
+      label: "Quantity",
+      hint: undefined,
+      maxLength: 4,
+      quantity: "2",
+      onQuantity: nothing,
+      removeLabel: "Remove tape",
+      onRemove: gone,
+    });
+  const named = (name: string) => () => {
+    act(() => {
+      document.querySelector<HTMLElement>(`dialog button[aria-label="${name}"]`)?.click();
+    });
+  };
+  const timeByKeys = () => {
+    const box = document.querySelector("dialog input");
+    for (const key of ["ArrowDown", "Enter"])
+      act(() => {
+        box?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+      });
+  };
+  const pieces = () => createElement(PieceList, { units: ["PC-1"], onUnits: gone });
+  const time = () => createElement(TimePicker, { label: "Started", value: "", onTime: gone });
+
+  beforeEach(() => {
+    openDialogsAsJsdomCan();
+    gone.mockClear();
+  });
+
+  it.each([
+    ["a line taken out", line, named("Remove tape")],
+    ["a piece taken off", pieces, named(stockLabels.removeLabel("PC-1"))],
+    ["a time taken by the keys", time, timeByKeys],
+  ])("stays for a press outside after %s, and its cross still closes it", async (_, holds, change) => {
+    draw(drawer("visit", holds()));
+    // A time's grid is a file of its own.
+    await act(async () => {
+      await twoFrames();
+    });
+    change();
+    expect(gone).toHaveBeenCalled();
+    // One press closes what stands over the drawer, where something does.
+    pressOutside(dialogOf("visit"));
+    pressOutside(dialogOf("visit"));
+    expect(dismissed).toEqual([]);
+    named(CLOSE)();
+    expect(dismissed).toEqual(["visit"]);
+  });
+});
+
+describe("a press outside a drawer with something open over it", () => {
+  it("closes a menu first, and the drawer at the next press", () => {
+    const menu = createElement(Popover, {
+      label: "More",
+      button: "More",
+      children: () => createElement("p", null, "In the menu"),
+    });
+    draw(drawer("visit", menu));
+    press("More");
+    expect(document.querySelector("[data-beside]")).not.toBeNull();
+    pressOutside(dialogOf("visit"));
+    expect(document.querySelector("[data-beside]")).toBeNull();
+    expect(dismissed).toEqual([]);
+    pressOutside(dialogOf("visit"));
+    expect(dismissed).toEqual(["visit"]);
+  });
+
+  it("closes a search's results first, and the drawer at the next press", () => {
+    openDialogsAsJsdomCan();
+    const search = createElement(SearchMenu, {
+      label: "Find",
+      value: "",
+      onChange: () => undefined,
+      none: "None",
+      groups: [{ key: "all", results: [{ key: "a", label: "Arif", onChoose: () => undefined }] }],
+    });
+    draw(drawer("visit", search));
+    const box = document.querySelector("dialog input");
+    act(() => {
+      box?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    });
+    expect(document.querySelector('[role="option"]')).not.toBeNull();
+    pressOutside(dialogOf("visit"));
+    expect(document.querySelector('[role="option"]')).toBeNull();
+    expect(dismissed).toEqual([]);
+    pressOutside(dialogOf("visit"));
+    expect(dismissed).toEqual(["visit"]);
   });
 });
 

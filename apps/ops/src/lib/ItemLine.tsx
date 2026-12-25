@@ -6,7 +6,8 @@ import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { IconButton } from "@maneman/ui/IconButton";
 import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
-import type { ReactNode } from "react";
+import { DrawerChanged } from "@maneman/ui/hold-open";
+import { useContext, type ReactNode } from "react";
 import { notWhole } from "./whole.ts";
 import styles from "./item-line.module.css";
 
@@ -31,6 +32,7 @@ export function ItemLine(props: {
   /** A question of the whole line, beneath it. */
   readonly children?: ReactNode;
 }) {
+  const changed = useContext(DrawerChanged);
   return (
     <div className={classes(form.fields, styles.line)}>
       <Field label={props.words.item} className={form.field}>
@@ -73,7 +75,15 @@ export function ItemLine(props: {
           )}
         </Field>
         <span className={styles.remove}>
-          <IconButton size="small" d={VERBS.delete} label={props.removeLabel} onClick={props.onRemove} />
+          <IconButton
+            size="small"
+            d={VERBS.delete}
+            label={props.removeLabel}
+            onClick={() => {
+              changed();
+              props.onRemove();
+            }}
+          />
         </span>
       </div>
       {props.children}

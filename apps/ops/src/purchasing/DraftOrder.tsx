@@ -11,11 +11,12 @@ import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { sizedName } from "@maneman/web-kit/figures";
 import { inCurrency } from "@maneman/web-kit/money";
 import { gstOn } from "@rules/config/gst.ts";
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { purchasing as copy } from "../content/purchasing.ts";
 import { ItemLine } from "../lib/ItemLine.tsx";
 import form from "@maneman/ui/forms.module.css";
+import { DrawerChanged } from "@maneman/ui/hold-open";
 import { classes } from "@maneman/ui/classes";
 import type { Orders } from "./types.ts";
 import styles from "./purchasing.module.css";
@@ -210,6 +211,7 @@ function LinesEditor(props: {
 }) {
   const { supplier, lines, consumable, onLines } = props;
   const add = useRef<HTMLButtonElement>(null);
+  const changed = useContext(DrawerChanged);
   return (
     <>
       <div className={styles.lines}>
@@ -239,6 +241,7 @@ function LinesEditor(props: {
           icon={VERBS.add}
           variant="secondary"
           onClick={() => {
+            changed();
             const next = supplier.items.find((each) => !lines.some((line) => line.code === each.consumable_code));
             if (next !== undefined)
               onLines([...lines, { code: next.consumable_code, quantity: String(next.minimum_order) }]);

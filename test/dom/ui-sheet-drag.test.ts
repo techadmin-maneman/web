@@ -5,7 +5,9 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConfirmSheet } from "../../packages/ui/ConfirmSheet.tsx";
+import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
+import { CLOSE } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 openDialogsAsJsdomCan();
@@ -32,6 +34,7 @@ afterEach(() => {
   page.remove();
   Reflect.deleteProperty(HTMLElement.prototype, "offsetHeight");
   Reflect.deleteProperty(Element.prototype, "setPointerCapture");
+  vi.unstubAllGlobals();
 });
 
 function draw(props: { held?: boolean; outsideTapCloses?: boolean; onCancel?: () => void } = {}): HTMLDialogElement {
@@ -116,6 +119,39 @@ describe("a sheet under a finger", () => {
     drag(sheet, TALL / 2, 1000);
     expect(sheet.open).toBe(true);
     expect(sheet.style.transform).toBe("");
+  });
+
+  it("closes a drawer on a phone, and springs back from one that was typed in, which its cross still closes", () => {
+    const phone = (condition: string) => ({
+      matches: condition.includes("max-width"),
+      addEventListener,
+      removeEventListener,
+    });
+    vi.stubGlobal("matchMedia", phone);
+    const onClose = vi.fn();
+    act(() => {
+      root.render(createElement(Drawer, { title: "Note", onClose, children: createElement("input") }));
+    });
+    const shown = document.querySelector("dialog");
+    if (shown === null) throw new Error("No drawer");
+    drag(shown, TALL / 2, 1000);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      shown.querySelector("input")?.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    });
+    const head = shown.querySelector("h2");
+    if (head === null) throw new Error("No head");
+    finger(head, "pointerdown", 100, 2000);
+    finger(head, "pointermove", 100 + TALL / 2, 2500);
+    expect(shown.style.transform).toBe(`translateY(${String(TALL / 2)}px)`);
+    finger(head, "pointerup", 100 + TALL / 2, 3000);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    return vi.waitFor(() => {
+      expect(shown.style.transform).toBe("");
+      act(() => shown.querySelector<HTMLButtonElement>(`button[aria-label="${CLOSE}"]`)?.click());
+      expect(onClose).toHaveBeenCalledTimes(2);
+    });
   });
 
   it("gives a question no handle to drag", () => {

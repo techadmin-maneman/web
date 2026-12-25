@@ -2,8 +2,8 @@
 // (./PanelHead.tsx), its body scrolling between that and its foot. A drawer that is one form has the form as its body.
 // On a phone it is a sheet: it rises from the foot, and is dragged shut. A step further in is the same drawer, with Back.
 //
-// The cross, Escape, a phone's Back and a drag close it, and so does a press outside unless something was typed or chosen
-// in it. While a write, or anything else in it, is on its way none does (./hold-open.ts). It is drawn in the page's body,
+// The cross, Escape and a phone's Back close it, and so do a press outside and a drag down unless something was typed or
+// chosen in it: a dragged one then springs back. While a write, or anything else in it, is on its way none does (./hold-open.ts). It is drawn in the page's body,
 // so a table keeps to its rows and no box stands in one.
 
 import { ICONS } from "@maneman/brand/icons";
@@ -23,7 +23,7 @@ import { createPortal } from "react-dom";
 import { Dialog } from "./Dialog.tsx";
 import { ChangeInDialog } from "./change-in-dialog.ts";
 import { classes } from "./classes.ts";
-import { CloseDrawer, Held, HoldOpen, useHolds } from "./hold-open.ts";
+import { CloseDrawer, DrawerChanged, Held, HoldOpen, useHolds } from "./hold-open.ts";
 import { IconButton } from "./IconButton.tsx";
 import { useIsPhone } from "./media.ts";
 import { markScrolled, PANEL, PanelHead, useStep } from "./PanelHead.tsx";
@@ -46,13 +46,14 @@ export const DrawerFoot = createContext<{
 /** What is chosen by a press, where the browser says nothing of a change. */
 const CHOICES = '[aria-pressed], [aria-checked], [role="option"]';
 
-/** Whether anything was typed or chosen in the drawer since it opened, and what its body listens for to know. */
+/** Whether anything was typed or chosen in the drawer since it opened, what its body listens for to know, and a way to say so. */
 function useTouched() {
   const touched = useRef(false);
-  const touch = () => {
+  const touch = useCallback(() => {
     touched.current = true;
-  };
+  }, []);
   return {
+    touch,
     untouched: () => !touched.current,
     listens: {
       onInputCapture: touch,
@@ -149,8 +150,11 @@ function Panel(props: DrawerProps) {
   const isPhone = useIsPhone();
   const [holds, hold] = useHolds();
   const held = holds || props.busy === true;
-  const { untouched, listens } = useTouched();
-  const drag = useDragShut(dialog, isPhone && !held ? onClose : null);
+  const { touch, untouched, listens } = useTouched();
+  const dragged = () => {
+    if (untouched()) onClose();
+  };
+  const drag = useDragShut(dialog, isPhone && !held ? dragged : null);
   useStep(body, titleId, typeof props.title === "string" ? props.title : titleId, onBack !== undefined);
   return (
     <Dialog
@@ -188,9 +192,11 @@ function Panel(props: DrawerProps) {
         />
         <Held value={held}>
           <CloseDrawer value={onClose}>
-            <Body body={body} listens={listens} onSubmit={props.onSubmit} foot={props.foot}>
-              <ChangeInDialog.Provider value={false}>{props.children}</ChangeInDialog.Provider>
-            </Body>
+            <DrawerChanged value={touch}>
+              <Body body={body} listens={listens} onSubmit={props.onSubmit} foot={props.foot}>
+                <ChangeInDialog.Provider value={false}>{props.children}</ChangeInDialog.Provider>
+              </Body>
+            </DrawerChanged>
           </CloseDrawer>
         </Held>
       </HoldOpen>

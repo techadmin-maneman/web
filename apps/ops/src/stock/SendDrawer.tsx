@@ -10,6 +10,7 @@ import { Field, Fieldset, NumberInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
+import { DrawerChanged } from "@maneman/ui/hold-open";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { PanelFailed } from "@maneman/ui/States";
 import { CellDetail } from "@maneman/ui/Table";
@@ -17,7 +18,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { pluralOf, skusOf } from "@maneman/web-kit/figures";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
-import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
+import { useCallback, useContext, useEffect, useId, useRef, useState, type RefObject } from "react";
 import type { Stock } from "../api.ts";
 import { stock as stockWords } from "../content/stock.ts";
 import { stockLabels } from "../content/stock-labels.ts";
@@ -125,6 +126,7 @@ function LinePieces({ line, labels, onLine }: Drawn & { readonly line: Line }) {
 
 function LineBox({ line, city, ...drawn }: Drawn & { readonly line: Line; readonly city: string | null }) {
   const { stock, pieces, onLine, onRemove } = drawn;
+  const changed = useContext(DrawerChanged);
   const item = skuOf(stock, line.move.consumable_code);
   const name = itemName(stock, line.move.consumable_code);
   const named = city === null ? name : `${name}, ${city}`;
@@ -163,6 +165,7 @@ function LineBox({ line, city, ...drawn }: Drawn & { readonly line: Line; readon
           className={styles.remove}
           aria-label={stockLabels.removeLabel(named)}
           onClick={() => {
+            changed();
             onRemove(line);
           }}
         >

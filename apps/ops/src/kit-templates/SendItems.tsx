@@ -10,10 +10,11 @@ import { Note } from "@maneman/ui/Note";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import form from "@maneman/ui/forms.module.css";
+import { DrawerChanged } from "@maneman/ui/hold-open";
 import { useLoad } from "@maneman/ui/useLoad";
 import { inSkus, skusFor } from "@maneman/web-kit/figures";
 import { boxError } from "@maneman/web-kit/refusal";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useContext, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { kits as copy } from "../content/kits.ts";
 import { ItemLine } from "../lib/ItemLine.tsx";
@@ -108,6 +109,7 @@ function Lines(props: {
 }) {
   const { kits, lines, onLines } = props;
   const add = useRef<HTMLButtonElement>(null);
+  const changed = useContext(DrawerChanged);
   /** The line last added, by its place. */
   const [added, setAdded] = useState<number | null>(null);
   const place = kits.places.find((each) => each.id === props.from);
@@ -162,6 +164,7 @@ function Lines(props: {
             icon={VERBS.add}
             variant="secondary"
             onClick={() => {
+              changed();
               setAdded(lines.length);
               onLines([...lines, { code: next.code, quantity: "1" }]);
             }}

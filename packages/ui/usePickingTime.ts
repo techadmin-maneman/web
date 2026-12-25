@@ -4,7 +4,8 @@
 import { apiNow } from "@maneman/web-kit/clock";
 import { clockAt, indiaTimeOf } from "@maneman/web-kit/dates";
 import { typedTime } from "@maneman/web-kit/typed";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useContext, useRef, useState, type KeyboardEvent } from "react";
+import { DrawerChanged } from "./hold-open.ts";
 import { earlyOrLate, LAST_QUARTER, minutesOf, QUARTER, quarterNear, timeAt } from "./times-of-day.ts";
 
 export interface TimeProps {
@@ -33,6 +34,7 @@ const MOVES: Readonly<Record<string, number>> = {
 
 export function usePickingTime(props: TimeProps, phone: boolean) {
   const { value, onTime, quarters = false, earliest = "00:00", start = "" } = props;
+  const changed = useContext(DrawerChanged);
   const [open, setOpen] = useState(false);
   // What is typed, until the box is left with a time in it.
   const [typed, setTyped] = useState<string | null>(null);
@@ -79,6 +81,7 @@ export function usePickingTime(props: TimeProps, phone: boolean) {
     settle,
     choose: (time: string) => {
       tapped.current = true;
+      changed();
       setTyped(null);
       onTime(kept(time));
     },

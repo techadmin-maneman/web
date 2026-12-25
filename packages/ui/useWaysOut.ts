@@ -12,6 +12,7 @@ import {
   type SyntheticEvent,
 } from "react";
 import { enterSheet } from "./sheetHistory.ts";
+import { hasBeside } from "./useBeside.ts";
 import { topmost, useModal } from "./useModal.ts";
 
 export interface WaysOut {
@@ -106,6 +107,17 @@ export function useWaysOut(dialog: RefObject<HTMLDialogElement | null>, given: W
   }, [dialog, held]);
 
   const pressedOutside = useRef(false);
+  const besideAtPress = useRef(false);
+  // Before anything else hears the press: the menu it closes may have gone by the time the dialog does.
+  useEffect(() => {
+    const pressed = () => {
+      besideAtPress.current = hasBeside(dialog.current);
+    };
+    window.addEventListener("pointerdown", pressed, { capture: true });
+    return () => {
+      window.removeEventListener("pointerdown", pressed, { capture: true });
+    };
+  }, [dialog]);
   return {
     onCancel: (event: SyntheticEvent<HTMLDialogElement>) => {
       // React passes on the cancel of a dialog opened from this one, and of a file box in it: neither is its own.
@@ -122,7 +134,7 @@ export function useWaysOut(dialog: RefObject<HTMLDialogElement | null>, given: W
       else given.onClosed();
     },
     onPointerDown: (event: PointerEvent<HTMLDialogElement>) => {
-      pressedOutside.current = isOutside(event);
+      pressedOutside.current = !besideAtPress.current && isOutside(event);
     },
     onClick: (event: MouseEvent<HTMLDialogElement>) => {
       const both = pressedOutside.current && isOutside(event);
