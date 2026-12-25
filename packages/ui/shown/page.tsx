@@ -307,12 +307,7 @@ export const page: readonly Sample[] = [
     "NavItem",
     [
       ...touched(() => <NavItem to={here} icon={ACTION_ICONS.house} name={FRAME.items[0].name} current={false} />),
-      [
-        STATES.chosen,
-        () => (
-          <NavItem current to={here} icon={ICONS_OF[1]} name={FRAME.items[1].name} count={4} />
-        ),
-      ],
+      [STATES.chosen, () => <NavItem current to={here} icon={ICONS_OF[1]} name={FRAME.items[1].name} count={4} />],
     ],
     ON_INK,
   ),
