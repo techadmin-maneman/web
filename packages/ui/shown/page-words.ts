@@ -18,6 +18,8 @@ export const LISTS = {
   payments: "Payments",
   nothing: "No payments yet",
   order: "Order",
+  hyphened:
+    "Each no-show has a follow-up on the same day, and orders PO-117 and PO-118 are held until the re-count is in.",
   orders: [
     {
       name: "Order PO-118",
@@ -44,7 +46,10 @@ export const LISTS = {
   delete: {
     open: "Delete",
     sending: "Deleting…",
-    ask: (count: number) => keptWhole(`Delete ${String(count)} payments?`),
+    ask: (clients: readonly string[]) =>
+      clients.length === 1
+        ? `Delete the payment from ${clients.join("")}?`
+        : keptWhole(`Delete ${String(clients.length)} payments?`),
     done: (count: number) => keptWhole(`${String(count)} deleted`),
     notDone: (count: number) => keptWhole(`${String(count)} not deleted`),
     refused: "This one is already paid.",

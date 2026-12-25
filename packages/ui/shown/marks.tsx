@@ -4,6 +4,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge, type BadgeTone } from "../Badge.tsx";
 import { badgeLook, Caps } from "../Caps.tsx";
 import { IconMark, Initials } from "../Initials.tsx";
+import { NoValue } from "../NoValue.tsx";
 import { NamedSteps, ProgressLine, StepProgress, stepStates } from "../Progress.tsx";
 import { StatTile, StatTiles } from "../StatTile.tsx";
 import { StepMark } from "../StepMark.tsx";
@@ -16,35 +17,40 @@ import { DAYS, LONG_NAME, PEOPLE, STATES } from "./words.ts";
 const here = "#library";
 const TONES: readonly BadgeTone[] = ["neutral", "done", "attention", "warning", "error"];
 
-const tile = () => <StatTile to={here} label={FRAME.tiles[0].label} value={FRAME.tiles[0].value} />;
+type Figure = (typeof FRAME.tiles)[number];
+
+/** One figure in the strip that holds it. */
+const strip = (tiles: readonly Figure[]) => (
+  <StatTiles>
+    {tiles.map((tile) => (
+      <StatTile
+        key={tile.label}
+        to={here}
+        label={tile.label}
+        value={tile.value}
+        tone={"tone" in tile ? tile.tone : "plain"}
+      />
+    ))}
+  </StatTiles>
+);
+
+const tile = () => strip(FRAME.tiles.slice(0, 1));
 
 export const marks: readonly Sample[] = [
   ...shown("StatTile", [
-    ...FRAME.tiles.map(
-      (tile) =>
-        [
-          tile.label,
-          () => (
-            <StatTile to={here} label={tile.label} value={tile.value} tone={"tone" in tile ? tile.tone : "plain"} />
-          ),
-        ] as const,
-    ),
+    ...FRAME.tiles.map((each) => [each.label, () => strip([each])] as const),
     over(tile),
     reached(tile),
-    [STATES.empty, () => <StatTile label={LISTS.payments} value={null} />],
-  ]),
-  ...shown("StatTiles", [
     [
-      STATES.rest,
+      STATES.empty,
       () => (
         <StatTiles>
-          {FRAME.tiles.map((tile) => (
-            <StatTile key={tile.label} label={tile.label} value={tile.value} />
-          ))}
+          <StatTile label={LISTS.payments} value={<NoValue />} />
         </StatTiles>
       ),
     ],
   ]),
+  ...shown("StatTiles", [[STATES.rest, () => strip(FRAME.tiles)]]),
   ...shown(
     "Tile",
     focused(() => <Tile>{DAYS.service}</Tile>),
@@ -75,20 +81,20 @@ export const marks: readonly Sample[] = [
   ]),
   ...shown("IconMark", [[STATES.rest, () => <IconMark d={ACTION_ICONS.calendar} />]]),
   ...shown("StepProgress", [[FRAME.stepOf, () => <StepProgress steps={stepStates(4, 1)} />]]),
-  ...shown("NamedSteps", [[FRAME.stepOf, () => <NamedSteps names={FRAME.steps} reached={1} label={FRAME.stepOf} />]]),
+  ...shown("NamedSteps", [[FRAME.stepOf, () => <NamedSteps names={FRAME.steps} reached={1} label={DAYS.service} />]]),
   ...shown("ProgressLine", [
     ["Half", () => <ProgressLine value={0.5} />],
     ["Accent", () => <ProgressLine value={0.4} tone="accent" />],
   ]),
   ...shown("StepMark", [
     [
-      "Done, now, to do, to fix",
+      "Done, to fix, now, to do",
       () => (
         <div className={styles.row}>
           <StepMark state="done" n={1} />
-          <StepMark state="now" n={2} />
-          <StepMark state="todo" n={3} />
-          <StepMark state="fix" n={4} />
+          <StepMark state="fix" n={2} />
+          <StepMark state="now" n={3} />
+          <StepMark state="todo" n={4} />
         </div>
       ),
     ],

@@ -15,7 +15,7 @@ import { Pager, usePages } from "../Pager.tsx";
 import { RowGroupTitle } from "../RowGroupTitle.tsx";
 import { RowHead } from "../RowHead.tsx";
 import { SelectionBar } from "../SelectionBar.tsx";
-import { CellDetail, columnWidth, RowActions, rowRule, RowOpener, SortButton, Table, TableScroll } from "../Table.tsx";
+import { ACTIONS, CellDetail, RowActions, rowRule, RowOpener, Table, TableScroll } from "../Table.tsx";
 import { ListTotal, Narrowing, PeriodRange, SortOnce, TableEnd } from "../TableTools.tsx";
 import { WholeWords } from "../WholeWords.tsx";
 import { choosing } from "./choosing.tsx";
@@ -26,9 +26,12 @@ import {
   GIVING_WAY,
   MANY_PAYMENTS,
   choosingTable,
+  headed,
+  oneRow,
   OrdersTable,
   PAYMENTS,
   paymentsTable,
+  sorted,
   WithChoosing,
   WithView,
   type Payment,
@@ -43,18 +46,6 @@ const row = (props: Partial<Parameters<typeof ListRow>[0]>) => (
   </ListRows>
 );
 
-/** A row of a table, with its head and cell. */
-const oneRow = (head: React.ReactNode, cell: React.ReactNode, className?: string) => (
-  <Table>
-    <tbody>
-      <tr className={className}>
-        <th scope="row">{head}</th>
-        <td>{cell}</td>
-      </tr>
-    </tbody>
-  </Table>
-);
-
 /** A table in the box it scrolls in, named by the line above it. */
 const scrolled = (name: string) => (
   <>
@@ -63,16 +54,13 @@ const scrolled = (name: string) => (
   </>
 );
 
-/** A row of a table whose head is the part itself. */
-const headed = (head: React.ReactNode) => (
-  <Table>
-    <tbody>
-      <tr>
-        {head}
-        <td>{LISTS.first.end}</td>
-      </tr>
-    </tbody>
-  </Table>
+/** A table's rows as a phone lists them. */
+const viewRows = (rows: readonly Payment[]) => (
+  <ViewRows
+    label={LISTS.payments}
+    rows={rows}
+    row={(each) => ({ key: each.id, title: each.client, meta: each.visit, onClick: nothing })}
+  />
 );
 
 /** What waits to be decided; `kind` begins each row's id. */
@@ -81,7 +69,9 @@ const deciding = (kind: string, items: readonly Payment[] = PAYMENTS) => (
     {(item) => (
       <section>
         <p>{item.client}</p>
-        <RowButton>{LISTS.charge}</RowButton>
+        <Button variant="primary" size="small">
+          {LISTS.charge}
+        </Button>
       </section>
     )}
   </DecisionQueue>
@@ -103,21 +93,6 @@ const tight = () => (
   </div>
 );
 
-/** A head that sorts its column. */
-const sorted = (direction: "ascending" | "descending") => (
-  <Table>
-    <thead>
-      <tr>
-        <th scope="col" aria-sort={direction} className={columnWidth("amount")}>
-          <SortButton direction={direction} onSort={nothing}>
-            {LISTS.amount}
-          </SortButton>
-        </th>
-      </tr>
-    </thead>
-  </Table>
-);
-
 function Paged() {
   const pages = usePages(PAYMENTS, 1);
   return <Pager pages={pages} words={LISTS.pages} />;
@@ -125,6 +100,8 @@ function Paged() {
 
 /** What a panel holds: a table and its rows, and the bars about it. */
 const IN_PANELS = [
+  "ViewRows",
+  "NoValue",
   "Table",
   "TableScroll",
   "ExpandRows",
@@ -144,14 +121,16 @@ const IN_PANELS = [
   "ChooseHead",
   "ChooseRow",
   "ChosenActions",
+  "ChosenPlace",
   "RowGroupTitle",
 ];
 
 export const lists: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("ListRow", [
     ...touched(() => row({ onClick: nothing, chevron: true })),
-    ["Every part of it", () => row({ lead: LISTS.first.lead, icon: ACTION_ICONS.calendar, onClick: nothing })],
-    ["With a mark", () => row({ mark: <Initials name={PEOPLE.rohan} />, onClick: nothing })],
+    ["With its time", () => row({ lead: LISTS.first.lead, onClick: nothing })],
+    [STATES.icon, () => row({ icon: ACTION_ICONS.calendar, onClick: nothing })],
+    ["With a mark", () => row({ mark: <Initials small name={PEOPLE.rohan} />, onClick: nothing })],
     ["Late", () => row({ ...LISTS.second, endTone: "error", rule: "error", onClick: nothing })],
     ["With its own action", () => row({ onClick: nothing, action: <RowButton>{ACTS.assign}</RowButton> })],
     [STATES.chosen, () => row({ current: true, onClick: nothing })],
@@ -172,18 +151,7 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
       ),
     ],
   ]),
-  ...shown("ViewRows", [
-    [
-      STATES.rest,
-      () => (
-        <ViewRows
-          label={LISTS.payments}
-          rows={PAYMENTS}
-          row={(each) => ({ key: each.id, title: each.client, meta: each.visit, onClick: nothing })}
-        />
-      ),
-    ],
-  ]),
+  ...shown("ViewRows", [[STATES.rest, () => viewRows(PAYMENTS)]]),
   ...shown("ExpandListRow", [
     ...([false, true] as const).map(
       (open) =>
@@ -228,7 +196,7 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
         </Table>
       ),
     ],
-    ["A row with a rule", () => oneRow(PEOPLE.karan, LISTS.second.end, rowRule("error"))],
+    ["A row with a rule", () => oneRow(PEOPLE.karan, LISTS.second.end, { rule: rowRule("error") })],
     [STATES.chosen, () => <WithChoosing>{choosingTable}</WithChoosing>],
     [STATES.long, () => oneRow(LONG_NAME, LONG_LINE)],
   ]),
@@ -275,13 +243,24 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
             <RowButton>{ACTS.change}</RowButton>
             <RowButton>{ACTS.assign}</RowButton>
           </RowActions>,
+          { look: ACTIONS },
         ),
     ],
   ]),
   ...shown("CellDetail", [
-    [STATES.rest, () => oneRow(PEOPLE.rohan, <CellDetail name={LISTS.city}>{PEOPLE.area}</CellDetail>)],
+    [
+      STATES.rest,
+      () =>
+        oneRow(
+          PEOPLE.rohan,
+          <>
+            <Badge tone="done">{LISTS.third.end}</Badge>
+            <CellDetail name={LISTS.city}>{PEOPLE.area}</CellDetail>
+          </>,
+        ),
+    ],
   ]),
-  ...shown("NoValue", [[STATES.empty, () => <NoValue />]]),
+  ...shown("NoValue", [[STATES.empty, () => oneRow(PEOPLE.rohan, <NoValue />)]]),
   ...shown("SortButton", [
     ["Smallest first", () => sorted("ascending")],
     ["Largest first", () => sorted("descending")],
@@ -308,7 +287,21 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
     ],
   ]),
   ...shown("TableTotal", [[STATES.rest, () => <WithView rows={PAYMENTS.slice(0, 1)}>{paymentsTable}</WithView>]]),
-  ...shown("ListTotal", [[STATES.rest, () => <WithView>{(view) => <ListTotal view={view} />}</WithView>]]),
+  ...shown("ListTotal", [
+    [
+      STATES.rest,
+      () => (
+        <WithView>
+          {(view) => (
+            <>
+              {viewRows(view.shown)}
+              <ListTotal view={view} />
+            </>
+          )}
+        </WithView>
+      ),
+    ],
+  ]),
   ...shown("TableEnd", [
     ["More to show", () => <WithView page={1}>{(view) => <TableEnd view={view} />}</WithView>],
     [STATES.empty, () => <WithView rows={[]}>{(view) => <TableEnd view={view} empty={LISTS.nothing} />}</WithView>],
@@ -318,13 +311,7 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
       STATES.rest,
       () => (
         <ListTools rows={MANY_PAYMENTS} textOf={(each) => each.client} label={LISTS.find}>
-          {(found) => (
-            <ViewRows
-              label={LISTS.payments}
-              rows={found.slice(0, 2)}
-              row={(each) => ({ key: each.id, title: each.client })}
-            />
-          )}
+          {viewRows}
         </ListTools>
       ),
     ],
@@ -336,7 +323,7 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
       STATES.chosen,
       () => (
         <SelectionBar count={2} onClear={nothing}>
-          <Button variant="outline" size="small">
+          <Button variant="outline" size="control">
             {ACTS.send}
           </Button>
         </SelectionBar>
@@ -371,5 +358,14 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
     [STATES.rest, () => <BulletList points={LISTS.points} />],
     [STATES.lines, () => <BulletList points={[LONG_LINE]} />],
   ]),
-  ...shown("WholeWords", [[STATES.lines, () => <WholeWords text={LONG_LINE} />]]),
+  ...shown("WholeWords", [
+    [
+      STATES.lines,
+      () => (
+        <p>
+          <WholeWords text={LISTS.hyphened} />
+        </p>
+      ),
+    ],
+  ]),
 ]);

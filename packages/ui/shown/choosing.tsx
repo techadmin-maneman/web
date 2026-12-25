@@ -8,14 +8,34 @@ import {
   ChosenButton,
   ChosenPlace,
   ChosenSaid,
+  type Choosing,
 } from "../ChosenActions.tsx";
+import { SelectionBar } from "../SelectionBar.tsx";
 import { ChooseAll, Table } from "../Table.tsx";
 import { LISTS } from "./page-words.ts";
 import { nothing, opening, shown, type Sample } from "./sample.tsx";
-import { choosingTable, DELETE_ACTION, PAYMENTS, WithChoosing } from "./tables.tsx";
+import { choosingTable, DELETE_ACTION, PAYMENTS, WithChoosing, type Payment } from "./tables.tsx";
 import { STATES } from "./words.ts";
 
 const first = PAYMENTS[0];
+
+/** A table's head and first row, each with its box. */
+const oneToChoose = (rows: Choosing<Payment>) => (
+  <Table>
+    <thead>
+      <tr>
+        <ChooseHead choosing={rows} />
+        <th scope="col">{LISTS.client}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <ChooseRow choosing={rows} row={first} name={first.client} />
+        <th scope="row">{first.client}</th>
+      </tr>
+    </tbody>
+  </Table>
+);
 
 export const choosing: readonly Sample[] = [
   ...shown("ChooseAll", [
@@ -23,25 +43,7 @@ export const choosing: readonly Sample[] = [
     ["Some of them", () => <ChooseAll some label={LISTS.payments} />],
     [STATES.chosen, () => <ChooseAll defaultChecked label={LISTS.payments} />],
   ]),
-  ...shown("ChooseHead", [
-    [
-      STATES.rest,
-      () => (
-        <WithChoosing>
-          {(choosing) => (
-            <Table>
-              <thead>
-                <tr>
-                  <ChooseHead choosing={choosing} />
-                  <th scope="col">{LISTS.client}</th>
-                </tr>
-              </thead>
-            </Table>
-          )}
-        </WithChoosing>
-      ),
-    ],
-  ]),
+  ...shown("ChooseHead", [[STATES.rest, () => <WithChoosing>{oneToChoose}</WithChoosing>]]),
   ...shown("ChooseBox", [
     [
       STATES.rest,
@@ -50,25 +52,7 @@ export const choosing: readonly Sample[] = [
       ),
     ],
   ]),
-  ...shown("ChooseRow", [
-    [
-      STATES.rest,
-      () => (
-        <WithChoosing>
-          {(choosing) => (
-            <Table>
-              <tbody>
-                <tr>
-                  <ChooseRow choosing={choosing} row={first} name={first.client} />
-                  <th scope="row">{first.client}</th>
-                </tr>
-              </tbody>
-            </Table>
-          )}
-        </WithChoosing>
-      ),
-    ],
-  ]),
+  ...shown("ChooseRow", [[STATES.rest, () => <WithChoosing>{oneToChoose}</WithChoosing>]]),
   ...shown("ChooseLine", [
     [
       STATES.rest,
@@ -90,9 +74,23 @@ export const choosing: readonly Sample[] = [
       () => <ChosenButton action={DELETE_ACTION} rows={PAYMENTS} busy={DELETE_ACTION.open} onSend={nothing} />,
     ],
   ]),
-  ...shown("ChosenPlace", [[STATES.rest, () => <ChosenPlace count={2}>{LISTS.delete.ask(2)}</ChosenPlace>]]),
+  ...shown("ChosenPlace", [
+    [
+      STATES.rest,
+      () => (
+        <ChosenPlace count={2}>
+          <SelectionBar inPanel count={2} onClear={nothing}>
+            <ChosenButton action={DELETE_ACTION} rows={PAYMENTS.slice(0, 2)} busy={null} onSend={nothing} />
+          </SelectionBar>
+        </ChosenPlace>
+      ),
+    ],
+  ]),
   opening("ChosenSaid", STATES.wrong, "not-deleted", () => (
-    <ChosenSaid count={0} said={{ words: LISTS.delete.notDone(1), refused: true, nth: 1 }} />
+    <ChosenSaid
+      count={0}
+      said={{ words: `${LISTS.delete.notDone(1)}. ${LISTS.delete.refused}`, refused: true, nth: 1 }}
+    />
   )),
   ...shown("ChosenActions", [[STATES.rest, () => <WithChoosing>{choosingTable}</WithChoosing>]]),
 ];

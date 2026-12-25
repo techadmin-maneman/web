@@ -7,14 +7,14 @@ import { Kept, nothing, shown, Stage, type Sample } from "./sample.tsx";
 import { FIELDS, STATES } from "./words.ts";
 
 const address = (marked: boolean) => (
-  <Kept<Readonly<Record<string, string>>> start={FIELDS.addressValues}>
+  <Kept<Readonly<Record<string, string>>> start={{ ...FIELDS.addressValues, ...(marked ? { flat: "" } : {}) }}>
     {(values, keep) => (
       <div className={styles.form}>
         <AddressFields
           idPrefix={marked ? "library-marked" : "library-address"}
           valueOf={(part) => values[part] ?? ""}
-          marked={marked ? ["pincode"] : []}
-          errorOf={(part) => (marked && part === "pincode" ? FIELDS.addressMissing : "")}
+          marked={marked ? ["flat"] : []}
+          errorOf={(part) => (marked && part === "flat" ? FIELDS.addressMissing : "")}
           onChange={(part, value) => {
             keep({ ...values, [part]: value });
           }}

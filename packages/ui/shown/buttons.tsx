@@ -41,7 +41,7 @@ import {
   type Ground,
   type Sample,
 } from "./sample.tsx";
-import { ACTS, FIELDS, LIBRARY, LONG_LINE, LONG_NAME, STATES } from "./words.ts";
+import { ACTS, FIELDS, LIBRARY, LONG_LINE, LONG_NAME, PEOPLE, STATES } from "./words.ts";
 
 /** The looks made for navy; every other is drawn on the page and on a card. */
 const ON_INK: readonly ButtonVariant[] = [
@@ -202,8 +202,8 @@ export const buttons: readonly Sample[] = [
   ),
   ...shown("IconLink", [
     ...focused(() => <IconLink to={here} d={GLYPHS.bell} size="md" label={ACTS.all} />),
-    [STATES.count, () => <IconLink to={here} d={GLYPHS.bell} size="md" label={ACTS.all} count={4} />],
-    ["A count past 99", () => <IconLink to={here} d={GLYPHS.bell} size="md" label={ACTS.all} count={120} />],
+    [STATES.count, () => <IconLink to={here} d={GLYPHS.bell} size="md" label={`${ACTS.all}, 4`} count={4} />],
+    ["A count past 99", () => <IconLink to={here} d={GLYPHS.bell} size="md" label={`${ACTS.all}, 120`} count={120} />],
   ]),
   ...shown("TextLink", [["Tone: ink", () => toned("ink")], ...named("Tone: ink", [over(() => toned("ink"))])], ["ink"]),
   ...shown("TextLink", [
@@ -247,7 +247,12 @@ export const buttons: readonly Sample[] = [
   ),
   ...shown(
     "DocumentButton",
-    touched(() => <DocumentButton>{ACTS.download}</DocumentButton>),
+    touched(() => (
+      <DocumentButton>
+        <span>{ACTS.download}</span>
+        <Icon d={ICONS.download} size="sm" />
+      </DocumentButton>
+    )),
   ),
   ...shown("Pressable", [
     ...focused(() => <Pressable>{ACTS.more}</Pressable>),
@@ -255,7 +260,7 @@ export const buttons: readonly Sample[] = [
   ]),
   ...shown("HoldButton", [
     ...focused(() => (
-      <HoldButton sub={ACTS.holdSub} holdingSub={ACTS.holding} onHeld={nothing}>
+      <HoldButton sub={ACTS.holdSub} holdingLabel={ACTS.holding} onHeld={nothing}>
         {ACTS.hold}
       </HoldButton>
     )),
@@ -264,7 +269,7 @@ export const buttons: readonly Sample[] = [
       () => (
         <Held>
           {(again) => (
-            <HoldButton sub={ACTS.holdSub} holdingSub={ACTS.holding} onHeld={again}>
+            <HoldButton sub={ACTS.holdSub} holdingLabel={ACTS.holding} onHeld={again}>
               {ACTS.hold}
             </HoldButton>
           )}
@@ -297,9 +302,17 @@ export const buttons: readonly Sample[] = [
     [
       STATES.rest,
       () => (
-        <Kept start="">
+        <Kept<string> start={PEOPLE.rohan}>
           {(find, keep) => (
-            <Toolbar label={ACTS.search} end={FIELDS.stripsSaid(4)}>
+            <Toolbar
+              label={ACTS.search}
+              end={
+                <>
+                  <span>{FIELDS.found}</span>
+                  <ClearButton onClear={nothing} />
+                </>
+              }
+            >
               <SearchInput label={FIELDS.find} value={find} onChange={keep} />
             </Toolbar>
           )}
