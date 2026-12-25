@@ -196,6 +196,16 @@ describe("our own provider", () => {
     expect(read).toHaveProperty("answers", { moves: "true", day: "2026-10-09", before });
   });
 
+  it("reads the first name they gave as it was heard, and none where it is empty or of another key", async () => {
+    const named = (key: string, given: string) => {
+      const answers = { [key]: { objective: null, subjective: given, status: "completed" } };
+      return readAs({ status: "completed", conversation_duration: 20, extracted_data: { ...nested("done"), answers } });
+    };
+    expect(await named("their_name", "Kabir")).toMatchObject({ saidName: "Kabir", answers: {} });
+    expect(await named("their_name", "")).toMatchObject({ saidName: null });
+    expect(await named("name", "Kabir")).toMatchObject({ saidName: null });
+  });
+
   describe("a call read by the questions of the version it went on", () => {
     const line = (key: string, yes_when = "It did") => ({ key, question: `Was it ${key}?`, yes_when });
     const asked: ReadFor = {

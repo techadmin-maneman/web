@@ -3,6 +3,16 @@
 import { describe, expect, it } from "vitest";
 import { firstNameSaid } from "../../../src/policy/said-names.ts";
 
+describe("what is no name", () => {
+  it.each([
+    ...["Don't want to", "Won't tell", "Didn’t give", "I'll say later", "Refuses", "Declines", "Unavailable", "Unclear"],
+    ...["Inaudible", "Withheld", "Empty", "Blank", "Sharma Electricals", "Wife", "Papa", "Driver", "Bhaiya", "Brother"],
+    ...["Security guard", "Their wife", "पत्नी", "पापा", "ड्राइवर", "Voicemail"],
+  ])("%s", (said) => {
+    expect(firstNameSaid(said)).toBeNull();
+  });
+});
+
 describe("what was heard as a name", () => {
   it.each([
     ["Kabir", "Kabir"],

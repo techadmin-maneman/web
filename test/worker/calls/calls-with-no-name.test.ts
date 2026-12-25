@@ -7,11 +7,14 @@ import { nameSaidOnCall, renameClient } from "../../../src/domain/clients/client
 import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { CallKindShape } from "../../../src/policy/call-kinds.ts";
+import { CALL_RESULTS, type CallResult } from "../../../src/policy/calls.ts";
 import { aPerson } from "../fixtures/index.ts";
 import { merge } from "../merging/merged.ts";
 import { aCallOfAKind } from "./a-kind-to-call-by.ts";
 import { after, idOfCall, NOW, PERSON, run } from "./someone-to-call.ts";
 
+/** What a call comes to only where they themselves talked. */
+const OF_THEIRS: readonly CallResult[] = ["done", "asked_for_person", "asked_not_to_be_called", "call_later"];
 const OPENINGS = { opening_en: "Hi {{1}}, this is Asha.", opening_hi: "नमस्ते {{1}}, मैं आशा।" };
 const SCRIPT = { en: "Hello {{1}}, about your demo", hi: "" };
 const named = (name: string) => run("UPDATE people SET name = ?2 WHERE id = ?1", PERSON, name);
@@ -84,6 +87,19 @@ describe("the name they gave", () => {
       expect(await nameOf()).toBe("");
       expect(await entries()).toEqual([]);
       expect(await env.DB.prepare("SELECT state FROM calls").first("state")).toBe("ended");
+    },
+  );
+
+  it.each(CALL_RESULTS.map((result) => [result, OF_THEIRS.includes(result)] as const))(
+    "is kept, with what else they said, where it came to %s: %s",
+    async (result, isKept) => {
+      const kabir = isKept ? "Kabir" : "";
+      const line = await rung("", { finds: [{ key: "bald", name: "Bald", type: "yes_no" }] });
+      line.ends({ result, saidName: "Kabir", answers: { bald: true }, seconds: 9 });
+      await line.minute(5);
+      expect(await nameOf()).toBe(kabir);
+      expect(await entries()).toHaveLength(isKept ? 1 : 0);
+      expect(JSON.parse(String(await answers()))).toEqual(isKept ? { bald: true, "their name": "Kabir" } : null);
     },
   );
 

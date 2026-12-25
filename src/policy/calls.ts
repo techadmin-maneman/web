@@ -18,7 +18,7 @@ export const CALL_RESULTS = [
 ] as const;
 export type CallResult = (typeof CALL_RESULTS)[number];
 
-/** What a step comes to whose call nobody may make (docs/decisions/0446-who-may-be-called.md). No provider's word: they were never rung. */
+/** What a step comes to whose call rang nobody (docs/decisions/0461-what-a-call-is-told.md). No provider's word: they were never rung. */
 export const NOT_CALLED = "not_called";
 
 /** What the Timeline says came of a call to a number nobody had proved: Growth's answer, nobody's in time, or the proof. */
@@ -63,6 +63,16 @@ export const SAID_RESULTS = [
   "call_later",
   "wrong_number",
 ] as const satisfies readonly CallResult[];
+
+/** What a call comes to only where the person themselves talked: what is found out on any other may be somebody else's. */
+export const THEIR_OWN_RESULTS = [
+  "done",
+  "asked_for_person",
+  "asked_not_to_be_called",
+  "call_later",
+] as const satisfies readonly (typeof SAID_RESULTS)[number][];
+const THEIR_OWN: ReadonlySet<CallResult> = new Set<CallResult>(THEIR_OWN_RESULTS);
+export const isTheirOwn = (result: CallResult): boolean => THEIR_OWN.has(result);
 
 /** The results of a call that reached nobody; one that failed did where somebody spoke first. */
 export const UNREACHED_RESULTS = ["no_answer", "busy", "voicemail", "failed"] as const satisfies readonly CallResult[];

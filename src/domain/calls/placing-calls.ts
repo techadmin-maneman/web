@@ -8,7 +8,7 @@ import { firstNameOf } from "../../lib/names.ts";
 import { standingRecord } from "../../lib/second-numbers.ts";
 import { withTheirName } from "../../policy/call-told.ts";
 import { scriptFor, withoutName } from "../../policy/call-words.ts";
-import { answersOf, isTriedAgain, keptNote, type CallResult } from "../../policy/calls.ts";
+import { answersOf, isTheirOwn, isTriedAgain, keptNote, type CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import type { CallKindShape } from "../../policy/call-kinds.ts";
 import type { FlowStep } from "../../policy/flows.ts";
@@ -118,8 +118,9 @@ async function readBack(
   }
   const isAgain = call.is_wanted === 1 && isTriedAgain(found, { made: call.tries, most: call.tries_most });
   const theirs = answersOf(version?.finds ?? (JSON.parse(call.asks) as Ask[]), found.answers);
-  const name = firstNameSaid(found.saidName ?? null);
-  const answers = name === null ? theirs : { ...theirs, [NAME_SAID]: name };
+  const isOfThem = isTheirOwn(found.result);
+  const name = isOfThem ? firstNameSaid(found.saidName ?? null) : null;
+  const answers = { ...(isOfThem ? theirs : {}), ...(name === null ? {} : { [NAME_SAID]: name }) };
   const ends = endTry(
     db,
     { ...call, from: "placed" },
@@ -174,7 +175,7 @@ async function place(
   const to = { db, now, log, personId, name, callId: call.id };
   const told = version === null ? "" : await whatItIsTold(to, version.told);
   const about = withTheirName(told, { isHeld: held !== "", isGiven: firstName !== null });
-  // Erased or merged as that was read: what was read is nobody's any more, and the next minute looks again.
+  // Erased or merged as that was read, or their visit moved: it is true of nobody any more, and the next minute looks again.
   if (!(await isStillTheirs(db, call))) {
     await giveBack(db, call).run();
     return null;
