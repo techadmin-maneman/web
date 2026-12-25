@@ -107,7 +107,6 @@ async function force(page: Page): Promise<Readonly<{ forced: number; still: () =
 /** The page at `asked`, drawn and still. */
 async function open(page: Page, look: string, asked: Readonly<Record<string, string>>): Promise<void> {
   const { theme } = lookOf(look);
-  await page.clock.setFixedTime(new Date("2026-12-23T10:00:00+05:30"));
   const query = new URLSearchParams({ ...asked, ...(theme === "" ? {} : { theme }) });
   await page.goto(`/_kit?${query.toString()}`);
   await page.addStyleTag({ content: `${STILL} ${WHOLE} ${asked.open === "tip" ? "" : NO_TIP}` });
@@ -138,12 +137,15 @@ async function opened(page: Page, name: string): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
+  // First, as it puts timers of its own on the page, and the ones below are to stand over them.
+  await page.clock.setFixedTime(new Date("2026-12-23T10:00:00+05:30"));
   // The site's cookie bar is answered already, so it covers nothing (site/src/lib/analytics.ts, CONSENT_KEY).
   await page.addInitScript(() => {
     localStorage.setItem("mm-ad-consent", "denied");
-    // What leaves by itself, as a toast after 2.6 seconds, stays for its picture however slow the machine.
+    // What moves on by itself, as a toast after 2.6 seconds and a held button's count each second, stays as it was drawn
+    // for its picture, however slow the machine.
     const soon = window.setTimeout.bind(window);
-    window.setTimeout = ((run: () => void, after = 0) => (after < 2000 ? soon(run, after) : 0)) as typeof setTimeout;
+    window.setTimeout = ((run: () => void, after = 0) => (after < 1000 ? soon(run, after) : 0)) as typeof setTimeout;
     // A picture of a whole page tells it, for a moment, that it is 1 px wide: a part that draws itself anew for a phone
     // would lose the state forced on it.
     MediaQueryList.prototype.addEventListener = () => undefined;
