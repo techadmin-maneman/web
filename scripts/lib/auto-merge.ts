@@ -30,6 +30,8 @@ const DEPENDENCY_FILES = ["package.json", "package-lock.json", "npm-shrinkwrap.j
  * Each entry is the start of a path. A module that reaches the payments provider is covered, which a test holds.
  */
 export const SENSITIVE_PATHS = [
+  // How every shared part looks
+  "docs/fidelity/kit/",
   // Payments, refunds, credits, discounts, prices, invoices, receipts, and what Books keeps of them
   "src/domain/money/",
   "src/domain/books/",
@@ -192,7 +194,7 @@ export function mergeVerdict(pull: PullRequest, run: Run): Verdict {
 
   const sensitive = sensitiveFiles(pull.files);
   if (sensitive.length > 0 && !pull.labels.includes(REVIEWED_LABEL)) {
-    const reason = `it touches money, personal data, the merge rule or a workflow (${sensitive.join(", ")}) and waits for the ${REVIEWED_LABEL} label`;
+    const reason = `it touches money, personal data, the merge rule, a workflow or how the shared parts look (${sensitive.join(", ")}) and waits for the ${REVIEWED_LABEL} label`;
     return { merge: false, reason };
   }
 

@@ -85,15 +85,12 @@ jobs:
       - uses: ./.github/actions/ubuntu-mirror
       - name: Chromium for Playwright
         run: npx playwright install --with-deps chromium
-      - name: Build the site and the console (local)
-        run: |
-          npm run build:site -- --env local
-          npm run build:ops -- --env local
-      - name: Every fidelity pair, the site's and the referral landing's, and the console's kit
+      - name: Build the site (local)
+        run: npm run build:site -- --env local
+      - name: Every fidelity pair, the site's and the referral landing's
         run: |
           npm run fidelity
           npm run fidelity:refer
-          npm run fidelity:ops
       - name: The pairs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

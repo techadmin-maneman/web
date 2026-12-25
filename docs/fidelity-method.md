@@ -15,9 +15,9 @@ How `npm run fidelity` pairs the design with the build. Its screenshots are in `
 
 Any difference in type, spacing, colour or order is a defect, but for the departures `docs/site-redesign/PLAN.md` lists and the boards' stand-ins: their one results pair, grey looks, guide photographs and "Prototype:" lines. Where a board draws a state the build reaches only by acting (a step of `/book` or `/try`), the pair is of the page as it opens; each state is paired as its PR builds it. The pairs v2's design made (`design/Mane Man Site v2.dc.html`) are gone with it.
 
-## The kit
+## The library's page
 
-`npm run fidelity:ops` shoots the console's kit (`/_kit`, local builds alone) whole, in the light theme and the dark, to `docs/fidelity/ops/kit.png` and `kit-dark.png`: every part of `packages/ui` in its states, on paper and on the ink, and the console's frame. It has no board to pair with; it is how a part that changes is seen to change, and where a screen takes its parts from (`docs/patterns.md`).
+`/_kit`, on a local build of the site, both apps and the console, shows every part `packages/ui` exports in each of its states, in that surface's own look (`packages/ui/shown/`, ADR 0459). `npm run kit:check` pictures it in six looks and compares each picture with the one kept in `docs/fidelity/kit/`; CI runs it on every pull request, after Lighthouse, and a picture that differs fails, with the kept one, the new one and the two laid over each other in the run's `kit-pictures` file. `npm run kit:pictures` writes them again, and a pull request that changes one waits for the `reviewed` label. Both need the four local builds, and Docker, since they run in CI's own Playwright image. It has no board to pair with: it is how a part that changes is seen to change, and where a screen takes its parts from (`docs/patterns.md`).
 
 ## The client and technician apps
 

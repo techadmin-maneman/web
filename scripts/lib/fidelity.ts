@@ -30,10 +30,6 @@ export async function routeDesignLibraries(page: Page): Promise<void> {
   });
 }
 
-/** No smooth scrolling, transition, animation or caret, so a screenshot shows the settled page. */
-export const STILL =
-  "html { scroll-behavior: auto !important; } *, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }";
-
 /** The two screenshots side by side, the design on the left, written to <dir>/<name>.jpg. */
 export async function pair({
   dir,

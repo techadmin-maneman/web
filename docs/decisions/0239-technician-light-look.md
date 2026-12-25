@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-10
+- Amended by [0459](0459-one-page-for-every-part.md), point 6: one page, `/_kit`, on every surface
 - Topic: Field work
 
 ## Context
