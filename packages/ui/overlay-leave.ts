@@ -38,7 +38,8 @@ function bring(from: Element, to: Element): () => void {
  */
 export function leave(shown: HTMLElement): () => void {
   if (typeof shown.showPopover !== "function" || !shown.isConnected) return nothing;
-  const copy = document.createElement("div");
+  // A dialog too, though never an open one, so what a style says of a table or a box in a dialog holds as it goes.
+  const copy = document.createElement(shown.localName);
   for (const { name, value } of shown.attributes) {
     if (name === "class" || name.startsWith("data-")) copy.setAttribute(name, value);
   }

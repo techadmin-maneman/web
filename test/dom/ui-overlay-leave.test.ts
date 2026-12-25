@@ -96,9 +96,11 @@ describe("a panel its caller takes away", () => {
     expect(copies()).toHaveLength(0);
     press("done");
 
-    expect(document.querySelector("dialog")).toBeNull();
+    expect(document.querySelector<HTMLDialogElement>("dialog:not([data-leaving])")).toBeNull();
     expect(shown).toHaveBeenCalledTimes(1);
     const [copy] = copies();
+    // A dialog as it was, so a style for what stands in one holds, and never an open one.
+    expect(copy?.matches("dialog:not([open])")).toBe(true);
     expect(copy?.inert).toBe(true);
     expect(copy?.getAttribute("aria-hidden")).toBe("true");
     expect(copy?.querySelector("input")?.value).toBe("Travelling");
@@ -122,14 +124,14 @@ describe("a panel its caller takes away", () => {
   it("leaves none where the browser cannot show one over the page", () => {
     press("opener");
     press("done");
-    expect(document.querySelector("dialog")).toBeNull();
+    expect(document.querySelector<HTMLDialogElement>("dialog:not([data-leaving])")).toBeNull();
     expect(copies()).toHaveLength(0);
   });
 
   it("leaves one, however many ways it is told it is closing, and none once it is open again", () => {
     shutter();
     press("opener");
-    const sheet = document.querySelector("dialog");
+    const sheet = document.querySelector<HTMLDialogElement>("dialog:not([data-leaving])");
     if (sheet === null) throw new Error("No sheet");
     const toggles = (newState: string) => {
       sheet.dispatchEvent(Object.assign(new Event("beforetoggle"), { newState }));
@@ -269,7 +271,7 @@ describe.each([
       for (let at = 1; at <= many; at += 1) press(`to-${String(at)}`);
       expect(topmost()?.querySelector("h2")?.textContent).toBe(`Panel ${String(many)}`);
       press(`all-${String(many)}`);
-      expect(document.querySelectorAll("dialog")).toHaveLength(0);
+      expect(document.querySelectorAll("dialog[open], [data-leaving] dialog")).toHaveLength(0);
       expect(copies().length).toBeGreaterThan(0);
       expect(document.querySelectorAll("[data-leaving] [data-leaving]")).toHaveLength(0);
       expect(topmost()).toBeUndefined();

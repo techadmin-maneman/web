@@ -429,6 +429,12 @@
   :where([data-leaving]) {
     --less-motion: var(--fade-out);
 
+    /* A dialog that is not open is drawn as nothing. */
+    display: block;
+    animation: var(--fade-out);
+  }
+
+  :where([data-leaving])::backdrop {
     animation: var(--fade-out);
   }
 
