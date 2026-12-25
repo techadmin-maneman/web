@@ -7775,6 +7775,33 @@
    "added": "2026-12-25",
    "ref": "e2e/tech/scan-buttons.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M671",
+   "class": "tests",
+   "triggers": [
+    "tests",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a size, text scale or setting a test or a picture is taken at: read back from the drawn page and asserted there, never only set; one set before the page loads may not hold",
+   "source": "PR-67-round-6",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M672",
+   "class": "ui",
+   "triggers": [
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "a flag that brings an answer into view: put back when something else on the screen is tapped or the entry is emptied, so the page stays under the finger",
+   "source": "PR-67-round-6",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "test"
   }
  ]
 }
