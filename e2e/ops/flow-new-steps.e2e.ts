@@ -242,9 +242,7 @@ test("keeps the same words once, though the step they are for is refused and sen
   expect(sent.map(({ to }) => to)).toEqual(["words", "step", "step"]);
 });
 
-test("asks for a call's kind and its name together, then shows what the kind finds out and is told", async ({
-  page,
-}) => {
+test("asks for a call's kind and its name together, then shows what the kind finds out", async ({ page }) => {
   await open(page, {});
   const drawer = await add(page, "call");
   await button(drawer, words.add.call).click();
@@ -253,7 +251,7 @@ test("asks for a call's kind and its name together, then shows what the kind fin
   await expect(drawer).not.toContainText(callSaid.finds.title);
   await field(drawer, callSaid.kind.label).selectOption({ label: "Demo booking" });
   await expect(drawer).toContainText("Morning, Evening");
-  await expect(drawer).toContainText("First name, Language, Area, Whether we serve it");
+  await expect(drawer).not.toContainText(callSaid.told);
 });
 
 test("names a call ops wrote on its card", async ({ page }) => {
