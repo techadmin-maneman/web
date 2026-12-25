@@ -117,7 +117,8 @@ const NOT_MADE = {
   asks_old: 0,
 } as const;
 
-type Failed = Exclude<Answered<unknown>, { state: "done" }> | { readonly state: "later" };
+/** `step_gone` is of what a step names, a version saved before for one: the agent itself is there. */
+type Failed = Exclude<Answered<unknown>, { state: "done" }> | { readonly state: "later" | "step_gone" };
 class Stopped extends Error {
   readonly why: Failed;
   constructor(why: Failed) {
@@ -134,14 +135,20 @@ async function ask<Value>({ budget }: Keeping, call: () => Promise<Answered<Valu
   throw new Stopped(answered);
 }
 
+/** Goes on only with an agent that bears our name for this environment: one renamed or not there is not ours to change. */
+async function mustBeOurs(keeping: Keeping, agent: string): Promise<void> {
+  const listed = await ask(keeping, () => keeping.keeper.list());
+  if (!listed.some(({ id }) => id === agent)) throw new Stopped({ state: "gone" });
+}
+
 /** The same of an agent it already has: what is refused of one the provider no longer has is no fault of its words. */
 async function askOf<Value>(keeping: Keeping, agent: string, call: () => Promise<Answered<Value>>): Promise<Value> {
   try {
     return await ask(keeping, call);
   } catch (error) {
-    if (!(error instanceof Stopped) || error.why.state !== "refused") throw error;
-    const listed = await ask(keeping, () => keeping.keeper.list());
-    throw listed.some(({ id }) => id === agent) ? error : new Stopped({ state: "gone" });
+    if (!(error instanceof Stopped) || !["refused", "gone"].includes(error.why.state)) throw error;
+    await mustBeOurs(keeping, agent);
+    throw error.why.state === "refused" ? error : new Stopped({ state: "step_gone" });
   }
 }
 
@@ -199,7 +206,7 @@ async function bringInStep(
     const listed = await ask(keeping, () => keeper.list());
     id = listed.find((each) => each.kind === spec.kind)?.id ?? (await ask(keeping, () => keeper.make(spec)));
     await keep({ agent_id: id });
-  }
+  } else await mustBeOurs(keeping, id);
   const agent = id;
   if (next === null) {
     next = await askOf(keeping, agent, () => keeper.save(agent, spec));
@@ -246,6 +253,7 @@ async function forgetOld(keeping: Keeping, { spec }: ToBring, row: AgentRow, job
   const { keeper, now } = keeping;
   const at = { kind: spec.kind, job };
   try {
+    await mustBeOurs(keeping, agent);
     const changes = await askOf(keeping, agent, () => keeper.resultChanges(agent, spec));
     await write(keeping, at, { asks_old: await takeOut(keeping, { kind: spec.kind, agent }, changes) });
     return true;
@@ -271,7 +279,9 @@ function leaves(
   const again = fault === "refused" ? null : new Date(now.getTime() + TRY_AGAIN_MS).toISOString();
   const detail = why.state === "refused" ? why.code : null;
   const state = why.state === "key_refused" ? why.state : fault;
-  return { state, since, changes: { fault, fault_detail: detail, fault_since: since, try_at: again } };
+  // Its version is saved again: the one it named is no longer there.
+  const lost = why.state === "step_gone" ? { next_version: null } : {};
+  return { state, since, changes: { fault, fault_detail: detail, fault_since: since, try_at: again, ...lost } };
 }
 
 /** Whether there is something to do for a kind now: not where it is in step, waits its turn, or was refused as it is. */

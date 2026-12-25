@@ -46,6 +46,8 @@ export interface AgentKeeper {
   asks(version: ReadFor): readonly string[];
   /** What of its live words is not as we sent it, by the provider's own names; none where all is. */
   edited(id: string, spec: AgentSpec): Promise<Answered<readonly Edited[]>>;
+  /** Takes away any address its calls are sent to as they end: we set none, and one set there may not be shown. */
+  tellNobody(id: string): Promise<Answered<null>>;
   /** Deletes it, with every call the provider keeps of it. */
   remove(id: string): Promise<Answered<null>>;
 }
@@ -54,6 +56,7 @@ export interface AgentKeeper {
 export interface Edited {
   /** By the provider's own name. */
   readonly part: string;
+  /** Its words or figure, or the names alone of a setting that has more in it: that may hold somebody's key. */
   readonly now: string;
   /** The words of ours it holds, as we write them; left out where it holds none. */
   readonly ours?: { readonly part: "opening_en" | "opening_hi" | "words"; readonly text: string };

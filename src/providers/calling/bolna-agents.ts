@@ -114,6 +114,16 @@ const versionOf = (body: Body) => ({
 const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null;
 
+/** The names of all that is set in a setting, or an address's host: a value may be somebody's key or token. */
+function withoutValues(value: unknown): string {
+  if (typeof value === "string") return URL.canParse(value) ? new URL(value).host : "";
+  const names = (held: unknown, path: string): string[] =>
+    isObject(held)
+      ? Object.entries(held).flatMap(([name, each]) => names(each, path === "" ? name : `${path}.${name}`))
+      : [path];
+  return names(value, "").join(", ");
+}
+
 /**
  * What `held` says otherwise than `sent`. What it has beside that is Bolna's own, such as a default (`addedTo` has what
  * is not), and a setting it does not give back is not known to be changed: `notGiven` gathers those.
@@ -124,24 +134,51 @@ function differences(sent: unknown, held: unknown, part = "", notGiven: string[]
     return [];
   }
   if (Array.isArray(sent) && Array.isArray(held) && sent.length !== held.length)
-    return [{ part, now: JSON.stringify(held) }];
+    return [{ part, now: withoutValues(held) }];
   if (isObject(sent) && isObject(held))
     return Object.entries(sent).flatMap(([key, value]) =>
       differences(value, held[key], part === "" ? key : `${part}.${key}`, notGiven),
     );
-  return sent === held ? [] : [{ part, now: typeof held === "string" ? held : JSON.stringify(held ?? null) }];
+  if (sent === held) return [];
+  if (isObject(held)) return [{ part, now: withoutValues(held) }];
+  return [{ part, now: typeof held === "string" ? held : JSON.stringify(held) }];
 }
 
 const LANGUAGES_AT = "tasks.0.tools_config.multilingual_config.languages";
-/** What an agent of ours never has: one that does was given it there. */
-const NEVER_OURS = ["ingest_source_config", "tasks.0.tools_config.api_tools", "tasks.0.tools_config.s2s"];
+/**
+ * What an agent of ours never has, by which it would send a talk elsewhere or say other words: one that does was given
+ * it there. The names are the schema's (https://www.bolna.ai/docs/api-reference/agent/v2/create.md).
+ */
+const NEVER_OURS = [
+  "webhook_url",
+  "ingest_source_config",
+  ...[
+    ...[
+      "api_tools",
+      "s2s",
+      "llm_agent.llm_config.base_url",
+      "llm_agent.llm_config.fallbacks",
+      "llm_agent.routes.routes",
+    ],
+    ...[
+      "transcriber.fallbacks",
+      "transcriber.deepgram_host",
+      "transcriber.deepgram_flux_host",
+      "synthesizer.fallbacks",
+    ],
+  ].map((name) => `tasks.0.tools_config.${name}`),
+];
+/** "base_url ... default: https://api.openai.com/v1": what an agent of ours may be given back with. */
+const ITS_DEFAULTS: readonly unknown[] = ["https://api.openai.com/v1"];
 const foundAt = (held: unknown, path: string): unknown =>
   path.split(".").reduce<unknown>((at, key) => (isObject(at) ? at[key] : undefined), held);
 /** Whether a setting that is there says nothing, as one may be given back with each of its own empty. */
 const isEmpty = (value: unknown): boolean =>
-  isObject(value) ? Object.values(value).every(isEmpty) : value === undefined || value === null || value === "";
+  isObject(value)
+    ? Object.values(value).every(isEmpty)
+    : value === undefined || value === null || value === "" || ITS_DEFAULTS.includes(value);
 
-/** What an agent has that we never send: a tool, another way to talk, or a third language. */
+/** What an agent has that we never send: a tool, another way to talk, somewhere told of its calls, or a third language. */
 function addedTo(held: Readonly<Record<string, unknown>>): Edited[] {
   const languages = [LANGUAGES_AT, "composition_by_language"].flatMap((path) => {
     const there = foundAt(held, path);
@@ -152,7 +189,7 @@ function addedTo(held: Readonly<Record<string, unknown>>): Edited[] {
   });
   return [...NEVER_OURS, ...languages]
     .filter((path) => !isEmpty(foundAt(held, path)))
-    .map((part) => ({ part, now: JSON.stringify(foundAt(held, part)) }));
+    .map((part) => ({ part, now: withoutValues(foundAt(held, part)) }));
 }
 
 /** Where an agent holds an opening line of ours. */
@@ -176,7 +213,7 @@ function promptsChanged(sent: Body["composition_by_language"], held: unknown): E
     const there = isObject(held) ? held[language] : undefined;
     if (there !== undefined && differences(sent[language], there).length === 0) return [];
     const read = HeldPrompt.safeParse(there);
-    if (!read.success) return [{ part, now: JSON.stringify(there ?? null) }];
+    if (!read.success) return [{ part, now: withoutValues(there) }];
     const now = inOneText(read.data);
     return [{ part, now, ours: { part: "words", text: asWeWrite(now) } }];
   });
@@ -251,10 +288,12 @@ function changesFrom(
       changes.push({ name: category, after: false, run: () => tell("result_rules", ["PATCH", path, how]) });
     for (const each of dispositions) {
       const name = `${category}/${each.name}`;
-      const want = kept.has(name) ? undefined : wanted.get(name);
+      const want = wanted.get(name);
       const one = `/dispositions/${at(each.id)}`;
-      if (want === undefined) {
-        changes.push({ name, after: true, run: () => tell("result_drop", ["DELETE", one]) });
+      // A second of one that stays goes at once: whatever call is open is read by the first.
+      if (want === undefined || kept.has(name)) {
+        const after = want === undefined;
+        changes.push({ name, after, run: () => tell("result_drop", ["DELETE", one]) });
         continue;
       }
       kept.add(name);
@@ -287,7 +326,8 @@ export function createBolnaAgents(
 
   return {
     name: "bolna",
-    carries: (spec) => JSON.stringify([bodyOf(nameOf(spec), spec), questionsOf(spec), READS_WITH]),
+    carries: (spec) =>
+      JSON.stringify([bodyOf(nameOf(spec), spec), questionsOf(spec), READS_WITH, READ_AFTER_EVERY_CALL]),
     asks: (version) => questionsOf(version).map(({ category, name }) => `${category}/${name}`),
     list: () =>
       ask(
@@ -313,6 +353,9 @@ export function createBolnaAgents(
       ),
     goLive: (id, version) => tell("agent_live", ["POST", `/v2/agent/${at(id)}/versions/${at(version)}/set_current`]),
     remove: (id) => tell("agent_remove", ["DELETE", `/v2/agent/${at(id)}`]),
+    // "Pass `null` to remove it", and only what is given is changed. No reading of an agent is said to give it back:
+    // https://www.bolna.ai/docs/api-reference/agent/v3/patch_update.md
+    tellNobody: (id) => tell("agent_quiet", ["PATCH", `/v3/agent/${at(id)}`, { agent_config: { webhook_url: null } }]),
     edited: (id, spec) =>
       ask("agent_read", ["GET", `/v3/agent/${at(id)}`], (given) => {
         if (!isObject(given)) return null;

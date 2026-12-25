@@ -117,6 +117,7 @@ export function madeUpAgents() {
         if (agent === undefined) return null;
         return agent.live === textOf(spec) ? [] : [{ part: "words", now: agent.live }];
       }),
+    tellNobody: (id) => tell("quiet", () => (agents.has(id) ? true : null)),
     remove: (id) => tell("remove", () => (agents.delete(id) ? true : null)),
   };
   return Object.assign(line, { keeper });

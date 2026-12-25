@@ -10,7 +10,7 @@ It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environmen
 
 1. **The agents, in Bolna, are made by our code** ([The agents](#the-agents)). Make none by hand. Set the key below, then `CALL_AGENTS_PROVIDER` to `bolna` in `wrangler.jsonc`, by a pull request: every approved kind of call has its agent within half an hour, and nobody is called.
 2. **Recording:** see in Bolna that it is off for each agent, for we keep none. Its API has no setting for it that is documented.
-3. **Its webhook.** None is set. Bolna's API has no documented way to give the header our webhook asks for, so each call is read on a timer, minutes after it ends. One set by hand in its dashboard is lost at the agent's next change.
+3. **Its webhook.** None is set. Bolna's API has no documented way to give the header our webhook asks for, so each call is read on a timer, minutes after it ends. One set by hand in its dashboard is taken away by the daily check.
 4. **The secrets**, as [provisioning.md](../provisioning.md) sets any other:
 
    | Name                    | What it is                                                                                       |
@@ -83,7 +83,8 @@ SELECT kind_id, kind_version, synced_at, fault, fault_detail, fault_since, try_a
 - **`live_version` empty, with an `agent_id`:** a call found the agent gone. The kind's calls wait, their tries unspent, until the daily check has it made again.
 - **`asks_old` 1:** it still has the questions of the words before, for calls that went on them. They are taken out once those calls are over, or after three days.
 - **A daily check that could not be finished** logs `call_agents_check_unfinished` with why, and runs again each hour until it is.
-- **What somebody changed there**, now put back:
+- **One renamed there** is ours no more: it is told of as deleted, left as it is, and another is made. Delete the old one by hand if nobody needs it.
+- **What somebody changed there**, now put back. Of a tool or an address, the names of its settings and the host alone are kept:
 
   ```sql
   SELECT kind_id, found_at, put_back_at, edits FROM call_agent_edits ORDER BY found_at DESC LIMIT 5;

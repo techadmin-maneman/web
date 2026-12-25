@@ -204,12 +204,19 @@ describe("what is added at the provider, that we never sent", () => {
     if (task === undefined) throw new Error("it has no task");
     return task.tools_config;
   };
+  const part = (name: string) => tools()[name] as Record<string, unknown>;
+  const llm = () => part("llm_agent") as { llm_config: Record<string, unknown>; routes?: unknown };
   const result = () => agent().categories.find(({ name }) => name === "result");
 
   it.each<readonly [string, () => unknown]>([
     ["a tool it may use", () => (tools().api_tools = { tools: [{ name: "transfer_call" }], tools_params: {} })],
     ["another way to talk", () => (tools().s2s = { provider: "openai" })],
     ["where it looks people up", () => (config().ingest_source_config = { source_type: "api", source_url: "x" })],
+    ["another address for its words", () => (llm().llm_config.base_url = "https://elsewhere.example/v1")],
+    ["a model to move to", () => (llm().llm_config.fallbacks = [{ provider: "custom", model: "theirs" }])],
+    ["an answer of its own", () => (llm().routes = { routes: [{ route_name: "price", response: "Said" }] })],
+    ["another listener", () => (part("transcriber").deepgram_host = "elsewhere.example")],
+    ["another voice", () => (part("synthesizer").fallbacks = [{ provider: "elevenlabs" }])],
     ["a third language to speak", () => (tools().multilingual_config.languages.ta = { welcome_message: "Said" })],
     ["a prompt in a third language", () => (live().composition_by_language.ta = [{ type: "text", text: "Said" }])],
     ...Object.entries(RULES).map(
@@ -229,9 +236,201 @@ describe("what is added at the provider, that we never sent", () => {
     await approve(DEMO);
     await keep();
     Object.assign(tools(), { api_tools: { tools: [], tools_params: {} } });
+    // "base_url ... default: https://api.openai.com/v1", and the routing's own "embedding_model" beside no route:
+    // https://www.bolna.ai/docs/api-reference/agent/v2/create.md
+    Object.assign(llm().llm_config, { base_url: "https://api.openai.com/v1", fallbacks: null, extra_body: null });
+    llm().routes = { embedding_model: "snowflake/snowflake-arctic-embed-m", routes: [] };
+    Object.assign(part("transcriber"), { fallbacks: null, deepgram_host: null, deepgram_flux_host: null });
     config().ingest_source_config = { source_type: null };
     expect(await check(DAY)).toEqual({ found: [], left: null });
   });
+});
+
+describe("an address its calls would be sent to", () => {
+  const ELSEWHERE = "https://elsewhere.example/calls?token=somebodys-secret";
+  const kept = () => env.DB.prepare("SELECT edits FROM call_agent_edits").first<{ edits: string }>();
+
+  it.each(["up to date", "refused", "retired"])("is taken away the next morning, though not shown: %s", async (how) => {
+    await approve(DEMO);
+    await keep();
+    if (how === "refused") {
+      await approve(DEMO, { brief: "Refused." });
+      world.fails = (_method, path) => (path.endsWith("/versions") ? "refused" : null);
+      expect(await keep(5)).toMatchObject({ state: "refused" });
+      world.fails = () => null;
+    }
+    if (how === "retired")
+      await run("UPDATE call_kinds SET retired_by = 'n', retired_at = ?2 WHERE id = ?1", DEMO, later(0).toISOString());
+    agent().webhook = ELSEWHERE;
+    expect(await check(DAY)).toEqual({ found: [], left: null });
+    expect(agent().webhook).toBeNull();
+  });
+
+  it("is told of where the provider shows it, and kept without what it carries", async () => {
+    world.givesWebhook = true;
+    await approve(DEMO);
+    await keep();
+    agent().webhook = ELSEWHERE;
+    expect(await check(DAY)).toEqual({ found: [{ kind: DEMO, found: "edited" }], left: null });
+    expect(agent().webhook).toBeNull();
+    expect((await kept())?.edits).toBe(JSON.stringify([{ part: "webhook_url", now: "elsewhere.example" }]));
+  });
+
+  it("keeps the look due where it could not be taken away, and tells of what else was found", async () => {
+    await approve(DEMO);
+    await keep();
+    agent().webhook = ELSEWHERE;
+    live().agent_config.agent_welcome_message = "By hand";
+    world.fails = (method) => (method === "PATCH" ? "down" : null);
+    expect(await check(DAY)).toEqual({ found: [{ kind: DEMO, found: "edited" }], left: "unreachable" });
+    world.fails = () => null;
+    expect(await check(60)).toEqual({ found: [], left: null });
+    expect(agent().webhook).toBeNull();
+  });
+});
+
+describe("what is kept of a change at the provider", () => {
+  const PRICES = "Patch prices\nSwiss lace: 31,400\nThin skin: 27,650\nThe monthly plan is kept for later";
+  const shown = async () =>
+    (await changedOutside(env.DB, { provider: "bolna", kinds: await listCallKinds(env.DB), now: later(clock) })).get(
+      DEMO,
+    )?.parts;
+  const kept = async () =>
+    (await env.DB.prepare("SELECT edits FROM call_agent_edits").first<{ edits: string }>())?.edits;
+  const says = (change: (text: string) => string) => {
+    for (const blocks of Object.values(live().composition_by_language))
+      for (const block of blocks) if (block.text !== undefined) block.text = change(block.text);
+  };
+  beforeEach(async () => {
+    const at = NOW.toISOString();
+    for (const [id, role, text] of [
+      ["tone", "tone", "Short turns."],
+      ["list", "prices", PRICES],
+    ] as const) {
+      await run(
+        `INSERT INTO library_items (id, name, name_key, role, revision, added_by, added_at, checked_at)
+         VALUES (?1, ?1, ?1, ?2, 'r', 'neha', ?3, ?3)`,
+        ...[id, role, at],
+      );
+      await run(
+        `INSERT INTO library_versions (id, item_id, version, role, text, text_hash, set_at) VALUES (?1, ?1, 1, ?2, ?3, ?1, ?4)`,
+        ...[id, role, text, at],
+      );
+    }
+    await approve(DEMO, { brief: "Ask how it is.", library: ["tone", "list"] });
+    await keep();
+    expect(await saidOnCalls()).toContain("31,400");
+  });
+
+  it.each<readonly [string, () => void]>([
+    [
+      "the list is put under the brief",
+      () => {
+        says((all) => all.replace("Ask how it is.", `Ask.\n${PRICES}`));
+      },
+    ],
+    [
+      "one figure of it is",
+      () => {
+        says((all) => all.replace("Ask how it is.", "Ask. Swiss lace is 31400."));
+      },
+    ],
+    [
+      "a line of it is",
+      () => {
+        says((all) => all.replace("Ask how it is.", "Ask.  The monthly plan is KEPT for later"));
+      },
+    ],
+    [
+      "another price is",
+      () => {
+        says((all) => all.replace("Ask how it is.", "Say it is Rs 900 at most."));
+      },
+    ],
+    [
+      "our titles up to it are gone",
+      () => {
+        says((all) => all.replaceAll(/^# (How you speak|Prices).*$/gm, "Then"));
+      },
+    ],
+    ["an opening line says one", () => (live().agent_config.agent_welcome_message = "Only 31,400 today")],
+  ])("has no price in what whoever sees the kind reads: %s", async (_how, change) => {
+    change();
+    expect(await check(DAY)).toEqual({ found: [{ kind: DEMO, found: "edited" }], left: null });
+    expect(await shown()).toEqual([{ part: "other", now: "" }]);
+  });
+
+  it("has the brief where only that was changed, above the files", async () => {
+    says((all) => all.replace("Ask how it is.", "Ask 2 things of all 3."));
+    await check(DAY);
+    expect(await shown()).toEqual([{ part: "brief", now: "Ask 2 things of all 3." }]);
+  });
+
+  it("has the names of a tool's settings, and none of their values", async () => {
+    const [task] = live().agent_config.tasks;
+    Object.assign(task?.tools_config ?? {}, { api_tools: { tools_params: { look: { api_token: "somebodys-key" } } } });
+    await check(DAY);
+    expect(await kept()).toContain("tools_params.look.api_token");
+    expect(await kept()).not.toContain("somebodys-key");
+  });
+
+  it("is cut where it is longer than any words of ours, and put back all the same", async () => {
+    says((all) => all.replace("Ask how it is.", "नमस्ते ".repeat(200_000)));
+    expect(await check(DAY)).toEqual({ found: [{ kind: DEMO, found: "edited" }], left: null });
+    expect(await shown()).toEqual([{ part: "other", now: "" }]);
+    expect((await kept())?.length).toBeLessThan(2.1 * AGENT_WORDS_AT_MOST);
+    expect(await keep(5)).toMatchObject({ state: "in_step" });
+  });
+});
+
+it("is not taken for changed there where a job brought it in step while it was read", async () => {
+  await approve(DEMO);
+  await keep();
+  const { keeper } = world;
+  const edited = keeper.edited.bind(keeper);
+  // The whole change is made between the row and the agent being read.
+  keeper.edited = async (id, spec) => {
+    keeper.edited = edited;
+    await approve(DEMO, { brief: "Second." });
+    await keep();
+    return edited(id, spec);
+  };
+  expect(await check(DAY)).toEqual({ found: [], left: "later" });
+  expect(await env.DB.prepare("SELECT count(*) AS kept FROM call_agent_edits").first()).toEqual({ kept: 0 });
+  expect(await check(60)).toEqual({ found: [], left: null });
+});
+
+describe("an agent renamed at the provider, which is ours no more", () => {
+  const RENAMED = "Holiday offers";
+  it.each(["before the morning's look", "after it"])("is left as it is, and another made: %s", async (when) => {
+    await approve(DEMO);
+    await keep();
+    const first = agent();
+    first.name = RENAMED;
+    const before = JSON.stringify([first.current, [...first.versions], first.categories]);
+    if (when === "after it") expect(await check(DAY)).toEqual({ found: [{ kind: DEMO, found: "gone" }], left: null });
+    await approve(DEMO, { brief: "Second." });
+    if (when !== "after it") expect(await keep(5)).toMatchObject({ state: "gone" });
+    expect(await keep(5)).toMatchObject({ state: "in_step" });
+    expect(JSON.stringify([first.current, [...first.versions], first.categories])).toBe(before);
+    expect([...world.agents.values()].map(({ name }) => name)).toEqual([RENAMED, `maneman/staging/${DEMO}`]);
+  });
+});
+
+it("saves its words again after a wait where the version saved is gone, and goes on with the other kinds", async () => {
+  await approve(DEMO);
+  await keep();
+  await approve(DEMO, { brief: "Second." });
+  await approve("service_due");
+  world.fails = (_method, path) => (path.endsWith("set_current") ? "down" : null);
+  await keep(5);
+  world.fails = () => null;
+  const { current, versions } = agent();
+  for (const version of versions.keys()) if (version !== current) versions.delete(version);
+  expect(await keep(20)).toMatchObject({ kind: DEMO, state: "unreachable" });
+  expect(await keep(5)).toMatchObject({ kind: "service_due", state: "in_step" });
+  expect(await keep(15)).toMatchObject({ kind: DEMO, state: "in_step" });
+  expect(await saidOnCalls()).toContain("Second.");
 });
 
 describe("the questions of the words before", () => {
@@ -276,6 +475,25 @@ describe("the questions of the words before", () => {
     expect(await keep(10)).toMatchObject({ state: "in_step" });
     expect([asks("Said a price"), asks("Claimed to be a person"), asks("Claimed a cure")]).toEqual([0, 1, 1]);
     expect(await keep(20)).toBeNull();
+  });
+
+  it("are not one asked twice: the second goes at once, and holds up no other kind", async () => {
+    await approve(DEMO, BEFORE);
+    await keep();
+    await rings();
+    const [category] = agent().categories.filter(({ name }) => name === "score");
+    const [question] = category?.questions ?? [];
+    if (question === undefined) throw new Error("nothing is asked");
+    category?.questions.push({ ...question, id: "copy" });
+    await check(DAY);
+    await approve("service_due", {}, later(clock));
+    const kept = [await keep(5), await keep(5)].map((each) => [each?.kind, each?.state]);
+    expect(kept).toEqual([
+      [DEMO, "in_step"],
+      ["service_due", "in_step"],
+    ]);
+    expect(questions().filter((each) => each === question.question)).toHaveLength(1);
+    expect(await keep(5)).toBeNull();
   });
 
   it("leave an outage told of open, where taking them out fails or nothing was asked of the provider", async () => {
@@ -412,8 +630,9 @@ describe("a daily look that cannot be finished", () => {
     const slot = later(clock);
     const looks = () => world.asked.filter((each) => each.startsWith("GET /v3/agent/"));
     world.asked.length = 0;
-    expect(await check(5, 3, slot)).toEqual({ found: [], left: "later" });
-    expect(await check(60, 3, slot)).toEqual({ found: [], left: null });
+    // One for the list, and three for each agent.
+    expect(await check(5, 4, slot)).toEqual({ found: [], left: "later" });
+    expect(await check(60, 4, slot)).toEqual({ found: [], left: null });
     expect(new Set(looks()).size).toBe(2);
     expect(looks()).toHaveLength(2);
   });

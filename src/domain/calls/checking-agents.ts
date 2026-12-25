@@ -4,7 +4,8 @@
 // says why, and the next goes on with the agents not looked at.
 
 import { DAY_MS } from "../../lib/durations.ts";
-import { briefChanged } from "../../policy/call-agents.ts";
+import { AGENT_WORDS_AT_MOST, briefChanged, maySayPrice, type AgentWords } from "../../policy/call-agents.ts";
+import { LONGEST } from "../../policy/call-kind-words.ts";
 import type { Answered, Edited } from "../../providers/calling/agents.ts";
 import { listCallKinds } from "./call-kinds.ts";
 import { agentRows, hashOf, wantedAgents, type AgentRow, type Keeping, type Wanted } from "./keeping-agents.ts";
@@ -29,8 +30,8 @@ const leftBy = (answered: Answered<unknown> | null): Left => {
 };
 
 /**
- * Marks an agent as not in step, unless a job has it, with `kept` written only where it was. `isGone` is whether there
- * is none any more.
+ * Marks an agent as not in step, with `kept` written only where it was: not one a job has, or has brought in step since
+ * its row was read. `isGone` is whether there is none any more.
  */
 async function toSendAgain(
   { db, keeper, now }: Keeping,
@@ -43,27 +44,43 @@ async function toSendAgain(
       `UPDATE call_agents SET live_hash = NULL, next_hash = NULL, next_version = NULL, fault = NULL, fault_detail = NULL,
          fault_since = NULL, try_at = NULL, asks_old = iif(?5, 0, asks_old), agent_id = iif(?5, NULL, agent_id),
          live_version = iif(?5, NULL, live_version), synced_at = iif(?5, NULL, synced_at)
-       WHERE kind_id = ?1 AND provider = ?2 AND agent_id IS ?3 AND (held_until IS NULL OR held_until <= ?4)`,
+       WHERE kind_id = ?1 AND provider = ?2 AND agent_id IS ?3 AND (held_until IS NULL OR held_until <= ?4)
+         AND live_hash IS ?6`,
     )
-    .bind(row.kind_id, keeper.name, row.agent_id, now.toISOString(), isGone ? 1 : 0);
+    .bind(row.kind_id, keeper.name, row.agent_id, now.toISOString(), isGone ? 1 : 0, row.live_hash);
   const [done] = await db.batch([marked, ...kept]);
   return done?.meta.changes === 1;
 }
 
-/** What was changed by our own names for it, each once: both languages' prompts hold the one brief. */
-function partsOf(edits: readonly Edited[], brief: string): { readonly part: string; readonly now: string }[] {
+/** The most of one change's words that is kept to read, whatever was put there: all an agent of ours has, twice. */
+const KEPT_AT_MOST = 2 * AGENT_WORDS_AT_MOST;
+/** What was changed by the provider's names for it, cut where it is longer than any words of ours. */
+function saidIn(edits: readonly Edited[]): { readonly part: string; readonly now: string }[] {
+  let left = KEPT_AT_MOST;
+  return edits.map(({ part, now }) => {
+    const kept = now.slice(0, left);
+    left -= kept.length;
+    return { part: part.slice(0, 200), now: kept };
+  });
+}
+
+/**
+ * What was changed by our own names for it, each once: both languages' prompts hold the one brief. Whoever sees the kind
+ * reads these, so one that may hold a price is only said to be changed, and so is one longer than any brief may be.
+ */
+function partsOf(
+  edits: readonly Edited[],
+  { brief, sent }: { readonly brief: string; readonly sent: readonly AgentWords[] },
+): { readonly part: string; readonly now: string }[] {
   const parts = new Map<string, string>();
   const add = (part: string, now: string): void => {
     if (!parts.has(part)) parts.set(part, now);
   };
   for (const { ours } of edits) {
-    if (ours !== undefined && ours.part !== "words") {
-      add(ours.part, ours.text);
-      continue;
-    }
-    const now = ours === undefined ? null : briefChanged(ours.text, brief);
-    if (now === null) add("other", "");
-    else add("brief", now);
+    const part = ours === undefined || ours.part === "words" ? "brief" : ours.part;
+    const now = ours?.part === "words" ? briefChanged(ours.text, brief, sent) : (ours?.text ?? null);
+    if (now === null || now.length > 2 * LONGEST.brief || maySayPrice(now, sent, brief)) add("other", "");
+    else add(part, now);
   }
   return Array.from(parts, ([part, now]) => ({ part, now }));
 }
@@ -99,8 +116,11 @@ async function lookAt(keeping: Keeping, row: AgentRow, wanted: Wanted): Promise<
   if (edits?.state !== "done") return { left: leftBy(edits) };
   // A call found its version gone, and it is there as we sent it: only the version was deleted.
   if (edits.value.length === 0) return row.live_version === null ? marked("gone", false) : null;
-  const said = edits.value.map(({ part, now: there }) => ({ part, now: there }));
-  const parts = partsOf(edits.value, wanted.kind.live?.shape.brief ?? "");
+  const said = saidIn(edits.value);
+  const parts = partsOf(edits.value, {
+    brief: wanted.kind.live?.shape.brief ?? "",
+    sent: wanted.made.spec.words,
+  });
   const kept = db
     .prepare(
       `INSERT INTO call_agent_edits (id, kind_id, provider, edits, parts, found_at)
@@ -121,20 +141,24 @@ async function checkOne(
   keeping: Keeping,
   row: AgentRow,
   { listed, isLongRetired, want }: { listed: ReadonlySet<string>; isLongRetired: boolean; want: Wanted | undefined },
-): Promise<Looked> {
+): Promise<readonly Looked[]> {
   const { agent_id: id, kind_id: kind } = row;
-  if (id === null) return null;
+  if (id === null) return [];
   if (!listed.has(id)) {
-    if (!(await toSendAgain(keeping, row, true))) return { left: "later" };
+    if (!(await toSendAgain(keeping, row, true))) return [{ left: "later" }];
     // Nobody is to be told of a retired kind's: it is made again only if the kind comes back.
-    return want === undefined ? null : { kind, found: "gone" };
+    return want === undefined ? [] : [{ kind, found: "gone" }];
   }
   if (isLongRetired) {
     const left = await removed(keeping, id);
-    if (left !== null) return { left };
-    return (await toSendAgain(keeping, row, true)) ? null : { left: "later" };
+    if (left !== null) return [{ left }];
+    return (await toSendAgain(keeping, row, true)) ? [] : [{ left: "later" }];
   }
-  return want === undefined ? null : lookAt(keeping, row, want);
+  const looked = want === undefined ? null : await lookAt(keeping, row, want);
+  if (looked !== null && "left" in looked) return [looked];
+  // After it was read, so that an address given back is told of first. Whatever state its last change is in.
+  const quiet = keeping.budget.spend(1) ? await keeping.keeper.tellNobody(id) : null;
+  return quiet?.state === "done" || quiet?.state === "gone" ? [looked] : [looked, { left: leftBy(quiet) }];
 }
 
 /** Deletes each agent in our name that no row of ours has: a second, or one whose answer was lost, of a kind long retired. */
@@ -175,9 +199,9 @@ export async function checkAgents(keeping: Keeping, since: Date | null = null): 
   for (const row of rows.values()) {
     if (since !== null && row.looked_at !== null && row.looked_at >= since.toISOString()) continue;
     const isLongRetired = retired.get(row.kind_id) === true;
-    const one = await checkOne(keeping, row, { listed: ids, isLongRetired, want: wanted.get(row.kind_id) });
-    looked.push(one);
-    if (one === null || "found" in one)
+    const all = await checkOne(keeping, row, { listed: ids, isLongRetired, want: wanted.get(row.kind_id) });
+    looked.push(...all);
+    if (all.every((one) => one === null || "found" in one))
       await db
         .prepare("UPDATE call_agents SET looked_at = ?3 WHERE kind_id = ?1 AND provider = ?2")
         .bind(row.kind_id, keeper.name, now.toISOString())

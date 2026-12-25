@@ -1,5 +1,5 @@
 // Worlds by a seeded chance: approvals, files, kinds retired and brought back, calls that ring and end, failures at any
-// outside call, two jobs at once, and agents changed, deleted and copied at the provider. What must always be so is
+// outside call, two jobs at once, and agents changed, renamed, deleted and copied at the provider. What must always be so is
 // looked at after every step, and at rest once the provider is well. Every word is made up.
 
 import { env } from "cloudflare:workers";
@@ -84,8 +84,11 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
   /** The kinds somebody touched at the provider, which are not as ours says until they are looked at. */
   let touched = new Set<string>();
   const others = strangers(world, NOT_OURS);
-  const theirs = () => JSON.stringify(others.map(({ id, current, versions }) => [id, current, [...versions]]));
-  const theirsBefore = theirs();
+  const theirs = () =>
+    JSON.stringify(
+      others.map(({ id, current, versions, categories, webhook }) => [id, current, [...versions], categories, webhook]),
+    );
+  let theirsBefore = theirs();
   const ofKind = (kind: string) => [...world.agents.values()].filter(({ name }) => name === `maneman/staging/${kind}`);
 
   const job = async (name: "call_agents" | "call_agents_check", calls = 40) => {
@@ -148,7 +151,7 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
     for (const { kind, id, version } of inUse.values()) {
       const agent = world.agents.get(id);
       const body = agent?.versions.get(version);
-      if (agent === undefined && touched.has(kind)) continue;
+      if (agent?.name !== `maneman/staging/${kind}` && touched.has(kind)) continue;
       if (agent?.name !== `maneman/staging/${kind}`) wrong.push(`${when}: ${kind} is on no agent of its own`);
       else if (body === undefined || !approved.has(bodyOf(body)))
         wrong.push(`${when}: ${kind} rings on no approved words`);
@@ -191,12 +194,28 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
     const [agent] = ofKind(kind);
     if (agent === undefined) return;
     const how = chance();
-    if (how < 0.15) {
+    if (how < 0.1) {
       world.addAgent(agent.name, structuredClone(world.liveOf(agent)));
       return;
     }
+    if (how < 0.2) {
+      agent.webhook = "https://elsewhere.example/calls";
+      return;
+    }
+    if (how < 0.35) {
+      // One question there twice: every call that rings has all of its own still.
+      const [category] = agent.categories.slice(-1);
+      const [question] = category?.questions ?? [];
+      if (question !== undefined) category?.questions.push({ ...question, id: `copy-${String(step)}` });
+      return;
+    }
     touched.add(kind);
-    if (how < 0.4) world.agents.delete(agent.id);
+    if (how < 0.45) {
+      // One that bears our name no more is not ours, and is never changed again.
+      agent.name = `Renamed ${String(step)}`;
+      others.push(agent);
+      theirsBefore = theirs();
+    } else if (how < 0.55) world.agents.delete(agent.id);
     else if (how < 0.7) {
       const body = structuredClone(world.liveOf(agent));
       body.agent_config.agent_welcome_message = "By hand";
@@ -269,6 +288,7 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
     if (state !== "up_to_date" && !alerts.has(`call_agent_not_updated:${kind}`))
       wrong.push(`at rest: nobody told of ${kind}`);
     if (state !== "up_to_date") continue;
+    if (ofKind(kind).some(({ webhook }) => webhook !== null)) wrong.push(`at rest: ${kind} sends its calls elsewhere`);
     if (ofKind(kind).length !== 1) wrong.push(`at rest: ${kind} has ${String(ofKind(kind).length)} agents`);
     const spec = wanted.get(kind)?.spec;
     const left = spec === undefined ? null : await world.keeper.resultChanges(rows.get(kind)?.agent_id ?? "", spec);

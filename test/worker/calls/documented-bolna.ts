@@ -35,7 +35,9 @@ interface Category {
 }
 interface HeldAgent {
   readonly id: string;
-  readonly name: string;
+  name: string;
+  /** Where its calls are sent as they end. */
+  webhook: string | null;
   current: string;
   readonly versions: Map<string, Body>;
   categories: Category[];
@@ -59,6 +61,8 @@ export function documentedBolna() {
     asked,
     /** Asked before each call is done. */
     fails: (_method: string, _path: string): Fail | null => null,
+    /** No reading of an agent is documented to give its webhook back. */
+    givesWebhook: false,
   };
   /** What new calls go by: its words and settings. */
   const liveOf = (agent: HeldAgent): Body => {
@@ -68,7 +72,8 @@ export function documentedBolna() {
   };
   const addAgent = (name: string, body: Body): HeldAgent => {
     const version = idOf("version");
-    const agent = { id: idOf("agent"), name, current: version, versions: new Map([[version, body]]), categories: [] };
+    const versions = new Map([[version, body]]);
+    const agent: HeldAgent = { id: idOf("agent"), name, webhook: null, current: version, versions, categories: [] };
     agents.set(agent.id, agent);
     return agent;
   };
@@ -119,7 +124,23 @@ export function documentedBolna() {
         // "api_tools ... default: null", "s2s ... default: null".
         const [task] = agent_config.tasks;
         if (task !== undefined) task.tools_config = { api_tools: null, s2s: null, ...task.tools_config };
-        return json({ ...agent_config, id, api_version: "v3", agent_status: "processed", composition_by_language });
+        const told = world.givesWebhook ? { webhook_url: agent.webhook } : {};
+        const settings = { ...agent_config, ...told, agent_name: agent.name };
+        return json({ ...settings, id, api_version: "v3", agent_status: "processed", composition_by_language });
+      },
+    ],
+    [
+      // "PATCH only touches the attributes you include in the request body", and of the webhook "Pass `null` to remove
+      // it": https://www.bolna.ai/docs/api-reference/agent/v3/patch_update.md
+      "PATCH",
+      /^\/v3\/agent\/([^/]+)$/,
+      ([id = ""], body) => {
+        const agent = agents.get(id);
+        if (agent === undefined) return NOT_FOUND();
+        const { webhook_url: webhook, ...others } = body.agent_config as Json;
+        if (Object.keys(others).length > 0) throw new Error("only the webhook is changed so");
+        agent.webhook = webhook as string | null;
+        return json({ message: "success", state: "updated" });
       },
     ],
     [

@@ -197,13 +197,16 @@ it("says which words of ours were changed there, the first name as we write it",
   if (edited.state !== "done") throw new Error(edited.state);
   expect(edited.value.map(({ ours }) => ours?.part)).toEqual(["opening_en", "words", "words"]);
   expect(edited.value[0]?.ours?.text).toBe("Hi {{1}}");
-  expect(briefChanged(edited.value[1]?.ours?.text ?? "", SHAPE.brief)).toBe("Ask nothing.");
-  expect(briefChanged(edited.value[1]?.ours?.text ?? "", "Ask nothing.")).toBeNull();
-  expect(briefChanged("Words with no title", SHAPE.brief)).toBeNull();
+  const said = edited.value[1]?.ours?.text ?? "";
+  expect(briefChanged(said, SHAPE.brief, specOf().words)).toBe("Ask nothing.");
+  expect(briefChanged(said, "Ask nothing.", specOf({ brief: "Ask nothing." }).words)).toBeNull();
+  expect(briefChanged("Words with no title", SHAPE.brief, specOf().words)).toBeNull();
 });
 
 it("has a voice and a model for each of ours, and says one agent the same way twice", () => {
   const all = VOICES.flatMap((voice) => MODELS.map((model) => agents.carries(specOf({ voice, model }))));
   expect(new Set(all).size).toBe(VOICES.length * MODELS.length);
   expect(agents.carries(specOf())).toBe(agents.carries(specOf()));
+  // When its questions are read is sent too, so a release that changes it has every agent follow.
+  expect(agents.carries(specOf())).toContain('"min_duration_s":null');
 });
