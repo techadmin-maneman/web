@@ -82,7 +82,7 @@
   font-size: var(--fs-20);
   font-weight: var(--weight-semibold);
   line-height: var(--lh-130);
-  color: var(--navy-900);
+  color: var(--ui-title);
 }
 
 .dayFailed {
@@ -133,6 +133,8 @@
 /* Its ring marks the block a press opens, drawn inside it: the words are cut to the block's width, so a ring round
    them would be cut too. */
 .drive[href]:focus-visible {
+  --focus-ring: var(--no-ring);
+
   outline: none;
 }
 

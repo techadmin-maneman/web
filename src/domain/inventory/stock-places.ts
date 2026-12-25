@@ -227,6 +227,20 @@ async function awaitedAt(db: D1Database, place: Place): Promise<boolean> {
   return row !== null;
 }
 
+/** Whether a transfer is still on its way to the place, `place` in the SQL. */
+const comingTo = (place: string) =>
+  `EXISTS (SELECT 1 FROM stock_transfers WHERE to_place = ${place} AND state = 'in_transit')`;
+
+/** What still comes to a place, which keeps it open: an order to be delivered there, else a transfer on its way. */
+async function stillComing(db: D1Database, place: Place): Promise<"awaited" | "in_transit" | null> {
+  if (await awaitedAt(db, place)) return "awaited";
+  const row = await db
+    .prepare(`SELECT 1 WHERE ${comingTo("?1")}`)
+    .bind(place)
+    .first();
+  return row === null ? null : "in_transit";
+}
+
 /** Why a change is refused, by the field it names: none when it may be made. */
 async function refusedFields(db: D1Database, place: StockPlace, change: PlaceChange): Promise<string[]> {
   const fields: string[] = [];
@@ -238,7 +252,10 @@ async function refusedFields(db: D1Database, place: StockPlace, change: PlaceCha
   }
   const closing = change.active === false && place.active;
   if (closing && !(await mayClose(db, place))) fields.push("active");
-  else if (closing && (await awaitedAt(db, place.id))) fields.push("active", "awaited");
+  else if (closing) {
+    const coming = await stillComing(db, place.id);
+    if (coming !== null) fields.push("active", coming);
+  }
   const reopened = change.active === true && !place.active;
   if (reopened && (place.kind === "kit" || (await parentFor(db, place.parentId ?? "", place.kind)) === null)) {
     fields.push("active");
@@ -268,7 +285,8 @@ async function mayClose(db: D1Database, place: StockPlace): Promise<boolean> {
 
 /**
  * A place renamed, moved under another, closed or opened again, or a hub's or a stockroom's delivery address set; a kit
- * only moved. A place an order still waits to be delivered to keeps its address and stays open.
+ * only moved. A place an order still waits to be delivered to keeps its address and stays open, as does one a transfer is
+ * on its way to.
  */
 export async function changePlace(
   db: D1Database,
@@ -297,19 +315,20 @@ export async function changePlace(
     written.now,
   );
   try {
-    await db.batch([placeWrite(db, { id, name, parentId, active, address }, closing || emptying), audit]);
+    await db.batch([placeWrite(db, { id, name, parentId, active, address }, { closing, emptying }), audit]);
   } catch (error) {
-    // An order was drafted to the place after `awaitedAt` read it: the write left it neither open nor closed, which
-    // fails the batch whole, and nothing is written.
+    // An order was drafted, or a transfer sent, to the place after it was read: the write left it neither open nor
+    // closed, which fails the batch whole, and nothing is written.
     if (!failedNotNullOn(error, "stock_places.active")) throw error;
-    return refusal("invalid_request", closing ? ["active", "awaited"] : ["delivery_address"]);
+    if (!closing) return refusal("invalid_request", ["delivery_address"]);
+    return refusal("invalid_request", ["active", (await stillComing(db, id)) ?? "awaited"]);
   }
   return { ok: true, id };
 }
 
 /**
- * The place's new values. Where it closes or loses its address (`holding`), it holds to no order awaiting it as it is
- * written, as `awaitedAt` read it: one drafted since leaves `active` unset and fails the batch.
+ * The place's new values. Where it closes or loses its address, it holds to no order awaiting it as it is written, and
+ * where it closes, to no transfer on its way: one since `stillComing` read them leaves `active` unset and fails the batch.
  */
 function placeWrite(
   db: D1Database,
@@ -320,14 +339,15 @@ function placeWrite(
     readonly active: number;
     readonly address: string | null;
   },
-  holding: boolean,
+  { closing, emptying }: { readonly closing: boolean; readonly emptying: boolean },
 ): D1PreparedStatement {
   return db
     .prepare(
       `UPDATE stock_places SET name = ?2, parent_id = ?3, delivery_address = ?5,
          active = CASE WHEN ?6 = 1 AND EXISTS (SELECT 1 FROM purchase_orders WHERE delivery_place_id = ?1
-                         AND state IN ('drafted', 'approved', 'sent', 'part_received')) THEN NULL ELSE ?4 END
+                         AND state IN ('drafted', 'approved', 'sent', 'part_received')) THEN NULL
+                       WHEN ?7 = 1 AND ${comingTo("?1")} THEN NULL ELSE ?4 END
        WHERE id = ?1`,
     )
-    .bind(to.id, to.name, to.parentId, to.active, to.address, Number(holding));
+    .bind(to.id, to.name, to.parentId, to.active, to.address, Number(closing || emptying), Number(closing));
 }

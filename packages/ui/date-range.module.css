@@ -9,7 +9,7 @@
     align-items: stretch;
     min-height: var(--control-height);
     border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--toggle-radius, var(--ui-radius-box));
+    border-radius: var(--toggle-radius, var(--radius-control));
     background: var(--ui-box);
     color: var(--ui-text);
     font-size: var(--control-text);
@@ -62,9 +62,25 @@
     margin-block: calc(-1 * var(--hairline));
     border: var(--hairline) solid transparent;
     border-left: 0;
-    border-radius: 0 var(--toggle-radius, var(--ui-radius-box)) var(--toggle-radius, var(--ui-radius-box)) 0;
+    border-radius: 0 var(--toggle-radius, var(--radius-control)) var(--toggle-radius, var(--radius-control)) 0;
     background-clip: padding-box;
     color: var(--ui-text-muted);
+  }
+
+  /* Under a finger it answers across a finger's reach, though it is drawn smaller. */
+  @media (pointer: coarse) {
+    .clear {
+      --reach-x: 0% calc(var(--sp-8) / -2); /* halfway to the filter after it, and not over the words before it */
+
+      position: relative;
+    }
+
+    .clear::after {
+      content: "";
+      position: absolute;
+      inset-block: var(--reach-y);
+      inset-inline: var(--reach-x);
+    }
   }
 
   .on {
@@ -76,6 +92,8 @@
   }
 
   .opener:focus-visible {
+    --focus-ring: var(--no-ring);
+
     outline: 0;
   }
 
@@ -85,6 +103,9 @@
   }
 
   .clear:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
 
@@ -95,7 +116,8 @@
   }
 
   /* In a form the popover takes the cell its box fills. */
-  .whole {
+  /* Twice the class, so it outranks the popover's own display, whichever file the build sets first. */
+  .whole.whole {
     display: flex;
   }
 
@@ -112,7 +134,7 @@
     padding: 0 var(--sp-8);
     overflow: hidden;
     border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--ui-radius-box);
+    border-radius: var(--radius-inner);
     background: var(--ui-box);
     color: var(--ui-text);
     font: inherit;
@@ -166,6 +188,9 @@
   }
 
   .line:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
 

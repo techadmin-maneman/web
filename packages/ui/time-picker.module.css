@@ -25,7 +25,7 @@
     opacity: 1;
   }
 
-  .input[aria-expanded="true"] {
+  .box .input[aria-expanded="true"] {
     border-color: var(--ui-strong);
     box-shadow: inset 0 0 0 var(--hairline) var(--ui-strong);
   }

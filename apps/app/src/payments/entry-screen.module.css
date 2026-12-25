@@ -20,12 +20,12 @@
   margin-top: var(--sp-8);
   font-size: var(--fs-15);
   font-variant-numeric: tabular-nums;
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .facts {
   margin: var(--sp-24) 0 0;
-  border-top: var(--hairline) solid var(--ink-900);
+  border-top: var(--hairline) solid var(--ui-text);
 }
 
 .fact {
@@ -33,7 +33,7 @@
   justify-content: space-between;
   gap: var(--sp-16);
   padding: var(--sp-16) 0;
-  border-bottom: var(--hairline) solid var(--line-200);
+  border-bottom: var(--hairline) solid var(--ui-line);
   font-size: var(--fs-16);
 }
 
@@ -42,7 +42,7 @@
 }
 
 .fact dt {
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .fact dd {
@@ -57,7 +57,7 @@
 .label {
   margin: var(--sp-24) 0 0;
   font-size: var(--fs-15);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 /* The documents as a list, as the visit's are: a hairline over the first, each row on the one before, so each name
@@ -66,12 +66,12 @@
   display: flex;
   flex-direction: column;
   margin-top: var(--sp-12);
-  border-top: var(--hairline) solid var(--line-200);
+  border-top: var(--hairline) solid var(--ui-line);
 }
 
 .documentIcon {
   flex-shrink: 0;
-  color: var(--navy-900);
+  color: var(--ui-title);
 }
 
 /* The document is not ready, and Notify me. */

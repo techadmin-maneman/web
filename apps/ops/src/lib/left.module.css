@@ -1,4 +1,4 @@
-/* A queue row's time left, quiet until it has run over, then in oxblood as the Tasks design marks one. */
+/* A queue row's time left, quiet until it has run over, then in red as the Tasks design marks one. */
 
 .left,
 .late {
@@ -12,7 +12,7 @@
 }
 
 .late {
-  color: var(--status-warning);
+  color: var(--status-error);
 }
 
 /* In a line of detail beneath another value, at that line's size. */

@@ -39,6 +39,8 @@ export const stockPlaces = {
     sending: "Closing…",
     /** Closing a place an order is still to arrive at. */
     awaited: "An order is still to arrive here. Keep it open until it does.",
+    /** Closing a place a transfer is on its way to. */
+    in_transit: "A transfer is still to arrive here. Keep it open until it does.",
   },
   errors: {
     name: "Another place has that name.",

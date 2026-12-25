@@ -11,7 +11,7 @@
     min-height: var(--control-height);
     padding: var(--sp-12) var(--sp-16);
     border: 0;
-    border-radius: var(--ui-radius-button);
+    border-radius: var(--radius-control);
     background: var(--hold-ground);
     font: inherit;
     font-size: var(--control-text);
@@ -21,11 +21,6 @@
     touch-action: none;
     user-select: none;
     -webkit-touch-callout: none;
-  }
-
-  .hold:focus-visible {
-    outline: var(--focus-width) solid var(--focus-colour);
-    outline-offset: var(--focus-offset);
   }
 
   /* Empty until held; it crosses in the hold's own time, and goes at once when let go. */

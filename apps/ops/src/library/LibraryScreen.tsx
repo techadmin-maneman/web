@@ -19,7 +19,7 @@ import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
-import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotted, joinedEnds, keptWhole } from "@maneman/web-kit/kept-whole";
 import { useState } from "react";
 import { library as copy } from "../content/library.ts";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -37,7 +37,7 @@ const Due = () => <Badge tone="attention">{copy.due}</Badge>;
 /** Who last checked an item and when, or retired it: "19 Dec, Neha Kapoor". */
 function lastOf({ checked, retired }: Listed): string {
   const { by, at } = retired ?? checked;
-  return keptWhole(copy.dayBy(at, todayInIndia(apiNow()), by === null ? copy.itself : whoDid(by)));
+  return keptWhole(copy.dayBy(at, todayInIndia(apiNow()), by === null ? copy.itself : joinedEnds(whoDid(by))));
 }
 
 /** The same in a phone's line; nothing for our own, looked at by itself. */

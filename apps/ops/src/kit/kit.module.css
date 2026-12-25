@@ -26,6 +26,7 @@
   gap: var(--sp-12);
   padding: var(--sp-20);
   border: var(--hairline) solid var(--border-subtle);
+  border-radius: var(--radius-card);
 }
 
 .paper {

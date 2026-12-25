@@ -174,12 +174,10 @@ function ListSheet(props: {
   );
 }
 
-/** Taking one off is for good: asked once, saying what happens to what the client paid or was sent. */
+/** Taking one off is for good: asked once, saying what happens to what the client paid. */
 function sureBody(addOn: AddedAddOn): string {
-  if (addOn.price === 0) return copy.sure.none;
-  const paid = addOn.from === "booking" || addOn.link?.paid === true;
-  if (paid) return copy.sure.paid(rupees(addOn.price));
-  return addOn.link === null ? copy.sure.none : copy.sure.unpaid;
+  const paid = addOn.price > 0 && (addOn.from === "booking" || addOn.link?.paid === true);
+  return paid ? copy.sure.paid(rupees(addOn.price)) : copy.sure.none;
 }
 
 /** One on the visit: where it stands, Resend while its link is out and not paid, and Remove. */

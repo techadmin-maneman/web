@@ -4,7 +4,7 @@
 // as stock moved since, goes back to proposed.
 
 import { auditStatement, type AuditAction } from "../platform/audit.ts";
-import { draftOrder } from "./purchase-orders.ts";
+import { draftOrder } from "./order-drafts.ts";
 import { sendStock } from "../inventory/stock-transit.ts";
 import { WAREHOUSE } from "../inventory/stock-places.ts";
 import type { Written } from "../platform/audit.ts";

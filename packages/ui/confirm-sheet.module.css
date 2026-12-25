@@ -13,8 +13,9 @@
     padding: var(--sp-24) var(--sp-20) calc(var(--sp-24) + env(safe-area-inset-bottom));
     overflow-y: auto;
     border-top: var(--hairline) solid var(--ink-line);
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     background: var(--ink-deep);
-    color: var(--paper);
+    color: var(--on-ink);
   }
 
   .title {
@@ -23,7 +24,7 @@
     font-size: var(--fs-26);
     font-weight: var(--weight-regular);
     line-height: var(--lh-115);
-    color: var(--paper);
+    color: var(--on-ink);
   }
 
   .body {
@@ -54,7 +55,7 @@
     font-size: var(--fs-20);
     font-weight: var(--title-weight);
     line-height: var(--lh-130);
-    color: var(--ui-strong);
+    color: var(--ui-title);
   }
 
   .paper .body {

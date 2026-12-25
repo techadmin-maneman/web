@@ -16,7 +16,7 @@
     background: var(--document-ground);
     font: inherit;
     font-size: var(--fs-16);
-    color: var(--text);
+    color: var(--ui-text);
     text-align: left;
     text-decoration: none;
     cursor: pointer;

@@ -37,6 +37,7 @@
 
   margin: var(--sp-8) 0 var(--sp-12);
   border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--radius-card);
 }
 
 /* Its foot stands under its last row's rule. */

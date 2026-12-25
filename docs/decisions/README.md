@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0458. 0090 and 0091 and 0356 and 0447 and 0451 and 0452 and 0456 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0458. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -214,6 +214,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0385](0385-the-questions-before-a-visit.md) The questions before a visit
 - [0395](0395-the-questions-once-booked.md) The questions, once booked
 - [0404](0404-two-profile-pages-and-a-silent-store.md) The hair profile in two pages, and a phone whose store stops answering
+- [0451](0451-what-to-send-or-order.md) What to send or order for the visits booked
 
 ### Money and Books
 
@@ -642,12 +643,12 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0152](0152-standard-costs.md) | Standard costs | 2026-10-12 | accepted |  |
 | [0153](0153-supply-and-credits-in-the-copy.md) | Supply and credits in the copy | 2026-10-12 | accepted |  |
 | [0154](0154-targets-and-reporting-access.md) | Targets and reporting access | 2026-10-12 | accepted |  |
-| [0155](0155-the-stock-place-tree.md) | The stock place tree | 2026-10-12 | accepted |  |
+| [0155](0155-the-stock-place-tree.md) | The stock place tree | 2026-10-12 | accepted | [0451](0451-what-to-send-or-order.md) |
 | [0156](0156-hair-systems-in-stock.md) | Hair systems in stock | 2026-10-12 | accepted | [0211](0211-packages.md) |
 | [0157](0157-lots-and-expiry.md) | Lots and expiry | 2026-10-12 | accepted |  |
-| [0158](0158-transfers-in-transit.md) | Transfers in transit | 2026-10-12 | accepted | [0378](0378-tools-and-kits.md) |
+| [0158](0158-transfers-in-transit.md) | Transfers in transit | 2026-10-12 | accepted | [0378](0378-tools-and-kits.md), [0451](0451-what-to-send-or-order.md) |
 | [0159](0159-stock-views-and-expiry.md) | Stock views and expiry | 2026-10-12 | accepted |  |
-| [0160](0160-demand-and-opening-counts.md) | Demand ahead and opening counts | 2026-10-12 | accepted |  |
+| [0160](0160-demand-and-opening-counts.md) | Demand ahead and opening counts | 2026-10-12 | accepted | [0451](0451-what-to-send-or-order.md) |
 | [0161](0161-pieces-as-units.md) | Pieces as units | 2026-10-12 | accepted | [0291](0291-pieces-without-labels.md), [0378](0378-tools-and-kits.md) |
 | [0162](0162-scanning-labels.md) | Scanning labels | 2026-10-12 | accepted | [0271](0271-the-technician-follow-ups.md) |
 | [0163](0163-pieces-scanned-from-the-kit.md) | Pieces scanned from the kit | 2026-10-12 | accepted | [0291](0291-pieces-without-labels.md) |
@@ -795,7 +796,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0305](0305-a-technicians-start-date.md) | A technician's start date | 2026-11-24 | accepted |  |
 | [0306](0306-the-people-screens-to-the-22-november-redesign.md) | The People screens, to the 22 November redesign | 2026-11-24 | accepted | [0307](0307-the-people-rulings.md), [0397](0397-merging-two-clients.md) |
 | [0307](0307-the-people-rulings.md) | The People rulings | 2026-11-24 | accepted |  |
-| [0308](0308-the-inventory-screens-to-the-22-november-redesign.md) | The Inventory screens, to the 22 November redesign | 2026-11-24 | accepted | [0438](0438-the-buying-screens-by-what-waits.md) |
+| [0308](0308-the-inventory-screens-to-the-22-november-redesign.md) | The Inventory screens, to the 22 November redesign | 2026-11-24 | accepted | [0438](0438-the-buying-screens-by-what-waits.md), [0451](0451-what-to-send-or-order.md) |
 | [0309](0309-the-requests-and-money-screens-to-the-22-november-redesign.md) | The Requests and Money screens, to the 22 November redesign | 2026-11-24 | accepted |  |
 | [0310](0310-the-growth-and-reports-screens-to-the-22-november-redesign.md) | The Growth and Reports screens, to the 22 November redesign | 2026-11-24 | accepted |  |
 | [0311](0311-dated-technician-grades.md) | Dated technician grades | 2026-11-24 | accepted |  |
@@ -936,6 +937,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0448](0448-messages-and-calls-added-to-a-flow.md) | Ops add a message or a call of their own to a flow | 2026-12-24 | accepted |  |
 | [0449](0449-ops-make-flows.md) | Ops make flows of their own | 2026-12-24 | accepted |  |
 | [0450](0450-one-design-standard.md) | One design standard | 2026-12-24 | accepted |  |
+| [0451](0451-what-to-send-or-order.md) | What to send or order for the visits booked | 2026-12-24 | accepted |  |
 | [0453](0453-kinds-of-call.md) | Ops set up the kinds of call, and approve each change | 2026-12-24 | accepted |  |
 | [0454](0454-the-call-library.md) | A private library that calls answer from | 2026-12-25 | accepted |  |
 | [0455](0455-the-photo-notice-says-what-they-are-for.md) | The photo notice says what visit photos are for | 2026-12-25 | accepted, on the owner's approval of the words on 24 December 2026 |  |

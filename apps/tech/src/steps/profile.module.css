@@ -15,10 +15,8 @@
   color: var(--ui-text-soft);
 }
 
-/* Two to a row, each box the prototype's 48 px. */
+/* Two to a row. */
 .figures {
-  --field-height: var(--tech-min);
-
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-12);

@@ -1,7 +1,7 @@
 // Every hair patch the client has worn, newest first (src/routes/ops/client-pieces.ts), ours and another brand's; Care
 // mark one of ours failed, or take a failure back, at its row's end (./PieceFailure.tsx). Beneath them the hair profile
 // (./HairProfile.tsx), the stock it matches (./StockMatch.tsx) and custom orders (./CustomOrders.tsx), each loaded when
-// the tab first opens. Only the live piece's replacement date is in brass.
+// the tab first opens. Only the live piece's replacement date is in amber.
 
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";

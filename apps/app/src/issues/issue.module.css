@@ -16,7 +16,7 @@
 
 .title {
   margin: 0;
-  color: var(--navy-900);
+  color: var(--ui-title);
   font-size: var(--fs-22);
   font-weight: var(--weight-semibold);
   line-height: var(--lh-130);
@@ -25,7 +25,7 @@
 .raised,
 .none {
   margin: 0;
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
   font-size: var(--fs-14);
 }
 
@@ -58,6 +58,6 @@
 
 .problem {
   margin: 0;
-  color: var(--red-700);
+  color: var(--status-error);
   font-size: var(--fs-14);
 }

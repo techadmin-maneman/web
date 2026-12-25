@@ -106,11 +106,13 @@ function saysLate({ first, removeAgain }: Late, now: Shape, own: Own | null): st
   if (itemKey !== undefined && ![...now.finds, ...now.scorecard].some(({ key }) => key === itemKey)) {
     return `${words} ${copy.first.putBack}`;
   }
-  const isOver = changesIn(first).some(
+  const over = changesIn(first).filter(
     (change) => parts.includes(change.part) && (itemKey === undefined || ("key" in change && change.key === itemKey)),
   );
+  // One answer, or one line of the scorecard, is one whatever its part is called.
+  const theirs = itemKey === undefined ? over.map(({ part }) => part) : [];
   // A draft let go leaves nothing of theirs for one's own to be in place of.
-  return `${words} ${isOver && first.what !== "discarded" ? copy.first.replace : copy.first.addYours}`;
+  return `${words} ${over.length > 0 && first.what !== "discarded" ? copy.first.replace(theirs) : copy.first.addYours}`;
 }
 
 interface DrawerProps extends EditProps {

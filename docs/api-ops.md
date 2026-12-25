@@ -47294,6 +47294,8 @@ Request body:
 }
 ```
 
+**204**: Done, but what it changed could not be read again
+
 **400**: invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity
 
 ```json
@@ -47387,7 +47389,9 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names consumable_code, from, or to for the place it came from, or a place not in the caller's cities, lot_id for a lot the place holds none of, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity
+**204**: Done, but what it changed could not be read again
+
+**400**: invalid_request: fields names consumable_code, from, or to for the place it came from, or a place not in the caller's cities, wait_for_scan for one sent to a kit from the list without it, lot_id for a lot the place holds none of, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity
 
 ```json
 {
@@ -47496,6 +47500,42 @@ Request body:
 }
 ```
 
+**409**: already_sent: the place has been sent the item since listed_at
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "already_sent"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/stock/counts
 
 What ops counted at a place. The ledger takes the difference from what it held
@@ -47515,6 +47555,8 @@ Request body:
   "$ref": "#/components/schemas/Stock"
 }
 ```
+
+**204**: Done, but what it changed could not be read again
 
 **400**: invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity
 
@@ -47644,6 +47686,8 @@ Request body:
   "$ref": "#/components/schemas/Stock"
 }
 ```
+
+**204**: Done, but what it changed could not be read again
 
 **400**: invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity
 
@@ -47867,7 +47911,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, active for the warehouse, a kit, a place still holding stock or with an open place under it, or one under a closed place; active and awaited for a place an order is still to be delivered to; or delivery_address for the warehouse, a kit, or taking away the address of a place an order is still to be delivered to
+**400**: invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, active for the warehouse, a kit, a place still holding stock or with an open place under it, or one under a closed place; active and awaited for a place an order is still to be delivered to; active and in_transit for one a transfer is on its way to; or delivery_address for the warehouse, a kit, or taking away the address of a place an order is still to be delivered to
 
 ```json
 {
@@ -47995,6 +48039,8 @@ Request body:
   "$ref": "#/components/schemas/Stock"
 }
 ```
+
+**204**: Done, but what it changed could not be read again
 
 **400**: invalid_request: fields names received for more than was sent, id for a place that is gone, or units for a label the transfer does not carry or a count other than received
 
@@ -48152,6 +48198,8 @@ A transfer sent back to where it left, before it arrived
   "$ref": "#/components/schemas/Stock"
 }
 ```
+
+**204**: Done, but what it changed could not be read again
 
 **400**: invalid_request: fields names id for a transfer whose place is gone
 
@@ -48528,13 +48576,62 @@ Request body:
 
 ### GET /api/stock/demand
 
-What the next four weeks' visits will use, by city, beside what each city holds
+The kits short for the visits already allotted in the weeks ahead
 
-**200**: The demand ahead
+**200**: The kits short
 
 ```json
 {
   "$ref": "#/components/schemas/StockDemand"
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/stock/to-send
+
+What to send or order for the visits booked, and what is on its way
+
+**200**: The transfers and orders
+
+```json
+{
+  "$ref": "#/components/schemas/StockToSend"
 }
 ```
 
@@ -52030,6 +52127,8 @@ Request body:
 }
 ```
 
+**204**: Drafted, but the orders could not be read again
+
 **400**: invalid_request: fields names supplier_id for no active supplier, lines.N for a stock code it does not list or fewer than its minimum, lines.N.unit_price for one with no price yet, lines for one named twice, or delivery_place_id for a place an order may not be delivered to
 
 ```json
@@ -52084,6 +52183,42 @@ Request body:
               "type": "string",
               "enum": [
                 "access_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: already_sent: the place has been ordered one of the items since listed_at
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "already_sent"
               ]
             }
           },
@@ -57569,6 +57704,7 @@ Request body:
             "supplier_lists",
             "figures_conflict",
             "transfer_settled",
+            "already_sent",
             "order_state",
             "same_approver",
             "custom_order",
@@ -67308,6 +67444,7 @@ Request body:
             "supplier_lists",
             "figures_conflict",
             "transfer_settled",
+            "already_sent",
             "order_state",
             "same_approver",
             "custom_order",
@@ -93694,7 +93831,18 @@ Request body:
     },
     "low_stock_places": {
       "type": "integer",
-      "description": "How many places within the caller's reach, the central store and each kit, hold something at or below its level: Stock's badge."
+      "description": "How many places in the caller's reach, each kit included, hold something at or below its level."
+    },
+    "stock_to_send": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Stock's badge: how many transfers and orders GET /api/stock/to-send still asks for in the caller's reach, whatever city is asked for; 0 for one client's tasks, null where it could not be counted."
     },
     "lapsed": {
       "type": "integer",
@@ -93825,6 +93973,7 @@ Request body:
     "truncated",
     "staff",
     "low_stock_places",
+    "stock_to_send",
     "lapsed",
     "snoozed",
     "groups"
@@ -102889,6 +103038,10 @@ Request body:
             "type": "integer",
             "description": "Of its pieces there, those reserved to a client's custom order."
           },
+          "free": {
+            "type": "integer",
+            "description": "Of what it holds, what may be sent to a visit: less what is expired, recalled, reserved or for repair."
+          },
           "lots": {
             "type": "array",
             "items": {
@@ -102914,13 +103067,18 @@ Request body:
                 },
                 "quantity": {
                   "type": "integer"
+                },
+                "free": {
+                  "type": "integer",
+                  "description": "Of it, what may be sent to a visit."
                 }
               },
               "required": [
                 "id",
                 "lot_code",
                 "expires_on",
-                "quantity"
+                "quantity",
+                "free"
               ],
               "additionalProperties": false
             },
@@ -102934,6 +103092,7 @@ Request body:
           "low",
           "counted_at",
           "reserved",
+          "free",
           "lots"
         ],
         "additionalProperties": false
@@ -103201,6 +103360,22 @@ Request body:
       "minItems": 1,
       "maxItems": 500,
       "description": "A hair system's pieces by their labels, as scanned; as many as the quantity."
+    },
+    "listed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the list of what to send was read (its read_at): refused where the place has been sent the item since, by anyone, and to a kit without wait_for_scan."
+    },
+    "sent_with": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "description": "With listed_at: how many of those sent since were sent by this same press, which refuse nothing."
+    },
+    "good_on": {
+      "type": "string",
+      "format": "date",
+      "description": "With listed_at: the move's good_on. Nothing that expires before it is taken; by default, before the last day the list looks ahead to."
     },
     "wait_for_scan": {
       "type": "boolean",
@@ -103950,6 +104125,10 @@ Request body:
             "type": "integer",
             "description": "Of its pieces there, those reserved to a client's custom order."
           },
+          "free": {
+            "type": "integer",
+            "description": "Of what it holds, what may be sent to a visit: less what is expired, recalled, reserved or for repair."
+          },
           "lots": {
             "type": "array",
             "items": {
@@ -103975,13 +104154,18 @@ Request body:
                 },
                 "quantity": {
                   "type": "integer"
+                },
+                "free": {
+                  "type": "integer",
+                  "description": "Of it, what may be sent to a visit."
                 }
               },
               "required": [
                 "id",
                 "lot_code",
                 "expires_on",
-                "quantity"
+                "quantity",
+                "free"
               ],
               "additionalProperties": false
             },
@@ -103995,6 +104179,7 @@ Request body:
           "low",
           "counted_at",
           "reserved",
+          "free",
           "lots"
         ],
         "additionalProperties": false
@@ -104401,86 +104586,6 @@ Request body:
       "type": "integer",
       "description": "How far ahead the visits booked are read."
     },
-    "demand": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "consumable_code": {
-            "type": "string"
-          },
-          "city": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "expected": {
-            "type": "integer",
-            "description": "What the visits booked are expected to use."
-          },
-          "held": {
-            "type": "integer",
-            "description": "What the city's places hold now, a kit in its city."
-          }
-        },
-        "required": [
-          "consumable_code",
-          "city",
-          "expected",
-          "held"
-        ],
-        "additionalProperties": false
-      }
-    },
-    "at_risk": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "appointment_id": {
-            "type": "string"
-          },
-          "window_start": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "city": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "consumable_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The hair system it needs; null where the client has no profile to match one by."
-          }
-        },
-        "required": [
-          "appointment_id",
-          "window_start",
-          "city",
-          "consumable_code"
-        ],
-        "additionalProperties": false
-      },
-      "description": "Fits booked whose hair system no place in their city holds enough of, soonest first."
-    },
     "kits_short": {
       "type": "array",
       "items": {
@@ -104525,14 +104630,448 @@ Request body:
         ],
         "additionalProperties": false
       },
-      "description": "Each kit short of a stock code for its technician's visits already allotted (not drafts); the visits not yet allotted are in the city's demand alone."
+      "description": "Each kit short of a stock code for its technician's visits already allotted (not drafts)."
     }
   },
   "required": [
     "days",
-    "demand",
-    "at_risk",
     "kits_short"
+  ],
+  "additionalProperties": false
+}
+```
+
+### StockToSend
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "read_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When it was read, for a transfer sent or an order drafted from it (listed_at)."
+    },
+    "days": {
+      "type": "integer",
+      "description": "How far ahead the visits booked are read."
+    },
+    "moves": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/StockMove"
+      },
+      "description": "Each transfer and order the visits booked ask for, or on its way already, by item."
+    },
+    "refills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "place_id": {
+            "type": "string"
+          },
+          "consumable_code": {
+            "type": "string"
+          },
+          "moves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockMove"
+            }
+          }
+        },
+        "required": [
+          "place_id",
+          "consumable_code",
+          "moves"
+        ],
+        "additionalProperties": false
+      },
+      "description": "For each place low or out of an item, with none on its way: what the visits booked ask for it, else what lifts it above its level."
+    },
+    "unmatched": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "appointment_id": {
+            "type": "string"
+          },
+          "person_id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "consultation",
+              "first_fit",
+              "service",
+              "replacement"
+            ]
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "why": {
+            "type": "string",
+            "enum": [
+              "no_profile",
+              "no_code"
+            ],
+            "description": "The client has no hair profile, or one that no stock code is made to."
+          }
+        },
+        "required": [
+          "appointment_id",
+          "person_id",
+          "type",
+          "window_start",
+          "city",
+          "why"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Fits booked that no stock code is known for."
+    },
+    "enough": {
+      "type": "integer",
+      "description": "How many items the visits use have enough everywhere."
+    }
+  },
+  "required": [
+    "read_at",
+    "days",
+    "moves",
+    "refills",
+    "unmatched",
+    "enough"
+  ],
+  "additionalProperties": false
+}
+```
+
+### StockMove
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "consumable_code": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "transfer",
+        "order"
+      ]
+    },
+    "from": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Where a transfer leaves; null for an order."
+    },
+    "supplier": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Whom an order goes to; null where none lists the item, or kept back."
+    },
+    "to": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null where the city has no stockroom, hub or technician set."
+    },
+    "amount": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "In units, always whole SKUs where suggested; null for an order delivered out of the caller's reach, or a transfer on its way between two places out of it."
+    },
+    "there": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the place it leaves holds when its turn comes; null where out of reach."
+    },
+    "needed_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The first day a city in reach runs short without this; null where none does."
+    },
+    "need": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "of": {
+              "type": "string",
+              "enum": [
+                "place",
+                "city"
+              ]
+            },
+            "city": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "has": {
+              "type": "integer"
+            },
+            "uses": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "of",
+            "city",
+            "has",
+            "uses"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "lead_days": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "good_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A transfer still to be sent is of nothing that expires before this, the last day it is needed on; null for any other move."
+    },
+    "sent": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "transfer_id": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "by": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "transfer_id",
+            "at",
+            "by"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "kept_back": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "to_order",
+            "on_order"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "An order delivered out of the caller's reach, still to be placed or placed already: whose it is, its number, days and amount are not told."
+    },
+    "order": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "number": {
+              "type": "integer"
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "drafted",
+                "approved",
+                "sent",
+                "part_received"
+              ]
+            },
+            "expected_on": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "drafted_by": {
+              "type": "string"
+            },
+            "drafted_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "id",
+            "number",
+            "state",
+            "expected_on",
+            "drafted_by",
+            "drafted_at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "consumable_code",
+    "kind",
+    "from",
+    "supplier",
+    "to",
+    "amount",
+    "there",
+    "needed_on",
+    "need",
+    "lead_days",
+    "good_on",
+    "sent",
+    "kept_back",
+    "order"
   ],
   "additionalProperties": false
 }
@@ -104591,13 +105130,18 @@ Request body:
                 "labelled_at": {
                   "type": "string",
                   "format": "date-time"
+                },
+                "kept": {
+                  "type": "boolean",
+                  "description": "Not to be sent to a visit: reserved to a client's custom order, for repair, expired, recalled, or in use at a visit under way."
                 }
               },
               "required": [
                 "code",
                 "lot_code",
                 "expires_on",
-                "labelled_at"
+                "labelled_at",
+                "kept"
               ],
               "additionalProperties": false
             },
@@ -107058,6 +107602,17 @@ Request body:
       "maxLength": 64,
       "default": "central",
       "description": "The warehouse, or an open hub or stockroom with a delivery address; the warehouse when left out."
+    },
+    "listed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the list of what to order was read (its read_at): refused where the place has been ordered one of the items since, by anyone."
+    },
+    "sent_with": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "description": "With listed_at: how many of those orders were drafted by this same press, which refuse nothing."
     }
   },
   "required": [

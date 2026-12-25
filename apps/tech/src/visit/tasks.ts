@@ -40,7 +40,7 @@ const TASKS: Readonly<Record<string, TaskWords>> = localised({
     title: "Clean the hair patch",
     reference: "Base with old tape removed",
     how: [
-      "Take old tape and adhesive off the base with solvent.",
+      "Remove old tape and adhesive with solvent.",
       "Wash and condition the hair.",
       "Dry it and check the base for tears.",
     ],
@@ -74,7 +74,7 @@ const TASKS: Readonly<Record<string, TaskWords>> = localised({
       "Trim in small cuts, front first.",
       "Recheck on the head after each side.",
     ],
-    watch: "A trimmed base can’t be undone. Cut less, check more.",
+    watch: "A trimmed base can’t be undone.",
   },
   adhesive_applied: {
     title: "Apply the tape",
@@ -82,7 +82,7 @@ const TASKS: Readonly<Record<string, TaskWords>> = localised({
     how: [
       "Wipe the bonding area with alcohol.",
       "Tape the base: front, sides, back.",
-      "Peel the liners once the hair patch is in position.",
+      "Position the hair patch, then peel the liners.",
     ],
     watch: null,
   },
@@ -90,7 +90,7 @@ const TASKS: Readonly<Record<string, TaskWords>> = localised({
   cut_and_styled: {
     title: "Cut and style",
     reference: "Blend at the sides",
-    how: ["Blend into the client’s hair at the sides and back.", "Style as agreed at the demo."],
+    how: ["Blend at the sides and back.", "Style as agreed at the demo."],
     watch: null,
   },
   aftercare_explained: {

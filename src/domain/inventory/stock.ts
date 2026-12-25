@@ -29,7 +29,7 @@ import { auditStatement, auditStatementIfWritten, type AuditEntry, type Written,
 import { heldOf, lotsStillHeld, takeOut } from "./stock-leaving.ts";
 import { lotMoves, receivedLotMoves, type LotTake, type ReceivedLot } from "./stock-lots.ts";
 import { placeById, WAREHOUSE, type Place, type PlaceKind } from "./stock-places.ts";
-import { labelledAs, MAX_LABELLED, newUnits, takenFrom, unitChanges } from "./stock-units.ts";
+import { labelledAs, MAX_LABELLED, newUnits, takenFrom, unitChanges, type InUse } from "./stock-units.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 
 /** Why a row moved stock: a delivery, a transfer, a job's use, a count's difference, or a loss. */
@@ -231,6 +231,14 @@ export interface Moving {
   readonly units?: readonly string[] | null;
   /** To a kit: it arrives only once the technician scans it in, as any other place receives a transfer. */
   readonly waitForScan?: boolean;
+  /** When the list it was sent from was read: refused where the place has been sent the item since. */
+  readonly listedAt?: string | null;
+  /** How many of those the same press sent: they refuse nothing. */
+  readonly sentWith?: number;
+  /** The last day it is needed on: of no lot that expires before it. */
+  readonly goodOn?: string | null;
+  /** What the visits under way at the place it leaves use of it, for a transfer from the list: it stays. */
+  readonly inUse?: InUse | undefined;
 }
 
 /** Stock moved from one place to another: two rows, out of the one and into the other. */

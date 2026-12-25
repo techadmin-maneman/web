@@ -156,7 +156,7 @@ export const technicians = {
     hours: (from: string, to: string) => keptWhole(`${from} to ${to}`),
     off: "Off",
     cityHours: "City’s hours",
-    /** Today's name in the week, said as well as drawn in brass. */
+    /** Today's name in the week, said as well as drawn in amber. */
     today: (day: string) => keptWhole(`${day}, today`),
     /** "10:30 am · Rohit Malhotra · Service visit", a part the visit does not record left out. */
     visit: (time: string, client: string | null, kind: string | null) =>

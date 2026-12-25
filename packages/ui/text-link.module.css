@@ -30,7 +30,7 @@
     min-width: var(--tap);
     max-width: var(--tap);
     text-decoration: none;
-    border-radius: var(--ui-radius-button);
+    border-radius: var(--radius-control);
   }
 
   .iconOnly.compact {
@@ -47,6 +47,32 @@
       max-width: var(--tap);
       min-height: var(--tap);
       user-select: none;
+    }
+
+    :where(.iconOnly:not(th *)) {
+      position: relative;
+    }
+
+    .iconOnly:not(th *)::after {
+      content: "";
+      position: absolute;
+      inset-block: var(--reach-y);
+      inset-inline: var(--reach-x);
+    }
+  }
+
+  /* Under a finger, words alone answer across a finger's reach, however short. Not in a sentence, nor in a table, whose
+     rows stand closer than that. */
+  @media (pointer: coarse) {
+    :where(.words:not(.inline, table *)) {
+      position: relative;
+    }
+
+    .words:not(.inline, table *)::after {
+      content: "";
+      position: absolute;
+      inset-block: var(--reach-y);
+      inset-inline: var(--reach-x);
     }
   }
 
@@ -101,7 +127,7 @@
   }
 
   .strong {
-    color: var(--ui-strong);
+    color: var(--ui-title);
     font-weight: var(--weight-medium);
     text-decoration-color: currentcolor;
   }
@@ -133,11 +159,12 @@
   .tight::after {
     content: "";
     position: absolute;
-    inset: min(0%, calc((100% - var(--tap)) / 2)) 0;
+    inset-block: var(--reach-y);
+    inset-inline: 0;
   }
 
   .figure::after {
-    inset-inline: min(0%, calc((100% - var(--tap)) / 2));
+    inset-inline: var(--reach-x);
   }
 
   /* In a table a row's name reads as its name, not as a link: no line until the pointer is on it. */

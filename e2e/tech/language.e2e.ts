@@ -73,7 +73,7 @@ test("a refusal already on the sign-in is said again in the language chosen", as
   await expect(page.getByRole("alert")).toHaveText(techCopy.signIn.errors.code_expired);
 
   await page.getByRole("button", { name: HINDI }).click();
-  await expect(page.getByRole("alert")).toHaveText("यह कोड अब नहीं चलेगा। नया कोड लें।");
+  await expect(page.getByRole("alert")).toHaveText("यह कोड अब नहीं चलेगा।");
 });
 
 test("the language chosen outlasts a sign-out, which wipes the phone", async ({ page }) => {

@@ -11,7 +11,7 @@ import type { Tasks } from "../api.ts";
 import { dispatch, tasks as taskWords } from "../content.ts";
 import { today as copy } from "../content/today.ts";
 import { useHeading } from "../frame/PageHead.tsx";
-import { dispatchPath } from "../route.ts";
+import { dispatchPath, stockPath } from "../route.ts";
 import { AsideList, HomeLayout, pendingFigure, type AsideRow, type Shown } from "./HomeLayout.tsx";
 import { isDone, isLate, unassignedToday, useRoadState, type Block, type Road } from "./road.ts";
 
@@ -49,7 +49,7 @@ export function roadFigures(road: Road | null, pending: boolean): { visits: Show
     late: {
       label: copy.road.late,
       value: late.length,
-      tone: "warning",
+      tone: "error",
       note:
         longest === undefined
           ? undefined
@@ -64,7 +64,7 @@ const kindOf = (block: Pick<Block, "type">): string | null =>
 
 /** A visit's state, each on its pill as the redesign draws them: late, the technician there, or booked. */
 function stateOf(block: Block, now: number): { words: string; tone: BadgeTone } {
-  if (isLate(block, now)) return { words: copy.road.late, tone: "warning" };
+  if (isLate(block, now)) return { words: copy.road.late, tone: "error" };
   if (block.begun === "arrived" || block.begun === "started")
     return { words: dispatch.board.begun[block.begun], tone: "attention" };
   return { words: copy.road.booked, tone: "neutral" };
@@ -112,6 +112,7 @@ export function DispatchHome({ board, needs }: { readonly board: Tasks; readonly
     value: board.low_stock_places,
     tone: "attention",
     page: "stock",
+    to: stockPath("on-hand"),
   };
   return (
     <HomeLayout

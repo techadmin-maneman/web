@@ -11,7 +11,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { needsSecondApproval } from "../../../src/policy/purchasing.ts";
-import { draftOrder, moveDelivery, ORDERS_SHOWN } from "../../../src/domain/purchasing/purchase-orders.ts";
+import { draftOrder } from "../../../src/domain/purchasing/order-drafts.ts";
+import { moveDelivery, ORDERS_SHOWN } from "../../../src/domain/purchasing/purchase-orders.ts";
 import { changePlace } from "../../../src/domain/inventory/stock-places.ts";
 import { A_NUMBER, markDatabase, request } from "../helpers.ts";
 import { working, type Working } from "../job-fixtures.ts";
@@ -103,6 +104,82 @@ describe("drafting an order", () => {
     expect((await fieldsOf(await draft([{ consumable_code: "solvent", quantity: 24 }]))).fields).toEqual([
       "supplier_id",
     ]);
+  });
+});
+
+describe("ordered from the list of what to order", () => {
+  const LISTED = "2026-09-21T06:00:00.000Z";
+  const orderAs = (app: Working["ops"], change: object = {}) =>
+    post(app, "/api/purchase-orders", {
+      supplier_id: supplier,
+      lines: [{ consumable_code: "solvent", quantity: 24 }],
+      expected_on: null,
+      note: null,
+      ...change,
+    });
+
+  it("is refused once somebody else has ordered the place the item since, whoever presses first", async () => {
+    await job.opsPost(`/api/suppliers/${supplier}/items`, {
+      consumable_code: "tape_strips",
+      their_code: null,
+      unit_price: 1200,
+      pack_size: 1,
+      minimum_order: 1,
+      lead_time_days: 7,
+    });
+    await listStaff("asha@maneman.in", ["supply_chain:act:national"]);
+    await listStaff("neha@maneman.in", ["supply_chain:act:national"]);
+    await enforce();
+    const [asha, neha] = [opsAs(person("asha@maneman.in")), opsAs(person("neha@maneman.in"))];
+    const both = await Promise.all([asha, neha].map((app) => orderAs(app, { listed_at: LISTED })));
+    expect(both.map(({ status }) => status).sort()).toEqual([200, 409]);
+    const lost = both.find(({ status }) => status === 409);
+    expect(lost === undefined ? null : (await fieldsOf(lost)).code).toBe("already_sent");
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM purchase_orders").first("n")).toBe(1);
+
+    const [first, second] = both[0]?.status === 200 ? [asha, neha] : [neha, asha];
+    const tape = { listed_at: LISTED, lines: [{ consumable_code: "tape_strips", quantity: 1 }] };
+    expect((await orderAs(second, tape)).status).toBe(200);
+    // Nor from the same person's other screen; the press that ordered it may order more. One who lists nothing, or read
+    // the list since, is not held back, nor is one after a cancelling.
+    expect((await fieldsOf(await orderAs(first, { listed_at: LISTED }))).code).toBe("already_sent");
+    expect((await orderAs(first, { listed_at: LISTED, sent_with: 1 })).status).toBe(200);
+    expect((await orderAs(first, { listed_at: "2026-09-21T06:30:00.001Z" })).status).toBe(200);
+    expect((await orderAs(second)).status).toBe(200);
+    await env.DB.prepare("UPDATE purchase_orders SET state = 'cancelled'").run();
+    expect((await orderAs(second, { listed_at: LISTED })).status).toBe(200);
+  });
+
+  it("is answered as drafted where the orders cannot be read after it, and drafted once if pressed again", async () => {
+    const unread = new Proxy(env.DB, {
+      get: (db, name) => {
+        if (name !== "prepare") return (Reflect.get(db, name) as () => unknown).bind(db);
+        return (sql: string) => {
+          if (sql.includes("COALESCE(sku_cost_paise")) throw new Error("D1_ERROR: Network connection lost.");
+          return db.prepare(sql);
+        };
+      },
+    });
+    const ordered = {
+      supplier_id: supplier,
+      lines: [{ consumable_code: "solvent", quantity: 24 }],
+      expected_on: null,
+      note: null,
+    };
+    const headers = { "Content-Type": "application/json", Origin: "https://maneman.test" };
+    const press = async () => {
+      const init = {
+        method: "POST",
+        headers: { ...headers, "Idempotency-Key": "press-0000002" },
+        body: JSON.stringify(ordered),
+      };
+      const answer = await request(job.ops, "/api/purchase-orders", init, { DB: unread });
+      return [answer.status, await answer.text()];
+    };
+    expect(await press()).toEqual([204, ""]);
+    // The answer lost, the console sends the press again under its key.
+    expect(await press()).toEqual([204, ""]);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM purchase_orders").first("n")).toBe(1);
   });
 });
 
@@ -490,6 +567,21 @@ describe("where an order is delivered", () => {
     });
     const kept = await env.DB.prepare("SELECT active FROM stock_places WHERE id = ?1").bind(room).first();
     expect(kept).toEqual({ active: 1 });
+  });
+
+  it("is kept open while a transfer is on its way there, one sent since the close read none included", async () => {
+    await job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity: 100 });
+    const sent = () =>
+      job.opsPost("/api/stock/transfers", { consumable_code: "solvent", quantity: 10, from: "central", to: room });
+    const refused = { ok: false, code: "invalid_request", fields: ["active", "in_transit"] };
+    expect(await changePlace(racedBy(sent), room, { active: false }, WRITTEN)).toEqual(refused);
+    expect(await changePlace(env.DB, room, { active: false }, WRITTEN)).toEqual(refused);
+    // Renamed or given its address, it stays as open as it was; sent back, nothing is coming and it closes.
+    expect((await addressed(ROOM_ADDRESS)).status).toBe(200);
+    expect((await addressed(null)).status).toBe(200);
+    const transfer = await env.DB.prepare("SELECT id FROM stock_transfers WHERE to_place = ?1").bind(room).first("id");
+    expect((await job.opsPost(`/api/stock/transfers/${String(transfer)}/send-back`, {})).status).toBe(200);
+    expect(await changePlace(env.DB, room, { active: false }, WRITTEN)).toMatchObject({ ok: true });
   });
 
   it("changes before approval by whoever drafts, after it only by one who approves, and never once cancelled", async () => {

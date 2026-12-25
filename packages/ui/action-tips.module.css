@@ -19,9 +19,9 @@
     margin: 0;
     padding: var(--sp-4) var(--sp-8);
     border: 0;
-    border-radius: var(--ui-radius-button);
-    background: var(--ui-strong);
-    color: var(--ui-on-strong);
+    border-radius: var(--radius-control);
+    background: var(--ui-title);
+    color: var(--ui-raised);
     font-size: var(--fs-13);
     line-height: var(--lh-145);
     pointer-events: none;

@@ -49,6 +49,8 @@
 }
 
 .name:focus {
+  --focus-ring: var(--no-ring);
+
   outline: none;
 }
 

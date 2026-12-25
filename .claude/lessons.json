@@ -6439,7 +6439,436 @@
    "automate": "test"
   },
   {
-   "id": "M571",
+   "id": "M573",
+   "class": "tests",
+   "triggers": [
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a DOM test that counts a page's reads after tests that write: a write is read again 250 ms later (packages/ui/useLoad.ts), and its timer outlives its test; the test that counts waits it out before it draws, never the test before it. Prove it with ten copies of the file run at once, not with one gap",
+   "source": "PR 48, logic FAIL, round 6",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-messages.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M574",
+   "class": "words-true",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a shorter line that says what is happening (sending, booked, paid) is held to every path that shows it: one also shown when a stopped step holds a visit back cannot say it is sending",
+   "source": "PR 60 round 1 on 6783fc968 (logic)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/tech-content.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M575",
+   "class": "line-breaks",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a hyphened word in a line that may wrap (no-show) is kept whole with codeWhole, and a Hindi particle after a value with a no-break space",
+   "source": "PR 60 round 1 on 6783fc968 (ui)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/tech-content.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M576",
+   "class": "line-breaks",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a line over a camera or a fixed-height view that only just fits on one line here can take two on CI's fonts or a narrower phone: the layout gives way to the lines the words really take, never to a height written for one, and its test includes a width where they do take two",
+   "source": "PR 60, CI on 3eada4a00 (browser tests 5 of 5)",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M577",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a part that says it stands on navy paints the navy itself, every wearer of that look says so, and a card inside it says it is white again: else words are white on white",
+   "source": "PR 62 round 1 on 03207ad08 (logic, ui)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/navy-grounds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M578",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a focus ring drawn as a shadow is lost on a part with a shadow of its own at rest: that part draws the ring as an outline too",
+   "source": "PR 62 round 1 on 03207ad08 (logic)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/focus-ring.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M579",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a rule that hands a box's round corners to its last child leaves a button or a field there its own four corners",
+   "source": "PR 62 round 1 on 03207ad08 (logic)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/corners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M580",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a colour role given a new value changes what every user of it says: each user is read again, and one that means wrong, taken back or beyond mending keeps red",
+   "source": "PR 62 round 1 on 03207ad08 (logic)",
+   "added": "2026-12-24",
+   "ref": "test/node/apps/ops/ops-late-is-red.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M581",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a control's height is its surface's setting: a screen's own override of it survives a change to the setting unseen",
+   "source": "PR 62 round 1 on 03207ad08 (the master's audit)",
+   "added": "2026-12-24",
+   "ref": "test/node/architecture/one-look.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M582",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a part that loses its side edges inside a panel loses its corners too, or its rules bend at both ends; a list within a list's row is tried in a middle row and in the last",
+   "source": "PR 62 round 2 on e5e4e5eae (ui, logic)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/corners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M583",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a guard on what stands inside a part follows the components it draws into their own files: one that reads a file at a time passes with the fault in place",
+   "source": "PR 62 round 2 on e5e4e5eae (logic)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/navy-grounds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M584",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a table's borders changed from collapsed to separate: a head's ground drawn over its neighbour then covers the last pixel of the rule beneath it; a line that must be whole is checked by its pixels across every column edge, light and dark, as sizes and corners do not show it",
+   "source": "PR 62 round 3 on 5139f4a5c (ui)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/corners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M585",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row that takes its list's corners is square wherever something of its own stands after it, beside it at a desk and beneath it on a phone: the corner is the last thing's, not the row's",
+   "source": "PR 62 round 3 on 5139f4a5c (logic, ui)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/corners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M586",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a control's reach past its own edges (--reach-x, --reach-y): never over the control beside it. A group whose controls stand closer than the reach sets less for itself, and a mouse gets no more than --tap; measured under a finger at 390 and 1440 px, not only under a mouse",
+   "source": "#1178 CI, clients-edit.e2e.ts:439",
+   "added": "2026-12-24",
+   "ref": "e2e/presses.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M587",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a shared height changed (--field-height, --small-height): words that stand beside a box are levelled by the row they share, never by a number that matched the old height; grep for the old size written out",
+   "source": "#1178 CI, flow-new-steps.e2e.ts:162",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/flow-new-steps.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M588",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a reach narrowed for one tight group: set on that group, at the widths and on the side where it is tight, never on the shared control; measured under a finger on a wide screen too, where icons are drawn smaller and stand closer than on a phone",
+   "source": "#1178 review round 5",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/presses.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M589",
+   "class": "access",
+   "triggers": [
+    "data",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a new list that draws on several places' records: every field a one-city login is served is held to the rule the screens those records come from already keep (order, supplier, amount, stock figure, ID), each kind of row asserted field by field",
+   "source": "PR 56 round 1 on bf3e6a9f9",
+   "added": "2026-12-24",
+   "ref": "test/worker/purchasing/stock-to-send.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M590",
+   "class": "form",
+   "triggers": [
+    "write",
+    "form"
+   ],
+   "check": "automated",
+   "text": "rows of one item for different places that go into one order: added up as one line before sending, with a refusal that names a line mapped back to every row it came from",
+   "source": "PR 56 round 1 on bf3e6a9f9",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/stock-send.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M591",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "what was picked for a person from a list (labels, slots) is picked again from a list read after a refusal, or every later press sends the one that has gone",
+   "source": "PR 56 round 1 on bf3e6a9f9",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/stock-send.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M592",
+   "class": "concurrency",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a refusal of what somebody else has done since the list was read counts the same person's other screen too, and lets through only what the same press has sent",
+   "source": "PR 56 round 1 on bf3e6a9f9",
+   "added": "2026-12-24",
+   "ref": "test/worker/inventory/stock-transit.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M593",
+   "class": "api",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a write whose answer reads the record again: that read failing answers 204, never 500, which frees the idempotency key and has the write made twice",
+   "source": "PR 56 round 1 on bf3e6a9f9",
+   "added": "2026-12-24",
+   "ref": "test/worker/purchasing/purchase-orders.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M594",
+   "class": "logic",
+   "triggers": [
+    "data"
+   ],
+   "check": "automated",
+   "text": "what is free to promise leaves out what a visit under way is using, until its use is recorded, and not only what visits still booked will use",
+   "source": "PR 56 round 1 on bf3e6a9f9",
+   "added": "2026-12-24",
+   "ref": "test/worker/purchasing/stock-to-send.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M595",
+   "class": "logic",
+   "triggers": [
+    "data"
+   ],
+   "check": "automated",
+   "text": "stock that expires is judged by the day it is needed, not by today: in the list, the default pick and the write",
+   "source": "PR 56 round 1 on bf3e6a9f9",
+   "added": "2026-12-24",
+   "ref": "test/node/policy/stock-expiry.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M596",
+   "class": "state",
+   "triggers": [
+    "list",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a button on a row of one read that looks its record up in another, older read: a record newer than that read is tried, or the button does nothing",
+   "source": "PR 56 round 1 on bf3e6a9f9",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/stock-to-send.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M597",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a count in the menu and the count on the screen it opens cover the same reach, with a city chosen in the header too, and the menu's failing takes nothing else with it",
+   "source": "PR 56 round 1 on bf3e6a9f9",
+   "added": "2026-12-24",
+   "ref": "test/worker/purchasing/stock-to-send.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M598",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a line or a table drawn for one who may act, measured again for one who may only look: words in place of a link keep the link's height, and a column that becomes the last one has the room at the row's end too",
+   "source": "PR 56, own look before round 2",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/stock-to-send.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M599",
+   "class": "logic",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "two rows alike in every field but the amount, both refused and read again: each is matched to itself by its ID, before by what it asks",
+   "source": "PR 56 round 2 on 63022a905",
+   "added": "2026-12-24",
+   "ref": "test/node/apps/ops/dom/stock-send-lines.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M600",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a refusal above one line of several stands clearly nearer that line than the one before it, measured text to text; and two lines of one item say what sets them apart, their boxes and buttons included",
+   "source": "PR 56 round 2 on 63022a905",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/stock-send.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M601",
+   "class": "logic",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "a job that records its use in steps, a piece and then consumables: what one step records frees nothing the later one still uses",
+   "source": "PR 56 round 2 on 63022a905",
+   "added": "2026-12-24",
+   "ref": "test/worker/purchasing/stock-to-send.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M602",
+   "class": "logic",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "a row that serves several needs shows the soonest day of all it meets, not only of the one it was made for",
+   "source": "PR 56 round 2 on 63022a905",
+   "added": "2026-12-24",
+   "ref": "test/node/policy/stock-expiry.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M603",
+   "class": "logic",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "what the list leaves out as in use, reserved or unfit is left out by what the drawer picks and refused by the write too",
+   "source": "PR 56 round 2 on 63022a905",
+   "added": "2026-12-24",
+   "ref": "test/worker/purchasing/stock-to-send.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M604",
+   "class": "logic",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "a keyed write that landed and could not be read back keeps its key (writtenUnread), so the press sent again writes nothing twice; every other empty answer frees it, or a press made again after it was undone is told as done and is not",
+   "source": "PR 56, the audit of 7b3dd7de2",
+   "added": "2026-12-24",
+   "ref": "test/worker/ops/task-snoozes.test.ts",
+   "automate": "test",
+   "merged": [
+    "M579"
+   ]
+  },
+  {
+   "id": "M605",
    "class": "access",
    "triggers": [
     "data",
@@ -6454,7 +6883,7 @@
    "automate": "test"
   },
   {
-   "id": "M572",
+   "id": "M606",
    "class": "security",
    "triggers": [
     "write",
@@ -6468,7 +6897,7 @@
    "automate": "test"
   },
   {
-   "id": "M573",
+   "id": "M607",
    "class": "replay",
    "triggers": [
     "write",
@@ -6482,7 +6911,7 @@
    "automate": "test"
   },
   {
-   "id": "M574",
+   "id": "M608",
    "class": "state",
    "triggers": [
     "form",
@@ -6496,7 +6925,7 @@
    "automate": "test"
   },
   {
-   "id": "M575",
+   "id": "M609",
    "class": "copy",
    "triggers": [
     "list",
@@ -6510,7 +6939,7 @@
    "automate": "test"
   },
   {
-   "id": "M576",
+   "id": "M610",
    "class": "form",
    "triggers": [
     "form"
@@ -6523,7 +6952,7 @@
    "automate": "test"
   },
   {
-   "id": "M577",
+   "id": "M611",
    "class": "access",
    "triggers": [
     "form",
@@ -6537,7 +6966,7 @@
    "automate": "test"
   },
   {
-   "id": "M578",
+   "id": "M612",
    "class": "async",
    "triggers": [
     "write",
@@ -6551,7 +6980,7 @@
    "automate": "test"
   },
   {
-   "id": "M579",
+   "id": "M613",
    "class": "async",
    "triggers": [
     "write",
@@ -6562,6 +6991,33 @@
    "source": "PR 48, review round 3; mended in PR 49",
    "added": "2026-12-24",
    "ref": "test/dom/ops-call-kinds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M614",
+   "class": "layout",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "two stylesheets of packages/ui set one property on one element at one weight: which wins is the order the build puts the files in, and a new page can change it. The one that must win says so by its weight (its class twice, or the other's in :where())",
+   "source": "PR 49: a phone's page title grew from 24 px to 28, found by PR 64",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/css-file-order.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M615",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a panel's corners are handed on by inherit only where nothing stands between: a fold's own box (details) is square, so what it opens to names the corner; each part that draws a card of its own, not Panel alone, is opened and its last row measured",
+   "source": "PR 49, main's one set of corners merged in: the Retired fold's last row was square",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/corners.e2e.ts",
    "automate": "test"
   }
  ]

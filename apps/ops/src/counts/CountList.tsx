@@ -84,7 +84,7 @@ function CountTable({ view, opener }: { view: TableView<CountTask>; opener: RowO
           <tr key={task.id}>
             <RowHead>{task.place}</RowHead>
             <td>{keptWhole(whatOf(task))}</td>
-            <td>{isOverdue(task) ? <Badge tone="warning">{dueWords(task)}</Badge> : dueWords(task)}</td>
+            <td>{isOverdue(task) ? <Badge tone="error">{dueWords(task)}</Badge> : dueWords(task)}</td>
             <td>
               <State task={task} />
             </td>

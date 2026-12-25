@@ -349,7 +349,8 @@ export function DraftOrder({ orders, onDrafted, chosen }: DraftProps) {
     pick(supplier.id);
     setExpected("");
     setNote("");
-    onDrafted(answer.body, copy.draft.drafted);
+    // Drafted but not read again: the page reads for itself after any write.
+    onDrafted(answer.body ?? orders, copy.draft.drafted);
   };
   return (
     <div>

@@ -17,7 +17,7 @@
   padding: 0 var(--sp-20);
   font-size: var(--fs-15);
   line-height: var(--lh-160);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 /* A visit held on its payment link, each line as Home draws it. */
@@ -47,15 +47,16 @@
   justify-content: center;
   width: var(--btn-client);
   height: var(--btn-lg);
-  background: var(--navy-900);
-  color: var(--white-000);
+  border-radius: var(--radius-control);
+  background: var(--ui-strong);
+  color: var(--ui-on-strong);
   line-height: var(--lh-115);
 }
 
 .squareMonth {
   font-size: var(--fs-13);
   font-weight: var(--weight-medium);
-  color: var(--mist-300);
+  color: var(--ui-on-strong-soft);
 }
 
 .squareDay {
@@ -65,7 +66,7 @@
 }
 
 .missed {
-  color: var(--red-700);
+  color: var(--status-error);
 }
 
 /* The action at Visits' foot (packages/ui/Button.tsx), the width of the gutter. */
@@ -85,7 +86,7 @@
 /* The client's own record, beneath Visits' lists; the board draws none. */
 .record {
   padding-bottom: var(--sp-24);
-  border-top: var(--hairline) solid var(--line-200);
+  border-top: var(--hairline) solid var(--ui-line);
 }
 
 .recordLabel {
@@ -112,7 +113,7 @@
   margin-top: var(--sp-4);
   font-size: var(--fs-14);
   font-variant-numeric: normal;
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 /* The visit's record, and the visit's tax invoice beneath its facts (ADR 0056). */
@@ -129,7 +130,7 @@
 
 .facts {
   margin: 0;
-  border-top: var(--hairline) solid var(--line-200);
+  border-top: var(--hairline) solid var(--ui-line);
 }
 
 .fact {
@@ -137,7 +138,7 @@
   justify-content: space-between;
   gap: var(--sp-16);
   padding: var(--sp-16) 0;
-  border-bottom: var(--hairline) solid var(--line-200);
+  border-bottom: var(--hairline) solid var(--ui-line);
   font-size: var(--fs-16);
 }
 
@@ -145,7 +146,7 @@
 .fact dt {
   flex-shrink: 0;
   max-width: 60%;
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .fact dd {

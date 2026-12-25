@@ -23,7 +23,7 @@
 .groupWhat {
   margin: 0;
   font-size: var(--fs-14);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .group + .row {
@@ -41,7 +41,8 @@
   display: block;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  background: var(--grid-100);
+  border-radius: var(--radius-card);
+  background: var(--ui-shade);
 }
 
 div.cell {
@@ -62,5 +63,6 @@ div.cell {
   height: auto;
   max-height: var(--photo-max-h);
   aspect-ratio: 3 / 4;
-  background: var(--grid-100);
+  border-radius: var(--radius-card);
+  background: var(--ui-shade);
 }

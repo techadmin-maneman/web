@@ -6,7 +6,6 @@
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { tellOfLowStock } from "../../domain/inventory/stock.ts";
 import { placesWithin, isPlaceWithin } from "../../domain/inventory/stock-places.ts";
 import { receiveTransfer, sendBack, type Settled } from "../../domain/inventory/stock-transit.ts";
 import { written } from "../../http/audit.ts";
@@ -15,8 +14,8 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { routeReach } from "../../http/staff-access.ts";
 import { CONSUMABLE_BOUNDS, MAX_NOTE } from "../../config/consumables.ts";
-import { Labels, STOCK } from "./stock.schemas.ts";
-import { stockAnswer } from "./stock.ts";
+import { Labels, NOT_READ, STOCK } from "./stock.schemas.ts";
+import { stockMoved } from "./stock.ts";
 
 const transferPath = { params: z.object({ id: z.string().min(1).max(64) }) };
 
@@ -56,6 +55,7 @@ const receiveRoute = opsRoute({
   },
   responses: {
     200: STOCK,
+    204: NOT_READ,
     400: errorResponse(
       "invalid_request: fields names received for more than was sent, id for a place that is gone, or units for a label the transfer does not carry or a count other than received",
     ),
@@ -71,6 +71,7 @@ const sendBackRoute = opsRoute({
   request: transferPath,
   responses: {
     200: STOCK,
+    204: NOT_READ,
     400: errorResponse("invalid_request: fields names id for a transfer whose place is gone"),
     404: MISSING,
     409: SETTLED,
@@ -87,8 +88,7 @@ async function endWithin(c: Context<AppEnv>, id: string, end: "to_place" | "from
 
 async function after(c: Context<AppEnv>, settled: Settled) {
   if (!settled.ok) return refuse(c, settled.code, settled.fields);
-  await tellOfLowStock(c.env.DB, c.var.deps, { touched: settled.touched, lowered: [] });
-  return c.json(await stockAnswer(c), 200);
+  return stockMoved(c, { touched: settled.touched, lowered: [] });
 }
 
 export function registerOpsStockTransit(app: App): void {

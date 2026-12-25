@@ -408,7 +408,8 @@ export function StockForm({
       setStep({ step: "failed", code: answer.code, fields: answer.fields });
       return;
     }
-    onRecorded(answer.body, { kind: draft.kind, code: draft.code });
+    // Recorded but not read again: the page reads for itself after any write.
+    onRecorded(answer.body ?? stock, { kind: draft.kind, code: draft.code });
     setDraft({ ...draft, ...EMPTY });
     setStep({ step: "recorded" });
   };

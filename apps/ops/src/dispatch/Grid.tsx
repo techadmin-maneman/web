@@ -77,7 +77,7 @@ interface BlockButtonProps {
 function StateChip({ block }: { block: Block }) {
   const chips = dispatch.chips;
   if (block.status === "completed") return <Badge tone="done">{chips.completed}</Badge>;
-  if (block.status === "terminated") return <Badge tone="warning">{chips.terminated}</Badge>;
+  if (block.status === "terminated") return <Badge tone="error">{chips.terminated}</Badge>;
   if (block.proposal !== null) return <Badge tone="attention">{chips.proposal}</Badge>;
   return null;
 }
@@ -313,7 +313,7 @@ export function Legend({ as: Tag = "caption" }: { as?: "caption" | "p" }) {
           </span>
         )}
         <Badge tone="done">{dispatch.chips.completed}</Badge>
-        <Badge tone="warning">{dispatch.chips.terminated}</Badge>
+        <Badge tone="error">{dispatch.chips.terminated}</Badge>
       </span>
     </Tag>
   );

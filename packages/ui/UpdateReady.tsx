@@ -28,7 +28,7 @@ export function UpdateReady({
   }, [resting]);
   if (!ready) return null;
   return (
-    <div className={classes(styles.ready, onInk && styles.onInk)} role="status">
+    <div className={classes(styles.ready, onInk && styles.onInk)} data-ground={onInk ? "ink" : "card"} role="status">
       <p className={styles.line}>{copy.line}</p>
       <Button variant={onInk ? "outlineOnInk" : "outline"} size="small" onClick={applyUpdate}>
         {copy.action}

@@ -1,10 +1,11 @@
-/* On hand's columns, the same whichever rows are open and in both views (Table's `fixed`). */
+/* On hand's columns, the same whichever rows are open and in both views (Table's `fixed`): what is held has room for
+   "20 bottles + 110 ml" in each. */
 .name {
-  width: 28%;
+  width: 25%;
 }
 
 .held {
-  width: 13%;
+  width: 15%;
 }
 
 .coming {
@@ -24,20 +25,26 @@
 }
 
 .value {
-  width: 13%;
+  width: 14%;
 }
 
+.acts {
+  --local-acts: 5.5rem;
+  width: var(--local-acts);
+}
+
+/* When it was last counted is beneath a row's name from here (Table's `givesWay`), its room the others'. */
 @container table (width < 69rem) {
   .name {
     width: 21%;
   }
 
   .held {
-    width: 14%;
+    width: 20%;
   }
 
   .coming {
-    width: 10%;
+    width: 13%;
   }
 
   .status {
@@ -45,84 +52,49 @@
   }
 
   .expires {
-    width: 13%;
-  }
-
-  .counted {
-    width: 11%;
-  }
-
-  .value {
-    width: 16%;
-  }
-}
-
-/* When it was last counted is beneath a row's name from here (Table's `givesWay`), its room the others'. */
-@container table (width < 54rem) {
-  .name {
-    width: 24%;
-  }
-
-  .held {
-    width: 16%;
-  }
-
-  .coming {
-    width: 12%;
-  }
-
-  .status {
-    width: 16%;
-  }
-
-  .expires {
     width: 14%;
   }
 
   .value {
-    width: 18%;
+    width: 17%;
   }
 }
 
 /* What is on its way is beneath what is held from here. */
 @container table (width < 50rem) {
   .name {
-    width: 22%;
+    width: 23%;
   }
 
   .held {
-    width: 20%;
+    width: 24%;
   }
 
   .status {
-    width: 18%;
+    width: 17.5%;
   }
 
   .expires {
-    width: 18%;
+    width: 17.5%;
   }
 
   .value {
-    width: 22%;
+    width: 18%;
   }
 }
 
-/* When it soonest expires is beneath what is held from here. */
+/* When it soonest expires, and its value, are beneath what is held from here. */
 @container table (width < 40rem) {
   .name {
-    width: 27%;
+    width: 35%;
   }
 
   .held {
-    width: 26%;
+    width: 37%;
   }
 
   .status {
-    width: 21%;
-  }
-
-  .value {
-    width: 26%;
+    width: 28%;
   }
 }
 

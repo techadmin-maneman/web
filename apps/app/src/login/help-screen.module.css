@@ -4,7 +4,7 @@
   margin: 0;
   font-size: var(--fs-app-title-long);
   line-height: var(--lh-115);
-  color: var(--navy-900);
+  color: var(--ui-title);
   font-weight: var(--weight-semibold);
 }
 
@@ -12,10 +12,11 @@
 .helpBox {
   margin-top: var(--sp-32);
   padding: var(--sp-32) var(--sp-20) var(--sp-20);
-  border: var(--hairline) solid var(--ink-line);
+  border-radius: var(--radius-card);
+  border: var(--hairline) solid var(--ui-strong);
   font-size: var(--fs-15);
   line-height: var(--lh-160);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .buttons {

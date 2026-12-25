@@ -24,11 +24,12 @@ p.linkNote {
 /* Each add-on, ticked onto a service of their own patch: edged as a card is, twice over once ticked. */
 .addOn {
   margin-top: var(--sp-12);
-  border: var(--hairline) solid var(--line-200);
+  border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--radius-card);
 }
 
 .addOnOn {
-  border: var(--rule-strong) solid var(--ink-900);
+  border: var(--rule-strong) solid var(--ui-strong);
 }
 
 /* The box's room inside its edge is the label's own, so a tap anywhere in the box ticks it. */

@@ -86,7 +86,6 @@ function useFolded(): [boolean, () => void] {
 
 /** An entry's name read out with what waits in it: "Tasks, 8 waiting, some overdue". */
 export function waitingLabel(name: string, waiting: Waiting): string {
-  if (waiting.of === "low_places") return shell.lowPlaces(name, waiting.count);
   if (waiting.of === "chats") return shell.chatsWaiting(name, waiting.count, waiting.overdue);
   return shell.waiting(name, waiting.count, waiting.overdue);
 }

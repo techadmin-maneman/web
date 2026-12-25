@@ -16,7 +16,7 @@
 
 .marked del {
   margin-inline-end: var(--sp-4);
-  background: var(--notice-bad-ground);
+  background: var(--status-error-wash);
   color: var(--ui-error);
   text-decoration: line-through;
 }

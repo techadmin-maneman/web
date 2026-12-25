@@ -160,7 +160,7 @@ export function pwa(app: PwaApp, { precache = true }: { readonly precache?: bool
       const ground = token(app.ground);
       const drawn = await Promise.all([
         ...ICONS.map((icon) => drawnIcon(icon, "mark-gilt.svg", ground)),
-        ...(app.takesPayments === true ? [drawnIcon(CHECKOUT_MARK, "mark-navy.svg", token("--white-000"))] : []),
+        ...(app.takesPayments === true ? [drawnIcon(CHECKOUT_MARK, "mark-navy.svg", token("--white"))] : []),
       ]);
       const added = [
         ...drawn,

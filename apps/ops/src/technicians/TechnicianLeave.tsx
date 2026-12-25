@@ -65,7 +65,7 @@ function StrandedJob({ job, technician }: { job: JobOnLeave; technician: Technic
   );
 }
 
-/** The jobs still booked on a period's days, behind the oxblood rule the console gives what needs doing. */
+/** The jobs still booked on a period's days, behind the amber rule the console gives what needs doing. */
 function Stranded({ jobs, technician }: { jobs: readonly JobOnLeave[]; technician: TechnicianSummary }) {
   return (
     <div className={shared.stranded}>
