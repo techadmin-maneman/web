@@ -13,7 +13,8 @@ pasted "123 456" lost its last digit in a code's boxes.
 ## Decision
 
 1. **`Field` says one thing beneath its box**: the hint, or what is wrong in its place, read aloud as it comes. A screen
-   names what it asks and never writes a label, a hint or an error beside a box by hand.
+   names what it asks and never writes a label, a hint or an error beside a box by hand. A form that says one line for
+   several boxes itself (`SaidByForm`) has each show it and none say it, so it is heard once.
 2. **Every box has the same states**, once, in `packages/ui/field.module.css`: at rest, pointed at, typed in, wrong, read
    and not changed, not usable. One typed in is edged in navy, on the site too, whose ring is brass on every other
    control (ADR 0266): gold is never a state. On the hero's navy, where a navy edge would be lost, it is brass.
