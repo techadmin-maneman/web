@@ -79,6 +79,9 @@ export interface FieldLook {
  */
 export const RefusedBoxes = createContext<(box: string) => string | null>(() => null);
 
+/** Whether the form says what is wrong itself, once for all its boxes: each shows its line, and does not say it too. */
+export const SaidByForm = createContext(false);
+
 export function Field({
   id: named,
   label,
@@ -158,11 +161,12 @@ function Told(props: {
   readonly look?: string | undefined;
   readonly children: ReactNode;
 }) {
+  const role = useContext(SaidByForm) ? undefined : "alert";
   return (
     <div className={classes(styles.told, props.opens && styles.opens)} data-told="">
       {props.id !== null && (
         <div className={styles.toldRoom}>
-          <p className={classes(errorLook, props.look)} id={props.id} role="alert">
+          <p className={classes(errorLook, props.look)} id={props.id} role={role}>
             {props.children}
           </p>
         </div>
