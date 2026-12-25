@@ -15,7 +15,8 @@ pasted "123 456" lost its last digit in a code's boxes.
 1. **`Field` says one thing beneath its box**: the hint, or what is wrong in its place, read aloud as it comes. A screen
    names what it asks and never writes a label, a hint or an error beside a box by hand.
 2. **Every box has the same states**, once, in `packages/ui/field.module.css`: at rest, pointed at, typed in, wrong, read
-   and not changed, not usable.
+   and not changed, not usable. One typed in is edged in navy, on the site too, whose ring is brass on every other
+   control (ADR 0266): gold is never a state. On the hero's navy, where a navy edge would be lost, it is brass.
 3. **What is drawn in a figure's box is never what is sent.** Its sign, its unit and India's commas lie over the figure
    as it was typed; the box holds and sends "2200". The box stays the browser's own, so its limits and its form work.
 4. **`Select` stays the browser's own list**, and over ten choices a mouse or the keyboard at a desk opens a `PickList`
