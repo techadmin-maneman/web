@@ -3,6 +3,7 @@
 //
 //   <StatTile label={copy.overdue} value={4} tone="warning" to="/tasks" />
 
+import { quantity } from "@maneman/web-kit/figures";
 import type { ReactElement, ReactNode } from "react";
 import { Link } from "./router.tsx";
 import { classes } from "./classes.ts";
@@ -34,7 +35,7 @@ export function StatTile({
     <>
       <span className={styles.label}>{label}</span>
       <span className={classes(styles.value, styles[tone])}>
-        {value ?? (
+        {(typeof value === "number" ? quantity(value) : value) ?? (
           <>
             <span className={styles.pending} aria-hidden="true">
               —

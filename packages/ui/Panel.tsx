@@ -2,6 +2,7 @@
 // the serif, with how many it holds and its actions at the right, and what it
 // holds beneath, with room under it unless a table runs to its foot.
 
+import { quantity } from "@maneman/web-kit/figures";
 import { useContext, type ReactElement, type ReactNode, type Ref, type RefObject } from "react";
 import { classes } from "./classes.ts";
 import { PageTitle } from "./PageHeader.tsx";
@@ -75,7 +76,7 @@ export function Panel({
             {title}
           </h2>
           {count !== undefined && (typeof count !== "number" || count > 0) && !(repeats && !hasActions) && (
-            <span className={styles.count}>{count}</span>
+            <span className={styles.count}>{typeof count === "number" ? quantity(count) : count}</span>
           )}
         </div>
         {actions}

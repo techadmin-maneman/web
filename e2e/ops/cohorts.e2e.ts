@@ -282,9 +282,7 @@ for (const size of [
     const main = page.getByRole("main");
     await expect(main.getByText(copy.leads.count(4))).toBeVisible();
     await expect(notBooked.getByRole("row").filter({ hasText: SAW_TIMES })).toContainText(copy.leads.before(1, 3));
-    await expect(
-      notBooked.getByText(copy.leads.daysBefore(30, ["22 Nov", "21 Dec 2026"], "21 Dec 2026")),
-    ).toBeVisible();
+    await expect(notBooked.getByText(copy.leads.daysBefore(30, "22 Nov to 21 Dec 2026", "21 Dec 2026"))).toBeVisible();
     const posthog = page.getByRole("region", { name: copy.title }).getByRole("row").filter({ hasText: PAID_LATER });
     await expect(posthog).toContainText(copy.differs(14, 3));
     await expect(posthog).toContainText(copy.since(1, 4));
