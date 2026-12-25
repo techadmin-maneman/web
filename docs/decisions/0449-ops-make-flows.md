@@ -49,8 +49,8 @@ messages to keep to the day.
    city's, nor that hour be set past their end: what goes at it would never go
    ([0319](0319-rules-that-hold-together.md)).
 9. **The hours are asked as the step comes up and again as the message is sent,** so one tried again at night waits too.
-   It counts in the day's limit on the day it goes. Set to "That day only", one that falls due after the hours is not
-   sent; nor is one whose words name a time the wait would make untrue.
+   It counts in the day's limit on the day it goes. Set to "That day only", one that falls due after the hours goes at the
+   next opening, and not after that day. One whose words name a time the wait would make untrue is not sent.
    One that waits is let go, not sent, once a message about their visit is due behind it, so a promotion never holds back
    or loses a reminder.
 

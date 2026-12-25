@@ -546,23 +546,23 @@ describe("promotional messages of the flows", () => {
     expect(await promoted()).toHaveLength(1);
   });
 
-  it.each([
-    ["any", 1],
-    ["same_day", 0],
-  ])("whose evening comes after the hours, and may be late by %s, go %i the next day", async (late, count) => {
-    const steps = JSON.stringify([
-      { id: "at_once", kind: "wait", until: { after: "trigger", by: { days: 0 } }, next: "offer" },
-      { ...PROMOTES[0], goes: "from_reminder_hour", late },
-      ...PROMOTES.slice(1),
-    ]);
-    await run("UPDATE flow_versions SET definition = json_set(definition, '$.steps', json(?1))", steps);
-    const closes = 1020;
-    await looksWith(closes, NOW);
-    await looksWith(closes, later(899));
-    expect(await promoted()).toHaveLength(0);
-    await looksWith(closes, later(900));
-    expect(await promoted()).toHaveLength(count);
-  });
+  it.each(["any", "same_day"])(
+    "whose evening comes after the hours go as those next open, late by %s",
+    async (late) => {
+      const steps = JSON.stringify([
+        { id: "at_once", kind: "wait", until: { after: "trigger", by: { days: 0 } }, next: "offer" },
+        { ...PROMOTES[0], goes: "from_reminder_hour", late },
+        ...PROMOTES.slice(1),
+      ]);
+      await run("UPDATE flow_versions SET definition = json_set(definition, '$.steps', json(?1))", steps);
+      const closes = 1020;
+      await looksWith(closes, NOW);
+      await looksWith(closes, later(899));
+      expect(await promoted()).toHaveLength(0);
+      await looksWith(closes, later(900));
+      expect(await promoted()).toHaveLength(1);
+    },
+  );
 
   // 8.55 pm, and 9 the next morning.
   it.each([
