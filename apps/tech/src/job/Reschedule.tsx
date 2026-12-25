@@ -92,7 +92,6 @@ function RescheduleSheet(props: {
             <Refused problem={problem} />
           </div>
         )}
-        {/* There from the start, as the prototype draws it, and off until a reason is picked. */}
       </div>
     </Sheet>
   );
