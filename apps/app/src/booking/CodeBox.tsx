@@ -97,7 +97,6 @@ function CodeForm(props: {
         error={props.problem}
         look={{
           label: typeLook("secondary", classes(strong, shared.label)),
-          error: typeLook("secondary", shared.problem),
         }}
       >
         {(control) => (

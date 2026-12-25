@@ -13,7 +13,7 @@ import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { AD_NOTICE } from "@rules/config/notices.ts";
 import { referral } from "../../content/referral.ts";
 import { booking, numberCode as codeWords } from "../../content/site.ts";
-import { NumberCodeField, type CodeFieldClasses } from "../NumberCodeField.tsx";
+import { NumberCodeField } from "../NumberCodeField.tsx";
 import { PersonFieldset, Send, StepLine } from "./fields.tsx";
 import { HowItWorks } from "./HowItWorks.tsx";
 import { PincodePanel } from "./PincodePanel.tsx";
@@ -21,9 +21,6 @@ import { typeLook } from "@maneman/ui/type";
 import styles from "./Invite.module.css";
 import { useFirstStep, type FirstStepProps } from "./useFirstStep.ts";
 import type { PersonFields } from "./useTurnstileForm.ts";
-
-/** The WhatsApp code's field, on the step's paper, as the board draws it. */
-const CODE_FIELD: CodeFieldClasses = { error: styles.error };
 
 type FirstStep = ReturnType<typeof useFirstStep>;
 
@@ -74,7 +71,6 @@ function PersonPart(props: { step: FirstStep }) {
               failure={numberCode.failure}
               checking={numberCode.checking}
               onInk={false}
-              classes={CODE_FIELD}
               onInput={numberCode.setCode}
               onAgain={props.step.askCode}
               focusOnShow={false}

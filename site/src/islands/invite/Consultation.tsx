@@ -26,7 +26,7 @@ import { fill } from "../../lib/text.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { provedVisitor } from "../../lib/usage.ts";
-import { NumberCodeField, type CodeFieldClasses } from "../NumberCodeField.tsx";
+import { NumberCodeField } from "../NumberCodeField.tsx";
 import { useNumberCode } from "../useNumberCode.ts";
 import { AddressFieldset } from "./AddressFieldset.tsx";
 import { type AddOnTicks, DayStarts, DayStrip, DiscountCode, PlanChoice } from "./ConsultationFields.tsx";
@@ -69,9 +69,6 @@ interface ConsultationProps extends FormProps {
 
 /** Whether a consultation and fit in one visit can start in a window: the morning or the afternoon. */
 const oneVisitStartsIn = (window: BookingWindow): boolean => isOneOf(ONE_VISIT_WINDOWS, window);
-
-/** The WhatsApp code's field, on this form's paper. */
-const CODE_FIELD: CodeFieldClasses = { error: styles.error };
 
 /**
  * Counts what the API booked or asked of ops; a number we know that had nothing booked was a lead only. Either way its
@@ -322,7 +319,6 @@ function AddressPart(
           failure={numberCode.failure}
           checking={numberCode.checking}
           onInk={false}
-          classes={CODE_FIELD}
           onInput={numberCode.setCode}
           onAgain={props.onCodeAgain}
         />

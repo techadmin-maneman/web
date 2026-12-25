@@ -84,7 +84,7 @@ function Problem(props: { children: ComponentChildren }) {
 }
 
 /** A step's words on the hero's navy: its field's name, and the line beneath the field and its button. */
-const STEP: FieldLook = { label: styles.label, line: styles.labelRow, hint: styles.problem, error: styles.problem };
+const STEP: FieldLook = { label: styles.label, line: styles.labelRow, hint: styles.said, error: styles.said };
 
 /** The one line the first two steps agree under, each document a link that leaves the form where it is. */
 function AgreeLine() {

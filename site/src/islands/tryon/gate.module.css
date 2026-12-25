@@ -11,10 +11,6 @@
   margin-top: var(--sp-8);
 }
 
-.error {
-  margin-top: var(--sp-8);
-}
-
 .gateFailure {
   margin-top: var(--sp-16);
 }

@@ -1,7 +1,6 @@
 // The mobile number (design/client-redesign, sign in): the lockup, what to enter and how the code comes, the number,
 // and, for a number with no booking yet, the way to book a free consultation.
 
-import { messageLook } from "@maneman/ui/InlineMessage";
 import { Field } from "@maneman/ui/Field";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { classes } from "@maneman/ui/classes";
@@ -58,15 +57,10 @@ export function MobileScreen({ initial, busy, error, ended, turnstileBox, onSubm
             if (digits !== null) onSubmit(digits);
           }}
         >
-          <Field
-            label={copy.label}
-            error={shown}
-            look={{ error: messageLook({ tone: "error", className: shared.error }) }}
-          >
+          <Field label={copy.label} error={shown}>
             {(control) => (
               <MobileInput
                 {...control}
-                className={styles.number}
                 prefix={copy.prefix}
                 name="mobile"
                 value={typed}

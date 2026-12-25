@@ -121,7 +121,7 @@
     column-gap: var(--sp-8);
     width: 100%;
     height: var(--field-height);
-    margin-top: var(--sp-8);
+    margin-top: var(--field-gap);
     padding: 0 var(--sp-8);
     overflow: hidden;
     border: var(--hairline) solid var(--ui-line-control);

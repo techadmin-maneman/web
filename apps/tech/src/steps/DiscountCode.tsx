@@ -45,15 +45,10 @@ export function DiscountCode({ jobId, onChecking }: { jobId: string; onChecking:
 
   return (
     <div className={styles.field}>
-      <Field
-        label={copy.label}
-        error={problem}
-        look={{ label: styles.fieldLabel, error: typeLook("body", styles.hint) }}
-      >
+      <Field label={copy.label} error={problem}>
         {(control) => (
           <TextInput
             {...control}
-            className={styles.box64}
             value={typed}
             autoCapitalize="characters"
             autoComplete="off"

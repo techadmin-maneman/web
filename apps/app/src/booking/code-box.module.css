@@ -16,7 +16,7 @@
 .codeRow {
   display: flex;
   gap: var(--sp-8);
-  margin-top: var(--sp-8);
+  margin-top: var(--field-gap);
 }
 
 .codeInput {

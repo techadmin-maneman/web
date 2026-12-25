@@ -90,9 +90,14 @@
 }
 
 /* What went wrong wraps within its row: a long line never widens the step, so nothing beside it moves. */
+.said,
+.problem {
+  contain: inline-size;
+}
+
+/* Beneath the answer's button, where no field gives it its room. */
 .problem {
   margin-top: var(--sp-8);
-  contain: inline-size;
 }
 
 /* The one line agreed under, in the hero's quieter white. */

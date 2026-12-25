@@ -41,10 +41,6 @@
   column-gap: var(--sp-16);
 }
 
-.typedLabel {
-  color: var(--ui-text);
-}
-
 .note,
 .warn {
   margin: var(--sp-4) 0 0;

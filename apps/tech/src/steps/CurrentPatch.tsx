@@ -69,15 +69,13 @@ export function usePatchPicked(job: Job, sent: PatchPicked) {
 /** Of the one they wear: whose it is, its type, and the dates they know. */
 function Worn({ form, onChange }: { form: PatchForm; onChange: (form: PatchForm) => void }) {
   const typeId = useId();
-  const look = { label: shared.fieldLabel };
   const today = todayInIndia();
   return (
     <>
-      <Field label={copy.brand} look={look}>
+      <Field label={copy.brand}>
         {(control) => (
           <TextInput
             {...control}
-            className={shared.box64}
             value={form.brand}
             maxLength={BRAND_MAX_CHARS}
             autoComplete="off"
@@ -105,12 +103,11 @@ function Worn({ form, onChange }: { form: PatchForm; onChange: (form: PatchForm)
           </li>
         ))}
       </ul>
-      <Field label={copy.fitted} look={look}>
+      <Field label={copy.fitted}>
         {(control) => (
           <DateInput
             month
             {...control}
-            className={shared.box64}
             value={form.month}
             max={today.slice(0, 7)}
             onChange={({ target }) => {
@@ -119,11 +116,10 @@ function Worn({ form, onChange }: { form: PatchForm; onChange: (form: PatchForm)
           />
         )}
       </Field>
-      <Field label={copy.lastService} look={look}>
+      <Field label={copy.lastService}>
         {(control) => (
           <DateInput
             {...control}
-            className={shared.box64}
             value={form.lastService}
             max={today}
             onChange={({ target }) => {

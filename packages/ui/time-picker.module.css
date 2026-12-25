@@ -11,7 +11,7 @@
   /* As wide as a date's box beside it. */
   .box {
     position: relative;
-    margin-top: var(--sp-8);
+    margin-top: var(--field-gap);
   }
 
   .box .input {

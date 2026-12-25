@@ -9,17 +9,11 @@ import { useEffect, useRef } from "preact/hooks";
 import { numberCode as words } from "../content/site.ts";
 import styles from "./NumberCodeField.module.css";
 
-/** A page's class for what is wrong beneath the boxes. */
-export interface CodeFieldClasses {
-  readonly error: string | undefined;
-}
-
 export function NumberCodeField(props: {
   idPrefix: string;
   code: string;
   failure: string | null;
   onInk: boolean;
-  classes: CodeFieldClasses;
   /** While the code is on its way. */
   checking: boolean;
   onInput: (code: string) => void;
@@ -40,14 +34,7 @@ export function NumberCodeField(props: {
 
   return (
     <div data-ground={onInk ? "ink" : undefined}>
-      <Field
-        id={`${idPrefix}-code`}
-        label={words.label}
-        onInk={onInk}
-        hint={props.note ?? undefined}
-        error={failure}
-        look={{ hint: props.classes.error, error: props.classes.error }}
-      >
+      <Field id={`${idPrefix}-code`} label={words.label} onInk={onInk} hint={props.note ?? undefined} error={failure}>
         {(control) => (
           <CodeField
             id={control.id}

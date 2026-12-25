@@ -78,7 +78,7 @@
 }
 
 .error {
-  margin: var(--sp-16) 0 0;
+  margin: var(--field-gap) 0 0;
 }
 
 /* Turnstile's box takes no space unless Cloudflare shows its check. */

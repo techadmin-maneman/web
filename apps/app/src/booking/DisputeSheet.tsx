@@ -21,7 +21,7 @@ const REFUSALS: Readonly<Record<string, Step>> = { already_disputed: "already", 
 /** The box for what they write. */
 function Words({ text, onText }: { text: string; onText: (text: string) => void }) {
   return (
-    <Field className={styles.noteField} label={copy.label}>
+    <Field label={copy.label}>
       {(control) => (
         <TextArea
           {...control}

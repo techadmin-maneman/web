@@ -59,14 +59,16 @@
 }
 
 .formField {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-8);
   margin-top: var(--sp-16);
 }
 
 .form .formField {
   margin-top: 0;
+}
+
+/* As far beneath the code it refuses as any box's words. */
+.formField .error {
+  margin-top: var(--field-gap);
 }
 
 .formLabel {

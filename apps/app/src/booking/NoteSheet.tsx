@@ -26,7 +26,7 @@ type Step =
 /** The box for what they write. */
 function Words({ text, onText }: { text: string; onText: (text: string) => void }) {
   return (
-    <Field className={styles.noteField} label={copy.label}>
+    <Field label={copy.label}>
       {(control) => (
         <TextArea
           {...control}

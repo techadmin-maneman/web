@@ -480,7 +480,8 @@
   }
 
   .count {
-    margin: var(--sp-4) 0 0;
+    margin: 0;
+    padding-top: var(--sp-4);
     text-align: right;
     font-variant-numeric: tabular-nums;
     color: var(--ui-text-muted);
@@ -490,9 +491,11 @@
     color: var(--ink-muted);
   }
 
+  /* Its room is the words' own padding, which a screen's rule for its paragraphs' margins leaves as it is. */
   .hint,
   .error {
-    margin: var(--field-gap) 0 0;
+    margin: 0;
+    padding-top: var(--field-gap);
   }
 
   /* What is wrong. Empty, it takes no room of a

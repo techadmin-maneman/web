@@ -21,7 +21,7 @@ import { asLabel, isLabel } from "./label.ts";
 import type { Looked } from "./PieceFields.tsx";
 import { cameOff, cameOffEarly, given, type Choice, type PieceForm } from "./piece-form.ts";
 import { CameOffEarly } from "./CameOffEarly.tsx";
-import { strong, typeLook } from "@maneman/ui/type";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./piece-scan.module.css";
 
 const copy = steps.piece;
@@ -130,14 +130,7 @@ function LookedNote({ looked }: { looked: Looked }) {
 function TypedCode(props: { code: string; onCode: (code: string) => void }) {
   const malformed = given(props.code) && !isLabel(props.code);
   return (
-    <Field
-      label={copy.typedLabel}
-      error={malformed ? copy.malformed : null}
-      look={{
-        label: typeLook("secondary", classes(strong, styles.typedLabel)),
-        error: typeLook("secondary", styles.warn),
-      }}
-    >
+    <Field label={copy.typedLabel} error={malformed ? copy.malformed : null}>
       {(control) => (
         <TextInput
           {...control}

@@ -1,7 +1,7 @@
 // The account's change of mobile number: both numbers proved by a code each, then ops decide, each state in the
 // same card.
 
-import { InlineMessage, messageLook } from "@maneman/ui/InlineMessage";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Field } from "@maneman/ui/Field";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
@@ -154,12 +154,7 @@ function StartChange({
       }}
     >
       {decided !== null && <Decided decided={decided} />}
-      <Field
-        labelHidden
-        label={copy.newNumber}
-        error={problem}
-        look={{ error: messageLook({ tone: "error", className: styles.error }) }}
-      >
+      <Field labelHidden label={copy.newNumber} error={problem}>
         {(control) => (
           <MobileInput
             {...control}
