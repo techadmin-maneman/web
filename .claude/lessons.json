@@ -7942,6 +7942,35 @@
    "added": "2026-12-25",
    "ref": "test/node/architecture/control-edges.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M683",
+   "class": "form",
+   "triggers": [
+    "form",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a fault mended in a shared part: each caller opened and tried, one by one; a file's box takes no other file while its rows are being added or saved, on every screen that has one",
+   "source": "PR 69 round 2, logic and security FAIL",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/settings-areas.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M684",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "shared",
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "something brought into view at a phone's width: at a desk it may be taller than the window, and push out what it is about; tried at 1440 by 900 and by 700, with the box, the words and the button all in view",
+   "source": "PR 69 round 2, UI FAIL",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/stock-labels.e2e.ts",
+   "automate": "visual"
   }
  ]
 }
