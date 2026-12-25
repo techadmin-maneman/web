@@ -6408,6 +6408,19 @@
    "added": "2026-12-24",
    "ref": "test/node/front-ends/tech-content.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M571",
+   "class": "line-breaks",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a line over a camera or a fixed-height view that only just fits on one line here can take two on CI's fonts or a narrower phone: the layout gives way to the lines the words really take, never to a height written for one, and its test includes a width where they do take two",
+   "source": "PR 60, CI on 3eada4a00 (browser tests 5 of 5)",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "test"
   }
  ]
 }
