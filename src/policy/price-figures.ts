@@ -8,7 +8,7 @@ export const SUM_UNITS =
   "hundred|thousand|lakhs?|lacs?|crores?|ha[zj]aa?r|karo[dr]|(?:सौ|हज\\u093C?ार|लाख|करोड\\u093C?)(?:ों)?";
 /** A sum the Words page's own rule leaves out: in thousands, lakhs or crores of rupees, in figures or in words. */
 const SUM_IN_WORDS = new RegExp(
-  `(?:\\p{Nd}k|(?<![\\p{L}\\p{M}])(?:${SUM_UNITS}))\\s?(?:(?:rupees?|rs|inr)\\b|₹|रु(?![\\p{L}\\p{M}])|रुपय[ेा]|रुपए)`,
+  `(?:\\p{Nd}k|(?<![\\p{L}\\p{M}])(?:${SUM_UNITS}))\\s?(?:(?:rupees?|rs|inr)\\b|\u20B9|रु(?![\\p{L}\\p{M}])|रुपय[ेा]|रुपए)`,
   "iu",
 );
 

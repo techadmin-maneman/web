@@ -13,7 +13,8 @@ import type { CallNews, EndedCall } from "../../providers/calling/index.ts";
 import { standsSql, wroteAtSql, type Bind } from "../flows/open-runs.ts";
 import type { Pass, Source } from "../flows/pass.ts";
 import { stepOf, versionOf } from "../flows/runs.ts";
-import { holdsNextSql, talkedSql } from "./call-tasks.ts";
+import { holdsNextSql } from "../messages/calls-that-hold.ts";
+import { talkedSql } from "./call-tasks.ts";
 import { mayCallThemSql, mayRingSql } from "./who-may-be-called.ts";
 
 /** How many a minute asks the provider about, and how many it places. */
