@@ -23,13 +23,19 @@ export default defineConfig({
   // A picture missing is a failure here, never one written on the way past; `kit:pictures` writes them.
   updateSnapshots: "none",
   expect: {
+    // Two alike are taken before one is compared, and a group may be 15,000 px tall.
+    timeout: 30_000,
     toHaveScreenshot: { threshold: 0.2, maxDiffPixels: 10, animations: "disabled", caret: "hide", scale: "css" },
   },
   use: {
     // The builds' policies refuse a style that is added, and the run adds the one that stills the motion.
     bypassCSP: true,
     colorScheme: "light",
+    // The before and after's divider leans as it is first seen, unless motion is asked to stay still.
+    contextOptions: { reducedMotion: "reduce" },
     deviceScaleFactor: 1,
+    // Letters with grey edges, not coloured ones: those change with the layer a word is drawn on, and weigh far more.
+    launchOptions: { args: ["--disable-lcd-text"] },
     locale: "en-IN",
     serviceWorkers: "block",
     timezoneId: "Asia/Kolkata",

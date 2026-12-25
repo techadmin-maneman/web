@@ -1,38 +1,22 @@
-// The library page's pictures, charts and visits (./LibraryPage.tsx). The faces are drawn here: no photograph of anyone
-// is kept in the code.
+// The library page's pictures, charts and visits (./LibraryPage.tsx). Their faces are drawn (./faces.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useState } from "react";
 import { BarChart } from "../BarChart.tsx";
+import { classes } from "../classes.ts";
 import { Compare, COMPARE_BEFORE } from "../Compare.tsx";
 import { CompareLarge, ComparePair, type ComparePicture } from "../ComparePair.tsx";
-import { cssToken } from "../cssToken.ts";
 import { DayColumn } from "../DayColumn.tsx";
 import { DayTimeline, DriveSwatch, KindSwatch, TimelineLegend, type TimelineKind } from "../DayTimeline.tsx";
 import { PhotoCapture } from "../PhotoCapture.tsx";
+import { QrCamera } from "../ScanField.tsx";
 import { Timeline } from "../Timeline.tsx";
 import { TimelineDays, TimelineKinds } from "../TimelineDays.tsx";
+import { faceWithHair, faceWithout } from "./faces.tsx";
 import styles from "./library-page.module.css";
 import { PICTURES } from "./page-words.ts";
 import { Kept, nothing, opening, shown, touched, type Sample } from "./sample.tsx";
-import { DAYS, LONG_LINE, PEOPLE, STATES } from "./words.ts";
-
-/** A made-up face, with hair or without, as a picture the page can show. */
-const face = (hair: string) =>
-  URL.createObjectURL(
-    new Blob(
-      [
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 100"><path fill="${cssToken("--cool-200")}" d="M0 0h80v100H0z"/>
-          <path fill="${cssToken("--navy-700")}" d="M8 100c0-18 14-24 32-24s32 6 32 24z"/><ellipse cx="40" cy="46" rx="19" ry="25" fill="${cssToken("--gilt")}"/>${hair}</svg>`,
-      ],
-      { type: "image/svg+xml" },
-    ),
-  );
-
-const faceWithout = (): string => face("");
-
-const faceWithHair = (): string =>
-  face(`<path fill="${cssToken("--ink-900")}" d="M20 44c-2-18 6-26 20-26s22 8 20 26c-4-12-8-14-20-14s-16 2-20 14z"/>`);
+import { DAYS, FIELDS, LONG_LINE, PEOPLE, STATES } from "./words.ts";
 
 const gone = (what: string) => ({ icon: ACTION_ICONS.eyeOff, gone: what });
 
@@ -154,7 +138,7 @@ export const pictures: readonly Sample[] = [
           {(before, after) => (
             <Compare label={PICTURES.label} valueText={PICTURES.at} start={30}>
               <img className={styles.picture} src={after.src} alt={after.alt} />
-              <img className={COMPARE_BEFORE} src={before.src} alt={before.alt} />
+              <img className={classes(styles.picture, styles.over, COMPARE_BEFORE)} src={before.src} alt={before.alt} />
             </Compare>
           )}
         </Faces>
@@ -166,6 +150,7 @@ export const pictures: readonly Sample[] = [
     <Faces>{(before) => camera(before.src, PICTURES.dark)}</Faces>
   )),
   opening("PhotoCapture", "The camera", "camera", () => camera(null, null)),
+  opening("QrCamera", "No camera", "qr-camera", () => <QrCamera words={FIELDS.scan} onRead={nothing} />),
   ...shown("Timeline", [
     [STATES.rest, () => <Timeline items={PICTURES.talk} />],
     [STATES.lines, () => <Timeline items={[{ key: "long", who: PEOPLE.rohan, text: LONG_LINE, tone: "theirs" }]} />],

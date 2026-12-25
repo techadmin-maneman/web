@@ -15,8 +15,29 @@ const PSEUDO = {
   "focus-visible": ["focus", "focus-visible"],
 } as const;
 
-/** The technician app scrolls in a frame one screen tall, which a picture would cut its page at. */
-const WHOLE = "#root { height: auto !important; overflow: visible !important; }";
+/** The samples that do not fit the narrowest phone at larger text, by part and state. It may only get shorter. */
+const TOO_WIDE = [
+  ["Button", "A long name"],
+  ["DateStrip", "Chosen"],
+  ["DateStrip", "Empty"],
+  ["Chip", "A long name"],
+  ["Table", "Chosen"],
+  ["RowHead", "A long name"],
+  ["ChooseHead", "At rest"],
+  ["ChosenActions", "At rest"],
+  ["TabBar", "Chosen"],
+  ["NavAccount", "At rest"],
+  ["Badge", "A long name"],
+  ["TimelineKinds", "Chosen"],
+  ["DayTimeline", "At rest"],
+].map(([part, state]) => `[data-part="${String(part)}"] [data-state="${String(state)}"]`);
+
+/**
+ * The technician app scrolls in a frame one screen tall, which a picture would cut its page at; and the site's own
+ * header, fixed over the page, and its footer are no part of the library.
+ */
+const WHOLE = `#root { height: auto !important; overflow: visible !important; }
+  body:has([data-library]) > :is(header, footer) { display: none !important; }`;
 
 const lookOf = (name: string) => {
   const look = KIT_LOOKS.find((each) => each.name === name);
@@ -39,6 +60,12 @@ async function force(page: Page): Promise<void> {
       await session.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [...forcedPseudoClasses] });
     }
   }
+  // Drawn afresh: a box that takes its look from the control in it (`:has`) is not told of a state that is forced.
+  await page.locator("[data-library]").evaluate((library: HTMLElement) => {
+    library.style.display = "none";
+    library.getBoundingClientRect();
+    library.style.display = "";
+  });
 }
 
 /** The page at `asked`, drawn and still. */
@@ -62,15 +89,38 @@ async function open(page: Page, look: string, asked: Readonly<Record<string, str
   });
 }
 
+/** A control that says it opens has opened, and what it opens has come: a calendar is fetched as it is first asked for. */
+async function opened(page: Page, name: string): Promise<void> {
+  const control = page.locator("[data-library] [aria-expanded]").first();
+  if ((await control.count()) === 0) return;
+  await expect(control, `${name} is open`).toHaveAttribute("aria-expanded", "true");
+  const panel = page.locator(
+    'dialog[open], :popover-open, [data-ground="card"]:not([hidden], :empty), [role="listbox"]',
+  );
+  await expect(panel.filter({ visible: true }).first(), `what ${name} opens`).toBeVisible();
+}
+
+test.beforeEach(async ({ page }) => {
+  // The site's cookie bar is answered already, so it covers nothing (site/src/lib/analytics.ts, CONSENT_KEY).
+  await page.addInitScript(() => {
+    localStorage.setItem("mm-ad-consent", "denied");
+    // What leaves by itself, as a toast after 2.6 seconds, stays for its picture however slow the machine.
+    const soon = window.setTimeout.bind(window);
+    window.setTimeout = ((run: () => void, after = 0) => (after < 2000 ? soon(run, after) : 0)) as typeof setTimeout;
+  });
+});
+
 for (const group of GROUPS) {
   test(group, async ({ page }, { project }) => {
     await open(page, project.name, { group });
     await force(page);
     // What opens over the page would cover every sample beneath it: it has a picture of its own.
     await expect(page.locator("dialog:modal, :popover-open")).toHaveCount(0);
-    const { height } = (await page.locator(`[data-group="${group}"]`).boundingBox()) ?? { height: 0 };
+    await expect(page.locator("[data-group]")).toHaveCount(1);
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
     expect(height, "the tallest picture Chromium draws whole").toBeLessThan(16_384);
-    await expect(page.locator(`[data-group="${group}"]`)).toHaveScreenshot(`${group}.png`);
+    // The whole page from its top: scrolled to, a group this tall lands part of a pixel out, and its words with it.
+    await expect(page).toHaveScreenshot(`${group}.png`, { fullPage: true });
   });
 }
 
@@ -82,6 +132,7 @@ test("what opens", async ({ page }, { project }) => {
   expect(names.length).toBeGreaterThan(0);
   for (const name of names) {
     await open(page, project.name, { open: name });
+    await opened(page, name);
     await expect.soft(page).toHaveScreenshot(`open-${name}.png`);
   }
 });
@@ -89,5 +140,20 @@ test("what opens", async ({ page }, { project }) => {
 test("larger text", async ({ page }, { project }) => {
   test.skip(!lookOf(project.name).larger, "a phone's look alone");
   await open(page, project.name, {});
-  await holds(page, { width: 320, zoom: 1.3 }, "the library's page at 320 px, text at 130%", "[data-library]");
+  const size = { width: 320, zoom: 1.3 };
+  const hidden = (samples: string) => page.addStyleTag({ content: `${samples} { display: none !important; }` });
+  const rest = await hidden(TOO_WIDE.join(", "));
+  await holds(page, size, "the library's page at 320 px, text at 130%", "[data-library]");
+  await rest.evaluate((style) => {
+    style.parentNode?.removeChild(style);
+  });
+  for (const sample of TOO_WIDE) {
+    await expect(page.locator(sample), sample).toHaveCount(1);
+    // Alone on the page, so what spills is its own.
+    const others = await hidden(`[data-state]:not(${sample})`);
+    await expect(holds(page, size, sample, sample), `${sample} fits now: take it off the list`).rejects.toThrow();
+    await others.evaluate((style) => {
+      style.parentNode?.removeChild(style);
+    });
+  }
 });

@@ -91,7 +91,7 @@ export const deletions = {
     /** Above the queue once a decision is made. */
     done: {
       delete: "Client erased.",
-      reject: "Account kept. Reason sent on WhatsApp.",
+      reject: "Account kept. WhatsApp message on its way.",
     },
     empty: "No deletion requests.",
     /** A row each, as the redesign draws them; the client's name opens the request in a drawer. */
@@ -113,7 +113,7 @@ export const deletions = {
       not_found: changed("Already decided."),
       /** The API refuses while something is still owed (docs/decisions/0066-erasure-all-or-nothing.md). */
       visit_booked: "Cancel and refund their booked visit first.",
-      payment_held: "Erase once their refund goes through.",
+      payment_held: "A refund is still owed. Erase once Payments shows it refunded.",
       payment_owed: "Erase once their payment link is paid.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,

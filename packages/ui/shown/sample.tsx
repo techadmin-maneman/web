@@ -79,14 +79,14 @@ export function Kept<T>({
   return children(value, setValue);
 }
 
-/** Presses the first button in `children` as the sample is drawn: what opens only from its own button. */
+/** Presses the first button in `children`, or box that opens a list, as the sample is drawn: what opens only so. */
 export function PressedOpen({ children }: { children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const pressed = useRef(false);
   useLayoutEffect(() => {
     if (pressed.current) return;
     pressed.current = true;
-    box.current?.querySelector<HTMLElement>("button")?.click();
+    box.current?.querySelector<HTMLElement>('button, [role="combobox"]')?.click();
   }, []);
   return (
     <div className={styles.within} ref={box}>
@@ -103,5 +103,6 @@ export function Stage({ tall = false, children }: { tall?: boolean; children: Re
 /** Nothing: what a sample's control does when it is pressed. */
 export const nothing = (): void => undefined;
 
-/** A write that is taken, and one that is refused with `code`. */
+/** A write that is taken, and one that is refused. */
 export const taken = () => Promise.resolve({ ok: true as const, body: null });
+export const refused = () => Promise.resolve({ ok: false as const, code: "refused" });

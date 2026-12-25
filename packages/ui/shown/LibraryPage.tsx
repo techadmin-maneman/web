@@ -100,10 +100,13 @@ function Group({ name }: { name: GroupName }) {
 
 const isGroup = (name: string | null): name is GroupName => name !== null && Object.hasOwn(GROUPS, name);
 
+/** What the address asks for, as it was first opened on the site, which drops from it the words it does not know. */
+const askedFor = () => new URLSearchParams(document.documentElement.dataset.asked ?? window.location.search);
+
 export function LibraryPage({ look }: { readonly look: Look }) {
   // Before any part reads it, on every draw: a part counts from the moment the page is fixed at.
   startFrom(DRAWN_AT - Date.now());
-  const asked = new URLSearchParams(window.location.search);
+  const asked = askedFor();
   if (look === "ops" && asked.get("theme") === "dark") document.documentElement.dataset.theme = "dark";
   const open = LIBRARY_SAMPLES.find(({ opens }) => opens !== undefined && opens === asked.get("open"));
   const group = asked.get("group");

@@ -101,8 +101,8 @@ const drawer = (wide: boolean) => (
 export const sheets: readonly Sample[] = [
   opening("Sheet", STATES.open, "sheet", () => (
     <Sheet labelledBy="library-sheet" onClose={nothing} onCancel={nothing}>
+      <SheetClose onClose={nothing}>{ACTS.close}</SheetClose>
       <SheetPanel>
-        <SheetClose onClose={nothing}>{ACTS.close}</SheetClose>
         <h2 className={typeLook("card")} id="library-sheet">
           {DAYS.service}
         </h2>
@@ -114,8 +114,12 @@ export const sheets: readonly Sample[] = [
     </Sheet>
   )),
   ...shown("SheetPanel", [[STATES.rest, () => <SheetPanel>{LONG_LINE}</SheetPanel>]]),
+  ...shown(
+    "SheetClose",
+    touched(() => <SheetClose onClose={nothing}>{ACTS.close}</SheetClose>),
+    ["ink"],
+  ),
   ...shown("SheetClose", [
-    ...touched(() => <SheetClose onClose={nothing}>{ACTS.close}</SheetClose>),
     [
       "Quiet",
       () => (
@@ -220,7 +224,7 @@ export const sheets: readonly Sample[] = [
     [
       STATES.count,
       () => (
-        <Popover label={ACTS.more} button={ACTS.more} look="field" count={3}>
+        <Popover label={ACTS.more} button={ACTS.more} look="box" count={3}>
           {() => <PopoverNote>{PEOPLE.area}</PopoverNote>}
         </Popover>
       ),

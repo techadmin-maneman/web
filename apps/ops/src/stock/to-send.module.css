@@ -116,6 +116,7 @@ li.beneath {
 
 .cards {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-8);
   margin: 0;
   padding: 0 var(--sp-16) var(--sp-16);
@@ -126,6 +127,7 @@ li.beneath {
   --ui-quiet: var(--ui-raised);
 
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-12);
   padding: var(--sp-12);
   border: var(--hairline) solid var(--ui-line);
@@ -135,15 +137,16 @@ li.beneath {
 
 .cardTop {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--sp-12);
+  gap: 0 var(--sp-12);
   margin: 0;
 }
 
 .ends {
   display: grid;
   --local-word: 3rem;
-  grid-template-columns: var(--local-word) 1fr;
+  grid-template-columns: var(--local-word) minmax(0, 1fr);
   gap: var(--sp-8);
   margin: 0;
 }
@@ -158,6 +161,7 @@ li.beneath {
 
 .cardFoot {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-8);
 }
 
@@ -165,9 +169,11 @@ li.beneath {
   width: 100%;
 }
 
+/* Side by side, and one above the other where larger text leaves the two no room. */
 .two {
+  --local-button: 6.5rem;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--local-button)), 1fr));
   gap: var(--sp-8);
 }
 
@@ -229,6 +235,17 @@ li.beneath {
   padding-block: var(--sp-8);
 }
 
+.line:not(.removable) {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+/* The name takes the line's room; the amount goes beneath it where larger text leaves the two no room. */
+.line:not(.removable) > :first-child {
+  --local-name: 6rem;
+  flex: 1 1 var(--local-name);
+}
+
 .choices {
   display: grid;
   gap: var(--sp-16);
@@ -236,6 +253,7 @@ li.beneath {
 
 .skus {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: var(--sp-8);
 }

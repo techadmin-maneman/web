@@ -20,7 +20,6 @@
 
   .compact {
     min-height: var(--sp-24);
-    color: inherit;
   }
 
   /* The least a press may be wide, for a word of two or three letters; a figure in a table keeps to its column. */

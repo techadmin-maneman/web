@@ -20,7 +20,18 @@ import { Spinner } from "../Spinner.tsx";
 import { TextButton, TextLink } from "../TextLink.tsx";
 import { Toolbar } from "../Toolbar.tsx";
 import styles from "./library-page.module.css";
-import { EVERY_GROUND, Force, Kept, nothing, opening, shown, touched, type Ground, type Sample } from "./sample.tsx";
+import {
+  EVERY_GROUND,
+  Force,
+  Kept,
+  nothing,
+  opening,
+  shown,
+  Stage,
+  touched,
+  type Ground,
+  type Sample,
+} from "./sample.tsx";
 import { ACTS, FIELDS, LIBRARY, LONG_LINE, LONG_NAME, STATES } from "./words.ts";
 
 /** The looks made for navy; every other is drawn on the page and on a card. */
@@ -230,9 +241,11 @@ export const buttons: readonly Sample[] = [
     [
       STATES.focus,
       () => (
-        <Force as="focus-visible">
-          <SkipLink onSkip={nothing}>{ACTS.skip}</SkipLink>
-        </Force>
+        <Stage>
+          <Force as="focus-visible">
+            <SkipLink onSkip={nothing}>{ACTS.skip}</SkipLink>
+          </Force>
+        </Stage>
       ),
     ],
   ]),

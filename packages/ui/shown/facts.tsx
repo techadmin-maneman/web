@@ -11,8 +11,8 @@ import { SettingRow, SettingValue } from "../SettingRow.tsx";
 import { SettingPairs } from "../SettingsLayout.tsx";
 import { TextButton } from "../TextLink.tsx";
 import { FACTS, LISTS } from "./page-words.ts";
-import { Kept, nothing, opening, shown, taken, touched, type Sample } from "./sample.tsx";
-import { ACTS, FIELDS, LONG_LINE, LONG_NAME, PEOPLE, STATES } from "./words.ts";
+import { Kept, nothing, opening, PressedOpen, refused, shown, taken, touched, type Sample } from "./sample.tsx";
+import { ACTS, FIELDS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
 /** A change that is taken, and one that is not. */
 const kept = () => Promise.resolve(null);
@@ -45,14 +45,14 @@ const price = (opened: boolean) =>
   );
 
 const adding = (wrong: boolean) => (
-  <Kept<string> start={wrong ? "" : PEOPLE.rohan}>
+  <Kept<string> start={PEOPLE.rohan}>
     {(name, keep) => (
       <AddForm
         title={FACTS.service}
         words={FACTS.add}
-        errors={wrong ? { form: FIELDS.zero } : {}}
+        errors={{ refused: SAID.wrong }}
         boxes={["name"]}
-        send={taken}
+        send={wrong ? refused : taken}
         onAdded={nothing}
         onCancel={nothing}
       >
@@ -210,6 +210,6 @@ export const facts: readonly Sample[] = [
   ]),
   ...shown("AddForm", [
     [STATES.filled, () => adding(false)],
-    [STATES.wrong, () => adding(true)],
+    [STATES.wrong, () => <PressedOpen>{adding(true)}</PressedOpen>],
   ]),
 ];

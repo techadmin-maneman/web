@@ -132,30 +132,27 @@ export function SwitchOn({
 /** The visits a technician just switched off no longer holds, with the way to give them to another. */
 export function Returned({ visits }: { visits: readonly ReturnedVisit[] }) {
   const copy = technicians.switchOff;
+  if (visits.length === 0) return null;
   return (
     <div className={styles.stranded} role="status">
       <p className={typeLook("secondary", styles.strandedTitle)}>{copy.returned(visits.length)}</p>
-      {visits.length > 0 && (
-        <>
-          <ul className={styles.leaveList}>
-            {visits.map((visit) => (
-              <li className={styles.leaveRow} key={visit.appointment_id}>
-                {copy.visit(
-                  `${shortDate(indiaDate(visit.starts_at))}, ${indiaClock(visit.starts_at)}`,
-                  visit.client ?? copy.noClient,
-                )}
-              </li>
-            ))}
-          </ul>
-          <OpsLink
-            className={buttonLook({ variant: "secondary", size: "small", iconOnly: true, className: styles.quiet })}
-            icon={ACTION_ICONS.arrowUpRight}
-            to="/dispatch"
-          >
-            {copy.move}
-          </OpsLink>
-        </>
-      )}
+      <ul className={styles.leaveList}>
+        {visits.map((visit) => (
+          <li className={styles.leaveRow} key={visit.appointment_id}>
+            {copy.visit(
+              `${shortDate(indiaDate(visit.starts_at))}, ${indiaClock(visit.starts_at)}`,
+              visit.client ?? copy.noClient,
+            )}
+          </li>
+        ))}
+      </ul>
+      <OpsLink
+        className={buttonLook({ variant: "secondary", size: "small", iconOnly: true, className: styles.quiet })}
+        icon={ACTION_ICONS.arrowUpRight}
+        to="/dispatch"
+      >
+        {copy.move}
+      </OpsLink>
     </div>
   );
 }

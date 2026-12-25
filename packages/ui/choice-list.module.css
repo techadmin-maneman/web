@@ -21,6 +21,11 @@
     border-bottom: var(--hairline) solid var(--ui-line);
   }
 
+  /* Its name; a line beneath it keeps its own weight. */
+  .ruled label {
+    font-weight: var(--choice-weight);
+  }
+
   /* At the row's middle, as its words are. */
   .ruled input[type="radio"] {
     margin-top: 0;

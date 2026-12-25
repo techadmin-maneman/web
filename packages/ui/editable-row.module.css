@@ -200,8 +200,10 @@
       justify-content: flex-end;
     }
 
+    /* The name stands on the value's line, not on that of the smaller "Saved" before it. */
     .setting .shown {
       flex: 0 1 auto;
+      align-self: baseline;
     }
 
     /* Before the value, so neither the value nor Change moves as it comes and goes. */
