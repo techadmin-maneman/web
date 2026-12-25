@@ -4,6 +4,7 @@
 // words are the surface's. They are their health: nothing pressed or typed here is in a recording
 // (docs/decisions/0365-posthog.md).
 
+import { Field, TextArea } from "./Field.tsx";
 import stage3 from "@maneman/brand/stages/stage-3.jpg?url";
 import stage4 from "@maneman/brand/stages/stage-4.jpg?url";
 import stage5 from "@maneman/brand/stages/stage-5.jpg?url";
@@ -24,7 +25,6 @@ import { ChoiceCard } from "./ChoiceCard.tsx";
 import { classes } from "./classes.ts";
 import { messageLook } from "./InlineMessage.tsx";
 import { ToggleButton } from "./ToggleButton.tsx";
-import { WordsField } from "./WordsField.tsx";
 import { strong, typeLook } from "./type.ts";
 import styles from "./hair-questions.module.css";
 
@@ -183,15 +183,19 @@ export function HairQuestions(props: {
         />
       )}
       {asked.skin && (
-        <WordsField
-          label={words.skin}
-          text={answers.skin}
-          max={SKIN_AND_ALLERGIES_MAX}
-          optional
-          onText={(skin) => {
-            onAnswers({ ...answers, skin });
-          }}
-        />
+        <Field label={words.skin}>
+          {(control) => (
+            <TextArea
+              {...control}
+              count
+              maxLength={SKIN_AND_ALLERGIES_MAX}
+              value={answers.skin}
+              onChange={(event) => {
+                onAnswers({ ...answers, skin: event.target.value });
+              }}
+            />
+          )}
+        </Field>
       )}
     </div>
   );

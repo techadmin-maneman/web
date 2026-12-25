@@ -8,7 +8,7 @@ import { Button } from "@maneman/ui/Button";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { Sheet } from "@maneman/ui/Sheet";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { WordsField } from "@maneman/ui/WordsField";
+import { Field, TextArea } from "@maneman/ui/Field";
 import { useEffect, useState } from "react";
 import type { Job } from "../api.ts";
 import { signOff as copy, visit } from "../content.ts";
@@ -64,7 +64,21 @@ function DeclineSheet({ job, onDone, onClose }: { job: Job; onDone: () => void; 
       onClose={onClose}
     >
       <div className={styles.panel}>
-        <WordsField label={copy.decline.why} text={why} max={300} disabled={busy} onText={setWhy} />
+        <Field label={copy.decline.why}>
+          {(control) => (
+            <TextArea
+              {...control}
+              count
+              required
+              disabled={busy}
+              maxLength={300}
+              value={why}
+              onChange={(event) => {
+                setWhy(event.target.value);
+              }}
+            />
+          )}
+        </Field>
       </div>
     </Sheet>
   );

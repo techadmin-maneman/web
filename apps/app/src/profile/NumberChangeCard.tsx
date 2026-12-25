@@ -9,7 +9,7 @@ import { Button } from "@maneman/ui/Button";
 import { CodeField } from "@maneman/ui/CodeField";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { indiaDate } from "@maneman/web-kit/dates";
-import { formatMobileField, mobileDigits } from "@maneman/web-kit/mobile";
+import { mobileDigits } from "@maneman/web-kit/mobile";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { useState, type ReactNode } from "react";
 import { api, type Answer, type NumberChange, type Profile } from "../api.ts";
@@ -156,7 +156,6 @@ function StartChange({
       {decided !== null && <Decided decided={decided} />}
       <Field
         labelHidden
-        announce
         label={copy.newNumber}
         error={problem}
         look={{ error: messageLook({ tone: "error", className: styles.error }) }}
@@ -167,7 +166,7 @@ function StartChange({
             className={styles.numberField}
             prefix={copy.prefix}
             placeholder={copy.placeholder}
-            value={formatMobileField(typed)}
+            value={typed}
             onChange={(event) => {
               onTyped(event.target.value);
             }}

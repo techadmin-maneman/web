@@ -95,7 +95,6 @@ function CodeForm(props: {
       <Field
         label={copy.label}
         error={props.problem}
-        announce
         look={{
           label: typeLook("secondary", classes(strong, shared.label)),
           error: typeLook("secondary", shared.problem),

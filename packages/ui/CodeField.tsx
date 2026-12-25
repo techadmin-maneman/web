@@ -1,12 +1,11 @@
 // A one-time code's boxes, as one labelled field: assistive technology sees a single input, and the boxes
-// only draw what is typed into it. The client app's login, the technician app's and the site's number checks draw it;
-// each sets its boxes' size and look with the --code-box-* properties on its own class (./code-field.module.css), and
-// its ground's roles (data-ground) colour the boxes.
+// only draw what is typed into it. The client app's login, the technician app's and the site's number checks draw it,
+// all alike; its ground's roles (data-ground) colour the boxes. What is wrong with a code is its Field's line.
 
 import type { Ref } from "react";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
 import { classes } from "./classes.ts";
-import { typeLook } from "./type.ts";
+import { strong, typeLook } from "./type.ts";
 import styles from "./code-field.module.css";
 
 /** What was typed, as a code: its digits alone, no more of them than a code has. */
@@ -21,6 +20,8 @@ interface Props {
   /** The id of the line that says what is wrong, read with the field. */
   readonly describedBy?: string | undefined;
   readonly disabled?: boolean;
+  /** While the code is on its way: its boxes dim and hold what they have, and the keyboard stays where it is. */
+  readonly checking?: boolean;
   /** Whether the keyboard starts in it, as it does on a screen that asks for nothing else. */
   readonly autoFocus?: boolean;
   readonly className?: string | undefined;
@@ -39,34 +40,38 @@ export function CodeField(props: Props) {
     invalid = false,
     describedBy,
     disabled,
+    checking = false,
     autoFocus,
     className,
     onChange,
     onComplete,
     ref,
   } = props;
+  const wrong = invalid && !checking;
   return (
-    <div className={classes(styles.field, className)} data-invalid={invalid}>
+    <div className={classes(styles.field, className)} data-invalid={wrong} data-checking={checking}>
       <input
         ref={ref}
         id={id}
         className={typeLook("body", styles.input)}
         value={value}
         disabled={disabled}
+        readOnly={checking}
+        // The digits are taken out before they are counted, so a code pasted as "123 456" goes in whole.
         onChange={(event) => {
+          if (checking) return;
           const typed = codeDigits(event.target.value);
           onChange(typed);
           if (typed.length === ONE_TIME_CODE.digits && typed !== value) onComplete?.(typed);
         }}
         inputMode="numeric"
         autoComplete="one-time-code"
-        maxLength={ONE_TIME_CODE.digits}
         aria-label={label}
-        aria-invalid={invalid}
+        aria-invalid={wrong}
         aria-describedby={describedBy}
         autoFocus={autoFocus}
       />
-      <div className={styles.boxes} aria-hidden="true">
+      <div className={classes(strong, styles.boxes)} aria-hidden="true">
         {Array.from({ length: ONE_TIME_CODE.digits }, (_, index) => (
           <div
             key={index}

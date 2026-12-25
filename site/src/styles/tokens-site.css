@@ -155,7 +155,7 @@
 
   /* ---- A WhatsApp code's boxes: /book's and /try's, and a city's hero, which is not a booking page ---- */
   --flow-code-max: 420px; /* a WhatsApp code's boxes, and /book's pincode row, at their widest */
-  --flow-code-box-h: 58px; /* a WhatsApp code box, wherever the site asks for one */
+  --flow-code-box-h: var(--sp-56); /* the code's button in the hero, as tall as the boxes beside it */
 
   /* ---- The focus ring over a photograph: the site's brass, as on every ground ---- */
   --focus-over-photo: var(--site-focus);

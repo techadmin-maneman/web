@@ -8,7 +8,7 @@ import { classes } from "@maneman/ui/classes";
 import { Button } from "@maneman/ui/Button";
 import { Lockup } from "@maneman/ui/Mark";
 import { TextLink } from "@maneman/ui/TextLink";
-import { formatMobileField, mobileDigits } from "@maneman/web-kit/mobile";
+import { mobileDigits } from "@maneman/web-kit/mobile";
 import { useState, type RefCallback } from "react";
 import { BOOKING_URL, login } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -59,7 +59,6 @@ export function MobileScreen({ initial, busy, error, ended, turnstileBox, onSubm
           }}
         >
           <Field
-            announce
             label={copy.label}
             error={shown}
             look={{ error: messageLook({ tone: "error", className: shared.error }) }}
@@ -70,7 +69,7 @@ export function MobileScreen({ initial, busy, error, ended, turnstileBox, onSubm
                 className={styles.number}
                 prefix={copy.prefix}
                 name="mobile"
-                value={formatMobileField(typed)}
+                value={typed}
                 onChange={(event) => {
                   setTyped(event.target.value);
                 }}

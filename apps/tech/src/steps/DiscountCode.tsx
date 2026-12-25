@@ -46,7 +46,6 @@ export function DiscountCode({ jobId, onChecking }: { jobId: string; onChecking:
   return (
     <div className={styles.field}>
       <Field
-        announce
         label={copy.label}
         error={problem}
         look={{ label: styles.fieldLabel, error: typeLook("body", styles.hint) }}

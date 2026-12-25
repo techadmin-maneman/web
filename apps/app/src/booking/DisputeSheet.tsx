@@ -11,12 +11,32 @@ import { ActionWithMissing } from "../frame/ActionWithMissing.tsx";
 import { booking, dispute as copy, missing } from "../content.ts";
 import { classes } from "@maneman/ui/classes";
 import styles from "./booking.module.css";
-import { WordsField } from "@maneman/ui/WordsField";
+import { Field, TextArea } from "@maneman/ui/Field";
 
 type Step = "writing" | "sent" | "already" | "closed" | "failed";
 
 /** The refusals the sheet answers in words of its own; any other is "failed". */
 const REFUSALS: Readonly<Record<string, Step>> = { already_disputed: "already", dispute_window_closed: "closed" };
+
+/** The box for what they write. */
+function Words({ text, onText }: { text: string; onText: (text: string) => void }) {
+  return (
+    <Field className={styles.noteField} label={copy.label}>
+      {(control) => (
+        <TextArea
+          {...control}
+          count
+          required
+          maxLength={DISPUTE_REASON_MAX_CHARS}
+          value={text}
+          onChange={(event) => {
+            onText(event.target.value);
+          }}
+        />
+      )}
+    </Field>
+  );
+}
 
 export function DisputeSheet(props: { visitId: string; onClose: (disputed: boolean) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -87,13 +107,7 @@ export function DisputeSheet(props: { visitId: string; onClose: (disputed: boole
             void send();
           }}
         >
-          <WordsField
-            className={styles.noteField}
-            label={copy.label}
-            text={text}
-            max={DISPUTE_REASON_MAX_CHARS}
-            onText={setText}
-          />
+          <Words text={text} onText={setText} />
         </form>
       )}
     </Sheet>

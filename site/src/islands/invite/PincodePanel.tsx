@@ -1,6 +1,5 @@
 import "../refs-as-props.ts";
-import { messageLook } from "@maneman/ui/InlineMessage";
-import { Label, TextInput } from "@maneman/ui/Field";
+import { Field, TextInput, type FieldControl } from "@maneman/ui/Field";
 import { Button } from "@maneman/ui/Button";
 import { ICONS } from "@maneman/brand/icons";
 import { referral } from "../../content/referral.ts";
@@ -101,14 +100,13 @@ const checkThen = (props: PanelProps) => (event: Event) => {
  * The box a pincode or an area's name is typed in, with the served areas the name matches beneath it: /book's, and a
  * city page's hero form's (docs/decisions/0364-the-form-in-the-city-hero.md).
  */
-export function PincodeSearch(props: { check: PincodeCheck }) {
-  const { error } = props.check;
+export function PincodeSearch(props: { control: FieldControl; check: PincodeCheck }) {
   const { suggestions, active, shown, searchAfterTyping, choose, onKeyDown, close } = props.check.placesFound;
   return (
     <>
       <TextInput
+        {...props.control}
         ref={props.check.field}
-        id="invite-pincode"
         role="combobox"
         aria-expanded={shown}
         aria-controls="invite-pincode-places"
@@ -118,8 +116,6 @@ export function PincodeSearch(props: { check: PincodeCheck }) {
         placeholder={referral.pincode.placeholder}
         autocomplete="postal-code"
         aria-required="true"
-        aria-invalid={error !== null}
-        aria-describedby={error === null ? undefined : "invite-pincode-error"}
         onKeyDown={onKeyDown}
         onBlur={close}
         onInput={(event) => {
@@ -130,7 +126,6 @@ export function PincodeSearch(props: { check: PincodeCheck }) {
       />
       {shown && (
         <SuggestionList
-          className={styles.places}
           listId="invite-pincode-places"
           optionId="invite-pincode-place"
           label={referral.pincode.places}
@@ -158,28 +153,26 @@ export function PincodePanel(props: PanelProps) {
           <h2 class={typeLook("section", styles.panelTitle)}>{referral.pincode.title}</h2>
           {/* The island wakes once the page is idle; until then a dialog's method sends the form nowhere, so a tap on
               Check neither reloads the page nor loses what was typed. */}
-          <form class={styles.pincodeForm} method="dialog" onSubmit={checkThen(props)} noValidate>
-            <div class={styles.pincodeField}>
-              <Label htmlFor="invite-pincode">{referral.pincode.label}</Label>
-              <PincodeSearch check={props.check} />
-            </div>
-            <Button
-              variant="primary"
-              size="action"
-              className={styles.check}
-              type="submit"
-              settling={props.check.checking}
-            >
-              {props.check.checking ? referral.pincode.checking : referral.pincode.check}
-            </Button>
+          <form method="dialog" onSubmit={checkThen(props)} noValidate>
+            <Field id="invite-pincode" label={referral.pincode.label} error={error}>
+              {(control) => (
+                <div class={styles.pincodeForm}>
+                  <div class={styles.pincodeField}>
+                    <PincodeSearch control={control} check={props.check} />
+                  </div>
+                  <Button
+                    variant="primary"
+                    size="action"
+                    className={styles.check}
+                    type="submit"
+                    settling={props.check.checking}
+                  >
+                    {props.check.checking ? referral.pincode.checking : referral.pincode.check}
+                  </Button>
+                </div>
+              )}
+            </Field>
           </form>
-          <div aria-live="polite">
-            {error !== null && (
-              <div id="invite-pincode-error" class={messageLook({ tone: "error", className: styles.error })}>
-                {error}
-              </div>
-            )}
-          </div>
         </>
       )}
     </section>

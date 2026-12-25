@@ -1,10 +1,9 @@
 // The consultation form's own fieldsets (./Consultation.tsx): what to book, the discount code on the site's own page,
 // the day strip, and the start times on the day picked. Each day and start the API says is taken is drawn, and disabled.
 
-import { messageLook } from "@maneman/ui/InlineMessage";
 import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { DateStrip } from "@maneman/ui/DateStrip";
-import { Checkbox, Fieldset, Label, TextInput } from "@maneman/ui/Field";
+import { Checkbox, Field, Fieldset, TextInput } from "@maneman/ui/Field";
 import { TextLink } from "@maneman/ui/TextLink";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { referral } from "../../content/referral.ts";
@@ -177,31 +176,26 @@ export function DiscountCode({
   onCode: (code: string) => void;
 }) {
   return (
-    <div>
-      <Label htmlFor="invite-consultation-code">{consultation.code.label}</Label>
-      <TextInput
-        id="invite-consultation-code"
-        value={code}
-        autocomplete="off"
-        autocapitalize="characters"
-        spellcheck={false}
-        aria-invalid={refused}
-        aria-describedby={
-          refused ? "invite-consultation-code-error invite-consultation-code-hint" : "invite-consultation-code-hint"
-        }
-        onInput={(event) => {
-          onCode(event.currentTarget.value);
-        }}
-      />
-      {refused && (
-        <div id="invite-consultation-code-error" class={messageLook({ tone: "error", className: shared.error })}>
-          {referral.errors.codeNotApplicable}
-        </div>
+    <Field
+      id="invite-consultation-code"
+      label={consultation.code.label}
+      hint={consultation.code.hint}
+      error={refused ? referral.errors.codeNotApplicable : null}
+      look={{ hint: hiddenOnPhoneLook }}
+    >
+      {(control) => (
+        <TextInput
+          {...control}
+          value={code}
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck={false}
+          onInput={(event) => {
+            onCode(event.currentTarget.value);
+          }}
+        />
       )}
-      <p id="invite-consultation-code-hint" class={`${typeLook("caption", shared.hint)} ${hiddenOnPhoneLook ?? ""}`}>
-        {consultation.code.hint}
-      </p>
-    </div>
+    </Field>
   );
 }
 

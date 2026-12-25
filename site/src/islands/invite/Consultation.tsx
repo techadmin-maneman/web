@@ -320,6 +320,7 @@ function AddressPart(
           idPrefix="invite-number"
           code={numberCode.code}
           failure={numberCode.failure}
+          checking={numberCode.checking}
           onInk={false}
           classes={CODE_FIELD}
           onInput={numberCode.setCode}

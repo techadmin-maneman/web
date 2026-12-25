@@ -4,11 +4,14 @@
 // way, and most without saying which part was the hint and which the error.
 
 import { readFileSync } from "node:fs";
-import { act, createElement } from "react";
+import { act, createElement, useState, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Checkbox, Field, TextArea, TextInput } from "../../packages/ui/Field.tsx";
+import { Checkbox, Field, NumberInput, TextArea, TextInput } from "../../packages/ui/Field.tsx";
+import { caretIn, MobileInput } from "../../packages/ui/MobileInput.tsx";
+import { SearchInput } from "../../packages/ui/SearchInput.tsx";
+import { charactersLeft } from "../../packages/ui/words.ts";
 
 const field = (props: { hint?: string; error?: string | null }) =>
   renderToStaticMarkup(
@@ -35,12 +38,27 @@ describe("a field", () => {
     expect(markup).not.toContain("aria-invalid");
   });
 
-  it("says what is wrong, beside the hint, and marks the control wrong", () => {
+  it("says what is wrong in the hint's place, and marks the control wrong", () => {
     const markup = field({ hint: "Kept with the decision.", error: "Give a reason." });
     const ids = [...markup.matchAll(/<p[^>]* id="([^"]*)"/g)].map((match) => match[1]);
-    expect(ids).toHaveLength(2);
-    expect(attribute(markup, "textarea", "aria-describedby")).toBe(ids.join(" "));
+    expect(ids).toHaveLength(1);
+    expect(markup).not.toContain("Kept with the decision.");
+    expect(attribute(markup, "textarea", "aria-describedby")).toBe(ids[0]);
     expect(attribute(markup, "textarea", "aria-invalid")).toBe("true");
+  });
+
+  it("has the region that says an error before there is one, so it is said as it comes", () => {
+    expect(field({})).toMatch(/<div class="[^"]*" aria-live="polite"><\/div>/);
+    expect(field({ error: "Give a reason." })).toMatch(/aria-live="polite">.*Give a reason\./);
+  });
+
+  it("keeps “(optional)” in its label's words, set apart from the name", () => {
+    const markup = renderToStaticMarkup(
+      createElement(Field, { label: "Note (optional)", children: (control) => createElement(TextInput, control) }),
+    );
+    expect(/<label[^>]*>(.*?)<\/label>/.exec(markup)?.[1]).toMatch(
+      /^<span class="[^"]*strong[^"]*">Note<\/span> <span class="[^"]*optional[^"]*">\(optional\)<\/span>$/,
+    );
   });
 
   it("gives two fields on one page two names", () => {
@@ -53,6 +71,214 @@ describe("a field", () => {
     const ids = [...markup.matchAll(/<input[^>]* id="([^"]*)"/g)].map((match) => match[1]);
     expect(ids).toHaveLength(2);
     expect(new Set(ids).size).toBe(2);
+  });
+});
+
+/** A part on a page of its own, as a person types in it: what the box holds after, and what its form was told. */
+function onPage(draw: (value: string, told: (value: string) => void) => ReactElement, start = "") {
+  const page = document.createElement("div");
+  document.body.append(page);
+  const root = createRoot(page);
+  const heard: string[] = [];
+  function Form() {
+    const [value, setValue] = useState(start);
+    return draw(value, (next) => {
+      heard.push(next);
+      setValue(next);
+    });
+  }
+  act(() => {
+    root.render(createElement(Form));
+  });
+  const box = () => page.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
+  return {
+    page,
+    heard,
+    box,
+    /** The box left as the keys or a paste leave it, its caret where they do. */
+    type(typed: string, caret = typed.length, inputType = "insertText") {
+      const input = box();
+      if (input === null) throw new Error("no box");
+      act(() => {
+        const kind = input instanceof HTMLInputElement ? HTMLInputElement : HTMLTextAreaElement;
+        Object.getOwnPropertyDescriptor(kind.prototype, "value")?.set?.call(input, typed);
+        input.setSelectionRange(caret, caret);
+        input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType }));
+      });
+    },
+    done() {
+      act(() => {
+        root.unmount();
+      });
+      page.remove();
+    },
+  };
+}
+
+describe("a figure's box", () => {
+  const figure = (value: string, extra: Record<string, string> = {}) =>
+    renderToStaticMarkup(
+      createElement(Field, {
+        label: "Price",
+        children: (control) => createElement(NumberInput, { ...control, ...extra, value, onChange: () => undefined }),
+      }),
+    );
+  const read = (markup: string) => /<span class="[^"]*" aria-hidden="true">([^<]*)<\/span>/.exec(markup)?.[1];
+
+  it("reads with India's commas at rest, and holds the figure as typed", () => {
+    expect(read(figure("2200"))).toBe("2,200");
+    expect(read(figure("250000.50"))).toBe("2,50,000.50");
+    expect(attribute(figure("2200"), "input", "value")).toBe("2200");
+  });
+
+  it.each(["", "30", "007", "1.", "1e5"])("draws nothing over “%s”, which reads as it is", (typed) => {
+    expect(read(figure(typed))).toBeUndefined();
+  });
+
+  it("sends the figure as typed, never its commas", () => {
+    const form = onPage((value, told) =>
+      createElement(NumberInput, {
+        value,
+        onChange: (event) => {
+          told(event.target.value);
+        },
+      }),
+    );
+    // A number box takes no caret, so its value alone is set.
+    const input = form.box();
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, "2200");
+      input?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(form.heard).toEqual(["2200"]);
+    form.done();
+  });
+
+  it("is named by its sign and its unit with its label, each a press on the box", () => {
+    const markup = figure("30", { before: "Rs.", unit: "days" });
+    const id = attribute(markup, "input", "id");
+    const labels = [...markup.matchAll(/<label[^>]* for="([^"]*)"[^>]*>([^<]*)/g)].map(([, to, words]) => [to, words]);
+    expect(labels).toEqual([
+      [id, "Price"],
+      [id, "Rs."],
+      [id, "days"],
+    ]);
+  });
+});
+
+describe("a mobile number's box", () => {
+  const mobile = (start = "") =>
+    onPage(
+      (value, told) =>
+        createElement(Field, {
+          label: "Mobile",
+          children: (control) =>
+            createElement(MobileInput, {
+              ...control,
+              prefix: "+91",
+              value,
+              onChange: (event) => {
+                told(event.target.value);
+              },
+            }),
+        }),
+      start,
+    );
+
+  it.each([
+    ["9810000001", "98100 00001"],
+    ["+91 98100 00001", "98100 00001"],
+    ["098100-00001", "98100 00001"],
+    ["0091 98100 00001,", "98100 00001"],
+    ["98100000012", "98100 000012"],
+    ["", ""],
+  ])("spaces “%s” itself, and tells its form the same", (typed, spaced) => {
+    const form = mobile("98");
+    form.type(typed);
+    expect(form.box()?.value).toBe(spaced);
+    expect(form.heard).toEqual([spaced]);
+    form.done();
+  });
+
+  it("keeps the caret by its digit, so a digit in the middle is mended in place", () => {
+    const form = mobile("98100 00001");
+    form.type("981000 0001", 6);
+    expect(form.box()?.value).toBe("98100 00001");
+    // Six digits before it as typed, and six after the spacing, the space among them.
+    expect(form.box()?.selectionStart).toBe(7);
+    form.done();
+  });
+
+  it("goes past the space whichever way a digit is taken out", () => {
+    expect(caretIn("98100 00001", 5, false)).toBe(5);
+    expect(caretIn("98100 00001", 5, true)).toBe(6);
+  });
+
+  it("is named with its +91", () => {
+    const form = mobile();
+    expect([...((form.box() as HTMLInputElement).labels ?? [])].map((label) => label.textContent)).toEqual([
+      "Mobile",
+      "+91",
+    ]);
+    form.done();
+  });
+});
+
+describe("a note's box", () => {
+  const note = (length: number, max: number) =>
+    renderToStaticMarkup(
+      createElement(TextArea, { count: true, maxLength: max, value: "a".repeat(length), onChange: () => undefined }),
+    );
+
+  it("says how much is left at 30 characters or a tenth, whichever is more, and once it is full", () => {
+    expect(note(69, 100)).not.toContain("left");
+    expect(note(70, 100)).toContain(charactersLeft(30));
+    expect(note(899, 1000)).not.toContain("left");
+    expect(note(900, 1000)).toContain(charactersLeft(100));
+    expect(note(100, 100)).toContain(charactersLeft(0));
+  });
+});
+
+describe("a search box", () => {
+  const search = (start: string, onKeyDown: () => void) =>
+    onPage(
+      (value, told) =>
+        createElement(
+          "div",
+          { onKeyDown },
+          createElement(SearchInput, { label: "Search clients", value, onChange: told }),
+        ),
+      start,
+    );
+  const escape = (box: Element | null) => {
+    act(() => {
+      box?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+  };
+
+  it("clears with Escape once typed in, and leaves an empty box's Escape to its drawer", () => {
+    let reached = 0;
+    const form = search("rohan", () => {
+      reached += 1;
+    });
+    escape(form.box());
+    expect([form.box()?.value, reached]).toEqual(["", 0]);
+    escape(form.box());
+    expect(reached).toBe(1);
+    form.done();
+  });
+
+  it("has a cross once typed in, which clears it and keeps the keyboard in it", () => {
+    const form = search("rohan", () => undefined);
+    const cross = form.page.querySelector("button");
+    expect(cross?.getAttribute("aria-label")).toBe("Clear Search clients");
+    act(() => {
+      cross?.click();
+    });
+    expect(form.heard).toEqual([""]);
+    expect(document.activeElement).toBe(form.box());
+    expect(form.page.querySelector("button")).toBeNull();
+    form.done();
   });
 });
 

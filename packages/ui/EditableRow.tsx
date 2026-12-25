@@ -24,7 +24,7 @@ import { Button } from "./Button.tsx";
 import { CancelButton } from "./CancelButton.tsx";
 import { InlineMessage } from "./InlineMessage.tsx";
 import { classes } from "./classes.ts";
-import type { FieldControl } from "./Field.tsx";
+import { BoxUnit, type FieldControl } from "./Field.tsx";
 import { useOneAtATime } from "./useOneAtATime.ts";
 import { typeLook } from "./type.ts";
 import styles from "./editable-row.module.css";
@@ -327,8 +327,7 @@ function InlineEditing<Draft>(
       </label>
       <span className={styles.edit}>
         <span className={styles.boxes}>
-          {props.children(control, row.draft, row.setDraft)}
-          {unit !== undefined && <span className={typeLook("body", styles.unit)}>{unit}</span>}
+          <BoxUnit value={unit}>{props.children(control, row.draft, row.setDraft)}</BoxUnit>
         </span>
         <span className={styles.actions}>
           <CancelButton size="small" disabled={row.busy} onClick={row.dismiss} />
@@ -363,8 +362,7 @@ function ChangeDialog<Draft>({ label, value, words, unit, row, children }: OpenP
           <label htmlFor={control.id}>{label}</label>
         </h2>
         <span className={styles.boxes}>
-          {children(control, row.draft, row.setDraft)}
-          {unit !== undefined && <span className={typeLook("body", styles.unit)}>{unit}</span>}
+          <BoxUnit value={unit}>{children(control, row.draft, row.setDraft)}</BoxUnit>
         </span>
         {row.refusal !== null && (
           <InlineMessage tone="error" id={errorId} className={styles.refusal}>

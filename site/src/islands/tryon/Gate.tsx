@@ -84,6 +84,7 @@ export function Gate(props: {
               idPrefix="gate"
               code={code.value}
               failure={code.failure}
+              checking={code.checking}
               onInk={false}
               classes={CODE_FIELD}
               onInput={code.onInput}

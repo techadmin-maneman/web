@@ -6,7 +6,7 @@
 import { Button } from "@maneman/ui/Button";
 import { CheckRow } from "@maneman/ui/CheckRow";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { WordsField } from "@maneman/ui/WordsField";
+import { Field, TextArea } from "@maneman/ui/Field";
 import { clockOf } from "@maneman/web-kit/dates";
 import { FLAG_MAX_CHARS } from "@rules/policy/sign-off.ts";
 import { useState } from "react";
@@ -38,7 +38,20 @@ function NotRight(props: { technician: string; busy: boolean; onSend: (words: st
   const [words, setWords] = useState("");
   return (
     <>
-      <WordsField label={copy.whatsWrong} text={words} max={FLAG_MAX_CHARS} onText={setWords} />
+      <Field label={copy.whatsWrong}>
+        {(control) => (
+          <TextArea
+            {...control}
+            count
+            required
+            maxLength={FLAG_MAX_CHARS}
+            value={words}
+            onChange={(event) => {
+              setWords(event.target.value);
+            }}
+          />
+        )}
+      </Field>
       <Button
         variant="primary"
         size="action"

@@ -1,4 +1,4 @@
-// One setting on a line of its own: its name at the left, its one box at the right with the unit after it, and what is
+// One setting on a line of its own: its name at the left, its one box at the right with the unit in it, and what is
 // wrong beneath the box. For a person who may only look, SettingValue draws the name beside the value, with no box.
 //
 //   <SettingRow label={copy.radius} unit={copy.metres} error={error}>
@@ -6,7 +6,7 @@
 //   </SettingRow>
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { Field, type FieldControl } from "./Field.tsx";
+import { BoxUnit, Field, type FieldControl } from "./Field.tsx";
 import { classes } from "./classes.ts";
 import { typeLook } from "./type.ts";
 import styles from "./setting-row.module.css";
@@ -15,24 +15,24 @@ export function SettingRow({
   label,
   unit,
   error,
-  announce,
+  toPress = false,
   id,
   className,
   children,
 }: {
   readonly label: string;
-  /** What the figure counts, after the box: "minutes". */
+  /** What the figure counts, in its box: "minutes". */
   readonly unit?: string | undefined;
   readonly error?: ReactNode;
-  /** The error is the answer to a press, so it is told as it comes, a Field's `announce`, and brought into view. */
-  readonly announce?: boolean;
+  /** The error is the answer to a press, which may be far from the box, so it is brought into view as it comes. */
+  readonly toPress?: boolean;
   /** The row's id, which a link to this setting names. */
   readonly id?: string | undefined;
   readonly className?: string | undefined;
   readonly children: (control: FieldControl) => ReactNode;
 }) {
   const row = useRef<HTMLDivElement>(null);
-  const told = announce === true && error !== undefined && error !== null;
+  const told = toPress && error !== undefined && error !== null;
   useEffect(() => {
     if (told) row.current?.scrollIntoView({ block: "nearest" });
   }, [told]);
@@ -44,17 +44,10 @@ export function SettingRow({
       tabIndex={id === undefined ? undefined : -1}
       data-roomed=""
     >
-      <Field
-        label={label}
-        error={error}
-        announce={announce}
-        className={styles.field}
-        look={{ label: styles.label, error: styles.error }}
-      >
+      <Field label={label} error={error} className={styles.field} look={{ label: styles.label }}>
         {(control) => (
           <div className={styles.control}>
-            {children(control)}
-            {unit !== undefined && <span className={typeLook("body", styles.unit)}>{unit}</span>}
+            <BoxUnit value={unit}>{children(control)}</BoxUnit>
           </div>
         )}
       </Field>

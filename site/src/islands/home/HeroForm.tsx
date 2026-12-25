@@ -8,12 +8,11 @@ import "../refs-as-props.ts";
 import { ICONS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
 import { CodeField } from "@maneman/ui/CodeField";
-import { Label, TextInput } from "@maneman/ui/Field";
+import { Field, TextInput, type FieldLook } from "@maneman/ui/Field";
 import { Icon } from "@maneman/ui/Icon";
-import { InlineMessage, messageLook } from "@maneman/ui/InlineMessage";
+import { messageLook } from "@maneman/ui/InlineMessage";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { TextButton, TextLink } from "@maneman/ui/TextLink";
-import { formatMobileField } from "@maneman/web-kit/mobile";
 import { isPersonName, MOST_NAME_LENGTH } from "@maneman/web-kit/names";
 import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { LANDING_LINE } from "@rules/config/notices.ts";
@@ -73,18 +72,19 @@ export function Go(props: { label: string; sending: boolean; sendingLabel: strin
   );
 }
 
-/** What is wrong with the step, beneath its field. */
-function Problem(props: { id: string; children: ComponentChildren }) {
+/** What went wrong with the answer's own button, which no field holds. */
+function Problem(props: { children: ComponentChildren }) {
   return (
     <div aria-live="polite">
       {props.children !== null && (
-        <div id={props.id} class={messageLook({ tone: "error", ground: "ink", className: styles.problem })}>
-          {props.children}
-        </div>
+        <div class={messageLook({ tone: "error", ground: "ink", className: styles.problem })}>{props.children}</div>
       )}
     </div>
   );
 }
+
+/** A step's words on the hero's navy: its field's name, and the line beneath the field and its button. */
+const STEP: FieldLook = { label: styles.label, line: styles.labelRow, hint: styles.problem, error: styles.problem };
 
 /** The one line the first two steps agree under, each document a link that leaves the form where it is. */
 function AgreeLine() {
@@ -110,25 +110,32 @@ function NameStep(props: { first: FirstStep; tried: boolean; sending: boolean })
   return (
     <>
       <p class={typeLook("secondary", classes(strong, styles.label))}>{hero.book}</p>
-      <div class={styles.row}>
-        <TextInput
-          id="book-you-name"
-          className={styles.field}
-          value={name}
-          placeholder={referral.form.name}
-          aria-label={referral.form.name}
-          autocomplete="name"
-          maxLength={MOST_NAME_LENGTH}
-          aria-required="true"
-          aria-invalid={bad}
-          aria-describedby={bad ? "book-you-name-error" : undefined}
-          onInput={(event) => {
-            form.setFields({ ...form.fields, name: event.currentTarget.value });
-          }}
-        />
-        <Go label={booking.next} sending={props.sending} sendingLabel={booking.saving} />
-      </div>
-      <Problem id="book-you-name-error">{bad ? nameProblem(name, referral.form) : null}</Problem>
+      <Field
+        id="book-you-name"
+        onInk
+        labelHidden
+        label={referral.form.name}
+        error={bad ? nameProblem(name, referral.form) : null}
+        look={STEP}
+      >
+        {(control) => (
+          <div class={styles.row}>
+            <TextInput
+              {...control}
+              className={styles.field}
+              value={name}
+              placeholder={referral.form.name}
+              autocomplete="name"
+              maxLength={MOST_NAME_LENGTH}
+              aria-required="true"
+              onInput={(event) => {
+                form.setFields({ ...form.fields, name: event.currentTarget.value });
+              }}
+            />
+            <Go label={booking.next} sending={props.sending} sendingLabel={booking.saving} />
+          </div>
+        )}
+      </Field>
       <AgreeLine />
     </>
   );
@@ -142,37 +149,43 @@ function MobileStep(props: { first: FirstStep; onBack: () => void }) {
   const unsent = !bad && press.renewed && !codeWaiting && form.failure !== null;
   return (
     <>
-      <div class={styles.labelRow}>
-        <Label htmlFor="book-you-mobile" className={typeLook("secondary", classes(strong, styles.label))}>
-          {referral.form.mobile}
-        </Label>
-        <TextButton tone="onNavy" onClick={props.onBack}>
-          {tryOn.back}
-        </TextButton>
-      </div>
-      <div class={styles.row}>
-        <MobileInput
-          prefix="+91"
-          id="book-you-mobile"
-          className={`${styles.field ?? ""} ${styles.mobile ?? ""}`}
-          value={form.fields.mobile}
-          aria-required="true"
-          aria-invalid={bad}
-          aria-describedby={problem === null ? undefined : "book-you-mobile-error"}
-          onInput={(event) => {
-            form.setFields({ ...form.fields, mobile: formatMobileField(event.currentTarget.value) });
-          }}
-        />
-        <Go label={booking.next} sending={form.sending} sendingLabel={booking.saving} />
-      </div>
-      <Problem id="book-you-mobile-error">
-        {problem === null ? null : (
-          <>
-            {unsent && `${booking.codeExpired} `}
-            <FailureWords line={problem} onInk />
-          </>
+      <Field
+        id="book-you-mobile"
+        onInk
+        label={referral.form.mobile}
+        beside={
+          <TextButton tone="onNavy" onClick={props.onBack}>
+            {tryOn.back}
+          </TextButton>
+        }
+        error={
+          problem === null ? null : (
+            <>
+              {unsent && `${booking.codeExpired} `}
+              <FailureWords line={problem} onInk />
+            </>
+          )
+        }
+        look={STEP}
+      >
+        {(control) => (
+          <div class={styles.row}>
+            {/* A code that could not be sent is no fault of the number's: the line says it, the box is not marked. */}
+            <MobileInput
+              {...control}
+              prefix="+91"
+              className={`${styles.field ?? ""} ${styles.mobile ?? ""}`}
+              value={form.fields.mobile}
+              aria-required="true"
+              aria-invalid={bad}
+              onInput={(event) => {
+                form.setFields({ ...form.fields, mobile: event.currentTarget.value });
+              }}
+            />
+            <Go label={booking.next} sending={form.sending} sendingLabel={booking.saving} />
+          </div>
         )}
-      </Problem>
+      </Field>
       <AgreeLine />
     </>
   );
@@ -185,39 +198,41 @@ function CodeStep(props: { first: FirstStep; onChange: () => void }) {
   const codeWrong = form.failure === null && numberCode.failure !== null;
   // One line beneath the boxes: a new code refused says so in the place of the note that one was sent.
   const note = props.first.booking.renewed && failure === null ? booking.codeRenewed : null;
-  const described = [note === null ? null : "book-you-code-note", failure === null ? null : "book-you-code-error"];
   return (
     <>
-      <div class={styles.labelRow}>
-        <Label htmlFor="book-you-code" className={typeLook("secondary", classes(strong, styles.label))}>
-          {codeWords.label}
-        </Label>
-        <span class={typeLook("secondary", styles.number)}>
-          <span class={NOT_RECORDED}>{`+91 ${form.fields.mobile}`}</span>
-          {" · "}
-          <TextButton tone="onNavy" aria-label={booking.changeYouLabel} onClick={props.onChange}>
-            {booking.changeYou}
-          </TextButton>
-        </span>
-      </div>
-      <div class={styles.row}>
-        <CodeField
-          id="book-you-code"
-          className={`${codeLook.field ?? ""} ${styles.boxes ?? ""}`}
-          label={codeWords.label}
-          value={numberCode.code}
-          invalid={codeWrong}
-          describedBy={described.filter((id) => id !== null).join(" ") || undefined}
-          onChange={numberCode.setCode}
-        />
-        <Go label={booking.confirmNumber} sending={numberCode.checking} sendingLabel={codeWords.checking} tall />
-      </div>
-      {note !== null && (
-        <InlineMessage tone="note" ground="ink" id="book-you-code-note" className={styles.problem}>
-          {note}
-        </InlineMessage>
-      )}
-      <Problem id="book-you-code-error">{failure === null ? null : <FailureWords line={failure} onInk />}</Problem>
+      <Field
+        id="book-you-code"
+        onInk
+        label={codeWords.label}
+        beside={
+          <span class={typeLook("secondary", styles.number)}>
+            <span class={NOT_RECORDED}>{`+91 ${form.fields.mobile}`}</span>
+            {" · "}
+            <TextButton tone="onNavy" aria-label={booking.changeYouLabel} onClick={props.onChange}>
+              {booking.changeYou}
+            </TextButton>
+          </span>
+        }
+        hint={note ?? undefined}
+        error={failure === null ? null : <FailureWords line={failure} onInk />}
+        look={STEP}
+      >
+        {(control) => (
+          <div class={styles.row}>
+            <CodeField
+              id={control.id}
+              className={`${codeLook.field ?? ""} ${styles.boxes ?? ""}`}
+              label={codeWords.label}
+              value={numberCode.code}
+              invalid={codeWrong}
+              describedBy={control["aria-describedby"]}
+              checking={numberCode.checking}
+              onChange={numberCode.setCode}
+            />
+            <Go label={booking.confirmNumber} sending={numberCode.checking} sendingLabel={codeWords.checking} tall />
+          </div>
+        )}
+      </Field>
       <TextButton tone="onNavy" className={styles.again} onClick={props.first.askCode}>
         {codeWords.again}
       </TextButton>
@@ -234,16 +249,16 @@ function PincodeStep(props: { first: FirstStep; pincode: ReturnType<typeof usePi
   };
   return (
     <form class={styles.step} method="dialog" onSubmit={(event) => void check(event)} noValidate>
-      <Label htmlFor="invite-pincode" className={typeLook("secondary", classes(strong, styles.label))}>
-        {referral.pincode.title}
-      </Label>
-      <div class={styles.row}>
-        <div class={`${invite.pincodeField ?? ""} ${styles.field ?? ""}`}>
-          <PincodeSearch check={pincode} />
-        </div>
-        <Go label={referral.pincode.check} sending={pincode.checking} sendingLabel={referral.pincode.checking} />
-      </div>
-      <Problem id="invite-pincode-error">{pincode.error}</Problem>
+      <Field id="invite-pincode" onInk label={referral.pincode.title} error={pincode.error} look={STEP}>
+        {(control) => (
+          <div class={styles.row}>
+            <div class={`${invite.pincodeField ?? ""} ${styles.field ?? ""}`}>
+              <PincodeSearch control={control} check={pincode} />
+            </div>
+            <Go label={referral.pincode.check} sending={pincode.checking} sendingLabel={referral.pincode.checking} />
+          </div>
+        )}
+      </Field>
     </form>
   );
 }
@@ -289,9 +304,7 @@ function AnswerStep(props: { first: FirstStep; pincode: ReturnType<typeof usePin
       >
         {press.sending ? booking.saving : booking.start}
       </Button>
-      <Problem id="book-you-book-error">
-        {press.failure === null ? null : <FailureWords line={press.failure} onInk />}
-      </Problem>
+      <Problem>{press.failure === null ? null : <FailureWords line={press.failure} onInk />}</Problem>
     </form>
   );
 }

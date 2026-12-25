@@ -122,7 +122,6 @@ function OtherFlow({ each, others, isMissing, busy, onChoice }: Omit<RowsProps, 
     <Field
       label={name}
       className={form.field}
-      announce
       hint={stays === "off" && inIt > 0 ? copy.finish(inIt) : undefined}
       error={isMissing && stays === undefined ? copy.choose : undefined}
     >

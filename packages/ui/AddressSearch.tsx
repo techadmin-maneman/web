@@ -8,8 +8,11 @@
 // always be typed into the fields below it.
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { GLYPHS } from "@maneman/brand/icons";
 import { NOT_RECORDED } from "@maneman/web-kit/usage";
-import { Label, TextInput } from "./Field.tsx";
+import { Field, TextInput } from "./Field.tsx";
+import { Icon } from "./Icon.tsx";
+import { Spinner } from "./Spinner.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import { classes } from "./classes.ts";
 import { typeLook } from "./type.ts";
@@ -104,13 +107,21 @@ export function useSuggestions(
     setActive(-1);
   };
 
+  /** The list put away, as Escape does: its box's form sent, or the box left. */
+  const close = () => {
+    setOpen(false);
+    setActive(-1);
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (!shown) return;
     if (event.key === "Escape") {
-      setOpen(false);
-      setActive(-1);
+      // The list alone: what the box stands in, a drawer or a sheet, stays open.
+      event.preventDefault();
+      event.stopPropagation();
+      close();
       return;
     }
-    if (!shown) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const step = event.key === "ArrowDown" ? 1 : -1;
@@ -122,16 +133,13 @@ export function useSuggestions(
     }
   };
 
-  /** The list put away, as Escape does: its box's form sent, or the box left. */
-  const close = () => {
-    setOpen(false);
-    setActive(-1);
-  };
-
   return { suggestions, active, state, shown, searchAfterTyping, choose, onKeyDown, close };
 }
 
-/** The suggestions beneath a combobox's box, a name over where it is each; the box keeps the focus. */
+/**
+ * The suggestions beneath a combobox's box, a name over where it is each, on a panel over what follows, so nothing is
+ * pushed down; the box keeps the focus.
+ */
 export function SuggestionList(props: {
   readonly listId: string;
   /** Each option's id is this and its place, which the box's aria-activedescendant names. */
@@ -140,35 +148,36 @@ export function SuggestionList(props: {
   readonly suggestions: readonly AddressSuggestion[];
   readonly active: number;
   readonly onChoose: (index: number) => void;
-  /** Its place where its box sets it over the page, as /book's pincode box does. */
-  readonly className?: string | undefined;
+  /** Whose suggestions they are, under them. */
+  readonly foot?: ReactNode;
 }) {
   return (
     // Each suggestion names where the person lives: never in a recording.
-    <ul
-      className={classes(styles.suggestions, NOT_RECORDED, props.className)}
-      id={props.listId}
-      role="listbox"
-      aria-label={props.label}
-    >
-      {props.suggestions.map((suggestion, index) => (
-        <li
-          key={suggestion.place_id}
-          id={`${props.optionId}-${String(index)}`}
-          className={classes(styles.suggestion, index === props.active && styles.active)}
-          role="option"
-          aria-selected={index === props.active}
-          // A listbox option is not a button; the input keeps the focus.
-          onMouseDown={(event) => {
-            event.preventDefault();
-            props.onChoose(index);
-          }}
-        >
-          <span className={typeLook("body", styles.name)}>{suggestion.primary}</span>
-          <span className={typeLook("secondary", styles.where)}>{suggestion.secondary}</span>
-        </li>
-      ))}
-    </ul>
+    <div className={classes(styles.panel, NOT_RECORDED)}>
+      <ul className={styles.suggestions} id={props.listId} role="listbox" aria-label={props.label}>
+        {props.suggestions.map((suggestion, index) => (
+          <li
+            key={suggestion.place_id}
+            id={`${props.optionId}-${String(index)}`}
+            className={classes(styles.suggestion, index === props.active && styles.active)}
+            role="option"
+            aria-selected={index === props.active}
+            // A listbox option is not a button; the input keeps the focus.
+            onMouseDown={(event) => {
+              event.preventDefault();
+              props.onChoose(index);
+            }}
+          >
+            <Icon className={styles.pin} d={GLYPHS.pin} size="md" />
+            <span className={styles.words}>
+              <span className={typeLook("secondary", styles.name)}>{suggestion.primary}</span>
+              <span className={typeLook("caption", styles.where)}>{suggestion.secondary}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {props.foot}
+    </div>
   );
 }
 
@@ -188,55 +197,49 @@ export function AddressSearch(props: {
   const { words } = props;
   const listId = useId();
   const optionId = useId();
-  const { suggestions, active, state, shown, searchAfterTyping, choose, onKeyDown } = useSuggestions(
+  const { suggestions, active, state, shown, searchAfterTyping, choose, onKeyDown, close } = useSuggestions(
     props.search,
     props.onChoose,
   );
   const hint = state === "unavailable" ? words.unavailable : words.hint;
 
   return (
-    <div className={classes(styles.field, props.className)}>
-      <Label htmlFor={`${listId}-input`}>{words.label}</Label>
-      <TextInput
-        id={`${listId}-input`}
-        role="combobox"
-        autoComplete="off"
-        aria-expanded={shown}
-        aria-controls={listId}
-        aria-autocomplete="list"
-        aria-describedby={
-          [hint !== null && `${listId}-hint`, props.error && `${listId}-error`].filter(Boolean).join(" ") || undefined
-        }
-        aria-invalid={props.error === null || props.error === undefined ? undefined : true}
-        aria-activedescendant={shown && active >= 0 ? `${optionId}-${String(active)}` : undefined}
-        value={props.value}
-        onKeyDown={onKeyDown}
-        onChange={(event) => {
-          props.onType(event.target.value);
-          searchAfterTyping(event.target.value);
-        }}
-      />
-      {shown && (
-        <SuggestionList
-          listId={listId}
-          optionId={optionId}
-          label={words.label}
-          suggestions={suggestions}
-          active={active}
-          onChoose={choose}
-        />
-      )}
-      {shown && <p className={typeLook("caption", styles.attribution)}>{words.attribution}</p>}
-      {hint !== null && (
-        <p className={typeLook("caption", styles.hint)} id={`${listId}-hint`}>
-          {hint}
-        </p>
-      )}
-      {props.error !== null && props.error !== undefined && (
-        <p className={typeLook("secondary", styles.error)} id={`${listId}-error`}>
-          {props.error}
-        </p>
-      )}
+    <div className={props.className}>
+      <Field label={words.label} hint={hint ?? undefined} error={props.error ?? null}>
+        {(control) => (
+          <div className={styles.search}>
+            <TextInput
+              {...control}
+              role="combobox"
+              autoComplete="off"
+              className={styles.input}
+              aria-expanded={shown}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={shown && active >= 0 ? `${optionId}-${String(active)}` : undefined}
+              value={props.value}
+              onKeyDown={onKeyDown}
+              onBlur={close}
+              onChange={(event) => {
+                props.onType(event.target.value);
+                searchAfterTyping(event.target.value);
+              }}
+            />
+            {state === "searching" && <Spinner size="sm" className={styles.looking} />}
+            {shown && (
+              <SuggestionList
+                listId={listId}
+                optionId={optionId}
+                label={words.label}
+                suggestions={suggestions}
+                active={active}
+                onChoose={choose}
+                foot={<p className={typeLook("caption", styles.attribution)}>{words.attribution}</p>}
+              />
+            )}
+          </div>
+        )}
+      </Field>
       <VisuallyHidden as="p" role="status">
         {state === "searching" || !shown ? "" : words.found(suggestions.length)}
       </VisuallyHidden>

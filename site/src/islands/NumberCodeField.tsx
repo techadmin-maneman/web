@@ -3,8 +3,7 @@
 
 import "./refs-as-props.ts";
 import { CodeField } from "@maneman/ui/CodeField";
-import { Label } from "@maneman/ui/Field";
-import { InlineMessage, messageLook } from "@maneman/ui/InlineMessage";
+import { Field } from "@maneman/ui/Field";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useEffect, useRef } from "preact/hooks";
 import { numberCode as words } from "../content/site.ts";
@@ -21,6 +20,8 @@ export function NumberCodeField(props: {
   failure: string | null;
   onInk: boolean;
   classes: CodeFieldClasses;
+  /** While the code is on its way. */
+  checking: boolean;
   onInput: (code: string) => void;
   onAgain: (event: Event) => void;
   /** False where the page moves focus to the field itself, as each code is sent, rather than as the field appears. */
@@ -28,13 +29,8 @@ export function NumberCodeField(props: {
   /** Why this code was sent, read with the field as focus comes to it; none for most. */
   note?: string | null;
 }) {
-  const { idPrefix, onInk, classes, failure } = props;
+  const { idPrefix, onInk, failure } = props;
   const field = useRef<HTMLInputElement>(null);
-  const bad = failure !== null;
-  const errorId = `${idPrefix}-code-error`;
-  const noteId = `${idPrefix}-code-note`;
-  const note = props.note ?? null;
-  const describedBy = [note === null ? null : noteId, bad ? errorId : null].filter((id) => id !== null).join(" ");
 
   // The field appears once the code is on its way, and is where the visitor goes next.
   const focusOnShow = props.focusOnShow ?? true;
@@ -44,34 +40,28 @@ export function NumberCodeField(props: {
 
   return (
     <div data-ground={onInk ? "ink" : undefined}>
-      <Label htmlFor={`${idPrefix}-code`} onInk={onInk}>
-        {words.label}
-      </Label>
-      <CodeField
+      <Field
         id={`${idPrefix}-code`}
-        ref={field}
-        className={styles.field}
         label={words.label}
-        value={props.code}
-        invalid={bad}
-        describedBy={describedBy === "" ? undefined : describedBy}
-        onChange={props.onInput}
-      />
-      {note !== null && (
-        <InlineMessage tone="note" ground={onInk ? "ink" : "paper"} id={noteId} className={classes.error}>
-          {note}
-        </InlineMessage>
-      )}
-      <div aria-live="polite">
-        {bad && (
-          <div
-            id={errorId}
-            class={messageLook({ tone: "error", ground: onInk ? "ink" : "paper", className: classes.error })}
-          >
-            {failure}
-          </div>
+        onInk={onInk}
+        hint={props.note ?? undefined}
+        error={failure}
+        look={{ hint: props.classes.error, error: props.classes.error }}
+      >
+        {(control) => (
+          <CodeField
+            id={control.id}
+            ref={field}
+            className={styles.field}
+            label={words.label}
+            value={props.code}
+            invalid={failure !== null}
+            describedBy={control["aria-describedby"]}
+            checking={props.checking}
+            onChange={props.onInput}
+          />
         )}
-      </div>
+      </Field>
       <TextButton
         tone={onInk ? "onNavy" : "plain"}
         className={styles.again}

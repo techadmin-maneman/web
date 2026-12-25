@@ -72,6 +72,7 @@ function PersonPart(props: { step: FirstStep }) {
               idPrefix="book-you"
               code={numberCode.code}
               failure={numberCode.failure}
+              checking={numberCode.checking}
               onInk={false}
               classes={CODE_FIELD}
               onInput={numberCode.setCode}

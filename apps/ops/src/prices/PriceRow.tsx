@@ -5,7 +5,7 @@
 
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
-import { DateInput, Field, Label, NumberInput, type FieldControl } from "@maneman/ui/Field";
+import { DateInput, Field, NumberInput, type FieldControl } from "@maneman/ui/Field";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
@@ -156,20 +156,21 @@ export function PriceBoxes(props: {
   const said = (box: Box) => (box === wrong ? refusal : { "aria-describedby": undefined, "aria-invalid": undefined });
   return (
     <div className={classes(form.fields, styles.fields)}>
-      <div>
-        <Label htmlFor={id}>{copy.amount}</Label>
-        <NumberInput
-          id={id}
-          {...said("amount")}
-          aria-label={copy.amount}
-          width="amount"
-          inputMode="numeric"
-          value={typed.rupees}
-          onChange={(event) => {
-            type({ ...typed, rupees: event.target.value });
-          }}
-        />
-      </div>
+      <Field id={id} label={copy.amount}>
+        {(amount) => (
+          <NumberInput
+            {...amount}
+            {...said("amount")}
+            aria-label={copy.amount}
+            width="amount"
+            inputMode="numeric"
+            value={typed.rupees}
+            onChange={(event) => {
+              type({ ...typed, rupees: event.target.value });
+            }}
+          />
+        )}
+      </Field>
       <Field label={copy.gst}>
         {(gst) => (
           <NumberInput

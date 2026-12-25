@@ -48,7 +48,7 @@ export function StockPhoto({
   const refused = failed === null ? null : errorText(copy.errors, { code: failed, fields: [] });
   return (
     <>
-      <Field label={label} className={form.field} error={refused} announce look={{ error: form.error }}>
+      <Field label={label} className={form.field} error={refused} look={{ error: form.error }}>
         {(control) =>
           photoId === null ? (
             <FileInput

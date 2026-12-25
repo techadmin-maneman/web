@@ -3,7 +3,7 @@
 // (docs/decisions/0278-a-technician-in-training-takes-no-visits.md).
 
 import { EditableRow } from "@maneman/ui/EditableRow";
-import { DateInput, Field, Label } from "@maneman/ui/Field";
+import { DateInput, Field } from "@maneman/ui/Field";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { plainDay } from "@maneman/web-kit/plain-date";
@@ -58,17 +58,17 @@ export function TrainingRow({
     >
       {(control, typed, type) => (
         // The row's name says Training; over the box, which day it asks for, as a price's boxes say theirs.
-        <span className={styles.trainingBox}>
-          <Label htmlFor={control.id}>{copy.until}</Label>
-          <DateInput
-            {...control}
-            aria-label={copy.until}
-            value={typed}
-            onChange={(event) => {
-              type(event.target.value);
-            }}
-          />
-        </span>
+        <Field id={control.id} label={copy.until} className={styles.trainingBox}>
+          {() => (
+            <DateInput
+              {...control}
+              value={typed}
+              onChange={(event) => {
+                type(event.target.value);
+              }}
+            />
+          )}
+        </Field>
       )}
     </EditableRow>
   );

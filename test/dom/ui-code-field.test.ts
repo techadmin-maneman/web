@@ -2,7 +2,8 @@
 // digit typed none was, so a focused, full field looked the same as one without focus (WCAG 2.4.7), in every sign-in.
 
 import { readFileSync } from "node:fs";
-import { createElement } from "react";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CodeField } from "../../packages/ui/CodeField.tsx";
@@ -25,7 +26,53 @@ function nextBoxes(value: string): number[] {
   );
 }
 
+/** What the field says of a code typed or pasted into it: each change, and the whole code once it is whole. */
+function pasted(typed: string, checking = false) {
+  const page = document.createElement("div");
+  const root = createRoot(page);
+  const heard: string[] = [];
+  const done: string[] = [];
+  act(() => {
+    root.render(
+      createElement(CodeField, {
+        value: "",
+        label: "Code",
+        checking,
+        onChange: (value) => {
+          heard.push(value);
+        },
+        onComplete: (code) => {
+          done.push(code);
+        },
+      }),
+    );
+  });
+  act(() => {
+    const input = page.querySelector("input");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, typed);
+    input?.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const holds = page.querySelector("input")?.maxLength;
+  act(() => {
+    root.unmount();
+  });
+  return { heard, done, holds };
+}
+
 describe("CodeField", () => {
+  it.each(["123 456", "123456", "Code: 123-456.", "1234567"])("takes “%s” whole, as six digits", (typed) => {
+    expect(pasted(typed)).toMatchObject({ heard: ["123456"], done: ["123456"] });
+  });
+
+  // A length on the box would cut "123 456" before its space is taken out.
+  it("leaves the counting to itself, not to the browser", () => {
+    expect(pasted("1").holds).toBe(-1);
+  });
+
+  it("holds typing while the code is checked", () => {
+    expect(pasted("123456", true)).toMatchObject({ heard: [], done: [] });
+  });
+
   it("marks the first box next while nothing is typed", () => {
     expect(nextBoxes("")).toEqual([0]);
   });

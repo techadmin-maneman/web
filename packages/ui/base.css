@@ -125,12 +125,15 @@
     --meter-track: var(--ui-tint);
     --meter-fill: var(--ui-title);
     --meter-accent: var(--ui-accent);
-    /* A field's box, as tall as the main action beneath it. */
+    /* A field's box, as tall as the main action beneath it, the room at its sides, an icon's distance from its words,
+       and how far its label stands over it and its one line beneath. */
     --field-height: var(--btn-client);
+    --field-inset: calc(var(--sp-12) + var(--sp-2));
+    --field-icon-gap: var(--sp-8);
+    --field-gap: calc(var(--sp-4) + var(--sp-2));
     /* A box of several lines: the room around its words. */
-    --area-pad: var(--sp-12) var(--sp-16);
-    /* A mobile number's box: the room at its figures' sides. */
-    --mobile-pad: var(--sp-16);
+    --area-pad: var(--sp-12) var(--field-inset);
+    --area-pad-y: var(--sp-24);
     /* The shared parts' room, which the console and the technician app set for themselves: a drawer's width, and a wide one's, a
        table row's height, a checklist row's and its box's. */
     --drawer-width: var(--app-column);

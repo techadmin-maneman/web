@@ -1,74 +1,21 @@
-/* A mobile number's field (./MobileInput.tsx). */
+/* A mobile number's box (./MobileInput.tsx), which is a field's (./field.module.css): +91, a hairline, the number. */
 
 @layer base, ui;
 
 @layer ui {
-  /* As tall as the app's other boxes beside it. */
-  .field {
-    display: flex;
-    height: var(--field-height);
-    border-radius: var(--radius-control);
-  }
-
-  .onPaper {
-    border: var(--hairline) solid var(--ui-line-control);
-    background: var(--ui-box);
-    color: var(--ui-text);
+  .prefix {
+    padding-inline: var(--field-inset) var(--sp-12);
+    border-right: var(--hairline) solid var(--ui-line);
+    margin-block: var(--sp-8);
   }
 
   .onInk {
-    border: var(--hairline) solid var(--ink-line-strong);
-    color: var(--on-ink);
-  }
-
-  .onPaper:has(.input[aria-invalid="true"]) {
-    border-color: var(--ui-error);
-  }
-
-  .onInk:has(.input[aria-invalid="true"]) {
-    border-color: var(--error-on-ink);
-  }
-
-  /* Its ring inside its edge, over the edge, as a text box's (./field.module.css). */
-  .field:focus-within {
-    outline: var(--focus-width) solid var(--focus-colour);
-    outline-offset: var(--focus-inset);
-  }
-
-  .prefix {
-    display: flex;
-    align-items: center;
-    padding: 0 var(--mobile-pad);
-    border-right: var(--hairline) solid;
-  }
-
-  .onPaper .prefix {
-    border-right-color: var(--ui-line);
-    color: var(--ui-text-muted);
-  }
-
-  .onInk .prefix {
     border-right-color: var(--ink-line);
     color: var(--ink-muted);
   }
 
-  .input {
-    flex: 1;
-    min-width: 0;
-    padding: 0 var(--mobile-pad);
-    border: 0;
-    background: transparent;
+  .prefix + .input {
+    padding-left: var(--field-icon-gap);
     letter-spacing: var(--tracking-number);
-    color: inherit;
-  }
-
-  .input:focus-visible {
-    --focus-ring: var(--no-ring);
-
-    outline: none;
-  }
-
-  .onPaper .input::placeholder {
-    color: var(--ui-hint);
   }
 }

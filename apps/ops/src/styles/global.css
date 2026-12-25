@@ -32,8 +32,8 @@
   --icon-button-md: var(--sp-40);
   --icon-button-small: var(--sp-32);
   --field-height: var(--sp-40);
-  --area-pad: var(--sp-8);
-  --mobile-pad: var(--sp-8);
+  --area-pad: var(--sp-8) var(--field-inset);
+  --area-pad-y: var(--sp-16);
   --nav-width: var(--ops-nav);
   --nav-folded-width: var(--ops-nav-folded);
   --search-width: var(--ops-setting-label);

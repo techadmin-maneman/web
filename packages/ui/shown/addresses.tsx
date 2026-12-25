@@ -3,7 +3,7 @@
 import { AddressFields } from "../AddressFields.tsx";
 import { AddressSearch, SuggestionList } from "../AddressSearch.tsx";
 import styles from "./library-page.module.css";
-import { Kept, nothing, shown, Stage, type Sample } from "./sample.tsx";
+import { Kept, named, nothing, over, pressed, shown, Stage, type Sample } from "./sample.tsx";
 import { FIELDS, STATES } from "./words.ts";
 
 const address = (marked: boolean) => (
@@ -27,6 +27,19 @@ const address = (marked: boolean) => (
 
 const found = () => Promise.resolve({ ok: true as const, suggestions: FIELDS.places });
 
+const places = (active: number) => (
+  <Stage>
+    <SuggestionList
+      listId="library-places"
+      optionId="library-place"
+      label={FIELDS.building.label}
+      suggestions={FIELDS.places}
+      active={active}
+      onChoose={nothing}
+    />
+  </Stage>
+);
+
 export const addresses: readonly Sample[] = [
   ...shown("AddressSearch", [
     [
@@ -48,21 +61,8 @@ export const addresses: readonly Sample[] = [
     ],
   ]),
   ...shown("SuggestionList", [
-    [
-      STATES.open,
-      () => (
-        <Stage>
-          <SuggestionList
-            listId="library-places"
-            optionId="library-place"
-            label={FIELDS.building.label}
-            suggestions={FIELDS.places}
-            active={0}
-            onChoose={nothing}
-          />
-        </Stage>
-      ),
-    ],
+    [STATES.open, () => places(0)],
+    ...named(STATES.open, [over(() => places(-1)), pressed(() => places(-1))]),
   ]),
   ...shown("AddressFields", [
     [STATES.filled, () => address(false)],

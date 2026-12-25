@@ -15,13 +15,33 @@ import { useSession } from "../session.ts";
 import { classes } from "@maneman/ui/classes";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./booking.module.css";
-import { WordsField } from "@maneman/ui/WordsField";
+import { Field, TextArea } from "@maneman/ui/Field";
 
 type Step =
   | { readonly kind: "writing" }
   | { readonly kind: "saved" }
   | { readonly kind: "with_ops" }
   | { readonly kind: "failed" };
+
+/** The box for what they write. */
+function Words({ text, onText }: { text: string; onText: (text: string) => void }) {
+  return (
+    <Field className={styles.noteField} label={copy.label}>
+      {(control) => (
+        <TextArea
+          {...control}
+          count
+          required
+          maxLength={CLIENT_NOTE_MAX_CHARS}
+          value={text}
+          onChange={(event) => {
+            onText(event.target.value);
+          }}
+        />
+      )}
+    </Field>
+  );
+}
 
 export function NoteSheet(props: {
   visitId: string;
@@ -96,13 +116,7 @@ export function NoteSheet(props: {
             void save();
           }}
         >
-          <WordsField
-            className={styles.noteField}
-            label={copy.label}
-            text={text}
-            max={CLIENT_NOTE_MAX_CHARS}
-            onText={setText}
-          />
+          <Words text={text} onText={setText} />
           {offline && (
             <p className={typeLook("body", styles.offlineLine)} role="status">
               {copy.offline}

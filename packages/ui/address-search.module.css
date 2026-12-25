@@ -1,41 +1,76 @@
-/* The building search (./AddressSearch.tsx): the shared field, and Google's suggestions in a list beneath it. */
+/* The building search (./AddressSearch.tsx): the shared field, and Google's suggestions on a panel beneath its box. */
 
 @layer base, ui;
 
 @layer ui {
-  .field {
-    display: flex;
-    flex-direction: column;
+  .search {
+    position: relative;
+    margin-top: var(--field-gap);
+  }
+
+  .search .input {
+    margin-top: 0;
+    padding-right: calc(var(--field-inset) + var(--icon-sm) + var(--field-icon-gap));
+  }
+
+  .looking {
+    position: absolute;
+    top: calc((var(--field-height) - var(--icon-sm)) / 2);
+    right: var(--field-inset);
+    color: var(--ui-text-muted);
+  }
+
+  /* Over what follows, as a popover's panel is (./popover.module.css). */
+  .panel {
+    position: absolute;
+    top: calc(100% + var(--field-gap));
+    inset-inline: 0;
+    z-index: var(--z-raised);
+    padding: var(--field-gap);
+    border: var(--hairline) solid var(--ui-line);
+    border-radius: var(--radius-card);
+    background: var(--ui-raised);
+    box-shadow: var(--shadow-float);
   }
 
   .suggestions {
     margin: 0;
     padding: 0;
     list-style: none;
-    border: var(--hairline) solid var(--ui-line);
-    border-top: none;
-    border-radius: 0 0 var(--radius-card) var(--radius-card);
-    background: var(--ui-box);
   }
 
   .suggestion {
     display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: var(--sp-2);
-    min-height: var(--tap-row);
-    padding: var(--sp-8) var(--sp-16);
-    border-bottom: var(--hairline) solid var(--ui-line);
+    align-items: center;
+    gap: var(--sp-12);
+    min-height: calc(var(--sp-48) + var(--sp-4));
+    padding: var(--sp-4) var(--sp-8);
+    border-radius: var(--radius-inner);
     cursor: pointer;
   }
 
-  .suggestion:last-child {
-    border-bottom: none;
+  .suggestion:active,
+  .active {
+    background: var(--ui-tint);
   }
 
-  .active {
-    background: var(--ui-raised);
-    box-shadow: inset var(--rule-strong) 0 0 0 var(--ui-strong);
+  @media (hover: hover) {
+    .suggestion:hover {
+      background: var(--ui-tint);
+    }
+  }
+
+  .pin {
+    flex-shrink: 0;
+    width: var(--sp-20);
+    height: var(--sp-20);
+    color: var(--ui-text-muted);
+  }
+
+  .words {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
   }
 
   .name {
@@ -46,15 +81,8 @@
     color: var(--ui-text-muted);
   }
 
-  .attribution,
-  .hint {
-    margin: var(--sp-8) 0 0;
+  .attribution {
+    margin: var(--sp-4) var(--sp-8);
     color: var(--ui-text-muted);
-  }
-
-  /* Why the form refused the building, as a field's own refusal reads. */
-  .error {
-    margin: var(--sp-8) 0 0;
-    color: var(--ui-error);
   }
 }

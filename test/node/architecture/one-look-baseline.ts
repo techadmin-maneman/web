@@ -69,7 +69,7 @@ export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/tech/src/visit": 6,
   "apps/tech/src/waiting": 24,
   "site/src/components": 277,
-  "site/src/islands": 248,
+  "site/src/islands": 247,
   "site/src/layouts": 7,
   "site/src/pages": 19,
 };
@@ -131,7 +131,7 @@ export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/tech/src/visit": 1,
   "packages/ui": 106,
   "site/src/components": 71,
-  "site/src/islands": 41,
+  "site/src/islands": 40,
   "site/src/layouts": 4,
   "site/src/pages": 4,
   "site/src/styles": 7,
@@ -159,7 +159,7 @@ export const OWN_SIZES: Readonly<Record<string, readonly string[]>> = {
   "apps/tech/src/frame/safety.module.css": ["--fs-18"],
   "apps/tech/src/me/me.module.css": ["--fs-22"],
   // The boxes a code is typed in.
-  "packages/ui/code-field.module.css": ["--fs-24"],
+  "packages/ui/code-field.module.css": ["--fs-22"],
   // A page's title with one very long word, or a number, in it.
   "packages/ui/page-header.module.css": ["--fs-20", "--fs-18", "--fs-18", "--fs-18"],
 };

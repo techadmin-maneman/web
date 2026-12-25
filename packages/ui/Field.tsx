@@ -1,8 +1,8 @@
-// A field: its label, its control, and beneath them a hint and, when the value
-// is wrong, what is wrong. The three are tied together for a screen reader --
-// the label names the control, the hint and the error describe it, and the
-// control is marked invalid while there is an error -- so no screen has to wire
-// ids by hand.
+// A field: its label, its control, and beneath them one line, the hint or, when
+// the value is wrong, what is wrong in the hint's place. The three are tied
+// together for a screen reader -- the label names the control, the line
+// describes it, and the control is marked invalid while there is an error --
+// so no screen has to wire ids by hand.
 //
 // The control is the caller's, drawn through `children`, which is given the id
 // and the attributes to put on it:
@@ -11,7 +11,7 @@
 //     {(control) => <TextArea {...control} value={reason} onChange={...} />}
 //   </Field>
 //
-// Its look is the ops console's reason field, with the edge ADR 0025,
+// Every box has the one look of ./field.module.css, with the edge ADR 0025,
 // item 36 rules for every field; a caller's own class places it.
 
 import {
@@ -19,10 +19,8 @@ import {
   useContext,
   useId,
   type InputHTMLAttributes,
-  type Ref,
   type ReactNode,
   type SelectHTMLAttributes,
-  type TextareaHTMLAttributes,
 } from "react";
 import { ICONS } from "@maneman/brand/icons";
 import { Icon } from "./Icon.tsx";
@@ -30,18 +28,38 @@ import { classes } from "./classes.ts";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 // The field's own styles first, then the ruled list's, so a ruled list's gap of none wins over the choices' 8 px.
 import { strong, typeLook } from "./type.ts";
+import { boxLook, lineOf, type Sized } from "./box-look.ts";
 import styles from "./field.module.css";
 import list from "./choice-list.module.css";
 
-const labelLook = typeLook("secondary", classes(strong, styles.label));
+export type { BoxWidth } from "./box-look.ts";
+export { BoxUnit, NumberInput } from "./figure-box.tsx";
+export { TextArea } from "./text-area.tsx";
+export { TextInput } from "./text-box.tsx";
+
+const labelLook = typeLook("secondary", styles.label);
 const errorLook = typeLook("secondary", styles.error);
-const boxLook = typeLook("body", styles.box);
 
 /** What a field gives its control. */
 export interface FieldControl {
   readonly id: string;
   readonly "aria-describedby": string | undefined;
   readonly "aria-invalid": true | undefined;
+}
+
+/** The words that say a box may be left empty, at the end of its label. */
+const OPTIONAL = /^(.+?)\s(\(optional\))$/s;
+
+/** A field's label, bold, "(optional)" at its end lighter than the name it follows. */
+function labelOf(label: ReactNode): { readonly look: string | undefined; readonly words: ReactNode } {
+  const [, name, optional] = typeof label === "string" ? (OPTIONAL.exec(label) ?? []) : [];
+  if (optional === undefined) return { look: strong, words: label };
+  const words = (
+    <>
+      <span className={strong}>{name}</span> <span className={styles.optional}>{optional}</span>
+    </>
+  );
+  return { look: undefined, words };
 }
 
 /** The ids of what describes a control, the hint first; none when there is nothing to say. */
@@ -53,6 +71,8 @@ function describedBy(hint: string | null, error: string | null): string | undefi
 /** A screen's own classes for a field's words, added to its own: the apps' boards draw their labels their way. */
 export interface FieldLook {
   readonly label?: string | undefined;
+  /** The label's line, where something stands `beside` it. */
+  readonly line?: string | undefined;
   readonly hint?: string | undefined;
   readonly error?: string | undefined;
 }
@@ -64,20 +84,23 @@ export interface FieldLook {
 export const RefusedBoxes = createContext<(box: string) => string | null>(() => null);
 
 export function Field({
+  id: named,
   label,
   hint,
   error: given,
   box,
   onInk = false,
   labelHidden = false,
-  announce = false,
+  beside,
   look,
   className,
   children,
 }: {
+  /** The control's id, where the page itself goes to it; its line's is this and "-error" or "-hint". */
+  readonly id?: string;
   readonly label: ReactNode;
   readonly hint?: ReactNode;
-  /** What is wrong with the value, said once it is; null or absent while nothing is. */
+  /** What is wrong with the value, in the hint's place and said the moment it comes; null or absent while nothing is. */
   readonly error?: ReactNode;
   /** The name the API refuses this box by, under a form that sets RefusedBoxes. */
   readonly box?: string;
@@ -85,27 +108,37 @@ export function Field({
   readonly onInk?: boolean;
   /** Read to a screen reader and not shown, where the board draws the box alone. */
   readonly labelHidden?: boolean;
-  /** The error said the moment it comes, for one that answers a tap rather than what is typed. */
-  readonly announce?: boolean;
+  /** At the end of the label's line: the way back a step, the number a code went to. */
+  readonly beside?: ReactNode;
   readonly look?: FieldLook;
   /** The field's place on its screen. */
   readonly className?: string | undefined;
   readonly children: (control: FieldControl) => ReactNode;
 }) {
-  const id = useId();
+  const ownId = useId();
+  const id = named ?? ownId;
   const refusedOf = useContext(RefusedBoxes);
   const error = given ?? (box === undefined ? null : refusedOf(box));
-  const hintId = hint === undefined ? null : `${id}-hint`;
   const errorId = error === null ? null : `${id}-error`;
+  const hinted = hint !== undefined && hint !== null;
+  const hintId = hinted && errorId === null ? `${id}-hint` : null;
   const invalid = errorId === null ? undefined : true;
+  const called = labelOf(label);
   const words = (
-    <label className={classes(labelLook, look?.label)} htmlFor={id}>
-      {label}
+    <label className={classes(labelLook, called.look, look?.label)} htmlFor={id}>
+      {called.words}
     </label>
   );
   return (
     <div className={classes(onInk && styles.inkWords, labelHidden && styles.holdsHidden, className)}>
-      {labelHidden ? <VisuallyHidden>{words}</VisuallyHidden> : words}
+      {labelHidden && <VisuallyHidden>{words}</VisuallyHidden>}
+      {!labelHidden && beside === undefined && words}
+      {!labelHidden && beside !== undefined && (
+        <div className={classes(styles.labelLine, look?.line)}>
+          {words}
+          {beside}
+        </div>
+      )}
       {/* One part in a form's grid (./forms.module.css), where a row's boxes stand level; elsewhere no box of its own. */}
       <div className={styles.answer}>
         {children({ id, "aria-describedby": describedBy(hintId, errorId), "aria-invalid": invalid })}
@@ -114,96 +147,31 @@ export function Field({
             {hint}
           </p>
         )}
-        {errorId !== null && (
-          <p className={classes(errorLook, look?.error)} id={errorId} role={announce ? "alert" : undefined}>
-            {error}
-          </p>
-        )}
+        <Told look={look?.error} id={errorId} opens={!hinted}>
+          {error}
+        </Told>
       </div>
     </div>
   );
 }
 
-/**
- * How wide the console draws a box, by what it holds: a figure, an amount, a date, a line of words, or a choice as wide
- * as its longest. Without one, a box fills the room it is given.
- */
-export type BoxWidth = "figure" | "amount" | "date" | "area" | "choice";
-
-const WIDTHS: Record<BoxWidth, string | undefined> = {
-  figure: styles.widthFigure,
-  amount: styles.widthAmount,
-  date: styles.widthDate,
-  area: styles.widthArea,
-  choice: styles.widthChoice,
-};
-
-/**
- * A box's height, which each app sets (--field-height, ./base.css): the tap's, or compact inside a table row, which
- * keeps the row at its height. On the ink, as the technician app's screens are, its edge and words are the ink's.
- */
-interface Sized {
-  readonly compact?: boolean;
-  readonly onInk?: boolean;
-  readonly width?: BoxWidth | undefined;
-}
-
-const lineOf = ({ compact, onInk, width }: Sized) =>
-  classes(
-    compact === true ? styles.compact : styles.line,
-    onInk === true && styles.onInk,
-    width !== undefined && WIDTHS[width],
-  );
-
-/** A line of text to type, the app's height; its width is the caller's. An icon may stand at its start. */
-export function TextInput({
-  className,
-  compact,
-  onInk,
-  width,
-  icon,
-  ref,
-  ...rest
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "width"> &
-  Sized & { readonly icon?: string; readonly ref?: Ref<HTMLInputElement> }) {
-  const input = (
-    <input
-      {...rest}
-      ref={ref}
-      className={classes(
-        boxLook,
-        lineOf({ compact, onInk, width: width ?? (rest.type === "date" ? "date" : undefined) }),
-        className,
+/** What is wrong, in the one region that says it as it comes; with no hint in its place, the line opens. */
+function Told(props: {
+  readonly id: string | null;
+  readonly opens: boolean;
+  readonly look?: string | undefined;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className={classes(styles.told, props.opens && styles.opens)} aria-live="polite">
+      {props.id !== null && (
+        <div className={styles.toldRoom}>
+          <p className={classes(errorLook, props.look)} id={props.id}>
+            {props.children}
+          </p>
+        </div>
       )}
-    />
-  );
-  if (icon === undefined) return input;
-  return (
-    <div className={styles.withIcon}>
-      <Icon className={styles.icon} d={icon} size="md" />
-      {input}
     </div>
-  );
-}
-
-/**
- * A figure to type: a count, a price in rupees, a share, its digits lined up. A number box by default; a caller that
- * takes a figure as text, to keep what was typed, says type="text". It is an amount's width unless it says otherwise.
- */
-export function NumberInput({
-  className,
-  type = "number",
-  compact,
-  onInk,
-  width,
-  ...rest
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "width"> & Sized) {
-  return (
-    <input
-      {...rest}
-      type={type}
-      className={classes(boxLook, lineOf({ compact, onInk, width: width ?? "amount" }), styles.figure, className)}
-    />
   );
 }
 
@@ -284,34 +252,6 @@ export function Select({
       className={classes(boxLook, lineOf({ compact, onInk, width }), styles.select, pill && styles.pill, className)}
     />
   );
-}
-
-/** A label of its own, for a control a `Field` cannot hold: one beside another in a row, or named by a table's head. */
-export function Label({
-  htmlFor,
-  onInk = false,
-  className,
-  children,
-}: {
-  readonly htmlFor: string;
-  readonly onInk?: boolean;
-  readonly className?: string | undefined;
-  readonly children: ReactNode;
-}) {
-  return (
-    <label className={classes(labelLook, onInk && styles.labelOnInk, className)} htmlFor={htmlFor}>
-      {children}
-    </label>
-  );
-}
-
-/** More than a line: a reason, an answer to a client. Its height is the caller's; it does not stretch. */
-export function TextArea({
-  className,
-  ref,
-  ...rest
-}: TextareaHTMLAttributes<HTMLTextAreaElement> & { readonly ref?: Ref<HTMLTextAreaElement> }) {
-  return <textarea {...rest} ref={ref} className={classes(boxLook, styles.area, className)} />;
 }
 
 /**

@@ -37,7 +37,7 @@
 
   .control,
   .value,
-  .field .error {
+  .field [aria-live] {
     grid-column: 2;
   }
 
@@ -47,12 +47,8 @@
     gap: var(--sp-8);
   }
 
-  .control :is(input, select, textarea) {
+  .control :is(input, select, textarea, span:has(input)) {
     margin-top: 0;
-  }
-
-  .unit {
-    color: var(--ui-text-muted);
   }
 
   .value {
@@ -68,7 +64,7 @@
     .field .label,
     .control,
     .value,
-    .field .error {
+    .field [aria-live] {
       grid-column: 1;
     }
   }

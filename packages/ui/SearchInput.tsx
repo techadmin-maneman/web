@@ -1,11 +1,14 @@
-// A search box: a magnifier at its start, its label read and not shown, its words the label's own until typed in.
+// A search box: a magnifier at its start, its label read and not shown, its words the label's own until typed in. Once
+// typed in, a cross clears it, and Escape does; an empty box leaves Escape to the drawer it stands in.
 
 import { GLYPHS } from "@maneman/brand/icons";
 import type { Ref } from "react";
 import { Field, TextInput } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
+import { Spinner } from "./Spinner.tsx";
 import { classes } from "./classes.ts";
 import styles from "./search-input.module.css";
+import { tables } from "./words.ts";
 
 export function SearchInput({
   label,
@@ -13,6 +16,7 @@ export function SearchInput({
   onChange,
   placeholder,
   maxLength,
+  finding = false,
   className,
   ref,
 }: {
@@ -22,27 +26,33 @@ export function SearchInput({
   /** Shown in the empty box; the label without one. */
   readonly placeholder?: string;
   readonly maxLength?: number;
+  /** While what was typed is looked up: a spinner in the magnifier's place. */
+  readonly finding?: boolean;
   readonly className?: string | undefined;
   readonly ref?: Ref<HTMLInputElement>;
 }) {
   return (
     <Field label={label} labelHidden className={classes(styles.search, className)}>
       {(control) => (
-        <div className={styles.box}>
-          <Icon className={styles.icon} d={GLYPHS.search} size="xs" />
-          <TextInput
-            {...control}
-            ref={ref}
-            type="search"
-            className={styles.input}
-            value={value}
-            placeholder={placeholder ?? label}
-            maxLength={maxLength}
-            onChange={(event) => {
-              onChange(event.currentTarget.value);
-            }}
-          />
-        </div>
+        <TextInput
+          {...control}
+          ref={ref}
+          type="search"
+          icon={finding ? <Spinner size="sm" atOnce /> : <Icon d={GLYPHS.search} size="sm" />}
+          clearable={`${tables.clear} ${label}`}
+          value={value}
+          placeholder={placeholder ?? label}
+          maxLength={maxLength}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || value === "") return;
+            event.preventDefault();
+            event.stopPropagation();
+            onChange("");
+          }}
+          onChange={(event) => {
+            onChange(event.currentTarget.value);
+          }}
+        />
       )}
     </Field>
   );

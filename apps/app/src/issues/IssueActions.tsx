@@ -5,7 +5,7 @@ import { Button } from "@maneman/ui/Button";
 import { PhotoPick } from "@maneman/ui/PhotoPick";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
-import { WordsField } from "@maneman/ui/WordsField";
+import { Field, TextArea } from "@maneman/ui/Field";
 import { PROBLEM_MAX_CHARS, PROBLEM_PHOTOS_MAX } from "@rules/policy/problems.ts";
 import { useState } from "react";
 import { api, type Issue } from "../api.ts";
@@ -147,12 +147,20 @@ export function IssueActions({
       {!reopening && issue.photos < PROBLEM_PHOTOS_MAX && (
         <AddPhoto reference={reference} onSent={photoAdded(onChanged)} onFailed={failed} />
       )}
-      <WordsField
-        label={reopening ? copy.againLabel : copy.update}
-        text={text}
-        max={PROBLEM_MAX_CHARS}
-        onText={setText}
-      />
+      <Field label={reopening ? copy.againLabel : copy.update}>
+        {(control) => (
+          <TextArea
+            {...control}
+            count
+            required
+            maxLength={PROBLEM_MAX_CHARS}
+            value={text}
+            onChange={(event) => {
+              setText(event.target.value);
+            }}
+          />
+        )}
+      </Field>
       <Buttons
         reopening={reopening}
         busy={busy}

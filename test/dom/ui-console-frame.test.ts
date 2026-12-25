@@ -181,7 +181,7 @@ describe("Settings' own menu", () => {
 });
 
 describe("a setting", () => {
-  it("names its one box by its label, with the unit after it and what is wrong described", () => {
+  it("names its one box by its label, with the unit in it and what is wrong described", () => {
     const markup = renderToStaticMarkup(
       createElement(SettingRow, {
         label: "Check-in radius",
@@ -193,7 +193,8 @@ describe("a setting", () => {
     const id = /<input[^>]* id="([^"]+)"/.exec(markup)?.[1];
     expect(markup).toContain(`<label class="`);
     expect(markup).toContain(`for="${String(id)}"`);
-    expect(markup).toContain(">metres</span>");
+    // The unit is a label of the box too, so it is heard with the name.
+    expect(markup).toMatch(new RegExp(`<label[^>]* for="${String(id)}"[^>]*>metres</label>`));
     expect(markup).toMatch(/aria-invalid="true"/);
     expect([...markup.matchAll(/<input/g)]).toHaveLength(1);
   });

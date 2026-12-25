@@ -27,6 +27,8 @@ export const STATES = {
   focus: "Keyboard focus",
   chosen: "Chosen",
   busy: "Busy",
+  checking: "Checking",
+  finding: "Finding",
   off: "Not usable",
   wrong: "Wrong",
   empty: "Empty",

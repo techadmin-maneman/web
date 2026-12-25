@@ -4,10 +4,14 @@
 
 @layer ui {
   .search {
+    --field-icon: var(--icon-sm);
+    --field-gap: 0;
+
     width: var(--search-width);
     max-width: 100%;
   }
 
+  /* The search menu's box (./SearchMenu.tsx), its glyph as far in as a search box's own. */
   .box {
     position: relative;
   }
@@ -16,7 +20,7 @@
     position: absolute;
     display: flex;
     top: 50%;
-    left: var(--sp-12);
+    left: var(--field-inset);
     transform: translateY(-50%);
     color: var(--ui-text-muted);
     pointer-events: none;
@@ -24,6 +28,6 @@
 
   .box .input {
     margin-top: 0;
-    padding-left: var(--sp-32);
+    padding-left: calc(var(--field-inset) + var(--sp-16) + var(--field-icon-gap));
   }
 }

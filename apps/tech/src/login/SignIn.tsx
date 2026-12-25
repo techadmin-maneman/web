@@ -129,7 +129,7 @@ function NumberField(props: {
           {...control}
           ref={props.number}
           prefix={copy.prefix}
-          value={formatMobileField(props.mobile)}
+          value={props.mobile}
           onChange={(event) => {
             props.onMobile(fieldDigits(event.target.value));
           }}

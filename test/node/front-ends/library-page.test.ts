@@ -18,11 +18,20 @@ const modules = Object.entries(exported)
   .filter(([name, file]) => name !== "./shown" && /\.tsx?$/.test(file))
   .map(([name, file]) => ({ name: name.slice(2), text: readFileSync(`${UI}/${file.slice(2)}`, "utf8") }));
 
+/** The components a module gives out from a file of its own beside it, as Field does its boxes. */
+const givenOut = (text: string): string[] =>
+  [...text.matchAll(/^export \{ ([^}]+) \} from "\.\/([^"]+\.tsx)";/gm)].flatMap(([, names = "", file = ""]) => {
+    const drawn = drawnBy(readFileSync(`${UI}/${file}`, "utf8"));
+    return names.split(", ").filter((name) => drawn.includes(name));
+  });
+
 /** The components a module exports: a function or a class whose name opens with a capital. */
-const drawnBy = (text: string): string[] =>
-  [...text.matchAll(/^export (?:function|class|const) ([A-Z]\w*[a-z]\w*)(?=[(<:\s])(?! = createContext)/gm)].map(
+const drawnBy = (text: string): string[] => [
+  ...givenOut(text),
+  ...[...text.matchAll(/^export (?:function|class|const) ([A-Z]\w*[a-z]\w*)(?=[(<:\s])(?! = createContext)/gm)].map(
     (match) => match[1] ?? "",
-  );
+  ),
+];
 
 /** The modules that draw nothing: looks, hooks, words and the browser's own ways. It may only get shorter. */
 const DRAWS_NOTHING = [

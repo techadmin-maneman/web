@@ -5,7 +5,6 @@
 export const FRONT_PINNED: Readonly<Record<string, { readonly lines?: number; readonly fn?: number }>> = {
   "apps/app/src/booking/BookingSheet.tsx": { fn: 105 },
   "apps/app/src/booking/ChangeSheet.tsx": { fn: 119 },
-  "apps/app/src/booking/NoteSheet.tsx": { fn: 82 },
   "apps/app/src/login/Login.tsx": { fn: 113 },
   "apps/app/src/profile/AddressForm.tsx": { fn: 118 },
   "apps/app/src/profile/ConsentList.tsx": { fn: 82 },

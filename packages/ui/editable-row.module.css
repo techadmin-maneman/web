@@ -151,18 +151,14 @@
     gap: var(--sp-8);
   }
 
-  .boxes :is(input, select, textarea, div:has(> input)) {
+  .boxes :is(input, select, textarea, div:has(> input), span:has(input)) {
     max-width: 100%;
     margin-top: 0;
   }
 
   /* A box with words of its own over it is as far beneath them as anywhere. */
-  .boxes label:not(:has(input)) {
+  .boxes label:not(:has(input), span > *) {
     margin-bottom: var(--sp-8);
-  }
-
-  .unit {
-    color: var(--ui-text-muted);
   }
 
   .actions {

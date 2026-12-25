@@ -83,7 +83,6 @@ export function FileField(props: {
       className={classes(form.field, form.wide)}
       box="file"
       hint={leftOut === "" ? undefined : <span role="status">{leftOut}</span>}
-      announce={chosen.state === "refused" || waits !== undefined}
       error={refused ?? waits}
     >
       {(control) => (

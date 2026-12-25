@@ -13,7 +13,6 @@ import {
   Field,
   Fieldset,
   FileInput,
-  Label,
   NumberInput,
   Radio,
   RangeInput,
@@ -30,7 +29,6 @@ import { ScanField } from "../ScanField.tsx";
 import { SearchInput } from "../SearchInput.tsx";
 import { Stepper } from "../Stepper.tsx";
 import { Switch } from "../Switch.tsx";
-import { WordsField } from "../WordsField.tsx";
 import { Icon } from "../Icon.tsx";
 import { addresses } from "./addresses.tsx";
 import styles from "./library-page.module.css";
@@ -148,7 +146,8 @@ const mobile = (ground: Ground, error?: string) => (
         {...control}
         prefix="+91"
         onInk={ground === "ink"}
-        defaultValue={error === undefined ? PEOPLE.mobileDigits : ""}
+        value={error === undefined ? PEOPLE.mobileDigits : ""}
+        onChange={nothing}
       />
     )}
   </Field>
@@ -263,33 +262,32 @@ export const boxes: readonly Sample[] = [
       () => <TextField numeric label={FIELDS.price} value="0" error={FIELDS.zero} onChange={nothing} maxLength={6} />,
     ],
   ]),
-  ...shown("Label", [
-    [
-      STATES.rest,
-      (ground) => (
-        <Label htmlFor="library-none" onInk={ground === "ink"}>
-          {FIELDS.name}
-        </Label>
-      ),
-    ],
-  ]),
   ...shown("TextArea", [
     ...focused(() => boxed(FIELDS.note, (control) => <TextArea {...control} defaultValue={FIELDS.noteText} />)),
-    [
-      STATES.off,
-      () => boxed(FIELDS.note, (control) => <TextArea {...control} disabled defaultValue={FIELDS.noteText} />),
-    ],
-  ]),
-  ...shown("WordsField", [
     [
       STATES.filled,
       () => (
         <Kept<string> start={FIELDS.noteText}>
-          {(note, keep) => <WordsField optional label={FIELDS.note} text={note} max={60} onText={keep} />}
+          {(note, keep) =>
+            boxed(FIELDS.note, (control) => (
+              <TextArea
+                {...control}
+                count
+                maxLength={60}
+                value={note}
+                onChange={(event) => {
+                  keep(event.target.value);
+                }}
+              />
+            ))
+          }
         </Kept>
       ),
     ],
-    [STATES.off, () => <WordsField disabled label={FIELDS.note} text={FIELDS.noteText} max={200} onText={nothing} />],
+    [
+      STATES.off,
+      () => boxed(FIELDS.note, (control) => <TextArea {...control} disabled defaultValue={FIELDS.noteText} />),
+    ],
   ]),
   ...shown(
     "MobileInput",
@@ -302,8 +300,10 @@ export const boxes: readonly Sample[] = [
       [STATES.empty, () => <CodeField label={FIELDS.code} value="" onChange={nothing} />],
       ["Typing", () => <CodeField label={FIELDS.code} value="419" onChange={nothing} />],
       [STATES.wrong, () => <CodeField invalid label={FIELDS.code} value="419027" onChange={nothing} />],
+      over(() => <CodeField label={FIELDS.code} value="419" onChange={nothing} />),
       reached(() => <CodeField label={FIELDS.code} value="419" onChange={nothing} />),
       ...named(STATES.wrong, [reached(() => <CodeField invalid label={FIELDS.code} value="419" onChange={nothing} />)]),
+      [STATES.checking, () => <CodeField checking label={FIELDS.code} value="419027" onChange={nothing} />],
       [STATES.off, () => <CodeField disabled label={FIELDS.code} value="419027" onChange={nothing} />],
     ],
     EVERY_GROUND,
@@ -311,6 +311,7 @@ export const boxes: readonly Sample[] = [
   ...shown("SearchInput", [
     ...focused(() => <SearchInput label={FIELDS.find} value="" onChange={nothing} />),
     [STATES.filled, () => <SearchInput label={FIELDS.find} value={PEOPLE.rohan} onChange={nothing} />],
+    [STATES.finding, () => <SearchInput finding label={FIELDS.find} value={PEOPLE.rohan} onChange={nothing} />],
   ]),
   ...shown("Checkbox", [
     ...focused(() => tick({})),

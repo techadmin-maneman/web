@@ -131,7 +131,7 @@ export function EnterCode({ visit, onCode, onClose }: OnVisit & { readonly onClo
           void apply();
         }}
       >
-        <Field label={copy.label} error={failure} announce>
+        <Field label={copy.label} error={failure}>
           {(control) => (
             <TextInput
               {...control}

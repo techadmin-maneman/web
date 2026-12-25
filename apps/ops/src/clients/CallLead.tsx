@@ -3,6 +3,7 @@
 // and where they came from, which must be picked before it saves, since a call carries nothing else. A number
 // we hold is put on that client's record as a call, and their record is offered.
 
+import { fieldDigits } from "@maneman/web-kit/mobile";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -148,7 +149,7 @@ function CallForm(props: { onTaken: (taken: { personId: string; known: boolean }
               prefix="+91"
               value={mobile}
               onChange={(event) => {
-                setMobile(event.target.value);
+                setMobile(fieldDigits(event.target.value));
               }}
             />
           )}

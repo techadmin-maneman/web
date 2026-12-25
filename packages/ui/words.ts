@@ -134,7 +134,7 @@ export const review = {
   nothing: "No changes.",
 } as const;
 
-/** Beneath a box for someone's own words, how much room is left (./WordsField.tsx). */
+/** Beneath a box for someone's own words, how much room is left (./text-area.tsx). */
 export const charactersLeft = (count: number) =>
   count === 1 ? "1 character left" : `${quantity(count)} characters left`;
 

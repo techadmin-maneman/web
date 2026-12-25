@@ -66,7 +66,7 @@ export function SendTest({ name, people, languages, send, sending, onSent, onClo
       {busy && sending !== undefined && <div className={styles.note}>{sending(who)}</div>}
       {refusal !== null && <Told tone="bad" words={refusal} />}
       <div className={form.fields}>
-        <Field label={copy.test.to} className={form.field} error={isMissing ? copy.test.missing : null} announce>
+        <Field label={copy.test.to} className={form.field} error={isMissing ? copy.test.missing : null}>
           {(control) => (
             <KeySelect
               control={control}

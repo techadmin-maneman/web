@@ -1,8 +1,9 @@
 /*
- * A field (./Field.tsx), as the ops console draws a held grant's reason: a white
- * box, its label and hint in the muted ink above and beneath. The box's edge
- * is --ui-line-control, 3:1 on the page and on a card (WCAG 1.4.11), and its
- * focus ring is drawn inside it, so the panel around it never cuts the ring.
+ * A field (./Field.tsx): a white box, its label above it and its one line, the
+ * hint or what is wrong, beneath. The box's edge is --ui-line-control, 3:1 on
+ * the page and on a card (WCAG 1.4.11): navy under a pointer, twice as wide
+ * and drawn inside while it is typed in, so nothing moves and the panel around
+ * it never cuts it; red where it is wrong; none where it cannot be typed in.
  */
 
 @layer base, ui;
@@ -11,6 +12,21 @@
   .label {
     display: block;
     color: var(--ui-text);
+  }
+
+  .optional {
+    color: var(--ui-text-muted);
+  }
+
+  .labelLine {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--sp-12);
+  }
+
+  .inkWords .optional {
+    color: inherit;
   }
 
   .answer {
@@ -25,8 +41,8 @@
   .box {
     display: block;
     width: 100%;
-    margin-top: var(--sp-8);
-    padding: var(--sp-12) var(--sp-16);
+    margin-top: var(--field-gap);
+    padding: var(--sp-12) var(--field-inset);
     border: var(--hairline) solid var(--ui-line-control);
     border-radius: var(--radius-control);
     background: var(--ui-box);
@@ -48,7 +64,7 @@
   .line {
     max-width: min(100%, var(--box-text-max));
     height: var(--field-height);
-    padding: 0 var(--sp-8);
+    padding: 0 var(--field-inset);
   }
 
   /* On the ink: the box's edge and its words in the ink's own tones, its ground the ink beneath. */
@@ -68,7 +84,6 @@
     max-width: 100%;
   }
 
-  .labelOnInk,
   .inkWords .label,
   .inkWords .hint {
     color: var(--ink-muted);
@@ -78,29 +93,180 @@
     color: var(--error-on-ink);
   }
 
+  /* A box with an icon at an end: the icon as far in as the words would be, the words a gap past it. */
   .withIcon {
     position: relative;
-    margin-top: var(--sp-8);
+    margin-top: var(--field-gap);
   }
 
-  .withIcon .icon {
+  .withIcon > .box {
+    margin-top: 0;
+  }
+
+  .icon,
+  .endIcon {
     position: absolute;
     top: 50%;
-    left: var(--sp-16);
     transform: translateY(-50%);
+    color: var(--ui-text-muted);
     pointer-events: none;
   }
 
-  .withIcon .box {
-    margin-top: 0;
-    padding-left: var(--sp-48);
+  .icon {
+    left: var(--field-inset);
+  }
+
+  .endIcon {
+    right: var(--field-inset);
+  }
+
+  .iconFirst > .box {
+    padding-left: calc(var(--field-inset) + var(--field-icon, var(--icon-md)) + var(--field-icon-gap));
+  }
+
+  .iconLast > .box {
+    padding-right: calc(var(--field-inset) + var(--icon-sm) + var(--field-icon-gap));
+  }
+
+  /* Clear, its cross where an icon at the end stands and its press the whole of the box's end. */
+  .clearLast > .box {
+    padding-right: calc(var(--field-inset) + var(--icon-sm) + var(--field-icon-gap));
+  }
+
+  .clear {
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: max(var(--sp-36), calc(var(--icon-sm) + var(--field-inset) * 2));
+    border-radius: var(--radius-control);
+    color: var(--ui-text-muted);
+  }
+
+  .clear:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline: var(--focus-width) solid var(--focus-colour);
+    outline-offset: var(--focus-inset);
   }
 
   /* The same line inside a table row, as tall as the small button beside it. */
   .compact {
+    --field-inset: var(--sp-8);
+
     height: var(--small-height);
     margin-top: 0;
-    padding: 0 var(--sp-8);
+    padding: 0 var(--field-inset);
+  }
+
+  /* A box that holds more than what is typed: a figure with its sign or its unit, a mobile number after +91. The edge
+     is the holder's, and what is typed lies in it with none. */
+  .holder {
+    display: flex;
+    align-items: stretch;
+    padding: 0;
+  }
+
+  .bare {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0 var(--field-inset);
+    border: 0;
+    background: transparent;
+    color: inherit;
+  }
+
+  .bare:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline: none;
+  }
+
+  .bare::placeholder {
+    color: var(--ui-hint);
+    opacity: 1;
+  }
+
+  .beside {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    white-space: nowrap;
+    color: var(--ui-text-muted);
+    cursor: text;
+  }
+
+  .before {
+    padding-left: var(--field-inset);
+  }
+
+  .before + .figureRoom > * {
+    padding-left: var(--field-icon-gap);
+  }
+
+  .unit {
+    padding-right: var(--field-inset);
+  }
+
+  .figureRoom {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .figureRoom:has(+ .unit) > * {
+    padding-right: var(--field-icon-gap);
+  }
+
+  /* As wide as its figure's box alone would be, and its unit's words past it. */
+  .holder.holdsUnit {
+    width: fit-content;
+    min-width: var(--figure-room);
+    max-width: 100%;
+  }
+
+  .widthFigure {
+    --figure-room: var(--box-figure);
+  }
+
+  .widthAmount {
+    --figure-room: var(--box-amount);
+  }
+
+  .holdsUnit > .figureRoom {
+    width: var(--figure-room);
+  }
+
+  /* A figure at rest, with its commas, over the figure as typed, which is seen again once the box is typed in. */
+  .read {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    padding: 0 var(--field-inset);
+    overflow: hidden;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+
+  .hasRead:not(:focus) {
+    color: transparent;
+  }
+
+  .hasRead:focus + .read {
+    display: none;
+  }
+
+  @media (forced-colors: active) {
+    .read {
+      display: none;
+    }
   }
 
   /* A figure is typed, never nudged by a spinner. */
@@ -211,20 +377,94 @@
     cursor: pointer;
   }
 
-  .box:disabled {
+  .holder:focus-within {
+    outline: var(--focus-width) solid var(--focus-colour);
+    outline-offset: var(--focus-inset);
+  }
+
+  @media (hover: hover) {
+    .box:hover:not(:disabled, [aria-invalid="true"], :has(> :disabled, .figureRoom > :disabled)) {
+      border-color: var(--ui-strong);
+    }
+
+    .onInk:hover:not(:disabled, [aria-invalid="true"]) {
+      border-color: var(--on-ink);
+    }
+  }
+
+  /* Read and not changed: no edge, on the tint, a lock at its end (./Field.tsx, TextInput). */
+  .box[readonly],
+  .holder:has([readonly]) {
+    border-color: transparent;
+    background: var(--ui-tint);
+  }
+
+  .box:disabled,
+  .holder:has(:disabled) {
+    border-color: transparent;
     background: var(--ui-box-off);
     color: var(--ui-text-muted);
   }
 
+  /* From three lines to eight, then it scrolls. */
   .area {
+    --area-edges: calc(var(--area-pad-y, var(--sp-24)) + var(--hairline) * 2);
+
+    min-height: calc(3lh + var(--area-edges));
+    max-height: calc(8lh + var(--area-edges));
     padding: var(--area-pad);
     max-width: var(--box-note-max);
     resize: none;
+    field-sizing: content;
+  }
+
+  .counted {
+    max-width: var(--box-note-max);
+  }
+
+  .count {
+    margin: var(--sp-4) 0 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-text-muted);
+  }
+
+  .inkWords .count {
+    color: var(--ink-muted);
   }
 
   .hint,
   .error {
-    margin: var(--sp-8) 0 0;
+    margin: var(--field-gap) 0 0;
+  }
+
+  /* What is wrong, in a region that is there before it is, so it is said as it comes. Empty, it takes no room of a
+     grid's or a column's; with no hint in its place to swap with, it opens. */
+  .told {
+    display: grid;
+    grid-template-rows: 0fr;
+  }
+
+  .told:empty {
+    position: absolute;
+  }
+
+  .told:has(> .toldRoom) {
+    grid-template-rows: 1fr;
+  }
+
+  .opens {
+    transition: grid-template-rows var(--duration-quick) var(--ease-house);
+  }
+
+  .opens .toldRoom {
+    --less-motion: var(--fade);
+  }
+
+  .toldRoom {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
   }
 
   .hint {
@@ -235,11 +475,13 @@
     color: var(--ui-error);
   }
 
-  .box[aria-invalid="true"] {
+  .box[aria-invalid="true"],
+  .holder:has([aria-invalid="true"]) {
     border-color: var(--ui-error);
   }
 
-  .onInk[aria-invalid="true"] {
+  .onInk[aria-invalid="true"],
+  .onInk:has([aria-invalid="true"]) {
     border-color: var(--error-on-ink);
   }
 

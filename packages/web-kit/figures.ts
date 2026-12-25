@@ -6,6 +6,18 @@ import { lengthShort } from "./visit-length.ts";
 /** 1234.5 → "1,234.5", 100000 → "1,00,000": a count or a measure, to one decimal at most. */
 export const quantity = (value: number): string => value.toLocaleString("en-IN", { maximumFractionDigits: 1 });
 
+/** A figure as somebody types it: whole or with a point, no nought in front. */
+const TYPED = /^(-?)(0|[1-9]\d{0,14})(\.\d+)?$/;
+
+/**
+ * A figure typed in a box as it reads at rest: "2200" → "2,200", "100000.50" → "1,00,000.50". Only the commas are added,
+ * never a digit rounded away; what is not yet a figure, "007" or "1.", is as it was typed.
+ */
+export function groupedTyped(typed: string): string {
+  const [, sign, whole, rest] = TYPED.exec(typed) ?? [];
+  return whole === undefined ? typed : `${sign === "-" ? "−" : ""}${quantity(Number(whole))}${rest ?? ""}`;
+}
+
 /** 1, "day", "days" → "1 day"; 3 → "3 days"; 1693 → "1,693 days". */
 export const counted = (n: number, one: string, many: string): string =>
   `${quantity(n)} ${Math.abs(n) === 1 ? one : many}`;
