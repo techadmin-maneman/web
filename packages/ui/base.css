@@ -209,6 +209,9 @@
     --state-inset: var(--sp-24);
     /* Where a long table's heads stay as it scrolls: over the room above, where what scrolls has some (./Table.tsx). */
     --heads-top: 0;
+    /* A fact's name and value at the two ends of a row (./DescriptionList.tsx), one size for both. */
+    --facts-ends-size: var(--type-secondary-size);
+    --facts-ends-line: var(--type-secondary-line);
     /* A setting's label beside its box (./SettingRow.tsx), and a fact's name beside its value (./DescriptionList.tsx). */
     --setting-label-width: 40%;
     /* Settings' own menu (./SettingsLayout.tsx). */

@@ -43,7 +43,7 @@
     margin-block: calc((var(--sp-20) - var(--tap)) / 2);
   }
 
-  /* Each name at the start of a ruled row and its value at the end, one size for both: the technician app's facts. */
+  /* Each name at the start of a ruled row and its value at the end, one size for both. */
   .ends .item {
     display: flex;
     gap: var(--sp-16);
@@ -61,12 +61,14 @@
   /* The name keeps to its line; a long value wraps beside it. */
   .ends .term {
     flex-shrink: 0;
+    font-size: var(--facts-ends-size);
+    line-height: var(--facts-ends-line);
     color: var(--ui-text-soft);
   }
 
   .ends .details {
-    font-size: var(--type-secondary-size);
-    line-height: var(--type-secondary-line);
+    font-size: var(--facts-ends-size);
+    line-height: var(--facts-ends-line);
     text-align: right;
   }
 
