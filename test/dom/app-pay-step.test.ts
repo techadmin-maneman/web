@@ -126,6 +126,12 @@ describe("the review", () => {
     expect(payButton().disabled).toBe(false);
   });
 
+  it("names the agreement's box by its line alone, and leaves the new tab to its links", () => {
+    draw(holdOf());
+    const line = Object.values(copy.agree).join("");
+    expect(page.querySelectorAll(`input[type="checkbox"][aria-label="${line}"]`)).toHaveLength(1);
+  });
+
   it("confirms a visit a free service visit covers, with the credit it uses and no code box", () => {
     draw(holdOf({ credit: { remaining: 2 } }));
     expect(payButton().textContent).toBe(copy.confirm);

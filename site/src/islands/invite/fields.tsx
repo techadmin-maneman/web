@@ -205,6 +205,8 @@ function TermsBox({ idPrefix, tick }: { idPrefix: string; tick: TermsTick }) {
       <Checkbox
         className={shared.consent}
         checked={tick.checked}
+        // Its line alone: only the links in it open a new tab, and they say so themselves.
+        aria-label={Object.values(words).join("")}
         aria-required="true"
         aria-invalid={tick.bad}
         aria-describedby={tick.bad ? errorId : undefined}
