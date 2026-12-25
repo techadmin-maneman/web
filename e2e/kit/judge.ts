@@ -268,7 +268,9 @@ export function spilt(page: Page, within: string): Promise<string[]> {
         if (holder.getBoundingClientRect().width <= 1) continue;
         const range = document.createRange();
         range.selectNodeContents(text);
-        let lines = [...range.getClientRects()].filter(({ width }) => width > 1);
+        // A file's name cut at its middle on purpose ends where its own box does (packages/ui/FilePick.tsx).
+        const drawn = holder.matches("[data-cut-middle]") ? holder : range;
+        let lines = [...drawn.getClientRects()].filter(({ width }) => width > 1);
         if (lines.some(({ left, right }) => left < -1 || right > whole + 1)) {
           found.add(`${named(holder)}"${said.slice(0, 30)}" runs past the window`);
         }
