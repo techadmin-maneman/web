@@ -58,7 +58,6 @@ export const KNOWN: readonly Known[] = [
     "a page's name is lit in the console alone, as a row is",
     "SubNav: Pointer over = ",
   ),
-  ...known(PHONES, "it folds at a desk alone", "SideNav: Open = Folded"),
   ...known(DESKS, "folded, it hides its names, which a tip says", 'SideNav: Folded: "'),
   ...known(PHONES, "one column on a phone", "Split: Look: side = Look: even"),
   ...known(PHONES, "a phone's table has no heads", "SortButton: "),

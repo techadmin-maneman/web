@@ -281,7 +281,7 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
     ],
   ]),
   ...shown("DriveSwatch", [[STATES.rest, () => <DriveSwatch />]]),
-  ...shown("DayColumn", [[STATES.rest, column], reached(column)]),
+  ...shown("DayColumn", [[STATES.rest, column], reached(column, 1)]),
   ...shown("BarChart", [
     [STATES.rest, () => <BarChart label={PICTURES.sources} bars={PICTURES.bars} />],
     ["Out of a whole", () => <BarChart label={PICTURES.sources} bars={PICTURES.bars} outOf={100} />],
