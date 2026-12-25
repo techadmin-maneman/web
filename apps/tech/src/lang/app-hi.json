@@ -30,7 +30,7 @@
     "Jobs come the evening before": "जॉब एक शाम पहले मिलते हैं",
     "Jobs come this evening": "जॉब आज शाम मिलेंगे",
     "No label on it": "इस पर लेबल नहीं है",
-    "That hair patch can’t be fitted from your kit. Pick another.": "उस हेयर पैच को आपकी किट से फ़िट नहीं किया जा सकता। दूसरा चुनें।",
+    "Can’t fit that hair patch. Pick another.": "वह हेयर पैच फ़िट नहीं हो सकता। दूसरा चुनें।",
     "Pick the hair patch": "हेयर पैच चुनें",
     "Couldn’t send this step": "यह स्टेप भेजा नहीं जा सका",
     "Wearing a hair patch now?": "अभी हेयर पैच पहनते हैं?",
@@ -48,16 +48,15 @@
     "Add-ons": "ऐड-ऑन",
     "Adding…": "जोड़ रहे हैं…",
     "Free, with their free visit": "मुफ़्त, उनकी फ़्री विज़िट के साथ",
-    "It can’t be changed back. The client agrees in their app, with nothing to pay.": "इसे वापस नहीं बदला जा सकता। क्लाइंट अपने ऐप में मंज़ूरी देंगे, कोई पेमेंट नहीं।",
+    "Can’t be undone. Nothing to pay.": "वापस नहीं होगा। कोई पेमेंट नहीं।",
     "Nothing to pay.": "कोई पेमेंट नहीं।",
     "In your kit": "आपकी किट में",
     "It can’t be added again.": "इसे दोबारा नहीं जोड़ा जा सकता।",
-    "It can’t be added again. Its payment link closes.": "इसे दोबारा नहीं जोड़ा जा सकता। इसका पेमेंट लिंक बंद हो जाएगा।",
     "Keep it": "रहने दें",
     "Remove": "हटाएँ",
     "Removing…": "हटा रहे हैं…",
     "Take it off": "हटा दें",
-    "This can’t be added now. Ops can help.": "इसे अभी नहीं जोड़ा जा सकता। ऑप्स मदद कर सकते हैं।",
+    "This can’t be added now. Call ops.": "इसे अभी नहीं जोड़ा जा सकता। ऑप्स को कॉल करें।",
     "You may be late for your next visit": "आपको अगली विज़िट के लिए देर हो सकती है",
     "booked with the visit": "विज़िट के साथ बुक",
     "Change to a service": "सर्विस में बदलें",
@@ -66,13 +65,13 @@
     "Keep the demo": "डेमो ही रखें",
     "The demo wasn’t changed. Try again.": "डेमो नहीं बदला। फिर से कोशिश करें।",
     "Part of this visit hasn’t been sent yet. Try again once it has.": "इस विज़िट का कुछ हिस्सा अभी भेजा नहीं गया है। भेजे जाने पर फिर से कोशिश करें।",
-    "Your day has no room for it now. Ops can book it for another day.": "आज आपके दिन में अब इसकी जगह नहीं है। ऑप्स इसे किसी और दिन बुक कर सकते हैं।",
-    "This demo can’t be changed now. Ops can help.": "यह डेमो अब नहीं बदला जा सकता। ऑप्स मदद कर सकते हैं।",
+    "No time left today. Ops can book another day.": "आज समय नहीं बचा। ऑप्स दूसरे दिन बुक कर सकते हैं।",
+    "This demo can’t be changed now. Call ops.": "यह डेमो अब नहीं बदला जा सकता। ऑप्स को कॉल करें।",
     "The client agreed": "क्लाइंट ने मंज़ूरी दी",
     "Payment link sent": "पेमेंट लिंक भेजा गया",
     "Payment link not sent yet": "पेमेंट लिंक अभी नहीं भेजा गया",
     "Not sent yet": "अभी नहीं भेजा गया",
-    "The visit closes. The payment link closes with it.": "विज़िट बंद होगी। पेमेंट लिंक भी साथ में बंद होगा।",
+    "The payment link closes too.": "पेमेंट लिंक भी बंद होगा।",
     "Link closed, not paid": "लिंक बंद, पेमेंट नहीं हुआ",
     "Stage, hair patch and base": "स्टेज, हेयर पैच और बेस",
     "Tape or glue": "टेप या ग्लू",
@@ -85,10 +84,9 @@
     "Scan the label instead": "इसके बजाय लेबल स्कैन करें",
     "No labels? Receive all": "लेबल नहीं हैं? सब लें",
     "Pick the hair patch from your kit": "अपनी किट से हेयर पैच चुनें",
-    "Fix it and tap Next.": "ठीक करें और अगला दबाएँ।",
     "#1B": "#1B",
     "A job": "एक जॉब",
-    "A new version is ready.": "नया वर्ज़न तैयार है।",
+    "New version ready": "नया वर्शन तैयार",
     "Add": "जोड़ें",
     "Adhesive": "गोंद",
     "Adhesive applied": "गोंद लगाया",
@@ -96,10 +94,10 @@
     "Aftercare card": "आफ़्टरकेयर कार्ड",
     "Aftercare explained": "आफ़्टरकेयर समझाया",
     "Alert for every visit": "हर विज़िट का अलर्ट",
-    "Anything not uploaded yet will be lost.": "जो अभी अपलोड नहीं हुआ, वह खो जाएगा।",
+    "Anything not uploaded will be lost.": "जो अपलोड नहीं हुआ, वह खो जाएगा।",
     "Alerts didn’t load.": "अलर्ट लोड नहीं हुए।",
-    "Alerts don’t show on this phone yet.": "इस फ़ोन पर अभी अलर्ट नहीं दिखते।",
-    "Alerts weren’t turned on. Try again with signal.": "अलर्ट चालू नहीं हुए। नेटवर्क मिलने पर फिर से कोशिश करें।",
+    "Alerts are off on this phone.": "इस फ़ोन पर अलर्ट बंद हैं।",
+    "Couldn’t turn on alerts. Try again.": "अलर्ट चालू नहीं हुए। फिर से कोशिश करें।",
     "Already received or sent back.": "पहले ही ले लिया या लौटा दिया।",
     "App": "ऐप",
     "Apply code": "कोड लगाएँ",
@@ -140,8 +138,8 @@
     "Client’s own supplies": "क्लाइंट का अपना सामान",
     "Closed": "बंद",
     "Closed out": "बंद हो गया",
-    "Closing sends the payment link, or ends a declined visit as a free demo.": "बंद करने पर पेमेंट लिंक जाएगा, या मना करने पर विज़िट फ़्री डेमो के तौर पर बंद होगी।",
-    "Codes aren’t going out right now. Try again shortly.": "अभी कोड नहीं जा रहे। थोड़ी देर में फिर से कोशिश करें।",
+    "No payment link if they declined.": "मना किया हो तो पेमेंट लिंक नहीं जाएगा।",
+    "Couldn’t send a code. Try again soon.": "कोड नहीं गया। थोड़ी देर में फिर कोशिश करें।",
     "We couldn’t confirm you’re a person. Try again.": "हम पुष्टि नहीं कर पाए कि आप इंसान हैं। फिर से कोशिश करें।",
     "Colour faded": "रंग फीका पड़ा",
     "Compare with last visit": "पिछली विज़िट से मिलाएँ",
@@ -149,8 +147,7 @@
     "Demos": "डेमो",
     "Copied": "कॉपी हो गया",
     "Copy": "कॉपी करें",
-    "Copy the way in": "अंदर आने का तरीका कॉपी करें",
-    "Correct it": "ठीक करें",
+    "Copy access notes": "अंदर आने का तरीका कॉपी करें",
     "Couldn’t open this screen.": "यह स्क्रीन नहीं खुली।",
     "Couldn’t send. Try again.": "भेजा नहीं जा सका। फिर से कोशिश करें।",
     "Cut and styled": "कट और स्टाइल किया",
@@ -162,11 +159,11 @@
     "Delete this job’s work?": "इस जॉब का काम मिटाएँ?",
     "Density": "घनापन",
     "Details closed": "जानकारी बंद",
-    "Discount code, if the client has one": "डिस्काउंट कोड, अगर क्लाइंट के पास है",
+    "Discount code (optional)": "डिस्काउंट कोड (ज़रूरी नहीं)",
     "Door photo": "दरवाज़े की फ़ोटो",
     "Edges lifting": "किनारे उठ रहे हैं",
-    "Ends as a free demo. Nothing to pay.": "फ़्री डेमो के तौर पर बंद होगी। कोई पेमेंट नहीं।",
-    "Enter your 10-digit mobile number.": "अपना 10 अंकों का मोबाइल नंबर डालें।",
+    "Ends as a free demo.": "फ़्री डेमो के तौर पर बंद होगी।",
+    "Enter 10 digits": "10 अंक डालें",
     "February": "फ़रवरी",
     "Finasteride": "फ़िनास्टेराइड",
     "First fits": "फ़र्स्ट फ़िट",
@@ -178,7 +175,7 @@
     "Friday": "शुक्रवार",
     "From your kit": "आपकी किट से",
     "From the client": "क्लाइंट से",
-    "Get to signal today so everything sends.": "आज नेटवर्क में आएँ ताकि सब भेजा जा सके।",
+    "Get to signal today.": "आज नेटवर्क में आएँ।",
     "Going ahead or not": "आगे बढ़ रहे हैं या नहीं",
     "Grey (%)": "सफ़ेद बाल (%)",
     "Hair patch cleaned": "हेयर पैच साफ़ किया",
@@ -187,7 +184,7 @@
     "Hair patch set and pressed": "हेयर पैच बैठाया और दबाया",
     "Hairline aligned": "हेयरलाइन सीध में",
     "Hand back expired stock": "एक्सपायर हुआ सामान लौटाएँ",
-    "Handed back. Ops receive it from you.": "लौटा दिया। ऑप्स आपसे ले लेंगे।",
+    "Handed back.": "लौटा दिया।",
     "History": "इतिहास",
     "I": "I",
     "II": "II",
@@ -199,10 +196,10 @@
     "July": "जुलाई",
     "June": "जून",
     "Keep them": "रहने दें",
-    "Less than expected. Why?": "उम्मीद से कम। क्यों?",
+    "Why less than expected?": "उम्मीद से कम क्यों?",
     "Loading…": "लोड हो रहा है…",
     "Low": "कम",
-    "Low · hand back the expired stock and ops are told": "कम · एक्सपायर हुआ सामान लौटाएँ, ऑप्स को बताया गया",
+    "Low · hand back the expired stock": "कम · एक्सपायर हुआ सामान लौटाएँ",
     "Low · more on its way": "कम · और आ रहा है",
     "MM-ESS-0000123-K": "MM-ESS-0000123-K",
     "Mane Man technician": "Mane Man टेक्नीशियन",
@@ -218,35 +215,35 @@
     "Needs signal": "नेटवर्क चाहिए",
     "New hair patch checked against its label": "नया हेयर पैच उसके लेबल से मिलाया",
     "Next · leave now": "अगला · अभी निकलें",
-    "No alerts in the last 7 days.": "पिछले 7 दिनों में कोई अलर्ट नहीं।",
+    "No alerts": "कोई अलर्ट नहीं",
     "No camera. Type the code instead.": "कैमरा नहीं है। कोड टाइप करें।",
-    "No consumables to record. Tell ops if you used any.": "लिखने को कोई सामान नहीं। कुछ इस्तेमाल किया हो तो ऑप्स को बताएँ।",
+    "Tell ops if you used any.": "कुछ इस्तेमाल किया हो तो ऑप्स को बताएँ।",
     "No earlier visits.": "पहले कोई विज़िट नहीं।",
-    "No hair patch offered for this visit. Speak to ops.": "इस विज़िट के लिए कोई हेयर पैच नहीं है। ऑप्स से बात करें।",
+    "No hair patch offered. Call ops.": "कोई हेयर पैच नहीं है। ऑप्स को कॉल करें।",
     "No jobs today": "आज कोई जॉब नहीं",
     "No map pin for this address": "इस पते का मैप पिन नहीं है",
     "No signal. Not checked.": "नेटवर्क नहीं। जाँच नहीं हुई।",
-    "No signal. Saved as typed, not checked.": "नेटवर्क नहीं। जैसा टाइप किया वैसा सेव है, जाँच नहीं हुई।",
-    "No signal. The wait counts from your tap; closing needs signal.": "नेटवर्क नहीं। इंतज़ार आपके टैप से गिना जाएगा; बंद करने के लिए नेटवर्क चाहिए।",
+    "No signal. Label not checked.": "नेटवर्क नहीं। लेबल जाँचा नहीं गया।",
+    "You need signal to close.": "बंद करने के लिए नेटवर्क चाहिए।",
     "No signal. Try again.": "नेटवर्क नहीं। फिर से कोशिश करें।",
-    "No signal. You’re still signed in. Try again with signal.": "नेटवर्क नहीं। आप अभी साइन इन हैं। नेटवर्क मिलने पर फिर से कोशिश करें।",
-    "No visits closed yet this month.": "इस महीने अभी तक कोई विज़िट पूरी नहीं हुई।",
+    "No signal. Still signed in.": "नेटवर्क नहीं। अभी साइन इन हैं।",
+    "No visits closed yet.": "अभी कोई विज़िट पूरी नहीं।",
     "None in your kit": "आपकी किट में नहीं",
     "None sent": "कुछ नहीं भेजा",
     "None yet": "अभी कोई नहीं",
     "Norwood stage and base": "नॉरवुड स्टेज और बेस",
     "Not home": "घर पर नहीं",
-    "Not in your kit. Check the label, or close with Can’t fit today.": "आपकी किट में नहीं है। लेबल जाँचें, या ‘आज फ़िट नहीं हो सकता’ से बंद करें।",
+    "Not in your kit. Check the label.": "आपकी किट में नहीं है। लेबल जाँचें।",
     "Not in your kit: book the first fit": "आपकी किट में नहीं: फ़र्स्ट फ़िट बुक करें",
-    "Not saved. Try again with signal.": "सेव नहीं हुआ। नेटवर्क मिलने पर फिर से कोशिश करें।",
+    "Not saved. Try again.": "सेव नहीं हुआ। फिर से कोशिश करें।",
     "Not suited to a hair patch": "हेयर पैच उनके लिए सही नहीं",
-    "Not the hair patch this fit is for. Check with ops before you fit.": "यह इस फ़िट वाला हेयर पैच नहीं है। फ़िट करने से पहले ऑप्स से पूछें।",
+    "This is for another fit. Check with ops first.": "यह किसी और फ़िट का है। पहले ऑप्स से पूछें।",
     "Note for ops (optional)": "ऑप्स के लिए नोट (ज़रूरी नहीं)",
-    "Nothing asked for.": "कुछ नहीं माँगा।",
-    "Nothing booked needs consumables.": "बुक हुए किसी जॉब के लिए सामान नहीं चाहिए।",
+    "No requests yet.": "अभी कोई रिक्वेस्ट नहीं।",
+    "Nothing needed": "कुछ नहीं चाहिए",
     "Nothing on sale yet.": "अभी बिक्री के लिए कुछ नहीं।",
     "Nothing used. Why?": "कुछ इस्तेमाल नहीं हुआ। क्यों?",
-    "Notifications are blocked for this app in the phone’s settings.": "फ़ोन की सेटिंग्स में इस ऐप की नोटिफ़िकेशन बंद हैं।",
+    "Alerts are blocked in the phone’s settings.": "फ़ोन की सेटिंग्स में अलर्ट ब्लॉक हैं।",
     "November": "नवंबर",
     "October": "अक्टूबर",
     "Offline": "ऑफ़लाइन",
@@ -254,9 +251,9 @@
     "Opening the camera…": "कैमरा खुल रहा है…",
     "Ops cancelled this job.": "ऑप्स ने यह जॉब रद्द किया।",
     "Ops changed this job.": "ऑप्स ने यह जॉब बदल दिया।",
-    "Ops have stopped sign-in on your number. Ask them to let you back in.": "ऑप्स ने आपके नंबर पर साइन इन रोका है। उनसे दोबारा चालू करवाएँ।",
+    "Ops have stopped your sign-in. Call them.": "ऑप्स ने आपका साइन इन रोका है। उन्हें कॉल करें।",
     "Ops know you’re safe.": "ऑप्स को पता है कि आप सुरक्षित हैं।",
-    "Ops moved this job to another time.": "ऑप्स ने इस जॉब का समय बदल दिया।",
+    "Ops changed the time.": "ऑप्स ने समय बदला।",
     "Options and prices": "विकल्प और दाम",
     "Options and prices shown": "विकल्प और दाम दिखाए",
     "Options didn’t load.": "विकल्प लोड नहीं हुए।",
@@ -265,14 +262,14 @@
     "Paid": "पेमेंट हुआ",
     "Paid already.": "पेमेंट पहले ही हो चुका है।",
     "Pays at the visit": "विज़िट पर पेमेंट",
-    "Pick days from today on, the last no earlier than the first.": "आज या उसके बाद के दिन चुनें, आखिरी दिन पहले दिन से पहले न हो।",
+    "Check the dates": "तारीखें जाँचें",
     "Pick why to continue": "आगे बढ़ने के लिए वजह चुनें",
     "Press and hold for 3 seconds. Let go to cancel.": "3 सेकंड दबाकर रखें। रद्द करने के लिए छोड़ दें।",
     "Prices didn’t load.": "दाम लोड नहीं हुए।",
-    "Put it right": "ठीक करें",
+    "Fix step": "स्टेप ठीक करें",
     "Razorpay refused it. Ops are told.": "Razorpay ने मना कर दिया। ऑप्स को बताया गया।",
     "Recalled": "रिकॉल हुआ",
-    "Record and go on": "दर्ज करें और आगे बढ़ें",
+    "Save reason": "कारण सेव करें",
     "Ref": "रेफ़",
     "Reload": "फिर से लोड करें",
     "Remedies tried": "आज़माए गए इलाज",
@@ -282,7 +279,7 @@
     "SOS": "SOS",
     "SOS didn’t go through. Call ops or 112 now.": "SOS नहीं गया। अभी ऑप्स को या 112 पर कॉल करें।",
     "Saturday": "शनिवार",
-    "Saved. It goes to ops with the visit’s close.": "सेव हुआ। विज़िट बंद होने पर ऑप्स को जाएगा।",
+    "Saved": "सेव हुआ",
     "Scalp and hairline checked": "स्कैल्प और हेयरलाइन जाँची",
     "Scalp cleaned": "स्कैल्प साफ़ किया",
     "Scalp not suitable today": "आज स्कैल्प ठीक नहीं",
@@ -290,7 +287,6 @@
     "Scan or type each label": "हर लेबल स्कैन या टाइप करें",
     "Scan the label": "लेबल स्कैन करें",
     "Sections": "हिस्से",
-    "See what is waiting": "देखें क्या बाकी है",
     "Send": "भेजें",
     "Send a new code": "नया कोड भेजें",
     "Sending now": "अभी भेज रहे हैं",
@@ -298,7 +294,7 @@
     "Sending…": "भेज रहे हैं…",
     "Sent": "भेजा",
     "Sent again.": "फिर से भेजा।",
-    "Sent as often as today allows. Ops can send it.": "आज जितनी बार भेज सकते थे, भेज दिया। ऑप्स भेज सकते हैं।",
+    "That’s the limit for today. Ops can send it.": "आज की लिमिट पूरी हो गई। ऑप्स भेज सकते हैं।",
     "Sent, not delivered": "भेजा, पहुँचा नहीं",
     "Sent.": "भेज दिया।",
     "September": "सितंबर",
@@ -310,7 +306,7 @@
     "Skin conditions and allergies": "स्किन की दिक्कतें और एलर्जी",
     "Skin reaction or allergy": "स्किन पर रिएक्शन या एलर्जी",
     "Solvent along the front edge": "आगे के किनारे पर सॉल्वेंट",
-    "Steps arrived out of order. Open the job again.": "स्टेप गलत क्रम में पहुँचे। जॉब फिर से खोलें।",
+    "That step didn’t go through. Open the job again.": "वह स्टेप नहीं गया। जॉब फिर से खोलें।",
     "Still open from yesterday": "कल से खुला है",
     "Stop scanning": "स्कैन बंद करें",
     "Sunday": "रविवार",
@@ -321,10 +317,9 @@
     "Template checked against the head": "टेम्पलेट सिर पर जाँचा",
     "Template on the head, front": "सिर पर टेम्पलेट, सामने से",
     "That code didn’t match.": "कोड मेल नहीं खाया।",
-    "That code no longer works. Get a new one.": "यह कोड अब नहीं चलेगा। नया कोड लें।",
+    "That code no longer works.": "यह कोड अब नहीं चलेगा।",
     "That didn’t go through. Try again.": "नहीं हुआ। फिर से कोशिश करें।",
     "That didn’t reach ops. Call them.": "ऑप्स तक नहीं पहुँचा। उन्हें कॉल करें।",
-    "That didn’t take. Try again.": "नहीं हुआ। फिर से कोशिश करें।",
     "That hair patch has expired": "वह हेयर पैच एक्सपायर हो चुका है",
     "That hair patch isn’t this client’s": "वह हेयर पैच इस क्लाइंट का नहीं है",
     "That hair patch isn’t this client’s.": "वह हेयर पैच इस क्लाइंट का नहीं है।",
@@ -338,60 +333,55 @@
     "The camera’s view of the door": "कैमरे में दरवाज़ा",
     "The client says something isn’t right": "क्लाइंट कह रहे हैं कि कुछ ठीक नहीं है",
     "The client’s choice": "क्लाइंट की पसंद",
-    "The client’s history didn’t load.": "क्लाइंट का इतिहास लोड नहीं हुआ।",
+    "History didn’t load.": "इतिहास लोड नहीं हुआ।",
     "The day, by the hour": "दिन, घंटे के हिसाब से",
-    "The day’s jobs didn’t load.": "दिन के जॉब लोड नहीं हुए।",
+    "Jobs didn’t load.": "जॉब लोड नहीं हुए।",
     "The hair patch": "हेयर पैच",
-    "The hair patch that came off": "जो हेयर पैच उतारा",
     "The hair patch’s label wasn’t accepted.": "हेयर पैच का लेबल नहीं लिया गया।",
-    "The label of the hair patch that came off": "उतारे गए हेयर पैच का लेबल",
-    "The label of the hair patch that came off wasn’t accepted.": "उतारे गए हेयर पैच का लेबल नहीं लिया गया।",
-    "The payment link has gone, so the code can no longer change.": "पेमेंट लिंक जा चुका है, इसलिए कोड अब नहीं बदल सकता।",
+    "The old hair patch’s label wasn’t accepted.": "पुराने हेयर पैच का लेबल नहीं लिया गया।",
+    "Link already sent. The code can’t change.": "लिंक जा चुका है। कोड नहीं बदल सकता।",
     "The photo wouldn’t upload.": "फ़ोटो अपलोड नहीं हुई।",
     "The photos wouldn’t upload.": "फ़ोटो अपलोड नहीं हुईं।",
-    "The transplant’s year": "ट्रांसप्लांट का साल",
+    "Transplant year": "ट्रांसप्लांट का साल",
     "The wait is over.": "इंतज़ार पूरा हुआ।",
-    "The wait isn’t over yet. Try again in a minute.": "इंतज़ार अभी पूरा नहीं हुआ। एक मिनट में फिर से कोशिश करें।",
+    "The wait isn’t over yet.": "इंतज़ार अभी पूरा नहीं हुआ।",
     "Their looks": "उनके लुक",
-    "They answer in the Mane Man app.": "वे Mane Man ऐप में जवाब देंगे।",
-    "This couldn’t reach us after several tries. Send it again.": "कई बार कोशिश के बाद भी हम तक नहीं पहुँचा। फिर से भेजें।",
+    "Didn’t send. Try again.": "नहीं भेजा गया। फिर से कोशिश करें।",
     "This day didn’t load.": "यह दिन लोड नहीं हुआ।",
-    "This day didn’t load. It shows once there’s signal.": "यह दिन लोड नहीं हुआ। नेटवर्क आने पर दिखेगा।",
-    "This hair patch has expired. Hand it in and use another.": "यह हेयर पैच एक्सपायर हो चुका है। इसे लौटाएँ और दूसरा इस्तेमाल करें।",
+    "This hair patch has expired. Use another.": "यह हेयर पैच एक्सपायर हो चुका है। दूसरा लें।",
     "This job changed": "यह जॉब बदल गया",
     "This job is closed.": "यह जॉब बंद है।",
     "This job is no longer on your list.": "यह जॉब अब आपकी सूची में नहीं है।",
     "This job is no longer on your schedule.": "यह जॉब अब आपके शेड्यूल में नहीं है।",
-    "This job is on another day. Arrive and start it on the day.": "यह जॉब किसी और दिन का है। उसी दिन पहुँचकर शुरू करें।",
+    "This job is on another day.": "यह जॉब किसी और दिन का है।",
     "This job is someone else’s now.": "यह जॉब अब किसी और का है।",
-    "This job is tomorrow. Arrive and start it on the day.": "यह जॉब कल है। उसी दिन पहुँचकर शुरू करें।",
+    "Check in tomorrow.": "कल चेक इन करें।",
     "This job isn’t closed yet.": "यह जॉब अभी बंद नहीं हुआ।",
     "This job isn’t on your list.": "यह जॉब आपकी सूची में नहीं है।",
-    "This job isn’t today’s. Arrive and start it on its day.": "यह जॉब आज का नहीं है। उसी दिन पहुँचकर शुरू करें।",
-    "This job was started, so it can’t close as a no-show.": "यह जॉब शुरू हो चुका है, इसलिए नो-शो के तौर पर बंद नहीं हो सकता।",
-    "This job’s card didn’t load.": "इस जॉब का कार्ड लोड नहीं हुआ।",
-    "This job’s checklist changed. Open the job again.": "इस जॉब की चेकलिस्ट बदल गई। जॉब फिर से खोलें।",
-    "This link has closed. Ops can send a new one.": "यह लिंक बंद हो चुका है। ऑप्स नया भेज सकते हैं।",
+    "Check in on the day.": "उसी दिन चेक इन करें।",
+    "Already started. Can’t close as a no-show.": "शुरू हो चुका है। नो-शो नहीं हो सकता।",
+    "This job didn’t load.": "यह जॉब लोड नहीं हुआ।",
+    "Checklist changed. Open the job again.": "चेकलिस्ट बदल गई। जॉब फिर से खोलें।",
+    "Ops can send a new one.": "ऑप्स नया भेज सकते हैं।",
     "This number can’t be texted. Ops will send it.": "इस नंबर पर SMS नहीं जा सकता। ऑप्स भेजेंगे।",
-    "This phone is no longer signed in. Ask ops, then sign in again.": "यह फ़ोन अब साइन इन नहीं है। ऑप्स से पूछें, फिर दोबारा साइन इन करें।",
-    "This phone won’t give its position. Check its permissions, then tap again.": "यह फ़ोन अपनी लोकेशन नहीं दे रहा। इजाज़त जाँचें, फिर से टैप करें।",
-    "Phone storage full. Free up space to keep saving your work.": "फ़ोन की मेमोरी भरी है। काम सेव होता रहे, इसके लिए जगह खाली करें।",
-    "This phone has stopped saving your work. Reload the app to go on.": "इस फ़ोन पर काम सेव होना रुक गया है। आगे बढ़ने के लिए ऐप फिर से लोड करें।",
-    "Phone storage full. Free up space to keep taking photos.": "फ़ोन की मेमोरी भरी है। फ़ोटो लेते रहने के लिए जगह खाली करें।",
+    "This phone was signed out. Call ops.": "यह फ़ोन साइन आउट हो गया। ऑप्स को कॉल करें।",
+    "No location. Check location permission.": "लोकेशन नहीं मिली। लोकेशन की इजाज़त जाँचें।",
+    "Phone storage full. Free up space.": "फ़ोन की मेमोरी भरी है। जगह खाली करें।",
+    "Your work isn’t saving.": "आपका काम सेव नहीं हो रहा।",
     "This task isn’t in the guide any more.": "यह काम अब गाइड में नहीं है।",
     "This visit already has a code.": "इस विज़िट पर पहले से कोड है।",
     "This visit is closed or called off.": "यह विज़िट बंद या रद्द हो चुकी है।",
     "This visit isn’t yours any more.": "यह विज़िट अब आपकी नहीं है।",
     "Thursday": "गुरुवार",
-    "Too early for this job. Tap again from the time on its card.": "इस जॉब के लिए अभी जल्दी है। कार्ड पर लिखे समय से फिर टैप करें।",
-    "Too many codes for this number today. Ask ops.": "इस नंबर पर आज बहुत कोड भेजे गए। ऑप्स से पूछें।",
+    "Too early to check in.": "चेक इन के लिए अभी जल्दी है।",
+    "Too many codes today. Call ops.": "आज बहुत कोड माँगे। ऑप्स को कॉल करें।",
     "Too many codes tried. Try again tomorrow.": "बहुत बार कोड डाला गया। कल फिर से कोशिश करें।",
     "Torch": "टॉर्च",
     "Transplant": "ट्रांसप्लांट",
     "Try again": "फिर से कोशिश करें",
     "Tuesday": "मंगलवार",
     "Turn on": "चालू करें",
-    "Turn on camera access for Mane Man in the phone’s settings, then try again.": "फ़ोन की सेटिंग्स में Mane Man के लिए कैमरा चालू करें, फिर से कोशिश करें।",
+    "Turn it on in the phone’s settings.": "फ़ोन की सेटिंग्स में चालू करें।",
     "Type the code to continue": "आगे बढ़ने के लिए कोड टाइप करें",
     "Type your number to continue": "आगे बढ़ने के लिए नंबर टाइप करें",
     "Unsent work could be lost": "न भेजा गया काम खो सकता है",
@@ -405,19 +395,17 @@
     "Waiting for sign-off": "साइन-ऑफ़ का इंतज़ार",
     "Waiting for the client’s sign-off": "क्लाइंट के साइन-ऑफ़ का इंतज़ार",
     "Waiting for the label check": "लेबल जाँच का इंतज़ार",
-    "We couldn’t measure how far you are from the address.": "पते से आपकी दूरी नहीं नापी जा सकी।",
-    "We couldn’t record the label you gave. Correct it and tap Next.": "आपका दिया लेबल दर्ज नहीं हो सका। ठीक करें और अगला दबाएँ।",
-    "We couldn’t record this set. Tap Done to send it again.": "यह सेट दर्ज नहीं हो सका। फिर से भेजने के लिए हो गया दबाएँ।",
-    "We couldn’t record this step as it was. Correct it and tap Next.": "यह स्टेप जैसा था वैसा दर्ज नहीं हो सका। ठीक करें और अगला दबाएँ।",
-    "We couldn’t record this. Tap Retry, or call ops.": "यह दर्ज नहीं हो सका। फिर से भेजें दबाएँ, या ऑप्स को कॉल करें।",
+    "Couldn’t measure your distance.": "दूरी नहीं नापी जा सकी।",
+    "Check the label and send it again.": "लेबल जाँचें और फिर से भेजें।",
+    "Photos didn’t send. Tap Done again.": "फ़ोटो नहीं गईं। फिर से ‘हो गया’ दबाएँ।",
+    "Check it and send it again.": "जाँचें और फिर से भेजें।",
+    "This didn’t save. Call ops.": "यह सेव नहीं हुआ। ऑप्स को कॉल करें।",
     "Wednesday": "बुधवार",
     "WhatsApp ops": "ऑप्स को WhatsApp",
     "Why": "क्यों",
     "Why did it come off early?": "समय से पहले क्यों उतरा?",
-    "Why didn’t they sign?": "उन्होंने साइन क्यों नहीं किया?",
-    "Your account is switched off. Ask ops to switch it back on, then sign in.": "आपका अकाउंट बंद है। ऑप्स से चालू करवाएँ, फिर साइन इन करें।",
-    "Your account is switched off. Unsent work stays on this phone for 7 days and sends once you’re switched back on and sign in.": "आपका अकाउंट बंद है। न भेजा गया काम 7 दिन इस फ़ोन में रहेगा, और अकाउंट चालू होकर साइन इन करने पर चला जाएगा।",
-    "Your incentives didn’t load.": "आपके इंसेंटिव लोड नहीं हुए।",
+    "Your account is switched off. Call ops.": "आपका अकाउंट बंद है। ऑप्स को कॉल करें।",
+    "Account switched off. Call ops. Unsent work kept 7 days.": "अकाउंट बंद है। ऑप्स को कॉल करें। न भेजा काम 7 दिन रहेगा।",
     "Your kit didn’t load.": "आपकी किट लोड नहीं हुई।",
     "Your kit is empty.": "आपकी किट खाली है।",
     "Your leave didn’t load.": "आपकी छुट्टी लोड नहीं हुई।",
@@ -426,10 +414,8 @@
     "No payslips yet.": "अभी कोई पे-स्लिप नहीं।",
     "PDF, opens in a new tab": "पीडीएफ़, नए टैब में खुलेगी",
     "That payslip didn’t open. Try again.": "पे-स्लिप नहीं खुली। फिर से कोशिश करें।",
-    "Your quality didn’t load.": "आपकी क्वालिटी लोड नहीं हुई।",
+    "Didn’t load.": "लोड नहीं हुआ।",
     "Your week didn’t load.": "आपका हफ़्ता लोड नहीं हुआ।",
-    "You’re offline. Codes need signal.": "आप ऑफ़लाइन हैं। कोड के लिए नेटवर्क चाहिए।",
-    "You’re offline. Reconnect, then sign in.": "आप ऑफ़लाइन हैं। नेटवर्क जोड़ें, फिर साइन इन करें।",
     "after photos": "बाद की फ़ोटो",
     "before": "पहले वाली",
     "before photos": "पहले की फ़ोटो",
@@ -439,7 +425,6 @@
     "ear in the centre": "कान बीच में",
     "fit to book": "फ़िट बुक करना है",
     "free demo": "फ़्री डेमो",
-    "hand back the expired stock and ops are told": "एक्सपायर हुआ सामान लौटाएँ, ऑप्स को बताया गया",
     "last visit": "पिछली विज़िट",
     "leave now": "अभी निकलें",
     "line up the hairline": "हेयरलाइन सीध में रखें",
@@ -455,24 +440,23 @@
     "Call ops.": "ऑप्स को कॉल करें।",
     "Type it instead": "इसके बजाय टाइप करें",
     "the rest to come": "बाकी आने वाले हैं",
-    "Length runs front to back, width side to side.": "लंबाई आगे से पीछे, चौड़ाई एक ओर से दूसरी ओर।",
-    "Nothing in your kit can be fitted without a label now. Scan the hair patch’s label.": "अब आपकी किट में बिना लेबल वाला कुछ भी फ़िट नहीं हो सकता। हेयर पैच का लेबल स्कैन करें।",
+    "Length front to back, width side to side": "लंबाई आगे से पीछे, चौड़ाई साइड से साइड",
+    "No unlabelled ones left. Scan the label.": "बिना लेबल वाला नहीं बचा। लेबल स्कैन करें।",
     "Earlier week": "पिछला हफ़्ता",
     "Later week": "अगला हफ़्ता",
     "No jobs": "कोई जॉब नहीं",
     "Not closed": "बंद नहीं हुआ",
     "Fit today": "आज फ़िट करें",
-    "Nothing to pay now. The client pays by link once fitted.": "अभी कोई पेमेंट नहीं। फ़िट होने के बाद क्लाइंट लिंक से पेमेंट करेंगे।",
+    "Paid by link after the fit.": "फ़िट के बाद लिंक से पेमेंट।",
     "Book the fit": "फ़िट बुक करें",
     "Booking…": "बुक हो रहा है…",
-    "No signal. Try again once there is.": "नेटवर्क नहीं है। नेटवर्क आने पर फिर से कोशिश करें।",
     "The fit wasn’t booked. Try again.": "फ़िट बुक नहीं हुआ। फिर से कोशिश करें।",
-    "Nothing to pay now. The client pays by UPI once fitted.": "अभी कोई पेमेंट नहीं। फ़िट होने के बाद क्लाइंट UPI से पेमेंट करेंगे।",
-    "Booked. It shows on Today in a few minutes.": "बुक हो गया। कुछ मिनट में आज में दिखेगा।",
-    "It can’t be booked now. Ops can book the fit.": "अब बुक नहीं हो सकता। ऑप्स फ़िट बुक कर सकते हैं।",
-    "Booked. It’s on Today.": "बुक हो गया। यह आज में है।",
-    "The client’s fit is already booked.": "क्लाइंट का फ़िट पहले से बुक है।",
-    "Your day has no room for it now. Ops can book the fit.": "आज आपके दिन में अब इसकी जगह नहीं है। ऑप्स फ़िट बुक कर सकते हैं।",
+    "Paid by UPI after the fit.": "फ़िट के बाद UPI से पेमेंट।",
+    "Booked. On Today in a few minutes.": "बुक हो गया। कुछ मिनट में ‘आज’ पर दिखेगा।",
+    "Can’t book it here. Call ops.": "यहाँ बुक नहीं हो सकता। ऑप्स को कॉल करें।",
+    "Booked": "बुक हो गया",
+    "Already booked": "पहले से बुक है",
+    "No time left today. Ops can book the fit.": "आज समय नहीं बचा। ऑप्स फ़िट बुक कर सकते हैं।",
     "fit booked": "फ़िट बुक है",
     "Type": "प्रकार",
     "Casual": "कैज़ुअल",
@@ -484,7 +468,7 @@
     "In their Mane Man app": "उनके Mane Man ऐप में",
     "Check payment": "पेमेंट देखें",
     "Not paid yet": "अभी पेमेंट नहीं हुआ",
-    "Checked as often as this hour allows. Try again later.": "इस घंटे जितनी बार देख सकते थे, देख लिया। बाद में फिर से कोशिश करें।",
+    "Too many checks this hour. Try again later.": "इस घंटे बहुत बार देख लिया। बाद में फिर से कोशिश करें।",
     "Couldn’t check. Try again.": "देखा नहीं जा सका। फिर से कोशिश करें।",
     "Change hair patch": "हेयर पैच बदलें",
     "Can’t pay in the app": "ऐप में पेमेंट नहीं कर सकते",
@@ -496,24 +480,24 @@
     "Remove the hair patch": "हेयर पैच उतारें",
     "Clean the hair patch": "हेयर पैच साफ़ करें",
     "Refit the hair patch": "हेयर पैच दोबारा लगाएँ",
-    "Peel the liners once the hair patch is in position.": "हेयर पैच सही जगह पर हो तब लाइनर हटाएँ।",
+    "Position the hair patch, then peel the liners.": "हेयर पैच सही जगह रखें, फिर लाइनर हटाएँ।",
     "Paid. Start the fit.": "पेमेंट हो गया। फ़िट शुरू करें।",
     "Nothing to pay. Start the fit.": "कोई पेमेंट नहीं। फ़िट शुरू करें।",
     "Waiting for the client to pay": "क्लाइंट के पेमेंट का इंतज़ार",
     "Waiting for ops to refund": "ऑप्स के रिफ़ंड का इंतज़ार",
-    "Ends as a demo. Ops will call to book the fit.": "डेमो के रूप में खत्म होगा। ऑप्स फ़िट बुक करने के लिए कॉल करेंगे।",
-    "The client approves and pays in their app before you fit.": "आपके फ़िट करने से पहले क्लाइंट अपने ऐप में मंज़ूरी देकर पेमेंट करेंगे।",
+    "Ends as a demo. Ops book the fit.": "डेमो बंद होगा। ऑप्स फ़िट बुक करेंगे।",
+    "They approve and pay in their app first.": "पहले वे ऐप में मंज़ूरी और पेमेंट देंगे।",
     "Request items": "आइटम मँगवाएँ",
     "Tools": "टूल",
     "Not in kit": "किट में नहीं",
-    "A whole number.": "पूरी संख्या लिखें।",
+    "Enter a whole number": "पूरी संख्या डालें",
     "Used extra": "ज़्यादा लगा",
     "Running low": "कम हो रहा है",
     "Spilled or broken": "गिर या टूट गया",
     "Note (optional)": "नोट (ज़रूरी नहीं)",
     "Pick an item": "कोई आइटम चुनें",
     "Check what’s left": "कितना बचा है, जाँचें",
-    "Ops may have answered your last request. Check your kit, then try again.": "शायद ऑप्स ने आपकी पिछली रिक्वेस्ट का जवाब दे दिया है। अपनी किट देखें, फिर कोशिश करें।",
+    "Your last request changed. Check your kit.": "पिछली रिक्वेस्ट बदल गई। अपनी किट देखें।",
     "Requested": "मँगवाया",
     "On its way": "रास्ते में",
     "Cancel request": "रिक्वेस्ट रद्द करें",
@@ -545,18 +529,18 @@
     "Send again": "फिर से भेजें",
     "What they accept": "वे क्या मंज़ूर करते हैं",
     "We’ll handle it with care. We can’t guarantee a hair patch we didn’t supply.": "हम इसे ध्यान से संभालेंगे। जो हेयर पैच हमने नहीं दिया, उसकी गारंटी नहीं दे सकते।",
-    "The client hasn’t accepted in their app yet.": "क्लाइंट ने अभी अपने ऐप में मंज़ूरी नहीं दी है।",
+    "The client hasn’t accepted yet.": "क्लाइंट ने अभी मंज़ूरी नहीं दी।",
     "Can’t be serviced": "सर्विस नहीं हो सकती",
     "Photo of the hair patch": "हेयर पैच की फ़ोटो",
-    "The visit closes and the client is refunded in full.": "विज़िट बंद होगी और क्लाइंट को पूरा रिफ़ंड मिलेगा।",
-    "The visit closes and the client gets the free visit back.": "विज़िट बंद होगी और क्लाइंट को फ़्री विज़िट वापस मिलेगी।",
+    "Full refund to the client.": "क्लाइंट को पूरा रिफ़ंड।",
+    "The client gets the free visit back.": "क्लाइंट को फ़्री विज़िट वापस मिलेगी।",
     "Free visit given back": "फ़्री विज़िट वापस दी गई",
     "Take a photo of the hair patch first": "पहले हेयर पैच की फ़ोटो लें",
     "Close and refund": "बंद करें और रिफ़ंड दें",
-    "The whole hair patch in the frame": "पूरा हेयर पैच फ़्रेम में",
+    "The whole hair patch": "पूरा हेयर पैच",
     "The camera’s view of the hair patch": "कैमरे में हेयर पैच",
     "Closed, not serviced": "बंद, सर्विस नहीं हुई",
-    "Refunded in full": "पूरा रिफ़ंड",
+    "Full refund": "पूरा रिफ़ंड",
     "Advance": "एडवांस",
     "Balance": "बाकी रकम",
     "Link": "लिंक",
@@ -565,17 +549,45 @@
     "Send a new link": "नया लिंक भेजें",
     "Send the link": "लिंक भेजें",
     "Record the recommended hair patch first.": "पहले सुझाया गया हेयर पैच दर्ज करें।",
-    "The recommended hair patch has no price today. Ops can help.": "सुझाए गए हेयर पैच की आज कोई कीमत नहीं है। ऑप्स मदद कर सकते हैं।",
-    "Refunded in full if they cancel before the fit.": "फ़िट से पहले कैंसल करने पर पूरा पैसा वापस।",
-    "One is open or paid already.": "एक लिंक पहले से खुला है या उसका पेमेंट हो चुका है।",
-    "This link has closed. Send a new one.": "यह लिंक बंद हो गया है। नया भेजें।",
-    "Razorpay didn’t make the link. Try again in a minute.": "Razorpay ने लिंक नहीं बनाया। एक मिनट में फिर से कोशिश करें।",
-    "Sent as often as today allows. Try again tomorrow.": "आज जितनी बार भेज सकते थे, भेज दिया। कल फिर से कोशिश करें।"
+    "No price for this hair patch. Call ops.": "इस हेयर पैच की कीमत नहीं है। ऑप्स को कॉल करें।",
+    "Full refund if they cancel before the fit.": "फ़िट से पहले रद्द करें तो पूरा रिफ़ंड।",
+    "A link is already open or paid.": "एक लिंक पहले से खुला है या उसका पेमेंट हो चुका है।",
+    "This link has closed.": "यह लिंक बंद हो गया है।",
+    "Couldn’t make the link. Try again.": "लिंक नहीं बना। फिर से कोशिश करें।",
+    "That’s the limit for today. Try again tomorrow.": "आज की लिमिट पूरी हो गई। कल फिर से कोशिश करें।",
+    "No more jobs": "और जॉब नहीं",
+    "Photos didn’t upload": "फ़ोटो अपलोड नहीं हुईं",
+    "No signal · saved on this phone": "नेटवर्क नहीं · इस फ़ोन में सेव है",
+    "It’s open now. Open the job again.": "अब खुला है। जॉब फिर से खोलें।",
+    "Door and flat number": "दरवाज़ा और फ़्लैट नंबर",
+    "Like MM-ESS-0000123-K": "जैसे MM-ESS-0000123-K",
+    "Remove old tape and adhesive with solvent.": "सॉल्वेंट से पुरानी टेप और गोंद हटाएँ।",
+    "A trimmed base can’t be undone.": "कटा बेस वापस नहीं जुड़ता।",
+    "Blend at the sides and back.": "साइड और पीछे ब्लेंड करें।",
+    "Out · hand back the expired stock": "खत्म · एक्सपायर हुआ सामान लौटाएँ"
   },
   "templates": {
-    "{rejectBody} Fix it and tap Next.": "{rejectBody} ठीक करें और अगला दबाएँ।",
-    "Between {first} and {last} days.": "{first} से {last} दिन के बीच।",
-    "Between {first} and {last}": "{first} से {last} के बीच"
+    "Between {first} and {last}": "{first} से {last} के बीच",
+    "Running over · finish by {finishBy}": "देर हो रही है · {finishBy} तक पूरा करें",
+    "{who} doesn’t take WhatsApp updates.": "{who} WhatsApp पर अपडेट नहीं लेते।",
+    "The hair profile says {inProfile}. Check with ops first.": "हेयर प्रोफ़ाइल में {inProfile} है। पहले ऑप्स से पूछें।",
+    "You’re {km} away.": "आप {km} दूर हैं।",
+    "Can’t be undone. The client pays {price} by link.": "वापस नहीं होगा। क्लाइंट लिंक से {price} देंगे।",
+    "You may be late for your {next} visit": "आपको {next} वाली विज़िट में देर हो सकती है",
+    "{name} removed": "{name} हटाया",
+    "{day} · was {days} days": "{day} · पहले {days} दिन",
+    "{day} · package {days} days": "{day} · पैकेज {days} दिन",
+    "{least} to {most} days": "{least} से {most} दिन",
+    "{product} in your kit · from {time}": "{product} आपकी किट में · {time}\u00a0से",
+    "Payment link for {product}.": "{product} का पेमेंट लिंक।",
+    "Ends as a demo. Ops book {product}, paid at the fit.": "डेमो बंद होगा। ऑप्स {product} बुक करेंगे, पेमेंट फ़िट पर।",
+    "Code {code} applied at booking": "कोड {code} बुकिंग पर लगा",
+    "Code {code} applied": "कोड {code} लगा",
+    "{minutes} min before": "{minutes} मिनट पहले",
+    "At {hour}:00 {pm}": "{hour}:00 {pm} पर",
+    "Paid for {product}. Ops must refund it first.": "{product} का पेमेंट हो चुका है। पहले ऑप्स रिफ़ंड करेंगे।",
+    "Received out of {sent}": "{sent} में से मिले",
+    "Out, {short} short · hand back the expired stock": "खत्म, {short} कम · एक्सपायर हुआ सामान लौटाएँ"
   },
   "patterns": [
     {
@@ -599,22 +611,6 @@
       "hi": "$1 को विज़िट से हटाएँ?"
     },
     {
-      "match": "^(.+) is off the visit\\.$",
-      "hi": "$1 विज़िट से हटा दिया गया।"
-    },
-    {
-      "match": "^(.+)\\. Their package’s usual\\.$",
-      "hi": "$1। उनके पैकेज के हिसाब से।"
-    },
-    {
-      "match": "^(.+)\\. Was ([^·]+) days\\.$",
-      "hi": "$1। पहले $2 दिन थे।"
-    },
-    {
-      "match": "^(.+)\\. Their package’s is ([^·]+) days\\.$",
-      "hi": "$1। उनके पैकेज में $2 दिन हैं।"
-    },
-    {
       "match": "^([^·]+) days from now$",
       "hi": "आज से $1 दिन"
     },
@@ -629,10 +625,6 @@
     {
       "match": "^(.+) at the latest\\.$",
       "hi": "$1 या उससे पहले का दिन चुनें।"
-    },
-    {
-      "match": "^Received, of ([^·]+)$",
-      "hi": "$1 में से मिले"
     },
     {
       "match": "^Receive all ([^·]+)$",
@@ -727,10 +719,6 @@
       "hi": "$1 काम"
     },
     {
-      "match": "^([^·]+) · ([^·]+)\\. Tap to retry\\.$",
-      "hi": "$1 · $2। फिर से भेजने के लिए टैप करें।"
-    },
-    {
       "match": "^([^·]+)% density$",
       "hi": "$1% डेंसिटी"
     },
@@ -742,36 +730,45 @@
       "match": "^From demo, ([^·]+)$",
       "hi": "डेमो से, $1"
     },
-    { "match": "^1 hour, done by ([^·]+)$", "hi": "1 घंटा, $1 तक पूरी" },
-    { "match": "^(.+), done by ([^·]+)$", "hi": "$1, $2 तक पूरी" },
     {
-      "match": "^It can’t be changed back\\. The client gets a payment link for (.+) when they agree\\.$",
-      "hi": "इसे वापस नहीं बदला जा सकता। मंज़ूरी देने पर क्लाइंट को $1 का पेमेंट लिंक मिलेगा।"
+      "match": "^1 hour, done by ([^·]+)$",
+      "hi": "1 घंटा, $1 तक पूरी"
     },
     {
-      "match": "^(.+) incl\\. GST\\. The payment link goes when they agree\\.$",
-      "hi": "$1, GST सहित। मंज़ूरी मिलने पर पेमेंट लिंक जाएगा।"
+      "match": "^(.+), done by ([^·]+)$",
+      "hi": "$1, $2 तक पूरी"
     },
-    { "match": "^(.+) incl\\. GST$", "hi": "$1, GST सहित" },
+    {
+      "match": "^(.+) incl\\. GST$",
+      "hi": "$1, GST सहित"
+    },
     {
       "match": "^Taken ([^·]+)$",
       "hi": "$1 पर ली"
     },
     {
-      "match": "^This deletes ([^·]+) photos? and ([^·]+) actions? from this phone\\.$",
-      "hi": "इससे इस फ़ोन से $1 फ़ोटो और $2 एंट्री मिट जाएँगी।"
+      "match": "^([^·]+) photos? and ([^·]+) actions? will be lost\\.$",
+      "hi": "$1 फ़ोटो और $2 एंट्री खो जाएँगी।"
     },
     {
-      "match": "^This deletes ([^·]+) photos? from this phone\\.$",
-      "hi": "इससे इस फ़ोन से $1 फ़ोटो मिट जाएँगी।"
+      "match": "^1 photo will be lost\\.$",
+      "hi": "1 फ़ोटो खो जाएगी।"
     },
     {
-      "match": "^This deletes ([^·]+) actions? from this phone\\.$",
-      "hi": "इससे इस फ़ोन से $1 एंट्री मिट जाएँगी।"
+      "match": "^([^·]+) photos will be lost\\.$",
+      "hi": "$1 फ़ोटो खो जाएँगी।"
     },
     {
-      "match": "^This deletes\\s+from this phone\\.$",
-      "hi": "इससे इस फ़ोन से सब मिट जाएगा।"
+      "match": "^1 action will be lost\\.$",
+      "hi": "1 एंट्री खो जाएगी।"
+    },
+    {
+      "match": "^([^·]+) actions will be lost\\.$",
+      "hi": "$1 एंट्री खो जाएँगी।"
+    },
+    {
+      "match": "^will be lost\\.$",
+      "hi": "खो जाएँगे।"
     },
     {
       "match": "^([^·]+) actions? waiting$",
@@ -784,10 +781,6 @@
     {
       "match": "^([^·]+) uploads? failed$",
       "hi": "$1 अपलोड नहीं हुए"
-    },
-    {
-      "match": "^([^·]+) min before you need to set off$",
-      "hi": "निकलने से $1 मिनट पहले"
     },
     {
       "match": "^([^·]+) jobs? today$",
@@ -998,10 +991,6 @@
       "hi": "$1 मिनट से कम"
     },
     {
-      "match": "^Your next visit is at (.+)$",
-      "hi": "आपकी अगली विज़िट: $1"
-    },
-    {
       "match": "^(\\d[\\d:]* ?(?:am|pm)) today$",
       "hi": "आज $1"
     },
@@ -1016,10 +1005,6 @@
     {
       "match": "^Name and address from ([^·]+)\\.$",
       "hi": "नाम और पता $1 से दिखेगा।"
-    },
-    {
-      "match": "^Open since ([^·]+)\\. Go back and open the job again\\.$",
-      "hi": "$1 से खुला है। वापस जाकर जॉब फिर से खोलें।"
     },
     {
       "match": "^Ops moved this job to ([^·]+) on ([^·]+) at ([^·]+)\\.$",
@@ -1066,24 +1051,12 @@
       "hi": "$1 को भेजा"
     },
     {
-      "match": "^([^·]+) doesn’t take WhatsApp updates\\. Call instead\\.$",
-      "hi": "$1 WhatsApp पर अपडेट नहीं लेते। कॉल करें।"
-    },
-    {
       "match": "^([^·]+) is in your kit$",
       "hi": "$1 आपकी किट में है"
     },
     {
-      "match": "^([^·]+) in your kit\\. Ops will send more\\.$",
-      "hi": "किट में $1। ऑप्स और भेजेंगे।"
-    },
-    {
       "match": "^([^·]+) in your kit$",
       "hi": "किट में $1"
-    },
-    {
-      "match": "^None in your kit\\. Ops will send more\\.$",
-      "hi": "आपकी किट में नहीं। ऑप्स और भेजेंगे।"
     },
     {
       "match": "^([^·]+) is out of range$",
@@ -1134,14 +1107,6 @@
       "hi": "$1 वाले जॉब के लिए"
     },
     {
-      "match": "^Running over · finish by ([^·]+) for the ([^·]+) job$",
-      "hi": "देर हो रही है · $2 वाले जॉब के लिए $1 तक पूरा करें"
-    },
-    {
-      "match": "^At ([^·]+), the next day’s jobs$",
-      "hi": "$1, अगले दिन के जॉब"
-    },
-    {
       "match": "^Add ([^·]+)$",
       "hi": "$1 जोड़ें"
     },
@@ -1162,24 +1127,8 @@
       "hi": "चेक इन $1 पर खुलेगा।"
     },
     {
-      "match": "^Closing sends the client a payment link for ([^·]+)\\.$",
-      "hi": "बंद करने पर क्लाइंट को $1 का पेमेंट लिंक जाएगा।"
-    },
-    {
-      "match": "^Code ([^·]+) applied at booking\\. The payment link will take it off\\.$",
-      "hi": "कोड $1 बुकिंग पर लगा था। पेमेंट लिंक में छूट मिलेगी।"
-    },
-    {
-      "match": "^Code ([^·]+) applied\\. The payment link will take it off\\.$",
-      "hi": "कोड $1 लग गया। पेमेंट लिंक में छूट मिलेगी।"
-    },
-    {
       "match": "^Done: ([^·]+)$",
       "hi": "पूरा: $1"
-    },
-    {
-      "match": "^Ends as a demo\\. Ops will call to book ([^·]+); it’s paid at that visit\\.$",
-      "hi": "डेमो के तौर पर बंद होगी। ऑप्स $1 बुक करने के लिए कॉल करेंगे; पेमेंट उसी विज़िट पर होगा।"
     },
     {
       "match": "^Expired ([^·]+)$",
@@ -1209,7 +1158,10 @@
       "match": "^Old hair patch, removed ([^·]+)$",
       "hi": "पुराना हेयर पैच, $1 को उतारा"
     },
-    { "match": "^Open (.+) hours$", "hi": "$1 घंटे खुला" },
+    {
+      "match": "^Open (.+) hours$",
+      "hi": "$1 घंटे खुला"
+    },
     {
       "match": "^Open ([^·]+)$",
       "hi": "$1 खोलें"
@@ -1225,10 +1177,6 @@
     {
       "match": "^([^·]+) jobs? left$",
       "hi": "$1 जॉब बाकी"
-    },
-    {
-      "match": "^([^·]+) · ([^·]+)\\. Tap to fix\\.$",
-      "hi": "$1 · $2। ठीक करने के लिए टैप करें।"
     },
     {
       "match": "^Ops sent this back: ([^·]+)$",
@@ -1263,10 +1211,6 @@
       "hi": "$1 फिर से लें"
     },
     {
-      "match": "^The hair profile says ([^·]+)\\. Check with ops before you fit\\.$",
-      "hi": "हेयर प्रोफ़ाइल में $1 लिखा है। फ़िट करने से पहले ऑप्स से पूछें।"
-    },
-    {
       "match": "^The ([^·]+) photos wouldn’t upload\\. Take them again\\.$",
       "hi": "$1 की फ़ोटो अपलोड नहीं हुईं। फिर से लें।"
     },
@@ -1293,10 +1237,6 @@
     {
       "match": "^Yesterday, ([^·]+)$",
       "hi": "कल, $1"
-    },
-    {
-      "match": "^You are ([^·]+) from the address\\.$",
-      "hi": "आप पते से $1 दूर हैं।"
     },
     {
       "match": "^tomorrow ([^·]+)$",
@@ -1443,16 +1383,8 @@
       "hi": "$1–$2 इंच"
     },
     {
-      "match": "^(.+) is in your kit\\. Fit from ([^·]+)\\.$",
-      "hi": "$1 आपकी किट में है। $2 से फ़िट करें।"
-    },
-    {
       "match": "^([^·]+) days? left$",
       "hi": "$1 दिन बाकी"
-    },
-    {
-      "match": "^Paid for ([^·]+)\\. Ops refund it before another is sent\\.$",
-      "hi": "$1 का पेमेंट हो चुका है। दूसरा भेजने से पहले ऑप्स इसे रिफ़ंड करेंगे।"
     },
     {
       "match": "^([^·]+) items?$",
@@ -1466,9 +1398,18 @@
       "match": "^([^·]+) \\+ ([^·]+)$",
       "hi": "$1 + $2"
     },
-    { "match": "^(.+), by link before the fit$", "hi": "$1, फ़िट से पहले लिंक से" },
-    { "match": "^(.+) incl\\. GST \\((.+)%\\)$", "hi": "$1 GST सहित ($2%)" },
-    { "match": "^Send (.+) a link for (.+)\\?$", "hi": "$1 को $2 का लिंक भेजें?" }
+    {
+      "match": "^(.+), by link before the fit$",
+      "hi": "$1, फ़िट से पहले लिंक से"
+    },
+    {
+      "match": "^(.+) incl\\. GST \\((.+)%\\)$",
+      "hi": "$1 GST सहित ($2%)"
+    },
+    {
+      "match": "^Send (.+) a link for (.+)\\?$",
+      "hi": "$1 को $2 का लिंक भेजें?"
+    }
   ],
   "dateTokens": {
     "Jan": "जन",

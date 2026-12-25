@@ -117,7 +117,7 @@ test("says when a job under way runs into the next", async ({ page }) => {
   fake.progress = { ...NOTHING_DONE, checked_in_at: begun, started_at: begun, steps_done: ["before_photos"] };
   await page.goto("/");
   await expect(nextJob(page)).toContainText(techCopy.today.next.inProgress);
-  await expect(nextJob(page)).toContainText(techCopy.today.runsOver("11 am", "11:30 am"));
+  await expect(nextJob(page)).toContainText(techCopy.today.runsOver("11 am"));
   for (const width of [390, 360]) {
     await page.setViewportSize({ width, height: 844 });
     expect(await wrappedBadly(page), `at ${String(width)} px`).toEqual([]);

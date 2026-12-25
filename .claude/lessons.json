@@ -6450,6 +6450,45 @@
    "added": "2026-12-24",
    "ref": "test/dom/ops-messages.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M574",
+   "class": "words-true",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a shorter line that says what is happening (sending, booked, paid) is held to every path that shows it: one also shown when a stopped step holds a visit back cannot say it is sending",
+   "source": "PR 60 round 1 on 6783fc968 (logic)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/tech-content.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M575",
+   "class": "line-breaks",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a hyphened word in a line that may wrap (no-show) is kept whole with codeWhole, and a Hindi particle after a value with a no-break space",
+   "source": "PR 60 round 1 on 6783fc968 (ui)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/tech-content.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M576",
+   "class": "line-breaks",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a line over a camera or a fixed-height view that only just fits on one line here can take two on CI's fonts or a narrower phone: the layout gives way to the lines the words really take, never to a height written for one, and its test includes a width where they do take two",
+   "source": "PR 60, CI on 3eada4a00 (browser tests 5 of 5)",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "test"
   }
  ]
 }

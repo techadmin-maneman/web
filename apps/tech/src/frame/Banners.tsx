@@ -39,7 +39,7 @@ const hearCamera = (hear: () => void) => {
 
 /**
  * The phone has no room for what the technician does: the prototype's red line, above whichever screen is showing,
- * unless the camera is saying it in its own words under its head.
+ * unless the camera is saying it under its own head.
  */
 export function StorageFull() {
   const full = useStorageFull();
@@ -47,12 +47,12 @@ export function StorageFull() {
   if (!full || camera) return null;
   return (
     <p className={light.full} role="alert">
-      {storage.bar}
+      {storage.full}
     </p>
   );
 }
 
-/** The camera's line for a full phone, under its head and in its words; the frame's line stands aside while it shows. */
+/** The camera's line for a full phone, under its head; the frame's line stands aside while it shows. */
 export function CameraStorageFull({ className }: { readonly className: string | undefined }) {
   useLayoutEffect(() => {
     saidOnCamera += 1;
@@ -64,7 +64,7 @@ export function CameraStorageFull({ className }: { readonly className: string | 
   }, []);
   return (
     <p className={className} role="alert">
-      {storage.camera}
+      {storage.full}
     </p>
   );
 }
