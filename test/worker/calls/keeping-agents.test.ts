@@ -9,7 +9,7 @@ import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { AGENT_WORDS_AT_MOST } from "../../../src/policy/call-agents.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
-import { heldAs, madeUpAgents } from "./made-up-agents.ts";
+import { approve, heldAs, madeUpAgents } from "./made-up-agents.ts";
 
 const DEMO = "demo_booking";
 const run = (sql: string, ...values: unknown[]) =>
@@ -18,22 +18,6 @@ const run = (sql: string, ...values: unknown[]) =>
     .run();
 const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
 
-/** Approves a kind's next version, with these changes to the one before. */
-async function approve(kind: string, changes: Readonly<Record<string, unknown>> = {}) {
-  const written = { opening_en: "Hello {{1}}", opening_hi: "नमस्ते {{1}}", brief: "Ask how it is.", voice: "asha" };
-  await run(
-    `INSERT INTO call_kind_versions (id, kind_id, version, shape, revision, set_at, approved_by, approved_at)
-     SELECT ?2, kind_id, version + 1, json_patch(json_patch(shape, ?3), ?4), ?2, ?5, 'neha', ?5 FROM call_kind_versions
-     WHERE kind_id = ?1 ORDER BY version DESC LIMIT 1`,
-    kind,
-    crypto.randomUUID(),
-    JSON.stringify(kindsApproved.has(kind) ? {} : written),
-    JSON.stringify(changes),
-    NOW.toISOString(),
-  );
-  kindsApproved.add(kind);
-}
-let kindsApproved: Set<string>;
 let line: ReturnType<typeof madeUpAgents>;
 
 const keep = (now = NOW, calls = 40) => {
@@ -55,7 +39,6 @@ async function isInStep(kind: string): Promise<boolean> {
 beforeEach(async () => {
   captureLogs();
   await markDatabase();
-  kindsApproved = new Set();
   line = madeUpAgents();
 });
 
@@ -210,7 +193,7 @@ describe("an agent kept in step", () => {
 describe("the daily look", () => {
   const check = (now = NOW) =>
     checkAgents({ db: env.DB, keeper: line.keeper, budget: createCallBudget(40), now, log: createLogger() });
-  const edits = () => env.DB.prepare("SELECT kind_id, edits FROM call_agent_edits").first();
+  const edits = () => env.DB.prepare("SELECT kind_id, edits, parts, put_back_at FROM call_agent_edits").first();
 
   it("finds nothing where nobody touched them", async () => {
     await approve(DEMO);
@@ -232,10 +215,24 @@ describe("the daily look", () => {
         { part: "words", now: "Said by somebody else" },
         { part: "extra", now: "" },
       ]),
+      parts: JSON.stringify([{ part: "other", now: "" }]),
+      put_back_at: null,
     });
-    await keep();
+    await keep(later(5));
     expect(await isInStep(DEMO)).toBe(true);
+    expect(await edits()).toMatchObject({ put_back_at: later(5).toISOString() });
     expect(await check()).toEqual([]);
+  });
+
+  it("keeps nothing of a change where the agent could not be marked, and finds it again", async () => {
+    await approve(DEMO);
+    await keep();
+    const agent = line.agents.get("agent-1");
+    if (agent !== undefined) agent.live = "Said by somebody else";
+    await run("UPDATE call_agents SET held_by = 'a-job', held_until = ?1", later(10).toISOString());
+    expect(await check()).toEqual([]);
+    expect(await edits()).toBeNull();
+    expect(await check(later(11))).toEqual([{ kind: DEMO, found: "edited" }]);
   });
 
   it("does not take one still to be updated for one changed there", async () => {

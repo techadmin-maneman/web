@@ -35,7 +35,11 @@ CREATE TABLE call_agent_edits (
   provider TEXT NOT NULL,
   -- Each thing changed: where, and what it said there (JSON).
   edits TEXT NOT NULL,
-  found_at TEXT NOT NULL
+  -- The same by our own names: an opening line, the brief, or `other` for all else (JSON).
+  parts TEXT NOT NULL,
+  found_at TEXT NOT NULL,
+  -- When ours was live again; NULL until then.
+  put_back_at TEXT
 );
 
 CREATE INDEX call_agent_edits_by_kind ON call_agent_edits (kind_id, found_at);

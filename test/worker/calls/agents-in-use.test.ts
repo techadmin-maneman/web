@@ -3,7 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
-import { agentsInUse, agentStanding } from "../../../src/domain/calls/call-agents.ts";
+import { agentsInUse } from "../../../src/domain/calls/call-agents.ts";
 import { serveCalls } from "../../../src/domain/calls/placing-calls.ts";
 import type { Pass } from "../../../src/domain/flows/pass.ts";
 import { callStep } from "../../../src/domain/flows/step-kinds.ts";
@@ -84,24 +84,4 @@ it("has as ready only an agent brought live, of a kind not retired, at the provi
     { kind: KIND, id: `${KIND}-agent`, version: "version-1", kindVersion: 4 },
   ]);
   expect(await agentsInUse(env.DB, "sparrow")).toEqual([]);
-});
-
-it("stands as getting ready, updating, up to date or not updated, with why", async () => {
-  const standing = (version = 4) => agentStanding(env.DB, { provider: "bolna", kind: KIND, version });
-  const set = (changes: string) => run(`UPDATE call_agents SET ${changes}`);
-  expect(await standing()).toEqual({ state: "getting_ready", synced: null, fault: null });
-  await agent(KIND, null);
-  expect(await standing()).toMatchObject({ state: "getting_ready" });
-  await set("live_version = 'v', next_hash = 'h'");
-  expect(await standing()).toMatchObject({ state: "updating" });
-  const at = after(0).toISOString();
-  await set(`next_hash = NULL, live_hash = 'h', synced_at = '${at}'`);
-  expect(await standing()).toEqual({ state: "up_to_date", synced: at, fault: null });
-  expect(await standing(5)).toMatchObject({ state: "updating" });
-  await set(`fault = 'too_long', fault_detail = '120', fault_since = '${at}'`);
-  expect(await standing(5)).toEqual({
-    state: "not_updated",
-    synced: at,
-    fault: { why: "too_long", detail: "120", since: at },
-  });
 });

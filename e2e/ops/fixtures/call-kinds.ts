@@ -59,6 +59,7 @@ export const DEMO_BOOKING: Kind = {
   held_by: [],
   files: FILES,
   too_long: null,
+  agent: null,
   revision: "11111111-1111-4111-8111-000000000003",
   history: [
     { version: 2, approved: NEHA, changes: [{ part: "brief" }] },

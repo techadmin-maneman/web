@@ -705,7 +705,9 @@ Made by `0334_call_agents.sql`.
 | `kind_id` | TEXT | no |  | → `call_kinds.id` |  |
 | `provider` | TEXT | no |  |  |  |
 | `edits` | TEXT | no |  |  | Each thing changed: where, and what it said there (JSON). |
+| `parts` | TEXT | no |  |  | The same by our own names: an opening line, the brief, or `other` for all else (JSON). |
 | `found_at` | TEXT | no |  |  |  |
+| `put_back_at` | TEXT | yes |  |  | When ours was live again; NULL until then. |
 
 Indexes:
 

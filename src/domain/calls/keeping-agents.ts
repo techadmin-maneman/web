@@ -26,11 +26,14 @@ export interface Keeping {
   readonly log: Logger;
 }
 
+/** Why an agent is not in step: the first is tried again by itself, the others wait for somebody. */
+export const FAULTS = ["unreachable", "refused", "too_long"] as const;
+type Fault = (typeof FAULTS)[number];
 export type AgentRow = Rows["call_agents"];
 /** What one run came to: `kind` is the one it had, and `state` how far it got. */
 export interface Kept {
   readonly kind: string;
-  readonly state: "in_step" | "stopped" | "gone" | NonNullable<AgentRow["fault"]>;
+  readonly state: "in_step" | "stopped" | "gone" | Fault;
   /** Since when it has failed; null where it did not. */
   readonly since: string | null;
 }
@@ -155,6 +158,12 @@ async function bringInStep(
     await keep({ live_version: live, kind_version: version });
   }
   for (const change of changes.filter(({ after }) => after)) await ask(change.run, "unreachable");
+  await keeping.db
+    .prepare(
+      "UPDATE call_agent_edits SET put_back_at = ?3 WHERE kind_id = ?1 AND provider = ?2 AND put_back_at IS NULL",
+    )
+    .bind(spec.kind, keeper.name, now.toISOString())
+    .run();
   await keep({
     live_hash: hash,
     kind_version: version,
@@ -173,7 +182,9 @@ function leaves(
   if (why.state === "later") return { state: "stopped", since: null, changes: {} };
   if (why.state === "gone") return { state: "gone", since: null, changes: { ...NOT_MADE, ...WELL } };
   const fault = why.state === "refused" ? "refused" : "unreachable";
-  const since = row.fault === fault && row.fault_since !== null ? row.fault_since : now.toISOString();
+  // One refused is not tried again as it is, so each refusal is a new one.
+  const isStill = fault === "unreachable" && row.fault === fault;
+  const since = (isStill ? row.fault_since : null) ?? now.toISOString();
   const again = fault === "refused" ? null : new Date(now.getTime() + TRY_AGAIN_MS).toISOString();
   const detail = why.state === "refused" ? why.code : null;
   return { state: fault, since, changes: { fault, fault_detail: detail, fault_since: since, try_at: again } };

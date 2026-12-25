@@ -49,6 +49,15 @@ function partOf(files: readonly AgentFile[], role: LibraryRole, title: string): 
   return own.length === 0 ? [] : [`# ${title}`, ...own.map(({ name, text }) => `## ${plain(name)}\n${plain(text)}`)];
 }
 
+const BRIEF_TITLE = "# This kind of call";
+
+/** The brief in an agent's words as somebody left them; null where it is as ours is, or cannot be told from the rest. */
+export function briefChanged(words: string, ours: string): string | null {
+  const [, after] = words.split(`${BRIEF_TITLE}\n\n`);
+  const brief = after?.split("\n\n# ")[0]?.trim() ?? "";
+  return brief === "" || brief === plain(ours) ? null : brief;
+}
+
 /** What an agent is told, its files in the order they are picked. */
 function wordsOf({ brief, never }: CallKindShape, files: readonly AgentFile[]): AgentWords[] {
   const rules = [
@@ -60,7 +69,7 @@ function wordsOf({ brief, never }: CallKindShape, files: readonly AgentFile[]): 
   const own = [
     "# Who you are",
     ...rules,
-    "# This kind of call",
+    BRIEF_TITLE,
     plain(brief),
     ...PARTS.flatMap(([role, title]) => partOf(files, role, title)),
     "# What this call is for",
@@ -75,7 +84,7 @@ function wordsOf({ brief, never }: CallKindShape, files: readonly AgentFile[]): 
 
 /** As the database counts a text: a letter JavaScript keeps in two halves is one. */
 const lengthOf = (words: readonly AgentWords[]): number =>
-  words.reduce((sum, part) => sum + ("text" in part ? [...part.text].length : 0), 0);
+  words.reduce((sum, part) => sum + ("text" in part ? Array.from(part.text).length : 0), 0);
 
 export type AgentMade =
   | { readonly state: "made"; readonly spec: AgentSpec }

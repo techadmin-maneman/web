@@ -215,7 +215,9 @@ export interface Rows {
     readonly kind_id: string;
     readonly provider: string;
     readonly edits: string;
+    readonly parts: string;
     readonly found_at: string;
+    readonly put_back_at: string | null;
   };
   readonly call_agents: {
     readonly kind_id: string;

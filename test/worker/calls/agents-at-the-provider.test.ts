@@ -3,7 +3,7 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 import { createLogger } from "../../../src/log.ts";
-import { agentOf, type AgentSpec } from "../../../src/policy/call-agents.ts";
+import { agentOf, briefChanged, type AgentSpec } from "../../../src/policy/call-agents.ts";
 import { MODELS, newKind, VOICES, type CallKindShape } from "../../../src/policy/call-kinds.ts";
 import { createBolnaAgents } from "../../../src/providers/calling/bolna-agents.ts";
 import { captureLogs } from "../basics.ts";
@@ -113,11 +113,11 @@ describe("what its calls are read for", () => {
     const changes = await agents.resultChanges("agent-1", spec);
     sent = [];
     for (const { run } of changes.state === "done" ? changes.value : []) await run();
-    const groups = Map.groupBy(sent, ({ body }) => String(body?.["category"]));
+    const groups = Map.groupBy(sent, ({ body }) => String(body?.category));
     return [...groups].map(([name, all]) => ({
       id: `c-${name}`,
       name,
-      model: all[0]?.body?.["model"],
+      model: all[0]?.body?.model,
       dispositions: all.map(({ body }, index) => ({ id: `${name}-${String(index)}`, ...body, agent_ids: ["agent-1"] })),
     }));
   };
@@ -174,8 +174,31 @@ it("finds what was changed there, and takes no default of the provider's for a c
   answers["GET /v3/agent/agent-1"] = () => Response.json({ ...live, agent_welcome_message: "Changed by hand" });
   expect(await agents.edited("agent-1", specOf())).toEqual({
     state: "done",
-    value: [{ part: "agent_welcome_message", now: "Changed by hand" }],
+    value: [
+      {
+        part: "agent_welcome_message",
+        now: "Changed by hand",
+        ours: { part: "opening_hi", text: "Changed by hand" },
+      },
+    ],
   });
+});
+
+it("says which words of ours were changed there, the first name as we write it", async () => {
+  answers["POST /v3/agent"] = () => Response.json({ agent_id: "agent-1" }, { status: 201 });
+  await agents.make(specOf());
+  const body = JSON.stringify({ ...sent[0]?.body });
+  const { agent_config, composition_by_language } = JSON.parse(
+    body.replaceAll("Hello {first_name}", "Hi {first_name}").replaceAll("Ask how the week went.", "Ask nothing."),
+  ) as Record<string, Json>;
+  answers["GET /v3/agent/agent-1"] = () => Response.json({ ...agent_config, composition_by_language });
+  const edited = await agents.edited("agent-1", specOf());
+  if (edited.state !== "done") throw new Error(edited.state);
+  expect(edited.value.map(({ ours }) => ours?.part)).toEqual(["opening_en", "words", "words"]);
+  expect(edited.value[0]?.ours?.text).toBe("Hi {{1}}");
+  expect(briefChanged(edited.value[1]?.ours?.text ?? "", SHAPE.brief)).toBe("Ask nothing.");
+  expect(briefChanged(edited.value[1]?.ours?.text ?? "", "Ask nothing.")).toBeNull();
+  expect(briefChanged("Words with no title", SHAPE.brief)).toBeNull();
 });
 
 it("has a voice and a model for each of ours, and says one agent the same way twice", () => {

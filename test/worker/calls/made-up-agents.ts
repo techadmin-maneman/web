@@ -1,8 +1,21 @@
 // A provider that holds agents, made up: what it has is looked at, and any call to it may be made to fail, before it did
 // what was asked or after.
 
+import { env } from "cloudflare:workers";
 import type { AgentSpec } from "../../../src/policy/call-agents.ts";
 import type { AgentKeeper, Answered } from "../../../src/providers/calling/agents.ts";
+import { NOW } from "../basics.ts";
+
+const WRITTEN = { opening_en: "Hello {{1}}", opening_hi: "नमस्ते {{1}}", brief: "Ask how it is.", voice: "asha" };
+/** Approves a kind's next version: written out, with these changes. */
+export const approve = (kind: string, changes: Readonly<Record<string, unknown>> = {}, at = NOW) =>
+  env.DB.prepare(
+    `INSERT INTO call_kind_versions (id, kind_id, version, shape, revision, set_at, approved_by, approved_at)
+     SELECT ?2, kind_id, version + 1, json_patch(shape, ?3), ?2, ?4, 'neha', ?4 FROM call_kind_versions
+     WHERE kind_id = ?1 ORDER BY version DESC LIMIT 1`,
+  )
+    .bind(kind, crypto.randomUUID(), JSON.stringify({ ...WRITTEN, ...changes }), at.toISOString())
+    .run();
 
 type Fails = "unreachable" | "lost" | "refused" | "busy";
 export interface HeldAgent {

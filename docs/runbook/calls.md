@@ -83,7 +83,7 @@ SELECT kind_id, kind_version, synced_at, fault, fault_detail, fault_since, try_a
 - **What somebody changed there**, now put back:
 
   ```sql
-  SELECT kind_id, found_at, edits FROM call_agent_edits ORDER BY found_at DESC LIMIT 5;
+  SELECT kind_id, found_at, put_back_at, edits FROM call_agent_edits ORDER BY found_at DESC LIMIT 5;
   ```
 
 ## Switching it off

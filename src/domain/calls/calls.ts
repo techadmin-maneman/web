@@ -316,11 +316,11 @@ export async function callsToPlace(served: Served, kinds: readonly string[] | nu
   const { values, bind } = binding(now.toISOString(), PER_MINUTE);
   const ready = kinds === null ? null : bind(JSON.stringify(kinds));
   const ofReady =
-    ready === null ? "" : ` AND ${stepSql("c")} ->> '$.call_kind' IN (SELECT value FROM json_each(${ready}))`;
+    ready === null ? "TRUE" : `${stepSql("c")} ->> '$.call_kind' IN (SELECT value FROM json_each(${ready}))`;
   const { results } = await db
     .prepare(
       `SELECT c.id, c.tries FROM calls c WHERE c.state = 'due' AND c.due_at <= ?1 AND ${mayGoNowSql("c", served, bind)}
-         AND ${mayStillGoSql("c", served, bind)}${ofReady} ORDER BY c.due_at LIMIT ?2`,
+         AND ${mayStillGoSql("c", served, bind)} AND ${ofReady} ORDER BY c.due_at LIMIT ?2`,
     )
     .bind(...values)
     .all<Try>();

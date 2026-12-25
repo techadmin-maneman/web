@@ -44,6 +44,9 @@ export interface AgentKeeper {
 
 /** One thing changed at the provider: where, and what it says there now. */
 export interface Edited {
+  /** By the provider's own name. */
   readonly part: string;
   readonly now: string;
+  /** The words of ours it holds, as we write them; left out where it holds none. */
+  readonly ours?: { readonly part: "opening_en" | "opening_hi" | "words"; readonly text: string };
 }

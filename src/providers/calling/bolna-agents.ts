@@ -24,7 +24,7 @@ export function ruleOf(name: string): number | null {
   return place === undefined ? null : Number(place) - 1;
 }
 
-/** Our names for a model and a voice, each as Bolna has it. GPT-4.1 mini, its default, stops on 31 December 2026. */
+/** Our names for a model and a voice, each as Bolna has it. Its own default, GPT-4.1 mini, is being withdrawn. */
 const MODELS = { model_1: "gpt-5.4-mini", model_2: "gpt-5.6-luna" } as const satisfies Record<
   AgentSpec["model"],
   string
@@ -40,7 +40,10 @@ const LANGUAGES = ["en", "hi"] as const;
 /** "{{1}}" of ours, as the variable a call brings. */
 const openingOf = (text: string): string => text.replaceAll("{{1}}", "{first_name}");
 
-const blocksOf = (words: readonly AgentWords[]) =>
+type Block =
+  | { readonly type: "text"; readonly text: string }
+  | { readonly type: "variable"; readonly scope: "execution"; readonly name: string };
+const blocksOf = (words: readonly AgentWords[]): Block[] =>
   words.map((part) =>
     "text" in part ? { type: "text", text: part.text } : { type: "variable", scope: "execution", name: part.slot },
   );
@@ -95,7 +98,7 @@ function configOf(name: string, { opening, model, voice }: AgentSpec) {
 /** The whole agent, its words the same in both languages: they are told which to speak. */
 function bodyOf(name: string, spec: AgentSpec) {
   const spoken = { en: "Speak English.", hi: "Speak Hindi, with the English words people use." };
-  const prompt = (language: (typeof LANGUAGES)[number]) => [
+  const prompt = (language: (typeof LANGUAGES)[number]): Block[] => [
     { type: "text", text: `${spoken[language]}\n\n` },
     ...blocksOf(spec.words),
   ];
@@ -112,7 +115,7 @@ const versionOf = (body: Body) => ({
   agent_prompts: {
     task_1: {
       system_prompt: body.composition_by_language.hi
-        .map((block) => ("text" in block ? block.text : "name" in block ? `{${String(block.name)}}` : ""))
+        .map((block) => (block.type === "text" ? block.text : `{${block.name}}`))
         .join(""),
     },
   },
@@ -219,6 +222,19 @@ function differences(sent: unknown, held: unknown, part = ""): Edited[] {
   return sent === held ? [] : [{ part, now: typeof held === "string" ? held : JSON.stringify(held ?? null) }];
 }
 
+/** Where an agent holds words of ours; its prompt's second block is all but the line on which language to speak. */
+const HOLDS = new Map<string, NonNullable<Edited["ours"]>["part"]>([
+  ["agent_welcome_message", "opening_hi"],
+  ["tasks.0.tools_config.multilingual_config.languages.hi.welcome_message", "opening_hi"],
+  ["tasks.0.tools_config.multilingual_config.languages.en.welcome_message", "opening_en"],
+  ["composition_by_language.hi.1.text", "words"],
+  ["composition_by_language.en.1.text", "words"],
+]);
+function withOurs(edit: Edited): Edited {
+  const part = HOLDS.get(edit.part);
+  return part === undefined ? edit : { ...edit, ours: { part, text: edit.now.replaceAll("{first_name}", "{{1}}") } };
+}
+
 const Listed = z.array(z.object({ id: z.string().min(1), agent_name: z.string().nullish() }));
 const Held = z.object({
   categories: z.array(
@@ -231,14 +247,16 @@ const Held = z.object({
   ),
 });
 
-/** `environment` is in each agent's name, so that staging and production may share an account and never touch each other's. */
-export function createBolnaAgents(
-  settings: { readonly apiKey: string; readonly environment: string },
-  deps: VendorFetchDependencies,
-): AgentKeeper {
-  const ours = `maneman/${settings.environment}/`;
-  const nameOf = ({ kind }: AgentSpec) => `${ours}${kind}`;
+const at = (id: string): string => encodeURIComponent(id);
+const parsed =
+  <Shape extends z.ZodType, Value>(shape: Shape, pick: (given: z.infer<Shape>) => Value) =>
+  (given: unknown): Value | null => {
+    const read = shape.safeParse(given);
+    return read.success ? pick(read.data) : null;
+  };
 
+/** Asks Bolna, as whoever has the key. */
+function askerOf(apiKey: string, deps: VendorFetchDependencies) {
   async function ask<Value>(
     step: string,
     [method, path, body]: readonly [string, string, unknown?],
@@ -247,7 +265,7 @@ export function createBolnaAgents(
     const response = await vendorFetch(deps, { vendor: "calling", step, timeoutMs: TIMEOUT_MS }, `${API}${path}`, {
       method,
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      headers: { authorization: `Bearer ${settings.apiKey}`, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
     });
     if (response instanceof VendorUnreachable || response.status >= 500) return { state: "unreachable" };
     if (response.status === 404) return { state: "gone" };
@@ -256,18 +274,71 @@ export function createBolnaAgents(
     const value = read(await response.json().catch(() => null));
     return value === null ? { state: "refused", code: "unreadable" } : { state: "done", value };
   }
-  const parsed =
-    <Shape extends z.ZodType, Value>(shape: Shape, pick: (given: z.infer<Shape>) => Value) =>
-    (given: unknown): Value | null => {
-      const read = shape.safeParse(given);
-      return read.success ? pick(read.data) : null;
-    };
   /** Where only that it was done matters: "done", and nothing to read. */
   async function tell(step: string, request: readonly [string, string, unknown?]): Promise<Answered<null>> {
     const answered = await ask(step, request, () => true);
     return answered.state === "done" ? { state: "done", value: null } : answered;
   }
-  const at = (id: string): string => encodeURIComponent(id);
+  return { ask, tell };
+}
+type Tell = ReturnType<typeof askerOf>["tell"];
+
+/** What brings the questions an agent's calls are read for from those `held` to a kind's own. */
+function changesFrom(
+  held: z.infer<typeof Held>["categories"],
+  id: string,
+  spec: AgentSpec,
+  tell: Tell,
+): ResultChange[] {
+  // The call summary is Bolna's own, in a category of its own: only ours are looked at.
+  const names: readonly string[] = Object.values(CATEGORIES);
+  const categories = held.filter(({ name }) => names.includes(name));
+  const wanted = new Map(questionsOf(spec).map((each) => [`${each.category}/${each.name}`, each]));
+  const kept = new Set<string>();
+  const changes: ResultChange[] = [];
+  for (const { id: categoryId, name: category, model, dispositions } of categories) {
+    const path = `/extraction-categories/${at(categoryId)}`;
+    if (model !== READS_WITH)
+      changes.push({
+        name: category,
+        after: false,
+        run: () => tell("result_model", ["PATCH", path, { model: READS_WITH }]),
+      });
+    for (const each of dispositions) {
+      const name = `${category}/${each.name}`;
+      const want = kept.has(name) ? undefined : wanted.get(name);
+      const one = `/dispositions/${at(each.id)}`;
+      if (want === undefined) {
+        changes.push({ name, after: true, run: () => tell("result_drop", ["DELETE", one]) });
+        continue;
+      }
+      kept.add(name);
+      const { category: _, ...asked } = want;
+      if (differences(asked, each).length > 0)
+        changes.push({
+          name,
+          after: false,
+          run: () => tell("result_change", ["PUT", one, { agent_id: id, ...asked }]),
+        });
+    }
+  }
+  for (const [name, want] of wanted) {
+    if (kept.has(name)) continue;
+    const body = { agent_id: id, ...want, model: READS_WITH };
+    changes.push({ name, after: false, run: () => tell("result_add", ["POST", "/dispositions/", body]) });
+  }
+  return changes;
+}
+
+/** `environment` is in each agent's name, so that staging and production may share an account and never touch each other's. */
+export function createBolnaAgents(
+  settings: { readonly apiKey: string; readonly environment: string },
+  deps: VendorFetchDependencies,
+): AgentKeeper {
+  const ours = `maneman/${settings.environment}/`;
+  const nameOf = ({ kind }: AgentSpec) => `${ours}${kind}`;
+
+  const { ask, tell } = askerOf(settings.apiKey, deps);
 
   return {
     name: "bolna",
@@ -300,7 +371,7 @@ export function createBolnaAgents(
       ask("agent_read", ["GET", `/v3/agent/${at(id)}`], (given) => {
         if (!isObject(given)) return null;
         const { agent_config, composition_by_language } = bodyOf(nameOf(spec), spec);
-        return differences({ ...agent_config, composition_by_language }, given);
+        return differences({ ...agent_config, composition_by_language }, given).map(withOurs);
       }),
     resultChanges: async (id, spec) => {
       const held = await ask(
@@ -308,45 +379,7 @@ export function createBolnaAgents(
         ["GET", `/agent/${at(id)}/extraction-categories`],
         parsed(Held, (all) => all.categories),
       );
-      if (held.state !== "done") return held;
-      // The call summary is Bolna's own, in a category of its own: only ours are looked at.
-      const names: readonly string[] = Object.values(CATEGORIES);
-      const categories = held.value.filter(({ name }) => names.includes(name));
-      const wanted = new Map(questionsOf(spec).map((each) => [`${each.category}/${each.name}`, each]));
-      const kept = new Set<string>();
-      const changes: ResultChange[] = [];
-      for (const { id: categoryId, name: category, model, dispositions } of categories) {
-        const path = `/extraction-categories/${at(categoryId)}`;
-        if (model !== READS_WITH)
-          changes.push({
-            name: category,
-            after: false,
-            run: () => tell("result_model", ["PATCH", path, { model: READS_WITH }]),
-          });
-        for (const each of dispositions) {
-          const name = `${category}/${each.name}`;
-          const want = kept.has(name) ? undefined : wanted.get(name);
-          const one = `/dispositions/${at(each.id)}`;
-          if (want === undefined) {
-            changes.push({ name, after: true, run: () => tell("result_drop", ["DELETE", one]) });
-            continue;
-          }
-          kept.add(name);
-          const { category: _, ...asked } = want;
-          if (differences(asked, each).length > 0)
-            changes.push({
-              name,
-              after: false,
-              run: () => tell("result_change", ["PUT", one, { agent_id: id, ...asked }]),
-            });
-        }
-      }
-      for (const [name, want] of wanted) {
-        if (kept.has(name)) continue;
-        const body = { agent_id: id, ...want, model: READS_WITH };
-        changes.push({ name, after: false, run: () => tell("result_add", ["POST", "/dispositions/", body]) });
-      }
-      return { state: "done", value: changes };
+      return held.state === "done" ? { state: "done", value: changesFrom(held.value, id, spec, tell) } : held;
     },
   };
 }

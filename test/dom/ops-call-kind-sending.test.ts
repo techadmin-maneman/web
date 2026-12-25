@@ -12,7 +12,7 @@ const REVISION = "11111111-1111-4111-8111-000000000001";
 const MINE = "Ask one thing at a time.";
 const START: Kind = {
   ...{ id: "demo_booking", name: "Demo booking", team: "growth", mine: true, retired: null, keeps: false },
-  ...{ used_by: [], held_by: [], history: [], files: [], too_long: null, revision: REVISION, draft: null },
+  ...{ used_by: [], held_by: [], history: [], files: [], too_long: null, agent: null, revision: REVISION, draft: null },
   live: { version: 1, shape: newKind("growth"), set: did, approved: did },
 };
 

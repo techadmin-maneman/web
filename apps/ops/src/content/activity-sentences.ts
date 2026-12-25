@@ -442,6 +442,7 @@ export const DONE: Readonly<Record<ActivityAction, string>> = {
   "call_kind.back": "brought back an older version of the kind of call {name}",
   "call_kind.retire": "retired the kind of call {name}",
   "call_kind.restore": "brought back the kind of call {name}",
+  "call_kind.try_again": "tried the kind of call {name} again",
   "message_words.set": "changed the words in {name}",
   "message_words.approve": "approved the words in {name}",
   "message_words.give_up": "gave up the new words in {name}",

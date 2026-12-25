@@ -3,6 +3,7 @@
 // month. What is to be sent again is only marked here: ./keeping-agents.ts sends it.
 
 import { DAY_MS } from "../../lib/durations.ts";
+import { briefChanged } from "../../policy/call-agents.ts";
 import type { Answered, Edited } from "../../providers/calling/agents.ts";
 import { listCallKinds } from "./call-kinds.ts";
 import { agentRows, hashOf, wantedAgents, type AgentRow, type Keeping, type Wanted } from "./keeping-agents.ts";
@@ -15,18 +16,44 @@ export interface AgentFound {
   readonly found: "edited" | "gone" | "twice";
 }
 
-/** Marks an agent as not in step, unless a job has it. `isGone` is whether there is none any more. */
-async function toSendAgain({ db, keeper, now }: Keeping, row: AgentRow, isGone: boolean): Promise<boolean> {
-  const gone = isGone ? ", agent_id = NULL, live_version = NULL, synced_at = NULL" : "";
-  const { meta } = await db
+/**
+ * Marks an agent as not in step, unless a job has it, with `kept` written only where it was. `isGone` is whether there
+ * is none any more.
+ */
+async function toSendAgain(
+  { db, keeper, now }: Keeping,
+  row: AgentRow,
+  isGone: boolean,
+  kept: readonly D1PreparedStatement[] = [],
+): Promise<boolean> {
+  const marked = db
     .prepare(
       `UPDATE call_agents SET live_hash = NULL, next_hash = NULL, next_version = NULL, fault = NULL, fault_detail = NULL,
-         fault_since = NULL, try_at = NULL${gone}
+         fault_since = NULL, try_at = NULL, agent_id = iif(?5, NULL, agent_id),
+         live_version = iif(?5, NULL, live_version), synced_at = iif(?5, NULL, synced_at)
        WHERE kind_id = ?1 AND provider = ?2 AND agent_id IS ?3 AND (held_until IS NULL OR held_until <= ?4)`,
     )
-    .bind(row.kind_id, keeper.name, row.agent_id, now.toISOString())
-    .run();
-  return meta.changes === 1;
+    .bind(row.kind_id, keeper.name, row.agent_id, now.toISOString(), isGone ? 1 : 0);
+  const [done] = await db.batch([marked, ...kept]);
+  return done?.meta.changes === 1;
+}
+
+/** What was changed by our own names for it, each once: both languages' prompts hold the one brief. */
+function partsOf(edits: readonly Edited[], brief: string): { readonly part: string; readonly now: string }[] {
+  const parts = new Map<string, string>();
+  const add = (part: string, now: string): void => {
+    if (!parts.has(part)) parts.set(part, now);
+  };
+  for (const { ours } of edits) {
+    if (ours !== undefined && ours.part !== "words") {
+      add(ours.part, ours.text);
+      continue;
+    }
+    const now = ours === undefined ? null : briefChanged(ours.text, brief);
+    if (now === null) add("other", "");
+    else add("brief", now);
+  }
+  return Array.from(parts, ([part, now]) => ({ part, now }));
 }
 
 /** What was changed at the provider of an agent that was in step, its words and what its calls are read for. */
@@ -51,12 +78,16 @@ async function lookAt(keeping: Keeping, row: AgentRow, wanted: Wanted): Promise<
   if (row.next_hash !== null || row.live_hash !== (await hashOf(keeper, wanted.made.spec))) return null;
   const edits = await editsOf(keeping, id, wanted);
   if (edits?.state === "gone") return (await toSendAgain(keeping, row, true)) ? { kind, found: "gone" } : null;
-  if (edits?.state !== "done" || edits.value.length === 0 || !(await toSendAgain(keeping, row, false))) return null;
-  await db
-    .prepare("INSERT INTO call_agent_edits (id, kind_id, provider, edits, found_at) VALUES (?1, ?2, ?3, ?4, ?5)")
-    .bind(crypto.randomUUID(), kind, keeper.name, JSON.stringify(edits.value), now.toISOString())
-    .run();
-  return { kind, found: "edited" };
+  if (edits?.state !== "done" || edits.value.length === 0) return null;
+  const said = edits.value.map(({ part, now: there }) => ({ part, now: there }));
+  const parts = partsOf(edits.value, wanted.kind.live?.shape.brief ?? "");
+  const kept = db
+    .prepare(
+      `INSERT INTO call_agent_edits (id, kind_id, provider, edits, parts, found_at)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE changes() = 1`,
+    )
+    .bind(crypto.randomUUID(), kind, keeper.name, JSON.stringify(said), JSON.stringify(parts), now.toISOString());
+  return (await toSendAgain(keeping, row, false, [kept])) ? { kind, found: "edited" } : null;
 }
 
 /** Looks at every agent of ours, as far as the run's outside calls go; what it found, for whoever tells of it. */
