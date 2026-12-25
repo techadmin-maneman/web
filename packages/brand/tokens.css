@@ -266,6 +266,8 @@
   --ui-pressed: var(--cool-200); /* a quiet thing pressed, the current tab's pill */
   --ui-shade: var(--disabled); /* a button not yet usable, a loading block */
   --ui-box-off: var(--disabled); /* a box that cannot be used */
+  --box-off-text: var(--ui-text-muted); /* its words */
+  --box-over: var(--ui-strong); /* the edge of one pointed at */
   --ui-wash: var(--amber-wash); /* the one note a screen marks warmly */
   --ui-quiet: var(--ui-raised); /* a quiet button's fill, by the ground it stands on */
   --ui-text: var(--ink-900); /* words */
