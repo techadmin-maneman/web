@@ -20,5 +20,6 @@
 
 .link {
   flex: 1 0 calc((100% - var(--sp-8)) / 2);
-  min-width: min(100%, calc(var(--fs-16) * 9.75));
+  min-width: min(100%, calc(var(--fs-16) * 9.5));
+  padding-inline: var(--sp-8);
 }

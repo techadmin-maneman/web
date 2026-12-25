@@ -3,6 +3,7 @@ import { rupees } from "../../packages/web-kit/money.ts";
 import { assertInContract } from "../contract.ts";
 import { expect, expectUsage, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { labelsKeepTheirLine } from "../holds.ts";
 import { fittedClient } from "./fitted.ts";
 import { logIn } from "./signed-in.ts";
 import { opensTheFile, tab } from "./fitted-fixtures.ts";
@@ -55,6 +56,7 @@ test("a visit to come offers itself to the client’s calendar, at its time; one
   const file = page.getByRole("link", { name: appCopy.calendar.file });
   const ics = decodeURIComponent((await file.getAttribute("href"))?.split(",")[1] ?? "");
   expect(ics).toContain(`UID:${client.next.id}@maneman.in`);
+  await labelsKeepTheirLine(page, [page.getByRole("link", { name: appCopy.calendar.google }), file]);
 
   await page.goto(`/visits/${client.service.id}`);
   await expect(page.getByRole("button", { name: "Tax invoice PDF, opens in a new tab", exact: true })).toBeVisible();

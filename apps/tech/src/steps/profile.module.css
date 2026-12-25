@@ -1,15 +1,14 @@
 /* What ./Profile.tsx alone draws; what it shares is in ./steps.module.css. */
 
-/* A page's head at the step's gutter. Where its title and where it starts from do not fit a line, each has its own. */
+/* A page's head at the step's gutter: its title on a line, and where it starts from on the next. Side by side, the
+   longer dates do not fit a phone. */
 .pageHead {
-  flex-wrap: wrap;
   row-gap: var(--sp-4);
   padding-inline: var(--screen-gutter);
 }
 
-/* On one line: the demo's day drops beneath it where the two do not fit. */
 .pageHead > h2 {
-  flex-basis: auto;
+  flex-basis: 100%;
 }
 
 /* Which way the base's figures run, beneath its title, before them. */

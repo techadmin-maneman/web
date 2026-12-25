@@ -6,3 +6,8 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tech-reach-ops)), 1fr));
   gap: var(--sp-12);
 }
+
+/* The label stands at the middle: the room beside it is the half's, so a label keeps its line at 375 px. */
+.reach > * {
+  padding-inline: var(--sp-8);
+}

@@ -4,7 +4,7 @@
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { linesOfLastTwo } from "../holds.ts";
+import { labelsKeepTheirLine, linesOfLastTwo } from "../holds.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { writesTo } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
@@ -376,6 +376,7 @@ test("offers ops' call and WhatsApp only where the kit shows nothing", async ({ 
   await page.goto("/kit");
   await expect(page.getByText(copy.held.none)).toBeVisible();
   await expect(call).toBeVisible();
+  await labelsKeepTheirLine(page, [call, page.getByRole("link", { name: techCopy.ops.whatsApp })]);
 
   // And where the kit did not load.
   await page.route("**/api/tech/kit", (route) => route.abort("failed"));
