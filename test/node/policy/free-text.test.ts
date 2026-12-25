@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { EVERYDAY } from "../../../src/policy/everyday-words.ts";
-import { mayBeTold, saysOnlyWhere } from "../../../src/policy/free-text.ts";
+import { mayBeTold } from "../../../src/policy/free-text.ts";
 import { namesOf } from "../../../src/policy/names-in-text.ts";
 import { ORDINARY_NOTES } from "./ordinary-notes.ts";
 import { HEALTH, MONEY, NAMES, NUMBERS, ORDERS, WAYS_IN } from "./words-kept-back.ts";
@@ -292,31 +292,5 @@ describe("one word that is no everyday one keeps back whatever it stands in (see
       const text = words.toSpliced(at, 0, stray).join(mark);
       expect(goes(text), text).toBe(false);
     }
-  });
-});
-
-describe("what was typed of an address", () => {
-  it.each(["4 Lotus Court", "Flat 1204, Floor 12, Tower B", "C-14/2, Second Lane", "लोटस कोर्ट", "H.No. 118-A"])(
-    "%s says where it is",
-    (typed) => {
-      expect(saysOnlyWhere(typed)).toBe(true);
-    },
-  );
-  it.each([
-    "4 Lotus Court, call 98100 00062",
-    "4 Lotus Court 9-8-1-0-0",
-    "4 Lotus Court ९८१००",
-    "4 Lotus Court, gate code 44",
-    "4 Lotus Court, key under the mat",
-    "4 Lotus Court, KEYS with neighbour",
-    "Side door, 4 Lotus Court",
-    "4 Lotus Court, ring twice",
-    "4 Lotus Court, ask the g\u200buard",
-    "4 Lotus Court someone@example.com",
-    "4 Lotus Court, c/o Zyxwort",
-    "4 Lotus Court, चाबी गार्ड के पास",
-    "4 Lotus Court, chaabi neeche",
-  ])("%s says more", (typed) => {
-    expect(saysOnlyWhere(typed)).toBe(false);
   });
 });

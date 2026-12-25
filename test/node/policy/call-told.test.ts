@@ -99,15 +99,13 @@ describe("a note or a message", () => {
     }
   });
 
-  it("may say their first name where the call is told it and nobody else we hold has it, and never where they live", () => {
+  it("may say their first name where the call is told it and nobody else we hold has it", () => {
     const theirs = {
       full_name: "Rohit Rao",
-      address: "4 Lotus Court, Saket",
-      staff_notes: [wrote("Rohit likes mornings"), wrote("Lives in Lotus Court")],
+      staff_notes: [wrote("Rohit likes mornings")],
     };
-    const all = toldOfThem(["full_name", "address", "staff_notes"], theirs, ["Karan Jain"]);
+    const all = toldOfThem(["full_name", "staff_notes"], theirs, ["Karan Jain"]);
     expect(all).toContain("Rohit likes mornings");
-    expect(all).not.toContain("Lives in");
     expect(toldOfThem(["full_name", "staff_notes"], theirs, ["Rohit Jain"])).not.toContain("mornings");
     expect(toldOfThem(["staff_notes"], theirs)).toMatch(/: not known$/);
   });

@@ -32,18 +32,3 @@ export function mayBeTold(text: string, others: Names, own: Names): boolean {
     return !isNamed(others, word) && (isNamed(own, word) || EVERYDAY.has(word));
   });
 }
-
-/** A way in, or whose home it is, in what was typed of an address: in English, and in Hindi in either script. */
-const WAY_IN =
-  /(?<![\p{L}\p{M}])(?:doors?|gates?|locks?|locked|unlocked|keys?|keypad|lockbox|latch|guards?|security|ring|bell|doorbell|intercom|codes?|otp|passwords?|pin|call|phone|mobile|darwaa?za|taa?la|chaa?bhi|chaa?bi|ghanti|[csdw]\/o|गेट|दरवाज़ा|दरवाजा|ताला|चाबी|घंटी|गार्ड|कोड|फ़ोन|फोन)(?![\p{L}\p{M}])/iu;
-/** Five figures or more, with no more than marks and spaces between: longer than any flat's. */
-const LONG_NUMBER = /\p{Nd}(?:[^\p{L}\p{Nd}]{0,3}\p{Nd}){4,}/u;
-
-/** Whether what was typed of an address says where it is and no more: no way in, no number to ring and no way to write. */
-export function saysOnlyWhere(typed: string): boolean {
-  const text = typed
-    .normalize("NFKC")
-    .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
-    .normalize("NFC");
-  return !text.includes("@") && !LONG_NUMBER.test(text) && !WAY_IN.test(text);
-}

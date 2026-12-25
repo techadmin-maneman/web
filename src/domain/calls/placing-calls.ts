@@ -119,10 +119,9 @@ async function readBack(
   }
   const isAgain = call.is_wanted === 1 && isTriedAgain(found, { made: call.tries, most: call.tries_most });
   const theirs = answersOf(version?.finds ?? (JSON.parse(call.asks) as Ask[]), found.answers);
-  const isTalk = isTheirOwn(found.result);
-  const isOfThem = isTalk && found.spoke === "them";
-  // Of a call somebody took for them, nothing is kept but what it came to, and that it was somebody else.
-  const kept = isTalk && found.spoke === "somebody_else" ? { transcript: [], note: SOMEBODY_ELSE } : {};
+  const isOfThem = isTheirOwn(found.result) && found.spoke === "them";
+  // Of a call somebody took for them, nothing is kept but what it came to, whatever that is, and that it was somebody else.
+  const kept = found.spoke === "somebody_else" ? { transcript: [], note: SOMEBODY_ELSE } : {};
   const name = isOfThem ? firstNameSaid(found.saidName ?? null, found.transcript) : null;
   const answers = { ...(isOfThem ? theirs : {}), ...(name === null ? {} : { [NAME_SAID]: name }) };
   const ends = endTry(

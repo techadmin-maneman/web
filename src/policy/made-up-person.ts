@@ -6,9 +6,9 @@ import type { Theirs } from "./call-told.ts";
 export const MADE_UP: Omit<Theirs, "first_name" | "full_name"> = {
   language: "English",
   lead_or_client: "a client",
-  area: "Sector 200, Gurgaon",
+  area: "Sector 200",
   area_served: "yes",
-  address: "Flat 0, Example House, Sector 200, Gurgaon",
+  address: "Gurgaon",
   visit_day: "tomorrow",
   visit_time: "the technician arrives 11 am–12 noon",
   technician_first_name: "Example",

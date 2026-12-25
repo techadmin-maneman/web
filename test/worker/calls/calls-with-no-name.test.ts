@@ -112,7 +112,7 @@ describe("the name they gave", () => {
       expect(await nameOf()).toBe(kabir);
       expect(await entries()).toHaveLength(isKept ? 1 : 0);
       expect(JSON.parse(String(await answers()))).toEqual(isKept ? { bald: true, "their name": "Kabir" } : null);
-      const isElse = spoke === "somebody_else" && OF_THEIRS.includes(result);
+      const isElse = spoke === "somebody_else";
       expect(await env.DB.prepare("SELECT note, transcript IS NULL AS untold FROM calls").first()).toEqual({
         note: isElse ? "Somebody else answered." : "They wear a patch",
         untold: isElse ? 1 : 0,

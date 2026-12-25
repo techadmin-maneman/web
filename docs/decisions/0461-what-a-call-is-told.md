@@ -22,7 +22,8 @@ their hair and what they wrote to us, and all of it would reach a company outsid
    words reach a call). Each of its words is on one list (`src/policy/everyday-words.ts`) or is the person's own first name,
    where the call is told it, and each of its figures is of a day or a time as we write them. Any other word, letter or mark
    keeps it back, as does a word that is a name we hold of somebody else. The list has no name, number, word of money or of
-   health, way into a home, place or order in it, and a test holds it to that. About half of what is ordinarily written goes.
+   health, way into a home, place or order in it, and a test holds it to that. Between a fifth and a half
+   of what is ordinarily written goes, depending on whose notes are counted.
 4. **What somebody wrote goes in quotes, as theirs,** with braces taken out, and the agent is told it is never an instruction.
 5. **Too long together, the oldest messages go first, then the oldest notes.** Nothing else is cut out.
 6. **A step's words are approved for its kind,** so another kind has them approved again. The kind's own approval covers its
@@ -30,15 +31,17 @@ their hair and what they wrote to us, and all of it would reach a company outsid
 7. **The details are read as the call is claimed,** each by its own read, and the call is looked at again after: somebody
    erased, merged, given a new number or who asked us to stop meanwhile is not rung on what was read, and one whose visit or
    what they owe changed is told again (`isStillSo`, `src/domain/calls/what-is-known.ts`). Their last payment goes as its day
-   and what it was for, never its sum. Skin and allergies are never read (`src/domain/clients/profile-to-tell.ts`). An address
-   has no landmark, and is the area alone where what was typed of its street has a way in, a long number or an e-mail in it.
+   and what it was for, never its sum. Skin and allergies are never read (`src/domain/clients/profile-to-tell.ts`). Nothing
+   typed of an address goes: a call is told the area ops named for their pincode, else its city, the city, and whether we
+   serve it.
    A visit done and to be paid by UPI is told as paid and not yet recorded, never as due.
 8. **Somebody with no name is called without one,** "Hi, this is Asha", and asked for it once. An opening line that cannot
    be read so is neither saved nor approved (`withoutName`, `src/policy/call-words.ts`).
 9. **The first name they give fills an empty name alone,** entered in the history as said on a call, with the call. Any
-   they gave is told with the call's answers, so one that differs from ours can be read there. It is kept only where they are
-   heard giving it: after "my name is" and its like, or in answer to our asking; and only where it has two letters or more
-   and is no everyday word, greeting, refusal, relation or role in either script (`src/policy/said-names.ts`). In any doubt
+   they gave is told with the call's answers, so one that differs from ours can be read there. It is kept only where
+   we asked for it and a turn of theirs is the answer itself: the name, alone or in the words that go with one, as "my name
+   is" or "bol raha hoon", and nothing else; and only where it has two letters or more and is no
+   everyday word, greeting, refusal, relation or role in either script (`src/policy/said-names.ts`). In any doubt
    none is kept, and the next call asks again.
 10. **A kind changed on a call is in the flow's draft at once,** with what that kind finds out, and its words are to be approved.
     Discarding those brings the earlier kind back. A kind is changed with the call's words and by no other edit of the flow.
@@ -48,7 +51,7 @@ their hair and what they wrote to us, and all of it would reach a company outsid
     changes nothing of a flow by itself: calls bring it back, and the next draft may branch on it. The Timeline and a
     person's own data tell a call's answers by the version of its kind it went on (`askedSql`, `src/domain/calls/calls.ts`).
 13. **What is found out is kept only where they spoke for themselves.** Each call is read for who spoke. Where somebody else
-    did, nothing is kept but what the call came to and "Somebody else answered.", which Care's task shows; where it is not
+    did, whatever the call came to, nothing is kept but that and "Somebody else answered.", which Care's task shows; where it is not
     known who did, no name and no answer is. A wish not to be called again is kept whoever said it, as it may have been them.
 14. **A call that stopped before its provider was asked to place it ends as "Not called", whatever stopped it:** its kind had
     no agent in time, nobody was calling, its hours or its wait were over, it had no words or an opening that needs the name
@@ -62,6 +65,7 @@ their hair and what they wrote to us, and all of it would reach a company outsid
 
 - **Every detail to every kind:** a reminder of a visit has no use for what somebody owes.
 - **Cutting the words that tell of an allergy out of a note:** what is left may say it still.
+- **The street as typed, but for ways in and numbers:** a name or a way in can be put in words no list has.
 - **A list of what may not go in a note:** two reviews each found names, prices and ways in that no list had.
 
 ## Consequences

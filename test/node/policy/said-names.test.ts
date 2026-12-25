@@ -77,48 +77,113 @@ describe("what was heard as a name", () => {
   });
 });
 
-describe("a name they are heard giving as their own", () => {
+const ASKED = "May I know your name?";
+
+describe("a turn that is the answer to our asking for their name", () => {
   it.each([
-    ["My name is Kabir"],
-    ["Yes, my name's Kabir."],
-    ["I am Kabir"],
-    ["I’m Kabir, tell me"],
-    ["This is Kabir"],
-    ["Haan, mera naam Kabir hai"],
-    ["Main Kabir bol raha hoon"],
-    ["मेरा नाम कबीर है"],
-    ["मैं कबीर बोल रहा हूँ"],
-  ])("is kept without our asking: %s", (said) => {
-    expect(firstNameSaid("Kabir", [assistant("Hi, this is Asha."), person(said)])).toBe("Kabir");
+    ...["Kabir", "Kabir.", "Kabir, Kabir.", "Kabir here", "Kabir speaking", "Kabir ji", "Kabir bhai", "Haan ji, Kabir"],
+    ...["My name is Kabir", "Yes, my name's Kabir.", "I am Kabir", "I’m Kabir", "This is Kabir", "Myself Kabir"],
+    ...["It's Kabir here", "Haan, mera naam Kabir hai", "Mera naam hai Kabir", "Kabir hai mera naam", "Naam Kabir"],
+    ...[
+      "Main Kabir bol raha hoon",
+      "Main Kabir bol rahi hoon",
+      "Kabir bol raha hoon",
+      "Ji main Kabir",
+      "कबीर",
+      "कबीर जी",
+    ],
+    ...["मेरा नाम कबीर है", "मैं कबीर बोल रहा हूँ", "मैं कबीर बोल रही हूं", "जी, कबीर बोल रहा हूँ", "माय नेम इज़ कबीर"],
+  ])("gives it: %s", (said) => {
+    expect(answered("Kabir", said)).toBe("Kabir");
   });
+
+  it.each(["Kabir Sen", "My name is Kabir Sen", "Main Kabir Sen bol raha hoon", "Kabir. Kabir Sen."])(
+    "gives the first of a whole name: %s",
+    (said) => {
+      expect(answered("Kabir Sen", said)).toBe("Kabir");
+    },
+  );
 
   it.each([
     ["What is your name?"],
     ["May I know your good name please?"],
+    ["Whom am I speaking to? Who am I speaking with?"],
+    ["May I know your name? It helps us greet you."],
     ["Aapka shubh naam?"],
+    ["Aap kaun bol rahe hain?"],
     ["आपका नाम क्या है?"],
-    ["What may I call you?"],
+    ["आप कौन बोल रहे हैं?"],
   ])("is kept as an answer to %s", (asks) => {
     expect(firstNameSaid("कबीर", [assistant(asks), person("Kabir")])).toBe("कबीर");
-    expect(firstNameSaid("Kabir", [assistant(asks), person("Sorry?"), assistant("I said"), person("कबीर")])).toBe(
-      "Kabir",
-    );
+    const later = [assistant(asks), person("Sorry?"), assistant("I said"), person("कबीर")];
+    expect(firstNameSaid("Kabir", later)).toBe("Kabir");
   });
 });
 
-describe("a name that is not heard as theirs is not kept", () => {
+describe("a turn with anything else in it gives no name", () => {
   it.each([
-    ["nobody said it", [assistant("May I know your name?"), person("I would rather not")]],
+    ...[
+      "Mr Kabir",
+      "Dr. Kabir",
+      "Kabir ka bhai",
+      "Kabir ki patni",
+      "Kabir's brother",
+      "I am Kabir's brother",
+      "My friend Kabir",
+    ],
+    ...[
+      "Ask Kabir",
+      "Not Kabir",
+      "No, Kabir",
+      "Kabir is not home",
+      "Kabir is my son",
+      "Kabir's phone",
+      "Kabir ghar pe nahi hai",
+    ],
+    ...[
+      "Kabir hai",
+      "This is Kabir's office",
+      "I am from Kabir",
+      "I am in Kabir",
+      "I am at Kabir Nagar",
+      "Kabir Nagar",
+      "Near Kabir",
+    ],
+    ...[
+      "Main Kabir ko jaanta hoon",
+      "Main Kabir ke ghar se bol raha hoon",
+      "Main Kabir se bol raha hoon",
+      "Call Kabir later",
+    ],
+    ...[
+      "I am Kabir and I am driving",
+      "Speak to Kabir",
+      "Why do you want Kabir",
+      "Kabir or Neha",
+      "Kabir told me to say no",
+    ],
+    ...["कबीर की पत्नी", "मैं कबीर का भाई", "कबीर घर पर नहीं है", "मैं कबीर को जानता हूँ", "Kabir Sen"],
+  ])("%s", (said) => {
+    expect(answered("Kabir", said)).toBeNull();
+  });
+});
+
+describe("a name nobody asked for is not kept", () => {
+  it.each([
+    ["we asked for none", [assistant("Hi, this is Asha."), person("I am Kabir")]],
+    ["we asked for none, and they say it whole", [assistant("Hi, this is Asha."), person("My name is Kabir")]],
+    ["we asked for none, and it is all they say", [assistant("Hi, this is Asha."), person("Kabir")]],
+    ["we asked when to call", [assistant("When may we call you?"), person("Kabir")]],
+    ["we asked for another's", [assistant("What is your brother's name?"), person("Kabir")]],
+    ["we asked something else at once", [assistant("I have your name. Who will be home?"), person("Kabir")]],
+    [
+      "we asked something else since",
+      [assistant(ASKED), person("Why?"), assistant("Never mind. Who will be home?"), person("Kabir")],
+    ],
+    ["it came long after we asked", [assistant(ASKED), ...["Why", "Fine", "Kabir"].map(person)]],
     ["only we said it", [assistant("Is your name Kabir?"), person("Yes")]],
-    ["it is said, and nobody asked", [assistant("Hi, this is Asha."), person("Kabir")]],
-    ["it came long after we asked", [assistant("What is your name?"), ...["Why", "Fine", "Kabir"].map(person)]],
-    ["we said our own name and asked for none", [assistant("My name is Asha."), person("Kabir")]],
-    ["it is another's", [assistant("What is your name?"), person("Kabir ki patni")]],
-    ["it is whose they are", [assistant("What is your name?"), person("I am Kabir's brother")]],
-    ["they send us on to somebody", [assistant("What is your name?"), person("Ask Kabir")]],
-    ["they say it is not theirs", [assistant("What is your name?"), person("Not Kabir")]],
-    ["they say whom they know", [assistant("What is your name?"), person("My friend Kabir")]],
-    ["they begin a sentence in Hindi with it", [person("Main Kabir ko jaanta hoon")]],
+    ["we said our own name", [assistant("My name is Asha."), person("Kabir")]],
+    ["nobody said it", [assistant(ASKED), person("I would rather not")]],
     ["there is no talk", []],
   ] as const)("where %s", (_why, turns) => {
     expect(firstNameSaid("Kabir", turns)).toBeNull();

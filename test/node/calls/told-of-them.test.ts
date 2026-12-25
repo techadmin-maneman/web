@@ -24,8 +24,8 @@ const WRITTEN = new Map([
 /** What a row needs to be found at all: every other text and number is a mark. */
 const HELD: Readonly<Record<string, Readonly<Record<string, Value>>>> = {
   people: { id: PERSON, erased_at: null, merged_into: null, not_client_at: null, client_since: null, package: "tier" },
-  addresses: { replaced_at: null, created_at: PAST },
-  serviceable_pincodes: { served: 1, paused_until: null },
+  addresses: { replaced_at: null, created_at: PAST, pincode: "122018" },
+  serviceable_pincodes: { pincode: "122018", served: 1, paused_until: null },
   appointments: { deleted_at: null, technician_draft: 0, tier: "tier" },
   technicians: { id: "tech" },
   services: { tier: "tier", kind: "first_fit" },
@@ -125,16 +125,15 @@ function columnsIn({ marks }: World, text: string): string[] {
   return [...marks].flatMap(([mark, column]) => (words.has(mark) ? [column] : [])).toSorted();
 }
 
-const STREET = ["city", "flat", "floor", "line1", "line2", "locality", "pincode", "tower"];
 /** Everything of a person each detail may send, by the column it is in. What is not here never goes. */
 const MAY_GO: Readonly<Record<Detail, readonly string[]>> = {
   first_name: ["people.name"],
   full_name: ["people.name"],
   language: [],
   lead_or_client: [],
-  area: ["addresses.city", "addresses.locality"],
+  area: ["serviceable_pincodes.area"],
   area_served: [],
-  address: STREET.map((column) => `addresses.${column}`),
+  address: ["serviceable_pincodes.city"],
   visit_day: [],
   visit_time: [],
   technician_first_name: ["technicians.name"],

@@ -32,7 +32,7 @@ export type Find = z.infer<typeof Find>;
 
 /**
  * The person's details a kind may be told, in the groups the console shows. Skin, allergies, and any card or bank
- * detail are not among them, so no kind can pick one.
+ * detail are not among them, so no kind can pick one. `address` is the city alone: nothing typed of an address goes.
  */
 export const DETAIL_GROUPS = {
   person: ["first_name", "full_name", "language", "lead_or_client"],

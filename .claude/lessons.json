@@ -7634,6 +7634,34 @@
    "added": "2026-12-25",
    "ref": "e2e/ops/flow-calls.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M656",
+   "class": "privacy",
+   "triggers": [
+    "messaging",
+    "data"
+   ],
+   "check": "automated",
+   "text": "what somebody typed as free words (a street, an area) never reaches an outside service, cleaned or not: it is told what we hold ourselves, by the key they gave (a pincode)",
+   "source": "PR 51, the audit of its third head",
+   "added": "2026-12-25",
+   "ref": "test/node/calls/told-of-them.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M657",
+   "class": "state",
+   "triggers": [
+    "messaging",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a fact kept from what somebody said is kept only where their whole turn is the answer to our asking for it, never where it is found among other words",
+   "source": "PR 51, the audit of its third head",
+   "added": "2026-12-25",
+   "ref": "test/node/policy/said-names.test.ts",
+   "automate": "test"
   }
  ]
 }

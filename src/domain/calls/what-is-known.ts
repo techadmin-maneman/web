@@ -13,12 +13,11 @@ import { timeRange } from "../../lib/time-range.ts";
 import type { Logger } from "../../log.ts";
 import type { Detail } from "../../policy/call-kinds.ts";
 import { toldOfThem, type Theirs, type Written } from "../../policy/call-told.ts";
-import { saysOnlyWhere } from "../../policy/free-text.ts";
 import { servedSql } from "../clients/fitted.ts";
 import { leadSql } from "../clients/leads.ts";
 import { clientCityOf, clientPincodeOf } from "../clients/places.ts";
 import { profileToTell } from "../clients/profile-to-tell.ts";
-import { currentAddress, streetOf } from "../clients/profile.ts";
+import { currentAddress } from "../clients/profile.ts";
 import { pincodeOf, takesNewClientsOn } from "../clients/service-area.ts";
 import { notesOf } from "../clients/staff-notes.ts";
 import { wornHairSystem } from "../clients/worn-hair-system.ts";
@@ -93,12 +92,14 @@ interface Place {
   readonly city: string | null;
 }
 
-async function theirArea({ db, now, personId }: ToTell): Promise<Known> {
+/** Where they are by what we hold of their pincode, and nothing they typed: its area, else its city, and the city. */
+async function theirPlace({ db, now, personId }: ToTell): Promise<Known> {
   const [address, place] = await Promise.all([
     currentAddress(db, personId),
     db
       .prepare(
-        `SELECT ${clientPincodeOf("p")} AS ours, p.pincode AS given, ${clientCityOf("p")} AS city
+        `SELECT ${clientPincodeOf("p")} AS ours, p.pincode AS given,
+           (SELECT s.city FROM serviceable_pincodes s WHERE s.city = ${clientCityOf("p")} LIMIT 1) AS city
          FROM people p WHERE p.id = ?1`,
       )
       .bind(personId)
@@ -106,21 +107,11 @@ async function theirArea({ db, now, personId }: ToTell): Promise<Known> {
   ]);
   const pin = address?.pincode ?? place?.ours ?? place?.given ?? null;
   const held = pin === null ? null : await pincodeOf(db, pin);
-  const named = [held?.area ?? address?.locality, held?.city ?? address?.city ?? place?.city];
-  const area = named.filter((part) => (part ?? "").trim() !== "").join(", ");
+  const city = held?.city ?? place?.city ?? null;
   const served = takesNewClientsOn(held, indiaDate(now)) ? "yes" : "not for new clients just now";
-  if (pin === null) return { area, area_served: null };
-  return { area, area_served: held?.served === 1 ? served : "not yet" };
-}
-
-async function theirAddress({ db, personId }: ToTell): Promise<Known> {
-  const address = await currentAddress(db, personId);
-  if (address === null) return { address: null };
-  // How to get in is no part of it: what they typed to be found by is left out, and the street where it says more than where.
-  const { street1, street2 } = streetOf({ ...address, landmark: null });
-  const typed = [street1, street2].filter((part) => (part ?? "") !== "").join(", ");
-  const street = saysOnlyWhere(typed) ? typed : address.locality;
-  return { address: [street, address.city, address.pincode].filter((part) => part !== "").join(", ") };
+  const known = { area: held?.area ?? city, address: city };
+  if (pin === null) return { ...known, area_served: null };
+  return { ...known, area_served: held?.served === 1 ? served : "not yet" };
 }
 
 const isRange = (kind: PatchKind): boolean => kind !== "other" && kind !== "not_known" && kind !== "none";
@@ -219,8 +210,7 @@ const READS: readonly (readonly [readonly Detail[], Read])[] = [
   [["full_name"], ({ name }) => Promise.resolve({ full_name: name })],
   [["language"], async ({ db, personId }) => ({ language: (await readsHindi(db, personId)) ? "Hindi" : "English" })],
   [["lead_or_client"], whetherClient],
-  [["area", "area_served"], theirArea],
-  [["address"], theirAddress],
+  [["area", "area_served", "address"], theirPlace],
   [["visit_day", "visit_time", "technician_first_name"], theirVisit],
   [["fit_date", "patch_range", "service_due"], theirPatch],
   [["hair_profile"], theirHair],

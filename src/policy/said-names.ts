@@ -1,5 +1,5 @@
 // The first name somebody gave on a call (docs/decisions/0461-what-a-call-is-told.md): kept only where they are heard giving
-// it in what was said, and where it is no ordinary word. In any doubt none is, and the next call asks again.
+// it in answer to our asking, and where it is no ordinary word. In any doubt none is, and the next call asks again.
 
 import { EVERYDAY } from "./everyday-words.ts";
 import { soundAlike } from "./names-in-text.ts";
@@ -77,34 +77,41 @@ interface Turn {
   readonly said: string;
 }
 
-/** Our asking for a name, in either language and script. */
-const ASKS_NAME =
-  /\b(?:your|aap ?ka|aapke|apna|shubh|kis)\b[^.?!।]{0,30}\b(?:name|naam)\b|\bcall you\b|\bwho am i speaking\b|(?:आपका|आपके|अपना|शुभ|किस)[^.?!।]{0,30}नाम/iu;
-/** What somebody says just before their own name. */
-const GIVES = [
-  ...[
-    "my name is",
-    "my name's",
-    "i am",
-    "i'm",
-    "im",
-    "this is",
-    "mera naam",
-    "mera name",
-    "mera naam hai",
-    "main",
-    "mai",
-  ],
-  ...["मेरा नाम", "मेरा नाम है", "मैं", "दिस इज़", "माय नेम इज़"],
-].map((phrase) => phrase.normalize("NFC").split(" "));
-/** After a bare "main", in Hindi, it is a name only where they say they speak: "main Kabir bol raha hoon". */
-const BARE = wordsOf("main mai मैं");
-const SPEAKS = wordsOf("bol hoon hun hu बोल हूँ हूं");
-/** What makes it somebody else's: "Kabir ki patni", and "not Kabir". */
-const OF_ANOTHER = wordsOf("ka ki ke ko se का की के को से");
-const NOT = wordsOf("not nahi nahin no नहीं नही ना isn't");
-/** What sends us to somebody else. */
-const SENDS_ON = wordsOf("ask call speak talk contact puchho poocho पूछो पूछिए");
+/** Our asking them for their own name, in either language and script. */
+const ASKS_NAME = new RegExp(
+  [
+    String.raw`\byour (?:(?:good|full|first|own) )*name\b`,
+    String.raw`\bwho am i (?:speaking|talking)\b`,
+    String.raw`\b(?:aap ?ka|aapke|apna) (?:(?:shubh|pura|poora|pehla) )*(?:naam|name)\b`,
+    String.raw`\bshubh naam\b`,
+    String.raw`\bkaun (?:bol|baat kar) rah[aei]\b`,
+    "(?:आपका|आपके|अपना) (?:(?:शुभ|पूरा|पहला) )*नाम",
+    "शुभ नाम",
+    "कौन (?:बोल|बात कर) रहे",
+  ]
+    .join("|")
+    .normalize("NFC"),
+  "iu",
+);
+/** Whether we ended on asking for their name: not where we went on to ask something else. */
+function isAsking(said: string): boolean {
+  const asked = ASKS_NAME.exec(said.normalize("NFC"));
+  if (asked === null) return false;
+  const after = asked.input.slice(asked.index + asked[0].length);
+  return !after.replace(/^[^.?!।]*[.?!।]?/u, "").includes("?");
+}
+
+const BEFORE = "(?:(?:yes|yeah|haan|ji|sure|okay|ok|hello|hi|हाँ|हां|जी|हैलो|हेलो) )*";
+const SPEAK = "(?:bol|baat kar) rah[ai] (?:hoon|hun|hu)|(?:बोल|बात कर) (?:रहा|रही) (?:हूँ|हूं)";
+/** All a turn that gives a name may have beside it, the name being what is caught. */
+const ANSWERS = [
+  "(.+?)(?: (?:here|speaking|bhai|भाई))?",
+  "(?:my name is|my name's|i am|i'm|im|this is|it's|its|myself|माय नेम इज़|दिस इज़|आई एम) (.+?)(?: (?:here|speaking))?",
+  "(?:(?:mera|मेरा) )?(?:naam|name|नाम) (?:(?:hai|है) )?(.+?)(?: (?:hai|है))?",
+  "(.+?) (?:hai mera naam|है मेरा नाम)",
+  `(?:(?:main|mai|मैं) )?(.+?) (?:${SPEAK})`,
+  "(?:main|mai|मैं) (.+?)(?: (?:hoon|hun|hu|हूँ|हूं))?",
+].map((form) => new RegExp(`^${BEFORE}${form}(?: (?:ji|जी))?$`.normalize("NFC"), "u"));
 /** How many of their turns after our asking may answer it. */
 const ANSWERED_WITHIN = 2;
 
@@ -115,34 +122,35 @@ const heard = (said: string): string[] =>
     .replace(/’/g, "'")
     .match(/[\p{L}\p{M}\u200c\u200d]+(?:['-][\p{L}\p{M}]+)*/gu) ?? [];
 
-/** Whether the person gave a name as their own: after "my name is" and its like, or in answer to our asking for it. */
-function gaveIt(name: string, turns: readonly Turn[]): boolean {
+/** Whether the words are the name and nothing else, in part or whole, be it said twice. */
+function isTheName(words: readonly string[], name: readonly string[]): boolean {
+  let at = 0;
+  while (at < words.length) {
+    const said = name.findIndex((part, nth) => !soundAlike(words[at + nth] ?? "", part));
+    if (said === 0) return false;
+    at += said === -1 ? name.length : said;
+  }
+  return words.length > 0;
+}
+
+/** Whether a turn of theirs is the answer to our asking for their name: the name, and no word that does not go with one. */
+function gaveIt(name: readonly string[], turns: readonly Turn[]): boolean {
   let answersLeft = 0;
   return turns.some(({ who, said }) => {
     if (who === "assistant") {
-      if (ASKS_NAME.test(said)) answersLeft = ANSWERED_WITHIN;
+      if (isAsking(said)) answersLeft = ANSWERED_WITHIN;
+      else if (said.includes("?")) answersLeft = 0;
       return false;
     }
-    const isAnswer = answersLeft > 0;
     answersLeft -= 1;
-    const words = heard(said);
-    const isOfSomebodyElse = words.some((word) => RELATIONS.has(word) || SENDS_ON.has(word));
-    return words.some((word, at) => {
-      const [before = "", next = ""] = [words[at - 1], words[at + 1]];
-      if (!soundAlike(word, name) || OF_ANOTHER.has(next) || NOT.has(before)) return false;
-      const isGiven = GIVES.some(
-        (phrase) =>
-          phrase.length <= at &&
-          phrase.every((each, nth) => words[at - phrase.length + nth] === each) &&
-          (phrase.length > 1 || !BARE.has(phrase[0] ?? "") || SPEAKS.has(next)),
-      );
-      return isGiven || (isAnswer && !isOfSomebodyElse);
-    });
+    if (answersLeft < 0) return false;
+    const turn = heard(said).join(" ");
+    return ANSWERS.some((form) => isTheName(form.exec(turn)?.[1]?.split(" ") ?? [], name));
   });
 }
 
 /** The first name the person gave as their own on a call, by what was read of it and what was said; null in any doubt. */
 export function firstNameSaid(given: string | null, turns: readonly Turn[]): string | null {
   const name = firstNameIn(given);
-  return name !== null && gaveIt(name, turns) ? name : null;
+  return name !== null && gaveIt(heard(given ?? ""), turns) ? name : null;
 }

@@ -41,11 +41,21 @@ const without = (table: string): D1Database => {
   return { prepare: (sql: string) => prepare(sql.includes(table) ? "SELECT gone" : sql) } as D1Database;
 };
 
+/** A pincode of ours, its area named by ops or by nobody yet. */
+const ourPincode = (area: string, namedBy: string | null) =>
+  run(
+    `INSERT INTO serviceable_pincodes (pincode, area, city, served, area_named_by) VALUES ('122018', ?1, 'Gurgaon', 1, ?2)
+     ON CONFLICT (pincode) DO UPDATE SET area = ?1, city = 'Gurgaon', served = 1, area_named_by = ?2`,
+    area,
+    namedBy,
+  );
+
 describe("each detail", () => {
   beforeEach(someoneToCall);
 
   it("is in words the agent can say", async () => {
     const { id: technician } = await aTechnician({ name: "Vikram Sethi" });
+    await ourPincode("Lake Side", STAFF);
     await anAddress(PERSON, { access_notes: "Gate code 4417" });
     const start = after(3 * 24 * 60).toISOString();
     await aVisit({ person_id: PERSON, technician_id: technician ?? "", window_start: start });
@@ -61,7 +71,7 @@ describe("each detail", () => {
       "last_payment",
     ]);
     expect(all.split("\n")).toEqual([
-      '- Address: "House 4417, Tower C, Sector 65, Gurgaon, 122018"',
+      "- City: Gurgaon",
       "- Day of their visit: Thu 8 Oct",
       expect.stringMatching(/^- Time of their visit: the technician arrives 11:30 am–/),
       "- Technician's first name: Vikram",
@@ -115,19 +125,31 @@ describe("each detail", () => {
     expect(all).toContain("Day of their visit: Wed 13 Jan 2027");
   });
 
-  it.each([
-    ["a way in", { line2: "Ask the guard for the key" }],
-    ["a number to ring", { line1: "House 4417, 98100 00062" }],
-    ["a way to write", { flat: "someone@example.com" }],
-  ])("gives the area alone where the street has %s", async (_what, typed) => {
-    await anAddress(PERSON, { ...typed, locality: "Sector 65", landmark: "Next to the bank" });
-    expect(await told(["address"])).toBe('- Address: "Sector 65, Gurgaon, 122018"');
+  it("says where they live by what we hold of their pincode, and nothing they typed", async () => {
+    await ourPincode("Lake Side", STAFF);
+    const typed = { flat: "Flat zq", floor: "zq", tower: "Tower zq", line1: "zq Court", line2: "Ask zq for the key" };
+    await anAddress(PERSON, { ...typed, locality: "zq Nagar", city: "zq City", landmark: "Next to zq Bank" });
+    expect((await told(["area", "area_served", "address"])).split("\n")).toEqual([
+      "- Area: Lake Side",
+      "- Whether we serve their area: yes",
+      "- City: Gurgaon",
+    ]);
   });
 
-  it("never gives the landmark", async () => {
-    await anAddress(PERSON, { landmark: "Next to the bank" });
-    expect(await told(["address"])).toMatch(/^- Address: "House 4417/);
-    expect(await told(["address"])).not.toContain("bank");
+  it("gives the city where we have not named the area", async () => {
+    await ourPincode("Post Office 18", null);
+    await anAddress(PERSON, { locality: "zq Nagar" });
+    expect(await told(["area", "address"])).toBe("- Area: Gurgaon\n- City: Gurgaon");
+  });
+
+  it("knows no area or city of a pincode we do not hold, whatever they typed", async () => {
+    await anAddress(PERSON, { pincode: "999999", locality: "zq Nagar", city: "zq City" });
+    await run("UPDATE people SET said_city = 'zq Town' WHERE id = ?1", PERSON);
+    expect((await told(["area", "area_served", "address"])).split("\n")).toEqual([
+      "- Area: not known",
+      "- Whether we serve their area: not yet",
+      "- City: not known",
+    ]);
   });
 
   it("names no technician who may still change", async () => {
@@ -140,7 +162,7 @@ describe("each detail", () => {
   it("says what there is none of, apart from what is not known", async () => {
     const all = await told(["visit_day", "service_due", "amount_due", "last_payment", "bought", "address"]);
     expect(all.split("\n")).toEqual([
-      "- Address: not known",
+      "- City: not known",
       "- Day of their visit: none booked",
       "- Next service due: not known",
       "- Amount due: nothing",

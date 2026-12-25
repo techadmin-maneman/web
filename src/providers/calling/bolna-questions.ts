@@ -10,7 +10,7 @@ import { SAID_RESULTS, type Spoke } from "../../policy/calls.ts";
 export const CATEGORIES = { result: "result", answers: "answers", score: "score" } as const;
 /** The one name in `result`. */
 export const RESULT_KEY = "result";
-/** The two names in `answers` that no kind asks for: every call is read for who spoke, and for the first name they gave. */
+/** The two names in `answers` that no kind asks for: every call is read for who spoke, and for the name they gave. */
 export const SPOKE_KEY = "who_spoke";
 export const NAME_KEY = "their_name";
 /** When a category is read: after every call, whatever its length and whatever another came to. */
@@ -135,7 +135,7 @@ export function questionsOf({ finds, scorecard, never }: ReadFor): Question[] {
       category: CATEGORIES.answers,
       name: NAME_KEY,
       question:
-        "What first name did the person the call was for give as their own? The name alone, in the letters of the language spoken. Leave it empty where they gave none, gave a company's or somebody else's, or where somebody spoke for them.",
+        "What name did the person the call was for give as their own? The name alone, as they said it, with their surname only where they said it, in the letters of the language spoken. Leave it empty where they gave none, gave a company's or somebody else's, or where somebody spoke for them.",
       ...written("text"),
     },
     ...finds.map(findQuestion),
