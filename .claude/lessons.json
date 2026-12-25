@@ -7431,6 +7431,76 @@
    "added": "2026-12-25",
    "ref": "test/worker/flows/let-go-by-rule.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M646",
+   "class": "privacy",
+   "triggers": [
+    "vendor",
+    "person",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "what somebody typed freely, sent to a vendor: it goes only where nothing in it is in doubt (a name in either script, a number, an account, a price, a health word), never wherever no pattern was found; tried on ordinary made-up notes too, and the first run's count given",
+   "source": "PR 51, first review: failed by security and logic",
+   "added": "2026-12-25",
+   "ref": "test/node/policy/free-text.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M647",
+   "class": "person",
+   "triggers": [
+    "vendor",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a name or an answer kept from a call only where the result says the person themselves took it: not on a wrong number, a voicemail or somebody else, and not a refusal, a relation or a role",
+   "source": "PR 51, first review: failed by security and logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/calls-with-no-name.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M648",
+   "class": "state",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "every way a thing can end without having been tried at all (switched off, refused, never ready, out of time) ends under the one name for that, never as tried and unanswered",
+   "source": "PR 51, the audit of its first head",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/never-rung.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M649",
+   "class": "state",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a choice that has nothing to choose from yet, in every place that asks for it: each says so and leads to where one is made",
+   "source": "PR 51, first review: failed by ui",
+   "added": "2026-12-25",
+   "ref": "test/dom/ops-flow-kind-states.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M650",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "an element that is always there and often empty (a place read out from), put before what was first: rules by first child, or by what it follows, stop holding for it, though the element draws no box",
+   "source": "PR 51, own find: the pictures taken after a fix",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/flow-calls.e2e.ts",
+   "automate": "test"
   }
  ]
 }
