@@ -153,7 +153,6 @@ function CodeStep(props: {
       <div className={typeLook("secondary", classes(strong, styles.label))}>{copy.codeLabel}</div>
       <CodeField
         ref={props.boxes}
-        className={styles.code}
         value={props.code}
         label={copy.codeLabel}
         onChange={props.onCode}

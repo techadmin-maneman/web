@@ -210,7 +210,7 @@
 
 /*
  * The booking pages take the client app's look for every shared part (ADR 0265; apps/app/src/styles/look.css): labels in
- * the words' ink and medium weight, 24 px boxes and 20 px radios, the day strip's figures and
+ * the words' ink and medium weight, 24 px boxes and radios, the day strip's figures and
  * three start times to a row in Plex's semibold. Site.astro marks their body.
  */
 .app-look {

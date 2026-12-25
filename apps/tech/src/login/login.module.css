@@ -48,12 +48,6 @@
   margin-top: var(--sp-28);
 }
 
-/* The code's boxes (@maneman/ui/CodeField) at the design's 56 px. */
-.code {
-  --code-box-height: var(--btn-lg);
-  --code-box-gap: var(--sp-8);
-}
-
 /* Once a code is out: a number typed wrong, and the countdown to a new code, at the right as the design has it. */
 .again {
   display: flex;

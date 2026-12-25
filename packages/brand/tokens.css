@@ -195,7 +195,7 @@
   --btn-lg: var(--sp-56);
   --btn-md: var(--sp-48);
   --btn-client: 52px; /* the client app's and the site's main button, and their fields */
-  --tap-row: var(--sp-64); /* rows, tabs, the code's boxes, a visit's times */
+  --tap-row: var(--sp-64); /* rows, tabs, a visit's times */
   --tracking-number: 0.04em; /* a mobile number, spaced for reading */
   --note-h: 80px; /* a short note's box, as a no-show's reason is drawn */
   --busy-opacity: 0.6; /* a part that waits or cannot be used, but for a button */

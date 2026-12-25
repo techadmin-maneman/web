@@ -163,7 +163,7 @@ interface Entry {
 
 /**
  * When the leave is: whole days, from one to another, or part of one day between two times, both ways in view and the one
- * not chosen quieter. Part of a day keeps the first day chosen and lets go of the last, which it cannot have; days
+ * not chosen at rest. Part of a day keeps the first day chosen and lets go of the last, which it cannot have; days
  * chosen again make it whole days.
  */
 function LeaveWhen({ entry, onChange: setEntry }: { entry: Entry; onChange: (entry: Entry) => void }) {
