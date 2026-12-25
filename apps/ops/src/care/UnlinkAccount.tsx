@@ -1,5 +1,5 @@
 // An Instagram account taken off the client it was linked to by mistake (docs/decisions/0414-instagram-in-the-inbox.md), in
-// a drawer that says what becomes of the chat and of their record. The form to link it stands in its place then.
+// a drawer of its own. The form to link it stands in its place then.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
