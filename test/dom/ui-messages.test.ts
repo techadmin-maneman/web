@@ -137,6 +137,15 @@ describe("what is said", () => {
     expect(saidNow()).toBeNull();
     expect(host() === null).toBe(true);
   });
+
+  it("is kept until the part that draws it has loaded, as the console's does beside its first page", () => {
+    act(() => {
+      root.render(null);
+    });
+    say({ words: "Saved" });
+    draw(null);
+    expect(shown()?.textContent).toBe("Saved");
+  });
 });
 
 describe("how long it stays", () => {

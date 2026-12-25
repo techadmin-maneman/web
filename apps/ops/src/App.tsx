@@ -30,7 +30,6 @@ import {
 } from "./route.ts";
 import { PageBoundary } from "./frame/ErrorBoundary.tsx";
 import { QuestionPlace, type PlacedQuestion } from "@maneman/ui/question-place";
-import { Messages } from "@maneman/ui/Messages";
 import { PanelLoading } from "@maneman/ui/States";
 
 const DispatchScreen = lazyScreen(() =>
@@ -113,6 +112,8 @@ const TechnicianScreen = lazyScreen(() =>
 );
 
 const QuestionDrawer = lazyScreen(() => import("@maneman/ui/QuestionDrawer").then((module) => module.QuestionDrawer));
+/** Beside the first page, which has nothing to say yet; what is said before it has loaded is kept for it. */
+const Messages = lazyScreen(() => import("@maneman/ui/Messages").then((module) => module.Messages));
 
 /** Where the console asks: in its right drawer, the page left as it is while that loads. */
 const InDrawer = (asked: PlacedQuestion) => (
@@ -233,7 +234,9 @@ export function App() {
           </PageRefresh>
         </Shell>
       </QuestionPlace>
-      <Messages />
+      <Suspense fallback={null}>
+        <Messages />
+      </Suspense>
     </MessageAlertsRead>
   );
 }
