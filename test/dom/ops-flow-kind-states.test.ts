@@ -3,26 +3,40 @@
 // (docs/decisions/0461-what-a-call-is-told.md). All made up. An agent the provider refused is one that waits, where
 // there is none before it, and else changes nothing here.
 
-import { createElement } from "react";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { callSaid } from "../../apps/ops/src/content/call-said.ts";
 import { flowPage as copy } from "../../apps/ops/src/content/flows.ts";
 import { kindNotes, lostNote, newAnswers } from "../../apps/ops/src/flows/call-kind.ts";
 import { StepBadge } from "../../apps/ops/src/flows/FlowParts.tsx";
 import { viewOf, type FlowPage } from "../../apps/ops/src/flows/flow-view.ts";
+import { PublishDrawer } from "../../apps/ops/src/flows/PublishDrawer.tsx";
 import { checksOf } from "../../apps/ops/src/flows/publish-words.ts";
+import { settingsPath } from "../../apps/ops/src/route.ts";
 import type { Answers } from "../../src/policy/calls.ts";
 import { publishFaults } from "../../src/policy/flow-checks.ts";
 import { withKindsAnswers } from "../../src/policy/flow-kinds.ts";
 import { walk } from "../../src/policy/flow-walk.ts";
 import { FlowDefinition } from "../../src/policy/flows.ts";
 import { CALL_KINDS } from "../node/apps/ops/flow-reads.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 type Kind = (typeof CALL_KINDS)[number];
 const NOW = new Date("2026-10-05T06:00:00Z");
 const [demo, service] = CALL_KINDS as unknown as readonly [Kind, Kind];
 const READY = { ...service, waits: false };
+
+beforeEach(() => {
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  openDialogsAsJsdomCan();
+  // Whoever reads the page is still being asked for, and may open everything until then.
+  vi.stubGlobal("fetch", () => new Promise(() => undefined));
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 interface State {
   readonly kind?: string;
@@ -58,6 +72,25 @@ const flowOf = ({ kind, had = 9, asks }: State) =>
       { id: "end", kind: "end", outcome: "done" },
     ],
   });
+
+/** Where the publish drawer leads from what it checked; null for nowhere. */
+function wayFrom(draft: NonNullable<ReturnType<typeof viewOf>>, faults: ReturnType<typeof publishFaults>) {
+  const state = { faults, changes: [], edited_by: null, edited_at: null };
+  const still = { live: null, isMoved: false, busy: false, refusal: null };
+  const props = { ...still, draft, state } as unknown as Parameters<typeof PublishDrawer>[0];
+  const page = document.createElement("div");
+  document.body.append(page);
+  const root = createRoot(page);
+  act(() => {
+    root.render(createElement(PublishDrawer, props));
+  });
+  const way = document.querySelector("li a")?.getAttribute("href") ?? null;
+  act(() => {
+    root.unmount();
+  });
+  page.remove();
+  return way;
+}
 
 /** What each reader makes of the flow with its call's kind standing so. */
 function readings(state: State) {
@@ -104,6 +137,7 @@ function readings(state: State) {
     drawer: kindNotes(view, step, { call: null, mayChange: true }).map(({ words }) => words),
     isNew: [...newAnswers(view, "ring", kind)],
     publish: checksOf(view, faults).flatMap(({ isMet, words }) => (isMet ? [] : [words])),
+    way: wayFrom(view, faults),
     branch: [badge("asked"), lostNote(view, "asked")],
     goes: walk(kept, run, { now: NOW, valueOf: () => null }).open.map((due) => due.step.id),
   };
@@ -114,7 +148,7 @@ const UNAPPROVED = callSaid.kind.unapproved;
 const fewer = demo.finds.map((ask) =>
   ask.type === "one_of" ? { ...ask, options: ask.options.filter((each) => each !== "Family") } : ask,
 );
-const WELL = { card: "", drawer: [], isNew: [], publish: [], branch: ["", null], goes: ["yes"] };
+const WELL = { card: "", drawer: [], isNew: [], publish: [], way: null, branch: ["", null], goes: ["yes"] };
 const NONE = {
   card: copy.noKind,
   drawer: ["Choose the kind of call. The flow can’t be published until then."],
@@ -129,7 +163,12 @@ it.each<readonly [string, State, Partial<typeof WELL> | object]>([
   [
     "was never chosen, with none approved yet",
     { kinds: [] },
-    { card: copy.noKindApproved, drawer: [`${UNAPPROVED}.`], publish: [`${UNAPPROVED}.`] },
+    {
+      card: copy.noKindApproved,
+      drawer: [`${UNAPPROVED}.`],
+      publish: [`${UNAPPROVED}.`],
+      way: settingsPath("kinds-of-call"),
+    },
   ],
   [
     "offers no more the choice the branch asks",

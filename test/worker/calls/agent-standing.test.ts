@@ -111,6 +111,20 @@ describe("how a kind's agent stands", () => {
     expect(await waits()).toBe(false);
   });
 
+  it("leaves a flow the name of a kind once it is retired, and offers it no more", async () => {
+    const kinds = async () => {
+      const response = await request(consoleOf(NEHA), "/api/flows/after");
+      const { flow } = await response.json<{ flow: Record<"call_kinds" | "retired_kinds", { id: string }[]> }>();
+      return [flow.call_kinds.map(({ id }) => id), flow.retired_kinds];
+    };
+    await approve(DEMO);
+    expect(await kinds()).toEqual([[DEMO], []]);
+    await env.DB.prepare("UPDATE call_kinds SET retired_by = 'x', retired_at = ?2 WHERE id = ?1")
+      .bind(DEMO, NOW.toISOString())
+      .run();
+    expect(await kinds()).toEqual([[], [{ id: DEMO, name: "Demo booking" }]]);
+  });
+
   it("is updating as soon as a file of ours it uses changes", async () => {
     await approve(DEMO);
     await keep();

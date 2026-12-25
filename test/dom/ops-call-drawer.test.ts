@@ -11,6 +11,7 @@ import { said as copy } from "../../apps/ops/src/content/said.ts";
 import { CallDrawer } from "../../apps/ops/src/flows/CallDrawer.tsx";
 import type { CallStanding, CallWords } from "../../apps/ops/src/flows/call-said.ts";
 import type { FlowPage } from "../../apps/ops/src/flows/flow-view.ts";
+import { settingsPath } from "../../apps/ops/src/route.ts";
 import { CLOSE } from "../../packages/ui/words.ts";
 import { CALL_TIMES } from "../../src/policy/calls.ts";
 import { CALL_KINDS } from "../node/apps/ops/flow-reads.ts";
@@ -503,6 +504,23 @@ describe("a call's kind in its drawer", () => {
     await choose("");
     expect(text()).toContain(callSaid.errors.kind);
     expect(sent).toEqual([]);
+  });
+
+  it("says none is approved yet, with the way to where one is", async () => {
+    await open(live, { call_kinds: [] });
+    const said = document.querySelector("[role=status]");
+    expect(said?.textContent).toContain(callSaid.kind.unapproved);
+    expect(said?.querySelector("a")?.getAttribute("href")).toBe(settingsPath("kinds-of-call"));
+  });
+
+  it("has what comes with one just saved read out, from a place that was there before", async () => {
+    await open(demo);
+    const status = document.querySelector("[role=status]");
+    expect(status?.textContent).toBe("");
+    write = takes(service);
+    await choose("service");
+    expect(document.querySelector("[role=status]")).toBe(status);
+    expect(status?.textContent).toContain("Service due is getting ready.");
   });
 
   it("is kept with the words as they stand, which are then to approve again", async () => {
