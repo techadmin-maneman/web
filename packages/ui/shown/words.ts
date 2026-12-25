@@ -180,7 +180,7 @@ export const DAYS = {
   full: "Full",
   taken: "Taken",
   strip: [
-    { date: "2026-12-23", weekday: "Wed", number: "23", label: "Wed 23 Dec", open: false, note: "Full" },
+    { date: "2026-12-23", weekday: "Wed", number: "23", label: "Wed 23 Dec, full", open: false, note: "Full" },
     { date: "2026-12-24", weekday: "Thu", number: "24", label: "Thu 24 Dec", open: true },
     { date: "2026-12-25", weekday: "Fri", number: "25", label: "Fri 25 Dec", open: true, marked: true },
     { date: "2026-12-26", weekday: "Sat", number: "26", label: "Sat 26 Dec", open: true },
@@ -211,6 +211,7 @@ export const DAYS = {
   everyFew: "Every few days",
   setDay: "On a set day each month",
   howMany: "How many days",
+  takeOff: "Remove Gurgaon",
   stars: "Your visit",
   star: (stars: number) => keptWhole(`${String(stars)} of 5 stars`),
   missedStage: "Choose a stage.",

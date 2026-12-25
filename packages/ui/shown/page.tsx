@@ -115,7 +115,12 @@ const nav = (folded: boolean) => (
       }
       foot={
         <>
-          <NavButton icon={ACTION_ICONS.panelLeft} name={FRAME.fold} onClick={nothing} />
+          <NavButton
+            icon={ACTION_ICONS.panelLeft}
+            name={folded ? FRAME.unfold : FRAME.fold}
+            expanded={!folded}
+            onClick={nothing}
+          />
           <NavAccount
             label={`${FRAME.account}, ${PEOPLE.karan}`}
             initials="KB"

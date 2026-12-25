@@ -239,14 +239,14 @@ export const days: readonly Sample[] = [
   ),
   ...shown("Chip", [
     ...touched(() => (
-      <Chip removeLabel={FIELDS.fewer} onRemove={nothing}>
+      <Chip removeLabel={DAYS.takeOff} onRemove={nothing}>
         {FIELDS.cities[0]}
       </Chip>
     )),
     [
       STATES.long,
       () => (
-        <Chip removeLabel={FIELDS.fewer} onRemove={nothing}>
+        <Chip removeLabel={DAYS.takeOff} onRemove={nothing}>
           {LONG_NAME}
         </Chip>
       ),

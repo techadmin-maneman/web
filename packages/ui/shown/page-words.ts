@@ -119,6 +119,7 @@ export const FRAME = {
   ],
   people: ["Chats", "Care team"],
   fold: "Fold the menu",
+  unfold: "Open the menu",
   account: "Account",
   signedIn: "karan@example.com",
   signOut: "Sign out",
