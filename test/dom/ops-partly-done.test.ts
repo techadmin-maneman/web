@@ -36,11 +36,14 @@ const LIST = {
   ...{ first_day: "2025-09-01", today: "2026-09-21" },
 };
 const CLAIM = {
+  reason: "damaged",
+  state: "sent",
+  books: "none",
   ...{ id: "cl-1", number: 1, supplier_id: "sup-1", consumable_code: "solvent", name: "Solvent", quantity: 2 },
-  ...{ reason: "damaged", order_number: 3, piece_code: null, unit_price: 250, currency: "USD", state: "sent" },
+  ...{ order_number: 3, piece_code: null, unit_price: 250, currency: "USD" },
   ...{ outcome: null, credit_amount: null, note: null, note_sent: null, note_settled: null, note_withdrawn: null },
   ...{ drafted_at: "2026-09-21T06:30:00.000Z", sent_at: "2026-09-21T06:40:00.000Z", decided_at: null },
-  ...{ photo_id: null, failed_points: null, books: "none", books_refused: null },
+  ...{ photo_id: null, failed_points: null, books_refused: null },
 } as const;
 
 const refusal = () => Response.json({ error: { code: "unavailable", request_id: "r" } }, { status: 503 });

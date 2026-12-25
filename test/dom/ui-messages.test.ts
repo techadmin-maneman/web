@@ -294,7 +294,7 @@ describe("where it stands", () => {
     const box = (top: number) => ({ top, left: 0, right: 400, height: 60 }) as DOMRect;
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => box(window.innerHeight - 60));
     const foot = createElement("div", { "data-panel-foot": "" });
-    draw(createElement(Sheet, { label: "Order", closeLabel: "Close", onClose: () => undefined, children: foot }));
+    draw(createElement(Sheet, { title: "Order", closeLabel: "Close", onClose: () => undefined, children: foot }));
     tell(() => {
       say({ words: "Copied" });
     });
