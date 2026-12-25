@@ -15,7 +15,7 @@ import { OPEN } from "./fixtures/flows.ts";
 import { LIBRARY, openLibrary } from "./fixtures/library.ts";
 import { NOW, READ } from "./fixtures/marketing.ts";
 import { open as openSettings } from "./settings-fixtures.ts";
-import { ON_THE_WAY, open as openStock } from "./stock-fixtures.ts";
+import { openToSend } from "./stock-to-send-fixtures.ts";
 
 const SCREENS: readonly (readonly [name: string, width: number, open: (page: Page) => Promise<void>])[] = [
   [
@@ -69,10 +69,13 @@ const SCREENS: readonly (readonly [name: string, width: number, open: (page: Pag
     "each transfer's Receive and Send back",
     1440,
     async (page) => {
-      await openStock(page, { "GET /api/stock": json(ON_THE_WAY) });
-      const receive = page.getByRole("button", { name: stockTransit.receiveLabel("Solvent", "Gurgaon stockroom") });
-      await expect(receive).toHaveCount(2);
-      await receive.last().scrollIntoViewIfNeeded();
+      await openToSend(page);
+      const item = page.getByRole("button", { name: /^Shampoo sachet/ });
+      if ((await item.getAttribute("aria-expanded")) === "false") await item.click();
+      const receive = page.getByRole("button", {
+        name: stockTransit.receiveLabel("Shampoo sachet", "Delhi stockroom"),
+      });
+      await receive.scrollIntoViewIfNeeded();
     },
   ],
 ];

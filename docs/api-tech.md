@@ -9423,6 +9423,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
             "supplier_lists",
             "figures_conflict",
             "transfer_settled",
+            "already_sent",
             "order_state",
             "same_approver",
             "custom_order",

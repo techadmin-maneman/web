@@ -10006,6 +10006,7 @@ Request body:
             "supplier_lists",
             "figures_conflict",
             "transfer_settled",
+            "already_sent",
             "order_state",
             "same_approver",
             "custom_order",

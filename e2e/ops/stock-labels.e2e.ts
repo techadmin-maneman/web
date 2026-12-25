@@ -5,11 +5,24 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { changedBy, fails, IMRAN, json, STOCK, type OpsReply } from "./fixtures.ts";
-import { CLIPPER, open, posted, recording, ROOM, showView, withLot, withRoom, withTool } from "./stock-fixtures.ts";
+import { move } from "./stock-to-send-fixtures.ts";
+import {
+  CLIPPER,
+  NOTHING_TO_SEND,
+  open,
+  posted,
+  recording,
+  ROOM,
+  showView,
+  withLot,
+  withRoom,
+  withTool,
+} from "./stock-fixtures.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
 import { stockTransit } from "../../apps/ops/src/content/stock-transit.ts";
+import { stockToSend } from "../../apps/ops/src/content/stock-to-send.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { tools as toolsCopy } from "../../apps/ops/src/content/tools.ts";
 import { CLOSE, review } from "../../apps/ops/src/content/common.ts";
@@ -32,9 +45,27 @@ const withPieces = { ...STOCK, consumables: [...STOCK.consumables, HAIR] };
 const HAIR_UNITS = {
   consumable_code: HAIR.code,
   units: [
-    { code: "MM-ESS-0000003-D", lot_code: "HS-1", expires_on: "2028-03-31", labelled_at: "2027-09-21T06:30:00.000Z" },
-    { code: "MM-ESS-0000002-C", lot_code: "HS-1", expires_on: "2028-03-31", labelled_at: "2027-09-21T06:30:00.000Z" },
-    { code: "MM-ESS-0000001-B", lot_code: null, expires_on: null, labelled_at: "2027-09-14T06:30:00.000Z" },
+    {
+      code: "MM-ESS-0000003-D",
+      lot_code: "HS-1",
+      expires_on: "2028-03-31",
+      labelled_at: "2027-09-21T06:30:00.000Z",
+      kept: false,
+    },
+    {
+      code: "MM-ESS-0000002-C",
+      lot_code: "HS-1",
+      expires_on: "2028-03-31",
+      labelled_at: "2027-09-21T06:30:00.000Z",
+      kept: false,
+    },
+    {
+      code: "MM-ESS-0000001-B",
+      lot_code: null,
+      expires_on: null,
+      labelled_at: "2027-09-14T06:30:00.000Z",
+      kept: false,
+    },
   ],
   unlabelled: 0,
 };
@@ -264,7 +295,7 @@ test("offers no lot labels to someone who may not print them", async ({ page }) 
 });
 
 test("prints each tool’s own label, opened from its row on a phone", async ({ page }) => {
-  const piece = { lot_code: null, expires_on: null, labelled_at: "2027-09-21T06:30:00.000Z" };
+  const piece = { lot_code: null, expires_on: null, labelled_at: "2027-09-21T06:30:00.000Z", kept: false };
   const units = [
     { ...piece, code: "T-0002" },
     { ...piece, code: "T-0001" },
@@ -310,7 +341,9 @@ async function brokenAt(page: Page, within: Locator, words: string): Promise<num
 test("keeps a lot whole in a phone’s lines, never broken at its hyphen", async ({ page }) => {
   const batch = "HS-2611";
   const code = "MM-ESS-0000004-E";
-  const units = [{ code, lot_code: batch, expires_on: "2028-03-31", labelled_at: "2027-09-21T06:30:00.000Z" }];
+  const units = [
+    { code, lot_code: batch, expires_on: "2028-03-31", labelled_at: "2027-09-21T06:30:00.000Z", kept: false },
+  ];
   const patch = "Mane Man Essential · 8 × 10 in · #1B";
   const tape = "Front lace tape strips, extra hold";
   const longer = { ...HAIR, code: "hs_essential_grey" };
@@ -432,11 +465,18 @@ test("receives a hair system’s transfer by the pieces scanned, the rest missin
       },
     ],
   } satisfies OpsReply<"/api/stock">;
+  const sent = {
+    ...move(HAIR.code, "gurgaon", 2, null, { from: { id: "central", name: "National warehouse" } }),
+    to: { id: ROOM, name: "Gurgaon stockroom" },
+    sent: { transfer_id: "tr-9", at: "2027-09-20T06:00:00.000Z", by: "ops@maneman.in" },
+  };
   await open(page, {
     "GET /api/stock": json(onTheWay),
+    "GET /api/stock/to-send": json({ ...NOTHING_TO_SEND, moves: [sent] }),
     "POST /api/stock/transfers/{id}/receive": json(withRoom),
   });
-  const panel = page.getByRole("region", { name: stockTransit.title });
+  await page.goto("/stock");
+  const panel = page.getByRole("region", { name: stockToSend.title });
   await panel.getByRole("button", { name: stockTransit.receiveLabel(HAIR.name, "Gurgaon stockroom") }).click();
   const drawer = page.getByRole("dialog", { name: stockTransit.receiveLabel(HAIR.name, "Gurgaon stockroom") });
   const scan = drawer.getByLabel(stockLabels.scan.label, { exact: true });

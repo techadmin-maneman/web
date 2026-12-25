@@ -6,14 +6,25 @@ import { expect } from "../support.ts";
 import { answer, IMRAN, json, STOCK, type Answers, type OpsReply } from "./fixtures.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 
-/** Nothing booked ahead uses stock. */
-export const NO_DEMAND = { days: 28, demand: [], at_risk: [], kits_short: [] };
+/** Nothing short for the visits booked, no place low, and nothing on its way. */
+export const NOTHING_TO_SEND = {
+  read_at: "2027-09-21T06:30:00.000Z",
+  days: 28,
+  moves: [],
+  refills: [],
+  unmatched: [],
+  enough: 0,
+} satisfies OpsReply<"/api/stock/to-send">;
 
-/** Stock as its fake answers it, on the fake's own day: a date in another year is written with its year. */
+/** Stock's On hand as its fake answers it, on the fake's own day: a date in another year is written with its year. */
 export async function open(page: Page, extra: Answers = {}): Promise<void> {
   await page.clock.setFixedTime(`${STOCK.today}T06:30:00.000Z`);
-  await answer(page, { "GET /api/stock": json(STOCK), "GET /api/stock/demand": json(NO_DEMAND), ...extra });
-  await page.goto("/stock");
+  await answer(page, {
+    "GET /api/stock": json(STOCK),
+    "GET /api/stock/to-send": json(NOTHING_TO_SEND),
+    ...extra,
+  });
+  await page.goto("/stock/on-hand");
   await expect(page.getByRole("heading", { level: 1, name: stock.title })).toBeVisible();
 }
 
@@ -40,7 +51,7 @@ export async function recording(page: Page) {
   return page.getByRole("dialog", { name: stock.record.title });
 }
 
-const LOT = { id: "lot-1", lot_code: "TS-0901", expires_on: "2027-10-31", quantity: 120 };
+const LOT = { id: "lot-1", lot_code: "TS-0901", expires_on: "2027-10-31", quantity: 120, free: 120 };
 export const withLot = {
   ...STOCK,
   holdings: STOCK.holdings.map((holding) =>
@@ -63,23 +74,6 @@ export const withRoom = {
       active: true,
       delivery_address: null,
     },
-  ],
-} satisfies OpsReply<"/api/stock">;
-
-export const SENT = {
-  consumable_code: "solvent",
-  from: "central",
-  to: ROOM,
-  sent_at: "2027-09-20T06:00:00.000Z",
-  sent_by: "ops@maneman.in",
-};
-
-/** Two transfers of solvent on their way to the stockroom. */
-export const ON_THE_WAY = {
-  ...withRoom,
-  in_transit: [
-    { ...SENT, id: "tr-1", quantity: 200 },
-    { ...SENT, id: "tr-2", quantity: 50 },
   ],
 } satisfies OpsReply<"/api/stock">;
 
@@ -109,6 +103,7 @@ export const withTool = {
       low: false,
       counted_at: null,
       reserved: 0,
+      free: 3,
       lots: [],
     },
   ],

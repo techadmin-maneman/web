@@ -150,6 +150,7 @@ test("holds each figure's tile, and the line beneath it, while the board is read
   await page.goto("/today");
   const tile = (label: string) => page.getByRole("main").getByRole("link", { name: new RegExp(`^${label}`) });
   await expect(tile(copy.tiles.visits)).toContainText(states.loading);
+  await expect(tile(copy.tiles.lowStock)).toHaveAttribute("href", "/stock/on-hand");
   const before = await tile(copy.tiles.lowStock).boundingBox();
   release();
   await expect(tile(copy.tiles.visits)).toContainText(copy.notes.road(0, 0));

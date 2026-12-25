@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, IMRAN, json, STOCK, type Answers } from "./fixtures.ts";
+import { NOTHING_TO_SEND } from "./stock-fixtures.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 
 const words = stock.upload;
@@ -17,10 +18,10 @@ const HEAD = "Movement,Place ID,Place,Item code,Item,On hand,Quantity,To place,L
 async function uploading(page: Page, extra: Answers = {}) {
   await answer(page, {
     "GET /api/stock": json(STOCK),
-    "GET /api/stock/demand": json({ days: 28, demand: [], at_risk: [], kits_short: [] }),
+    "GET /api/stock/to-send": json(NOTHING_TO_SEND),
     ...extra,
   });
-  await page.goto("/stock");
+  await page.goto("/stock/on-hand");
   await page.getByRole("button", { name: words.title }).click();
   return page.getByRole("dialog", { name: words.title });
 }
@@ -192,9 +193,9 @@ test("says what a file that is not the template waits for, and lets go of a file
 test("keeps Record a movement to the places one's role records at, as the file is", async ({ page }) => {
   await answer(page, {
     "GET /api/stock": json({ ...STOCK, recordable_places: [IMRAN] }),
-    "GET /api/stock/demand": json({ days: 28, demand: [], at_risk: [], kits_short: [] }),
+    "GET /api/stock/to-send": json(NOTHING_TO_SEND),
   });
-  await page.goto("/stock");
+  await page.goto("/stock/on-hand");
   await page.getByRole("button", { name: stock.record.title }).click();
   const form = page.getByRole("dialog", { name: stock.record.title });
   // One place has nowhere to send to, so no transfer is offered.
@@ -206,9 +207,9 @@ test("keeps Record a movement to the places one's role records at, as the file i
 test("offers a transfer between the places one's role records at, and those alone", async ({ page }) => {
   await answer(page, {
     "GET /api/stock": json({ ...STOCK, recordable_places: ["central", IMRAN] }),
-    "GET /api/stock/demand": json({ days: 28, demand: [], at_risk: [], kits_short: [] }),
+    "GET /api/stock/to-send": json(NOTHING_TO_SEND),
   });
-  await page.goto("/stock");
+  await page.goto("/stock/on-hand");
   await page.getByRole("button", { name: stock.record.title }).click();
   const form = page.getByRole("dialog", { name: stock.record.title });
   await form.getByLabel(stock.record.kinds.transfer).check();
@@ -223,9 +224,9 @@ test("offers a transfer between the places one's role records at, and those alon
 test("offers neither drawer to one who may record at no place in use", async ({ page }) => {
   await answer(page, {
     "GET /api/stock": json({ ...STOCK, recordable_places: [] }),
-    "GET /api/stock/demand": json({ days: 28, demand: [], at_risk: [], kits_short: [] }),
+    "GET /api/stock/to-send": json(NOTHING_TO_SEND),
   });
-  await page.goto("/stock");
+  await page.goto("/stock/on-hand");
   await expect(page.getByRole("region", { name: stock.onHand })).toBeVisible();
   await expect(page.getByRole("button", { name: words.title })).toHaveCount(0);
   await expect(page.getByRole("button", { name: stock.record.title })).toHaveCount(0);

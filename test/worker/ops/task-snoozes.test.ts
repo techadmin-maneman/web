@@ -150,6 +150,23 @@ describe("the tasks snoozed", () => {
     expect(await idsOnBoard(CARE)).toEqual([]);
   });
 
+  // The console gives a press its answer never came for the same key when it is made again.
+  it("go back again when snoozed since an unsnooze whose answer was lost, pressed under its first key", async () => {
+    const id = await written();
+    const press = (way: "snooze" | "unsnooze", key: string) =>
+      request(as(CARE), `/api/tasks/${GROUP}/${id}/${way}`, {
+        method: "POST",
+        headers: { Origin: "https://maneman.test", "Content-Type": "application/json", "Idempotency-Key": key },
+        body: "{}",
+      });
+    await press("snooze", "press-0000001");
+    await press("unsnooze", "press-0000002");
+    await press("snooze", "press-0000003");
+    expect(await idsOnBoard(CARE)).toEqual([]);
+    expect((await press("unsnooze", "press-0000002")).status).toBe(204);
+    expect(await idsOnBoard(CARE)).toEqual([id]);
+  });
+
   it("are unsnoozed by whoever may act on them, and one done or gone is not found", async () => {
     const id = await written();
     await enforce();

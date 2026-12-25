@@ -117,6 +117,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   // The central store is in no city, so a delivery into it needs a role given nationally.
   "GET /api/stock": inOwnPlaces("supply_chain", "view"),
   "GET /api/stock/demand": inOwnPlaces("supply_chain", "view"),
+  "GET /api/stock/to-send": inOwnPlaces("supply_chain", "view"),
   "GET /api/stock/units": inOwnPlaces("supply_chain", "view"),
   "POST /api/stock/units": inOwnPlaces("supply_chain", "act"),
   "GET /api/stock/units/{code}": inOwnPlaces("supply_chain", "view"),

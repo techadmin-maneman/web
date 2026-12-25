@@ -23,6 +23,8 @@ interface Figure {
   readonly value: number | string | ReactElement | null;
   /** Where the figure is acted on; a person who may not open it is not shown the figure. */
   readonly page: Page;
+  /** The view of that page it is acted on in, where that is not the one it opens on. */
+  readonly to?: string;
   /** The tone a count above nought takes. */
   readonly tone?: StatTone;
   /** A short line beneath the figure. */
@@ -57,7 +59,7 @@ function Figures({ figures }: { figures: readonly Shown[] }) {
           value={figure.value}
           tone={toneOf(figure)}
           note={figure.note ?? (noted ? "" : undefined)}
-          to={sectionOf(figure.page).path}
+          to={figure.to ?? sectionOf(figure.page).path}
         />
       ))}
     </StatTiles>

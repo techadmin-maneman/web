@@ -100,7 +100,16 @@ describe("what Today opens on", () => {
 describe("the board read after a write", () => {
   it("is read afresh where a read from before the write is still out, and that one's answer is let go", async () => {
     const board = (lapsed: number) =>
-      Response.json({ overdue: 0, truncated: false, low_stock_places: 0, snoozed: [], lapsed, staff: [], groups: [] });
+      Response.json({
+        overdue: 0,
+        truncated: false,
+        low_stock_places: 0,
+        stock_to_send: 0,
+        snoozed: [],
+        lapsed,
+        staff: [],
+        groups: [],
+      });
     const out: ((answer: Response) => void)[] = [];
     vi.stubGlobal(
       "fetch",

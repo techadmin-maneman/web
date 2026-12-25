@@ -119,6 +119,6 @@ const groups = Object.entries(FACTS).map(([group, facts], nth): Group => {
 
 /** The board of them all, whoever is signed in among those a task may be given to. */
 export const EVERY_KIND: Board = {
-  ...{ overdue: groups.length, truncated: false, low_stock_places: 0, snoozed: [], lapsed: 0 },
+  ...{ overdue: groups.length, truncated: false, low_stock_places: 0, stock_to_send: 0, snoozed: [], lapsed: 0 },
   ...{ staff: [OWNER, "ops@localhost"], groups },
 };

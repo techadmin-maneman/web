@@ -14,6 +14,7 @@ test("approves a technician’s ask for leave from its drawer", async ({ page })
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    stock_to_send: 0,
     snoozed: [],
     lapsed: 0,
     staff: [],
@@ -77,6 +78,7 @@ test("approves a remedy past the limit from its drawer, with no way to Settings"
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    stock_to_send: 0,
     snoozed: [],
     lapsed: 0,
     staff: [],
@@ -125,7 +127,7 @@ test("books nothing from a hair patch to order or a custom piece of someone who 
   const held = { order: 42, piece_code: "MM-0042", held_at: "Sandeep Yadav" };
   const fit = { group: "custom_piece_to_fit", ...held, fit: "replacement", no_contact: true } as const;
   const board: OpsReply<"/api/tasks"> = {
-    ...{ overdue: 0, truncated: false, low_stock_places: 0, snoozed: [], lapsed: 0, staff: [] },
+    ...{ overdue: 0, truncated: false, low_stock_places: 0, stock_to_send: 0, snoozed: [], lapsed: 0, staff: [] },
     groups: [order, fit].map((facts, at) => ({
       ...{ group: facts.group, count: 1, ...PLAIN },
       tasks: [{ ...task, id: `98000000-0000-4000-8000-00000000001${String(at)}`, facts, detail: facts.piece_code }],
@@ -145,7 +147,7 @@ test("goes by a custom order's number where the login may not see its client", a
   const held = { piece_code: "MM-0039", held_at: "Gurgaon stockroom", fit: "replacement", no_contact: false } as const;
   const toFit = { group: "custom_piece_to_fit", order: 39, ...held } as const;
   const board: OpsReply<"/api/tasks"> = {
-    ...{ overdue: 0, truncated: false, low_stock_places: 0, snoozed: [], lapsed: 0, staff: [] },
+    ...{ overdue: 0, truncated: false, low_stock_places: 0, stock_to_send: 0, snoozed: [], lapsed: 0, staff: [] },
     groups: [toSend, toFit].map((facts, at) => ({
       ...{ group: facts.group, count: 1, ...PLAIN },
       tasks: [{ ...task, ...waits, id: `98000000-0000-4000-8000-00000000002${String(at)}`, facts }],
@@ -165,7 +167,7 @@ test("books nothing from a first fit left partly done of someone who asked us no
   page,
 }) => {
   const board: OpsReply<"/api/tasks"> = {
-    ...{ overdue: 0, truncated: false, low_stock_places: 0, snoozed: [], lapsed: 0, staff: [] },
+    ...{ overdue: 0, truncated: false, low_stock_places: 0, stock_to_send: 0, snoozed: [], lapsed: 0, staff: [] },
     groups: [
       {
         ...{ group: "partial_visit", count: 1, ...PLAIN },

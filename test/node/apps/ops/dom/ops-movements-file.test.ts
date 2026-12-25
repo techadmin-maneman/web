@@ -38,6 +38,7 @@ const holding = (code: string, at: string, quantity: number) => ({
   low: false,
   counted_at: null,
   reserved: 0,
+  free: quantity,
   lots: [],
 });
 
