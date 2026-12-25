@@ -5,6 +5,7 @@ import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { Fragment } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
+import { isOnCalls } from "./agent-state.ts";
 import { changesIn, newestShape, type CameFirst } from "./came-first.ts";
 import { isText, linesToRead, type Compared, type Part } from "./changed-lines.ts";
 import type { Kind, Shape } from "./kinds-api.ts";
@@ -57,14 +58,15 @@ interface TheirsProps {
 }
 
 /**
- * What stands since the kind was read, by whoever changed it, or as on calls now where a draft was let go: a text whole,
+ * What stands since the kind was read, by whoever changed it, or as approved where a draft was let go: a text whole,
  * to be put with one's own, and of a list its lines, marked where somebody changed them. The parts of one's `own` drawer
  * come first.
  */
 export function Theirs({ first, since, now, own = [] }: TheirsProps) {
   if (first === null) return null;
   const isTheirs = "by" in first;
-  const titleOf = (part: Part) => (isTheirs ? copy.first.theirs(whoDid(first.by), part) : copy.first.onCalls(part));
+  const titleOf = (part: Part) =>
+    isTheirs ? copy.first.theirs(whoDid(first.by), part) : copy.first.stands(part, isOnCalls(now));
   const changed = [...new Set(changesIn(first).map(({ part }) => part))];
   const isOwn = (part: Part) => own.includes(part);
   const parts = [...changed.filter(isOwn), ...changed.filter((part) => !isOwn(part))];

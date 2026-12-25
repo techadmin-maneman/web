@@ -3,18 +3,22 @@
 // does not have each one tried and refused every five minutes. A paced message, held back on the queue until its
 // turn, is not looked at before then, and goes to the back of the paced line again rather than out at once. One still
 // unsent a day after it was queued has missed its moment: it is failed, and ops are told under one alert a day however
-// many there are.
+// many there are. One a call held goes back on the queue as soon as no call does, while the hours for promotions are open
+// (src/domain/flows/late-messages.ts).
 
 import type { Dependencies } from "../dependencies.ts";
+import { heldByCallSql } from "../domain/messages/calls-that-hold.ts";
 import { joinPacedLine } from "../domain/messages/paced-line.ts";
 import type { CallBudget } from "../lib/call-budget.ts";
 import { DAY_MS, MINUTE_MS } from "../lib/durations.ts";
 import { indiaDate } from "../lib/india-time.ts";
 import type { Logger } from "../log.ts";
 import { enqueueBatch } from "../domain/platform/enqueue.ts";
+import { readOpsInputs } from "../domain/platform/ops-settings.ts";
 import { SENDING_LEASE_MS } from "../domain/messages/send-claim.ts";
 import { type MessagingMessage } from "../config/pipeline.ts";
 import { ALERT_WORDS } from "../config/alert-words.ts";
+import { isPromotionTime } from "../policy/promotion-times.ts";
 
 /** Unsent this long after it was due, a message has lost its queue message or is waiting for the bridge. */
 const GRACE_MS = 5 * MINUTE_MS;
@@ -50,14 +54,45 @@ export async function requeueUnsentMessages(run: UnsentMessagesRun): Promise<str
     )
     .bind(before(run, GRACE_MS), before(run, SENDING_LEASE_MS), BATCH_LIMIT)
     .all<UnsentMessage>();
-  if (results.length === 0) return [];
+  const letGo = await heldNoLonger(run);
+  if (results.length === 0 && letGo.length === 0) return [];
   if (!(await bridgeOpen(run))) return [];
 
-  const atOnce = results.filter((message) => message.due_at === null).map((message) => ({ body: bodyOf(message) }));
-  const wasPaced = results.filter((message) => message.due_at !== null);
+  await queuedNow(run, letGo);
+  const unsent = [...letGo, ...results];
+  const atOnce = unsent.filter((message) => message.due_at === null).map((message) => ({ body: bodyOf(message) }));
+  const wasPaced = unsent.filter((message) => message.due_at !== null);
   const pacedAgain = await toBackOfLine(run, wasPaced);
   await enqueueBatch(run.queue, [...atOnce, ...pacedAgain], { log: run.log, ifLost: "sweeper" });
-  return results.map((message) => message.id);
+  return unsent.map((message) => message.id);
+}
+
+/** Those that wait for the hours to open next, as a call held them, and that none holds now; none while they are shut. */
+async function heldNoLonger({ db, now, log }: UnsentMessagesRun): Promise<UnsentMessage[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT m.id, m.due_at FROM outbound_messages m
+       WHERE m.state = 'queued' AND m.queued_at > ?1 AND m.late_from IS NOT NULL AND NOT ${heldByCallSql("m.person_id")}
+       ORDER BY m.queued_at LIMIT ?2`,
+    )
+    .bind(now.toISOString(), BATCH_LIMIT)
+    .all<UnsentMessage>();
+  if (results.length === 0) return [];
+  return isPromotionTime((await readOpsInputs(db, now, log)).promotionTimes, now) ? results : [];
+}
+
+/**
+ * Queued and due from now: the next run does not take them again before they are overdue, and none stands in the paced line
+ * at the opening it waited for, behind which it and every other would queue.
+ */
+async function queuedNow({ db, now }: UnsentMessagesRun, messages: readonly UnsentMessage[]): Promise<void> {
+  if (messages.length === 0) return;
+  await db
+    .prepare(
+      "UPDATE outbound_messages SET queued_at = ?2, due_at = ?2 WHERE id IN (SELECT value FROM json_each(?1)) AND state = 'queued'",
+    )
+    .bind(JSON.stringify(messages.map(({ id }) => id)), now.toISOString())
+    .run();
 }
 
 /**

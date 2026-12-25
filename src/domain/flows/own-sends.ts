@@ -17,6 +17,7 @@ import type { HindiParams } from "../../policy/hindi-messages.ts";
 import { consentOfOwn, isOwnMessage, type OwnMessageId, type OwnMessageKind } from "../../policy/own-messages.ts";
 import type { UntrueNow } from "../../policy/time-words.ts";
 import { isTimed } from "../../policy/timed-messages.ts";
+import { visitAheadSql } from "../messages/calls-that-hold.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import { isOfReplacedSql, isOfStandingSql } from "./made-facts.ts";
 import { versionOf } from "./runs.ts";
@@ -32,6 +33,8 @@ export interface OwnSend {
   readonly copiedFrom: TemplateName | null;
   /** The visit its run is about; null where that is about none. */
   readonly visitId: string | null;
+  /** Whether that one stands and is still to come. */
+  readonly visitAhead: boolean;
 }
 
 interface Skip {
@@ -44,6 +47,7 @@ interface Queued {
   readonly flow_run_id: string | null;
   readonly flow_step: string | null;
   readonly created_at: string;
+  readonly late_from: string | null;
 }
 
 interface StepRow {
@@ -63,6 +67,7 @@ interface StepRow {
   readonly called_off: string | null;
   /** Whether another visit took that one's place, so that nobody is told it was called off. */
   readonly replaced: number;
+  readonly visit_ahead: number;
 }
 
 /** Whether a step is one a version comes to as a visit is called off: by a fall-off, or after a check of it. */
@@ -114,7 +119,12 @@ function isCalledOff({ called_off: version, replaced }: StepRow, step: string): 
 }
 
 /** The step a queued message is of, in the version its run is on now, with the message ops wrote that the step names. */
-const stepOfRun = (db: D1Database, runId: string, { flow_step, created_at }: Queued): Promise<StepRow | null> =>
+const stepOfRun = (
+  db: D1Database,
+  runId: string,
+  { flow_step, created_at }: Queued,
+  now: Date,
+): Promise<StepRow | null> =>
   db
     .prepare(
       `SELECT EXISTS (SELECT 1 FROM audit_log a WHERE a.subject_kind = 'flow' AND a.subject_id = r.flow_id
@@ -122,7 +132,7 @@ const stepOfRun = (db: D1Database, runId: string, { flow_step, created_at }: Que
          r.flow_id, r.event, r.subject_kind, r.subject_id, s.value ->> '$.template' AS template,
          s.value ->> '$.off' AS off, m.kind, m.copied_from,
          (SELECT f.made_at IS NOT NULL FROM flows f WHERE f.id = r.flow_id) AS is_made,
-         ${isOfReplacedSql("r")} AS replaced,
+         ${isOfReplacedSql("r")} AS replaced, ${visitAheadSql("r", "?4")} AS visit_ahead,
          CASE WHEN ${isOfStandingSql("r")} AND r.subject_kind = 'appointment' AND EXISTS (
            SELECT 1 FROM appointments a WHERE a.id = r.subject_id AND a.status = 'cancelled') THEN v.definition END AS called_off
        FROM flow_runs r JOIN flow_versions v ON v.flow_id = r.flow_id AND v.version = ${versionOf("r")}
@@ -130,7 +140,7 @@ const stepOfRun = (db: D1Database, runId: string, { flow_step, created_at }: Que
          LEFT JOIN flow_messages m ON m.id = s.value ->> '$.template'
        WHERE r.id = ?1`,
     )
-    .bind(runId, flow_step, created_at)
+    .bind(runId, flow_step, created_at, now.toISOString())
     .first<StepRow>();
 
 /**
@@ -141,7 +151,7 @@ export async function ownSendOf(db: D1Database, queued: Queued, now: Date): Prom
   const isOwnKind = queued.kind === "flow_message";
   const { flow_run_id: runId } = queued;
   if (runId === null) return isOwnKind ? { skip: "no flow sends it" } : null;
-  const found = await stepOfRun(db, runId, queued);
+  const found = await stepOfRun(db, runId, queued, now);
   const id = found?.template ?? "";
   const isOff = found !== null && isCalledOff(found, queued.flow_step ?? "");
   // The code's own in a flow a release brought is held by what the message says, where it is composed.
@@ -157,13 +167,14 @@ export async function ownSendOf(db: D1Database, queued: Queued, now: Date): Prom
   }
   // A copy of the code's is held to what it says as the first is, where it is composed.
   if (from === null) {
-    const message = { flow: found.flow_id, runId, step: queued.flow_step ?? "", writtenAt: queued.created_at };
-    const refused = await stillGoes(db, message, now);
+    const by = { flow: found.flow_id, runId, step: queued.flow_step ?? "" };
+    const wasHeld = queued.late_from !== null;
+    const refused = await stillGoes(db, { ...by, writtenAt: queued.created_at, wasHeld }, now);
     if (refused !== null) return { skip: refused };
   }
   if (isOff) return { skip: CALLED_OFF };
   const isAboutVisit = found.subject_kind === "appointment" && startsAboutVisit(found.event);
-  return { id, ...own, visitId: isAboutVisit ? found.subject_id : null };
+  return { id, ...own, visitId: isAboutVisit ? found.subject_id : null, visitAhead: found.visit_ahead === 1 };
 }
 
 /** A message of ops' own as it goes to one person. */
@@ -176,11 +187,15 @@ interface Composed {
 
 /**
  * Why its words would be untrue now, by the day of a visit that stands: those of a message before one name its day, and
- * after it "today" is the visit's own. "Soon" and a count of hours are nobody's day, and may be of something else.
+ * after it "today" is the visit's own, and "tomorrow" may be of anything. One written before the visit began means the
+ * visit by both. "Soon" and a count of hours are nobody's day, and may be of something else.
  */
-function untrueOfVisit(start: Date, now: Date): UntrueNow {
+function untrueOfVisit(start: Date, { written, now }: { readonly written: string; readonly now: Date }): UntrueNow {
   const [day, today] = [indiaDate(start), indiaDate(now)];
-  if (start <= now) return day === today ? {} : { today: "the visit was on an earlier day" };
+  if (start <= now) {
+    const begun = new Date(written) < start ? { tomorrow: "the visit has begun", today: "the visit has begun" } : {};
+    return day === today ? begun : { ...begun, today: "the visit was on an earlier day" };
+  }
   return {
     ...(day === today ? {} : { today: "the visit is not today" }),
     ...(day === addDays(today, 1) ? {} : { tomorrow: "the visit is not tomorrow" }),
@@ -195,7 +210,11 @@ function untrueOfVisit(start: Date, now: Date): UntrueNow {
 export async function composeOwnMessage(
   db: D1Database,
   { id, kind, visitId }: Pick<OwnSend, "id" | "kind" | "visitId">,
-  { personId, origin, now }: { readonly personId: string; readonly origin: string; readonly now: Date },
+  {
+    personId,
+    origin,
+    ...at
+  }: { readonly personId: string; readonly origin: string; readonly written: string; readonly now: Date },
 ): Promise<Composed | Skip> {
   const person = await db
     .prepare(
@@ -212,7 +231,7 @@ export async function composeOwnMessage(
   const start = person.visit_at === null ? null : new Date(person.visit_at);
   const day = start === null ? null : indiaDate(start);
   return {
-    untrue: start === null || person.stands === 0 ? {} : untrueOfVisit(start, now),
+    untrue: start === null || person.stands === 0 ? {} : untrueOfVisit(start, at),
     template: id,
     params: [firstNameOf(person.name), day === null ? "" : shortDate(day), `${origin}/book`],
     hindi: day === null ? {} : { 2: hindiDate(day) },

@@ -195,6 +195,7 @@ describe("scheduled handler", () => {
       "instagram",
       "flow_changes",
       "flow_calls",
+      "call_agents",
       "lead_owners",
       "unbooked_holds",
       "visits_not_begun",

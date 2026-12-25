@@ -265,9 +265,18 @@ export function ChosenButton<Row>(props: {
 }) {
   const { action, rows } = props;
   if (rows.length === 0) return null;
-  const words = props.busy === action.open ? action.sending : tables.onChosen(action.open, rows.length);
+  const sending = props.busy === action.open;
+  const words = sending ? action.sending : tables.onChosen(action.open, rows.length);
   return (
-    <Popover look="field" align="start" icon={action.icon} label={words} button={words} busy={props.busy !== null}>
+    <Popover
+      look="field"
+      align="start"
+      icon={action.icon}
+      label={words}
+      button={words}
+      busy={sending}
+      settling={props.busy !== null && !sending}
+    >
       {(close) => (
         <div className={styles.ask}>
           <p className={typeLook("body", styles.question)}>{action.ask(rows)}</p>

@@ -7,12 +7,16 @@ import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import { useLoad } from "@maneman/ui/useLoad";
+import { apiNow } from "@maneman/web-kit/clock";
+import { todayInIndia } from "@maneman/web-kit/dates";
 import { changesBetween } from "@rules/policy/call-kinds.ts";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
 import { focusHead } from "../lib/focus-head.ts";
 import { useIsBelowDesk, useIsPhone } from "../lib/media.ts";
+import { agentBadge, agentFact, useAgentOnItsWay } from "./agent-state.ts";
+import { AgentSays } from "./AgentSays.tsx";
 import { KindAsked, KindButtons, KindCame, useKindActs } from "./KindActions.tsx";
 import { KindEdits, type Editing } from "./KindEdits.tsx";
 import { KindHistory } from "./KindHistory.tsx";
@@ -25,30 +29,35 @@ const TABS = ["says", "finds", "knows", "test"] as const;
 type Tab = (typeof TABS)[number];
 
 type Badge = RecordHead["badges"][number];
-function badgesOf({ live, draft, retired }: Kind, phone: boolean): Badge[] {
+function badgesOf({ live, draft, retired, agent }: Kind, phone: boolean): Badge[] {
   if (retired !== null) return [{ words: copy.status.retired, tone: "neutral" }];
   if (live === null) return [{ words: copy.status.notApproved, tone: "neutral" }];
-  const on: Badge = { words: copy.status.on, tone: "done" };
-  if (draft === null) return [on];
-  const many = changesBetween(live.shape, draft.shape).length;
-  return [on, { words: phone ? copy.changes(many) : copy.draft(many), tone: "attention" }];
+  const many = draft === null ? 0 : changesBetween(live.shape, draft.shape).length;
+  const changed: Badge = { words: phone ? copy.changes(many) : copy.draft(many), tone: "attention" };
+  const its = agent === null ? null : agentBadge(agent.state);
+  return [
+    // No call goes by a kind whose first agent is still to come.
+    ...(agent?.waits === true ? [] : [{ words: copy.status.on, tone: "done" } as const]),
+    ...(draft === null ? [] : [changed]),
+    ...(its === null ? [] : [its]),
+  ];
 }
 
 function useKindHead(kind: Kind, phone: boolean): void {
+  const fact = kind.agent === null ? null : agentFact(kind.agent, todayInIndia(apiNow()));
   useRecordTitle(kind.name);
   useRecordHead(
     useMemo(
       () => ({
         icon: ACTION_ICONS.phone,
         badges: badgesOf(kind, phone),
-        facts: phone
-          ? []
-          : [
-              copy.reviews(copy.teams[kind.team]),
-              ...(kind.used_by.length === 0 ? [] : [copy.usedBy(kind.used_by.map(({ name }) => name))]),
-            ],
+        facts: [
+          ...(phone ? [] : [copy.reviews(copy.teams[kind.team])]),
+          ...(phone || kind.used_by.length === 0 ? [] : [copy.usedBy(kind.used_by.map(({ name }) => name))]),
+          ...(fact === null ? [] : [fact]),
+        ],
       }),
-      [kind, phone],
+      [kind, phone, fact],
     ),
   );
 }
@@ -104,6 +113,7 @@ export function KindPage({ kind, onKind }: { kind: Kind; onKind: (kind: Kind) =>
   const [editing, setEditing] = useState<Editing | null>(null);
   const acts = useKindActs(kind, onKind);
   useKindHead(kind, phone);
+  useAgentOnItsWay(kind, onKind);
   // Nothing goes by a retired kind, so what it last went by is all there is to read, or its draft where nothing did.
   const shown = kind.retired === null || kind.live === null ? kind : { ...kind, draft: null };
   // With no draft there is one version to see, so a draft made next, by anyone, is what the page goes on to show.
@@ -151,6 +161,7 @@ export function KindPage({ kind, onKind }: { kind: Kind; onKind: (kind: Kind) =>
   return (
     <div className={styles.column}>
       <KindCame {...acts} />
+      <AgentSays kind={kind} acts={acts} onKind={onKind} />
       <Parts name={kind.name} parts={parts} />
       <KindButtons kind={kind} acts={acts} phone={phone} />
       <KindAsked kind={kind} acts={acts} onKind={onKind} />

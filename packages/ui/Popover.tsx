@@ -114,6 +114,7 @@ export function Popover({
   icon,
   count,
   busy = false,
+  settling = false,
   className,
   children,
 }: {
@@ -142,6 +143,8 @@ export function Popover({
   readonly count?: number | undefined;
   /** Working on what was last chosen in it: drawn dimmed, said to a screen reader, and a press does nothing. */
   readonly busy?: boolean;
+  /** Another beside it is working: it keeps its look, and a press does nothing. */
+  readonly settling?: boolean;
   readonly className?: string | undefined;
   readonly children: (close: () => void, button: RefObject<HTMLButtonElement | null>) => ReactNode;
 }) {
@@ -162,15 +165,16 @@ export function Popover({
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         aria-busy={busy ? true : undefined}
+        {...(settling ? { "aria-disabled": true, "data-settling": true } : {})}
         onKeyDown={(event) => {
-          if (event.key !== "ArrowDown" || busy) return;
+          if (event.key !== "ArrowDown" || busy || settling) return;
           event.preventDefault();
           byKey.current = true;
           if (!focusOpen(id)) setOpen(true);
         }}
         onClick={({ detail }) => {
           byKey.current = detail === 0;
-          if (!busy) setOpen(!open);
+          if (!busy && !settling) setOpen(!open);
         }}
       >
         <Shown look={look} icon={icon} count={count}>

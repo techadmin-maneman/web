@@ -130,7 +130,8 @@ test("says the payment failed when Checkout never loads, and keeps the sheet up 
   const ordered = page.waitForResponse("**/api/bookings");
   await pay.getByRole("checkbox", { name: AGREE_TERMS }).check();
   await pay.getByRole("button", { name: PAY_SERVICE }).click();
-  await ordered;
+  // Its answer read whole: one still arriving is given up on by the jump of the clock below, and the order with it.
+  await (await ordered).finished();
   await expect(pay).toBeVisible();
   await expect(pay.getByRole("button", { name: PAY_SERVICE })).toHaveAttribute("aria-busy", "true");
   const failed = pay.getByRole("alert").filter({ hasText: appCopy.booking.failed.title });

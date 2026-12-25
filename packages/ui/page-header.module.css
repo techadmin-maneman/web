@@ -74,16 +74,10 @@
     }
 
     /* Beside a mark or an action a phone's line is short, and at text a third larger shorter still. A title keeps the
-       common size while its longest word stands whole at it, on two lines if it must: "Technicians" and "commission" are
-       8rem wide, "Purchasing" 7.6rem, "Packages" 6.5rem, "Library" 4.75rem; a phone number is 10rem. */
+       common size while its longest word stands whole at it, on two lines if it must: a name of eleven or twelve letters
+       is up to 10.3rem wide, "Purchasing" 7.6rem, "Packages" 6.5rem, "Library" 4.75rem; a phone number is 10rem. */
     @container page-heading (width < 10.5rem) {
-      .heading .title.number {
-        font-size: var(--fs-18);
-      }
-    }
-
-    @container page-heading (width < 8.5rem) {
-      .heading .title.eleven {
+      .heading .title:is(.eleven, .number) {
         font-size: var(--fs-18);
       }
     }
@@ -219,6 +213,16 @@
     .under {
       flex: 0 0 calc(100% + var(--page-head-right));
       margin-right: calc(var(--page-head-right) * -1);
+    }
+  }
+
+  /* Where the title's line is narrower than a badge may be, the badges too run on under what stands at its right. */
+  @media (max-width: 600px) {
+    @container page-heading (width < 7rem) {
+      .beside {
+        flex: 0 0 calc(100% + var(--page-head-right));
+        margin-right: calc(var(--page-head-right) * -1);
+      }
     }
   }
 

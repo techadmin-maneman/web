@@ -17,6 +17,7 @@ import { callKinds as copy } from "../content/call-kinds.ts";
 import { PageActions } from "../frame/PageHead.tsx";
 import { focusHead } from "../lib/focus-head.ts";
 import { mayBeIn } from "../lib/may-be-in.ts";
+import { isOnCalls } from "./agent-state.ts";
 import { ApproveKind } from "./ApproveKind.tsx";
 import { APPROVE_LOOK } from "./approve-look.ts";
 import { newestShape } from "./came-first.ts";
@@ -42,11 +43,19 @@ interface Write {
   readonly done: string | null;
 }
 
+/** Whether what was refused is on its way by now, or refused once more. */
+const wasSentAgain =
+  (was: Kind) =>
+  ({ agent }: Kind) =>
+    agent !== null && (agent.state !== "not_updated" || agent.fault?.since !== was.agent?.fault?.since);
+
 export function useKindActs(kind: Kind, onKind: (kind: Kind) => void) {
   const [asked, setAsked] = useState<Asked | null>(null);
   const [came, setCame] = useState<Came | null>(null);
   const [toast, setToast] = useState({ times: 0, words: "" });
   const [busy, once] = useOneAtATime();
+  /** Whether what is being sent is the refused one again, which alone turns Try again's busy mark. */
+  const [trying, setTrying] = useState(false);
   const ask = (next: Asked | null) => {
     setCame(null);
     setAsked(next);
@@ -93,7 +102,7 @@ export function useKindActs(kind: Kind, onKind: (kind: Kind) => void) {
     });
   const { id, revision } = kind;
   return {
-    ...{ asked, ask, came, setCame, toast, say, busy },
+    ...{ asked, ask, came, setCame, toast, say, busy, trying },
     discard: () =>
       send({
         write: () => kindsApi.discard(id, revision),
@@ -110,6 +119,15 @@ export function useKindActs(kind: Kind, onKind: (kind: Kind) => void) {
       send({ write: () => kindsApi.retire(id), isIn: (now) => now.retired !== null, done: copy.retire.done }),
     restore: () =>
       send({ write: () => kindsApi.restore(id), isIn: (now) => now.retired === null, done: copy.restore.done }),
+    tryAgain: async () => {
+      setTrying(true);
+      await send({
+        write: () => kindsApi.tryAgain(id),
+        isIn: wasSentAgain(kind),
+        done: null,
+      });
+      setTrying(false);
+    },
   };
 }
 export type KindActs = ReturnType<typeof useKindActs>;
@@ -119,7 +137,7 @@ function More({ kind, acts: { ask, setCame, busy }, phone }: { kind: Kind; acts:
     <Popover
       label={copy.more}
       button={copy.more}
-      busy={busy}
+      settling={busy}
       align={phone ? "start" : "end"}
       side={phone ? "above" : "below"}
       className={phone ? styles.more : undefined}
@@ -215,7 +233,7 @@ export function KindAsked({ kind, acts, onKind }: { kind: Kind; acts: KindActs; 
           onClose={no}
           onApproved={() => {
             no();
-            say(copy.approve.done);
+            say(kind.agent?.fault?.why === "unreachable" ? copy.approve.doneAlone : copy.approve.done);
           }}
           onGone={(words) => {
             no();
@@ -225,11 +243,11 @@ export function KindAsked({ kind, acts, onKind }: { kind: Kind; acts: KindActs; 
       );
     case "discard": {
       const many = kind.live === null ? 0 : changesBetween(kind.live.shape, newestShape(kind)).length;
-      const { asks, body, button, no: keep } = copy.discard;
+      const { asks, body, stays, button, no: keep } = copy.discard;
       return (
         <ConfirmSheet
           title={asks(many)}
-          body={body}
+          body={isOnCalls(kind) ? body : stays}
           yes={button}
           no={keep(many)}
           onYes={() => void discard()}

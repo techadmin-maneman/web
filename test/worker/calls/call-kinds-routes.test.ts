@@ -80,6 +80,7 @@ describe("who a kind of call is open to", () => {
       approved: false,
       changed: true,
       missing: ["brief", "opening_en", "opening_hi", "voice"],
+      agent: null,
     });
     expect([(await read(growth, DEMO)).mine, (await read(care, DEMO)).mine]).toEqual([true, false]);
   });
