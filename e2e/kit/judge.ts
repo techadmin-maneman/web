@@ -31,11 +31,11 @@ type Change = Readonly<{ pixels: number; colour: number } | { pixels: number; co
 
 /**
  * What makes a box differ from another, or from itself without its state. The browser smooths a round edge or an icon a
- * little differently each time: up to 55 pixels of a box, four of them strongly. The smallest real change, a sort's arrow,
+ * little differently each time: up to 55 pixels of a box, ten of them strongly. The smallest real change, a sort's arrow,
  * is 16 strong; a pale ground is a weak one, and wide.
  */
 const DIFFERS: readonly Change[] = [
-  { pixels: 10, colour: 32 },
+  { pixels: 13, colour: 32 },
   { pixels: 100, colour: 3 },
 ];
 
@@ -50,8 +50,7 @@ function boxes(page: Page): Promise<Box[]> {
       const add = (box: Element, part: string, state: string, on: string, force: string | undefined, off: boolean) => {
         const { left, top, width, height } = box.getBoundingClientRect();
         const at = [left + window.scrollX, top + window.scrollY].map((edge) => Math.max(0, Math.round(edge) - around));
-        // A hair over a whole pixel is the browser's rounding, not a wider box: two alike would not be compared.
-        const size = [width, height].map((side) => Math.ceil(side - 0.05) + around * 2);
+        const size = [width, height].map((side) => Math.ceil(side) + around * 2);
         const place = [at[0] ?? 0, at[1] ?? 0, size[0] ?? 0, size[1] ?? 0] as const;
         found.push({
           name: `${part}: ${state}${on === "page" ? "" : ` (${on})`}`,
