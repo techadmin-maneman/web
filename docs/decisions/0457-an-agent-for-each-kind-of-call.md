@@ -20,29 +20,34 @@ called would have stopped nothing.
 2. **An agent carries the kind's approved version and the texts in use of its files.** A hash of all that is sent says whether anything
    changed: where it is the same, nothing is sent.
 3. **A change is saved as a version, then made live.** A change that stops goes on from the step it stopped at, and calls keep the words before.
+   Once it is live the agent is in step: the questions of the words before are taken out after, and one that can't be is no fault.
    What a call is read for has no versions at the provider, so each question is named by its key and a mark of its text: one asked another way
    is another question. The new go in before the words are live. The old come out once no call that went on them is open, or after three days.
    A call keeps its kind's version from the moment it is claimed, and is read by that version's questions alone.
 4. **One kind at a time**, held by one job, as a minute's run may make 40 outside calls. It takes 25 of them at most.
-5. **A call names its agent and the version live as it is placed**, and keeps its kind and the kind's version. One whose kind has no agent
+5. **No call is placed that a wish not to be called would not be heard on.** Each minute that has calls of a kind to place asks the provider first,
+   in one outside call, whether that question is there and read after every call. Where it is not, the kind's calls wait for the daily check, as
+   where the agent is gone; where the provider does not say, for the next minute.
+   **A call names its agent and the version live as it is placed**, and keeps its kind and the kind's version. One whose kind has no agent
    ready waits, for as long as its step does. One the provider answers has no such agent is given back, its try unspent, and its kind's calls
    wait for the daily check. One refused as our key is no longer taken is given back too, and tried each minute, with one alert. None is
    placed to someone with no first name where the kind's opening line or brief, or a file its agent carries, says one
    ([0443](0443-messages-and-calls-ops-write.md), point 8).
-6. **Once a day each agent is read back.** One changed there is put back, and what was changed is kept to read. That takes in what was added: a
-   tool, a language, a rule that skips some calls, another model or address its talk would go to. One whose newest words were refused or are
-   too long is held against the words its calls go by, and those are put back: its questions always, among them the one that hears a wish not to
-   be called, and its words where they can be made again to the letter, which the hash says. An address its calls are sent to as they end
-   is taken away each day whatever is read back, as the provider does not say it shows one. One deleted is made again, whatever state its last change is in, and one of ours made twice
-   is deleted, each with an alert. A retired kind's agent is deleted after 30 days. A check that could not be finished stays due that day. An alert says
-   so once the provider has not answered for an hour, and at once where it no longer takes our key. A step it refuses is told of as that, and the
-   agent is not asked of again until the next day.
+6. **Once a day each agent is read back, and held against what its calls go by now**, whatever its next change is in: on its way, half made,
+   refused or too long, or its kind retired. What somebody changed there is put back in the same look, its questions first, and kept to read. That
+   takes in what was added: a tool, a language, a rule that skips some calls, another model or address its talk would go to. Its questions are
+   always put back, among them the one that hears a wish not to be called, and its words where they can be made again to the letter, which the
+   hash says. An address its calls are sent to as they end is taken away each day whatever is read back, as the provider does not say it shows
+   one. One deleted is made again by the next runs, and one of ours made twice is deleted, each with an alert. A retired kind's agent is deleted
+   after 30 days. A check that could not be finished stays due that day. An alert says so once the provider has not answered for an hour, and at
+   once where it no longer takes our key. A step it refuses is told of as that, and the agent is not asked of again until the next day.
 7. **Results come back under our own keys**, in three categories: what the call came to, the kind's answers, and its scorecard. Each is
    checked against its type. What is missing, skipped or does not fit is not known, and the call and its other answers stand.
 8. **Keeping agents and placing calls are two settings.** `CALL_AGENTS_PROVIDER` has the agents kept while `CALLING_PROVIDER` is `none` and nobody
    is called. A provider that places calls must be the one that keeps the agents.
 9. **The console says how an agent stands only where it matters**: a badge while calls do not go by what was approved, and a notice with its
-   one act where somebody has something to do. The approved version is said to be on calls only while its agent has it. What was changed at the provider can be used as a draft, which is approved like any other. An
+   one act where somebody has something to do. The approved version is said to be on calls only while its agent has it, and an
+   agent is up to date only once what somebody changed of it is put back. What was changed at the provider can be used as a draft, which is approved like any other. An
    agent has the price files beside its brief, so words changed there that may hold a price are only said to be changed: whoever sees a kind
    may not see prices ([0454](0454-the-call-library.md), point 6). Of a setting that may hold somebody's key, only the names are kept.
 

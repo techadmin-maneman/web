@@ -80,7 +80,7 @@ SELECT kind_id, kind_version, synced_at, fault, fault_detail, fault_since, try_a
   ```
 
 - **`unreachable`:** Bolna did not answer, was busy, or no longer takes our key (the alert says which). It is tried every 15 minutes. For the key, make a new one in Bolna's dashboard and set `CALLING_API_KEY` as [provisioning.md](../provisioning.md) says.
-- **`live_version` empty, with an `agent_id`:** a call found the agent gone. The kind's calls wait, their tries unspent, until the daily check has it made again.
+- **`live_version` empty, with an `agent_id`:** a call found the agent gone, or `call_stop_not_heard` is in the log with `no`: a wish not to be called would not have been heard on it, as that question was taken out or changed in Bolna. The kind's calls wait, their tries unspent, until the daily check has it put right. The same line with `not_known` is a provider that did not say, and is asked again each minute.
 - **`asks_old` 1:** it still has the questions of the words before, for calls that went on them. They are taken out once those calls are over, or after three days.
 - **`call_agent_look_refused`:** Bolna refused to give back an agent, to have it put right or to clear its webhook. The kind is not asked of again that day. What was changed there may still be in use: hold the agent in its dashboard against the kind.
 - **One not updated is looked at too**, against the words its calls go by. Where a file it used can't be found as it was, only its questions are put back, and its words are not looked at until it is updated.
