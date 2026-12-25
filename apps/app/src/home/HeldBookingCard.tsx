@@ -4,7 +4,6 @@
 
 import type { Ref } from "react";
 import { TextLink } from "@maneman/ui/TextLink";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { plainDay } from "@maneman/web-kit/plain-date";

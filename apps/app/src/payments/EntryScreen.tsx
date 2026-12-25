@@ -10,7 +10,6 @@ import { ButtonLink } from "@maneman/ui/Button";
 import { DocumentButton } from "@maneman/ui/DocumentLink";
 import { OpenDocument } from "./OpenDocument.tsx";
 import { CLIENT_ICONS } from "@maneman/brand/icons";
-import { Icon } from "@maneman/ui/Icon";
 import { useLoad } from "@maneman/ui/useLoad";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { fullDate, indiaDate } from "@maneman/web-kit/dates";

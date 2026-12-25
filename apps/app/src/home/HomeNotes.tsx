@@ -2,7 +2,6 @@
 // client owes it; and when the free service visits they hold must be used by.
 
 import { TextLink } from "@maneman/ui/TextLink";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, listDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";

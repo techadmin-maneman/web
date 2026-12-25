@@ -5,7 +5,6 @@
 
 import type { Ref } from "react";
 import { TextLink } from "@maneman/ui/TextLink";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { rupees } from "@maneman/web-kit/money";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { api, type CustomOrder } from "../api.ts";
