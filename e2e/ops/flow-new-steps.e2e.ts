@@ -12,7 +12,7 @@ import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import type { OpsReply } from "./answer.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
-import { callAsked, drafted, FLOWS, OPEN, wordsAsked } from "./fixtures/flows.ts";
+import { callAsked, drafted, FLOWS, KINDS, OPEN, wordsAsked } from "./fixtures/flows.ts";
 import { heldBack } from "./form-drawer.ts";
 
 type Flow = typeof OPEN;
@@ -138,10 +138,10 @@ for (const size of SIZES) {
       expect(sent.map(({ to }) => to)).toEqual(["words", "step"]);
       const added = steps(sent[1]?.body).find((step) => step.kind === "call" && step.name === "Hello call");
       // Nobody is rung with words nobody approved: they reach the step as they are approved.
-      expect(added).toMatchObject({ script: { en: "", hi: "" }, asks: [] });
+      expect(added).toMatchObject({ call_kind: "demo_booking", script: { en: "", hi: "" }, asks: KINDS[0]?.finds });
       expect(sent[0]?.path).toBe(`/api/flows/after/calls/${added?.id ?? ""}/words`);
       expect(sent[0]?.body).toMatchObject({
-        words: { script: { en: "Hello {{1}}, is now a good time?", hi: "" }, asks: [{ name: "Wants a demo" }] },
+        words: { call_kind: "demo_booking", script: { en: "Hello {{1}}, is now a good time?", hi: "" }, asks: [] },
         revision: null,
       });
     });
