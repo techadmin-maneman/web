@@ -2,8 +2,13 @@
 // would refuse is left out, and the API is asked with only what is set.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { appliedOf, askedOf, filtersOf, withClient } from "../../../../../apps/ops/src/activity/filters.ts";
-import { activityPath } from "../../../../../apps/ops/src/route.ts";
+import {
+  activityPath,
+  appliedOf,
+  askedOf,
+  filtersOf,
+  withClient,
+} from "../../../../../apps/ops/src/activity/filters.ts";
 
 const CLIENT = "22000000-0000-4000-8000-000000000001";
 

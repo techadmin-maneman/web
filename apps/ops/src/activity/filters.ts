@@ -1,5 +1,5 @@
 // What Activity is narrowed to, kept in the page's address so a narrowed log can be linked to and opened again:
-// "/activity?area=discount_codes&kind=deleted&from=2026-10-01" (activityPath, ../route.ts). A value the API would refuse
+// "/activity?area=discount_codes&kind=deleted&from=2026-10-01" (activityPath). A value the API would refuse
 // is left out, so a link typed wrong opens the whole log rather than an error.
 
 import type { ActivityAction, ActivityAsked } from "../api.ts";
@@ -23,6 +23,19 @@ const ACTIONS: readonly ActivityAction[] = keysOf(activity.actions);
 const UNMANNED = ["system", "service"];
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Activity narrowed as asked, by the API's own names for each filter: "/activity" for the whole log,
+ * "/activity?person=…" for one client's whole record.
+ */
+export function activityPath(asked: Readonly<Record<string, string | undefined>>): string {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(asked)) {
+    if (value !== undefined && value !== "") query.set(name, value);
+  }
+  const search = query.toString();
+  return search === "" ? "/activity" : `/activity?${search}`;
+}
 
 /** What the address's query narrows the log to. */
 export function filtersOf(search: string): Filters {

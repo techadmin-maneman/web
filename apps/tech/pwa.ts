@@ -13,7 +13,7 @@ import type { PwaApp } from "../../packages/web-kit/pwa.ts";
 export const TECH_APP: PwaApp = {
   name: "Mane Man technician",
   shortName: "MM Tech",
-  description: "The day's jobs for Mane Man's technicians: check in, photograph and close each visit.",
+  description: "Check in, photograph and close each visit.",
   ground: "--ink-deep",
   orientation: "portrait",
 };

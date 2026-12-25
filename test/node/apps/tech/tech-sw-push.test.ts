@@ -85,7 +85,7 @@ describe("a push on the lock screen", () => {
     });
     expect(noticesOf([moved], NONE, NOW).notices[0]).toMatchObject({
       title: "A job moved to tomorrow 4:15 pm",
-      body: "Sector 65 · was 2 pm",
+      body: "Sector 65 · was 2:00 pm",
       open: `/jobs/${JOB}`,
     });
     const later = alert({
@@ -94,6 +94,11 @@ describe("a push on the lock screen", () => {
       was_starts_at: "2026-11-11T08:30:00Z",
     });
     expect(noticesOf([later], NONE, NOW).notices[0]?.title).toBe("A job moved to Fri 13 Nov, 4:15 pm");
+  });
+
+  it("calls a consultation a demo, and writes a time on the hour with its minutes", () => {
+    const demo = alert({ kind: "job_cancelled", type: "consultation", starts_at: "2026-11-11T10:30:00Z" });
+    expect(noticesOf([demo], NONE, NOW).notices[0]?.body).toBe("4:00 pm demo");
   });
 
   it("opens the inbox for a job that is no longer the technician's", () => {

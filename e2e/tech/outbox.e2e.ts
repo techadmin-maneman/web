@@ -172,7 +172,7 @@ test("keeps a switched-off technician’s unsent step, and sends it once they ar
   await context.setOffline(false);
 
   await expect(page.getByRole("heading", { level: 1, name: techCopy.signIn.title })).toBeVisible();
-  await expect(page.getByText(/Unsent work stays on this phone for 7\sdays/)).toBeVisible();
+  await expect(page.getByText(techCopy.session.workKept)).toBeVisible();
   expect(await heldOnPhone(page)).toMatchObject({ outbox: 1 });
   // What the check-in measured, and the start it saw, stay with the work; the clients' cards go.
   const withTheWork = (key: string) => key.startsWith("arrivals:") || key.startsWith("starts:");
@@ -379,7 +379,7 @@ test("a job ops gave away while its photographs waited says whom to, and asks be
 
   // Deleting never throws away photographs on one tap, and the question opens on the safe answer.
   await page.getByRole("button", { name: techCopy.queue.forget.open }).click();
-  await expect(page.getByText("This deletes 5 photos from this phone.")).toBeVisible();
+  await expect(page.getByText(techCopy.queue.forget.what(5, 0))).toBeVisible();
   await expect(page.getByRole("button", { name: techCopy.queue.forget.keep })).toBeFocused();
   await page.keyboard.press("Enter");
   expect(await heldOnPhone(page)).toMatchObject({ frames: 5 });
@@ -416,7 +416,7 @@ test("names a set whose photographs all went up, its write refused, on the delet
   await context.setOffline(false);
   await expect.poll(async () => (await heldOnPhone(page)).frames).toBe(0);
   await page.getByRole("button", { name: techCopy.queue.forget.open }).click();
-  await expect(page.getByText("This deletes 1 action from this phone.")).toBeVisible();
+  await expect(page.getByText(techCopy.queue.forget.what(0, 1))).toBeVisible();
 });
 
 test("counts a set as sent only as its photographs go up", async ({ page, context }) => {
@@ -626,7 +626,7 @@ test("asks before a sign-out would lose unsent work, keeps it on Cancel, and sig
 
   // With no signal the API cannot end the session, so the phone wipes nothing and says so.
   await page.getByRole("dialog").getByRole("button", { name: techCopy.me.signOut, exact: true }).click();
-  await expect(page.getByText(/^No signal\. You’re still signed in\./)).toBeVisible();
+  await expect(page.getByText(techCopy.leaving.stayed)).toBeVisible();
   expect(await heldOnPhone(page)).toMatchObject({ outbox: 1 });
 
   // Signal again: Cancel keeps the work, which sends itself the next time the app comes to the front, and only then

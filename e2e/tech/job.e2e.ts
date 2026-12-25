@@ -337,7 +337,7 @@ test("refuses a check-in from away, and says how far, with Try again and no way 
   await page.getByRole("button", { name: techCopy.notHome.arrived.action }).click();
   await expect(page.getByText(techCopy.notHome.failed.title)).toBeVisible();
   await expect(
-    page.getByText(/You are 1\.4\skm from the address\. Check in within 150\sm of the door\.$/),
+    page.getByText(`${techCopy.notHome.failed.away("1.4 km")} ${techCopy.notHome.arrived.body(150)}`),
   ).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}$`));
   await expect(page.getByRole("button", { name: door.close })).toHaveCount(0);
@@ -525,7 +525,7 @@ test("with no signal the wait still counts from the tap, and says what closing n
 
   await expect(page.getByRole("heading", { level: 1, name: door.title })).toBeVisible();
   await expect(page.getByText(/^0:0\d$/)).toBeVisible();
-  await expect(page.getByText(/^No signal\. The wait counts from your tap/)).toBeVisible();
+  await expect(page.getByText(door.fromTap)).toBeVisible();
   // Ours has to hold the check-in for the wait as well (ADR 0065), so the close waits for signal.
   await expect(page.getByRole("button", { name: door.close })).toBeDisabled();
 
@@ -533,7 +533,7 @@ test("with no signal the wait still counts from the tap, and says what closing n
   fake.online = true;
   await context.setOffline(false);
   await expect.poll(() => fake.writes.filter((write) => write.path.endsWith("/checkin")).length).toBe(1);
-  await expect(page.getByText(/^No signal\. The wait counts from your tap/)).toHaveCount(0);
+  await expect(page.getByText(door.fromTap)).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: door.title })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}/door$`));
 });

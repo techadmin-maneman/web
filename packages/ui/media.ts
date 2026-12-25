@@ -1,6 +1,6 @@
 // Whether the window is a phone's (MEDIA.phone, @maneman/brand/breakpoints): what is drawn there alone is not drawn at
 // all on a desk, so nothing hidden there shares a name with what is shown. And whether it is short of a laptop
-// (MEDIA.belowWide), or of a desktop (MEDIA.belowDesk).
+// (MEDIA.belowWide), or of a full desk (MEDIA.belowDesk).
 
 import { MEDIA } from "@maneman/brand/breakpoints";
 import { useSyncExternalStore } from "react";

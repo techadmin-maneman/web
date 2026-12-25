@@ -25344,6 +25344,1243 @@ What a test of a call has come to
 }
 ```
 
+### GET /api/call-kinds
+
+The kinds of call: whether each is approved, and what it waits for
+
+**200**: The kinds, in order
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindList"
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/call-kinds
+
+Add a kind of call, as a draft
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindAdd"
+}
+```
+
+**201**: The kind as it was added
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindAnswer"
+}
+```
+
+**400**: invalid_request: fields names what is wrong: name with why, as name.twice where a kind has it already, or copy_from where there is no such kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: not_permitted: another team has this kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/call-kinds/{kind}
+
+A kind of call: what calls go by, its draft, and the versions before
+
+**200**: The kind as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindAnswer"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### PATCH /api/call-kinds/{kind}
+
+Change parts of a kind, which calls go by only once they are approved
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindSet"
+}
+```
+
+**200**: The kind as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindAnswer"
+}
+```
+
+**400**: invalid_request: fields names what is wrong, and where: opening_en, opening_hi, brief or never with why, as brief.price; an answer or a line by its place from 0 and its box, as finds.1.choices.twice; finds.too_many; or key, for one the kind never had
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: not_permitted: another team has this kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: the kind changed, went to another team or was approved since it was read; not_changeable: it is retired
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable",
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/call-kinds/{kind}/approve
+
+Approve a kind's draft, which calls go by from then
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindApprove"
+}
+```
+
+**200**: The kind as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindAnswer"
+}
+```
+
+**400**: invalid_request: fields names each part still missing, as brief or opening_hi
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: not_permitted: another team has this kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: the kind changed, went to another team or was approved since it was read; not_changeable: it is retired; in_use: a flow branches on what it takes out, and `held_by` has which
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable",
+                "superseded",
+                "in_use"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/call-kinds/{kind}/discard
+
+Discard a kind's draft, which leaves the approved version
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindDiscard"
+}
+```
+
+**200**: The kind as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindAnswer"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: not_permitted: another team has this kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: the kind changed, went to another team or was approved since it was read; not_changeable: it is retired
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable",
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/call-kinds/{kind}/go-back
+
+Bring an approved version back as the draft, in place of any there
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindGoBack"
+}
+```
+
+**200**: The kind as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindAnswer"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: not_permitted: another team has this kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: the kind changed, went to another team or was approved since it was read; not_changeable: it is retired
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable",
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/call-kinds/{kind}/retire
+
+Retire a kind no flow uses; its calls and its versions stay
+
+**200**: The kind as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindAnswer"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: not_permitted: another team has this kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: in_use: a flow uses it, and `used_by` has which; not_changeable: it answers our line; superseded: it is retired already or went to another team
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable",
+                "superseded",
+                "in_use"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/call-kinds/{kind}/restore
+
+Bring a retired kind back as it was
+
+**200**: The kind as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindAnswer"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: not_permitted: another team has this kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: it is back already, or went to another team
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/words
 
 Every line of the site and the after-hours reply, with the wording in force
@@ -85085,6 +86322,934 @@ Request body:
 }
 ```
 
+### CallKindList
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "kinds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string",
+            "enum": [
+              "growth",
+              "care"
+            ]
+          },
+          "retired": {
+            "type": "boolean"
+          },
+          "approved": {
+            "type": "boolean",
+            "description": "Whether calls have a version to go by."
+          },
+          "changed": {
+            "type": "boolean",
+            "description": "Whether a draft waits to be approved."
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "brief",
+                "opening_en",
+                "opening_hi",
+                "scorecard",
+                "model",
+                "voice"
+              ]
+            },
+            "description": "What its draft cannot be approved without."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "team",
+          "retired",
+          "approved",
+          "changed",
+          "missing"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "teams": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "growth",
+          "care"
+        ]
+      },
+      "description": "The teams whose kinds the caller may add and change."
+    }
+  },
+  "required": [
+    "kinds",
+    "teams"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallKindAnswer
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "kind": {
+      "$ref": "#/components/schemas/CallKind"
+    }
+  },
+  "required": [
+    "kind"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallKind
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "team": {
+      "type": "string",
+      "enum": [
+        "growth",
+        "care"
+      ],
+      "description": "Who reviews its calls, and changes and approves it."
+    },
+    "mine": {
+      "type": "boolean",
+      "description": "Whether the caller may change and approve it."
+    },
+    "retired": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "by": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "by",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "keeps": {
+      "type": "boolean",
+      "description": "Whether it answers our line, so it is never retired."
+    },
+    "used_by": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The flows that use it, drafts included: none may as it is retired."
+    },
+    "live": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/CallKindVersion"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What calls go by; null until one is approved."
+    },
+    "draft": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/CallKindVersion"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The changes after it, not approved yet."
+    },
+    "held_by": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The flows that branch on an answer or a choice the draft takes out: it is not approved until they do not."
+    },
+    "revision": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The newest version as it stands, which a change names."
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "approved": {
+            "type": "object",
+            "properties": {
+              "by": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "by",
+              "at"
+            ],
+            "additionalProperties": false
+          },
+          "changes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "part": {
+                      "type": "string",
+                      "enum": [
+                        "opening_en",
+                        "opening_hi",
+                        "brief",
+                        "finds",
+                        "scorecard",
+                        "never",
+                        "low_below",
+                        "told",
+                        "books",
+                        "model",
+                        "voice",
+                        "team"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "The answer or the line, for finds and scorecard."
+                    },
+                    "how": {
+                      "type": "string",
+                      "enum": [
+                        "added",
+                        "changed",
+                        "removed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "part"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What it changed of the version approved before it; null for the first."
+          }
+        },
+        "required": [
+          "version",
+          "approved",
+          "changes"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Every version approved, newest first."
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "team",
+    "mine",
+    "retired",
+    "keeps",
+    "used_by",
+    "live",
+    "draft",
+    "held_by",
+    "revision",
+    "history"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallKindVersion
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "integer"
+    },
+    "shape": {
+      "$ref": "#/components/schemas/CallKindShape"
+    },
+    "set": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "by": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "by",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Who last changed it; null for one that came ready."
+    },
+    "approved": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "by": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "by",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "version",
+    "shape",
+    "set",
+    "approved"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallKindShape
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "team": {
+      "type": "string",
+      "enum": [
+        "growth",
+        "care"
+      ]
+    },
+    "opening_en": {
+      "type": "string"
+    },
+    "opening_hi": {
+      "type": "string"
+    },
+    "brief": {
+      "type": "string"
+    },
+    "finds": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "yes_no",
+                  "day",
+                  "time",
+                  "number",
+                  "words"
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "name",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "one_of"
+                ]
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 2
+              }
+            },
+            "required": [
+              "key",
+              "name",
+              "type",
+              "options"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "scorecard": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "yes_when": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "key",
+          "question",
+          "yes_when"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "never": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "low_below": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "told": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "first_name",
+          "full_name",
+          "language",
+          "lead_or_client",
+          "area",
+          "area_served",
+          "address",
+          "visit_day",
+          "visit_time",
+          "technician_first_name",
+          "fit_date",
+          "patch_range",
+          "service_due",
+          "hair_profile",
+          "amount_due",
+          "last_payment",
+          "bought",
+          "staff_notes",
+          "chats"
+        ]
+      }
+    },
+    "books": {
+      "type": "string",
+      "enum": [
+        "none",
+        "demo",
+        "move"
+      ]
+    },
+    "model": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "model_1",
+            "model_2"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "voice": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "asha",
+            "meera"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "team",
+    "opening_en",
+    "opening_hi",
+    "brief",
+    "finds",
+    "scorecard",
+    "never",
+    "low_below",
+    "told",
+    "books",
+    "model",
+    "voice"
+  ],
+  "additionalProperties": false,
+  "description": "What a version of a kind holds. A text is empty, and the voice null, until someone gives it. The opening lines say the first name as {{1}}. A flow and a past call read an answer by its key, which stays as its name changes."
+}
+```
+
+### CallKindAdd
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "team": {
+      "type": "string",
+      "enum": [
+        "growth",
+        "care"
+      ]
+    },
+    "copy_from": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The kind it begins as a copy of."
+    }
+  },
+  "required": [
+    "name",
+    "team",
+    "copy_from"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallKindSet
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "revision": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The `revision` the change was made over."
+    },
+    "team": {
+      "type": "string",
+      "enum": [
+        "growth",
+        "care"
+      ]
+    },
+    "opening_en": {
+      "type": "string"
+    },
+    "opening_hi": {
+      "type": "string"
+    },
+    "brief": {
+      "type": "string"
+    },
+    "finds": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "key": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "yes_no",
+                  "day",
+                  "time",
+                  "number",
+                  "words"
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "name",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "one_of"
+                ]
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 2
+              }
+            },
+            "required": [
+              "key",
+              "name",
+              "type",
+              "options"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "scorecard": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "yes_when": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "key",
+          "question",
+          "yes_when"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "never": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "low_below": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "told": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "first_name",
+          "full_name",
+          "language",
+          "lead_or_client",
+          "area",
+          "area_served",
+          "address",
+          "visit_day",
+          "visit_time",
+          "technician_first_name",
+          "fit_date",
+          "patch_range",
+          "service_due",
+          "hair_profile",
+          "amount_due",
+          "last_payment",
+          "bought",
+          "staff_notes",
+          "chats"
+        ]
+      }
+    },
+    "books": {
+      "type": "string",
+      "enum": [
+        "none",
+        "demo",
+        "move"
+      ]
+    },
+    "model": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "model_1",
+            "model_2"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "voice": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "asha",
+            "meera"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "revision"
+  ],
+  "additionalProperties": false,
+  "description": "The parts it changes, each whole. A new answer or line has a null key."
+}
+```
+
+### CallKindApprove
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "revision": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallKindDiscard
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "revision": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallKindGoBack
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "revision": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "revision",
+    "version"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### Words
 
 ```json
@@ -85452,6 +87617,13 @@ Request body:
         "call_words.discard",
         "call_words.back",
         "call_words.test",
+        "call_kind.add",
+        "call_kind.set",
+        "call_kind.approve",
+        "call_kind.discard",
+        "call_kind.back",
+        "call_kind.retire",
+        "call_kind.restore",
         "message_words.set",
         "message_words.approve",
         "message_words.give_up",

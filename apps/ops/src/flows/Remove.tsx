@@ -9,9 +9,9 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import type { FlowDefinition } from "@rules/policy/flows.ts";
 import { useContext, useState } from "react";
 import { editing as copy } from "../content/flow-drawers.ts";
+import { focusHead } from "../lib/focus-head.ts";
 import { removingWords, stepsGone } from "./drawer-words.ts";
 import { fallRemoved, pathRemoved, removed } from "./flow-edit.ts";
-import { focusHead } from "./focus-head.ts";
 import type { Chosen, FlowPage } from "./flow-view.ts";
 
 interface Removing {
