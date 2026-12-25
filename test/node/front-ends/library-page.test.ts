@@ -51,6 +51,7 @@ const DRAWS_NOTHING = [
   "useNearView",
   "useOneAtATime",
   "useOtpChallenge",
+  "usePressed",
   "useRowPanel",
   "useRowSelection",
   "useScreenTitle",
