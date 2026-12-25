@@ -9,6 +9,7 @@ import { JOB_ID, todayInIndia } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { atTheDoor } from "./on-phone.ts";
 import { startedThrough } from "./steps-fixtures.ts";
+import { closeUnsent } from "./unsent-sos.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
 const { safety } = techCopy;
@@ -163,8 +164,7 @@ test("the sheet closes while an SOS is on its way, and one that cannot go opens 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   refuse(undefined);
   await expect(page.getByRole("alert").filter({ hasText: safety.failed })).toBeVisible();
-  await page.goBack();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await closeUnsent(page);
   await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}/checklist$`));
 });
 

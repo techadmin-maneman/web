@@ -1,12 +1,12 @@
 // Where the technician's SOS stands: one account for the whole app, not the screen it was raised on, which may be left
 // while it is on its way (docs/decisions/0248-safety.md). It goes straight to the API and is never queued, as it must
 // reach ops now or say it did not. One not answered may still have reached ops, so the API is asked before it is said
-// not to have gone; what the API holds is never called unsent.
+// not to have gone; what the API holds is never called unsent. It is told to whoever raised it, and to nobody who signs
+// in on the phone after them.
 
 import { useSyncExternalStore } from "react";
 import { api } from "../api.ts";
 import type { components } from "../api-schema.ts";
-import { sameHands } from "../store/db.ts";
 import { forgetUnsentSos, keepUnsentSos, keptUnsentSos } from "../store/unsent-sos.ts";
 import { buzz } from "./haptics.ts";
 import { apiDate } from "./when.ts";
@@ -26,18 +26,26 @@ interface Account {
   readonly safeFailed: boolean;
   /** The visit whose screen it was raised on, to raise it again for. */
   readonly jobId: string | null;
+  /** The technician who raised it. */
+  readonly by: string | null;
   /** How many Safety sheets are drawn. */
   readonly sheets: number;
 }
 
 const NONE: SosState = { state: "none" };
-const NOTHING: Account = { sos: NONE, sending: false, safeFailed: false, jobId: null, sheets: 0 };
+const NOTHING: Account = { sos: NONE, sending: false, safeFailed: false, jobId: null, by: null, sheets: 0 };
 
 let account = NOTHING;
 const listeners = new Set<() => void>();
 
 /** The SOS the API holds, for "I'm safe". */
 let ownId: string | null = null;
+
+/** The technician signed in; null at the sign-in. */
+let who: string | null = null;
+
+/** The last one raised, while it is on its way: by whom, whoever has signed in since. */
+let going: { readonly by: string | null } | null = null;
 
 /** Counts what changes where it stands, so a read that set out before never undoes it. */
 let turn = 0;
@@ -86,7 +94,8 @@ export async function readSos(): Promise<void> {
 /** Asks the API whether it has one that was not answered, and says it did not go where it has not, or cannot say. */
 async function askAfter(at: string, theirs: () => boolean): Promise<void> {
   const answer = await api.ownSos();
-  if (theirs() && answer.ok && answer.body.sos !== null) heard(answer.body.sos);
+  if (!theirs()) return;
+  if (answer.ok && answer.body.sos !== null) heard(answer.body.sos);
   if (!withOps()) set({ sos: { state: "failed", at } });
 }
 
@@ -96,25 +105,37 @@ async function sendCloser(id: string): Promise<void> {
   if (close !== null) await api.sosPosition(id, close);
 }
 
+/** Signed out while it went: one that failed is said over the sign-in, its mark kept for them as they sign in again. */
+function signedOutMeanwhile(went: boolean, failed: SosState, raised: Pick<Account, "jobId" | "by">): void {
+  if (went) forgetUnsentSos();
+  else set({ sos: failed, ...raised });
+}
+
 /** Raises it, with the visit and a quick reading of where the phone is. One at a time, whichever screen asks. */
 export async function raiseSos(jobId: string | null): Promise<void> {
   if (account.sending) return;
-  const theirs = sameHands();
+  const by = who;
+  const mine = { by };
+  going = mine;
+  const theirs = () => going === mine && who === by;
   const at = apiDate().toISOString();
   turn += 1;
-  keepUnsentSos({ at, job_id: jobId });
-  set({ sending: true, safeFailed: false, jobId, sos: account.sos.state === "failed" ? NONE : account.sos });
+  if (by !== null) keepUnsentSos({ at, job_id: jobId, technician_id: by });
+  set({ sending: true, safeFailed: false, jobId, by, sos: account.sos.state === "failed" ? NONE : account.sos });
   const answer = await api.sos(jobId, await readPosition("quick"));
-  if (!theirs()) {
-    // Signed out while it went: said over the sign-in to whoever raised it, and not kept.
-    if (!answer.ok) set({ sos: { state: "failed", at } });
+  if (theirs() && answer.ok) {
+    // A read that set out while this one was on its way answers from before it.
+    turn += 1;
+    heard(answer.body);
+  }
+  if (theirs() && !answer.ok) await askAfter(at, theirs);
+  if (going !== mine) return;
+  going = null;
+  if (who !== by) {
+    if (who === null) signedOutMeanwhile(answer.ok, { state: "failed", at }, { jobId, by });
     return;
   }
-  // A read that set out while this one was on its way answers from before it.
-  if (answer.ok) turn += 1;
-  if (answer.ok) heard(answer.body);
-  else await askAfter(at, theirs);
-  if (theirs()) set({ sending: false });
+  set({ sending: false });
   if (!withOps() || ownId === null) return;
   buzz();
   void sendCloser(ownId);
@@ -126,23 +147,34 @@ let sayingSafe = false;
 export async function saySafe(): Promise<void> {
   if (ownId === null || sayingSafe) return;
   sayingSafe = true;
+  const by = who;
   const answer = await api.sosSafe(ownId);
   sayingSafe = false;
-  if (account.sos.state !== "sent") return;
+  if (who !== by || account.sos.state !== "sent") return;
   if (answer.ok) turn += 1;
   set({ safeFailed: !answer.ok, sos: answer.ok ? { ...account.sos, safe: true } : account.sos });
 }
 
-/** As the app opens: one raised before it was closed that is not known to have gone. */
-export async function askAfterUnsent(): Promise<void> {
+/** One raised before the app was closed, or before they signed out, that is not known to have gone. */
+async function askAfterUnsent(): Promise<void> {
   const unsent = keptUnsentSos();
-  if (unsent === null || account.sending || account.sos.state === "failed") return;
-  const theirs = sameHands();
+  if (unsent === null || account.sending) return;
   const asked = turn;
   const answer = await api.ownSos();
-  if (!theirs() || turn !== asked) return;
+  if (turn !== asked) return;
   if (answer.ok && answer.body.sos !== null) heard(answer.body.sos);
-  if (!withOps()) set({ sos: { state: "failed", at: unsent.at }, jobId: unsent.job_id });
+  if (!withOps()) set({ sos: { state: "failed", at: unsent.at }, jobId: unsent.job_id, by: who });
+}
+
+/** A technician is signed in, as the app opens or from the sign-in. What another raised is not theirs, and goes. */
+export function signedInSos(technician: string): void {
+  who = technician;
+  if (keptUnsentSos()?.technician_id !== technician) forgetUnsentSos();
+  if (account.by !== technician) {
+    turn += 1;
+    set({ ...NOTHING, by: technician, sending: going?.by === technician, sheets: account.sheets });
+  }
+  void askAfterUnsent();
 }
 
 /** The technician closed the sheet that says it did not go: they know. */
@@ -165,9 +197,9 @@ export function sheetDrawn(): () => void {
   };
 }
 
-/** The session has ended: nothing of it is the next technician's. */
-export function forgetSos(): void {
-  forgetUnsentSos();
+/** The session has ended: nothing of it is said to whoever has the phone next, but the mark says whose an unsent one is. */
+export function signedOutSos(): void {
+  who = null;
   ownId = null;
   turn += 1;
   set({ ...NOTHING, sheets: account.sheets });

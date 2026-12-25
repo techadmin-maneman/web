@@ -3,7 +3,7 @@
 // for three seconds, which alerts ops and shares where they are; and ops' line and 112. Once sent it says when, and
 // "I'm safe" tells ops so; the SOS can be raised again after it, and the sheet starts afresh once ops have handled it.
 // The sheet can be closed at any time, as the SOS goes too; one that fails then opens it again, on whatever screen is
-// showing, to say so. Where the SOS stands is the app's to know (../lib/sos.ts).
+// showing, to say so, and from then only its cross closes it, as that is the technician saying they know. Where the SOS stands is the app's to know (../lib/sos.ts).
 
 import { GLYPHS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
@@ -19,7 +19,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useState } from "react"
 import { ops, safety as copy } from "../content.ts";
 import { buzz } from "../lib/haptics.ts";
 import { checkedIn, closed } from "../lib/progress.ts";
-import { askAfterUnsent, onNewScreen, putAway, raiseSos, readSos, saySafe, sheetDrawn, useSos } from "../lib/sos.ts";
+import { onNewScreen, putAway, raiseSos, readSos, saySafe, sheetDrawn, signedInSos, useSos } from "../lib/sos.ts";
 import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
 import { clock, stamp } from "../lib/when.ts";
 import { keptJob } from "../store/jobs.ts";
@@ -128,6 +128,7 @@ function SafetySheet({
     <Sheet
       title={copy.title}
       closeLabel={copy.close}
+      crossOnly={sos.state === "failed"}
       foot={
         <div className={styles.calls}>
           <ButtonLink variant="secondary" size="action" href={`tel:+${OPS_NUMBER}`}>
@@ -190,30 +191,32 @@ export function Safety({
 
 /**
  * An SOS that did not go, said over whatever screen is showing, and after the app was closed: the same sheet, opened by
- * the app's frame once no other panel is open, until it has gone or the technician closes it.
+ * the app's frame once no other panel is open, until it has gone or the technician closes it. `technician` is who is
+ * signed in, null at the sign-in: another's is not said to them.
  */
-export function UnsentSos({ signedOut = false }: { readonly signedOut?: boolean }) {
-  const { sos, jobId, sheets } = useSos();
+export function UnsentSos({ technician }: { readonly technician: string | null }) {
+  const { sos, jobId, by, sheets } = useSos();
   const noneOpen = useNoneOpen();
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (signedOut) return undefined;
-    void askAfterUnsent();
+    if (technician === null) return undefined;
+    signedInSos(technician);
     // One the API has after all, its answer lost with the signal.
     const again = () => void readSos();
     window.addEventListener("online", again);
     return () => {
       window.removeEventListener("online", again);
     };
-  }, [signedOut]);
-  if (!open && sos.state === "failed" && noneOpen && sheets === 0) setOpen(true);
+  }, [technician]);
+  const theirs = technician === null || by === technician;
+  if (!open && sos.state === "failed" && theirs && noneOpen && sheets === 0) setOpen(true);
   if (!open) return null;
   return (
     // Over any screen, in the look of the visit's, whose sheet it is.
     <div data-look="light">
       <SafetySheet
         jobId={jobId}
-        signedOut={signedOut}
+        signedOut={technician === null}
         onClose={() => {
           setOpen(false);
         }}

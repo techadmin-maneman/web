@@ -270,16 +270,17 @@ describe("the phone, once someone signs in", () => {
     await leaving;
   });
 
-  it("keeps no SOS that did not go for the next technician, once they sign out", async () => {
+  it("keeps whose an SOS that did not go is, over their signing out, for them alone to be told", async () => {
     await keepMe(IMRAN);
     apiSays(IMRAN);
     const hook = renderHook(() => useSessionLifecycle());
     await turns();
-    keepUnsentSos({ at: "2026-11-12T10:42:00.000Z", job_id: null });
+    const unsent = { at: "2026-11-12T10:42:00.000Z", job_id: null, technician_id: IMRAN.id };
+    keepUnsentSos(unsent);
     await act(async () => {
       expect(await hook.current().signOut()).toBe("signed-out");
     });
-    expect(keptUnsentSos()).toBeNull();
+    expect(keptUnsentSos()).toEqual(unsent);
     hook.unmount();
   });
 

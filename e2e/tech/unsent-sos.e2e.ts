@@ -10,6 +10,7 @@ import { fakeTech, type Fake } from "./fake-tech.ts";
 import { atTheDoor } from "./on-phone.ts";
 import { startedThrough } from "./steps-fixtures.ts";
 import { tab } from "./tabs.ts";
+import { closeUnsent } from "./unsent-sos.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
 const { safety } = techCopy;
@@ -65,12 +66,50 @@ test("is said on Today, where there is no shield; closed, it is not said again",
   await expect(sheet(page).getByRole("link", { name: safety.call112 })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 
-  await sheet(page).getByRole("button", { name: safety.close, exact: true }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await closeUnsent(page);
   await page.reload();
   await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+for (const over of ["today", "kit"] as const) {
+  test(`stays on ${over} through a tap outside, a drag, Escape and Back, and goes by its cross`, async ({ page }) => {
+    const { answer } = await raisedAndLeft(page);
+    await toToday(page);
+    if (over === "kit") {
+      await tab(page, techCopy.tabs.kit).click();
+      await expect(page).toHaveURL(/\/kit$/);
+    }
+    const at = page.url();
+    answer("lost");
+    await expect(failed(page)).toBeVisible();
+    const box = await sheet(page).boundingBox();
+    if (box === null) throw new Error("No sheet");
+
+    await page.mouse.click(box.x + box.width / 2, box.y / 2);
+    await expect(failed(page)).toBeVisible();
+
+    await page.mouse.move(box.x + box.width / 2, box.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height, { steps: 8 });
+    await page.mouse.up();
+    await expect(failed(page)).toBeVisible();
+    await expect.poll(async () => (await sheet(page).boundingBox())?.y).toBe(box.y);
+
+    // The second Escape a browser would close it on, whatever the page says.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(failed(page)).toBeVisible();
+
+    await page.goBack();
+    await page.goBack();
+    await expect(failed(page)).toBeVisible();
+    expect(page.url()).toBe(at);
+
+    await closeUnsent(page);
+    expect(page.url()).toBe(at);
+  });
+}
 
 test("is said on Kit, and goes at the second try in the same sheet", async ({ page }) => {
   const { fake, answer } = await raisedAndLeft(page);

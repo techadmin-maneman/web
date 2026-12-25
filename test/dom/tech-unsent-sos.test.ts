@@ -1,14 +1,13 @@
 // An SOS that did not reach ops (apps/tech/src/lib/sos.ts, apps/tech/src/frame/Safety.tsx): said over whatever screen the
-// technician is on by then, and after the app was closed, with when it was tried; never over one the API holds; gone once
-// it has gone, the technician puts it away or the session ends.
+// technician is on by then, and after the app was closed, with when it was tried; never over one the API holds, nor to
+// another technician; gone once it has gone or the technician puts it away, by its cross and nothing else.
 
 import { act, createElement, Fragment } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Safety, UnsentSos } from "../../apps/tech/src/frame/Safety.tsx";
 import { safety } from "../../apps/tech/src/content.ts";
-import { forgetSos, raiseSos } from "../../apps/tech/src/lib/sos.ts";
-import { clearing } from "../../apps/tech/src/store/db.ts";
+import { raiseSos, signedOutSos } from "../../apps/tech/src/lib/sos.ts";
 import { keepUnsentSos, keptUnsentSos } from "../../apps/tech/src/store/unsent-sos.ts";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
@@ -17,6 +16,8 @@ import { plain } from "../node/front-ends/plain-text.ts";
 
 /** 4:12 pm in India. */
 const TRIED = "2026-11-12T10:42:00.000Z";
+const RAVI = "7e000000-0000-4000-8000-000000000001";
+const SAMEER = "7e000000-0000-4000-8000-000000000002";
 const OWN = { id: "5e000000-0000-4000-8000-000000000001", sent_at: TRIED, safe: false };
 
 let page: HTMLDivElement;
@@ -58,21 +59,21 @@ beforeEach(() => {
 afterEach(() => {
   act(() => {
     root.unmount();
-    forgetSos();
+    signedOutSos();
   });
   page.remove();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
-/** The app's frame, over a visit's screen or one with no shield. */
-const on = (screen: "visit" | "today", signedOut = false) => {
+/** The app's frame, over a visit's screen or one with no shield, for whoever is signed in: null, the sign-in. */
+const on = (screen: "visit" | "today", technician: string | null = RAVI) => {
   act(() => {
     root.render(
       createElement(
         Fragment,
         null,
-        createElement(UnsentSos, { key: signedOut ? "out" : "in", signedOut }),
+        createElement(UnsentSos, { key: technician ?? "out", technician }),
         screen === "visit" ? createElement(Safety, { key: "visit", jobId: null }) : null,
       ),
     );
@@ -122,23 +123,28 @@ describe("said", () => {
     expect(keptUnsentSos()).toBeNull();
   });
 
-  it("as the app opens again: it is marked before it goes, with the visit it was raised on", () => {
-    post = () => new Promise(() => undefined);
+  it("as the app opens again: it is marked before it goes, with whose it is and the visit it was raised on", async () => {
+    on("today");
     act(() => {
       void raiseSos("a1000000-0000-4000-8000-000000000001");
     });
-    expect(keptUnsentSos()).toEqual({ at: TRIED, job_id: "a1000000-0000-4000-8000-000000000001" });
+    expect(keptUnsentSos()).toEqual({
+      at: TRIED,
+      job_id: "a1000000-0000-4000-8000-000000000001",
+      technician_id: RAVI,
+    });
+    await wait();
   });
 
   it("hours later with the time it was tried, and its day once that has gone", async () => {
-    keepUnsentSos({ at: TRIED, job_id: null });
+    keepUnsentSos({ at: TRIED, job_id: null, technician_id: RAVI });
     vi.setSystemTime(new Date("2026-11-12T16:30:00.000Z"));
     on("today");
     await wait();
     expect(said()).toBe(NOT_SENT);
     close();
 
-    keepUnsentSos({ at: TRIED, job_id: null });
+    keepUnsentSos({ at: TRIED, job_id: null, technician_id: RAVI });
     vi.setSystemTime(new Date("2026-11-13T04:00:00.000Z"));
     act(() => {
       root.render(null);
@@ -154,7 +160,7 @@ describe("said", () => {
         createElement(
           Fragment,
           null,
-          createElement(UnsentSos, { key: "in" }),
+          createElement(UnsentSos, { key: RAVI, technician: RAVI }),
           createElement(Sheet, { key: "other", title: "Another", closeLabel: "Close" }),
         ),
       );
@@ -198,7 +204,7 @@ describe("not said, as the API holds it", () => {
   });
 
   it("as the app opens again", async () => {
-    keepUnsentSos({ at: TRIED, job_id: null });
+    keepUnsentSos({ at: TRIED, job_id: null, technician_id: RAVI });
     held = holds(OWN);
     on("today");
     await wait();
@@ -249,36 +255,146 @@ it("goes one at a time, whichever screen it is raised from", async () => {
   expect(posts).toBe(1);
 });
 
+describe("saying it did not go", () => {
+  const ways: readonly (readonly [string, (sheet: Element) => void])[] = [
+    [
+      "a tap outside",
+      (sheet) => {
+        const at = { bubbles: true, clientX: 5, clientY: 5 };
+        sheet.dispatchEvent(new MouseEvent("pointerdown", at));
+        sheet.dispatchEvent(new MouseEvent("click", at));
+        if (!(sheet as HTMLDialogElement).open) sheet.dispatchEvent(new Event("close"));
+      },
+    ],
+    [
+      "Escape",
+      (sheet) => {
+        if (!sheet.dispatchEvent(new Event("cancel", { cancelable: true }))) return;
+        (sheet as HTMLDialogElement).close();
+        sheet.dispatchEvent(new Event("close"));
+      },
+    ],
+    [
+      "a phone's Back",
+      (sheet) => {
+        (sheet as HTMLDialogElement).close();
+        sheet.dispatchEvent(new Event("close"));
+      },
+    ],
+  ];
+
+  it.each((["visit", "today"] as const).flatMap((screen) => ways.map((way) => [screen, ...way] as const)))(
+    "over %s, stays through %s",
+    async (screen, _, leave) => {
+      on(screen);
+      raise();
+      await wait();
+      act(() => {
+        const [sheet] = sheets();
+        if (sheet !== undefined) leave(sheet);
+      });
+      expect(said()).toBe(NOT_SENT);
+      expect(keptUnsentSos()).not.toBeNull();
+    },
+  );
+
+  it("stays through a press on its cross made as it opens, and goes by the next", async () => {
+    keepUnsentSos({ at: TRIED, job_id: null, technician_id: RAVI });
+    on("today");
+    await wait(400);
+    expect(said()).toBe(NOT_SENT);
+    close();
+    expect(said()).toBe(NOT_SENT);
+    await wait(500);
+    close();
+    expect(sheets()).toHaveLength(0);
+    expect(keptUnsentSos()).toBeNull();
+  });
+});
+
 describe("the session ending", () => {
-  it("takes it and its mark away", async () => {
+  const end = () => {
+    act(signedOutSos);
+  };
+
+  it("takes it off the screen, and it is said as the same technician signs in again", async () => {
     on("today");
     raise();
     await wait();
-    act(() => {
-      forgetSos();
-    });
-    expect(keptUnsentSos()).toBeNull();
-    on("today", true);
+    end();
+    on("today", null);
     await wait();
     expect(sheets()).toHaveLength(0);
+    on("today", RAVI);
+    await wait();
+    expect(said()).toBe(NOT_SENT);
   });
 
-  it("while it goes, is said over the sign-in with the calls alone, and is not kept", async () => {
+  it("leaves nothing of it to another who signs in", async () => {
+    on("today");
+    raise();
+    await wait();
+    end();
+    on("today", SAMEER);
+    await wait();
+    expect(sheets()).toHaveLength(0);
+    expect(keptUnsentSos()).toBeNull();
+  });
+
+  /** One raised, and signed out before its answer: `fail` gives it. */
+  const signedOutAsItGoes = async () => {
     const { promise, reject } = Promise.withResolvers<Response>();
     post = () => promise;
     on("visit");
     raise();
     await wait(4000);
-    act(() => {
-      clearing();
-      forgetSos();
-    });
-    on("today", true);
-    reject(new TypeError("Failed to fetch"));
+    end();
+    on("today", null);
+    return () => {
+      reject(new TypeError("Failed to fetch"));
+    };
+  };
+
+  it("while it goes, is said over the sign-in with the calls alone, and again as they sign in", async () => {
+    const fail = await signedOutAsItGoes();
+    fail();
     await wait();
     expect(said()).toBe(NOT_SENT);
     expect(sheets()[0]?.querySelector("button[aria-describedby]")).toBeNull();
     expect(sheets()[0]?.querySelectorAll('a[href^="tel:"]')).toHaveLength(2);
+    on("today", RAVI);
+    await wait();
+    expect(said()).toBe(NOT_SENT);
+  });
+
+  it("while it goes, is never said to another who has signed in before it fails", async () => {
+    const fail = await signedOutAsItGoes();
+    on("today", SAMEER);
+    await wait(0);
+    fail();
+    await wait();
+    expect(sheets()).toHaveLength(0);
     expect(keptUnsentSos()).toBeNull();
+  });
+
+  it("over the sign-in, is taken away as another signs in", async () => {
+    const fail = await signedOutAsItGoes();
+    fail();
+    await wait();
+    on("today", SAMEER);
+    expect(sheets()).toHaveLength(0);
+    await wait();
+    expect(sheets()).toHaveLength(0);
+    expect(keptUnsentSos()).toBeNull();
+  });
+
+  it("while it goes, is said to the same technician only once it has failed", async () => {
+    const fail = await signedOutAsItGoes();
+    on("today", RAVI);
+    await wait(0);
+    expect(sheets()).toHaveLength(0);
+    fail();
+    await wait();
+    expect(said()).toBe(NOT_SENT);
   });
 });
