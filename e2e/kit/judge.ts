@@ -268,7 +268,7 @@ export function spilt(page: Page, within: string): Promise<string[]> {
         if (holder.getBoundingClientRect().width <= 1) continue;
         const range = document.createRange();
         range.selectNodeContents(text);
-        const lines = [...range.getClientRects()].filter(({ width }) => width > 1);
+        let lines = [...range.getClientRects()].filter(({ width }) => width > 1);
         if (lines.some(({ left, right }) => left < -1 || right > whole + 1)) {
           found.add(`${named(holder)}"${said.slice(0, 30)}" runs past the window`);
         }
@@ -278,12 +278,9 @@ export function spilt(page: Page, within: string): Promise<string[]> {
           const edge = box.getBoundingClientRect();
           // Words for a screen reader alone stand in a box of a pixel; dots say that there is more.
           if (edge.width <= 2 || edge.height <= 2) break;
-          // What is scrolled to is not cut: a long body, in its sheet or its drawer.
-          if (
-            ["auto", "scroll"].includes(overflowY) &&
-            lines.every(({ top, bottom }) => bottom > edge.bottom || top < edge.top)
-          ) {
-            break;
+          // What is scrolled to is not cut: the lines of a long body past its sheet's or its drawer's fold.
+          if (["auto", "scroll"].includes(overflowY)) {
+            lines = lines.filter(({ top, bottom }) => top >= edge.top && bottom <= edge.bottom);
           }
           const over = lines.some(
             ({ left, right, top, bottom }) =>
@@ -302,11 +299,11 @@ export function spilt(page: Page, within: string): Promise<string[]> {
   }, within);
 }
 
-/** How wide each control that opens something stands, by its name and by the thing it opens. */
+/** How wide each control of the page that opens something stands, by its name: not one in the panel that has opened. */
 export async function widths(page: Page): Promise<ReadonlyMap<string, readonly number[]>> {
   const all = await page.locator("[data-library] [aria-expanded]").evaluateAll((controls) =>
     controls
-      .filter((control) => control.checkVisibility())
+      .filter((control) => control.checkVisibility() && control.closest("dialog[open], :popover-open") === null)
       .map((control) => {
         const name = control.ariaLabel ?? control.closest("label")?.textContent ?? control.textContent;
         return [name.trim(), Math.round(control.getBoundingClientRect().width)] as const;
