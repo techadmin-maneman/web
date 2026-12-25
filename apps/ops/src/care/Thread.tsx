@@ -76,7 +76,7 @@ function StateLine({ conversation }: { conversation: Conversation }) {
   const late = due !== null && due < now;
   if (waiting === null && due === null) return null;
   return (
-    <p className={styles.state}>
+    <p className={typeLook("secondary", styles.state)}>
       {waiting}
       {waiting !== null && due !== null && "\u00a0· "}
       {due !== null && (

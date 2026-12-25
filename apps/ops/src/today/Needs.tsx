@@ -16,6 +16,7 @@ import { today as copy } from "../content/today.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { kindPath } from "../lib/task-links.ts";
 import { sectionOf } from "../route.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./today.module.css";
 
 type Group = TaskGroup["group"];
@@ -83,7 +84,7 @@ export function Needs({ board }: { readonly board: Tasks }) {
     <Panel
       titleId="needs"
       title={copy.needs}
-      count={<span className={styles.open}>{taskWords.openCount(count)}</span>}
+      count={<span className={typeLook("secondary")}>{taskWords.openCount(count)}</span>}
       actions={
         <OpsLink
           to={sectionOf("tasks").path}

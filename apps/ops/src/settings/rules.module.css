@@ -37,7 +37,6 @@
 }
 
 .wasReset {
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 
@@ -73,8 +72,6 @@
   display: grid;
   gap: var(--sp-12);
   padding: var(--sp-12) var(--sp-20) var(--sp-16);
-  font-size: var(--fs-14);
-  line-height: var(--lh-160);
 }
 
 /* A store's name and its figure on one line, its meter the width of both beneath. */

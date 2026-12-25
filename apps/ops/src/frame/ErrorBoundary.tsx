@@ -8,6 +8,7 @@ import { ErrorBoundary } from "@maneman/ui/ErrorBoundary";
 import { reportRenderError } from "@maneman/web-kit/client-errors";
 import type { ReactNode } from "react";
 import { broken } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./states.module.css";
 import styles from "./error-boundary.module.css";
 
@@ -17,7 +18,7 @@ const reload = () => {
 
 function Broken({ home }: { home: boolean }) {
   return (
-    <div className={shared.failed}>
+    <div className={typeLook("body", shared.failed)}>
       <p role="alert">{broken.message}</p>
       <div className={styles.actions}>
         <Button icon={ACTION_ICONS.refreshCw} variant="primary" size="small" onClick={reload}>

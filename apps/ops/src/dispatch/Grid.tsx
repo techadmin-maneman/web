@@ -20,6 +20,7 @@ import { memo, useMemo } from "react";
 import type { Block, Board, BoardRow } from "../api.ts";
 import { dispatch } from "../content.ts";
 import { dayKey, daysOf, NO_BLOCKS, NO_GHOSTS, waitingOn, type Days, type Ghost } from "./days.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./grid.module.css";
 import { begunWord, isMovable, nameOf, windowWord, type Job } from "./job.ts";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -300,13 +301,13 @@ export function Legend({ as: Tag = "caption" }: { as?: "caption" | "p" }) {
     <Tag className={classes(styles.legend, Tag === "p" && styles.dayLegend)}>
       <span className={styles.keys}>
         {KEYS.map((kind) => (
-          <span key={kind} className={classes(styles.key, INKS[kind])}>
+          <span key={kind} className={classes(typeLook("secondary", styles.key), INKS[kind])}>
             {dispatch.kinds[kind]}
           </span>
         ))}
-        <span className={classes(styles.key, styles.ghost)}>{words.ghost}</span>
+        <span className={classes(typeLook("secondary", styles.key), styles.ghost)}>{words.ghost}</span>
         {Tag === "p" && (
-          <span className={styles.driveKey}>
+          <span className={typeLook("secondary", styles.driveKey)}>
             <DriveSwatch />
             {dispatch.drawer.rows.drive}
           </span>

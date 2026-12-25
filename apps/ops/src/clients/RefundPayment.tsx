@@ -73,7 +73,7 @@ export function RefundPayment(props: { entry: Refundable; titleId: string; inFul
   }, [open, entry, titleId]);
   if (asked !== null && !(listed && counted(entry, asked))) {
     return (
-      <span role="status" className={styles.closedLine}>
+      <span role="status" className={typeLook("secondary", styles.closedLine)}>
         {copy.refundAsked(rupees(asked.amount))}
       </span>
     );

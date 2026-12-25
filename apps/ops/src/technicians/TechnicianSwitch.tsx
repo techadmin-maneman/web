@@ -10,6 +10,7 @@ import { useState } from "react";
 import { type ReturnedVisit, type TechnicianSummary } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { technicians } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./technicians.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { techniciansApi } from "./technicians-api.ts";
@@ -59,7 +60,7 @@ export function SwitchOff({
   }
   return (
     <div className={styles.asking}>
-      <p className={styles.warning}>{copy.warning(technician.visits_to_come)}</p>
+      <p className={typeLook("secondary", styles.warning)}>{copy.warning(technician.visits_to_come)}</p>
       <CollectLine technicianId={technician.id} />
       <div className={styles.actions}>
         <Button
@@ -132,7 +133,7 @@ export function Returned({ visits }: { visits: readonly ReturnedVisit[] }) {
   const copy = technicians.switchOff;
   return (
     <div className={styles.stranded} role="status">
-      <p className={styles.strandedTitle}>{copy.returned(visits.length)}</p>
+      <p className={typeLook("secondary", styles.strandedTitle)}>{copy.returned(visits.length)}</p>
       {visits.length > 0 && (
         <>
           <ul className={styles.leaveList}>

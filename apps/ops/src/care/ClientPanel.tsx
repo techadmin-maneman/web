@@ -14,6 +14,8 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { care } from "../content/care.ts";
 import { dispatch } from "../content/dispatch.ts";
 import { clientPath, type ClientTab } from "../route.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./care.module.css";
 
 const copy = care.panel;
@@ -55,7 +57,7 @@ export function ClientPanel(props: { readonly personId: string; readonly answers
   const [last] = record?.visits.past ?? [];
   // Who answers them is the chat's own, so it stands while the client's record is read, or where it cannot be.
   return (
-    <dl className={styles.facts} aria-label={copy.title}>
+    <dl className={typeLook("secondary", styles.facts)} aria-label={copy.title}>
       {record !== null && (
         <>
           {record.lead !== null && (
@@ -97,10 +99,10 @@ export function ClientUse({ personId }: { readonly personId: string }) {
   return (
     <>
       <div className={styles.use}>
-        <h4 id={titleId} className={styles.useTitle}>
+        <h4 id={titleId} className={typeLook("body", classes(strong, styles.useTitle))}>
           {siteUse.title}
         </h4>
-        <dl className={styles.facts} aria-labelledby={titleId}>
+        <dl className={typeLook("secondary", styles.facts)} aria-labelledby={titleId}>
           <dt>{siteUse.cohorts}</dt>
           <dd>{cohortLines(usage)}</dd>
           <dt>{siteUse.latest}</dt>

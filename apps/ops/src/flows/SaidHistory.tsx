@@ -41,7 +41,7 @@ export function SaidHistory({ past, language, asks, busy, onBack }: Props) {
               : copy.history.by(staffName(whoWords(approved.by)), shortDate(indiaDate(approved.at)));
           return (
             <li key={approved?.at ?? "code"} className={history.version}>
-              <span className={classes(history.when, styles.pastBy)}>{by}</span>
+              <span className={classes(typeLook("secondary", history.when), styles.pastBy)}>{by}</span>
               <span className={history.said}>
                 {text === null ? (
                   <span className={styles.missing}>{copy.notWritten}</span>

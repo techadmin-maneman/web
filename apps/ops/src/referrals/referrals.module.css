@@ -20,10 +20,6 @@
   gap: var(--sp-20);
 }
 
-.pair {
-  font-size: var(--fs-15);
-}
-
 /* Each name in the pair, a way to that client's page; the board draws them as plain text. */
 .person {
   color: var(--ui-text);
@@ -34,7 +30,6 @@
 
 .when,
 .late {
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
   white-space: nowrap;
 }
@@ -53,8 +48,6 @@
 }
 
 .signal {
-  letter-spacing: var(--tracking-12);
-  font-size: var(--fs-14);
   color: var(--status-warning);
 }
 

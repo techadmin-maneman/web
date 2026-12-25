@@ -63,11 +63,6 @@
   overflow-wrap: anywhere;
 }
 
-.holds {
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
-}
-
 .after {
   margin-top: var(--sp-16);
 }

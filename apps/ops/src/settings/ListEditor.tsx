@@ -120,7 +120,9 @@ function ItemRow(props: {
       value={
         <>
           {item.label}
-          {withClient && <span className={styles.clientWords}>{item.client ?? copy.clientNone}</span>}
+          {withClient && (
+            <span className={typeLook("secondary", styles.clientWords)}>{item.client ?? copy.clientNone}</span>
+          )}
         </>
       }
       start={() => ({ label: item.label, client: item.client ?? "" })}
@@ -214,10 +216,10 @@ function AddItem(props: {
 function Removed(props: { off: readonly ListItem[]; shut: boolean; onPutBack: (item: ListItem) => void }) {
   return (
     <div className={styles.retired}>
-      <p className={styles.retiredTitle}>{copy.retired}</p>
+      <p className={typeLook("body", styles.retiredTitle)}>{copy.retired}</p>
       <ul className={styles.retiredList}>
         {props.off.map((item) => (
-          <li className={styles.retiredItem} key={item.code}>
+          <li className={typeLook("body", styles.retiredItem)} key={item.code}>
             <span>{item.label}</span>
             <Button
               icon={ACTION_ICONS.undo2}

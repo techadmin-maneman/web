@@ -49,12 +49,12 @@ export function LaunchPanel(props: Props) {
   // It opens beneath a list, so it is brought into view and read from its head.
   return (
     <section className={shared.launch} aria-labelledby="launch" ref={panel} tabIndex={-1}>
-      <p className={capsLook(shared.launchLabel)} id="launch">
+      <p className={capsLook(typeLook("body", shared.launchLabel))} id="launch">
         {label}
       </p>
       <p className={typeLook("section", shared.launchTitle)}>{copy.title(alerts)}</p>
       {lines !== undefined && (
-        <ul className={styles.lines}>
+        <ul className={typeLook("body", styles.lines)}>
           {lines.map((line) => (
             <li key={line}>{line}</li>
           ))}
@@ -80,7 +80,7 @@ export function LaunchPanel(props: Props) {
         </div>
       )}
       {error !== null && <Refusal className={shared.error} said={error} />}
-      {note !== null && <p className={shared.note}>{note}</p>}
+      {note !== null && <p className={typeLook("body", shared.note)}>{note}</p>}
     </section>
   );
 }

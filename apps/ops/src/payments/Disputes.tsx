@@ -84,7 +84,7 @@ function Evidence({ each }: { each: NoShowDispute }) {
   return (
     <dl className={shared.facts}>
       {rows.map(([name, value]) => (
-        <div className={shared.fact} key={name}>
+        <div className={typeLook("body", shared.fact)} key={name}>
           <dt className={shared.factName}>{name}</dt>
           <dd className={shared.factValue}>{value}</dd>
         </div>
@@ -127,7 +127,7 @@ function Dispute({ each, now, may, onRuled }: DisputeProps) {
   return (
     <section aria-labelledby={titleId}>
       <div className={shared.caseHead}>
-        <p className={capsLook(styles.disputeLabel)}>{copy.label}</p>
+        <p className={capsLook(typeLook("body", styles.disputeLabel))}>{copy.label}</p>
         <Left due={each.due} now={now} />
       </div>
       <h3 className={typeLook("section", styles.disputeTitle)} id={titleId}>
@@ -135,11 +135,11 @@ function Dispute({ each, now, may, onRuled }: DisputeProps) {
       </h3>
       {each.person !== null && <Reach name={each.person.name} mobile={each.person.mobile} />}
       {each.reason === null ? (
-        <p className={styles.disputeWords}>{copy.wordsErased}</p>
+        <p className={typeLook("body", styles.disputeWords)}>{copy.wordsErased}</p>
       ) : (
-        <blockquote className={styles.disputeWords}>{each.reason}</blockquote>
+        <blockquote className={typeLook("body", styles.disputeWords)}>{each.reason}</blockquote>
       )}
-      <p className={shared.caseSub}>{tookOf(each)}</p>
+      <p className={typeLook("body", shared.caseSub)}>{tookOf(each)}</p>
       <Evidence each={each} />
       {may.uphold && (
         <>

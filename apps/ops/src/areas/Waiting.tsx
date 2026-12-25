@@ -29,6 +29,7 @@ import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { AddPincode } from "./AddPincode.tsx";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./areas.module.css";
 import { CheckWarning } from "@maneman/ui/CheckPanel";
 import { LaunchPanel } from "./LaunchPanel.tsx";
@@ -107,21 +108,21 @@ function LaunchOne({ launching, today, launchOn, mayRename, onLaunchOn, onCancel
       onCancel={onCancel}
     >
       <dl className={shared.figures}>
-        <div className={shared.figureRow}>
+        <div className={typeLook("body", shared.figureRow)}>
           <dt>{copy.rows.waiting}</dt>
           <dd>{preview.waiting}</dd>
         </div>
         {preview.in_city > 0 && (
-          <div className={shared.figureRow}>
+          <div className={typeLook("body", shared.figureRow)}>
             <dt>{copy.rows.inCity(area.city ?? "")}</dt>
             <dd>{preview.in_city}</dd>
           </div>
         )}
-        <div className={shared.figureRow}>
+        <div className={typeLook("body", shared.figureRow)}>
           <dt>{copy.rows.alerts}</dt>
           <dd>{preview.alerts}</dd>
         </div>
-        <div className={shared.figureRow}>
+        <div className={typeLook("body", shared.figureRow)}>
           <dt>{copy.rows.referred}</dt>
           <dd>{area.referred}</dd>
         </div>
@@ -130,7 +131,7 @@ function LaunchOne({ launching, today, launchOn, mayRename, onLaunchOn, onCancel
         <CheckWarning>{copy.switchesOn(area.city)}</CheckWarning>
       )}
       {mayRename && (
-        <p className={shared.named}>
+        <p className={typeLook("body", shared.named)}>
           <OpsLink to={settingsPath("areas")}>{waitlist.rename}</OpsLink>
         </p>
       )}
@@ -168,7 +169,7 @@ function AddPanel({
   const panel = useFocusOnMount<HTMLElement>();
   return (
     <section className={shared.launch} aria-labelledby="add" ref={panel} tabIndex={-1}>
-      <p className={capsLook(shared.launchLabel)} id="add">
+      <p className={capsLook(typeLook("body", shared.launchLabel))} id="add">
         {areas.add.label(area.pincode)}
       </p>
       <AddPincode pincode={area.pincode} cities={cities} onAdded={onAdded} onCancel={onCancel} />
@@ -214,7 +215,7 @@ function AreaRow({ area, thisYear, onChoose }: { area: Area; thisYear: number; o
       </th>
       <td className={shared.area}>
         <AreaWords area={area} onChoose={onChoose} />
-        {area.served && <span className={capsLook(shared.live)}>{waitlist.live}</span>}
+        {area.served && <span className={capsLook(typeLook("body", shared.live))}>{waitlist.live}</span>}
       </td>
       <td className={shared.area}>{area.place ?? <NoValue />}</td>
       <td className={shared.count}>{area.waiting}</td>

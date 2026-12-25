@@ -32,11 +32,6 @@
   margin: 0;
 }
 
-.metaKey {
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
-}
-
 /* A task's steps at the end of its row (./OpenTasks.tsx): Take it, then the step itself. */
 .taskSteps {
   display: flex;
@@ -80,14 +75,8 @@
 .noteBody {
   flex-basis: 100%;
   margin: 0;
-  font-size: var(--fs-15);
   white-space: pre-line;
   overflow-wrap: anywhere;
-}
-
-.noteBy {
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 .noteForm {
@@ -133,7 +122,6 @@
   gap: var(--sp-16);
   min-height: var(--ops-row);
   padding: var(--sp-8) var(--row-inset);
-  font-size: var(--fs-14);
 }
 
 .foundRow + .foundRow {
@@ -145,7 +133,6 @@
   margin: 0;
   padding: var(--sp-16) var(--row-inset) 0;
   border-top: var(--hairline) solid var(--ui-line);
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 
@@ -163,8 +150,6 @@
 
 .recentTitle {
   margin: 0 0 var(--sp-8);
-  font-size: var(--fs-14);
-  font-weight: var(--weight-regular);
   color: var(--ui-text-muted);
 }
 
@@ -223,8 +208,6 @@
   display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
-  font-size: var(--fs-14);
-  font-weight: var(--weight-semibold);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -239,9 +222,8 @@
 }
 
 .recentNumber {
-  font-size: var(--fs-13);
-  font-weight: var(--weight-semibold);
   white-space: nowrap;
+  color: inherit;
 }
 
 @media (hover: hover) {
@@ -254,11 +236,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-}
-
-.foundStanding {
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 .foundMobile {
@@ -306,7 +283,6 @@
   align-items: baseline;
   gap: var(--sp-16);
   padding: var(--sp-8) 0;
-  font-size: var(--fs-14);
 }
 
 .addressRow .metaKey {
@@ -405,8 +381,6 @@
 .closedLine {
   display: block;
   margin-top: var(--sp-4);
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 /* ---- Bookings that refunded themselves ------------------------------------ */
@@ -433,7 +407,6 @@
 
 .refundLine {
   margin: var(--sp-8) 0 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 
@@ -462,7 +435,6 @@
 
 .eyebrow {
   margin: 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 
@@ -472,8 +444,6 @@
 
 .warning {
   margin: var(--sp-16) 0 var(--sp-16);
-  font-size: var(--fs-15);
-  line-height: var(--lh-160);
 }
 
 .visit {
@@ -483,7 +453,6 @@
 /* The phase, which the board does not name: it draws one set of five angles. */
 .phase {
   margin: var(--sp-16) 0 var(--sp-8);
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 
@@ -506,13 +475,11 @@
 .tileFailed {
   grid-column: span 5;
   margin: 0;
-  font-size: var(--fs-14);
   color: var(--status-error);
 }
 
 .caption {
   margin: var(--sp-16) 0 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 
@@ -537,8 +504,6 @@
 
 .note {
   margin: var(--sp-16) 0 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-160);
   color: var(--ui-text-muted);
 }
 

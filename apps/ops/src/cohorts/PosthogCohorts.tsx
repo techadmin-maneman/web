@@ -29,6 +29,7 @@ import type { CohortCallList } from "./CohortCalls.tsx";
 import { CohortDrawer, type OpenAt } from "./CohortDrawer.tsx";
 import type { CohortMessage } from "./CohortSend.tsx";
 import { cohortsApi, type Cohort } from "./cohorts-api.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./cohorts.module.css";
 
 const COLUMNS: readonly Column<Cohort>[] = [
@@ -143,7 +144,7 @@ function CohortsTable({ cohorts, onOpen }: { readonly cohorts: readonly Cohort[]
         </Table>
       </TableScroll>
       <TableEnd view={view} />
-      <div className={styles.notes}>
+      <div className={typeLook("secondary", styles.notes)}>
         <p>{copy.foot(updated === null ? null : whenOf(updated))}</p>
       </div>
     </>

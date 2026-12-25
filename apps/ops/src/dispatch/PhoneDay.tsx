@@ -10,6 +10,7 @@ import type { Board } from "../api.ts";
 import { dispatch, tasks } from "../content.ts";
 import { daysOf } from "./days.ts";
 import { DayVisits, kindOf, openerOf, titleOf, type TechnicianDay } from "./PhoneVisits.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./phone.module.css";
 
 interface Props extends TechnicianDay {
@@ -27,7 +28,7 @@ export function PhoneDay({ board, narrowed, ...day }: Props) {
     <div className={styles.visits}>
       {nobody.length > 0 && (
         <section aria-labelledby="phone-nobody" className={styles.section}>
-          <h2 id="phone-nobody" className={capsLook(styles.label)}>
+          <h2 id="phone-nobody" className={capsLook(typeLook("body", styles.label))}>
             {tasks.groups.unassigned_visit}
           </h2>
           <ListRows>
@@ -46,7 +47,7 @@ export function PhoneDay({ board, narrowed, ...day }: Props) {
         </section>
       )}
       <section aria-labelledby="phone-visits" className={styles.section}>
-        <h2 id="phone-visits" className={capsLook(styles.label)}>
+        <h2 id="phone-visits" className={capsLook(typeLook("body", styles.label))}>
           {dispatch.day.phoneHead(row.name, visits)}
         </h2>
         <DayVisits {...day} days={days} narrowed={narrowed} none="panel" />

@@ -21,12 +21,6 @@
   }
 }
 
-/* How many are open, beside the way to Tasks in Needs you's head. */
-.open {
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
-}
-
 /* A kind's count and its pill, at the row's end. */
 .kindEnd {
   display: inline-flex;

@@ -34,6 +34,7 @@ import {
 } from "./rule-groups.ts";
 import { settingsApi } from "./settings-api.ts";
 import { SETTING_AREAS } from "@rules/policy/areas.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./rules.module.css";
 
 const copy = settings.rules;
@@ -67,7 +68,7 @@ function Standard({ rule, onSaved }: { readonly rule: OpsSetting; readonly onSav
     <div className={styles.standard} data-roomed="">
       {rule.set_by === null ? (
         <>
-          <span className={styles.wasReset}>{copy.wasReset}</span>
+          <span className={typeLook("body", styles.wasReset)}>{copy.wasReset}</span>
           <Button
             icon={ACTION_ICONS.undo2}
             variant="quiet"
@@ -81,7 +82,7 @@ function Standard({ rule, onSaved }: { readonly rule: OpsSetting; readonly onSav
         </>
       ) : (
         <>
-          <span className={styles.wasReset}>{copy.notDefault}</span>
+          <span className={typeLook("body", styles.wasReset)}>{copy.notDefault}</span>
           <Button
             icon={ACTION_ICONS.rotateCcw}
             variant="quiet"
@@ -191,7 +192,7 @@ function Storage() {
   if (loaded.state !== "loaded") return null;
   const storage = loaded.value;
   return (
-    <div className={styles.storage} data-roomed="">
+    <div className={typeLook("body", styles.storage)} data-roomed="">
       <Meter name={settings.stores.photos} held={storage.held_bytes} most={storage.share_bytes} />
       <Meter name={settings.stores.database} held={storage.database_bytes} most={storage.database_limit_bytes} />
     </div>

@@ -84,18 +84,18 @@ function Money() {
     >
       <dl className={styles.figures}>
         <div className={styles.figure}>
-          <dt className={styles.figureName}>{copy.figures.collected(isToday)}</dt>
+          <dt className={typeLook("secondary", styles.figureName)}>{copy.figures.collected(isToday)}</dt>
           <dd className={typeLook("figure", styles.amount)}>{rupees(day.collected)}</dd>
         </div>
         <div className={styles.figure}>
-          <dt className={styles.figureName}>
+          <dt className={typeLook("secondary", styles.figureName)}>
             {copy.figures.processing}
             {day.refunded > 0 && <span className={styles.aside}>{copy.refunded(rupees(day.refunded), isToday)}</span>}
           </dt>
           <dd className={typeLook("figure", styles.amount)}>{rupees(day.refunds_processing)}</dd>
         </div>
         <div className={styles.figure}>
-          <dt className={styles.figureName}>{copy.figures.charged}</dt>
+          <dt className={typeLook("secondary", styles.figureName)}>{copy.figures.charged}</dt>
           <dd className={typeLook("figure", styles.amount)}>{rupees(day.charged)}</dd>
         </div>
       </dl>
@@ -175,7 +175,7 @@ function Facts({ each }: { each: NoShowCase }) {
   return (
     <dl className={styles.facts}>
       {rows.map(([name, value]) => (
-        <div className={styles.fact} key={name}>
+        <div className={typeLook("body", styles.fact)} key={name}>
           <dt className={styles.factName}>{name}</dt>
           <dd className={styles.factValue}>{value}</dd>
         </div>
@@ -186,9 +186,9 @@ function Facts({ each }: { each: NoShowCase }) {
 
 /** The case's first line: the client, a way to their page, or why there is none. */
 function Client({ each }: { each: NoShowCase }) {
-  if (each.person === null) return <span className={styles.visit}>{copy.erased}</span>;
+  if (each.person === null) return <span className={typeLook("body")}>{copy.erased}</span>;
   return (
-    <OpsLink className={styles.client} to={clientPath(each.person.id, "visits")}>
+    <OpsLink className={typeLook("body", styles.client)} to={clientPath(each.person.id, "visits")}>
       {each.person.name}
     </OpsLink>
   );
@@ -238,11 +238,11 @@ function ConfirmCharge({ each, onCharge, onBack }: { each: NoShowCase; onCharge:
       aria-labelledby={`confirm-${each.id}`}
       aria-describedby={`confirm-who-${each.id}`}
     >
-      <p className={styles.confirmLine} id={`confirm-${each.id}`}>
+      <p className={typeLook("body", styles.confirmLine)} id={`confirm-${each.id}`}>
         {questionOf(preview)}
       </p>
-      {keepsCreditToo(preview) && <p className={styles.confirmNote}>{copy.confirm.creditToo}</p>}
-      <p className={styles.confirmNote} id={`confirm-who-${each.id}`}>
+      {keepsCreditToo(preview) && <p className={typeLook("body", styles.confirmNote)}>{copy.confirm.creditToo}</p>}
+      <p className={typeLook("body", styles.confirmNote)} id={`confirm-who-${each.id}`}>
         {copy.confirm.who(each.person?.name ?? copy.erased, day)}
       </p>
       <div className={styles.actions}>
@@ -269,13 +269,13 @@ function CaseFacts({ each, now }: { each: NoShowCase; now: Date }) {
         <Client each={each} />
         <Left due={each.due} now={now} />
       </div>
-      <p className={styles.caseSub}>
+      <p className={typeLook("body", styles.caseSub)}>
         {each.visit_date === null ? copy.undated : copy.visit(shortDate(each.visit_date))}
         {each.technician !== null && ` · ${copy.attended(each.technician)}`}
       </p>
       <Facts each={each} />
       {each.closed_early && (
-        <p className={styles.closedEarly} role="note">
+        <p className={typeLook("body", styles.closedEarly)} role="note">
           {copy.closedEarly}
         </p>
       )}

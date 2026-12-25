@@ -36,8 +36,6 @@
 .base {
   display: block;
   white-space: normal;
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 /* So its row is no taller than one whose phone timed every job. */
@@ -47,8 +45,6 @@ td:has(.base) {
 
 /* Away today, in the small capitals the board letters its own labels in. */
 .away {
-  letter-spacing: var(--tracking-12);
-  font-size: var(--fs-15);
   color: var(--ui-text-muted);
 }
 
@@ -63,7 +59,6 @@ td:has(.base) {
 }
 
 .back {
-  font-size: var(--fs-14);
   color: var(--ui-text);
   text-underline-offset: var(--sp-4);
 }
@@ -123,13 +118,7 @@ td:has(.base) {
   gap: var(--sp-12);
 }
 
-.phoneName {
-  font-size: var(--fs-14);
-}
-
 .seen {
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
   white-space: nowrap;
 }
 
@@ -139,9 +128,6 @@ td:has(.base) {
 
 .warning {
   margin: 0;
-  font-size: var(--fs-13);
-  line-height: var(--lh-145);
-  color: var(--ui-text-muted);
 }
 
 .actions {
@@ -155,14 +141,11 @@ td:has(.base) {
 .quiet,
 .save {
   padding: 0 var(--sp-16);
-  font-size: var(--fs-14);
 }
 
 .revoked,
 .signedIn {
   margin: var(--sp-8) 0 0;
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 .signedIn {
@@ -188,8 +171,7 @@ td:has(.base) {
 
 .strandedTitle {
   margin: 0;
-  font-size: var(--fs-13);
-  line-height: var(--lh-145);
+  color: inherit;
 }
 
 .leaveList {
@@ -230,7 +212,6 @@ td:has(.base) {
   flex-wrap: wrap;
   gap: var(--sp-16);
   margin: 0;
-  font-size: var(--fs-14);
 }
 
 /* Today's name, in amber. */
@@ -241,9 +222,6 @@ td:has(.base) {
 /* Under a day's name, its hours, quieter. */
 .dayHours {
   display: block;
-  font-size: var(--fs-13);
-  font-weight: var(--weight-regular);
-  color: var(--ui-text-muted);
 }
 
 /* The seven days, a card each across the page, every card as tall as the fullest. */
@@ -282,7 +260,6 @@ td:has(.base) {
   padding: var(--sp-8);
   border-radius: var(--radius-inner);
   background: var(--ui-tint);
-  font-size: var(--fs-13);
   color: var(--ui-text);
   text-decoration: none;
 }

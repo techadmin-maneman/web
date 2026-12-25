@@ -25,6 +25,7 @@ import { COLS, COUNTS, GROUPS, VIEW_COLS, VIEW_IDS, isTotal, type Col, type Leve
 import { linesOf, type Line, type Rows } from "./lines.ts";
 import { Name } from "./Name.tsx";
 import { useColumns } from "./useColumns.ts";
+import { typeLook } from "@maneman/ui/type";
 import s from "./marketing.module.css";
 
 /** A count pressed: the row's path, the step, its name and how many. */
@@ -88,7 +89,7 @@ function Chooser({ b, then }: { b: Brought; then: string | null }) {
   return (
     <div ref={box} className={s.chooser}>
       {then !== null && (
-        <div className={s.compare}>
+        <div className={typeLook("body", s.compare)}>
           <span id="compare">{copy.brought.compare(then)}</span>
           <Switch
             checked={b.compare}
@@ -122,7 +123,7 @@ function Chooser({ b, then }: { b: Brought; then: string | null }) {
       {shown && (
         <div ref={foot} className={s.chooserFoot}>
           {last !== null && (
-            <p className={s.lastColumn} id={why}>
+            <p className={typeLook("secondary", s.lastColumn)} id={why}>
               {copy.brought.lastColumn}
             </p>
           )}
@@ -330,7 +331,7 @@ function Cards({ b, rows, onPeople }: { b: Brought; rows: Rows; onPeople: OnPeop
   const card = (line: Line) => (
     <li key={line.path ?? line.name} className={s.card} data-level={line.level} data-total={isTotal(line.row)}>
       {nameCell(line, b, flat)}
-      <dl className={classes(s.three, flat && s.flush)}>
+      <dl className={classes(typeLook("body", s.three), flat && s.flush)}>
         {b.cols
           .filter((c) => c.of(line.row.now) !== null)
           .map((c) => (
@@ -369,7 +370,7 @@ export function Brought(props: { rows: Rows; then: string | null; note?: ReactNo
       </Tabs>
       <div className={s.tools}>
         <Segmented label={copy.brought.rows} options={LEVELS} value={b.level} onChange={b.setLevel} />
-        {shown.compare && then !== null && <p className={s.under}>{copy.brought.under(then)}</p>}
+        {shown.compare && then !== null && <p className={typeLook("secondary", s.under)}>{copy.brought.under(then)}</p>}
         <span className={s.end}>
           <ColumnsPanel b={b} then={then} />
         </span>

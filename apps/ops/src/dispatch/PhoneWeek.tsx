@@ -9,6 +9,7 @@ import type { Board } from "../api.ts";
 import { dispatch } from "../content.ts";
 import { daysOf, type Days } from "./days.ts";
 import { DayVisits, type TechnicianDay } from "./PhoneVisits.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./phone.module.css";
 
 interface Props extends Omit<TechnicianDay, "date"> {
@@ -25,7 +26,7 @@ function WeekDay({ onRoutes, ...day }: Omit<Props, "board"> & { readonly days: D
   return (
     <section aria-labelledby={id} className={styles.section}>
       <div className={styles.dayHead}>
-        <h3 id={id} className={styles.dayName}>
+        <h3 id={id} className={typeLook("card", styles.dayName)}>
           {name}
         </h3>
         {onRoutes !== null && (
@@ -51,7 +52,7 @@ export function PhoneWeek({ board, ...shown }: Props) {
   const visits = shown.row.days.reduce((sum, day) => sum + day.blocks.length, 0);
   return (
     <section aria-labelledby="phone-visits" className={styles.visits}>
-      <h2 id="phone-visits" className={capsLook(styles.label)}>
+      <h2 id="phone-visits" className={capsLook(typeLook("body", styles.label))}>
         {dispatch.day.phoneHead(shown.row.name, visits)}
       </h2>
       {board.dates.map((date) => (

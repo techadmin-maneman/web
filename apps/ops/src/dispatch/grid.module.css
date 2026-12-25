@@ -294,7 +294,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-8);
-  font-size: var(--fs-13);
+  color: inherit;
 }
 
 /* Its left edge is its kind's colour (.svc and the rest), so the key sets only that edge's width and style. */
@@ -302,5 +302,5 @@
   padding: var(--sp-2) var(--sp-8);
   border-left-width: var(--sp-4);
   border-left-style: solid;
-  font-size: var(--fs-13);
+  color: inherit;
 }

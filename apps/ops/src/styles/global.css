@@ -23,7 +23,6 @@
   --segmented-edge-room: calc(2 * var(--hairline));
   --small-height: var(--sp-32);
   --small-text: var(--type-body-size);
-  --small-text: var(--fs-14);
   --small-pad: var(--sp-12);
   --field-height: var(--sp-40);
   --area-pad: var(--sp-8);

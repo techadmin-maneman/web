@@ -20,8 +20,6 @@
   align-items: center;
   gap: var(--sp-8);
   margin: 0 0 var(--sp-8);
-  font-weight: var(--weight-regular);
-  font-size: var(--fs-15);
 }
 
 .swatch {
@@ -40,8 +38,6 @@
 .leg,
 .legTight {
   margin: 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-160);
 }
 
 .leg,

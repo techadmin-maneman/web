@@ -48,7 +48,7 @@ export function WordHistory(props: {
           const text = version.text ?? word.text;
           return (
             <li key={version.id} className={styles.version}>
-              <span className={styles.when}>{versions.by(whoWords(version.set_by), day)}</span>
+              <span className={typeLook("secondary", styles.when)}>{versions.by(whoWords(version.set_by), day)}</span>
               <span className={styles.said}>{version.text ?? versions.inCode}</span>
               {props.mayChange && text !== word.now && (
                 <UseButton
@@ -63,7 +63,7 @@ export function WordHistory(props: {
         })}
         {word.changed !== null && kept.every((version) => version.text !== null) && (
           <li className={styles.version}>
-            <span className={styles.when}>{versions.inCode}</span>
+            <span className={typeLook("secondary", styles.when)}>{versions.inCode}</span>
             <span className={styles.said}>{word.text}</span>
             {props.mayChange && (
               <UseButton

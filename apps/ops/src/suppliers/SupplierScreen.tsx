@@ -255,7 +255,7 @@ function NoSupplier() {
   return (
     <section className={styles.missing} aria-label={copy.missing}>
       <h2 className={typeLook("page", styles.missingName)}>{copy.missing}</h2>
-      <OpsLink className={styles.missingBack} to="/suppliers">
+      <OpsLink className={typeLook("body", styles.missingBack)} to="/suppliers">
         {copy.find}
       </OpsLink>
     </section>

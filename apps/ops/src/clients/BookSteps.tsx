@@ -243,7 +243,7 @@ export function WhenAndWho({
       <section inert={reading.finding || busy} className={timeLook} aria-labelledby="book-time">
         <Step id="book-time" number={3} name={copy.time} />
         {day === undefined ? (
-          <p className={styles.note}>{copy.noDays}</p>
+          <p className={typeLook("body", styles.note)}>{copy.noDays}</p>
         ) : (
           <>
             <TimeChoice

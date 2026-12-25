@@ -29,7 +29,9 @@ export function AutoRefunds({ refunds }: { refunds: readonly AutoRefund[] }) {
                 refund.amount === null ? null : rupees(refund.amount),
               )}
             </p>
-            <p className={styles.refundLine}>{words.why(longDate(refund.refunded_at), words.reasons[refund.reason])}</p>
+            <p className={typeLook("body", styles.refundLine)}>
+              {words.why(longDate(refund.refunded_at), words.reasons[refund.reason])}
+            </p>
           </li>
         ))}
       </ul>

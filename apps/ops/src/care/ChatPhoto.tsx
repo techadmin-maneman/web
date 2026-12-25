@@ -13,6 +13,7 @@ import { smallJpeg } from "@maneman/web-kit/small-jpeg";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { care as copy } from "../content/care.ts";
 import { careApi, chatPhotoPath, type ThreadItem } from "./care-api.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./thread.module.css";
 
 type Photo = NonNullable<Extract<ThreadItem, { kind: "in" | "out" | "note" }>["photo"]>;
@@ -89,7 +90,7 @@ export function ChatPhoto({ chat, photo }: { readonly chat: string; readonly pho
           </TextButton>
         )}
         {url === null && failed && (
-          <span className={styles.unshown}>
+          <span className={typeLook("secondary", styles.unshown)}>
             <span role="status">{busy ? copy.loadingMore : copy.thread.photoFailed}</span>
             <Button
               icon={ACTION_ICONS.refreshCw}
@@ -107,7 +108,7 @@ export function ChatPhoto({ chat, photo }: { readonly chat: string; readonly pho
         )}
       </span>
       {unopened && (
-        <span className={styles.failed} role="alert">
+        <span className={typeLook("secondary", styles.failed)} role="alert">
           {copy.thread.photoUnopened}
         </span>
       )}

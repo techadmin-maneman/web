@@ -9,6 +9,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { type Word } from "../api.ts";
 import { ReadRow } from "@maneman/ui/RecordRows";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { BOOKING_URL, EDITING } from "../content/common.ts";
 import { words as copy } from "../content/words.ts";
@@ -149,17 +150,17 @@ export function WordRecord(props: { readonly word: Word; readonly onSaved: (word
         </EditableRow>
       </div>
       {page !== null && (
-        <p className={styles.hint}>
+        <p className={typeLook("secondary", styles.hint)}>
           <TextLink href={page} newTab>
             {copy.seePage}
           </TextLink>
         </p>
       )}
-      <p className={styles.hint}>
+      <p className={typeLook("secondary", styles.hint)}>
         {holes.length > 0 && `${formWords.keep(holes.join(", "))} `}
         {formWords.longest(word.longest)}
       </p>
-      {word.surface === "message" && <p className={styles.hint}>{formWords.atOnce}</p>}
+      {word.surface === "message" && <p className={typeLook("secondary", styles.hint)}>{formWords.atOnce}</p>}
       <WordHistory
         word={word}
         mayChange={mayChange}

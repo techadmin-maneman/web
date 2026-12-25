@@ -20,6 +20,7 @@ import { EDITING } from "../content/common.ts";
 import { packagesCopy } from "../content/packages.ts";
 import { usualGst } from "@rules/policy/usual-gst.ts";
 import { pricesApi } from "./index.ts";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./price-row.module.css";
 
@@ -221,7 +222,7 @@ export function PricesToCome(props: {
       {toCome.length > 0 && (
         <ul className={classes(styles.list, onPage && styles.onPage)}>
           {toCome.map((price) => (
-            <li key={price.valid_from} className={styles.line}>
+            <li key={price.valid_from} className={typeLook("body", styles.line)}>
               <span>{copy.upcoming(priceText(price), shortDate(price.valid_from))}</span>
               <TextButton
                 icon={ACTION_ICONS.undo2}

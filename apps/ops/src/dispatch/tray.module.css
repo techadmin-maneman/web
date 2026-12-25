@@ -22,13 +22,6 @@
 
 .trayTitle {
   margin: 0;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
-}
-
-.count {
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 .trayList {

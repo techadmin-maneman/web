@@ -27,6 +27,7 @@ import { clientPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./referrals.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -67,7 +68,7 @@ function GrantHead({ grant, now }: { grant: Held; now: Date }) {
   const overdue = daysUntil(grant.due, now) < 0;
   return (
     <div className={styles.grantHead}>
-      <span className={styles.pair}>
+      <span className={typeLook("body")}>
         <OpsLink className={styles.person} to={clientPath(grant.referrer.person_id, "visits")}>
           {grant.referrer.name}
         </OpsLink>{" "}
@@ -76,7 +77,9 @@ function GrantHead({ grant, now }: { grant: Held; now: Date }) {
           {grant.referred.name}
         </OpsLink>
       </span>
-      <span className={overdue ? styles.late : styles.when}>{heldFor(grant.held_since, now)}</span>
+      <span className={overdue ? typeLook("body", styles.late) : typeLook("body", styles.when)}>
+        {heldFor(grant.held_since, now)}
+      </span>
     </div>
   );
 }
@@ -151,7 +154,7 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
       <GrantHead grant={grant} now={now} />
       <ul className={styles.signals}>
         {grant.signals.map((signal) => (
-          <li key={signal} className={capsLook(styles.signal)}>
+          <li key={signal} className={capsLook(typeLook("body", styles.signal))}>
             {copy.signals[signal]}
           </li>
         ))}

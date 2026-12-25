@@ -28,6 +28,7 @@ import { useAccess } from "../lib/access.ts";
 import { dispatchPath } from "../route.ts";
 import { CheckPanel } from "@maneman/ui/CheckPanel";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./technicians.module.css";
 import styles from "./technician-leave.module.css";
 import form from "@maneman/ui/forms.module.css";
@@ -56,9 +57,9 @@ function StrandedJob({ job, technician }: { job: JobOnLeave; technician: Technic
   const client = job.client ?? words.noClient;
   const onBoard = dispatchPath({ from: indiaDate(job.starts_at), find: technician.name, visit: job.appointment_id });
   return (
-    <li className={styles.jobRow}>
+    <li className={typeLook("secondary", styles.jobRow)}>
       <span>{words.job(when, client)}</span>
-      <OpsLink className={styles.show} to={onBoard} label={words.showLabel(when, client)}>
+      <OpsLink className={typeLook("secondary", styles.show)} to={onBoard} label={words.showLabel(when, client)}>
         {words.show}
       </OpsLink>
     </li>
@@ -69,7 +70,7 @@ function StrandedJob({ job, technician }: { job: JobOnLeave; technician: Technic
 function Stranded({ jobs, technician }: { jobs: readonly JobOnLeave[]; technician: TechnicianSummary }) {
   return (
     <div className={shared.stranded}>
-      <p className={shared.strandedTitle}>{copy.stranded.title(jobs.length)}</p>
+      <p className={typeLook("secondary", shared.strandedTitle)}>{copy.stranded.title(jobs.length)}</p>
       <ul className={shared.leaveList}>
         {jobs.map((job) => (
           <StrandedJob key={job.appointment_id} job={job} technician={technician} />
@@ -110,8 +111,8 @@ function Period({
   return (
     <li className={styles.period}>
       <div className={shared.leaveRow}>
-        <span className={styles.leavePeriod}>{period}</span>
-        {leave.note !== null && <span className={styles.leaveNote}>{leave.note}</span>}
+        <span className={typeLook("body", styles.leavePeriod)}>{period}</span>
+        {leave.note !== null && <span className={typeLook("secondary", styles.leaveNote)}>{leave.note}</span>}
         {mayTakeBack && step === "listed" && (
           <Button
             icon={ACTION_ICONS.undo2}

@@ -43,6 +43,7 @@ import { CohortDrawer, type OpenAt } from "./CohortDrawer.tsx";
 import type { Person } from "./CohortPeople.tsx";
 import type { CohortMessage } from "./CohortSend.tsx";
 import { leadGroupsApi, type Lead, type LeadGroup, type LeadGroupList } from "./cohorts-api.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./cohorts.module.css";
 import { countOf, Square, StandingBar, type Standing } from "./standing.tsx";
 
@@ -139,7 +140,7 @@ function Came(props: { readonly group: LeadGroup; readonly most: number; readonl
   return (
     <>
       <StandingBar standing={group} of={props.most} />
-      <span className={styles.key}>
+      <span className={typeLook("secondary", styles.key)}>
         {COHORT_STATUSES.filter((status) => group[status] > 0).map((status) => {
           const words = cohorts.standing(group[status], status);
           return (
@@ -246,7 +247,7 @@ function Notes({ list, lost }: { readonly list: LeadGroupList; readonly lost: nu
   if (lost > 0) notes.push(copy.lost(lost));
   if (notes.length === 0) return null;
   return (
-    <div className={styles.notes}>
+    <div className={typeLook("secondary", styles.notes)}>
       {notes.map((note) => (
         <p key={note}>{note}</p>
       ))}

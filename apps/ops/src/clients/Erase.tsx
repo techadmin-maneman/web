@@ -188,7 +188,7 @@ export function NoClient() {
   return (
     <section className={styles.erased} aria-label={clients.missing}>
       <h2 className={typeLook("page", shared.name)}>{clients.missing}</h2>
-      <OpsLink className={styles.erasedBack} to="/clients">
+      <OpsLink className={typeLook("body", styles.erasedBack)} to="/clients">
         {copy.done.back}
       </OpsLink>
     </section>
@@ -200,8 +200,8 @@ export function Erased() {
   return (
     <section className={styles.erased} aria-label={copy.done.title}>
       <h2 className={typeLook("page", shared.name)}>{copy.done.title}</h2>
-      <p className={shared.note}>{copy.done.body}</p>
-      <OpsLink className={styles.erasedBack} to="/clients">
+      <p className={typeLook("body", shared.note)}>{copy.done.body}</p>
+      <OpsLink className={typeLook("body", styles.erasedBack)} to="/clients">
         {copy.done.back}
       </OpsLink>
     </section>
@@ -218,7 +218,7 @@ export function ErasedRecord(props: { record: ErasedClientRecord; onCode: OnCode
     <div className={shared.client}>
       <div className={shared.head}>
         <h2 className={typeLook("page", shared.name)}>{copy.record.title}</h2>
-        <p className={shared.note}>{copy.record.on(longDate(record.erased_at))}</p>
+        <p className={typeLook("body", shared.note)}>{copy.record.on(longDate(record.erased_at))}</p>
       </div>
       <div className={classes(shared.panel, shared.visits)}>
         <VisitRecords
