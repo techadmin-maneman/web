@@ -10,7 +10,6 @@ import { HANDED_ON } from "@maneman/ui/EditableRow";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ChoiceRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
-import { Notice } from "@maneman/ui/Notice";
 import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
 import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
@@ -319,10 +318,11 @@ function OpenedItem(props: Opened & { readonly item: Item; readonly onItem: (ite
           <History item={item} onAsk={item.mine && item.retired === null ? setAsked : null} />
         )}
         {acts.came?.why === "used" && (
-          <Notice tone="bad" live>
-            <LinkedNames items={item.used_by} to={kindPath} />
-            {copy.retire.used(item.used_by.length)}
-          </Notice>
+          <Told
+            tone="bad"
+            names={<LinkedNames items={item.used_by} to={kindPath} />}
+            words={copy.retire.used(item.used_by.length)}
+          />
         )}
       </Drawer>
       {asked !== null && (
