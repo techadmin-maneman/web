@@ -1,6 +1,6 @@
-// What placing the AI calls of a flow needs from the Worker's vars and secrets
-// (docs/decisions/0441-calls-in-the-flows.md): the provider's key and agent, the secret its webhook brings, and the only
-// numbers that may be called where there is such a list.
+// What placing the AI calls of a flow, and keeping the agents that place them, need from the Worker's vars and secrets
+// (docs/decisions/0441-calls-in-the-flows.md): the provider's key, the secret its webhook brings, and the only numbers
+// that may be called where there is such a list.
 
 import type { EnvironmentName } from "./environments.ts";
 import type { Reader } from "./env-reader.ts";
@@ -8,8 +8,6 @@ import type { ProvidersRead } from "./settings-sections.ts";
 
 export interface CallingSettings {
   readonly apiKey: string;
-  /** The provider's agent our scripts are given to. */
-  readonly agentId: string;
   /** The number calls come from; null for the provider's own. */
   readonly fromNumber: string | null;
   /** Null until the provider's webhook is set: the webhook route then answers 404, and each call is read on a timer. */
@@ -18,17 +16,22 @@ export interface CallingSettings {
   readonly allowlist: readonly string[];
 }
 
-/** Present when CALLING_PROVIDER names a real provider; the stand-in and "none" hold nothing. */
+/**
+ * Present when either setting names a real provider. CALL_AGENTS_PROVIDER has the agents kept there; CALLING_PROVIDER has
+ * calls placed too, and only by agents kept there.
+ */
 export function readCalling(
   read: Reader,
   providers: ProvidersRead,
   environment: EnvironmentName | undefined,
 ): CallingSettings | null {
-  const { CALLING_PROVIDER: provider } = providers;
-  if (provider === undefined || provider === "none" || provider === "stub") return null;
+  const { CALLING_PROVIDER: places, CALL_AGENTS_PROVIDER: keeps } = providers;
+  const isCalling = places !== undefined && places !== "none" && places !== "stub";
+  if (isCalling && places !== keeps)
+    read.problems.push("CALL_AGENTS_PROVIDER must be as CALLING_PROVIDER is: no call goes without an agent");
+  if (!isCalling && (keeps === undefined || keeps === "none")) return null;
   const calling: CallingSettings = {
     apiKey: read.text("CALLING_API_KEY"),
-    agentId: read.text("CALLING_AGENT_ID"),
     fromNumber: read.optionalText("CALLING_FROM_NUMBER"),
     webhookToken: read.optionalText("CALLING_WEBHOOK_TOKEN"),
     allowlist: read.mobiles("CALLING_ALLOWLIST"),

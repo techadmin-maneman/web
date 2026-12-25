@@ -16,6 +16,7 @@ const DOCUMENTATION_CONFIG: StaticConfig = {
     CRM_PROVIDER: "stub",
     MESSAGING_PROVIDER: "stub",
     CALLING_PROVIDER: "none",
+    CALL_AGENTS_PROVIDER: "none",
     ACCESS_PROVIDER: "stub",
     SMS_PROVIDER: "stub",
     BOOKS_PROVIDER: "stub",

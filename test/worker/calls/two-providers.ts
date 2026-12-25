@@ -29,7 +29,39 @@ export interface Line {
   readonly posts: (reference: string) => unknown;
 }
 
+/** One agent, for a step that names no kind. */
+export const ANY_KIND = () =>
+  Promise.resolve([{ kind: null as unknown as string, id: "an-agent", version: "a-version", kindVersion: 1 }]);
+
 const json = (body: unknown, status = 200) => Response.json(body, { status });
+
+/**
+ * "nested `category → extraction name → result object`", and "`subjective` and `objective` are always JSON strings"
+ * (https://www.bolna.ai/docs/migrating-to-extractions/overview.md). `result` is an option of ours, or a word that is not.
+ */
+export const nested = (result: string, answers: Readonly<Record<string, unknown>> = {}) => {
+  const found = (objective: string | null, subjective: string | null) => ({
+    subjective,
+    objective,
+    confidence: 0.92,
+    confidence_label: "High",
+    reasoning_subjective: null,
+    reasoning_objective: null,
+    validation: null,
+    status: "completed",
+    status_reason: null,
+  });
+  return {
+    General: { "Call Summary": { subjective: "Its own, and none of ours" } },
+    result: { result: found(result, null) },
+    answers: Object.fromEntries(
+      Object.entries(answers).map(([key, given]) => [
+        key,
+        typeof given === "boolean" ? found(String(given), null) : found(null, String(given)),
+      ]),
+    ),
+  };
+};
 
 const inItsWords = ({ result, seconds = 0, said = [], note, answers = {} }: Ending) => ({
   status: { no_answer: "no-answer", busy: "busy", failed: "error" }[result as string] ?? "completed",
@@ -37,7 +69,8 @@ const inItsWords = ({ result, seconds = 0, said = [], note, answers = {} }: Endi
   termination_reason: result === "voicemail" ? "voicemail_detected" : null,
   transcript: said.map((turn) => `${turn.who === "person" ? "user" : "assistant"}: ${turn.said}`).join("\n"),
   summary: note ?? null,
-  extracted_data: { result, answers },
+  answered_by_voice_mail: result === "voicemail",
+  extracted_data: nested(result, answers),
 });
 
 function ours(): Line {
@@ -55,8 +88,13 @@ function ours(): Line {
     const { pathname } = new URL(request.url);
     if (pathname !== "/call")
       return json(held.get(decodeURIComponent(pathname.replace("/executions/", ""))) ?? {}, 200);
-    const body = await request.json<{ recipient_phone_number: string; user_data: Record<string, string> }>();
-    const { reference = "", script = "", language } = body.user_data;
+    const body = await request.json<{
+      recipient_phone_number: string;
+      user_data: Record<string, string>;
+      agent_data: { language: string };
+    }>();
+    const { reference = "", script = "" } = body.user_data;
+    const { language } = body.agent_data;
     line.asked.push({
       reference,
       script,
@@ -69,8 +107,12 @@ function ours(): Line {
     if (line.answers === "lost") throw new DOMException("late", "TimeoutError");
     return json({ execution_id: id });
   };
-  const settings = { apiKey: "a-key", agentId: "an-agent", fromNumber: null };
-  const provider = createBolnaCalling(settings, { fetch: vi.fn(answer), log: createLogger() });
+  const provider = createBolnaCalling(
+    { apiKey: "a-key", fromNumber: null },
+    { fetch: vi.fn(answer), log: createLogger(), agents: ANY_KIND },
+  );
+  // Its steps name no kind, so any agent will do; ./call-agents-in-use.test.ts has those that must be ready.
+  provider.kindsReady = () => Promise.resolve(null);
   return Object.assign(line, { provider });
 }
 
@@ -83,18 +125,30 @@ function madeUp(): Line {
     ends: (reference, { result, seconds = 0, said = [], note = null, answers = {} }) =>
       void held.set(`sparrow/${reference}`, {
         reference,
-        now: { state: "ended", reference, result, seconds, transcript: said, note, answers },
+        now: {
+          state: "ended",
+          reference,
+          result,
+          seconds,
+          transcript: said,
+          note,
+          answers,
+          scored: { lines: {}, broken: [] },
+        },
       }),
     posts: (reference) => ({ bird: `sparrow/${reference}`, ref: reference }),
   };
   const provider: CallingProvider = {
     name: "sparrow",
+    kindsReady: () => Promise.resolve(null),
     place: ({ reference, mobileE164, script, language }) => {
       line.asked.push({ reference, mobileE164, script, language });
       if (line.answers === "refused") return Promise.resolve({ state: "refused", code: "NO" });
       held.set(line.idOf(reference), { reference, now: { state: "under_way" } });
       return Promise.resolve(
-        line.answers === "lost" ? { state: "unknown" } : { state: "placed", id: line.idOf(reference) },
+        line.answers === "lost"
+          ? { state: "unknown" }
+          : { state: "placed", id: line.idOf(reference), kindVersion: null },
       );
     },
     stop: () => Promise.resolve(false),

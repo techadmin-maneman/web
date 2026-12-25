@@ -9,7 +9,7 @@ import { LINES } from "./two-providers.ts";
 const PERSON = "55555555-5555-4555-8555-5555555555c3";
 const NOW = new Date("2026-10-05T06:00:00Z");
 const TOKEN = "a-calling-token-of-thirty-two-characters";
-const SETTINGS = { apiKey: "k", agentId: "a", fromNumber: null, webhookToken: TOKEN, allowlist: [] };
+const SETTINGS = { apiKey: "k", fromNumber: null, webhookToken: TOKEN, allowlist: [] };
 
 let logs: ReturnType<typeof captureLogs>;
 beforeEach(async () => {
@@ -23,6 +23,8 @@ describe.each(LINES)("news of a call from %s", (_name, make) => {
   const place = () => {
     const call = {
       reference: "call-1.1",
+      kind: null,
+      firstName: null,
       mobileE164: "+919810000064",
       language: "en",
       script: "Hello",

@@ -44,3 +44,16 @@ export const flowsUsing = (db: D1Database, kind: string): Promise<readonly FlowN
 /** The flows that branch on what a version of a kind would take out. */
 export const flowsBranchingOn = (db: D1Database, kind: string, lost: string): Promise<readonly FlowNamed[]> =>
   namedOnce(db.prepare(`${branchesSql(1, 2)} ORDER BY f.position, f.id`).bind(kind, lost));
+
+/** The kind of call a flow's step names, as it is drafted or, with no draft, as it stands; null where it names none. */
+export const kindOfStep = (
+  db: D1Database,
+  { flow, step }: { readonly flow: string; readonly step: string },
+): Promise<string | null> =>
+  db
+    .prepare(
+      `SELECT json_extract(s.value, '$.call_kind') AS kind FROM ${STEPS}
+         AND f.id = ?1 AND json_extract(s.value, '$.id') = ?2 ORDER BY v.version DESC LIMIT 1`,
+    )
+    .bind(flow, step)
+    .first<string>("kind");

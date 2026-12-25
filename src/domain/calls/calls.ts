@@ -307,14 +307,20 @@ export const toldOf = (db: D1Database, personId: string, now: Date): D1PreparedS
     )
     .bind(personId, now.toISOString());
 
-/** The calls that may be placed now, the longest due first. */
-export async function callsToPlace(served: Served): Promise<Try[]> {
+/**
+ * The calls that may be placed now, the longest due first. `kinds` are those whose agent is ready, null where none is
+ * needed: a call of any other waits for its own, for as long as its step does.
+ */
+export async function callsToPlace(served: Served, kinds: readonly string[] | null): Promise<Try[]> {
   const { db, now } = served.pass;
   const { values, bind } = binding(now.toISOString(), PER_MINUTE);
+  const ready = kinds === null ? null : bind(JSON.stringify(kinds));
+  const ofReady =
+    ready === null ? "" : ` AND ${stepSql("c")} ->> '$.call_kind' IN (SELECT value FROM json_each(${ready}))`;
   const { results } = await db
     .prepare(
       `SELECT c.id, c.tries FROM calls c WHERE c.state = 'due' AND c.due_at <= ?1 AND ${mayGoNowSql("c", served, bind)}
-         AND ${mayStillGoSql("c", served, bind)} ORDER BY c.due_at LIMIT ?2`,
+         AND ${mayStillGoSql("c", served, bind)}${ofReady} ORDER BY c.due_at LIMIT ?2`,
     )
     .bind(...values)
     .all<Try>();
@@ -359,12 +365,25 @@ export async function claimCall(served: Served, call: Try, provider: string): Pr
 }
 
 /** That the provider has it: its news may have said so first. False where they were erased meanwhile, and the call with them. */
-export async function callPlaced(db: D1Database, call: Try, providerCallId: string, now: Date): Promise<boolean> {
+export async function callPlaced(
+  db: D1Database,
+  call: Try & { readonly kind: string | null },
+  placed: { readonly id: string; readonly kindVersion: number | null },
+  now: Date,
+): Promise<boolean> {
   await db
     .prepare(
-      `UPDATE calls SET state = 'placed', provider_call_id = ?3, ask_at = ?4 WHERE id = ?1 AND tries = ?2 AND state = 'placing'`,
+      `UPDATE calls SET state = 'placed', provider_call_id = ?3, ask_at = ?4, kind_id = ?5, kind_version = ?6
+       WHERE id = ?1 AND tries = ?2 AND state = 'placing'`,
     )
-    .bind(call.id, call.tries, providerCallId, new Date(now.getTime() + ASK_AGAIN_MS).toISOString())
+    .bind(
+      call.id,
+      call.tries,
+      placed.id,
+      new Date(now.getTime() + ASK_AGAIN_MS).toISOString(),
+      placed.kindVersion === null ? null : call.kind,
+      placed.kindVersion,
+    )
     .run();
   return (await db.prepare("SELECT 1 FROM calls WHERE id = ?1").bind(call.id).first()) !== null;
 }

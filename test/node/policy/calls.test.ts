@@ -22,8 +22,12 @@ describe("the answers a call gives", () => {
     expect(answersOf(ASKS, given)).toEqual({ ...given, why: "A wedding" });
   });
 
+  it("are taken from text too, as a provider writes a yes and a number", () => {
+    expect(answersOf(ASKS, { wears: "false", years: " 3.5 " })).toEqual({ wears: false, years: 3.5 });
+  });
+
   it("are not known where one is missing, of another type, or was never asked", () => {
-    const given = { wears: "yes", day: "2027-02-30", years: "3", why: "  ", hair: "Curly", extra: true };
+    const given = { wears: "yes", day: "2027-02-30", years: "3 or so", why: "  ", hair: "Curly", extra: true };
     expect(answersOf(ASKS, given)).toEqual({});
   });
 });

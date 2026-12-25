@@ -51,7 +51,8 @@ export interface Calling {
   readonly budget: CallBudget;
 }
 
-type CallStep = Extract<FlowStep, { kind: "call" }>;
+/** A step names its kind of call beside the rest of its shape, as src/domain/calls/kind-uses.ts reads it. */
+type CallStep = Extract<FlowStep, { kind: "call" }> & { readonly call_kind?: string };
 
 async function readBack(
   pass: Pass,
@@ -99,25 +100,29 @@ async function place(served: Served, calling: Calling & { readonly provider: Cal
   if (!budget.spend(1)) return;
   const call: Claimed | null = await claimCall(served, due, provider.name);
   if (call === null) return;
-  const { script, asks, hours_apart: hoursApart } = JSON.parse(call.step) as CallStep;
+  const { script, asks, hours_apart: hoursApart, call_kind: kind = null } = JSON.parse(call.step) as CallStep;
   const theirs = (await readsHindi(db, call.person_id)) ? "hi" : "en";
   const other = theirs === "hi" ? "en" : "hi";
   const language = script[theirs].trim() === "" ? other : theirs;
   const end = (again: number | null) =>
     endTry(db, { ...call, from: "placing" }, { ...REACHED_NOBODY, again }, now).run();
-  const said = scriptFor(script[language], firstNameOf(call.name));
+  const firstName = firstNameOf(call.name);
+  const said = scriptFor(script[language], firstName);
   if (said === null || said.trim() === "" || !mayCallNumber(settings, call.mobile_e164)) {
     await end(null);
     return;
   }
   const placed = await provider.place({
     reference: referenceOf(call),
+    kind,
+    firstName,
     mobileE164: call.mobile_e164,
     language,
     script: said,
     asks,
   });
-  if (placed.state === "placed" && !(await callPlaced(db, call, placed.id, now))) await provider.stop(placed.id);
+  if (placed.state === "placed" && !(await callPlaced(db, { ...call, kind }, placed, now)))
+    await provider.stop(placed.id);
   if (placed.state === "unknown") log.error("call_not_known", { call: call.id });
   if (placed.state === "refused") {
     log.error("call_refused", { call: call.id, code: placed.code });
@@ -175,7 +180,7 @@ export async function serveCalls(
   await dropCalls(pass);
   await settleAsks(pass, provider !== null);
   if (provider !== null) {
-    const due = await callsToPlace(served);
+    const due = await callsToPlace(served, await provider.kindsReady());
     await each(pass, due, (call) => place(served, { ...calling, provider }, call));
   }
   return {

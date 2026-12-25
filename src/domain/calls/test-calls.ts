@@ -16,6 +16,7 @@ import { callStanding } from "../flows/call-standing.ts";
 import type { CallAt } from "../flows/call-wordings.ts";
 import { testMobileOf } from "../ops/staff-mobiles.ts";
 import { opsEntry, recordAudit, type Written } from "../platform/audit.ts";
+import { kindOfStep } from "./kind-uses.ts";
 
 interface Context {
   readonly db: D1Database;
@@ -59,7 +60,8 @@ export async function placeTestCall(
   const ready = next?.isDraft === true ? null : (next ?? going);
   if (ready?.revision !== test.revision) return refused("conflict");
   const { script, asks } = ready.words;
-  const said = scriptFor(script[test.language], staffFirstName(test.to));
+  const firstName = staffFirstName(test.to);
+  const said = scriptFor(script[test.language], firstName);
   // Words are approved in both languages at once, so one with none was never approved.
   if (said === null || said.trim() === "") return refused("conflict");
   // Entered before it rings: a call placed whose entry then failed would be answered as one that never was.
@@ -68,6 +70,8 @@ export async function placeTestCall(
   await recordAudit(db, entry, written.now);
   const placed = await provider.place({
     reference: referenceFor(test.revision),
+    kind: await kindOfStep(db, test),
+    firstName,
     mobileE164: found.mobileE164,
     language,
     script: said,

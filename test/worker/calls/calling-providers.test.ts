@@ -4,19 +4,27 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createLogger } from "../../../src/log.ts";
 import { CALL_RESULTS, type CallResult } from "../../../src/policy/calls.ts";
 import { createBolnaCalling } from "../../../src/providers/calling/bolna.ts";
-import { LINES } from "./two-providers.ts";
+import { ANY_KIND, LINES, nested } from "./two-providers.ts";
 
 beforeEach(() => {
   for (const level of ["log", "warn", "error"] as const) vi.spyOn(console, level).mockImplementation(() => undefined);
 });
 
-const CALL = { reference: "call-1.1", mobileE164: "+919810000001", language: "en", script: "Hello", asks: [] } as const;
+const CALL = {
+  reference: "call-1.1",
+  kind: null,
+  firstName: "Karan",
+  mobileE164: "+919810000001",
+  language: "en",
+  script: "Hello",
+  asks: [],
+} as const;
 const spoken: ReadonlySet<CallResult> = new Set(CALL_RESULTS.slice(0, 5));
 
 describe.each(LINES)("calls placed by %s", (_name, line) => {
   it("gives a call our reference, and knows it under way", async () => {
     const { provider, asked, idOf } = line();
-    expect(await provider.place(CALL)).toEqual({ state: "placed", id: idOf(CALL.reference) });
+    expect(await provider.place(CALL)).toMatchObject({ state: "placed", id: idOf(CALL.reference) });
     expect(asked).toEqual([{ reference: "call-1.1", mobileE164: "+919810000001", script: "Hello", language: "en" }]);
     expect(await provider.read(idOf(CALL.reference))).toEqual({ state: "under_way" });
   });
@@ -40,7 +48,7 @@ describe.each(LINES)("calls placed by %s", (_name, line) => {
       seconds: 30,
       transcript: said,
       note: "Wants a demo.",
-      answers: { wears: true },
+      answers: { wears: expect.anything() },
     });
   });
 
@@ -75,8 +83,8 @@ describe("our own provider", () => {
 
   const readAs = (execution: Readonly<Record<string, unknown>>) => {
     const fetch = vi.fn(() => Promise.resolve(Response.json({ id: "exec-1", ...execution })));
-    const settings = { apiKey: "a-key", agentId: "an-agent", fromNumber: null };
-    return createBolnaCalling(settings, { fetch, log: createLogger() }).read("exec-1");
+    const deps = { fetch, log: createLogger(), agents: ANY_KIND };
+    return createBolnaCalling({ apiKey: "a-key", fromNumber: null }, deps).read("exec-1");
   };
 
   it.each(["completed", "no-answer", "busy", "failed", "canceled", "stopped", "error", "balance-low"])(
@@ -91,7 +99,7 @@ describe("our own provider", () => {
     expect(await readAs({ status: "on-hold", conversation_duration: 0 })).toEqual({ state: "unread" });
   });
 
-  const STOP = { extracted_data: { result: "asked_not_to_be_called" } };
+  const STOP = { extracted_data: nested("asked_not_to_be_called") };
 
   it.each([
     ["with no length given", { status: "completed", transcript: "user: Do not call me again" }],
@@ -104,7 +112,7 @@ describe("our own provider", () => {
 
   it("takes them to have spoken where no length is given and the transcript has them", async () => {
     const spoke = { status: "completed", transcript: "assistant: Hello\nuser: Yes?" };
-    expect(await readAs({ ...spoke, extracted_data: { result: "done" } })).toMatchObject({
+    expect(await readAs({ ...spoke, extracted_data: nested("done") })).toMatchObject({
       result: "done",
       seconds: 1,
     });
@@ -114,7 +122,7 @@ describe("our own provider", () => {
 
   // Taken for nobody there, they would be rung again, whatever it was they asked.
   it("takes them to have spoken where the result named is none of ours", async () => {
-    const said = { status: "completed", extracted_data: { result: "do_not_call" } };
+    const said = { status: "completed", extracted_data: nested("do_not_call") };
     expect(await readAs(said)).toMatchObject({ result: "failed", seconds: 1 });
     expect(await readAs({ ...said, conversation_duration: 12 })).toMatchObject({ result: "failed", seconds: 12 });
   });
@@ -126,10 +134,99 @@ describe("our own provider", () => {
     ["completed", "voicemail", { termination_reason: "voicemail_detected" }],
   ])("takes a call %s where they spoke and the result is none of ours as answered", async (status, plain, how) => {
     const spoke = { status, ...how, transcript: "assistant: Hello\nuser: Not now" };
-    const unknown = { extracted_data: { result: "rang_off" } };
+    const unknown = { extracted_data: nested("rang_off") };
     expect(await readAs({ ...spoke, ...unknown })).toMatchObject({ result: "failed", seconds: 1 });
     // A greeting may read as their words, and a word of the agent's as a talk: neither alone is one.
     expect(await readAs(spoke)).toMatchObject({ result: plain });
     expect(await readAs({ ...spoke, ...unknown, transcript: "assistant: Hello" })).toMatchObject({ result: plain });
+  });
+
+  it("takes the flat shape it gave before, or any other not known, as not known", async () => {
+    const spoke = { status: "completed", conversation_duration: 20, transcript: "user: Yes" };
+    for (const extracted_data of [
+      { result: "done", answers: { wears: true } },
+      "text",
+      null,
+      { result: { result: 4 } },
+    ])
+      expect(await readAs({ ...spoke, extracted_data })).toMatchObject({ result: "failed", seconds: 20, answers: {} });
+  });
+
+  // "status: skipped" and "validation": https://www.bolna.ai/docs/prompting/extraction-output.md
+  it("leaves out an answer skipped, empty or not of its form, and keeps the others", async () => {
+    const one = (given: object) => ({
+      objective: null,
+      subjective: null,
+      validation: null,
+      status: "completed",
+      ...given,
+    });
+    const answers = {
+      moves: one({ objective: "true" }),
+      day: one({ subjective: "2026-10-09", validation: { is_valid: true, expected_type: "regex" } }),
+      time: one({ subjective: "in the evening", validation: { is_valid: false, expected_type: "regex" } }),
+      skipped: one({ objective: "Price", status: "skipped", status_reason: "no_user_turn" }),
+      empty: one({ subjective: "" }),
+      none: one({ subjective: "null" }),
+      odd: 7,
+    };
+    const extracted_data = { ...nested("done"), answers };
+    expect(await readAs({ status: "completed", conversation_duration: 20, extracted_data })).toMatchObject({
+      result: "done",
+      answers: { moves: "true", day: "2026-10-09" },
+    });
+    const read = await readAs({ status: "completed", conversation_duration: 20, extracted_data });
+    expect(read).toHaveProperty("answers", { moves: "true", day: "2026-10-09" });
+  });
+
+  it("reads the scorecard by its own keys: each line, and the rules it broke by their place", async () => {
+    const one = (objective: string | null) => ({ objective, subjective: null, status: "completed" });
+    const score = {
+      facts_right: one("yes"),
+      asked_to_book: one("partly"),
+      sounded_natural: one("splendid"),
+      "never.1": one("false"),
+      "never.3": one("true"),
+      "never.2": one("true"),
+    };
+    expect(await readAs({ status: "completed", extracted_data: { ...nested("done"), score } })).toMatchObject({
+      scored: { lines: { facts_right: "yes", asked_to_book: "partly", sounded_natural: "not_known" }, broken: [1, 2] },
+    });
+  });
+
+  it("reads voicemail from its own field too, and keeps no note where none was made", async () => {
+    // https://www.bolna.ai/docs/migrating-to-extractions/overview.md, "Calls with no user speech"
+    const summary = "Summary not generated as there was no user turn";
+    expect(await readAs({ status: "completed", answered_by_voice_mail: true, summary })).toMatchObject({
+      result: "voicemail",
+      note: null,
+    });
+  });
+
+  it("places a call by its kind's agent, on the version live, and none where the kind has no agent", async () => {
+    const sent: unknown[] = [];
+    const fetch = vi.fn((_url: unknown, init?: RequestInit) => {
+      sent.push(JSON.parse(init?.body as string));
+      return Promise.resolve(Response.json({ execution_id: "exec-1" }));
+    });
+    const agents = () =>
+      Promise.resolve([{ kind: "service_due", id: "agent-1", version: "version-4", kindVersion: 3 }]);
+    const provider = createBolnaCalling({ apiKey: "a-key", fromNumber: null }, { fetch, log: createLogger(), agents });
+    expect(await provider.kindsReady()).toEqual(["service_due"]);
+    expect(await provider.place({ ...CALL, kind: "demo_booking" })).toEqual({ state: "refused", code: "no_agent" });
+    expect(sent).toEqual([]);
+    expect(await provider.place({ ...CALL, kind: "service_due", language: "hi" })).toEqual({
+      state: "placed",
+      id: "exec-1",
+      kindVersion: 3,
+    });
+    expect(sent).toMatchObject([
+      {
+        agent_id: "agent-1",
+        agent_version_id: "version-4",
+        agent_data: { language: "hi" },
+        user_data: { first_name: "Karan" },
+      },
+    ]);
   });
 });
