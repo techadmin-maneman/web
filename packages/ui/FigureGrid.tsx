@@ -1,4 +1,4 @@
-// Figures two to a row inside a panel, each large in the serif over its name: a record's at a glance. The name is
+// Figures two to a row inside a panel, each large over its name: a record's at a glance. The name is
 // read before its figure, though drawn beneath it.
 //
 //   <FigureGrid figures={[{ label: copy.paid, value: rupees(paid) }, { label: copy.due, value: due, tone: "error" }]} />

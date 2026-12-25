@@ -72,6 +72,55 @@ describe("the type scale", () => {
     }
   });
 
+  // Each style's size and line in px, at the browser's own text size: the two apps', then the console's.
+  it("is drawn at one size and line in the two apps, and a step smaller on the console", () => {
+    const sizes = {
+      page: ["28/34", "24/30"],
+      section: ["20/26", "18/24"],
+      card: ["17/24", "15/20"],
+      body: ["16/24", "14/20"],
+      secondary: ["15/21", "13/18"],
+      caption: ["13/18", "12/16"],
+      figure: ["28/34", "24/30"],
+    };
+    const drawn = (path: string, style: string) => {
+      const css = read(path);
+      const size = new RegExp(`--type-${style}-size: (?:min\\()?var\\(--fs-(\\d+)\\)`).exec(css)?.[1] ?? "";
+      const [, line = "", over = ""] = new RegExp(`--type-${style}-line: calc\\((\\d+) / (\\d+)\\);`).exec(css) ?? [];
+      return over === size ? `${size}/${line}` : `${size}, its line over ${over}`;
+    };
+    const found = Object.keys(sizes).map((style) => [
+      style,
+      ["packages/ui/base.css", "apps/ops/src/styles/tokens.css"].map((path) => drawn(path, style)),
+    ]);
+    expect(Object.fromEntries(found)).toEqual(sizes);
+    const own = ["apps/app/src", "apps/tech/src"]
+      .flatMap(filesUnder)
+      .filter((path) => /--type-(?:page|section|card|body|secondary|caption|figure)-(?:size|line):/.test(read(path)));
+    expect(own, "the two apps draw the library's sizes").toEqual([]);
+  });
+
+  it("gives each style its weight and its colour", () => {
+    const rules = [...cssOf("packages/ui/type.module.css").matchAll(/([.\w,\s]+)\{([^{}]*)\}/g)];
+    const set = (style: string, property: string) =>
+      rules
+        .filter(([, names = ""]) => names.split(",").some((name) => name.trim() === `.${style}`))
+        .flatMap(([, , block = ""]) => new RegExp(`(?:^|[;\\s])${property}: ([^;]+);`).exec(block)?.[1] ?? [])
+        .join();
+    const looks = STYLES.map((style) => [style, `${set(style, "font-weight")} ${set(style, "color")}`.trim()]);
+    const [title, words] = ["var(--weight-semibold)", "var(--weight-regular)"];
+    expect(Object.fromEntries(looks)).toEqual({
+      display: title,
+      page: `${title} var(--ui-title)`,
+      section: `${title} var(--ui-title)`,
+      card: `${title} var(--ui-title)`,
+      body: words,
+      secondary: `${words} var(--ui-text-muted)`,
+      caption: `${words} var(--ui-text-muted)`,
+      figure: `${title} var(--ui-title)`,
+    });
+  });
+
   // Beneath the parts, or a part's own colour or size would win or lose by the order its stylesheet loads in.
   it("stands in a layer beneath the parts that take its styles", () => {
     expect(read("packages/ui/type.module.css")).toMatch(/^@layer ui\.type \{/m);
@@ -84,6 +133,51 @@ describe("the type scale", () => {
     expect(body).toContain("line-height: var(--type-body-line);");
     expect(body).toContain("font-variant-numeric: tabular-nums;");
     expect(read("packages/ui/base.css")).toMatch(/strong,\s*b \{\s*font-weight: var\(--weight-semibold\)/);
+  });
+});
+
+/** Each screen of the two apps by its title's style: a tab's own and sign-in's `page`, one under a tab `section`. */
+const TITLES: Readonly<Record<string, readonly string[]>> = {
+  "apps/app/src/frame/ErrorBoundary.tsx": ["section"],
+  "apps/app/src/frame/LoadFailed.tsx": ["section"],
+  "apps/app/src/frame/Shell.tsx": ["page", "section"],
+  "apps/app/src/home/HomeScreen.tsx": ["page"],
+  "apps/app/src/home/RemakeCard.tsx": ["card"], // a card on Home, before anything else is there to head it
+  "apps/app/src/issues/IssueScreen.tsx": ["section"],
+  "apps/app/src/login/CodeScreen.tsx": ["page"],
+  "apps/app/src/login/HelpScreen.tsx": ["page"],
+  "apps/app/src/login/MobileScreen.tsx": ["page"],
+  "apps/app/src/profile/ProfileScreen.tsx": ["page"],
+  "apps/tech/src/camera/CaptureScreen.tsx": ["section"],
+  "apps/tech/src/frame/CardFrame.tsx": ["section"],
+  "apps/tech/src/kit/KitScreen.tsx": ["page"],
+  "apps/tech/src/login/SignIn.tsx": ["page"],
+  "apps/tech/src/me/MeScreen.tsx": ["page"],
+  "apps/tech/src/parts/PartsScreen.tsx": ["page"],
+  "apps/tech/src/schedule/ScheduleScreen.tsx": ["page"],
+  "apps/tech/src/steps/CloseOut.tsx": ["page"],
+  "apps/tech/src/steps/StepFrame.tsx": ["section"],
+  "apps/tech/src/today/TodayScreen.tsx": ["page"],
+};
+
+describe("a page's title", () => {
+  it("is one size on every tab of the two apps, and one on every screen under a tab", () => {
+    const screens = ["apps/app/src", "apps/tech/src"].flatMap((folder) =>
+      readdirSync(folder, { recursive: true, encoding: "utf8" })
+        .filter((path) => path.endsWith(".tsx"))
+        .map((path) => `${folder}/${path.replaceAll("\\", "/")}`),
+    );
+    const found = screens.flatMap((path) => {
+      const titles = [...read(path).matchAll(/<h1\b([^>]*)/g)].map(
+        ([, props = ""]) => /typeLook\(\s*"(\w+)"/.exec(props)?.[1] ?? "no style",
+      );
+      return titles.length === 0 ? [] : [[path, titles] as const];
+    });
+    expect(Object.fromEntries(found)).toEqual(TITLES);
+  });
+
+  it("is the page style on every page of the console, from the one head they share", () => {
+    expect(read("packages/ui/PageHeader.tsx")).toMatch(/<h1\s+className=\{typeLook\(\s*"page"/);
   });
 });
 
@@ -101,7 +195,10 @@ describe("type set by hand", () => {
     const found: Record<string, number> = {};
     for (const path of STYLESHEETS.filter((each) => each !== "packages/ui/type.module.css")) {
       const [folder = ""] = /^(?:packages\/ui|site\/src|apps\/\w+\/src)(?:\/[^/]+(?=\/))?/.exec(path) ?? [];
-      const set = cssOf(path).match(/(?<=[{;]\s*)(?:font-size|line-height|font-weight|letter-spacing)\s*:/g) ?? [];
+      const set =
+        cssOf(path).match(
+          /(?<=[{;]\s*)(?:font-size|line-height|font-weight|letter-spacing|font(?!:\s*inherit))\s*:/g,
+        ) ?? [];
       if (set.length > 0) found[folder] = (found[folder] ?? 0) + set.length;
     }
     expect(
@@ -119,6 +216,14 @@ describe("type set by hand", () => {
       },
     );
     expect(Object.fromEntries(own)).toEqual(OWN_SIZES);
+  });
+});
+
+describe("the site's legal text", () => {
+  it("is prose, its figures not lined up as a column's are", () => {
+    expect(/\.text-page \{([^}]*)\}/.exec(read("site/src/layouts/TextPage.astro"))?.[1]).toContain(
+      "font-variant-numeric: normal;",
+    );
   });
 });
 

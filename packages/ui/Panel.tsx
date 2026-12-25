@@ -1,6 +1,5 @@
-// The ops console's panel: a card raised off the page, headed by its title in
-// the serif, with how many it holds and its actions at the right, and what it
-// holds beneath, with room under it unless a table runs to its foot.
+// The ops console's panel: a card raised off the page, headed by its title,
+// with how many it holds and its actions at the right, and what it holds beneath, with room under it unless a table runs to its foot.
 
 import { useContext, type ReactElement, type ReactNode, type Ref, type RefObject } from "react";
 import { classes } from "./classes.ts";

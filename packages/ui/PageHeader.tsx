@@ -1,4 +1,4 @@
-// The head of a console page: where it sits (Breadcrumbs), its title in the serif, a line of figures beneath the
+// The head of a console page: where it sits (Breadcrumbs), its title, a line of figures beneath the
 // title or the day and place above it, a record's initials, badges and facts where the page is one, the page's actions at the right, and its tabs beneath. Every page has it, so
 // every page reads alike.
 //

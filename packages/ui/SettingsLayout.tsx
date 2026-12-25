@@ -63,7 +63,7 @@ function Group({
   );
 }
 
-/** Every group open, its name in small capitals over its pages, as the console's own navigation groups them. */
+/** Every group open, its name over its pages, as the console's own navigation groups them. */
 function FlatGroup({ group }: { readonly group: SubNavGroup }) {
   const id = useId();
   return (

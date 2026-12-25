@@ -1,4 +1,4 @@
-// One figure that matters, large in the serif under its name, a short line beneath it where there is one, the whole
+// One figure that matters, large under its name, a short line beneath it where there is one, the whole
 // tile a link to where it is acted on. A figure to act on takes the warning's tone; one to look at, the attention's.
 //
 //   <StatTile label={copy.overdue} value={4} tone="warning" to="/tasks" />
