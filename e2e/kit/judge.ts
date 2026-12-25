@@ -11,6 +11,8 @@ interface Box {
   readonly ground: string;
   /** Whether a mouse or the keyboard makes the state. */
   readonly forced: boolean;
+  /** Whether nothing in it can be used. */
+  readonly off: boolean;
   readonly place: readonly [x: number, y: number, width: number, height: number];
 }
 
@@ -38,12 +40,12 @@ const ANOTHER: readonly Change[] = [
 function boxes(page: Page): Promise<Box[]> {
   return page.locator("[data-library]").evaluate((library, around) => {
     const found: Box[] = [];
-    const add = (box: Element, part: string, state: string, on: string, forced: boolean) => {
+    const add = (box: Element, part: string, state: string, on: string, forced: boolean, off: boolean) => {
       const { left, top, width, height } = box.getBoundingClientRect();
       const at = [left + window.scrollX, top + window.scrollY].map((edge) => Math.max(0, Math.round(edge) - around));
       const size = [width, height].map((side) => Math.ceil(side) + around * 2);
       const place = [at[0] ?? 0, at[1] ?? 0, size[0] ?? 0, size[1] ?? 0] as const;
-      found.push({ name: `${part}: ${state}${on === "page" ? "" : ` (${on})`}`, part, ground: on, forced, place });
+      found.push({ name: `${part}: ${state}${on === "page" ? "" : ` (${on})`}`, part, ground: on, forced, off, place });
     };
     for (const sample of library.querySelectorAll<HTMLElement>("[data-state]")) {
       const part = sample.closest<HTMLElement>("[data-part]")?.dataset.part ?? "";
@@ -54,12 +56,14 @@ function boxes(page: Page): Promise<Box[]> {
         const on = box.dataset.ground ?? "page";
         const each = box.querySelectorAll<HTMLElement>("[data-each] > *, [data-each] > div > *");
         const buttons = [...each].filter((one) => one.matches("button"));
-        if (buttons.length === 0) add(box, part, state, on, box.querySelector("[data-force]") !== null);
+        const controls = [...box.querySelectorAll("button, input, select, textarea")];
+        const off = controls.length > 0 && controls.every((control) => control.matches(":disabled"));
+        if (buttons.length === 0) add(box, part, state, on, box.querySelector("[data-force]") !== null, off);
         for (const button of buttons) {
           const { force } = button.dataset;
           const its =
             force ?? (button.ariaBusy === "true" ? "busy" : button.matches(":disabled") ? "disabled" : "rest");
-          add(button, `${part}, ${state}`, its, on, force !== undefined);
+          add(button, `${part}, ${state}`, its, on, force !== undefined, its === "disabled");
         }
       }
     }
@@ -68,15 +72,20 @@ function boxes(page: Page): Promise<Box[]> {
 }
 
 /**
- * The samples that do not show their state: one a mouse or the keyboard makes, drawn as it is without it; and any two
- * others of a part, on one ground, drawn alike. `still` turns every forced state off.
+ * The samples that do not show their state: one a mouse or the keyboard makes, or one that cannot be used, drawn as it is
+ * without it; and any two others of a part, on one ground, drawn alike. `still` turns every forced state off.
  */
 export async function unshown(page: Page, still: () => Promise<void>): Promise<string[]> {
   const all = await boxes(page);
   const shot = () => page.screenshot({ fullPage: true, animations: "disabled", caret: "hide", scale: "css" });
   const forced = await shot();
   await still();
-  const pictures = [forced, await shot()].map((picture) => picture.toString("base64"));
+  const stilled = await shot();
+  // Beside the one at rest it may differ by its words or its choice alone, so it is held to itself made usable.
+  await page.locator("[data-library] [disabled]").evaluateAll((controls) => {
+    for (const control of controls) control.removeAttribute("disabled");
+  });
+  const pictures = [forced, stilled, await shot()].map((picture) => picture.toString("base64"));
   return page.evaluate(
     async ({ pictures: taken, all: each, itself, another }) => {
       const read = async (base64: string) => {
@@ -95,10 +104,16 @@ export async function unshown(page: Page, still: () => Promise<void>): Promise<s
           }
           return differ < pixels;
         });
-      const [withState, without] = await Promise.all(taken.map(read));
-      if (withState === undefined || without === undefined) throw new Error("two pictures are read");
+      const [withState, without, usable] = await Promise.all(taken.map(read));
+      if (withState === undefined || without === undefined || usable === undefined) {
+        throw new Error("three pictures are read");
+      }
       const alone = each
-        .filter((box) => box.forced && same(withState(box), without(box), itself))
+        .filter(
+          (box) =>
+            (box.forced && same(withState(box), without(box), itself)) ||
+            (box.off && same(without(box), usable(box), itself)),
+        )
         .map(({ name }) => `${name} = without it`);
       const others = each.filter(({ forced: byMouse }) => !byMouse).map((box) => ({ ...box, picture: without(box) }));
       const pairs = others.flatMap((one, at) =>

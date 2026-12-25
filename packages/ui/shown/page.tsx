@@ -5,7 +5,6 @@ import { ActionBar } from "../ActionBar.tsx";
 import { Apart } from "../Apart.tsx";
 import { Breadcrumbs } from "../Breadcrumbs.tsx";
 import { Button } from "../Button.tsx";
-import { Caps } from "../Caps.tsx";
 import { Disclosure, DisclosureSign } from "../Disclosure.tsx";
 import { Initials } from "../Initials.tsx";
 import { Columns, Split, Stack } from "../Layout.tsx";
@@ -15,7 +14,7 @@ import { Panel } from "../Panel.tsx";
 import { PopoverItem } from "../Popover.tsx";
 import { SectionHead } from "../SectionHead.tsx";
 import { ChangeBar, SettingsLayout, SubNav } from "../SettingsLayout.tsx";
-import { NavAccount, NavButton, NavGroup, NavItem, NavSubItem, NavSubItems, SideNav } from "../SideNav.tsx";
+import { FOLDS, NavAccount, NavButton, NavGroup, NavItem, NavSubItem, NavSubItems, SideNav } from "../SideNav.tsx";
 import { StatTile } from "../StatTile.tsx";
 import { TabBar, TabBarItem } from "../TabBar.tsx";
 import { TabButton, Tabs } from "../Tabs.tsx";
@@ -79,7 +78,14 @@ const nav = (folded: boolean) => (
       open
       folded={folded}
       label={folded ? STATES.folded : FRAME.nav}
-      head={<Caps>{FRAME.nav}</Caps>}
+      head={
+        <>
+          <Mark className={styles.navMark} />
+          <span className={FOLDS}>
+            <Wordmark className={styles.navBrand} />
+          </span>
+        </>
+      }
       foot={
         <>
           <NavButton icon={ACTION_ICONS.panelLeft} name={FRAME.fold} onClick={nothing} />

@@ -208,7 +208,7 @@ export const days: readonly Sample[] = [
       over(segments, 1),
       pressed(segments, 1),
       reached(segments),
-      [STATES.off, () => <Segmented disabled label={DAYS.views} options={views} value="week" onChange={nothing} />],
+      [STATES.off, () => <Segmented disabled label={DAYS.views} options={views} value="day" onChange={nothing} />],
     ],
     ["page", "card"],
   ),
