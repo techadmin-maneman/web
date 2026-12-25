@@ -72,13 +72,13 @@ export function AddForm<Body>(props: {
         <RefusedBoxes.Provider value={(box) => boxError(props.errors, failed, box)}>
           {props.children}
         </RefusedBoxes.Provider>
+        <Refused errors={props.errors} failed={failed} boxes={props.boxes} />
         <FormActions>
           {props.onCancel !== null && <CancelButton disabled={busy} onClick={props.onCancel} />}
           <Button variant="primary" type="submit" busy={busy} icon={VERBS.add}>
             {props.words.add}
           </Button>
         </FormActions>
-        <Refused errors={props.errors} failed={failed} boxes={props.boxes} />
       </Fieldset>
     </form>
   );

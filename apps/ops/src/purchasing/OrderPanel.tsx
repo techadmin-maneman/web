@@ -91,13 +91,13 @@ function CancelOrder({
           )}
         </Field>
       </Fieldset>
+      <Refused errors={copy.errors} failed={failure} boxes={["reason"]} />
       <FormActions>
         <CancelButton keep onClick={onKeep} />
         <Button variant="destructive" busy={busy} disabled={reason.trim() === ""} onClick={() => void cancel()}>
           {copy.order.confirmCancel}
         </Button>
       </FormActions>
-      <Refused errors={copy.errors} failed={failure} boxes={["reason"]} />
     </>
   );
 }

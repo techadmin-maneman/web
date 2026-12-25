@@ -69,6 +69,7 @@ function MoveTo(props: {
           )}
         </Field>
       </div>
+      <Refused failed={failure} errors={words.errors} boxes={["email"]} />
       <FormActions>
         <Button
           icon={VERBS.transfer}
@@ -81,7 +82,6 @@ function MoveTo(props: {
           {words.move}
         </Button>
       </FormActions>
-      <Refused failed={failure} errors={words.errors} boxes={["email"]} />
     </div>
   );
 }

@@ -141,13 +141,13 @@ function PatchForm(props: {
           </div>
         )}
       </div>
+      <Refused failed={failed} errors={copy.errors} boxes={PATCH_BOXES} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving} disabled={asked.kind === ""}>
           {saveWords}
         </Button>
       </FormActions>
-      <Refused failed={failed} errors={copy.errors} boxes={PATCH_BOXES} />
     </form>
   );
 }

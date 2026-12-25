@@ -60,13 +60,13 @@ export function MoveForm(props: {
           </Select>
         )}
       </Field>
+      <Refused errors={errors} failed={failure} boxes={["to"]} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button type="submit" variant="primary" busy={busy}>
           {copy.move.confirm}
         </Button>
       </FormActions>
-      <Refused errors={errors} failed={failure} boxes={["to"]} />
     </form>
   );
 }

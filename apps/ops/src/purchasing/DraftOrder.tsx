@@ -372,13 +372,13 @@ export function DraftOrder({ orders, onDrafted, chosen }: DraftProps) {
         />
       </Fieldset>
       <OrderTotal supplier={supplier} lines={lines} />
+      <Refused errors={errors} failed={failure} boxes={["supplier_id", "expected_on", "note"]} />
       <FormActions>
         <CancelButton />
         <Button variant="primary" busy={busy} disabled={!ready} onClick={() => void once(draft)}>
           {copy.draft.send}
         </Button>
       </FormActions>
-      <Refused errors={errors} failed={failure} boxes={["supplier_id", "expected_on", "note"]} />
     </div>
   );
 }

@@ -158,13 +158,13 @@ function AddEvent({ cities, onAnswer }: { cities: readonly string[]; onAnswer: (
           error={refused("uplift_percent")}
         />
       </Fieldset>
+      <Refused errors={copy.errors} failed={failure} boxes={EVENT_BOXES} />
       <FormActions>
         <CancelButton />
         <Button variant="primary" busy={busy} disabled={!ready} onClick={() => void once(add)}>
           {copy.save}
         </Button>
       </FormActions>
-      <Refused errors={copy.errors} failed={failure} boxes={EVENT_BOXES} />
     </div>
   );
 }

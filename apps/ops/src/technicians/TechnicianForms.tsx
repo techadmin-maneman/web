@@ -220,13 +220,13 @@ export function AddTechnician({
           </>
         }
       />
+      {failed !== null && <Refusal className={styles.error} said={failed} />}
       <div className={styles.actions}>
         <CancelButton disabled={sending} onClick={onClose} />
         <Button type="submit" variant="primary" className={styles.save} busy={sending} busyLabel={copy.saving}>
           {copy.save}
         </Button>
       </div>
-      {failed !== null && <Refusal className={styles.error} said={failed} />}
     </Drawer>
   );
 }

@@ -203,12 +203,12 @@ function CloseRecall({ id, onClosed }: { id: string; onClosed: OnRecall }) {
   };
   return (
     <>
+      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
       <FormActions>
         <Button words variant="secondary" busy={busy} onClick={() => void once(close)}>
           {copy.close}
         </Button>
       </FormActions>
-      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
     </>
   );
 }

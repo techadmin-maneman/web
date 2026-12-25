@@ -206,6 +206,7 @@ export function RaiseCustomOrder({
   return (
     <div>
       <OrderBoxes customOrders={customOrders} draft={draft} edit={edit} failure={failure} priceBox={priceBox} />
+      <Refused errors={copy.errors} failed={failure} boxes={ORDER_BOXES} />
       <FormActions>
         <CancelButton disabled={busy} onClick={onClose} />
         <Button
@@ -218,7 +219,6 @@ export function RaiseCustomOrder({
           {sendWords}
         </Button>
       </FormActions>
-      <Refused errors={copy.errors} failed={failure} boxes={ORDER_BOXES} />
     </div>
   );
 }

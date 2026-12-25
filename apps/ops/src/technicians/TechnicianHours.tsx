@@ -282,10 +282,10 @@ function HomeForm(props: { technician: Technician; onDone: () => void; onCancel:
         }}
         words={{ ...copy.search, hint: null }}
       />
+      <Refused failed={failure} errors={copy.errors} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
-      <Refused failed={failure} errors={copy.errors} />
     </div>
   );
 }

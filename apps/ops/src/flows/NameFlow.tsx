@@ -81,13 +81,13 @@ export function RenameFlow(
         <RefusedBoxes.Provider value={(box) => boxError(copy.renameErrors, failure, box)}>
           <NameBox name={name} onName={setName} />
         </RefusedBoxes.Provider>
+        <Refused errors={copy.renameErrors} failed={failure} boxes={["name"]} />
         <FormActions>
           <Button type="submit" variant="primary" busy={busy}>
             {copy.rename}
           </Button>
           <CancelButton disabled={busy} onClick={onClose} />
         </FormActions>
-        <Refused errors={copy.renameErrors} failed={failure} boxes={["name"]} />
       </form>
     </FormDrawer>
   );

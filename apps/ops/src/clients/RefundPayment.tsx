@@ -187,13 +187,13 @@ function RefundForm(props: {
           onChange={setAmountText}
         />
       </div>
+      {failed !== null && <Refusal className={form.error} said={failed} />}
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button type="submit" variant="destructive" busy={busy} disabled={reason.trim() === "" || !amountFits}>
           {copy.refundConfirm(rupees(amountFits ? amount : left))}
         </Button>
       </FormActions>
-      {failed !== null && <Refusal className={form.error} said={failed} />}
     </form>
   );
 }

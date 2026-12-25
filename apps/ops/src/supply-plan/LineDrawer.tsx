@@ -97,13 +97,13 @@ function Reject(props: {
           )}
         </Field>
       </div>
+      <Refused errors={copy.errors} failed={failure} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onKeep} />
         <Button type="submit" variant="secondary" words busy={busy} disabled={why === ""}>
           {copy.confirmReject}
         </Button>
       </FormActions>
-      <Refused errors={copy.errors} failed={failure} />
     </form>
   );
 }
@@ -155,6 +155,7 @@ function Approve(props: {
           )}
         </Field>
       </div>
+      <Refused errors={copy.errors} failed={failure} />
       <FormActions>
         <Button
           ref={props.rejectButton}
@@ -169,7 +170,6 @@ function Approve(props: {
           {copy.approve}
         </Button>
       </FormActions>
-      <Refused errors={copy.errors} failed={failure} />
     </form>
   );
 }

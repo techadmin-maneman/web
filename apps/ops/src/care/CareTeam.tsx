@@ -214,6 +214,7 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
           )}
         </Field>
       </div>
+      <Refused failed={failure} errors={copy.errors} />
       <FormActions>
         <CancelButton
           onClick={() => {
@@ -229,7 +230,6 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
           {copy.move}
         </Button>
       </FormActions>
-      <Refused failed={failure} errors={copy.errors} />
     </div>
   );
 }

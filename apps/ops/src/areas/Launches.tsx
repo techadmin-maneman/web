@@ -209,6 +209,7 @@ function ScheduleForm(props: {
           )}
         </Field>
       </div>
+      {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
       <FormActions>
         <BackButton onClick={props.onBack} />
         <Button
@@ -221,7 +222,6 @@ function ScheduleForm(props: {
           {copy.schedule}
         </Button>
       </FormActions>
-      {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
     </Fieldset>
   );
 }
@@ -265,6 +265,7 @@ function PauseForm(props: {
           )}
         </Field>
       </div>
+      {code !== null && <Refusal className={shared.error} said={errorText(words.errors, { code })} />}
       <FormActions>
         <BackButton onClick={props.onBack} />
         {props.anyPaused && (
@@ -276,7 +277,6 @@ function PauseForm(props: {
           {words.pause}
         </Button>
       </FormActions>
-      {code !== null && <Refusal className={shared.error} said={errorText(words.errors, { code })} />}
     </Fieldset>
   );
 }

@@ -110,6 +110,7 @@ function MarkForm(props: {
             )}
           </Field>
         </div>
+        <Refused failed={failure} errors={copy.errors} boxes={BOXES} />
         <FormActions>
           <CancelButton disabled={busy} onClick={props.onCancel} />
           <Button
@@ -122,7 +123,6 @@ function MarkForm(props: {
             {copy.mark}
           </Button>
         </FormActions>
-        <Refused failed={failure} errors={copy.errors} boxes={BOXES} />
       </form>
     </Drawer>
   );

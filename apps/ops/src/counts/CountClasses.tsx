@@ -87,13 +87,13 @@ function ClassForm(props: {
           )}
         </Field>
       </Fieldset>
+      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onClose} />
         <Button variant="primary" busy={busy} disabled={chosen === now} onClick={() => void save()}>
           {EDITING.save}
         </Button>
       </FormActions>
-      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
     </Drawer>
   );
 }

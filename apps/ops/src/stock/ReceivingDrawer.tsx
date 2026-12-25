@@ -107,6 +107,7 @@ function Receiving(props: ReceivingProps) {
         </Field>
       </Fieldset>
       {ready && figure < transfer.quantity && <Note>{copy.short(words.held(transfer.quantity - figure, item))}</Note>}
+      <Refused errors={copy.errors} failed={failure} boxes={["received", "note"]} />
       <FormActions>
         <CancelButton
           onClick={() => {
@@ -122,7 +123,6 @@ function Receiving(props: ReceivingProps) {
           {copy.confirm}
         </Button>
       </FormActions>
-      <Refused errors={copy.errors} failed={failure} boxes={["received", "note"]} />
     </>
   );
 }

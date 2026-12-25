@@ -70,13 +70,13 @@ function NoteForm({
           />
         )}
       </Field>
+      <Refused className={styles.noteRefused} errors={copy.errors} failed={refused} />
       <div className={styles.noteActions}>
         <CancelButton disabled={busy} onClick={onCancel} />
         <Button variant="primary" busy={busy} busyLabel={copy.saving} onClick={() => void save()}>
           {copy.save}
         </Button>
       </div>
-      <Refused className={styles.noteRefused} errors={copy.errors} failed={refused} />
     </div>
   );
 }

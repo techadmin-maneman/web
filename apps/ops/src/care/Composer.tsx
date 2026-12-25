@@ -374,12 +374,12 @@ function CloseForm(props: {
           onChange={setFault}
         />
       )}
+      <Refused failed={failure} errors={copy.errors} boxes={["reason", "failure_reason"]} />
       <FormActions>
         <Button variant="primary" busy={busy} onClick={() => void shut()}>
           {compose.closeChat}
         </Button>
       </FormActions>
-      <Refused failed={failure} errors={copy.errors} boxes={["reason", "failure_reason"]} />
     </div>
   );
 }

@@ -177,13 +177,13 @@ function SpendForm({
         }}
         refused={(box) => boxError(copy.errors, failure, box)}
       />
+      <Refused failed={failure} errors={copy.errors} boxes={SPEND_BOXES} />
       <FormActions>
         <CancelButton disabled={busy} onClick={onCancel} />
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.adding} disabled={!isRupees(draft.amount)}>
           {copy.add}
         </Button>
       </FormActions>
-      <Refused failed={failure} errors={copy.errors} boxes={SPEND_BOXES} />
     </form>
   );
 }

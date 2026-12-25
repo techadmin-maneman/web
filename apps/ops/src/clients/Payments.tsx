@@ -194,6 +194,9 @@ function CreditForm({
           />
         ))}
       </ChoiceGroup>
+      {adjusting.step === "failed" && (
+        <Refusal className={styles.error} said={creditRefusal(adjusting.code, credits?.visits ?? 0)} />
+      )}
       <FormActions>
         <CancelButton />
         <Button
@@ -206,9 +209,6 @@ function CreditForm({
           {creditCopy.save}
         </Button>
       </FormActions>
-      {adjusting.step === "failed" && (
-        <Refusal className={styles.error} said={creditRefusal(adjusting.code, credits?.visits ?? 0)} />
-      )}
     </form>
   );
 }

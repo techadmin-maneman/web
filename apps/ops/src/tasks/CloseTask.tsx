@@ -147,13 +147,13 @@ export function CloseTask({
             </Suspense>
           )}
         </div>
+        <Refused failed={failed} errors={as === "payment_to_refund" ? copy.refundLeft.errors : copy.errors} />
         <FormActions>
           <CancelButton disabled={busy} onClick={onClose} />
           <Button type="submit" variant="primary" busy={busy} busyLabel={copy.closing} disabled={reason.trim() === ""}>
             {copy.confirm}
           </Button>
         </FormActions>
-        <Refused failed={failed} errors={as === "payment_to_refund" ? copy.refundLeft.errors : copy.errors} />
       </form>
     </Drawer>
   );

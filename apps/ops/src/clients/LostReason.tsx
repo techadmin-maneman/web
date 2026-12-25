@@ -108,10 +108,10 @@ export function LostReason({
           </Select>
         )}
       </Field>
+      <Refused failed={failure} errors={copy.errors} boxes={["lost_reason"]} />
       <FormActions>
         <CancelButton />
       </FormActions>
-      <Refused failed={failure} errors={copy.errors} boxes={["lost_reason"]} />
     </Drawer>
   );
 }

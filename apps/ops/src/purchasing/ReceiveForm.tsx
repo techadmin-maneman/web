@@ -376,6 +376,7 @@ export function ReceiveForm(props: ReceiveProps) {
           />
         </div>
       </div>
+      <Refused errors={ERRORS} failed={failure} boxes={boxesOf(order, checks)} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button
@@ -388,7 +389,6 @@ export function ReceiveForm(props: ReceiveProps) {
           {copy.receive.send}
         </Button>
       </FormActions>
-      <Refused errors={ERRORS} failed={failure} boxes={boxesOf(order, checks)} />
     </div>
   );
 }

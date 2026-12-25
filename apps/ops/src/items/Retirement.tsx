@@ -120,6 +120,7 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
         )}
       </Field>
       <p className={styles.question}>{question(consumable.name, from === "" ? "" : longDate(from))}</p>
+      {refused !== null && <Refusal said={refused} />}
       <FormActions>
         <CancelButton
           onClick={() => {
@@ -130,7 +131,6 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
           {copy.retire}
         </Button>
       </FormActions>
-      {refused !== null && <Refusal said={refused} />}
     </form>
   );
 }
