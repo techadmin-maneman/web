@@ -399,9 +399,6 @@
   margin-top: 0;
 }
 
-.forPincode {
-  font-variant-numeric: tabular-nums;
-}
 
 /* The month or months the dates fall in, above them: the tiles name only the weekday and the day. */
 .months {

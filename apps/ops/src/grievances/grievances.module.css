@@ -42,7 +42,6 @@
   margin: var(--sp-4) 0 0;
   font-size: var(--fs-14);
   color: var(--ui-text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 /*

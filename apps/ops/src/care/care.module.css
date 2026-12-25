@@ -22,7 +22,6 @@
 }
 
 .figure {
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   text-align: right;
 }
@@ -294,7 +293,6 @@
 /* Beside a client's name, the number their chat is on where it is not the one they sign in with. */
 .secondNumber {
   font-weight: var(--weight-regular);
-  font-variant-numeric: tabular-nums;
   color: var(--ui-text-muted);
   white-space: nowrap;
 }

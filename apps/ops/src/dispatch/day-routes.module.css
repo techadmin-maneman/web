@@ -44,10 +44,6 @@
   line-height: var(--lh-160);
 }
 
-.stopTime {
-  font-variant-numeric: tabular-nums;
-}
-
 .leg,
 .noPin {
   color: var(--ui-text-muted);

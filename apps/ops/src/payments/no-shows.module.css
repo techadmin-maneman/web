@@ -31,10 +31,6 @@
 
 /* ---- The day's money, and the charges beneath it --------------------------- */
 
-.dayField {
-  font-variant-numeric: tabular-nums;
-}
-
 /* Each figure stands on the top line, whatever its own name runs to; past the card's width, on the next. */
 .figures {
   display: flex;
@@ -234,7 +230,6 @@
 .factValue {
   margin: 0;
   text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
 /* A case closed before the booked start's wait had run: it argues for the client, in the red a distance over the radius has. */

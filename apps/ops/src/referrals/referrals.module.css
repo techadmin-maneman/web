@@ -80,11 +80,6 @@
 
 /* ---- Every referrer's figures -------------------------------------------- */
 
-/* The referrers' figures (packages/ui/Table.tsx), in figures of one width. */
-.table {
-  font-variant-numeric: tabular-nums;
-}
-
 .name {
   font-variant-numeric: normal;
   text-align: left;

@@ -54,6 +54,7 @@
   textarea {
     font-family: inherit;
     font-size: inherit;
+    font-variant-numeric: inherit;
     color: inherit;
   }
   ::placeholder {

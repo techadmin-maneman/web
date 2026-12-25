@@ -52,7 +52,6 @@ function DayPick({ shown, onDay }: { shown: string; onDay: (date: string) => voi
         <DayInput
           {...control}
           pill
-          className={styles.dayField}
           max={indiaToday()}
           value={shown}
           shown={plainDay(shown)}

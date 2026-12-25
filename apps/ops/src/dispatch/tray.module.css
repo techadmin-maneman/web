@@ -29,7 +29,6 @@
 .count {
   font-size: var(--fs-13);
   color: var(--ui-text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .trayList {

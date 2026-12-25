@@ -62,7 +62,6 @@
   margin: 0;
   font-size: var(--site-fs-pager);
   color: var(--site-text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .arrows {

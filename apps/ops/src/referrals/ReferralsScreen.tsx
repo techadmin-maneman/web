@@ -289,7 +289,7 @@ function ReferrersTable() {
       ) : (
         <>
           <Narrowing view={view} label={copy.narrow} />
-          <Table className={styles.table}>
+          <Table>
             <thead>
               <tr>
                 <SortHeads view={view} />

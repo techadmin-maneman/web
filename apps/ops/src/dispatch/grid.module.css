@@ -67,7 +67,6 @@
 .util,
 .peak {
   margin-top: var(--sp-4);
-  font-variant-numeric: tabular-nums;
 }
 
 .util {
@@ -204,7 +203,6 @@
 
 .at {
   flex: none;
-  font-variant-numeric: tabular-nums;
 }
 
 .svc .what,

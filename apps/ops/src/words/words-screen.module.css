@@ -16,7 +16,6 @@
 }
 .where {
   font-weight: var(--weight-regular);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .text {

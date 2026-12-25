@@ -241,7 +241,6 @@
 .recentNumber {
   font-size: var(--fs-13);
   font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -264,7 +263,6 @@
 
 .foundMobile {
   color: var(--ui-text-muted);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -445,7 +443,6 @@
   display: block;
   width: var(--ops-piece-column);
   margin-top: var(--sp-8);
-  font-variant-numeric: tabular-nums;
 }
 
 /* The reasons, set as a move's are: a square that fills with ink when chosen. */

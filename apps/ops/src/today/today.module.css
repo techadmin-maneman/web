@@ -36,6 +36,5 @@
 
 .kindCount {
   font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
   color: var(--ui-text);
 }

@@ -85,7 +85,6 @@
 }
 
 .held {
-  font-variant-numeric: tabular-nums;
   color: var(--ui-text-muted);
 }
 

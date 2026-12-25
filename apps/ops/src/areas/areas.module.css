@@ -16,7 +16,6 @@
 .pincode {
   width: calc(var(--ops-figure) + var(--row-pad-x));
   padding-block: 0;
-  font-variant-numeric: tabular-nums;
   text-align: left;
 }
 
@@ -32,7 +31,6 @@
 .oldest,
 .referred,
 .alerts {
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -163,7 +161,6 @@
 
 .figureRow dd {
   margin: 0;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Where the message's name for the area comes from, and the way to a better one. */
@@ -186,7 +183,6 @@
   display: block;
   width: var(--ops-date);
   margin-top: var(--sp-8);
-  font-variant-numeric: tabular-nums;
 }
 
 .actions {
@@ -278,7 +274,6 @@
 
 .launchLine {
   margin: 0;
-  font-variant-numeric: tabular-nums;
 }
 
 .readiness {

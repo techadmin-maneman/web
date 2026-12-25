@@ -5,7 +5,6 @@
 
 /* A number in a row, whole on one line. */
 .number {
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -44,7 +43,6 @@
   border-top: var(--hairline) solid var(--ui-line);
   border-bottom: var(--hairline) solid var(--ui-line);
   font-size: var(--fs-16);
-  font-variant-numeric: tabular-nums;
 }
 
 .proven {

@@ -39,7 +39,6 @@
   display: block;
   margin: 0 auto;
   font-size: var(--fs-13);
-  font-variant-numeric: tabular-nums;
 }
 .chart text {
   fill: var(--ui-text);
@@ -262,7 +261,6 @@
 }
 .three dd {
   margin: 0;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Google's and Meta's say on why, and whether the sources agree */

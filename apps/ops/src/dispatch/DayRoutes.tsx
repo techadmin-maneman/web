@@ -66,7 +66,7 @@ function TechnicianRoute({ technician }: { technician: Technician }) {
                 </p>
               )}
               <p className={styles.stop}>
-                <span className={styles.stopTime}>{indiaClock(stop.starts_at)}</span> {what}
+                {indiaClock(stop.starts_at)} {what}
                 {!stop.located && <span className={styles.noPin}> · {copy.noPin}</span>}
               </p>
             </li>
