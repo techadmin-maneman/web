@@ -63,6 +63,7 @@ import { isSwitchedOff } from "../domain/flows/switched-off.ts";
 import { composeFollowUp, heldToVisitDay } from "../domain/visits/follow-ups.ts";
 import { composeNudge } from "../domain/visits/nudges.ts";
 import { composeOwnPatchMessage } from "../domain/visits/own-patch-messages.ts";
+import { hasVisitSince } from "../domain/clients/fitted.ts";
 import { hasNumber } from "../lib/has-number.ts";
 import { composeUpiReceived } from "../domain/money/upi-payments.ts";
 import { composeCustomOrderPaid } from "../domain/money/custom-order-payments.ts";
@@ -393,7 +394,11 @@ export async function sendMessage({
   if ("skip" in composed) return skip(composed.skip);
   if (await isSwitchedOff(db, { messageId, template: composed.template })) return skip("switched off in its flow");
   const isPromotional = stopsBy(row.kind, composed.own ?? null) === "whatsapp_launches";
-  if (isPromotional && (await waitsForCall({ db, log }, { messageId, personId: row.person_id }, now))) return {};
+  if (isPromotional) {
+    // It may have waited days for a call to be read, and Care who reached them may have booked them.
+    if (await hasVisitSince(db, row.person_id, row.created_at)) return skip("they booked since it was written");
+    if (await waitsForCall({ db, log }, { messageId, personId: row.person_id }, now)) return {};
+  }
   const sending = { db, deps, log, messaging };
   const content = await inItsTemplate(sending, row.person_id, composed);
   if ("skip" in content) return skip(content.skip);
