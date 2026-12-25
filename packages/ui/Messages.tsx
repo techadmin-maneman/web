@@ -72,24 +72,24 @@ function lower(host: HTMLElement): void {
 }
 
 /**
- * What the message stands clear of in the dialog it is in: the whole of a sheet with room for the message above it, whose
- * buttons are anywhere in it, as the SOS and a question's answers are; else the buttons at the panel's foot.
+ * Clear of what is beneath the message in the dialog it is in: the whole of a sheet with room for it above, whose buttons
+ * are anywhere in it, as the SOS and a question's answers are; else the buttons at the panel's foot. Each is taken where
+ * it comes to rest, not where it is on its way in.
  */
-function beneath(host: HTMLElement, height: number): DOMRect | undefined {
+function clearOfPanel(host: HTMLElement): void {
+  host.style.removeProperty("--local-foot");
   const dialog = host.parentElement;
-  if (dialog?.localName !== "dialog") return undefined;
-  const sheet = dialog.firstElementChild === host ? undefined : dialog.firstElementChild?.getBoundingClientRect();
-  if (sheet !== undefined && sheet.height > 0 && sheet.top > height + ROOM_PX) return sheet;
-  return dialog.querySelector(FOOT)?.getBoundingClientRect();
-}
-
-function clearOfFoot(host: HTMLElement): void {
   const box = host.firstElementChild?.getBoundingClientRect();
-  const foot = beneath(host, box?.height ?? 0);
-  const over =
-    foot !== undefined && box !== undefined && foot.height > 0 && box.right > foot.left && box.left < foot.right;
-  if (over) host.style.setProperty("--local-foot", `${String(window.innerHeight - foot.top)}px`);
-  else host.style.removeProperty("--local-foot");
+  if (dialog?.localName !== "dialog" || box === undefined) return;
+  const now = dialog.getBoundingClientRect();
+  const aside = dialog.offsetLeft - now.left;
+  const down = dialog.offsetTop - now.top;
+  const sheet = dialog.firstElementChild?.getBoundingClientRect();
+  const isRoom = sheet !== undefined && sheet.height > 0 && sheet.top + down > box.height + ROOM_PX;
+  const under = isRoom ? sheet : dialog.querySelector(FOOT)?.getBoundingClientRect();
+  if (under === undefined || under.height === 0) return;
+  if (box.right > under.left + aside && box.left < under.right + aside)
+    host.style.setProperty("--local-foot", `${String(window.innerHeight - under.top - down)}px`);
 }
 
 /**
@@ -339,9 +339,18 @@ export function Messages({ words = OWN_WORDS }: { readonly words?: MessagesWords
     };
   }, [leaving]);
   useLayoutEffect(() => {
-    if (host === null) return;
+    if (host === null) return undefined;
     raise(host);
-    if (now !== null) clearOfFoot(host);
+    const panel = host.parentElement?.firstElementChild;
+    if (now === null || !panel) return undefined;
+    const place = () => {
+      clearOfPanel(host);
+    };
+    place();
+    // A sheet grows as what it holds is read, or a refusal is said in it.
+    const sized = typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
+    sized?.observe(panel);
+    return () => sized?.disconnect();
   }, [host, now, shown, moved]);
   if (host === null || shown === null) return null;
   return createPortal(<Message key={shown.key} said={shown} leaving={leaving} moved={moved} words={words} />, host);

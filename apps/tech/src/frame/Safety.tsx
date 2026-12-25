@@ -146,7 +146,8 @@ function SafetySheet({
         onClose();
       }}
     >
-      <div className={styles.panel}>
+      {/* A message with no room above the sheet stands over its head, never over the SOS. */}
+      <div className={styles.panel} data-panel-foot="">
         {sharing && <p className={typeLook("secondary", styles.note)}>{copy.sharing}</p>}
         {sent !== null && <Sent sent={sent} safeFailed={safeFailed} />}
         {/* Said safe, and in need again: the SOS is there to raise again. */}

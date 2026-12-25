@@ -203,3 +203,75 @@ test("shares where the phone is every two minutes while a visit is under way", a
   await expect.poll(() => fake.positions.length).toBeGreaterThan(before);
   expect(fake.positions.at(-1)).toMatchObject({ lat: 28.39, lng: 77.07 });
 });
+
+/** Whether a press in the middle of the SOS reaches it, once the sheet has slid in. */
+async function reached(page: Page): Promise<boolean> {
+  await page
+    .getByRole("dialog", { name: safety.title })
+    .evaluate((sheet) => Promise.all(sheet.getAnimations().map((moving) => moving.finished)));
+  return sos(page).evaluate((button) => {
+    const { left, top, width, height } = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+  });
+}
+
+/** How far the message stands above the sheet's title. */
+async function room(page: Page): Promise<number> {
+  const said = await page.locator("[data-messages]").getByRole("status").boundingBox();
+  const title = await page.getByRole("heading", { name: safety.title }).boundingBox();
+  if (said === null || title === null) throw new Error("no message, or no Safety");
+  return title.y - said.y - said.height;
+}
+
+for (const height of [844, 664, 568]) {
+  test.describe(`with a message said, on a phone ${String(height)} px high`, () => {
+    test.use({ viewport: { width: height === 568 ? 320 : 390, height }, reducedMotion: "no-preference" });
+
+    test("the SOS is never beneath it", async ({ page }) => {
+      const fake = await fakeTech(page);
+      fake.startsAt = new Date(Date.now() - 10 * 60_000).toISOString();
+      await atTheDoor(page);
+      await page.goto(`/jobs/${JOB_ID}`);
+      await page.getByRole("button", { name: techCopy.notHome.arrived.action }).click();
+      const said = page.locator("[data-messages]").getByRole("status");
+      await expect(said).toHaveText(techCopy.notHome.door.arrived("40 m"));
+      await page.getByRole("button", { name: safety.open }).click();
+      expect(await reached(page)).toBe(true);
+      await expect(said).toBeVisible();
+      expect(await room(page)).toBeGreaterThan(0);
+      // The sheet grows as it does where an SOS is refused, and the message goes up with it.
+      await page.getByRole("dialog", { name: safety.title }).evaluate((sheet) => {
+        const panel = sheet.firstElementChild;
+        if (panel instanceof HTMLElement) panel.style.minHeight = `${String(panel.offsetHeight + 80)}px`;
+      });
+      await expect.poll(() => room(page)).toBeGreaterThan(0);
+      expect(await reached(page)).toBe(true);
+    });
+
+    test("a new version waits until Safety is closed", async ({ page }) => {
+      await page.addInitScript(() => {
+        const registration = Object.assign(new EventTarget(), {
+          waiting: { postMessage: () => undefined },
+          update: () => Promise.resolve(),
+        });
+        const worker = Object.assign(new EventTarget(), {
+          controller: {},
+          ready: new Promise(() => undefined),
+          register: () => Promise.resolve(registration),
+        });
+        Object.defineProperty(navigator, "serviceWorker", { value: worker });
+      });
+      const fake = await fakeTech(page);
+      await atTheDoor(page);
+      startedThrough(fake, "before_photos");
+      await page.goto(`/jobs/${JOB_ID}/checklist`);
+      const ready = page.getByRole("button", { name: techCopy.update.action });
+      await expect(ready).toBeVisible();
+      await page.getByRole("button", { name: safety.open }).click();
+      expect(await reached(page)).toBe(true);
+      await expect(ready).toHaveCount(0);
+      await page.getByRole("button", { name: safety.close }).click();
+      await expect(ready).toBeVisible();
+    });
+  });
+}

@@ -291,8 +291,10 @@ describe("where it stands", () => {
   });
 
   it("stands clear of the panel's own buttons where they would be beneath it", () => {
-    const box = (top: number) => ({ top, left: 0, right: 400, height: 60 }) as DOMRect;
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => box(window.innerHeight - 60));
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const top = this.localName === "dialog" ? 0 : window.innerHeight - 60;
+      return { top, left: 0, right: 400, height: 60 } as DOMRect;
+    });
     const foot = createElement("div", { "data-panel-foot": "" });
     draw(createElement(Sheet, { title: "Order", closeLabel: "Close", onClose: () => undefined, children: foot }));
     tell(() => {
@@ -340,11 +342,26 @@ describe("where it stands", () => {
   it("stands above the whole of a sheet that leaves it room, whose buttons are anywhere in it", () => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
       const isSheet = this.parentElement?.localName === "dialog" && this.dataset.messages === undefined;
-      const top = isSheet ? window.innerHeight - 300 : window.innerHeight - 60;
-      return { top, left: 0, right: 400, height: isSheet ? 300 : 60 } as DOMRect;
+      const top = window.innerHeight - (isSheet ? 300 : 60);
+      const height = isSheet ? 300 : 60;
+      return { top: this.localName === "dialog" ? 0 : top, left: 0, right: 400, height } as DOMRect;
     });
     const foot = createElement("div", { "data-panel-foot": "" });
     draw(createElement(Sheet, { title: "Safety", closeLabel: "Close", onClose: () => undefined, children: foot }));
+    tell(() => {
+      say({ words: "Copied" });
+    });
+    expect(host()?.style.getPropertyValue("--local-foot")).toBe("300px");
+    vi.restoreAllMocks();
+  });
+
+  it("stands above where the sheet comes to rest, not where it is as it slides in", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const isMessage = this.closest("[data-messages]") !== null;
+      return { top: window.innerHeight, left: 0, right: 400, height: isMessage ? 60 : 300 } as DOMRect;
+    });
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockReturnValue(window.innerHeight - 300);
+    draw(createElement(Sheet, { title: "Safety", closeLabel: "Close", onClose: () => undefined, children: null }));
     tell(() => {
       say({ words: "Copied" });
     });
