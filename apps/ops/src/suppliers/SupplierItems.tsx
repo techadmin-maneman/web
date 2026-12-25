@@ -22,7 +22,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useRowSelection, type KeptChoice } from "@maneman/ui/useRowSelection";
 import { tables } from "@maneman/ui/words";
 import { chargesGst, SUPPLIER_BOUNDS } from "@rules/policy/suppliers.ts";
-import { inCurrency, paiseFromRupees } from "@maneman/web-kit/money";
+import { inCurrency, paiseFromRupees, rupeesTyped } from "@maneman/web-kit/money";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useMemo, useState } from "react";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
@@ -82,7 +82,7 @@ function ItemRecord(props: Props & { readonly item: Item; readonly name: string;
       />
       <FigureRow
         label={words.rows.price(sku, chargesGst(supplier))}
-        value={item.unit_price === null ? null : item.unit_price / 100}
+        value={item.unit_price === null ? null : rupeesTyped(item.unit_price)}
         shown={item.unit_price === null ? words.notSet : inCurrency(item.unit_price, supplier.currency)}
         unit={supplier.currency}
         mayChange={mayChange}

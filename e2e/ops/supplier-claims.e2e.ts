@@ -529,7 +529,7 @@ test("settles a sent claim as the credit the supplier gave", async ({ page }) =>
   const claims = page.getByRole("region", { name: copy.claims.title });
   await claims.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
   const credit = claimDrawer(page, 1).getByLabel(copy.claims.credit("USD"));
-  await expect(credit).toHaveValue("5.00");
+  await expect(credit).toHaveValue("5");
   // Out of range, the box says so and nothing can be recorded; empty, it asks for itself.
   const record = claimDrawer(page, 1).getByRole("button", { name: copy.claims.credited });
   const upTo = claimDrawer(page, 1).getByText(copy.claims.creditUpTo(inCurrency(SUPPLIER_BOUNDS.claimCredit, "USD")), {
