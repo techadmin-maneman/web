@@ -51,11 +51,26 @@ const COUNT_STARTS = "(?<![\\p{L}\\p{M}]|\\p{Nd}[.,]?|(?:twen|thir|for|fif|six|s
 const WORD_STARTS = "(?<![\\p{L}\\p{M}])";
 const WORD_ENDS = "(?![\\p{L}\\p{M}])";
 
-/** Each length of time a count may be of, and how many of its own make up so many days. */
+/**
+ * Each length of time a count may be of, and how many of its own make up so many days. What is `beside` counts only right
+ * against the number: the "d" of "we'd" is no day, nor the "रात" of a time at night.
+ */
 const LENGTHS = [
-  { one: "day|night", many: "days|nights|d", hindi: "दिन(?:ों)?|दिवस", of: (days: number) => days },
-  { one: "hour", many: "hours|hrs?|h", hindi: "घ(?:ं|ण्)ट(?:ा|े|ों)", of: (days: number) => days * 24 },
-  { one: "week|wk", many: "weeks|wks", hindi: "हफ़?्त(?:ा|े|ों)|सप्ताह(?:ों)?", of: (days: number) => days / 7 },
+  {
+    one: "day|night",
+    many: "days|nights",
+    beside: "d|रात",
+    hindi: "दिन(?:ों)?|दिवस|रातें|रातों",
+    of: (days: number) => days,
+  },
+  { one: "hour", many: "hours|hrs?", beside: "h", hindi: "घ(?:ं|ण्)ट(?:ा|े|ों)", of: (days: number) => days * 24 },
+  {
+    one: "week|wk",
+    many: "weeks|wks",
+    beside: "w",
+    hindi: "हफ़?्त(?:ा|े|ों)|सप्ताह(?:ों)?",
+    of: (days: number) => days / 7,
+  },
 ] as const;
 
 /** A day that is none counted: one to choose, "pick a day" and "दिन चुनें", or any at all, "every day" and "हर दिन". */
@@ -63,10 +78,22 @@ const OF_ANY = [
   "(?:pick|choose|select|find|set|fix|name|suggest|book|share|confirm|change|tell us)(?: (?:a|an|the|your|any|another))?(?: (?:new|good|better|different|free))? (?:day|night|week)",
   "(?:every|each|any|which|whichever|what|whatever|same|that|this|have a (?:good|great|nice|lovely|wonderful)) (?:day|night|week)",
   "(?:once|twice|times|hours) (?:a|per) (?:day|night|week)",
+  "all (?:day|night|week)|(?:day|night) (?:and|or|after|to) (?:day|night)|(?:need|want|prefer) another (?:day|night|week)",
   "(?:day|night|week) (?:(?:that|which) (?:suits|works)|(?:that |which )?you (?:like|want|choose|pick|prefer)|(?:or|and) time)",
   "(?:हर|किसी(?: भी)?|कोई(?: भी)?|किस|जिस|उस|इस|अपना|पसंद का) दिन",
   "दिन (?:चुन(?:ें|िए|िये|ना|ने|कर)|तय|बताएँ|बताएं|बुक|और समय|या समय)",
 ].join("|");
+
+/** The first to the seventh, which count only right against their day: "your second day", "दूसरा दिन". */
+const NTH = [
+  ["first", "पहल(?:ा|े)"],
+  ["second", "दूसर(?:ा|े)"],
+  ["third", "तीसर(?:ा|े)"],
+  ["fourth", "चौथ(?:ा|े)"],
+  ["fifth", "(?:पाँच|पांच)व(?:ाँ|ां|ें)"],
+  ["sixth", "छठ(?:ा|े)"],
+  ["seventh", "सातव(?:ाँ|ां|ें)"],
+];
 
 /** The days that have words of their own, by how far off they are. */
 const NAMED = new Map([
@@ -101,15 +128,22 @@ export function mayCountDays(text: string, days: number): boolean {
     .replace(/[*_~`\p{Default_Ignorable_Code_Point}]|\u20e3/gu, "")
     .replace(/\s+/g, " ")
     .normalize("NFKC")
+    .replace(/[\u2010-\u2015\u2212]/g, "-")
     .replace(new RegExp(`${WORD_STARTS}(?:${OF_ANY})${WORD_ENDS}`.normalize("NFC"), "giu"), "; ");
   const named = NAMED.get(days);
   if (named !== undefined && hasWord(read, named)) return true;
-  return LENGTHS.some(({ one, many, hindi, of }) => {
+  return LENGTHS.some(({ one, many, beside, hindi, of }) => {
     const count = of(Math.abs(days));
     if (!Number.isInteger(count)) return false;
     // "A day", "another day" and "the last day" are one with no number.
     if (count === 1 && hasWord(read, one)) return true;
-    if (has(read, `(?:${counted(count)})[ -]?(?:${one}|${many})${WORD_ENDS}`)) return true;
+    const nth = [`${String(count)}(?:st|nd|rd|th)`, ...(NTH[count - 1] ?? [])].join("|");
+    const against = [
+      `(?:${counted(count)})[ -]?(?:${one}|${many}|${beside})`,
+      `${WORD_STARTS}(?:${one})[ -]?(?:${counted(count)})`,
+      `(?<![\\p{L}\\p{M}\\p{Nd}])(?:${nth}) (?:${one}|${hindi})`,
+    ];
+    if (against.some((way) => has(read, `(?:${way})${WORD_ENDS}`))) return true;
     return hasWord(read, count === 1 ? hindi : `${many}|${hindi}`) && has(read, counted(count));
   });
 }

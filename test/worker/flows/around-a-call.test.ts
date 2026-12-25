@@ -373,6 +373,8 @@ describe("a promotional message for that day only, carried to the day after in a
     ["en", 22, "21:00", "use them within *2 days*", LATE_FOR_ITS_WORDS],
     ["en", 22, "21:00", "offer 1 - 2 days left", LATE_FOR_ITS_WORDS],
     ["en", 22, "21:00", "they end in forty-eight hours", LATE_FOR_ITS_WORDS],
+    ["en", 22, "21:00", "we'd love to see you, 2 are left", SENT],
+    ["en", 23, "21:00", "feel confident all day", SENT],
     ["en", 22, "21:00", "we reply in 3 days", SENT],
     ["en", 22, "20:00", "they end in 2 days", SENT],
     ["hi", 22, "21:00", "दो दिन में खत्म", LATE_FOR_ITS_WORDS],
@@ -400,6 +402,7 @@ describe("a promotional message for that day only, carried to the day after in a
 
   it.each([
     ["en", "21:00", "two days ago we met", LATE_FOR_ITS_WORDS],
+    ["en", "21:00", "it is day 2 of your new look", LATE_FOR_ITS_WORDS],
     ["en", "20:00", "two days ago we met", SENT],
     ["hi", "21:00", "दो दिन पहले हम मिले", LATE_FOR_ITS_WORDS],
     ["hi", "20:00", "दो दिन पहले हम मिले", SENT],

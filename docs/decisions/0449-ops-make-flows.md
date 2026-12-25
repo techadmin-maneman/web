@@ -56,6 +56,7 @@ messages to keep to the day.
    days there was to that visit or end as it fell due, or from it, beside a word for days, hours or weeks. That is asked
    wherever each stands, so words that count something else are now and then held back too: one not sent costs less than
    one that tells somebody the wrong day. A day to choose ("pick a day"), or any day ("every day"), is none counted.
+   One day off, though, any other "day" is taken for the count with no number by it, and in Hindi "एक" with "दिन" is.
    One that waits is let go, not sent, once a message about their visit is due behind it, so a promotion never holds back
    or loses a reminder.
 

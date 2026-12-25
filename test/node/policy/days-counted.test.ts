@@ -114,6 +114,8 @@ describe("a count of days in a message that goes the day after it fell due", () 
         "your 2 remaining days",
         "2 days are left",
         "a 2-day offer",
+        "a 2\u2011day offer",
+        "two nights left",
       ],
     ],
     [
@@ -180,6 +182,8 @@ describe("a count of days in a message that goes the day after it fell due", () 
       [
         "आपके पास दो दिन हैं",
         "दो और दिन",
+        "सिर्फ़ दो रातें बाकी",
+        "दो रात",
         "दो पूरे दिन",
         "48 घंटे में",
         "दिन बाक़ी: 2",
@@ -191,6 +195,18 @@ describe("a count of days in a message that goes the day after it fell due", () 
     [7, ["1 week left", "in a week", "one more week", "7 days left", "एक हफ़्ते में", "एक हफ्ता"]],
     [14, ["2 weeks left", "in two weeks", "in a fortnight", "दो हफ़्ते में", "in 14 days"]],
     [-1, ["a day ago", "one day on", "it has been a day", "last night", "last evening", "एक दिन पहले"]],
+    [
+      -2,
+      [
+        "it is day 2 of your new look",
+        "Day two",
+        "how is your second day with it",
+        "the 2nd day",
+        "दूसरा दिन",
+        "दूसरे दिन",
+      ],
+    ],
+    [21, ["twenty\u2011one days left", "21 days", "3 weeks", "the 21st day"]],
     [-2, ["2 days ago", "the day before yesterday", "2 days after your visit", "it has been 2 days", "two days on"]],
     [-2, ["दो दिन पहले", "दो दिन हुए", "परसों", "one or two days ago", "दो-तीन दिन पहले"]],
     [-7, ["a week ago", "last week", "1 week on"]],
@@ -200,7 +216,7 @@ describe("a count of days in a message that goes the day after it fell due", () 
 
   it.each([
     [2, ["2 visits in 5 days", "Book at 2, we are open all days", "दो विज़िट, पाँच दिन में"]],
-    [1, ["Make a day of it", "open 24 hours"]],
+    [1, ["Make a day of it", "open 24 hours", "it makes our day", "एक दोस्त को बताएँ, आपका दिन शुभ हो"]],
   ])("is taken for one where the same number, %i, stands by a word for days of something else", (days, ways) => {
     for (const way of ways) expect(isHeld(way, days), way).toBe(true);
   });
@@ -224,6 +240,14 @@ describe("a count of days in a message that goes the day after it fell due", () 
         "Only 1 left",
         "Book your birthday visit",
         "every Sunday",
+      ],
+      ...["we'd love to see you, 2 free visits left", "You’d still have 1 visit left", "They'd be 7 free services"],
+      ...[
+        "feel confident all day",
+        "wear it day and night",
+        "day or night, 2 of us",
+        "need another day? Tell us",
+        "रात 9 बजे, 2 विज़िट",
       ],
       ...["Pick a day: {{3}}", "Choose your day", "2 free visits left. Pick a day", "1 visit left, any day you like"],
       ...[
