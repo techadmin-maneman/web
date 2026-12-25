@@ -25,7 +25,7 @@ export const givenAddress = {
   city: "City",
   pincode: "Pincode",
   accessNotes: "Access notes (optional)",
-  invalid: "Fill this in",
+  invalid: "Add the flat, building or street, area, city and a 6-digit pincode.",
   save: "Save address",
   saving: "Saving…",
   saved: "Address saved.",
