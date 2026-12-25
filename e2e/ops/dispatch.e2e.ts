@@ -86,6 +86,31 @@ test("draws each job as tall as the slots it takes, so its size reads from its h
   expect(Math.abs(twoSlots - 84)).toBeLessThanOrEqual(1);
 });
 
+// A name and its time share a line where both fit, and the time goes beneath where they do not.
+for (const width of [1280, 1366, 1440]) {
+  test(`shows each client's name whole on the week at ${String(width)}, clear of its time`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    await page.evaluate(() => document.fonts.ready);
+    const names = await page
+      .getByRole("table")
+      .locator("td button span[title]")
+      .evaluateAll((all) =>
+        all.map((name) => {
+          const time = name.nextElementSibling?.getBoundingClientRect();
+          const box = name.getBoundingClientRect();
+          return {
+            name: name.textContent,
+            whole: name.scrollWidth <= name.clientWidth,
+            clear: time !== undefined && (time.left >= box.right || time.top >= box.bottom),
+          };
+        }),
+      );
+    expect(names).toHaveLength(26);
+    expect(names.filter(({ whole, clear }) => !whole || !clear)).toEqual([]);
+  });
+}
+
 test("marks the days a technician is away, and still shows the jobs already on them", async ({ page }) => {
   await open(page);
   // Faizan is away on the Sunday and the Monday, and holds a job on each.
