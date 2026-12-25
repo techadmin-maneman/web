@@ -153,7 +153,11 @@ describe("the dispatch board’s place in the address", () => {
     const find = boxFor(opsCopy.dispatch.tools.find) as HTMLInputElement | null;
     if (find === null) throw new Error(`No search in: ${page.textContent}`);
     press(opsCopy.shell.city.label(opsCopy.tables.allCities));
-    press("Delhi");
+    // The list's own file comes as it is first opened.
+    await vi.waitFor(async () => {
+      await settle();
+      press("Delhi");
+    });
     choose(find, "Rohit");
     expect(asked()).toEqual({ from: "2025-09-19", city: "Delhi", find: "Rohit" });
 
@@ -174,6 +178,7 @@ describe("the dispatch board’s place in the address", () => {
 
     // Every city again, for the tests after this one.
     press(opsCopy.shell.city.label("Delhi"));
+    await settle();
     press(opsCopy.tables.allCities);
   });
 

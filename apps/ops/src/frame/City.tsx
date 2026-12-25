@@ -5,13 +5,16 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ChoiceOptions, Field, Select } from "@maneman/ui/Field";
-import { PickList } from "@maneman/ui/PickList";
+import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { Popover } from "@maneman/ui/Popover";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { classes } from "@maneman/ui/classes";
+import { Suspense } from "react";
 import { shell, tables } from "../content.ts";
 import { useCity } from "../lib/city.ts";
 import styles from "./city.module.css";
+
+const PickList = lazyScreen(() => import("@maneman/ui/PickList").then((module) => module.PickList));
 
 /** Every city first, as null, then each of the person's; their one city alone where their roles keep to it. */
 const choicesOf = (cities: readonly string[], everyCity: boolean): readonly (string | null)[] =>
@@ -32,18 +35,20 @@ export function CityPicker({ className }: { readonly className?: string }) {
       button={shown}
     >
       {(close) => (
-        <PickList
-          label={shell.city.name}
-          items={choicesOf(cities, everyCity).map((each) => ({
-            key: each ?? "",
-            label: each ?? tables.allCities,
-            chosen: each === city,
-          }))}
-          onChoose={(key) => {
-            choose(key === "" ? null : key);
-          }}
-          onClose={close}
-        />
+        <Suspense fallback={null}>
+          <PickList
+            label={shell.city.name}
+            items={choicesOf(cities, everyCity).map((each) => ({
+              key: each ?? "",
+              label: each ?? tables.allCities,
+              chosen: each === city,
+            }))}
+            onChoose={(key) => {
+              choose(key === "" ? null : key);
+            }}
+            onClose={close}
+          />
+        </Suspense>
       )}
     </Popover>
   );

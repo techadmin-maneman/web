@@ -23,6 +23,33 @@ const firstLoad = [
     (match) => match[1],
   ),
 ];
+const firstParts = [
+  "Badge",
+  "Button",
+  "Field",
+  "Icon",
+  "IconButton",
+  "InlineMessage",
+  "Matched",
+  "PageHeader",
+  "Popover",
+  "SearchMenu",
+  "Spinner",
+  "TextLink",
+  "ToggleButton",
+  "VisuallyHidden",
+  "WholeWords",
+  "change-in-dialog",
+  "hold-open",
+  "media",
+  "overlay-leave",
+  "sheetHistory",
+  "target",
+  "useBeside",
+  "useDismissed",
+  "useMenuKeys",
+  "useOneAtATime",
+];
 const output = {
   advancedChunks: {
     groups: [
@@ -32,9 +59,12 @@ const output = {
           `[\\\\/]src[\\\\/](?:content(?:[\\\\/](?:${firstLoad.join("|")}))?|lib[\\\\/](?:phone|has-number|person-name))\\.ts$`,
         ),
       },
-      // An open dialog's parts, which the first load holds and a sheet opened later shares: one file, not one each.
-      // A part with styles, added here, moves them in the console's one stylesheet, and the last of two equal rules wins.
-      { name: "modal", test: /[\\/]ui[\\/](?:sheetHistory|useModal|WholeWords)\.tsx?$/ },
+      // The shared parts the first page draws, one file rather than twenty: they compress together. A drawer and a sheet,
+      // with what they alone need, are not among them, and load as one opens.
+      {
+        name: "kit",
+        test: new RegExp(`[\\\\/]packages[\\\\/]ui[\\\\/](?:${firstParts.join("|")})\\.(?:tsx?|module\\.css)$`),
+      },
     ],
   },
 };

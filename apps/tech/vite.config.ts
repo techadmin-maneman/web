@@ -7,6 +7,19 @@ import { appViteConfig } from "../../scripts/build/app-vite-config.ts";
 import { pwa } from "../../packages/web-kit/pwa.ts";
 import { TECH_APP } from "./pwa.ts";
 
+// The shared parts more than one screen draws, in one file rather than several: they compress together, and the phone keeps
+// every file.
+const output = {
+  advancedChunks: {
+    groups: [
+      {
+        name: "kit",
+        test: /[\\/]packages[\\/](?:ui[\\/](?:Sheet|PanelHead|ToggleButton|useWaysOut|useDragShut|useModal)|brand[\\/](?:action-)?icons)\.tsx?$/,
+      },
+    ],
+  },
+};
+
 export default defineConfig(
   appViteConfig({
     react: react(),
@@ -15,5 +28,6 @@ export default defineConfig(
     port: 5175,
     serviceWorker: true,
     plugins: [pwa(TECH_APP)],
+    output,
   }),
 );
