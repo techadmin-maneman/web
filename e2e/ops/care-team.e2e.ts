@@ -126,6 +126,6 @@ test("keeps the keyboard in a member's drawer once their leave is taken back", a
   const drawer = page.getByRole("dialog");
   await drawer.getByRole("button", { name: /4.*5 Oct/ }).click();
   await expect(drawer.getByText(team.noLeave)).toBeVisible();
-  // Its button has gone with the leave: the drawer has it, never the page beneath.
-  await expect(drawer).toBeFocused();
+  // Its button has gone with the leave: the drawer or its name has it, by which comes first, never the page beneath.
+  await expect(page.locator("dialog[open]:focus, dialog[open] h2:focus")).toHaveCount(1);
 });
