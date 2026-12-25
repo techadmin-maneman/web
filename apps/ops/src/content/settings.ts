@@ -547,7 +547,6 @@ export const settings = {
     window: { morning: "Morning", afternoon: "Afternoon", evening: "Evening" },
     formTitle: "Change the times",
     appliesFrom: "From",
-    /** The first day a change may take, after the last a client can book and the last visit booked. */
     /** A start's box, by its window: "Morning starts", "Afternoon’s third part starts". */
     start: (window: string, position: number) =>
       keptWhole(position === 1 ? `${window} starts` : `${window}’s ${PARTS[position] ?? String(position)} part starts`),
