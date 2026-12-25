@@ -21,13 +21,19 @@ pasted "123 456" lost its last digit in a code's boxes.
 3. **What is drawn in a figure's box is never what is sent.** Its sign, its unit and India's commas lie over the figure
    as it was typed; the box holds and sends "2200". The box stays the browser's own, so its limits and its form work.
 4. **`Select` stays the browser's own list**, and over ten choices a mouse or the keyboard at a desk opens a `PickList`
-   that sets it. A finger gets the browser's own list however long it is.
+   that sets it. A finger gets the browser's own list however long it is, and so does anyone where the list's code cannot
+   be had: the page is never loaded again for it. What is pressed is chosen by its value, never by its place, since the
+   choices may be read again while the list is open.
 5. **A tick, a dot and a switch answer a press on their words.** The sign-off's checks are tick boxes, not pressed
    buttons. A switch that is being sent stands where it was put and goes back if it is refused.
 6. **`FilePick` is the one upload box.** The file stands in it by its name and size, with Remove, and stays when the
-   picker is closed with nothing chosen: what a form would send is always in view.
-7. **A label read by the camera is shown before it is taken**: named under a tick for 600 ms, and handed over at once if
-   the camera is closed in that moment, since the person has seen it read. A refused camera can be asked again.
+   picker is closed with nothing chosen: what a form would send is always in view. From the moment another file is given,
+   the form has nothing to send until that one is read (`useFileText`), and one that cannot be read is said beneath it.
+7. **A label read by the camera is shown before it is taken**: named under a tick for 600 ms. The camera's own Stop takes
+   it at once, since the person has seen it read; anything else that closes the camera in that moment, as "No label on
+   it" does, leaves it untaken. A refused camera can be asked again.
+8. **Suggestions belong to the box in use.** Leaving it closes them, an answer still to come included; coming back shows
+   them again, or asks again what was not answered.
 
 ## Consequences
 
@@ -37,4 +43,5 @@ pasted "123 456" lost its last digit in a code's boxes.
   that opens the chooser from a button of its own.
 - Dates, times and the choice cards keep their own parts for now, as do the technician's own counts.
 - Tests: `test/dom/ui-fields.test.ts`, `test/dom/ui-code-field.test.ts`, `test/dom/ui-file-pick.test.ts`,
-  `test/dom/ui-qr-camera.test.ts`, `test/dom/ui-redesign-parts.test.ts`.
+  `test/dom/ui-qr-camera.test.ts`, `test/dom/ui-redesign-parts.test.ts`, `test/dom/ui-long-list-load.test.ts`,
+  `test/dom/building-search.test.ts`; and the library's judge, that a mark stands in its box (`e2e/kit/judge.ts`).
