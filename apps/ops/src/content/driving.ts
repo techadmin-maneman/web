@@ -1,7 +1,8 @@
 // Reports › Driving (docs/decisions/0294-learned-drive-times.md): the words of the page.
 
-import { quantity } from "@maneman/web-kit/figures";
-import { hoursAndMinutes } from "./common.ts";
+import { daysFromTo } from "../lib/written.ts";
+import { percent } from "@maneman/web-kit/figures";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /** "+", "−" or nothing, before a gap of minutes. */
@@ -9,7 +10,7 @@ const signOf = (minutes: number): string => keptWhole(`${minutes > 0 ? "+" : ""}
 
 /** A tile's total, from 100 hours in whole hours, "1,251 h", as minutes beside them would not fit; else as the console. */
 const total = (minutes: number): string =>
-  keptWhole(minutes >= 100 * 60 ? `${quantity(Math.round(minutes / 60))} h` : hoursAndMinutes(minutes));
+  keptWhole(minutes >= 100 * 60 ? lengthShort(Math.round(minutes / 60) * 60) : lengthShort(minutes));
 
 export const driving = {
   period: "Over",
@@ -17,14 +18,14 @@ export const driving = {
   by: "Show",
   bys: { day: "By day", week: "By week" },
   /** "24 Aug to 20 Sep"; one day said once. */
-  span: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),
+  span: daysFromTo,
   drives: "Drives",
   planned: "Planned",
   actual: "Taken",
   gap: "Gap",
   total,
   /** "+12 min", "−1 h 5 min", "0 min" */
-  signed: (minutes: number) => keptWhole(`${signOf(minutes)}${hoursAndMinutes(Math.abs(minutes))}`),
+  signed: (minutes: number) => keptWhole(`${signOf(minutes)}${lengthShort(Math.abs(minutes))}`),
   /** A tile's gap: "+27 min", "−112 h". */
   signedTotal: (minutes: number) => keptWhole(`${signOf(minutes)}${total(Math.abs(minutes))}`),
   byCity: "By city",
@@ -43,7 +44,7 @@ export const driving = {
   },
   dayKinds: { weekday: "Weekdays", weekend: "Weekends" },
   /** "140%" of the estimate. */
-  pace: (pct: number) => keptWhole(`${String(pct)}%`),
+  pace: percent,
   yes: "Yes",
   notYet: "Not yet",
   /** "Used once an hour has 20 drives." */

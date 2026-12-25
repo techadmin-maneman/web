@@ -18,8 +18,9 @@ import { ClearButton, Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { apiNow } from "@maneman/web-kit/clock";
-import { addDays, indiaClock, indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { addDays, clockOf, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { isWrittenTask } from "@rules/policy/tasks.ts";
 import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -66,7 +67,7 @@ const narrows = (filters: Filters, opened: Filters) =>
 /** "Today, 3:40 pm" or "Tue 15 Sep, 11:05 am", its day and time each whole. */
 function whenWords(at: string): string {
   const day = indiaDate(at);
-  return `${keptWhole(day === todayInIndia(apiNow()) ? tasks.snooze.today : shortDate(day))}, ${keptWhole(indiaClock(at))}`;
+  return `${keptWhole(day === todayInIndia(apiNow()) ? tasks.snooze.today : plainDay(day))}, ${keptWhole(clockOf(at))}`;
 }
 
 function howWords(done: DoneTask): string | null {

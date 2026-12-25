@@ -11,6 +11,14 @@ import { errors, home } from "../../apps/app/src/content.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 
+// The year its days are in, so that none of them is said with it.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-11-20T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const copy = home.heldBooking;
 
 const HELD = {
@@ -55,7 +63,7 @@ afterEach(() => {
 describe("a booking held on its link, on Home", () => {
   it("names the visit, until when it is held, and the link to pay it", async () => {
     await show(Response.json({ held: [HELD] }));
-    expect(page.textContent).toContain(copy.line("first fit", "Sun 22 Nov at 10 am", copy.thatDay("7 am")));
+    expect(page.textContent).toContain(copy.line("first fit", "Sun 22 Nov, 10:00 am", copy.thatDay("7:00 am")));
     expect(page.querySelector("a")?.getAttribute("href")).toBe("https://rzp.io/i/held");
     expect(page.textContent).toContain(copy.pay("Rs. 21,500"));
   });
@@ -77,7 +85,7 @@ describe("a booking held on its link, on Home", () => {
         ],
       }),
     );
-    expect(page.textContent).toContain(copy.line("service visit", "Tue 24 Nov at 12 pm", "Sat 21 Nov at 7 pm"));
+    expect(page.textContent).toContain(copy.line("service visit", "Tue 24 Nov, 12:00 pm", "Sat 21 Nov, 7:00 pm"));
   });
 
   it("offers Try again where the held first fit cannot be read, and shows it once it is", async () => {

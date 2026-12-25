@@ -107,7 +107,7 @@ export function NoSignal() {
 
 type StoppedJob = NonNullable<JobAccount["stopped"]>;
 
-/** "4 pm consultation · Gurgaon: Ops moved this job to 9 am tomorrow.", from what the phone holds of the job. */
+/** "4:00 pm consultation · Gurgaon: Ops moved this job to tomorrow, 9:00 am.", from what the phone holds of the job. */
 function stoppedLine(stopped: StoppedJob, held: HeldJob | undefined): string {
   const what = whatStopped(stopped, apiDate(), held?.starts_at ?? null);
   return copy.line(jobLabel(held, stopped.startsAt), what);

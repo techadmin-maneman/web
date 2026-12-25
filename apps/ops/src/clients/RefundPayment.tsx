@@ -13,7 +13,7 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
 import { dataChanged } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { rupees } from "@maneman/web-kit/money";
+import { rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useEffect, useRef, useState } from "react";
 import { focusIfLost } from "@maneman/ui/arrival";
@@ -115,13 +115,10 @@ export function RefundPayment(props: { entry: Refundable; titleId: string; inFul
   );
 }
 
-/** Rupees as the amount box shows them: whole where they are, else to the paisa. */
-const rupeeText = (paise: number): string => (paise % 100 === 0 ? String(paise / 100) : (paise / 100).toFixed(2));
-
 /** The paise typed in rupees; null for nothing, or what is not a number. */
 const paiseOf = (text: string): number | null => {
-  const rupeesTyped = Number(text);
-  return text.trim() === "" || !Number.isFinite(rupeesTyped) ? null : Math.round(rupeesTyped * 100);
+  const amount = Number(text);
+  return text.trim() === "" || !Number.isFinite(amount) ? null : Math.round(amount * 100);
 };
 
 /** What is wrong with an amount that cannot go back: more than is left, or nothing at all. */
@@ -138,7 +135,7 @@ function RefundForm(props: {
 }) {
   const { entry, left } = props;
   const [reason, setReason] = useState("");
-  const [amountText, setAmountText] = useState(rupeeText(left));
+  const [amountText, setAmountText] = useState(rupeesTyped(left));
   const [failed, setFailed] = useState<string | null>(null);
   // Made once, when the drawer opens: a refund pressed again after a lost answer shares it, so it goes back once. What
   // had gone back is kept with it, so a refund sent by someone else since refuses this one.

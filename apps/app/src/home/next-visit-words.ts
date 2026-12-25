@@ -2,7 +2,8 @@
 // due, with the day offered on the button. A replacement is said as its month and never a day, as Visits says it, and so
 // is the first fit that replaces another brand's hair patch.
 
-import { listMonth, shortDate } from "@maneman/web-kit/dates";
+import { listMonth } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import type { Me } from "../api.ts";
 import { home, VISIT_TYPES, visits, WINDOW_NAMES } from "../content.ts";
 
@@ -22,9 +23,9 @@ export function replacementLine(dueMonth: string, thisMonth: string): string {
 
 function serviceLine(prompt: NextVisitPrompt, pastDue: boolean): string {
   const what = VISIT_TYPES[prompt.type];
-  if (pastDue) return home.prompt.wasDue(what, shortDate(prompt.due_on));
+  if (pastDue) return home.prompt.wasDue(what, plainDay(prompt.due_on));
   const window = prompt.window === null ? null : WINDOW_NAMES[prompt.window];
-  return home.prompt.nextVisit(what, shortDate(prompt.date), window);
+  return home.prompt.nextVisit(what, plainDay(prompt.date), window);
 }
 
 /** What the prompt says of the next visit offered, in `thisMonth` (YYYY-MM). */
@@ -33,6 +34,6 @@ export function nextVisitWords(prompt: NextVisitPrompt, thisMonth: string): Next
   const pastDue = prompt.due_on < prompt.date;
   const line =
     prompt.type === "service" ? serviceLine(prompt, pastDue) : replacementLine(prompt.due_on.slice(0, 7), thisMonth);
-  const book = pastDue ? home.prompt.bookOn(shortDate(prompt.date)) : home.prompt.bookNext;
+  const book = pastDue ? home.prompt.bookOn(plainDay(prompt.date)) : home.prompt.bookNext;
   return { line, book };
 }

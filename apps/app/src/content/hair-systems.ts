@@ -1,20 +1,15 @@
 // Your hair system and the four compared (design/client-redesign, the piece and compare screens;
 // docs/decisions/0253-replacement-when-due-and-change-of-hair-system.md).
 
+import { everyDays } from "../lib/written.ts";
+import { counted } from "@maneman/web-kit/figures";
 import type { RangeFacts } from "@maneman/web-kit/range";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-
-/** A service visit's interval: "every 4 weeks", "every 30 days". */
-const every = (days: number): string =>
-  keptWhole(days % 7 === 0 ? `every ${String(days / 7)} weeks` : `every ${String(days)} days`);
 
 const capitalised = (words: string): string => keptWhole(`${words.charAt(0).toUpperCase()}${words.slice(1)}`);
 
 /** "Under a month", "1 month", "6 months". */
-const monthsLength = (months: number): string => {
-  if (months === 0) return "under a month";
-  return months === 1 ? "1 month" : `${String(months)} months`;
-};
+const monthsLength = (months: number): string => (months === 0 ? "under a month" : counted(months, "month", "months"));
 
 export const hairSystems = {
   wearing: "Wearing now",
@@ -43,13 +38,13 @@ export const hairSystems = {
   firstFit: "First fit",
   replacementPrice: "Replacement",
   lasts: "Lasts",
-  months: (months: number) => keptWhole(`${String(months)} months`),
+  months: (months: number) => keptWhole(counted(months, "month", "months")),
   service: "Service",
   /** A service visit's price, on Your hair system: "Rs. 2,000 a visit". */
   perVisit: (amount: string) => keptWhole(`${amount} a visit`),
-  every,
+  every: everyDays,
   /** A service visit's interval with no price beside it, before the consultation: "Every 4 weeks". */
-  everyAlone: (days: number) => capitalised(every(days)),
+  everyAlone: (days: number) => capitalised(everyDays(days)),
   /** Before the consultation, when no price is given. */
   ledeUnpriced: "Your technician quotes the price at your demo.",
   /** A first fit's or a replacement's price in its parts: "Hair patch Rs. 25,000 + service visit Rs. 1,200". */

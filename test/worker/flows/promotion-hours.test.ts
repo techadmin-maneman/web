@@ -3,6 +3,8 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
+import { answerOf } from "../../../src/domain/flows/promotion-hours.ts";
+import { messageStep } from "../../../src/domain/flows/step-kinds.ts";
 import { joinPacedLine } from "../../../src/domain/messages/paced-line.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
@@ -82,4 +84,23 @@ it("sends one about their visits whatever the hour", async () => {
   await written("own_patch_care", after(AT_NIGHT, -1));
   await send(AT_NIGHT);
   expect(await message()).not.toMatchObject({ state: "queued" });
+});
+
+it.each([
+  ["a reminder is due behind it", "visit_reminder_v1", "let_go"],
+  ["another that waits is due behind it", "second_check_in_v3", "held"],
+] as const)("a check-in a call holds is held, and let go only where %s: %s", async (_what, template, answer) => {
+  const say = (id: string, said: string) =>
+    ({ id, kind: "message", template: said, goes: "any_time", late: "any", next: "end" }) as const;
+  const [check, behind] = [say("check", "first_check_in_v1"), say("behind", template)];
+  const agreed = { agreedToVisits: true, agreedToLaunches: true, hourCame: true, hourTooLate: false };
+  const reach = { ...agreed, erased: false, hasNumber: true, askedNot: false, mayBeCalled: true, heldByCall: true };
+  const pass = { db: env.DB, now: OPENS, log, hours: 18, kinds: { message: messageStep(env.DB) } };
+  const due = (letGo: ReadonlyMap<string, string>) =>
+    [check, behind].filter(({ id }) => !letGo.has(id)).map((step) => ({ step, came: null }));
+  const none = { moments: {}, since: null, facts: new Set<never>(), waiting: new Set<string>() };
+  const now = { event: "lead_created", ...none, done: new Map(), answers: new Map() } as const;
+  const behindIt = { without: due, version: { leaves: [], steps: [check, behind] } };
+  const flow = { ...pass, valueOf: () => null };
+  expect(await answerOf({ step: check, came: null }, { reach, now }, flow, behindIt)).toBe(answer);
 });

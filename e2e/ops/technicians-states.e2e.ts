@@ -245,7 +245,7 @@ test("reads their week from its Sunday, each day with their hours and today mark
   expect(new URL((await read).url()).searchParams.get("from")).toBe("2027-09-19");
   const week = page.getByRole("main").getByRole("region", { name: copy.tabs.week });
   const days = week.getByRole("term");
-  await expect(days.filter({ hasText: copy.week.hours("9 am", "8 pm") })).toHaveCount(1);
+  await expect(days.filter({ hasText: copy.week.hours("09:00", "20:00") })).toHaveCount(1);
   await expect(days.filter({ hasText: copy.week.off })).not.toHaveCount(0);
   await expect(week.locator("dt[aria-current='date']")).toContainText(", today");
 });

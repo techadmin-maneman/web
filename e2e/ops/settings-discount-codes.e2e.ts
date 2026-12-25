@@ -138,13 +138,13 @@ test.describe("the discount codes", () => {
     const terms = [
       "25% (max Rs. 5,000)",
       "First fit, Service visit",
-      "Fri 31 Dec",
+      "Fri 31 Dec 2027",
       settingsCopy.discountCodes.states.live,
       "3 of 50",
       "3",
       "Rs. 12,000",
       "Rs. 64,000",
-      "Sat 18 Sep",
+      "Sat 18 Sep 2027",
     ];
     // The first cell is the box that chooses it. As read, not as held: a column's value has a line beneath another's
     // for a narrower window.

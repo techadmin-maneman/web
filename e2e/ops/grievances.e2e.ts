@@ -57,7 +57,7 @@ test("lists every open concern a row each, says how many beside the title, and o
   await expect(page.getByRole("main").getByText(opsCopy.grievances.queue.openCount(2), { exact: true })).toBeVisible();
 
   const drawer = await opened(page, "Rohit Malhotra");
-  await expect(drawer).toContainText("+91 98100 04417 · raised 14 Sep 2027");
+  await expect(drawer).toContainText("+91 98100 04417 · raised Tue 14 Sep");
   await expect(drawer.getByText(FIRST?.text ?? "")).toBeVisible();
 });
 

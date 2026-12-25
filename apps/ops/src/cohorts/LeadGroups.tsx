@@ -18,9 +18,9 @@ import { TextButton } from "@maneman/ui/TextLink";
 import { useLoad, type Loaded } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { daysFromTo } from "../lib/written.ts";
 import { sumOf, quantity } from "@maneman/web-kit/figures";
-import { plainDate, plainRange } from "@maneman/web-kit/plain-date";
-import { shortWeekday } from "@maneman/web-kit/dates";
+import { plainDate, plainDay } from "@maneman/web-kit/plain-date";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { useCallback, useMemo, useState } from "react";
 import { LEAD_TEMPLATES, type LeadTemplate } from "@rules/config/message-templates.ts";
@@ -239,8 +239,8 @@ function Notes({ list }: { readonly list: LeadGroupList }) {
     const { from, to, stood_on: stoodOn } = before;
     notes.push(
       from === to
-        ? copy.dayBefore(`${shortWeekday(from)}, ${plainDate(from)}`, stoodOn === to ? null : plainDate(stoodOn))
-        : copy.daysBefore(daysIn(before), plainRange(from, to), plainDate(stoodOn)),
+        ? copy.dayBefore(plainDay(from), stoodOn === to ? null : plainDate(stoodOn))
+        : copy.daysBefore(daysIn(before), daysFromTo(from, to), plainDate(stoodOn)),
     );
     if (groups.every((group) => group.before === null)) notes.push(copy.keptSince(plainDate(STEPS_KEPT_FROM)));
   }

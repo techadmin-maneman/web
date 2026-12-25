@@ -4,8 +4,9 @@
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { addDays, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { addDays, todayInIndia } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import type { Availability, OfferedService } from "../../apps/app/src/api.ts";
 import { stockNoteOf } from "../../apps/app/src/booking/BookingSheet.tsx";
 import {
@@ -18,6 +19,14 @@ import {
 } from "../../apps/app/src/booking/steps/TierStep.tsx";
 import { booking, hairSystems } from "../../apps/app/src/content.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
+
+// The year its days are in, so that none of them is said with it.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-11-20T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const copy = booking.tier;
 
@@ -197,7 +206,7 @@ describe("a replacement's days opening late", () => {
   it("says the hair system is not in stock in the client's size, and its earliest fitting", () => {
     const late = addDays(tomorrow, 9);
     expect(stockNoteOf(days("replacement", late), { ...WORN_ME, replacement_opens_on: tomorrow })).toBe(
-      booking.when.notInStock(shortDate(late)),
+      booking.when.notInStock(plainDay(late)),
     );
   });
 

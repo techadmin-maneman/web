@@ -1,7 +1,8 @@
 // Whether a message ops wrote still goes, asked as it is sent, which may be long after its step was reached, as when
-// WhatsApp was down (docs/decisions/0443-messages-and-calls-ops-write.md). Nothing reads what its words say, so it is held
-// to all that held its step: its run is read again and judged by the engine's own code, as though the step were not done.
-// Its reminder hour alone is not asked again. In a flow ops made it is asked too whether a later run has said it since.
+// WhatsApp was down (docs/decisions/0443-messages-and-calls-ops-write.md), and one of the code's that waited for a call
+// (./late-messages.ts). Nothing reads what ops' words say, so it is held to all that held its step: its run is read again
+// and judged by the engine's own code, as though the step were not done. Its reminder hour alone is not asked again. In a
+// flow ops made it is asked too whether a later run has said it since.
 
 import { createLogger } from "../../log.ts";
 import { walkedBy } from "../../policy/flow-after-messages.ts";
@@ -79,7 +80,7 @@ function wouldDo(
   return walk(version, facts, pass, run.from).open.some((open) => open.step.id === step);
 }
 
-/** Why a message ops wrote no longer goes; null while it does. */
+/** Why a message no longer goes; null while it does. */
 export async function stillGoes(db: D1Database, written: Written, now: Date): Promise<string | null> {
   const [figures, [loaded]] = await Promise.all([readOpsInputs(db, now), loadFlows(db, [written.flow])]);
   const flow = loaded?.flow ?? null;

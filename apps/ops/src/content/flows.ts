@@ -1,7 +1,7 @@
 // The Flows page's words (Settings, Care; docs/decisions/0436-flows-as-data.md). The page imports them itself, so they
 // stay out of the console's first load. The steps' own words are put together in src/flows/step-words.ts.
 
-import { dayMonth, indiaClock, indiaDate } from "@maneman/web-kit/dates";
+import { dayTime } from "@maneman/web-kit/plain-date";
 import type { FlowChange } from "@rules/policy/flow-changes.ts";
 import type { FlowDefinition } from "@rules/policy/flows.ts";
 
@@ -501,7 +501,7 @@ export const flows = {
   hasOutOfOrder: (flow: string) => `${flow} has a step out of order.`,
   swapped: (wait: string, before: string) => `“${wait}” comes after “${before}”, which it should come before.`,
   notPublished: (changes: number) => `${counted(changes, "change", "changes")} not published`,
-  published: (at: string) => `Published ${dayMonth(indiaDate(at))}, ${indiaClock(at)}`,
+  published: (at: string) => `Published ${dayTime(at)}`,
   withWhatsApp: (messages: number) => `${String(messages)} with WhatsApp`,
   /** What is to see to in a flow whose messages have new words, by where they stand. */
   newWords: {

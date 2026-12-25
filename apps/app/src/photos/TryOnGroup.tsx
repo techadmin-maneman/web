@@ -6,7 +6,7 @@
 // every visit, and its look until the first fit is photographed (ADR 0084).
 
 import { classes } from "@maneman/ui/classes";
-import { fullDate, indiaClock, longDate } from "@maneman/web-kit/dates";
+import { clockOf, fullDate, longDate } from "@maneman/web-kit/dates";
 import type { TryOn } from "../api.ts";
 import { photos } from "../content.ts";
 import { PhotoCell, type OpenPhoto } from "./PhotoRow.tsx";
@@ -27,10 +27,10 @@ function heldLine({ photo, look }: TryOn): string {
   const lookUntil = look?.kept_until ?? null;
   if (photoUntil !== null && lookUntil !== null) {
     if (photoUntil === lookUntil) return tryOn.keptTogether(longDate(lookUntil));
-    return tryOn.keptBoth(indiaClock(photoUntil), longDate(lookUntil));
+    return tryOn.keptBoth(clockOf(photoUntil), longDate(lookUntil));
   }
   if (lookUntil !== null) return tryOn.keptLook(longDate(lookUntil));
-  if (photoUntil !== null) return tryOn.keptPhoto(indiaClock(photoUntil));
+  if (photoUntil !== null) return tryOn.keptPhoto(clockOf(photoUntil));
   return "";
 }
 

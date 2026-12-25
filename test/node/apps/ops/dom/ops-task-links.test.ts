@@ -1,7 +1,7 @@
 // Where a task leads in the console (apps/ops/src/lib/task-links.ts): the client's page on the tab the task is about, and
 // the row it is decided on.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "../../../../../apps/ops/src/api.ts";
 import { CLIENT_TABS } from "../../../../../apps/ops/src/route.ts";
 import { nameIn } from "../../../../../apps/ops/src/lib/chat-called.ts";
@@ -10,6 +10,14 @@ import { callsFrom } from "../../../../../apps/ops/src/tasks/CallClient.tsx";
 import { subOf } from "../../../../../apps/ops/src/tasks/task-subs.ts";
 import { TASK_GROUPS } from "../../../../../src/policy/tasks.ts";
 import { plain } from "../../../front-ends/plain-text.ts";
+
+// A day says its year where it is not this one: the year these are in.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2027-09-21T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const CLIENT = "22000000-0000-4000-8000-000000000001";
 
@@ -110,10 +118,7 @@ describe("a task about nobody, called by its visit", () => {
       plain(subOf({ ...task("a1"), person: null, facts }, now)),
     ];
     const order = { group: "replacement_order", piece_code: "MM-STD-4417-K", due_on: "2027-10-17" } as const;
-    expect(hidden({ ...order, no_contact: false })).toEqual([
-      "MM-STD-4417-K",
-      "Order by 23 Sep 2027, replace by 17 Oct 2027",
-    ]);
+    expect(hidden({ ...order, no_contact: false })).toEqual(["MM-STD-4417-K", "Order by 23 Sep, replace by 17 Oct"]);
     expect(hidden({ group: "made_to_order_ask", kind: "replacement", name: "Mane Man Natural" })).toEqual([
       "Mane Man Natural",
       "Replacement",
@@ -173,9 +178,11 @@ describe("a fit guarantee claim (docs/decisions/0259-the-issue-log.md)", () => {
 
   it("reads its reference, the fit's day, where the sign-off stood and the photographs sent", () => {
     const now = new Date("2027-09-22T05:00:00.000Z");
-    expect(plain(subOf(claim(CHAT, "signed", 2), now))).toBe("MM-ISS-0002 · fitted Sat 18 Sep · signed off · 2 photos");
-    expect(plain(subOf(claim(CHAT, null, 1), now))).toBe("MM-ISS-0002 · fitted Sat 18 Sep · no sign-off · 1 photo");
-    expect(plain(subOf(claim(CHAT, null, 0), now))).toBe("MM-ISS-0002 · fitted Sat 18 Sep · no sign-off");
+    expect(plain(subOf(claim(CHAT, "signed", 2), now))).toBe(
+      "MM-ISS-0002 · fitted 18 Sep 2027 · signed off · 2 photos",
+    );
+    expect(plain(subOf(claim(CHAT, null, 1), now))).toBe("MM-ISS-0002 · fitted 18 Sep 2027 · no sign-off · 1 photo");
+    expect(plain(subOf(claim(CHAT, null, 0), now))).toBe("MM-ISS-0002 · fitted 18 Sep 2027 · no sign-off");
   });
 });
 
@@ -219,7 +226,7 @@ describe("a task for a visit not begun", () => {
 
   it("keeps the visit's start on one line", () => {
     const now = new Date("2027-09-22T06:00:00.000Z");
-    expect(subOf(notBegun("Imran Qureshi"), now)).toBe("Service visit 11\u00a0am · Imran Qureshi");
-    expect(subOf(notBegun(""), now)).toBe("Service visit 11\u00a0am");
+    expect(subOf(notBegun("Imran Qureshi"), now)).toBe("Service visit 11:00\u00a0am · Imran Qureshi");
+    expect(subOf(notBegun(""), now)).toBe("Service visit 11:00\u00a0am");
   });
 });

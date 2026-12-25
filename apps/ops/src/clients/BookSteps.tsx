@@ -15,7 +15,7 @@ import { typeLook } from "@maneman/ui/type";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { isAFitting } from "@rules/config/visit-types.ts";
 import { type Reading } from "./book-availability.ts";
-import { addDays, dayClock, shortDate, weekdayDate } from "@maneman/web-kit/dates";
+import { addDays, clockAt, shortWeekday, weekdayDate } from "@maneman/web-kit/dates";
 import { type VisitAvailability } from "../api.ts";
 import { useIsPhone } from "../lib/media.ts";
 import styles from "./visit-dialog.module.css";
@@ -169,7 +169,7 @@ function periodsOf(day: Day | undefined): TimePeriod[] {
     name: copy.periods[window.window],
     times: day.starts
       .filter((start) => start.time >= window.start && start.time < window.end)
-      .map((start) => ({ id: start.starts_at, label: dayClock(start.time), open: true })),
+      .map((start) => ({ id: start.starts_at, label: clockAt(start.time), open: true })),
   }));
 }
 
@@ -177,7 +177,7 @@ function periodsOf(day: Day | undefined): TimePeriod[] {
 const stripDays = (offered: VisitAvailability, busy: boolean) =>
   offered.days.map((each) => ({
     date: each.date,
-    weekday: shortDate(each.date).split(" ")[0] ?? "",
+    weekday: shortWeekday(each.date),
     number: String(Number(each.date.slice(8))),
     label: `${weekdayDate(each.date)}, ${copy.free(each.starts.length)}`,
     open: each.starts.length > 0 && !busy,

@@ -10,7 +10,8 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { channelNamed } from "@rules/policy/channels.ts";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Task } from "../api.ts";
@@ -38,7 +39,7 @@ const orNone = (words: string | null) => words ?? <NoValue />;
 /** "Today, 9:35 am, on the booking form". */
 function leftWords(left: NonNullable<CallAsk["left"]>): string {
   const day = indiaDate(left.at);
-  return copy.left(day === todayInIndia(apiNow()) ? timeline.days.today : shortDate(day), left.at, left.source);
+  return copy.left(day === todayInIndia(apiNow()) ? timeline.days.today : plainDay(day), left.at, left.source);
 }
 
 function factsOf(ask: CallAsk): Fact[] {

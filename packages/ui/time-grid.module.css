@@ -37,7 +37,7 @@
 
   .row {
     display: grid;
-    grid-template-columns: var(--sp-56) repeat(3, var(--tap));
+    grid-template-columns: var(--sp-64) repeat(3, var(--tap));
   }
 
   .time {
@@ -133,20 +133,23 @@
   }
 
   .inSheet .grid {
-    gap: var(--sp-4);
-    margin-inline: calc(-1 * var(--sp-12));
+    gap: 0;
+    margin-inline: calc(-1 * var(--sp-16));
     padding: var(--sp-24) 0 var(--sp-12);
   }
 
-  /* One set of columns for all the rows, so a narrow phone's quarters still stand one beneath another. */
+  /*
+   * One set of columns for all the rows, so a narrow phone's quarters still stand one beneath another. Each half is as
+   * wide as its own hours ask: "12:00 pm" is longer than "2:00 pm".
+   */
   .inSheet .column {
     display: grid;
-    flex: 1;
+    flex: 1 1 auto;
     grid-template-columns: minmax(max-content, 1fr) repeat(3, minmax(0, var(--tap)));
   }
 
   .inSheet .column + .column {
-    padding-left: var(--sp-4);
+    padding-left: var(--sp-2);
   }
 
   .inSheet .row {
@@ -154,12 +157,14 @@
     grid-template-columns: subgrid;
   }
 
-  .inSheet .hour {
-    padding-inline: var(--sp-2);
-  }
-
   .inSheet .time {
     height: var(--tap);
+  }
+
+  /* The longest hour fills its column, so the ground of the one chosen runs a little past its words. */
+  .inSheet .hour.chosen {
+    margin-inline: calc(-1 * var(--sp-2));
+    padding-inline: var(--sp-2);
   }
 
   .inSheet .foot {

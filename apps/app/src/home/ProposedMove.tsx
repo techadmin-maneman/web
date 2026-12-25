@@ -3,7 +3,7 @@
 // which reads so while the proposal is open.
 
 import { Button } from "@maneman/ui/Button";
-import { shortDate } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { useState } from "react";
 import { api, type VisitSummary } from "../api.ts";
 import { home, windowHours } from "../content.ts";
@@ -21,7 +21,7 @@ export function ProposedMove({ visitId, proposal }: { visitId: string; proposal:
   const { refresh, offline } = useSession();
   const [answered, setAnswered] = useState<Answered>("open");
   const copy = home.proposal;
-  const when = `${shortDate(proposal.date)}, ${windowHours(proposal.hours)}`;
+  const when = `${plainDay(proposal.date)}, ${windowHours(proposal.hours)}`;
   const technician = proposal.technician === null ? null : firstNameOf(proposal.technician.name);
 
   async function accept() {
@@ -51,7 +51,7 @@ export function ProposedMove({ visitId, proposal }: { visitId: string; proposal:
           disabled={offline || answered === "accepting"}
           onClick={() => void accept()}
         >
-          {copy.accept(shortDate(proposal.date))}
+          {copy.accept(plainDay(proposal.date))}
         </Button>
       )}
     </div>

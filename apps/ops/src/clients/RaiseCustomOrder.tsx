@@ -16,10 +16,11 @@ import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import { customOrders as copy } from "../content/custom-orders.ts";
 import { paiseFromRupees } from "@maneman/web-kit/money";
-import { indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { clientsApi } from "./clients-api.ts";
 
 export type CustomOrders = Success<paths["/api/clients/{id}/custom-orders"]["get"]>;
@@ -126,7 +127,7 @@ function OrderBoxes({
         // Free: said in the price's place, so the drawer keeps its shape for every client.
         <div className={form.field}>
           <p className={typeLook("secondary", classes(strong, form.fieldLabel))}>{copy.raise.priceLabel}</p>
-          <p>{copy.raise.freeWith(shortDate(indiaDate(customOrders.first_fit_paid_at)))}</p>
+          <p>{copy.raise.freeWith(plainDay(indiaDate(customOrders.first_fit_paid_at)))}</p>
         </div>
       )}
       <OrderEntry

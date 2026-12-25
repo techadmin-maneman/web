@@ -6,10 +6,10 @@ import { Button } from "@maneman/ui/Button";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { useCallback, useState } from "react";
 import { api, type Kit } from "../api.ts";
 import { kit as kitCopy } from "../content.ts";
-import { dayMonth } from "../lib/when.ts";
 import { ItemName } from "./ItemName.tsx";
 import { Done, NotDone, type Problem } from "./NotDone.tsx";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -141,7 +141,7 @@ export function Tools(props: { readonly kit: Kit; readonly offline: boolean; rea
         id="kit-tools"
         size="list"
         title={copy.title}
-        end={kit.check_by === null ? undefined : copy.checkBy(dayMonth(kit.check_by))}
+        end={kit.check_by === null ? undefined : copy.checkBy(plainDate(kit.check_by))}
       />
       {checking ? (
         <Check

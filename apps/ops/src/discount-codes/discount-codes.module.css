@@ -24,6 +24,11 @@
   text-align: right;
 }
 
+/* A day in another year says its year, which stands beneath it where the row has no room. */
+.day {
+  white-space: normal;
+}
+
 /* With no room beside it, a percentage's cap stands beneath it. */
 @container table (width < 50rem) {
   .discount {

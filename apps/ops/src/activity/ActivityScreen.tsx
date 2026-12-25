@@ -3,7 +3,7 @@
 // filters live in the page's address (./filters.ts), so a client's whole record, linked from their History tab, opens
 // already narrowed; what is shown can be downloaded as a file.
 
-import { plainRange, plainDate } from "@maneman/web-kit/plain-date";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Chip } from "@maneman/ui/Chip";
@@ -39,7 +39,7 @@ function daysOf(entries: readonly ActivityEntry[]): string {
   if (newest === undefined || oldest === undefined) return copy.noDays;
   const [first, last] = [indiaDate(oldest.at), indiaDate(newest.at)];
   if (first === last) return first === today ? copy.today : plainDate(first);
-  return last === today ? copy.untilToday(plainDate(first)) : copy.days(...plainRange(first, last));
+  return last === today ? copy.untilToday(plainDate(first)) : copy.days(first, last);
 }
 
 const entriesOf = (page: { readonly entries: readonly ActivityEntry[] }) => page.entries;

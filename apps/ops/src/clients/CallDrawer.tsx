@@ -8,8 +8,8 @@ import form from "@maneman/ui/forms.module.css";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
+import { clockAt } from "@maneman/web-kit/dates";
 import { quantity } from "@maneman/web-kit/figures";
-import { timeOfDay, UNBROKEN } from "@rules/lib/time-range.ts";
 import { useCallback } from "react";
 import { timeline } from "../content/timeline.ts";
 import { useAccess } from "../lib/access.ts";
@@ -21,12 +21,12 @@ const copy = timeline.call;
 
 type Call = Of<"call">;
 
-function answerWords({ type, answer }: Call["found"][number], today: string): string {
+function answerWords({ type, answer }: Call["found"][number]): string {
   if (answer === null) return copy.answers.notKnown;
   if (typeof answer === "boolean") return answer ? copy.answers.yes : copy.answers.no;
   if (typeof answer === "number") return quantity(answer);
-  if (type === "time") return timeOfDay(answer, UNBROKEN);
-  return type === "day" ? dayOf(answer, today) : answer;
+  if (type === "time") return clockAt(answer);
+  return type === "day" ? dayOf(answer) : answer;
 }
 
 function Transcript({ call, about }: { readonly call: Call; readonly about: About }) {
@@ -69,7 +69,7 @@ export function CallDrawer(props: { readonly call: Call; readonly about: About; 
           value={<Badge tone={result === "done" ? "done" : "neutral"}>{copy.cameTo(result, seconds)}</Badge>}
         />
         <ReadRow label={copy.rows.flow} value={copy.step(call.flow, call.nth)} />
-        <ReadRow label={copy.rows.when} value={momentOf(call.at, about.today)} />
+        <ReadRow label={copy.rows.when} value={momentOf(call.at)} />
         {seconds > 0 && <ReadRow label={copy.rows.length} value={copy.length(seconds)} />}
         <ReadRow label={copy.rows.tries} value={copy.tries(call.tries, call.tries_most)} />
         {note !== null && note !== "" && <ReadRow label={copy.rows.note} value={note} />}
@@ -79,7 +79,7 @@ export function CallDrawer(props: { readonly call: Call; readonly about: About; 
           <h3 className={typeLook("card", form.ruleTitle)}>{copy.found}</h3>
           <div className={form.record}>
             {found.map((each) => (
-              <ReadRow key={each.name} label={each.name} value={answerWords(each, about.today)} />
+              <ReadRow key={each.name} label={each.name} value={answerWords(each)} />
             ))}
           </div>
         </section>

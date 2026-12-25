@@ -13,6 +13,14 @@ import { deviceRecord, wipe } from "../../apps/tech/src/store/db.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
 
+// The year its days are in, so that none of them is said with it.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-11-12T06:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const { Reschedule } = await import("../../apps/tech/src/job/Reschedule.tsx");
 const { FinishTheWork } = await import("../../apps/tech/src/steps/ClosedParts.tsx");
 
@@ -24,7 +32,7 @@ describe("when an ask was made", () => {
   });
 
   it("says an earlier day's date beside the time", () => {
-    expect(stamp("2026-11-10T03:35:00.000Z", now)).toBe("10 Nov, 9:05 am");
+    expect(stamp("2026-11-10T03:35:00.000Z", now)).toBe("Tue 10 Nov, 9:05 am");
   });
 });
 

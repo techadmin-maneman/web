@@ -3,7 +3,7 @@
 // the day is booked.
 
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaClock, todayInIndia } from "@maneman/web-kit/dates";
+import { clockOf, todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { useCallback, type ReactNode } from "react";
 import type { Tasks } from "../api.ts";
@@ -44,7 +44,7 @@ function technicians(road: Road): AsideRow[] {
       key: technician.technician_id,
       lead: clients.credits.visits(visits.length),
       title: technician.name,
-      ...(first === undefined ? {} : { meta: indiaClock(first.block.starts_at) }),
+      ...(first === undefined ? {} : { meta: clockOf(first.block.starts_at) }),
       ...(awayToday(road, technician.technician_id)
         ? { state: { words: dispatch.board.away, tone: "neutral" as const } }
         : {}),

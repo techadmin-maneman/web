@@ -6,7 +6,8 @@ import type { EnvironmentName } from "@rules/config/environments.ts";
 import { indiaTimeOf } from "@maneman/web-kit/dates";
 import { HAIR_QUESTION_WORDS } from "@maneman/web-kit/hair-questions";
 import { WHATSAPP_NUMBER } from "@maneman/web-kit/whatsapp";
-import { timeRange, UNBROKEN } from "@rules/lib/time-range.ts";
+import { timeRange } from "@rules/lib/time-range.ts";
+import { hoursFromTo } from "../lib/written.ts";
 import { notYetOpenLines } from "./refer.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { named } from "@maneman/ui/words";
@@ -99,19 +100,24 @@ interface Hours {
   readonly end: string;
 }
 
-/** "12–4 pm", "9 am–12 noon": a window's hours as ops set them for its day. */
-export const windowHours = (hours: Hours) => timeRange(hours.start, hours.end, UNBROKEN);
+/** "12:00–4:00 pm", "9:00 am–12:00 pm": a window's hours as ops set them for its day. */
+export const windowHours = (hours: Hours) => hoursFromTo(hours.start, hours.end);
+
+interface Arrival {
+  readonly starts_at: string;
+  readonly arrives_by: string;
+}
 
 /**
- * "11:30 am–12 pm": when the technician arrives, from the visit's start to the end of its arrival window
+ * "11:30 am–12:00 pm": when the technician arrives, from the visit's start to the end of its arrival window
  * (docs/decisions/0210-booking-by-start-time.md).
  */
-export const arrivalHours = (visit: { readonly starts_at: string; readonly arrives_by: string }, spaces = UNBROKEN) =>
-  timeRange(indiaTimeOf(visit.starts_at), indiaTimeOf(visit.arrives_by), spaces);
+export const arrivalHours = (visit: Arrival) =>
+  hoursFromTo(indiaTimeOf(visit.starts_at), indiaTimeOf(visit.arrives_by));
 
 type WindowLabel = keyof typeof WINDOW_NAMES;
 
-/** "Afternoon, 12–4 pm", as a visit's card gives its window. */
+/** "Afternoon, 12:00–4:00 pm", as a visit's card gives its window. */
 export const windowText = (label: WindowLabel, hours: Hours) =>
   keptWhole(`${WINDOW_NAMES[label]}, ${windowHours(hours)}`);
 
@@ -122,8 +128,11 @@ export const calendar = {
   file: "Apple or Outlook",
   fileName: "mane-man-visit.ics",
   title: (visit: string) => `Mane Man: ${visit}`,
-  details: (hours: string, technician: string | null) =>
-    technician === null ? `Arriving ${hours}.` : `Arriving ${hours}, with ${technician}.`,
+  /** Its hours as the messages about the visit write them, "11:30 am–12 noon". */
+  details: (visit: Arrival, technician: string | null) => {
+    const hours = timeRange(indiaTimeOf(visit.starts_at), indiaTimeOf(visit.arrives_by));
+    return technician === null ? `Arriving ${hours}.` : `Arriving ${hours}, with ${technician}.`;
+  },
 };
 
 /** Each kind of visit, as the design names it. */
@@ -153,7 +162,7 @@ export const addOnNames = (names: readonly string[]) => named(names.map(inLine))
 export const visitAndAddOns = (visit: string, names: readonly string[]) => named([visit, ...names.map(inLine)]);
 
 /** A price in a sentence, GST in it, as the pay step's late fee says it: "costs Rs. 1,180 including GST". */
-export const withGst = (amount: string) => keptWhole(`${amount} including GST`);
+export { withGst } from "../lib/written.ts";
 
 /** Beneath a price that stands as a figure of its own, saying GST is in it. */
 export const includingGst = "Including GST";

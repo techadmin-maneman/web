@@ -4,7 +4,7 @@
 
 import { Note } from "@maneman/ui/Note";
 import { Notice } from "@maneman/ui/Notice";
-import { indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { type WordsPublish } from "../api.ts";
@@ -12,6 +12,7 @@ import { CheckPanel } from "@maneman/ui/CheckPanel";
 import { words as copy } from "../content/words.ts";
 import form from "@maneman/ui/forms.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { wordsApi } from "./words-api.ts";
 
 const { publish } = copy;
@@ -19,7 +20,7 @@ const { publish } = copy;
 /** When the site's words were last published, and by whom: a person by their e-mail, a deploy as automatic. */
 function lastLine(published: WordsPublish | null): string {
   if (published === null) return publish.never;
-  const day = shortDate(indiaDate(published.at));
+  const day = plainDay(indiaDate(published.at));
   return published.by.includes("@") ? publish.last(day, published.by) : publish.lastAutomatic(day);
 }
 

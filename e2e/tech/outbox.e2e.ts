@@ -322,7 +322,7 @@ test("says which job moved to another time, and to when", async ({ page }) => {
   await page.getByRole("button", { name: techCopy.job.start }).click();
 
   // Start job has gone on to the before photos, where the banner says it.
-  const movedLine = "Ops moved this job to 10:30 am today.";
+  const movedLine = "Ops moved this job to today, 10:30 am.";
   await expect(
     page.getByRole("alert").filter({ hasText: `9:30 am service visit · Sector 65: ${movedLine}` }),
   ).toBeVisible();

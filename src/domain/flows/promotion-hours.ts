@@ -1,6 +1,7 @@
 // The hours of the flows' promotional messages (src/policy/promotion-times.ts), as a pass writes them (./pass.ts), and as
 // one written already is sent (src/queues/messaging.ts): a retry at night waits for the next opening too.
 
+import { waitsForCalls } from "../../config/message-kinds.ts";
 import { HOUR_MS } from "../../lib/durations.ts";
 import { addDays, indiaDate } from "../../lib/india-time.ts";
 import type { Logger } from "../../log.ts";
@@ -23,7 +24,7 @@ import { readOpsInputs } from "../platform/ops-settings.ts";
 import type { OpenRun } from "./open-runs.ts";
 import type { FlowToRun, Pass } from "./pass.ts";
 import { isPromotionSql } from "./promotions.ts";
-import { isPromotional, type StepKind } from "./step-kinds.ts";
+import { isPromotional, messageKindOf, type StepKind } from "./step-kinds.ts";
 
 export const promotionTimesOf = ({ promotionTimes = PROMOTION_TIMES }: Pick<Pass, "promotionTimes">): PromotionTimes =>
   promotionTimes;
@@ -103,7 +104,11 @@ export async function answerOf(
   const { reach } = run;
   const kind = pass.kinds[step.kind];
   if (kind === undefined) return "held";
-  if (!isPromotional(step)) return kind.ask(step, reach);
+  if (!isPromotional(step)) {
+    const answer = await kind.ask(step, reach);
+    const isHeldByCall = answer === "held" && (await kind.ask(step, { ...reach, heldByCall: false })) !== "held";
+    return isHeldByCall && (await isInTheWay(step, run, pass, behind)) ? "let_go" : answer;
+  }
   const isOfDayBefore = came !== null && indiaDate(came) < indiaDate(pass.now);
   const since = isOfDayBefore ? { ...reach, hourCame: true } : reach;
   if (isPromotionTime(promotionTimesOf(pass), pass.now)) {
@@ -112,6 +117,12 @@ export async function answerOf(
   }
   const isPastItsTime = (await kind.ask(step, { ...since, heldByCall: false })) !== "held";
   return isPastItsTime && (await isInTheWay(step, run, pass, behind)) ? "let_go" : "held";
+}
+
+/** Whether a message is one of those that wait while a call nobody has read may hold a wish that we stop. */
+function waitsToGo(step: Action): boolean {
+  const kind = messageKindOf(step);
+  return kind !== null && waitsForCalls(kind, step.own?.kind);
 }
 
 /**
@@ -131,7 +142,8 @@ async function isInTheWay(step: Action, run: Looked, pass: Pass, behind: Behind)
       continue;
     }
     if (next?.kind !== "message") return false;
-    const answer = isPromotional(next) ? "not" : await pass.kinds.message?.ask(next, reach);
+    const isToWait = isPromotional(next) || (reach.heldByCall && waitsToGo(next));
+    const answer = isToWait ? "not" : await pass.kinds.message?.ask(next, reach);
     if (answer !== "not") return answer === "goes";
     letGo.set(next.id, "not_sent");
   }

@@ -6,9 +6,8 @@ import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { clockAt, indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { quantity } from "@maneman/web-kit/figures";
-import { timeOfDay, UNBROKEN } from "@rules/lib/time-range.ts";
 import type { Answer, ToldResult } from "@rules/policy/calls.ts";
 import type { Ask } from "@rules/policy/flow-asks.ts";
 import { timeline } from "../content/timeline.ts";
@@ -28,7 +27,7 @@ function answerWords({ type, answer }: TestResult["found"][number]): string {
   if (answer === null) return copy.answers.notKnown;
   if (typeof answer === "boolean") return answer ? copy.answers.yes : copy.answers.no;
   if (typeof answer === "number") return quantity(answer);
-  if (type === "time") return timeOfDay(answer, UNBROKEN);
+  if (type === "time") return clockAt(answer);
   return type === "day" ? shortDate(answer) : answer;
 }
 

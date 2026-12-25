@@ -5,7 +5,7 @@
 
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { DateInput, Field, NumberInput, TextInput } from "@maneman/ui/Field";
-import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
+import { paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { type PayKind, type TechnicianPay } from "../api.ts";
@@ -87,7 +87,7 @@ function RateRow(props: {
       mayChange={useAccess().mayCall("POST /api/technician-pay/rates")}
       value={lines.length === 0 ? <NoValue /> : lines.join(", then ")}
       start={() => ({
-        amount: own?.amount === undefined || own.amount === null ? "" : String(own.amount / 100),
+        amount: own?.amount === undefined || own.amount === null ? "" : rupeesTyped(own.amount),
         from: pay.today,
       })}
       save={async (draft) => {

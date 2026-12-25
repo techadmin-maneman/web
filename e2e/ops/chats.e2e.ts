@@ -13,7 +13,7 @@ import { clients } from "../../apps/ops/src/content/clients.ts";
 import { ASKED_NOT, NO_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { shell } from "../../apps/ops/src/content/shell.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
-import { indiaClock } from "../../packages/web-kit/dates.ts";
+import { clockOf } from "../../packages/web-kit/dates.ts";
 
 const NOW = new Date("2026-09-21T05:40:00.000Z");
 const DESK = { width: 1440, height: 900 };
@@ -111,7 +111,7 @@ for (const size of [DESK, TABLET, PHONE])
   test(`puts the priority chats first, and opens at the newest message, at ${String(size.width)}`, async ({ page }) => {
     await openMessages(page, size);
     await expect(
-      page.getByText(shell.messages.title(1, indiaClock("2026-09-21T05:12:00.000Z").replace(" ", "\u00a0"))),
+      page.getByText(shell.messages.title(1, clockOf("2026-09-21T05:12:00.000Z").replace(" ", "\u00a0"))),
     ).toBeVisible();
     await expect(page.getByRole("list", { name: copy.parts.priority }).getByRole("listitem")).toHaveCount(2);
     await expect(page.getByText(copy.part(copy.parts.others, OTHERS.length + 1))).toBeVisible();

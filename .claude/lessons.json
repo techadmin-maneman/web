@@ -7116,6 +7116,19 @@
   },
   {
    "id": "M623",
+   "class": "test",
+   "triggers": [
+    "india-day"
+   ],
+   "check": "automated",
+   "text": "a test that reads a day on a screen holds whatever day it runs: fixed days are read on a set clock, and a day taken from the real clock allows for its year",
+   "source": "PR 65 CI on #1186: C8's visit fell in January and its sheet's title gained the year; 29 console tests would have failed on 1 January",
+   "added": "2026-12-25",
+   "ref": "test/node/tooling/e2e-clock.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M624",
    "class": "security",
    "triggers": [
     "vendor",
@@ -7130,7 +7143,7 @@
    "automate": "test"
   },
   {
-   "id": "M624",
+   "id": "M625",
    "class": "security",
    "triggers": [
     "vendor",
@@ -7144,7 +7157,7 @@
    "automate": "test"
   },
   {
-   "id": "M625",
+   "id": "M626",
    "class": "concurrency",
    "triggers": [
     "jobs",
@@ -7158,7 +7171,7 @@
    "automate": "test"
   },
   {
-   "id": "M626",
+   "id": "M627",
    "class": "logic",
    "triggers": [
     "messaging",
@@ -7172,7 +7185,7 @@
    "automate": "test"
   },
   {
-   "id": "M627",
+   "id": "M628",
    "class": "ui",
    "triggers": [
     "ui",
@@ -7186,7 +7199,7 @@
    "automate": "test"
   },
   {
-   "id": "M628",
+   "id": "M629",
    "class": "logic",
    "triggers": [
     "jobs",
@@ -7200,7 +7213,7 @@
    "automate": "test"
   },
   {
-   "id": "M629",
+   "id": "M630",
    "class": "ui",
    "triggers": [
     "ui",
@@ -7214,7 +7227,7 @@
    "automate": "test"
   },
   {
-   "id": "M630",
+   "id": "M631",
    "class": "logic",
    "triggers": [
     "vendor",
@@ -7228,7 +7241,7 @@
    "automate": "test"
   },
   {
-   "id": "M631",
+   "id": "M632",
    "class": "logic",
    "triggers": [
     "jobs",
@@ -7242,7 +7255,7 @@
    "automate": "test"
   },
   {
-   "id": "M632",
+   "id": "M633",
    "class": "ui",
    "triggers": [
     "ui",
@@ -7256,7 +7269,7 @@
    "automate": "test"
   },
   {
-   "id": "M633",
+   "id": "M634",
    "class": "concurrency",
    "triggers": [
     "async",
@@ -7271,7 +7284,7 @@
    "automate": "test"
   },
   {
-   "id": "M634",
+   "id": "M635",
    "class": "security",
    "triggers": [
     "vendor",
@@ -7285,7 +7298,7 @@
    "automate": "test"
   },
   {
-   "id": "M635",
+   "id": "M636",
    "class": "copy",
    "triggers": [
     "copy",
@@ -7299,7 +7312,7 @@
    "automate": "test"
   },
   {
-   "id": "M636",
+   "id": "M637",
    "class": "concurrency",
    "triggers": [
     "vendor",
@@ -7313,7 +7326,7 @@
    "automate": "test"
   },
   {
-   "id": "M637",
+   "id": "M638",
    "class": "consent",
    "triggers": [
     "person"
@@ -7323,6 +7336,20 @@
    "source": "PR 50, audit of a3de53a86",
    "added": "2026-12-25",
    "ref": "test/worker/messages/held-by-call-sends.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M639",
+   "class": "state",
+   "triggers": [
+    "person",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a new wait put before something that used to go in minutes: everything it rests on is asked again as it is let go (booked since, left the cohort, consent, erased, merged), and what stands behind it in the same flow is not held with it",
+   "source": "PR 50, fifth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/messages/let-go-by-kind.test.ts",
    "automate": "test"
   }
  ]

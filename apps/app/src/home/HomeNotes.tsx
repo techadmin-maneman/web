@@ -4,8 +4,9 @@
 import { TextLink } from "@maneman/ui/TextLink";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaDate, listDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate, listDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { firstNameOf } from "@rules/lib/names.ts";
 import type { Me } from "../api.ts";
 import { home } from "../content.ts";
@@ -21,7 +22,7 @@ export function Missed({ missed }: { missed: NonNullable<Me["missed_visit"]> }) 
         {copy.label}
       </h2>
       <p className={typeLook("body", styles.owedLine)}>
-        {copy.line(shortDate(missed.date), missed.technician === null ? null : firstNameOf(missed.technician))}
+        {copy.line(plainDay(missed.date), missed.technician === null ? null : firstNameOf(missed.technician))}
       </p>
       <p className={typeLook("secondary", styles.owedWait)}>{copy.next}</p>
     </section>

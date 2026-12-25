@@ -108,7 +108,7 @@ test("says what kind of place lost stock, and marks the write-offs that flag a k
       .locator("tbody")
       .getByText(count, { exact: true })
       .evaluate((figure) => getComputedStyle(figure).color);
-  expect(await colourOf("3")).not.toBe(await colourOf("0"));
+  expect(await colourOf("3")).not.toBe(await colourOf(copy.percent(25)));
   await expect(places.getByRole("row").filter({ hasText: "Rs. 100" })).toContainText(stockPlaces.kinds.warehouse);
   await expect(places.locator("tfoot")).toContainText(copy.percent(8));
 });

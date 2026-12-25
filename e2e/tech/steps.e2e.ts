@@ -610,7 +610,7 @@ test("after the day's last job, the close says the day is done, with tomorrow's 
   );
   await page.goto(`/jobs/${JOB_ID}/done`);
   await expect(page.getByText(techCopy.closeOut.next.doneForToday, { exact: true })).toBeVisible();
-  await expect(page.getByText(/^Tomorrow · \d{1,2}(:\d{2})?\s[ap]m$/)).toBeVisible();
+  await expect(page.getByText(/^Tomorrow · \d{1,2}:\d{2}\s[ap]m$/)).toBeVisible();
 });
 
 // With today's jobs unread, the close cannot know the day is done: it says nothing of tomorrow.

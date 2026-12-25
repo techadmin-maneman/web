@@ -10,16 +10,37 @@ import { Badge } from "../../packages/ui/Badge.tsx";
 import { Breadcrumbs } from "../../packages/ui/Breadcrumbs.tsx";
 import { EmptyState } from "../../packages/ui/EmptyState.tsx";
 import { FigureGrid } from "../../packages/ui/FigureGrid.tsx";
+import { Apart } from "../../packages/ui/Apart.tsx";
 import { NumberInput } from "../../packages/ui/Field.tsx";
 import { Initials, initialsOf } from "../../packages/ui/Initials.tsx";
 import { PageHeader } from "../../packages/ui/PageHeader.tsx";
+import { Panel } from "../../packages/ui/Panel.tsx";
 import { Popover, PopoverItem } from "../../packages/ui/Popover.tsx";
 import { SettingRow, SettingValue } from "../../packages/ui/SettingRow.tsx";
 import { ChangeBar, SettingPairs, SubNav } from "../../packages/ui/SettingsLayout.tsx";
 import { ChangeInDialog } from "../../packages/ui/change-in-dialog.ts";
 import { NavItem, SideNav } from "../../packages/ui/SideNav.tsx";
+import { Segmented } from "../../packages/ui/Segmented.tsx";
 import { StatTile } from "../../packages/ui/StatTile.tsx";
 import { Toolbar } from "../../packages/ui/Toolbar.tsx";
+import { tables } from "../../packages/ui/words.ts";
+
+it("groups a count of thousands wherever a part shows one", () => {
+  const drawn = [
+    createElement(StatTile, { label: "Open", value: 1693 }),
+    createElement(Panel, { titleId: "open", title: "Open", count: 1693, children: "" }),
+    createElement(Apart, { id: "apart", title: "Retired", count: 1693, children: "" }),
+    createElement(NavItem, { to: "/tasks", icon: "M0 0", name: "Tasks", count: 1693, current: false }),
+    createElement(Segmented, {
+      label: "Show",
+      options: [["all", "All", 1693]],
+      value: "all",
+      onChange: () => undefined,
+    }),
+  ].map((part) => renderToStaticMarkup(part));
+  for (const markup of drawn) expect(markup).toContain(">1,693</span>");
+  expect(tables.count(12, 1693)).toBe("12 of 1,693");
+});
 
 describe("a page's head", () => {
   const markup = renderToStaticMarkup(

@@ -3,7 +3,7 @@
 // desk.
 
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import { indiaClock, indiaDate } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { useMemo } from "react";
 import type { Board } from "../api.ts";
 import { dispatch, tasks } from "../content.ts";
@@ -34,7 +34,7 @@ export function PhoneDay({ board, narrowed, ...day }: Props) {
             {nobody.map((job) => (
               <ListRow
                 key={job.appointment_id}
-                title={titleOf(indiaClock(job.starts_at), job.client)}
+                title={titleOf(clockOf(job.starts_at), job.client)}
                 meta={kindOf(job)}
                 rule="error"
                 onClick={() => {

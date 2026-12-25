@@ -9,7 +9,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WhenStep } from "../../apps/app/src/booking/steps/WhenStep.tsx";
 import { lengthWords } from "@maneman/web-kit/visit-length";
-import { indiaClock, shortDate } from "@maneman/web-kit/dates";
+import { clockOf } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import type { Availability, BookingWindow } from "../../apps/app/src/api.ts";
 import type { Day } from "../../apps/app/src/booking/days.ts";
 import { arrivalHours, booking } from "../../apps/app/src/content.ts";
@@ -112,7 +113,7 @@ describe("the day and time", () => {
       root.render(step(null));
     });
     const row = [...page.querySelectorAll("button")].find((button) =>
-      button.textContent.includes(copy.earliest(shortDate(DAY.date), "11:30 am")),
+      button.textContent.includes(copy.earliest(plainDay(DAY.date), "11:30 am")),
     );
     act(() => {
       row?.click();
@@ -137,7 +138,7 @@ describe("the day and time", () => {
       root.render(step(null, DAY.date, "evening"));
     });
     const evening = DAY.starts[3]?.starts_at ?? "";
-    expect(dueRow()?.textContent).toContain(copy.dueOn(shortDate(DAY.date), indiaClock(evening)));
+    expect(dueRow()?.textContent).toContain(copy.dueOn(plainDay(DAY.date), clockOf(evening)));
     act(() => {
       dueRow()?.click();
     });
@@ -145,9 +146,7 @@ describe("the day and time", () => {
     act(() => {
       root.render(step(null, DAY.date, "afternoon"));
     });
-    expect(dueRow()?.textContent).toContain(
-      copy.dueOn(shortDate(DAY.date), indiaClock(DAY.starts[1]?.starts_at ?? "")),
-    );
+    expect(dueRow()?.textContent).toContain(copy.dueOn(plainDay(DAY.date), clockOf(DAY.starts[1]?.starts_at ?? "")));
     // The due time is the earliest one too, so it is offered once, as the due day.
     const earliestWords = copy.earliest("", "").replace(/,\s*$/, "");
     expect(
@@ -168,8 +167,8 @@ describe("the day and time", () => {
     });
     expect(times().map((label) => label?.textContent)).toEqual([
       `11:30 am, ${copy.recommended}`,
-      "12 pm, taken",
-      "4 pm",
+      "12:00 pm, taken",
+      "4:00 pm",
     ]);
   });
 
@@ -179,10 +178,10 @@ describe("the day and time", () => {
     });
     // A time that drives least says so beneath it, read with it.
     expect(times().map((label) => label?.textContent)).toEqual([
-      "9 am, taken",
+      "9:00 am, taken",
       `11:30 am, ${copy.recommended}`,
-      "12 pm, taken",
-      "4 pm",
+      "12:00 pm, taken",
+      "4:00 pm",
     ]);
     expect(times().map((label) => label?.querySelector("input")?.disabled)).toEqual([true, false, true, false]);
     expect(page.textContent).not.toMatch(/\d+ (open|left)/);
@@ -200,7 +199,7 @@ describe("the day and time", () => {
     const picked = DAY.starts[1];
     if (picked === undefined) throw new Error("no start");
     const markup = renderToStaticMarkup(step(picked.starts_at));
-    expect(markup).toContain(copy.chosen(shortDate(DAY.date), arrivalHours(picked)));
+    expect(markup).toContain(copy.chosen(plainDay(DAY.date), arrivalHours(picked)));
   });
 
   it("marks a time already inside the notice", () => {

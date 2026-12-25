@@ -5,7 +5,6 @@
 
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { plainDate } from "@maneman/web-kit/plain-date";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { classes } from "@maneman/ui/classes";
 import {
@@ -21,7 +20,7 @@ import {
 import { Refused } from "@maneman/ui/Refusal";
 import { useLoad } from "@maneman/ui/useLoad";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { indiaDate, shortMonth } from "@maneman/web-kit/dates";
+import { fullDate, indiaDate, shortMonth } from "@maneman/web-kit/dates";
 import { dotsKept, dotted } from "@maneman/web-kit/kept-whole";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { Suspense, useCallback, useState, type ReactNode } from "react";
@@ -61,7 +60,7 @@ const GIVES_WAY: Readonly<Partial<Record<(typeof COLUMNS)[number], GivesWay>>> =
 /** "2026-05", where only the month it came off is known. */
 const MONTH = 7;
 
-const dateOf = (isoDate: string | null) => (isoDate === null ? <NoValue /> : plainDate(isoDate));
+const dateOf = (isoDate: string | null) => (isoDate === null ? <NoValue /> : fullDate(isoDate));
 
 /** The day it came off the client's head, failed or replaced, in India; null for a piece in wear. */
 function cameOffOn(piece: Piece): string | null {

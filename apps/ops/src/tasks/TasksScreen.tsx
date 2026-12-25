@@ -15,8 +15,8 @@ import { Toast } from "@maneman/ui/Toast";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { dotted } from "@maneman/web-kit/kept-whole";
+import { dayTime } from "@maneman/web-kit/plain-date";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { api, type Tasks } from "../api.ts";
 import { needsAHand, tasks } from "../content.ts";
@@ -192,8 +192,8 @@ interface QueueProps {
   readonly onFilter: (filter: TaskFilter) => void;
 }
 
-/** "Tue 24 Nov, 10 am": when a snoozed task comes back. */
-const untilWords = (until: string): string => `${shortDate(indiaDate(until))}, ${indiaClock(until)}`;
+/** "Tue 24 Nov, 10:00 am": when a snoozed task comes back. */
+const untilWords = (until: string): string => dayTime(until);
 
 /** What a person may do to each row, and what follows: its owner changed, it closed, or it snoozed. */
 function actingOnRows(on: {

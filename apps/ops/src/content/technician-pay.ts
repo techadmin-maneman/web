@@ -1,9 +1,10 @@
 // The Technician pay page's words (Finance; docs/decisions/0122-technician-pay-per-visit.md). The page imports them
 // itself, so they stay out of the console's first load.
 
-import { dayMonth, fullMonth, indiaClock, indiaDate } from "@maneman/web-kit/dates";
+import { fullMonth } from "@maneman/web-kit/dates";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { dayTime } from "@maneman/web-kit/plain-date";
 
 export const technicianPay = {
   /** The rate refused, with the most a visit may pay. */
@@ -128,7 +129,7 @@ export const technicianPay = {
       sentNow: "Sent to payroll.",
       /** When it went, and who sent it; `by` is null for the monthly run. */
       sent: (at: string, by: string | null) =>
-        keptWhole(`Sent to payroll ${dayMonth(indiaDate(at))}, ${indiaClock(at)}${by === null ? "" : `, by ${by}`}.`),
+        keptWhole(`Sent to payroll ${dayTime(at)}${by === null ? "" : `, by ${by}`}.`),
       withoutRate: (names: readonly string[]) => keptWhole(`Not sent, no rate: ${names.join(", ")}.`),
       notInFrappe: (names: readonly string[]) => keptWhole(`Not sent, not in payroll: ${names.join(", ")}.`),
       refused: (count: number) =>

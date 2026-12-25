@@ -37,7 +37,7 @@ const act = (page: Page, name: string) => standing(page).getByRole("button", { n
 
 test("says where they stand, and when they are contacted next", async ({ page }) => {
   await openLead(page);
-  for (const words of ["Trying to reach", "Meta Ads · Gurgaon hair patch", "Today, 11 am", "Neha"])
+  for (const words of ["Trying to reach", "Meta Ads · Gurgaon hair patch", "Today, 11:00 am", "Neha"])
     await expect(standing(page)).toContainText(words);
   // Opening the page takes the keyboard nowhere, so no button's name stands over it.
   await expect(act(page, copy.log.open)).not.toBeFocused();

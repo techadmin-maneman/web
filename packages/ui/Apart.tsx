@@ -6,6 +6,7 @@
 //     <SupplierTable rows={retired} />
 //   </Apart>
 
+import { quantity } from "@maneman/web-kit/figures";
 import { GLYPHS } from "@maneman/brand/icons";
 import type { ReactNode } from "react";
 import { Icon } from "./Icon.tsx";
@@ -35,7 +36,7 @@ export function Apart({
             {title}
           </h2>
           {line !== undefined && <span className={typeLook("secondary", styles.line)}>{line}</span>}
-          {count !== undefined && <span className={typeLook("secondary", styles.count)}>{count}</span>}
+          {count !== undefined && <span className={typeLook("secondary", styles.count)}>{quantity(count)}</span>}
           <Icon className={styles.sign} d={GLYPHS.chevron} size="sm" />
         </summary>
         {children}

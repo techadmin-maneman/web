@@ -90,7 +90,7 @@ describe("a date range", () => {
 
   it.each([
     [{ from: "2026-12-03", to: "2026-12-09" }, "3 to 9 Dec"],
-    [{ from: "2026-12-07", to: "2026-12-07" }, "Mon, 7 Dec"],
+    [{ from: "2026-12-07", to: "2026-12-07" }, "Mon 7 Dec"],
     [{ from: "2026-12-08", to: "" }, "From 8 Dec"],
     [{ from: "", to: "2026-12-14" }, "Until 14 Dec"],
     [{ from: "2025-12-28", to: "2026-01-03" }, "28 Dec 2025 to 3 Jan 2026"],
@@ -303,7 +303,7 @@ describe("a time picker", () => {
     expect(box().value).toBe("9:20 am");
     await open();
     expect(times()).toHaveLength(56);
-    expect([times()[0]?.textContent, times().at(-1)?.getAttribute("aria-label")]).toEqual(["7 am", "8:45 pm"]);
+    expect([times()[0]?.textContent, times().at(-1)?.getAttribute("aria-label")]).toEqual(["7:00 am", "8:45 pm"]);
     pressed(button("Early and late"));
     expect(times()).toHaveLength(96);
     pressed(button("Working hours"));
@@ -317,7 +317,7 @@ describe("a time picker", () => {
     draw("", { now: true });
     expect(box().placeholder).toBe("Choose a time");
     await open();
-    pressed(button("Now 10\u00a0am"));
+    pressed(button("Now 10:00\u00a0am"));
     expect(taken).toEqual(["10:00"]);
   });
 
@@ -332,11 +332,11 @@ describe("a time picker", () => {
     draw("13:00", { start: "11:30", now: true });
     expect(page.textContent).toContain("1\u00a0h 30\u00a0min");
     await open();
-    expect(button("Now 10\u00a0am")).toBeUndefined();
-    expect(page.textContent).toContain("11:30\u00a0am to 1\u00a0pm");
+    expect(button("Now 10:00\u00a0am")).toBeUndefined();
+    expect(page.textContent).toContain("11:30\u00a0am to 1:00\u00a0pm");
     expect(time("11:30 am")?.getAttribute("aria-disabled")).toBe("true");
     pressed(time("11:30 am"));
-    pressed(time("9 am"));
+    pressed(time("9:00 am"));
     expect(taken).toEqual([]);
     pressed(time("2:15 pm, 2 h 45 min"));
     expect(taken).toEqual(["14:15"]);
@@ -360,13 +360,13 @@ describe("a time picker", () => {
     expect(box().getAttribute("aria-invalid")).toBe("true");
   });
 
-  it("keeps a working day's hours on the quarter hour from 5 am, and never empty", async () => {
+  it("keeps a working day's hours on the quarter hour from 5:00 am, and never empty", async () => {
     draw("09:00", { quarters: true, earliest: "05:00" });
     await open();
     pressed(button("Early and late"));
     pressed(time("4:45 am"));
     expect(taken).toEqual([]);
-    pressed(time("5 am"));
+    pressed(time("5:00 am"));
     expect(taken).toEqual(["05:00"]);
     type("9:20 am");
     leave();
@@ -459,7 +459,7 @@ describe("a form's period", () => {
   it.each([
     [{ from: "", to: "" }, "Choose dates", "Dates: Choose dates"],
     [{ from: "2026-12-21", to: "2026-12-23" }, "Mon 21 to Wed 23 Dec3 days", "Dates: Mon 21 to Wed 23 Dec, 3 days"],
-    [{ from: "2026-12-20", to: "2026-12-20" }, "Sun, 20 Dec", "Dates: Sun, 20 Dec"],
+    [{ from: "2026-12-20", to: "2026-12-20" }, "Sun 20 Dec", "Dates: Sun 20 Dec"],
     [
       { from: "2026-12-28", to: "2027-01-13" },
       "28 Dec 2026 to 13 Jan 202717 days",
@@ -476,7 +476,7 @@ describe("a form's period", () => {
     await openPanel(box());
     expect([...page.querySelectorAll("button")].some((each) => each.textContent === "Today")).toBe(false);
     pressed(page.querySelector("table button"));
-    expect(box()?.textContent).toMatch(/^From [A-Z][a-z]{2}, \d/);
+    expect(box()?.textContent).toMatch(/^From [A-Z][a-z]{2} \d/);
     pressed(box());
     expect(box()?.textContent).toBe("Choose dates");
   });

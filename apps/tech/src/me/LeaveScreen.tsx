@@ -11,10 +11,12 @@ import { ChoiceGroup, Field, Radio, TextInput } from "@maneman/ui/Field";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { dayMonth, todayInIndia } from "@maneman/web-kit/dates";
+import { todayInIndia } from "@maneman/web-kit/dates";
 import { sayNow } from "../lang/index.ts";
-import { dayDate, spanEnds } from "../lib/when.ts";
+import { dayDate } from "../lib/when.ts";
+import { daysFromTo } from "../lib/written.ts";
 import { apiNow } from "@maneman/web-kit/clock";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { useState } from "react";
 import { api, type LeaveKind, type LeaveRequests } from "../api.ts";
 import { CardFrame } from "../frame/CardFrame.tsx";
@@ -128,7 +130,7 @@ function Ask(props: {
 
 /** An ask's days: "6 Nov" for one, "20 to 22 Nov" for more, both months where they differ. */
 function daysOf(from: string, to: string): string {
-  return from === to ? sayNow(dayMonth(from)) : copy.days(...spanEnds(from, to));
+  return sayNow(from === to ? plainDate(from) : daysFromTo(from, to));
 }
 
 const TONES: Readonly<Record<LeaveRequests["requests"][number]["state"], string | undefined>> = {

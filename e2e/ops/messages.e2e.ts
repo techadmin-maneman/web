@@ -2,7 +2,7 @@
 // made up.
 
 import type { Page } from "@playwright/test";
-import { indiaClock, indiaDate, shortDate } from "../../packages/web-kit/dates.ts";
+import { clockOf, indiaDate, shortDate } from "../../packages/web-kit/dates.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json } from "./answer.ts";
@@ -101,7 +101,7 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
   // The chat's head says when our reply was due, the Care person is beside it with the client.
   const due = ARJUN.reply_by ?? "";
   await expect(page.getByRole("region", { name: copy.thread.title("Arjun Mehta") })).toContainText(
-    copy.thread.replyBy(`${shortDate(indiaDate(due))}, ${indiaClock(due)}`),
+    copy.thread.replyBy(`${shortDate(indiaDate(due))}, ${clockOf(due)}`),
   );
   // The client's name heads the chat and opens their page.
   await expect(
