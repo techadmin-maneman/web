@@ -71,12 +71,12 @@ export function RefusedPress({
 }) {
   const refresh = useRefreshPage();
   const isOld = said !== null && isChanged(said);
-  const words = row === undefined ? said : `${row}: ${said ?? ""}`;
+  const words = said === null || row === undefined ? said : `${row}: ${said}`;
   useEffect(() => {
     if (isOld && words !== null) refresh(words);
   }, [refresh, isOld, words]);
   // One whose record had changed is said by the frame, over the page as it is read again: not a second time here.
-  if (said === null || isOld) return null;
+  if (words === null || isOld) return null;
   return (
     <Toast tone="failed" again={again}>
       {words}
