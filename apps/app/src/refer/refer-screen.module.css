@@ -95,6 +95,7 @@
 
 .previewLine {
   color: var(--ui-text-muted);
+  overflow-wrap: anywhere;
 }
 
 .change,

@@ -63,11 +63,14 @@
     box-shadow: var(--focus-ring);
   }
 
+  /* The day and its number grow with a reader's text as far as a seventh of a phone's width holds them. */
   .weekday {
+    font-size: min(var(--type-caption-size), var(--type-weekday-max));
     color: var(--pick-muted);
   }
 
   .number {
+    font-size: min(var(--type-section-size), var(--type-day-max));
     color: inherit;
   }
 
@@ -134,8 +137,8 @@
   .scrolls .day {
     flex: none;
     gap: 0;
-    width: calc(var(--sp-48) + var(--sp-8) + var(--sp-2));
-    height: calc(var(--sp-64) + var(--sp-8));
+    width: calc(var(--fs-16) * 3.625);
+    height: calc(var(--fs-16) * 4.5);
     aspect-ratio: auto;
     line-height: var(--lh-130);
   }

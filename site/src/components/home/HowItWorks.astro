@@ -68,7 +68,7 @@ const steps = howItWorks.steps.map((step, index) => ({ ...step, photo: stepPhoto
      the words fill the step, so the three pictures stand level at the steps' feet however long the words run. */
   .text {
     display: grid;
-    grid-template-columns: var(--sp-28) minmax(0, 1fr);
+    grid-template-columns: calc(var(--fs-16) * 1.75) minmax(0, 1fr);
     grid-template-areas: "number title" "number body" "number meta";
     align-content: start;
     column-gap: var(--sp-12);

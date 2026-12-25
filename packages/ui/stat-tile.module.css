@@ -94,17 +94,14 @@
   .note {
     min-height: calc(var(--type-secondary-size) * var(--type-secondary-line));
     margin-top: calc(var(--sp-4) * -1);
-    overflow: hidden;
     color: var(--ui-text-muted);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
-  /* Two tiles to a phone's row: the figure smaller, and the tile closer about it, so an amount stays whole, its words
+  /* Two tiles to a phone's row, and one where a reader's text leaves two no room: the figure smaller, and the tile closer about it, so an amount stays whole, its words
      still as far in as a panel's beneath. An odd tile left at the end takes the row, so the strip has no empty room. */
   @media (max-width: 600px) {
     .stripRow {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(max(calc(var(--fs-16) * 7.5), calc(50% - var(--hairline))), 1fr));
     }
 
     .stripRow > .tile:last-child:nth-child(odd) {

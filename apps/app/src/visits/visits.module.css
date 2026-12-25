@@ -41,8 +41,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: var(--btn-client);
-  height: var(--btn-lg);
+  min-width: var(--btn-client);
+  min-height: var(--btn-lg);
+  padding-inline: var(--sp-4);
   border-radius: var(--radius-control);
   background: var(--ui-strong);
   color: var(--ui-on-strong);

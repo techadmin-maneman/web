@@ -66,8 +66,10 @@
     display: flex;
   }
 
+  /* It grows with a reader's text as far as its share of the bar holds the longest name whole. */
   .name {
     max-width: 100%;
+    font-size: min(var(--type-caption-size), var(--type-tab-max));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

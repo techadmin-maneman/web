@@ -103,7 +103,6 @@
   --font-serif: "EB Garamond", serif;
   --font-sans: "Instrument Sans", system-ui, sans-serif;
 
-  --tracking-12: 0.12em;
   --tracking-display: -0.02em;
   --tracking-title: -0.015em;
   --tracking-heading: -0.01em;
@@ -143,6 +142,12 @@
   --fs-34: 2.125rem;
   --fs-40: 2.5rem;
   --fs-56: 3.5rem;
+
+  /* As far as three words grow with a reader's text, where a phone's width is shared out among them: a tab's name,
+     and in a week of days the day and its number. */
+  --type-tab-max: 4.4vw;
+  --type-weekday-max: 5.5vw;
+  --type-day-max: 8vw;
 
   /* ---- Fixed spaces: a 4-point scale, and a 2 px step for what sits against a line ---------------- */
   --sp-2: 2px;
