@@ -91,9 +91,8 @@ export function FileField(props: {
           words={copy.pick}
           accept=".txt,.docx,.pdf"
           disabled={sending}
-          onChange={(event) => {
-            choose(event.target.files?.[0] ?? null);
-          }}
+          reading={chosen.state === "reading"}
+          onFile={choose}
         />
       )}
     </Field>

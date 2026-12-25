@@ -2,6 +2,7 @@
 // number, amount and date is made up. Local builds alone carry them.
 
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { states } from "../words.ts";
 
 export const LIBRARY = { title: "The library", open: "Open it", icons: "Every icon" } as const;
 
@@ -151,7 +152,10 @@ export const FIELDS = {
   fewer: "One fewer",
   extra: "One more",
   share: "Grey hair",
-  file: "Choose a file",
+  report: "Report",
+  reportName: "Spends, December.csv",
+  reportLongName: "Spends by campaign and by city, December 2026, second copy.csv",
+  notReport: "This isn’t the ad account’s report.",
   photos: "Add photos",
   codeOf: "MM-2041",
   scan: {
@@ -161,6 +165,7 @@ export const FIELDS = {
     stop: "Stop scanning",
     opening: "Opening the camera…",
     refused: "The camera didn’t open. Type the label instead.",
+    retry: states.retry,
   },
   building: {
     label: "Building or street",

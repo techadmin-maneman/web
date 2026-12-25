@@ -322,9 +322,9 @@ export function ChoiceGroup({
   );
 }
 
-/** A file to choose or drop, as a photograph or a supplier's invoice: the browser's own chooser, in a box to drop on. */
-export function FileInput({ className, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
-  return <input {...rest} type="file" className={classes(boxLook, styles.file, className)} />;
+/** The browser's own file chooser with no look, for a page that opens it from a button. A box to see is ./FilePick.tsx. */
+export function FileInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
+  return <input {...props} type="file" />;
 }
 
 /**

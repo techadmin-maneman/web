@@ -279,7 +279,7 @@ export function UploadFile({
   onCancel,
 }: {
   upload: Upload | null;
-  onFile: (file: File) => void;
+  onFile: (file: File | null) => void;
   onAdd: (lines: readonly CsvRow[], adds: readonly CsvRow[]) => Promise<void>;
   onApply: (rows: readonly FileChange[]) => void;
   onCancel: () => void;
@@ -292,17 +292,7 @@ export function UploadFile({
         className={form.field}
         look={{ hint: styles.uploadHint }}
       >
-        {(control) => (
-          <FilePick
-            {...control}
-            words={copy.upload.choose}
-            accept=".csv,text/csv"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file !== undefined) onFile(file);
-            }}
-          />
-        )}
+        {(control) => <FilePick {...control} words={copy.upload.choose} accept=".csv,text/csv" onFile={onFile} />}
       </Field>
       {upload?.step === "read" && upload.said !== null && <Toast>{upload.said}</Toast>}
       {upload?.step === "read" && upload.adds.length > 0 && (

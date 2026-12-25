@@ -93,12 +93,15 @@ const OPEN_ALONE = [
   "time-grid: pointer over",
 ];
 
+/** A part with no look at all, which a page opens from a button of its own. */
+const UNSEEN = ["FileInput"];
+
 const shown = new Set(LIBRARY_SAMPLES.map(({ part }) => part));
 
 describe("the library's page", () => {
   it("shows every part the package exports", () => {
     const missing = modules.flatMap(({ text }) => drawnBy(text)).filter((part) => !shown.has(part));
-    expect(missing).toEqual([]);
+    expect(missing).toEqual(UNSEEN);
   });
 
   it("leaves out only the modules that draw nothing", () => {

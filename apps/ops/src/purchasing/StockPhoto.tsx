@@ -3,7 +3,8 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { Field, FileInput } from "@maneman/ui/Field";
+import { Field } from "@maneman/ui/Field";
+import { FilePick } from "@maneman/ui/FilePick";
 import { Button } from "@maneman/ui/Button";
 import { Note } from "@maneman/ui/Note";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -51,15 +52,15 @@ export function StockPhoto({
       <Field label={label} className={form.field} error={refused} look={{ error: form.error }}>
         {(control) =>
           photoId === null ? (
-            <FileInput
+            <FilePick
               {...control}
-              className={form.file}
+              reading={busy}
               accept="image/jpeg,image/png,image/heic,image/webp"
               capture="environment"
               disabled={busy}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file !== undefined) void choose(file);
+              onFile={(file) => {
+                if (file === null) setFailed(null);
+                else void choose(file);
               }}
             />
           ) : (

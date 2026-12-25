@@ -1,0 +1,106 @@
+/*
+ * The upload box (./FilePick.tsx): a dashed line round what to choose, 76 px high; the file chosen stands in the same
+ * room on the tint, so nothing beneath it moves.
+ */
+
+@layer base, ui;
+
+@layer ui {
+  .box {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-8);
+    min-height: calc(var(--sp-64) + var(--sp-12));
+    max-width: var(--box-text-max);
+    margin-top: var(--field-gap);
+    padding: var(--sp-8) var(--field-inset);
+    border: calc(var(--hairline) * 1.5) dashed var(--ui-line-control);
+    border-radius: var(--radius-card);
+    background: var(--ui-box);
+    color: var(--ui-text);
+  }
+
+  @media (hover: hover) {
+    .box:has(.input:hover:not(:disabled, [aria-invalid="true"])) {
+      border-color: var(--ui-strong);
+    }
+  }
+
+  .box:has([aria-invalid="true"]) {
+    border-color: var(--ui-error);
+  }
+
+  .box:has(.input:disabled) {
+    background: var(--ui-box-off);
+    color: var(--ui-text-muted);
+  }
+
+  .box:has(.input:focus-visible) {
+    outline: var(--focus-width) solid var(--focus-colour);
+    outline-offset: var(--focus-inset);
+  }
+
+  /* A file held over it, about to be let go. */
+  .box.over {
+    border-style: dashed;
+    border-color: var(--ui-strong);
+    background: var(--ui-tint);
+  }
+
+  .held {
+    justify-content: flex-start;
+    gap: var(--sp-12);
+    padding-right: var(--sp-8);
+    background: var(--ui-tint);
+  }
+
+  .held:not(.over, :has(.input:hover, [aria-invalid="true"])) {
+    border-color: transparent;
+  }
+
+  .held:not(.over) {
+    border-style: solid;
+  }
+
+  .input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .input:disabled {
+    cursor: default;
+  }
+
+  .file {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* The start gives way first, so the name is cut before its end. */
+  .name {
+    display: flex;
+    white-space: pre;
+  }
+
+  .start {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .end {
+    flex-shrink: 0;
+  }
+
+  .size {
+    color: var(--ui-text-muted);
+  }
+}

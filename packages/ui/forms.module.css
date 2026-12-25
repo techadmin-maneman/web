@@ -309,15 +309,6 @@
     color: var(--ui-text-muted);
   }
 
-  .file {
-    display: block;
-    margin-top: var(--sp-8);
-  }
-
-  .file::file-selector-button {
-    margin-right: var(--sp-12);
-  }
-
   /* ---- A period ------------------------------------------------------------ */
 
   /* A period laid out as a rule is: days blacked out, or a member of staff's time on the list. */

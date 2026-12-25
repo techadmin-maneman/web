@@ -47,6 +47,14 @@ export function percentChange(value: number): string {
   return `${value > 0 && figure !== "0" ? "+" : signOf(value, figure)}${figure}%`;
 }
 
+const KB = 1024;
+
+/** A file's size: 48900 → "48 KB", 1300000 → "1.2 MB"; the smallest is "1 KB". */
+export function fileSize(bytes: number): string {
+  const kilobytes = Math.max(1, Math.round(bytes / KB));
+  return kilobytes < KB ? `${quantity(kilobytes)} KB` : `${quantity(bytes / KB / KB)} MB`;
+}
+
 /** What a figure of each row comes to over all of them. */
 export const sumOf = <Row>(rows: readonly Row[], figure: (row: Row) => number): number =>
   rows.reduce((sum, row) => sum + figure(row), 0);

@@ -94,6 +94,9 @@ export const tables = {
   unconfirmed: "1 not confirmed. Check before trying again.",
 } as const;
 
+/** The upload box (./FilePick.tsx). */
+export const files = { choose: "Choose a file", remove: "Remove" } as const;
+
 /** How many names a question gives before it counts the rest. */
 const NAMES_MOST = 5;
 const NAMES_SHORT = 3;

@@ -9,7 +9,6 @@ import {
   Field,
   type FieldControl,
   Fieldset,
-  FileInput,
   NumberInput,
   RangeInput,
   Select,
@@ -30,6 +29,7 @@ import styles from "./library-page.module.css";
 import {
   EVERY_GROUND,
   focused,
+  Given,
   Kept,
   named,
   nothing,
@@ -124,8 +124,20 @@ const dayAndNote = (
   </div>
 );
 
-const files = () => boxed(FIELDS.photos, (control) => <FileInput {...control} />);
-const picked = () => boxed(FIELDS.photos, (control) => <FilePick {...control} words={FIELDS.file} />);
+type FileState = Partial<Pick<React.ComponentProps<typeof FilePick>, "disabled" | "reading">>;
+
+/** A report to choose, as Spend's import asks for one. */
+const upload = (more: FileState = {}, error?: string) =>
+  boxed(FIELDS.report, (control) => <FilePick {...control} {...more} accept=".csv,text/csv" onFile={nothing} />, {
+    error,
+  });
+
+const report = new File(["Day,Campaign,Cost\n".repeat(2600)], FIELDS.reportName);
+const longReport = new File(["Day,Campaign,Cost\n".repeat(90000)], FIELDS.reportLongName);
+
+const uploaded = (file: File, more?: FileState, error?: string) => () => (
+  <Given file={file}>{upload(more, error)}</Given>
+);
 
 const days = (off: boolean) =>
   boxed(DAYS.howMany, (control) => <NumberInput {...control} disabled={off} width="figure" defaultValue={30} />);
@@ -334,8 +346,17 @@ export const boxes: readonly Sample[] = [
     ["card"],
   ),
   ...shown("RangeInput", [[STATES.rest, () => <RangeInput aria-label={FIELDS.share} defaultValue={20} />]]),
-  ...shown("FileInput", [[STATES.rest, files], over(files), reached(files)]),
-  ...shown("FilePick", [[STATES.rest, picked], over(picked), reached(picked)]),
+  ...shown("FilePick", [
+    [STATES.rest, () => upload()],
+    over(() => upload()),
+    reached(() => upload()),
+    [STATES.off, () => upload({ disabled: true })],
+    [STATES.chosen, uploaded(report)],
+    ...named(STATES.chosen, [over(uploaded(report)), reached(uploaded(report))]),
+    [STATES.busy, uploaded(report, { reading: true, disabled: true })],
+    [STATES.wrong, uploaded(report, {}, FIELDS.notReport)],
+    [STATES.long, uploaded(longReport)],
+  ]),
   ...shown("PhotoPick", [
     ["As a button", () => photos("button")],
     ["As a tile", () => photos("tile")],

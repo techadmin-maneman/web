@@ -6,7 +6,8 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { Field, FileInput } from "@maneman/ui/Field";
+import { Field } from "@maneman/ui/Field";
+import { FilePick } from "@maneman/ui/FilePick";
 import { FormActions } from "@maneman/ui/FormActions";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Note } from "@maneman/ui/Note";
@@ -21,6 +22,7 @@ import type { Stock } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
 import { useAccess } from "../lib/access.ts";
 import { saveFile } from "../lib/save-file.ts";
+import { useFileText } from "../lib/use-file-text.ts";
 import {
   movementsTemplate,
   readMovements,
@@ -112,11 +114,11 @@ function TemplateAndFile(props: {
   read: MovementsRead | null;
   /** While its rows are being recorded, the file stays as it is. */
   busy: boolean;
-  onText: (text: string) => void;
-  /** As the picker opens: what was read is let go, so a cancelled pick shows no file and nothing to record. */
-  onPick: () => void;
+  /** What the file holds, or null once it is removed. */
+  onText: (text: string | null) => void;
 }) {
   const { read } = props;
+  const readText = useFileText(props.onText);
   return (
     <>
       <div>
@@ -137,23 +139,7 @@ function TemplateAndFile(props: {
         className={form.field}
         error={read === null || read.ok ? null : words[read.reason]}
       >
-        {(control) => (
-          <FileInput
-            {...control}
-            className={form.file}
-            accept=".csv,text/csv"
-            disabled={props.busy}
-            // Emptied as it opens, so the same file, fixed, is read again.
-            onClick={(event) => {
-              event.currentTarget.value = "";
-              props.onPick();
-            }}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file !== undefined) void file.text().then(props.onText);
-            }}
-          />
-        )}
+        {(control) => <FilePick {...control} accept=".csv,text/csv" disabled={props.busy} onFile={readText} />}
       </Field>
     </>
   );
@@ -209,11 +195,12 @@ function MovementsForm(props: {
           stock={props.stock}
           read={read}
           busy={busy}
-          onPick={() => {
-            // What landed and what stopped stay said until a file is read, should the pick be cancelled.
-            setRead(null);
-          }}
           onText={(text) => {
+            if (text === null) {
+              setRead(null);
+              return;
+            }
+            // What landed and what stopped stay said until another file is read.
             setStopped(null);
             setFailure(null);
             setRead(readMovements(text, props.stock, props.deliveries));

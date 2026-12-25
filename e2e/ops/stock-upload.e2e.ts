@@ -9,6 +9,7 @@ import { axeViolations } from "../a11y.ts";
 import { answer, IMRAN, json, STOCK, type Answers } from "./fixtures.ts";
 import { NOTHING_TO_SEND } from "./stock-fixtures.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
+import { files } from "../../packages/ui/words.ts";
 
 const words = stock.upload;
 /** The template's own headings, and the columns the files below fill, read by those words in any order. */
@@ -168,7 +169,7 @@ test("says exactly what landed where a later request is refused whole", async ({
   await expect(drawer.getByText(stock.errors.not_found)).toBeVisible();
 });
 
-test("says what a file that is not the template waits for, and lets go of a file as the picker opens", async ({
+test("says what a file that is not the template waits for, and keeps the file it holds until it is removed", async ({
   page,
 }) => {
   const drawer = await uploading(page);
@@ -182,10 +183,14 @@ test("says what a file that is not the template waits for, and lets go of a file
 
   await choose(drawer, `count,${IMRAN},,tape_strips,,,5,,,,`);
   await expect(drawer.getByText(words.read(1), { exact: true })).toBeVisible();
-  // Opened again and cancelled: the box holds no file, so nothing is offered to record.
+  // Opened again and closed with nothing chosen: the box shows the file it had, and its rows still wait.
   const picker = page.waitForEvent("filechooser");
   await drawer.getByLabel(words.file).click();
   await picker;
+  await expect(drawer.getByText("stock-movements.csv")).toBeVisible();
+  await expect(drawer.getByText(words.read(1), { exact: true })).toBeVisible();
+  await drawer.getByRole("button", { name: files.remove }).click();
+  await expect(drawer.getByText(files.choose, { exact: true })).toBeVisible();
   await expect(drawer.getByText(words.read(1), { exact: true })).toBeHidden();
   await expect(drawer.getByText(words.missing, { exact: true })).toBeVisible();
 });

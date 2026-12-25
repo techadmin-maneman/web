@@ -6,7 +6,8 @@ import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
-import { Field, FileInput, Select } from "@maneman/ui/Field";
+import { Field, Select } from "@maneman/ui/Field";
+import { FilePick } from "@maneman/ui/FilePick";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Note } from "@maneman/ui/Note";
 import { Refused } from "@maneman/ui/Refusal";
@@ -15,6 +16,7 @@ import { type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { spend as copy } from "../content/spend.ts";
+import { useFileText } from "../lib/use-file-text.ts";
 import { readSpendCsv, type SpendRead } from "./spend-csv.ts";
 import { spendApi } from "./spend-api.ts";
 
@@ -37,6 +39,9 @@ export function SpendImport(props: {
   const [read, setRead] = useState<SpendRead | null>(null);
   const [busy, once] = useOneAtATime();
   const [failure, setFailure] = useState<Failure | null>(null);
+  const readText = useFileText((text) => {
+    setRead(text === null ? null : readSpendCsv(text));
+  });
   const submit = () =>
     once(async () => {
       if (read?.ok !== true) return;
@@ -74,20 +79,7 @@ export function SpendImport(props: {
           className={form.field}
           error={read === null || read.ok ? null : readWords(read)}
         >
-          {(control) => (
-            <FileInput
-              {...control}
-              className={form.file}
-              accept=".csv,text/csv"
-              disabled={busy}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                void file?.text().then((text) => {
-                  setRead(readSpendCsv(text));
-                });
-              }}
-            />
-          )}
+          {(control) => <FilePick {...control} accept=".csv,text/csv" disabled={busy} onFile={readText} />}
         </Field>
         {read?.ok === true && <Note>{readWords(read)}</Note>}
       </div>

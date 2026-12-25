@@ -601,52 +601,6 @@
     min-width: max(calc(var(--sp-8) * 29), var(--beside-width));
   }
 
-  /* ---- A file picked (./FilePick.tsx) ----------------------------------------- */
-
-  /* The redesign's upload box: dashed, its glyph and words at the middle, the browser's own box unseen over it. */
-  .filePick {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--sp-8);
-    max-width: var(--box-text-max);
-    margin-top: var(--sp-8);
-    padding: var(--sp-20);
-    border: var(--hairline) dashed var(--ui-line-control);
-    border-radius: var(--radius-control);
-    background: var(--ui-box);
-    color: var(--ui-text);
-    cursor: pointer;
-  }
-
-  .filePick:hover:not(:has(:disabled)) {
-    border-color: var(--ui-strong);
-  }
-
-  .filePick:has(:disabled) {
-    background: var(--ui-box-off);
-    color: var(--ui-text-muted);
-  }
-
-  .filePickInput:disabled {
-    cursor: default;
-  }
-
-  .filePick:focus-within {
-    outline: var(--focus-width) solid var(--focus-colour);
-    outline-offset: var(--focus-inset);
-  }
-
-  .filePickInput {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
-  }
-
   /* ---- A choice with boxes of its own ---------------------------------------- */
 
   /* Its boxes set in beneath its words (./RadioWithFields.tsx), past its dot and in view whichever way is chosen. */
@@ -698,47 +652,7 @@
     gap: var(--sp-8) var(--sp-20);
   }
 
-  /* ---- A file, and a value along a scale ------------------------------------ */
-
-  /* A file to choose, or to drop: the browser takes a file dropped on its chooser, drawn here as a dashed box. */
-  .file {
-    width: 100%;
-    max-width: var(--box-text-max);
-    padding: var(--sp-20);
-    border: var(--hairline) dashed var(--ui-line-control);
-    border-radius: var(--radius-card);
-    background: var(--ui-ground);
-    color: var(--ui-text-muted);
-    cursor: pointer;
-  }
-
-  .file:hover:not(:disabled) {
-    border-color: var(--ui-strong);
-  }
-
-  .file:disabled {
-    background: var(--ui-box-off);
-    cursor: default;
-  }
-
-  .file::file-selector-button {
-    min-height: var(--tap);
-    margin-right: var(--sp-12);
-    padding: 0 var(--sp-16);
-    border: var(--hairline) solid var(--ui-strong);
-    border-radius: var(--radius-control);
-    background: transparent;
-    color: var(--ui-text);
-    font: inherit;
-    font-weight: var(--weight-semibold);
-    cursor: pointer;
-  }
-
-  .file:disabled::file-selector-button {
-    border-color: var(--ui-line-control);
-    color: var(--ui-text-muted);
-    cursor: default;
-  }
+  /* ---- A value along a scale ------------------------------------------------- */
 
   .range {
     width: 100%;
