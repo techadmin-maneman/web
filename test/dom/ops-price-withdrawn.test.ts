@@ -30,6 +30,7 @@ let root: Root;
 drawMessages();
 
 beforeEach(() => {
+  vi.setSystemTime(new Date("2026-09-21T06:00:00.000Z"));
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   Reflect.set(Element.prototype, "scrollIntoView", () => undefined);
   page = document.createElement("div");
@@ -43,6 +44,7 @@ afterEach(() => {
   });
   page.remove();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("a price to come that can no longer be withdrawn", () => {

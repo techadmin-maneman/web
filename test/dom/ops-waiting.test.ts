@@ -27,6 +27,7 @@ import { TechnicianPay } from "../../apps/ops/src/technician-pay/TechnicianPay.t
 import { Panel } from "../../packages/ui/Panel.tsx";
 import { PanelLoading } from "../../packages/ui/States.tsx";
 import { states } from "../../packages/ui/words.ts";
+import { contractChecked } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
 
 let page: HTMLElement;
@@ -54,7 +55,10 @@ const filters = () => page.querySelector("[role=search]");
 
 describe("a page whose list is being read", () => {
   it("shows its title and its filters, not yet usable, over the shape of its rows", () => {
-    vi.stubGlobal("fetch", () => new Promise(() => undefined));
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("ops", () => new Promise(() => undefined)),
+    );
     for (const screen of [
       GrievancesScreen,
       Roles,
@@ -76,7 +80,10 @@ describe("a page whose list is being read", () => {
   });
 
   it("shows its title where it has no filters", () => {
-    vi.stubGlobal("fetch", () => new Promise(() => undefined));
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("ops", () => new Promise(() => undefined)),
+    );
     for (const screen of [KindsScreen, LibraryScreen, WindowTimes]) {
       act(() => {
         root.render(createElement(screen));
@@ -87,7 +94,10 @@ describe("a page whose list is being read", () => {
   });
 
   it("titles technicians' pay by the part asked for", () => {
-    vi.stubGlobal("fetch", () => new Promise(() => undefined));
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("ops", () => new Promise(() => undefined)),
+    );
     for (const [part, words] of [
       ["grades", technicianPay.rates],
       ["statements", technicianPay.statement],
@@ -101,8 +111,11 @@ describe("a page whose list is being read", () => {
 
   // A screen the test above has not left waiting.
   it("keeps the title over why the list did not come", async () => {
-    const refused = { error: { code: "not_found", request_id: "request-1" } };
-    vi.stubGlobal("fetch", () => Promise.resolve(Response.json(refused, { status: 404 })));
+    const refused = { error: { code: "not_permitted", request_id: "request-1" } };
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("ops", () => Promise.resolve(Response.json(refused, { status: 403 }))),
+    );
     act(() => {
       root.render(createElement(DeletionsScreen));
     });
@@ -135,8 +148,11 @@ describe("the page's head while its list is read", () => {
   it("holds its button's place, not yet usable, and lets it go if the list does not come", async () => {
     let refuse: () => void = () => undefined;
     const held = new Promise<void>((done) => (refuse = done));
-    const refused = { error: { code: "not_found", request_id: "request-1" } };
-    vi.stubGlobal("fetch", () => held.then(() => Response.json(refused, { status: 404 })));
+    const refused = { error: { code: "not_permitted", request_id: "request-1" } };
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("ops", () => held.then(() => Response.json(refused, { status: 403 }))),
+    );
     const { actions } = drawInHead(LedgerScreen);
     const button = actions.querySelector("button");
     expect(button?.getAttribute("aria-disabled")).toBe("true");
@@ -146,7 +162,10 @@ describe("the page's head while its list is read", () => {
   });
 
   it("holds the line of figures' place, and the figures' own", () => {
-    vi.stubGlobal("fetch", () => new Promise(() => undefined));
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("ops", () => new Promise(() => undefined)),
+    );
     const { setSub } = drawInHead(LedgerScreen);
     expect(setSub).toHaveBeenLastCalledWith(SUB_WAITS);
     expect(page.textContent).toContain(noShows.money.figures.processing);
@@ -162,10 +181,14 @@ it("keeps the month's and the city's choices as another month's targets are read
     measures: [],
     targets: [],
   };
-  vi.stubGlobal("fetch", (asked: Request | string) => {
-    const address = typeof asked === "string" ? asked : asked.url;
-    return address.includes("month=2027-01") ? new Promise(() => undefined) : Promise.resolve(Response.json(list));
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (address) =>
+      address.includes("month=2027-01") || address.includes("/progress")
+        ? new Promise(() => undefined)
+        : Response.json(list),
+    ),
+  );
   act(() => {
     root.render(createElement(TargetsScreen));
   });

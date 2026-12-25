@@ -124,7 +124,7 @@ const DRAWN: Readonly<Partial<Record<keyof typeof VERBS, Readonly<Record<string,
   retry: {
     "call-kinds/AgentSays.tsx": "copy.agent.tryAgain",
   },
-  switchOn: { "staff/Staff.tsx": "words.starting" },
+  switchOn: { "staff/Enforcement.tsx": "words.starting" },
   undo: {
     "clients/PieceFailure.tsx": "copy.undo",
     "settings/Rules.tsx": "copy.undo",
