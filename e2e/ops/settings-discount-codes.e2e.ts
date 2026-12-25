@@ -221,6 +221,25 @@ test.describe("the discount codes", () => {
     await expect(row(page, "TYPO10")).toHaveCount(0);
   });
 
+  test("shows the whole of a refused delete above the foot, on a phone", async ({ page }) => {
+    const id = DISCOUNT_CODES.codes.find((code) => code.code === "TYPO10")?.id ?? "";
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, "/settings/discount-codes", {
+      [`POST /api/discount-codes/${id}/delete` as const]: fails(409, "in_use"),
+    });
+    await view(page, copy.views.all).click();
+    const record = await recordOf(page, "TYPO10");
+    await record.getByRole("button", { name: deleting.label("TYPO10") }).click();
+    await record.getByRole("button", { name: deleting.confirm, exact: true }).click();
+    await expect(record.getByRole("alert")).toBeVisible();
+    const clear = () =>
+      record.locator("[data-question]").evaluate((question) => {
+        const foot = question.closest("dialog")?.querySelector("[data-panel-foot]")?.getBoundingClientRect().top ?? 0;
+        return Math.round(foot - question.getBoundingClientRect().bottom);
+      });
+    await expect.poll(clear).toBeGreaterThanOrEqual(16);
+  });
+
   test("says a code is being deleted in one line, at a desk and on a phone, the button no taller", async ({ page }) => {
     const id = DISCOUNT_CODES.codes.find((code) => code.code === "TYPO10")?.id ?? "";
     await open(page, "/settings/discount-codes", {

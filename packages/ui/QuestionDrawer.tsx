@@ -146,7 +146,7 @@ type Foot = NonNullable<ContextType<typeof DrawerFoot>>;
 
 function InOpenDrawer({ foot, ...asked }: PlacedQuestion & { readonly foot: Foot }) {
   const { element, stand } = foot;
-  const { safe } = asked;
+  const { safe, held } = asked;
   const id = useId();
   const block = useRef<HTMLDivElement>(null);
   const now = useNow(asked);
@@ -166,6 +166,10 @@ function InOpenDrawer({ foot, ...asked }: PlacedQuestion & { readonly foot: Foot
       giveBack(was, element.closest("dialog"));
     };
   }, [element, stand, safe, now]);
+  // What its act was refused makes it longer, beneath the foot.
+  useEffect(() => {
+    if (!held) block.current?.scrollIntoView({ block: "nearest" });
+  }, [held]);
   const body = element?.closest("dialog")?.querySelector("[data-drawer-body]") ?? null;
   if (element === null || body === null) return null;
   const titleId = `${id}title`;
