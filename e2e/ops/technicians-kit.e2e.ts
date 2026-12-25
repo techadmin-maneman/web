@@ -143,6 +143,10 @@ test("says what Send items waits for, and keeps the keyboard on the line in hand
   await add.click();
   const item = form.getByLabel(kits.send.item);
   await expect(item).toBeFocused();
+  // A line added is not lost to a press beside the drawer.
+  await page.mouse.click(4, 400);
+  await expect(item).toBeVisible();
+  await item.focus();
   await expect(send).toBeEnabled();
   await item.selectOption("gloves");
   await expect(item).toBeFocused();

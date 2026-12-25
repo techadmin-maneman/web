@@ -17,7 +17,7 @@ import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { RECORD } from "../../e2e/ops/fixtures/clients.ts";
-import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { openDialogsAsJsdomCan, pressBeside } from "./dialogs.ts";
 import { Shell } from "../../apps/ops/src/frame/Shell.tsx";
 import { ARJUN, IMRAN, STRANGER } from "./ops-messages-fixtures.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
@@ -473,6 +473,19 @@ describe("the Messages page", () => {
       path: `/api/quick-replies/${LATE.id}`,
       body: { title: "See you then", text: LATE.text },
     });
+  });
+
+  it("keeps a quick reply a name was put in, for a press beside its drawer", async () => {
+    await showSettings();
+    const press = (label: string) => {
+      act(() => {
+        [...document.body.querySelectorAll("button")].find((each) => each.textContent.trim() === label)?.click();
+      });
+    };
+    press(copy.quick.change(LATE.title));
+    press(copy.quick.insertName);
+    pressBeside();
+    expect(document.body.querySelector("textarea")?.value.split("{name}")).toHaveLength(3);
   });
 
   it("gives free visits from the chat, with why", async () => {
