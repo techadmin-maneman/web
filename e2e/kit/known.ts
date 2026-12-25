@@ -68,7 +68,6 @@ export const KNOWN: readonly Known[] = [
     PHONES,
     "on a phone the sort always shows, a box with its words",
     "Narrowing: At rest (card) = Once a head gives way (card)",
-    "Narrowing: Pointer over (card) = ",
   ),
   ...known(
     ["app"],
@@ -85,9 +84,6 @@ export const KNOWN: readonly Known[] = [
     "Segmented: At rest (card) = Not usable (card)",
     "Segmented: Not usable = ",
     "Segmented: Not usable (card) = ",
-    "CodeField: Not usable = ",
-    "CodeField: Not usable (card) = ",
-    "CodeField: Not usable (ink) = ",
   ),
   ...known(
     ALL,
@@ -106,7 +102,6 @@ export const KNOWN: readonly Known[] = [
     "a pointer only darkens its edge, which the strip it stands in takes away",
     "StatTile: Pointer over = ",
   ),
-  ...known(["ops-dark"], "it is hardly paler than one that can be used, dark on dark", "Radio: Not usable = "),
   ...known(ALL, "nothing says that it opens", "ProblemCard: At rest = Opens: At rest"),
   ...known(
     ["ops-light"],
