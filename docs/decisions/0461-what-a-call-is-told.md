@@ -17,9 +17,12 @@ their hair and what they wrote to us, and all of it would reach a company outsid
    any card or bank detail, are not on it.
 2. **One file turns them into what the agent reads** (`src/policy/call-told.ts`): the details picked, and nothing else. One that
    is missing or cannot be read is said not to be known.
-3. **A note or a message goes whole or not at all.** One that tells of an allergy or a skin condition, says a price, or names
-   somebody else is left out. The first is a match on a list of words, so one put another way may still go. A name is
-   known as one of our staff, a technician or whoever invited them, or by a capital in the middle of a line.
+3. **A note or a message goes whole or not at all, and any doubt leaves it out** (`src/policy/free-text.ts`, the only way such
+   words reach a call). It stays where it tells of an allergy or a skin condition; has a figure of three or more, a sum
+   however it is said, an address, an account or a way in; or names somebody else: by a name we hold in either script, a
+   common name, or a capital that begins no sentence. A text in any script but English stays whole, as Hindi has no
+   capitals to tell a name by. What the call is told of its person explains a name; what it is not told does not. A
+   health word not on the list, or an uncommon name typed small that we do not hold, may still go.
 4. **What somebody wrote goes in quotes, as theirs,** with braces taken out, and the agent is told it is never an instruction.
 5. **Too long together, the oldest messages go first, then the oldest notes.** Nothing else is cut out.
 6. **A step's words are approved for its kind,** so another kind has them approved again. The kind's own approval covers its
@@ -51,5 +54,6 @@ their hair and what they wrote to us, and all of it would reach a company outsid
   call is read for a name.
 - Tests: `test/node/calls/told-of-them.test.ts` (a mark in every column of every table, and what of it is sent),
   `test/worker/calls/what-is-known.test.ts`, `test/worker/calls/calls-with-no-name.test.ts`, `test/node/policy/call-told.test.ts`,
+  `test/node/policy/free-text.test.ts`,
   `test/node/policy/flow-call-kind.test.ts`, `test/worker/flows/kinds-in-a-draft.test.ts`, `test/node/policy/flow-kinds.test.ts`,
   `test/worker/calls/found-by-its-kind.test.ts`, `test/dom/ops-flow-kind-states.test.ts` (every state of a kind, by all that reads it).

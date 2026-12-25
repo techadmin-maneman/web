@@ -4,8 +4,8 @@
 
 import { DETAILS, type Detail } from "./call-kinds.ts";
 import { NO_NAME } from "./call-words.ts";
-import { namesAnother, wordsIn, wordsNaming } from "./names-in-text.ts";
-import { holdsPrice } from "./price-figures.ts";
+import { mayBeTold } from "./free-text.ts";
+import { namesOf, type Names } from "./names-in-text.ts";
 
 /** A staff note or a message of a chat. */
 export interface Written {
@@ -48,25 +48,9 @@ const NAMED: Readonly<Record<Detail, string>> = {
 };
 /** The details somebody typed, which a stranger may have. */
 const TYPED: ReadonlySet<Detail> = new Set<Detail>(["first_name", "full_name", "area", "address"]);
+/** The details whose own words may stand in a note or a message, a name's capital with them. */
+const EXPLAINS = ["first_name", "full_name", "area", "address", "patch_range", "bought"] as const;
 const isList = (detail: Detail): detail is Lists => detail === "staff_notes" || detail === "chats";
-
-/**
- * The words that tell of an allergy or a skin condition, in English, in Hindi and in Hindi as it is typed. "Skin" alone is
- * a base of a patch, so it is not one.
- */
-const HEALTH = new RegExp(
-  [
-    "allerg|elerg[iy]|alerg|rash|itch|eczema|psoria|dermat|dandruff|seborr|fung(?:al|us)|infect|irritat|inflam|blister",
-    "swell(?:ing|s)|swollen|redness|hives|sores?\\b|burning|steroid|skin (?:condition|problem|issue|disease|reaction)",
-    "sensitive (?:skin|scalp)|react(?:s|ed|ion)|khujli|khujali|kharish|daane|chakatt|rusi\\b|jalan",
-    "एलर्ज|ऐलर्ज|अलर्ज|खुजली|खारिश|दाने|चकत्त|रूसी|जलन|सूजन|संक्रमण|एक्ज़?िमा|सोरायसिस|फंगल|इन्फ़?ेक्शन|त्वचा",
-  ].join("|"),
-  "iu",
-);
-const evened = (text: string): string => text.normalize("NFC");
-/** Whether a text tells of an allergy or a skin condition, by a list of words: one put another way is not caught. */
-export const tellsOfHealth = (text: string): boolean =>
-  HEALTH.test(evened(text)) || HEALTH.test(text.normalize("NFKC").replace(/\s+/g, " "));
 
 /** On one line, with no brace or quote of its own: a provider reads braces as places for what a call brings. */
 const plain = (text: string): string =>
@@ -91,12 +75,9 @@ const quoted = (text: string): string => `"${cut(plain(text))}"`;
 const BY = { client: "They wrote", staff: "We wrote" } as const;
 const lineOf = ({ on, by, text }: Written): string => `  - ${plain(on)}. ${BY[by]}: ${quoted(text)}`;
 
-/** The notes or messages that may go: none that tells of their skin, names somebody else or says a price. */
-const mayGo = (all: readonly Written[], others: ReadonlySet<string>, known: ReadonlySet<string>): string[] =>
-  all
-    .filter(({ text }) => plain(text) !== "")
-    .filter(({ text }) => !tellsOfHealth(text) && !holdsPrice(text) && !namesAnother(text, others, known))
-    .map(lineOf);
+/** The notes or messages that may go, each whole. */
+const mayGo = (all: readonly Written[] | null | undefined, others: Names, known: Names): string[] =>
+  (all ?? []).filter(({ text }) => plain(text) !== "" && mayBeTold(text, others, known)).map(lineOf);
 
 const NOT_KNOWN = "not known";
 
@@ -112,17 +93,16 @@ export const withTheirName = (told: string, { isHeld, isGiven }: { isHeld: boole
 export function toldOfThem(
   told: readonly Detail[],
   theirs: Theirs,
-  /** The names of anybody else a note or a message may say. */
+  /** The names we hold that a note or a message may say, theirs among them. */
   others: readonly string[] = [],
 ): string {
   const picked = DETAILS.filter((detail) => told.includes(detail));
-  const own = `${theirs.full_name ?? ""} ${theirs.first_name ?? ""}`;
-  const names = wordsNaming(others, own);
-  const { area, address, patch_range: range, bought } = theirs;
-  const known = new Set([own, area, address, range, bought].flatMap((text) => wordsIn(text ?? "")));
+  // Only what this call is told already explains a name in what they wrote.
+  const known = namesOf(EXPLAINS.filter((detail) => told.includes(detail)).map((detail) => theirs[detail] ?? ""));
+  const names = namesOf(others, known);
   const lists: Record<Lists, string[]> = {
-    staff_notes: picked.includes("staff_notes") ? mayGo(theirs.staff_notes ?? [], names, known) : [],
-    chats: picked.includes("chats") ? mayGo(theirs.chats ?? [], names, known).slice(-CHATS_AT_MOST) : [],
+    staff_notes: picked.includes("staff_notes") ? mayGo(theirs.staff_notes, names, known) : [],
+    chats: picked.includes("chats") ? mayGo(theirs.chats, names, known).slice(-CHATS_AT_MOST) : [],
   };
   const inOne = (): string =>
     picked

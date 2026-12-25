@@ -6,7 +6,6 @@ import { DETAILS, type Detail } from "../../../src/policy/call-kinds.ts";
 import {
   CHATS_AT_MOST,
   DETAIL_AT_MOST,
-  tellsOfHealth,
   TOLD_AT_MOST,
   toldOfThem,
   type Theirs,
@@ -72,68 +71,25 @@ describe.each(DETAILS.map((detail) => [detail] as const))("%s", (detail) => {
 });
 
 describe("a note or a message", () => {
-  const left = (text: string, others: string[] = []) =>
-    LISTS.map((list) =>
-      toldOfThem([list], { full_name: "Rohit Rao", [list]: [wrote("Kept as it is"), wrote(text)] }, others),
-    );
-
-  it.each([
-    "They have an ALLERGY to the tape",
-    "Got a rash after the last fit",
-    "scalp is itching since Monday",
-    "Sensitive scalp, go slow",
-    "skin  problem near the front",
-    "Glue se khujli ho rahi hai",
-    "टेप से एलर्जी है",
-    "सिर में खुजली",
-  ])("is left out whole where it tells of their skin: %s", (text) => {
-    for (const told of left(text)) {
+  it("goes whole or not at all", () => {
+    for (const list of LISTS) {
+      const told = toldOfThem([list], { [list]: [wrote("Kept as it is"), wrote("Call after 6, then ask Kabir")] });
       expect(told).toContain("Kept as it is");
       expect(told.split("\n")).toHaveLength(2);
     }
   });
 
-  it("goes where it names the skin base of a patch alone", () => {
-    expect(tellsOfHealth("Wears a skin base with a lace front")).toBe(false);
-  });
-
-  it("is left out where it says a price", () => {
-    for (const told of left("Told them ₹24,000 for the lace one")) expect(told).not.toContain("24");
-  });
-
-  it("is left out where it names somebody else, and not where it names them", () => {
-    for (const told of left("Came with Kabir last time", ["Kabir Sen"])) expect(told).not.toContain("Kabir");
-    for (const told of left("Rohit likes mornings", ["Rohit Jain"])) expect(told).toContain("Rohit likes mornings");
-    for (const told of left("कबीर के साथ आए", ["कबीर सेन"])) expect(told).not.toContain("कबीर");
-  });
-
-  it.each([
-    "Came with their brother Kabir last time",
-    "Ask for Meenal, who books for them",
-    "Same tower as our client, Devraj",
-  ])("is left out where a capital in it names somebody we do not hold: %s", (text) => {
-    for (const told of left(text)) expect(told).not.toContain(text);
-  });
-
-  it.each([
-    "Please call after 6 on Saturday, not on WhatsApp",
-    "They told Rohit it is a Lace base. Mornings are best",
-    "Thanks Sir, see you in Gurgaon",
-  ])("goes where its capitals name nobody: %s", (text) => {
-    for (const told of left(text)) expect(told).toContain(text);
-  });
-
-  it("goes where its capitals are of their own address", () => {
+  it("may say their name and their street only where the call is told them", () => {
     const theirs = {
       full_name: "Rohit Rao",
       address: "4 Lotus Court, Saket",
-      staff_notes: [wrote("Gate two of Lotus Court")],
+      staff_notes: [wrote("Rohit likes mornings"), wrote("Gate two of Lotus Court")],
     };
-    expect(toldOfThem(["staff_notes"], theirs)).toContain("Lotus Court");
-  });
-
-  it("is not held back by a word our staff's e-mails share with everybody", () => {
-    for (const told of left("They want care for it", ["care", "ops"])) expect(told).toContain("want care");
+    const others = ["Rohit Jain", "Rohit Rao"];
+    const all = toldOfThem(["full_name", "address", "staff_notes"], theirs, others);
+    expect(all).toContain("Rohit likes mornings");
+    expect(all).toContain("Gate two of Lotus Court");
+    expect(toldOfThem(["staff_notes"], theirs, others)).toMatch(/: not known$/);
   });
 
   it("says who wrote it, and is quoted as theirs", () => {
