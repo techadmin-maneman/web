@@ -365,7 +365,7 @@ test("every target on every screen is at least the design’s 48 px, and the pri
       if (!(await target.isVisible())) continue;
       // A radio's tap is its whole labelled row, as the result's rows on the outcome are.
       const radio = (await target.getAttribute("type")) === "radio";
-      const each = await (radio ? target.locator("xpath=..") : target).boundingBox();
+      const each = await (radio ? target.locator("xpath=ancestor::label[1]") : target).boundingBox();
       const name = `${screen}: ${(await target.textContent()) ?? ""}${(await target.getAttribute("aria-label")) ?? ""}`;
       expect(each?.height ?? 0, name).toBeGreaterThanOrEqual(48);
       expect(each?.width ?? 0, name).toBeGreaterThanOrEqual(48);
