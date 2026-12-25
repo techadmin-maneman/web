@@ -141,7 +141,7 @@ export const dispatch = {
     /** Beside a trainee's name on the week: "In training until Tue 23 Sep". */
     inTraining: (day: string) => keptWhole(`In training until ${day}`),
     awayLabel: (technician: string, date: string) => keptWhole(`${technician} is away on ${date}`),
-    /** Leave over part of a day: "Away 2:00–5:00 pm". */
+    /** Leave over part of a day: "Away 2:00 pm to 5:00 pm". */
     awayFor: (hours: string) => keptWhole(`Away ${hours}`),
     awayForLabel: (technician: string, date: string, hours: string) =>
       keptWhole(`${technician} is away ${hours} on ${date}`),

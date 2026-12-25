@@ -156,7 +156,7 @@ interface CellProps {
   readonly ghosts: readonly Ghost[];
   /** Ops recorded leave for this technician on this day, so it takes no job. */
   readonly away: boolean;
-  /** Leave over part of the day, "2:00–5:00 pm": the day still takes jobs outside it. */
+  /** Leave over part of the day, "2:00 pm to 5:00 pm": the day still takes jobs outside it. */
   readonly awayHours: string | null;
   readonly found: Found;
   readonly onOpen: (job: Job, from: HTMLElement) => void;
