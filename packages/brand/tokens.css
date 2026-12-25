@@ -331,6 +331,7 @@
   --ui-raised: var(--ink);
   --ui-box: var(--ink);
   --ui-box-off: var(--ink-raised);
+  --box-off-text: var(--ink-muted);
   --box-over: var(--white); /* a box pointed at: gold is never a state */
   --ui-tint: var(--ink-raised);
   --ui-pressed: var(--ink-disabled);
