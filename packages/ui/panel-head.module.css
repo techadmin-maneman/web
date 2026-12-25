@@ -19,7 +19,7 @@
   .handle {
     display: block;
     width: var(--sp-36);
-    height: 5px;
+    height: calc(var(--sp-4) + var(--hairline));
     margin: 0 auto;
     border-radius: var(--radius-pill);
     background: var(--ui-line);

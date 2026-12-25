@@ -5,6 +5,10 @@
 
 @layer ui {
   .drawer {
+    /* How far a finger has dragged it, and how long it takes to go back (./useDragShut.ts). */
+    --local-dragged: 0;
+    --local-move: var(--duration-travel);
+
     /* A box is as wide as the drawer or its cell of a form's grid, not its own width, so boxes one under another end
        together; a figure alone keeps its own, with its unit beside it. */
     --box-amount: 100%;
@@ -29,7 +33,7 @@
     background: var(--surface);
     color: var(--on-surface);
     transform: var(--local-away);
-    transition: transform var(--local-move, var(--duration-travel)) var(--ease-house);
+    transition: transform var(--local-move) var(--ease-house);
   }
 
   .drawer:is([open], [data-leaving]) {
@@ -49,7 +53,7 @@
   /* The page stays in view, dimmed a little, so the drawer reads as on top of it. */
   .drawer::backdrop {
     background: var(--scrim);
-    opacity: calc(1 - var(--local-dragged, 0));
+    opacity: calc(1 - var(--local-dragged));
   }
 
   .drawer[open]::backdrop {
