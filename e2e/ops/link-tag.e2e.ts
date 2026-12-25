@@ -175,11 +175,9 @@ test("says a link was deleted meanwhile, and keeps the drawer to choose another"
 async function expectClearOfFoot(page: Page) {
   const said = drawer(page).getByRole("alert");
   await expect(said).toBeInViewport({ ratio: 1 });
-  const footTop = await save(page).evaluate((button) => {
-    let at: HTMLElement | null = button as HTMLElement;
-    while (at !== null && getComputedStyle(at).position !== "sticky") at = at.parentElement;
-    return at?.getBoundingClientRect().top ?? 0;
-  });
+  const footTop = await save(page).evaluate(
+    (button) => button.closest("[data-panel-foot]")?.getBoundingClientRect().top ?? 0,
+  );
   const line = await said.boundingBox();
   expect((line?.y ?? 0) + (line?.height ?? 0)).toBeLessThanOrEqual(footTop);
 }
