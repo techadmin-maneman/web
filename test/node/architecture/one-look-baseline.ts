@@ -60,11 +60,11 @@ export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/tech/src/frame": 62,
   "apps/tech/src/guides": 17,
   "apps/tech/src/job": 80,
-  "apps/tech/src/kit": 37,
+  "apps/tech/src/kit": 35,
   "apps/tech/src/login": 9,
   "apps/tech/src/me": 32,
   "apps/tech/src/schedule": 13,
-  "apps/tech/src/steps": 147,
+  "apps/tech/src/steps": 145,
   "apps/tech/src/today": 36,
   "apps/tech/src/visit": 6,
   "apps/tech/src/waiting": 24,
@@ -129,7 +129,7 @@ export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/tech/src/steps": 13,
   "apps/tech/src/today": 6,
   "apps/tech/src/visit": 1,
-  "packages/ui": 105,
+  "packages/ui": 109,
   "site/src/components": 71,
   "site/src/islands": 40,
   "site/src/layouts": 4,
@@ -161,5 +161,14 @@ export const OWN_SIZES: Readonly<Record<string, readonly string[]>> = {
   // The boxes a code is typed in.
   "packages/ui/code-field.module.css": ["--fs-22"],
   // A page's title with one very long word, or a number, in it.
-  "packages/ui/page-header.module.css": ["--fs-20", "--fs-18", "--fs-18", "--fs-18"],
+  "packages/ui/page-header.module.css": [
+    "--fs-20",
+    "--fs-18",
+    "--fs-18",
+    "--fs-18",
+    "--fs-18",
+    "--fs-18",
+    "--fs-18",
+    "--fs-18",
+  ],
 };

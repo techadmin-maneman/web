@@ -64,8 +64,7 @@ test.describe("changing it", () => {
     await expect(sheet).toContainText(copy.doneBy(60, "10:40 am"));
     await expect(sheet).toContainText(copy.inclGst("Rs. 1,200"));
     await expect(sheet).toContainText(copy.byLink);
-    // The Close above the sheet stands on the page dimmed behind it, whose colour axe cannot read.
-    expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
+    expect(await axeViolations(page)).toEqual([]);
     await sheet.getByRole("button", { name: copy.change }).click();
     await expect(sureOf(page)).toContainText(copy.sure.body("Rs. 1,200"));
     expect(await axeViolations(page)).toEqual([]);

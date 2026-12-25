@@ -124,7 +124,7 @@ export default function StopMessages() {
         variant="primary"
         size="action"
         className={styles.stop}
-        settling={screen.busy}
+        busy={screen.busy}
         onClick={() => {
           void stop();
         }}

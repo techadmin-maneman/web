@@ -10,6 +10,23 @@ export function topmost(): Element | undefined {
   return open.findLast((each) => !opened.includes(each)) ?? opened.findLast((each) => open.includes(each));
 }
 
+/** What had the keyboard as each dialog opened. */
+const openers = new WeakMap<Element, Element>();
+
+const inClosed = (at: Element | null): Element | null => at?.closest("dialog:not([open])") ?? null;
+
+/**
+ * The browser hands the keyboard back as a dialog closes, but not of two that go together: the lower's opener cannot take
+ * it while the upper is open, and the upper's stood in the lower. It goes to the opener of the lowest that went.
+ */
+function handBack(closed: Element): void {
+  const { activeElement: at, body } = document;
+  if (at !== null && at !== body && inClosed(at) === null) return;
+  let to = openers.get(closed);
+  for (let beneath = inClosed(to ?? null); beneath !== null; beneath = inClosed(to ?? null)) to = openers.get(beneath);
+  if (to instanceof HTMLElement && to.isConnected) to.focus();
+}
+
 const listeners = new Set<() => void>();
 
 const tell = () => {
@@ -76,6 +93,7 @@ export function useModal(dialog: RefObject<HTMLDialogElement | null>): RefObject
     // As it is developed, React takes each part off the page and puts it back at once: that one was never leaving.
     takeBack.current?.();
     const watched = watchLeaving(shown);
+    if (document.activeElement !== null) openers.set(shown, document.activeElement);
     shown.showModal();
     opened.push(shown);
     tell();
@@ -84,6 +102,7 @@ export function useModal(dialog: RefObject<HTMLDialogElement | null>): RefObject
       watched.goes();
       watched.stop();
       shown.close();
+      handBack(shown);
       opened.splice(opened.indexOf(shown), 1);
       takeBack.current = watched.stays;
       tell();

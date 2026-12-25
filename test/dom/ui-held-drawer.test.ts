@@ -10,6 +10,8 @@ import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { ItemLine } from "../../apps/ops/src/lib/ItemLine.tsx";
 import { PieceList } from "../../apps/ops/src/stock/PieceScans.tsx";
 import { BackButton, CancelButton } from "../../packages/ui/CancelButton.tsx";
+import { DateRangeField } from "../../packages/ui/DateRange.tsx";
+import { DATES } from "../../packages/ui/date-words.ts";
 import { Dialog } from "../../packages/ui/Dialog.tsx";
 import { Drawer, DrawerFoot, type DrawerProps } from "../../packages/ui/Drawer.tsx";
 import { Popover } from "../../packages/ui/Popover.tsx";
@@ -390,6 +392,24 @@ describe("a drawer where something was changed by a plain press or a key", () =>
   const pieces = () => createElement(PieceList, { units: ["PC-1"], onUnits: gone });
   const time = () => createElement(TimePicker, { label: "Started", value: "", onTime: gone });
 
+  const days = () =>
+    createElement(DateRangeField, {
+      range: { from: "2026-12-01", to: "2026-12-03" },
+      onRange: gone,
+    });
+  const daysCleared = async () => {
+    act(() => {
+      document.querySelector<HTMLElement>("dialog [data-period] button")?.click();
+    });
+    // The calendar is a file of its own.
+    await vi.waitFor(async () => {
+      await act(async () => {
+        await twoFrames();
+      });
+      press(DATES.clear);
+    });
+  };
+
   beforeEach(() => {
     openDialogsAsJsdomCan();
     gone.mockClear();
@@ -399,13 +419,14 @@ describe("a drawer where something was changed by a plain press or a key", () =>
     ["a line taken out", line, named("Remove tape")],
     ["a piece taken off", pieces, named(stockLabels.removeLabel("PC-1"))],
     ["a time taken by the keys", time, timeByKeys],
+    ["its days cleared", days, daysCleared],
   ])("stays for a press outside after %s, and its cross still closes it", async (_, holds, change) => {
     draw(drawer("visit", holds()));
     // A time's grid is a file of its own.
     await act(async () => {
       await twoFrames();
     });
-    change();
+    await change();
     expect(gone).toHaveBeenCalled();
     // One press closes what stands over the drawer, where something does.
     pressOutside(dialogOf("visit"));

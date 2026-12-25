@@ -187,7 +187,7 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
   // What Approve and pay charges: the price less the paid advance, as the order is made.
   const due = price === null ? 0 : Math.max(0, price.amount - (shown.advance ?? 0));
   const held = busy || codeSending;
-  // The one tapped is drawn working and the other unavailable, so the client sees which is under way.
+  // The one tapped is drawn working and the other does nothing meanwhile, so the client sees which is under way.
   const working = (answer: typeof tapped) => busy && tapped === answer;
   return (
     <div className={styles.panel} data-ground="card">
@@ -211,7 +211,7 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
         <Button
           variant="primary"
           size="action"
-          disabled={held && !working("approve")}
+          settling={held && !working("approve")}
           busy={working("approve")}
           onClick={() => void approve()}
         >
@@ -222,7 +222,7 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
       <Button
         variant="secondary"
         size="control"
-        disabled={held && !working("not_this_one")}
+        settling={held && !working("not_this_one")}
         busy={working("not_this_one")}
         onClick={() => void notThisOne()}
       >

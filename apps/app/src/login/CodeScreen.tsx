@@ -128,7 +128,8 @@ function useAnother(props: Props) {
     fresh: pressed("fresh", props.onFresh),
     resend: pressed("resend", props.onResend),
   };
-  return { another, verifying: props.busy && !Object.values(another).some(({ busy }) => busy) };
+  const asked = Object.values(another).some(({ busy }) => busy);
+  return { another, submit: { busy: props.busy && !asked, settling: asked } };
 }
 
 /** A problem with the code, on the white the screen stands on. */
@@ -147,7 +148,7 @@ export function CodeScreen(props: Props) {
   const resendIn = useSecondsLeft(resendAt, apiNow);
   const smsIn = useSecondsLeft(smsAt, apiNow);
   const closed = problem?.kind === "closed" || (problem?.kind === "mismatch" && problem.left === 0);
-  const { another, verifying } = useAnother(props);
+  const { another, submit } = useAnother(props);
   useSmsCode(challenge.channel === "sms", setCode);
 
   useEffect(() => {
@@ -213,7 +214,7 @@ export function CodeScreen(props: Props) {
             id="code-digits"
             missing={!closed && code.length < ONE_TIME_CODE.digits ? missing.codeDigits : null}
             held={closed}
-            busy={verifying}
+            {...submit}
             type="submit"
             className={styles.primary}
           >

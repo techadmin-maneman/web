@@ -24,7 +24,10 @@ export const iconButtonLook = (className?: string, edged = false, size: IconButt
 /** The most a count says as itself. */
 const MOST = 99;
 
-type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "children" | "className"> & {
+type IconButtonProps = Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  "aria-label" | "children" | "className" | "title"
+> & {
   /** The icon's path, from @maneman/brand/icons. */
   readonly d: string;
   /** What it does, with its count where it has one: "Back", "Alerts, 3 new". */

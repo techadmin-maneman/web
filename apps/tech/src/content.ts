@@ -219,6 +219,8 @@ export const safety = localised({
   safeFailed: "That didn’t reach ops. Call them.",
   call112: "Call 112",
   close: "Close",
+  /** "Not sent, 4:12 pm": when the SOS that did not go was raised, with its day where that was an earlier one. */
+  notSent: (time: string) => `Not sent, ${time}`,
   failed: "SOS didn’t go through. Call ops or 112 now.",
 } as const);
 

@@ -9,6 +9,7 @@ import { JOB_ID, todayInIndia } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { atTheDoor } from "./on-phone.ts";
 import { startedThrough } from "./steps-fixtures.ts";
+import { closeUnsent } from "./unsent-sos.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
 const { safety } = techCopy;
@@ -40,8 +41,7 @@ test("the shield opens Safety: location shared, the SOS to hold, ops' line and 1
   await expect(sheet).toContainText(safety.hold);
   await expect(sheet.getByRole("link", { name: techCopy.ops.call })).toHaveAttribute("href", /^tel:\+/);
   await expect(sheet.getByRole("link", { name: safety.call112 })).toHaveAttribute("href", "tel:112");
-  // The way out sits on the sheet's dark ::backdrop, which axe cannot see: it would judge paper's words on paper.
-  expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
+  expect(await axeViolations(page)).toEqual([]);
 });
 
 test("an SOS let go before three seconds sends nothing", async ({ page }) => {
@@ -58,6 +58,8 @@ test("an SOS held for three seconds goes with the visit and where the phone is, 
 
   await expect(page.getByText(/^SOS sent \d{1,2}:\d{2}\s[ap]m$/)).toBeVisible();
   await expect(page.getByText(safety.sentBody)).toBeVisible();
+  // The SOS held has gone, and the keyboard with it, to the sheet it was in.
+  await expect(page.getByRole("heading", { name: safety.title })).toBeFocused();
   const sent = fake.writes.find((write) => write.path === "/api/tech/sos");
   expect(sent?.body).toMatchObject({ job_id: JOB_ID, position: { lat: 28.39, lng: 77.07 } });
   // The closer reading follows to the SOS itself, and raises nothing again.
@@ -162,8 +164,7 @@ test("the sheet closes while an SOS is on its way, and one that cannot go opens 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   refuse(undefined);
   await expect(page.getByRole("alert").filter({ hasText: safety.failed })).toBeVisible();
-  await page.goBack();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await closeUnsent(page);
   await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}/checklist$`));
 });
 

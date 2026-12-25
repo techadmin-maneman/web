@@ -416,6 +416,9 @@ test("takes a line off by its bin while there are two or more, the last of an or
   await expect(drawer(page).getByRole("button", { name: /^Remove/ })).toHaveCount(0);
   // The keyboard stays in the drawer.
   await expect.poll(() => drawer(page).evaluate((open) => open.contains(document.activeElement))).toBe(true);
+  // A line taken off is not lost to a press beside the drawer.
+  await page.mouse.click(4, 400);
+  await expect(drawer(page).getByRole("heading", { level: 3 })).toHaveCount(1);
 });
 
 for (const width of [390, 1440]) {

@@ -204,3 +204,65 @@ describe("a sheet with its answer on its way", () => {
     expect(heard).toEqual([]);
   });
 });
+
+describe("a sheet only its cross closes", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const drawCrossOnly = (crossOnly = true): HTMLDialogElement => {
+    act(() => {
+      root.render(createElement(Sheet, { title: "Title", closeLabel: "Close", crossOnly, onClose, children: "x" }));
+    });
+    const sheet = document.querySelector("dialog");
+    if (sheet === null) throw new Error("No sheet");
+    return sheet;
+  };
+  const press = (sheet: HTMLDialogElement) => {
+    act(() => {
+      sheet.querySelector("button")?.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    });
+  };
+  const letGo = (sheet: HTMLDialogElement) => {
+    act(() => {
+      sheet.querySelector("button")?.click();
+    });
+  };
+
+  it.each(ways.slice(1))("is not closed by %s", (_, leave) => {
+    const sheet = drawCrossOnly();
+    vi.advanceTimersByTime(600);
+    act(() => {
+      leave(sheet);
+    });
+    expect(closed).toBe(0);
+    expect(sheet.open).toBe(true);
+    press(sheet);
+    letGo(sheet);
+    expect(closed).toBe(1);
+  });
+
+  it("takes a press on its cross begun half a second after it opens, and none begun before, however long", () => {
+    const sheet = drawCrossOnly();
+    vi.advanceTimersByTime(400);
+    press(sheet);
+    vi.advanceTimersByTime(700);
+    letGo(sheet);
+    expect(closed).toBe(0);
+    letGo(sheet);
+    expect(closed).toBe(1);
+  });
+
+  it("counts the half second from when it becomes one, in a sheet open already", () => {
+    const sheet = drawCrossOnly(false);
+    vi.advanceTimersByTime(5000);
+    press(sheet);
+    drawCrossOnly();
+    letGo(sheet);
+    expect(closed).toBe(0);
+    expect(sheet.open).toBe(true);
+  });
+});

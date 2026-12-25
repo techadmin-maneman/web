@@ -279,7 +279,6 @@ export function CallFinds({ asks, used, keep }: Omit<Adding, "keep"> & { readonl
                   d={ICONS.cross}
                   size="small"
                   label={copy.finds.remove(ask.name)}
-                  title={copy.finds.remove(ask.name)}
                   disabled={isHeld}
                   onClick={() => void remove(ask.key)}
                 />

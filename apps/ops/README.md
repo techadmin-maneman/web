@@ -21,7 +21,7 @@ named as its path is; the calls several pages share, the client itself, and the 
 
 Each folder makes its calls through its own module, `<folder>-api.ts`. The navigation's entries, Settings' pages and
 every old address that moved are `src/route.ts`'s; the frame is `frame/Shell.tsx`, a row's form or a list's way
-to add opens in `@maneman/ui/FormDrawer` or `@maneman/ui/DrawerButton`, and the dark theme is
+to add opens in `@maneman/ui/Drawer` or `@maneman/ui/DrawerButton`, and the dark theme is
 `styles/theme.css` (docs/decisions/0208-the-console-redesigned.md).
 
 What every section shares sits beside them: `frame/` (the shell, the navigation, the account, Mine, search, the page

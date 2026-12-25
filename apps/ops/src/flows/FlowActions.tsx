@@ -7,6 +7,7 @@ import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Notice } from "@maneman/ui/Notice";
 import { Toast } from "@maneman/ui/Toast";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useMemo, useState } from "react";
 import { editing as words } from "../content/flow-drawers.ts";
@@ -150,7 +151,9 @@ interface HeadProps {
 function HeadButtons({ flow, acts: { ask, turn, busy }, isPublishable }: HeadProps) {
   const isNew = flow.version === null;
   const hasDraft = flow.versions.some((version) => version.published_at === null);
-  const quiet = { variant: "secondary", size: "small", busy } as const;
+  // Only this one sends from here: the others open a drawer, and wait.
+  const pressed = usePressed(busy);
+  const quiet = { variant: "secondary", size: "small", settling: busy } as const;
   return (
     <PageActions>
       <Button {...quiet} icon={ACTION_ICONS.pencil} onClick={ask("rename")}>
@@ -172,7 +175,7 @@ function HeadButtons({ flow, acts: { ask, turn, busy }, isPublishable }: HeadPro
         </Button>
       )}
       {!isNew && !flow.on && (
-        <Button {...quiet} icon={ACTION_ICONS.power} onClick={() => void turn(true, false)}>
+        <Button {...quiet} icon={ACTION_ICONS.power} {...pressed("on", () => void turn(true, false))}>
           {words.turn.on}
         </Button>
       )}

@@ -98,6 +98,13 @@ function Panel(props: {
   );
 }
 
+/** Puts the keyboard in the panel, where it is open already. */
+function focusOpen(id: string): boolean {
+  const shown = document.getElementById(id);
+  if (shown !== null) focusMenu(shown);
+  return shown !== null;
+}
+
 export function Popover({
   label,
   title,
@@ -159,7 +166,7 @@ export function Popover({
           if (event.key !== "ArrowDown" || busy) return;
           event.preventDefault();
           byKey.current = true;
-          setOpen(true);
+          if (!focusOpen(id)) setOpen(true);
         }}
         onClick={({ detail }) => {
           byKey.current = detail === 0;

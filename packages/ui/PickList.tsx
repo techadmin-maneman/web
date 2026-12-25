@@ -71,7 +71,7 @@ function usePicking(
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       const step = event.key === "ArrowDown" ? 1 : -1;
       if (shown.length > 0) show((at + step + shown.length) % shown.length);
-    } else if (event.key === "Enter") {
+    } else if (event.key === "Enter" || (event.key === " " && items.length <= GLANCE)) {
       const item = shown[at];
       if (item !== undefined) take(item);
     } else if (event.key === "Escape") onClose();

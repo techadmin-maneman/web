@@ -73,6 +73,8 @@ export function useDragShut(panel: RefObject<HTMLElement | null>, shut: (() => v
   return {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (shut === null || !event.isPrimary || event.button !== 0) return;
+      // One let go where nothing here heard it, off the head or outside the window, left the panel down.
+      if (panel.current?.dataset.dragging !== undefined) springBack(panel.current);
       drag.current = {
         pointer: event.pointerId,
         from: event.clientY,
@@ -83,6 +85,11 @@ export function useDragShut(panel: RefObject<HTMLElement | null>, shut: (() => v
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       const now = drag.current;
       if (now?.pointer !== event.pointerId || panel.current === null) return;
+      // A mouse let go off the head comes back over it with no button down: it drags nothing.
+      if (event.buttons === 0) {
+        letGo(event, false);
+        return;
+      }
       const by = event.clientY - now.from;
       if (!now.moving && by < TAP) return;
       if (!now.moving) {

@@ -46,8 +46,8 @@ function draw(props: { held?: boolean; outsideTapCloses?: boolean; onCancel?: ()
   return sheet;
 }
 
-function finger(at: Element, type: string, y: number, time: number): void {
-  const event = new MouseEvent(type, { bubbles: true, clientY: y, button: 0 });
+function finger(at: Element, type: string, y: number, time: number, buttons = 1): void {
+  const event = new MouseEvent(type, { bubbles: true, clientY: y, button: 0, buttons });
   Object.defineProperties(event, {
     pointerId: { value: 1 },
     isPrimary: { value: true },
@@ -81,6 +81,32 @@ describe("a sheet under a finger", () => {
     expect(sheet.style.getPropertyValue("--local-dragged")).toBe("0.2");
     finger(head, "pointermove", 40, 200);
     expect(sheet.style.transform).toBe("translateY(0px)");
+  });
+
+  it("does not follow a mouse let go off the head and brought back, and goes back to its place", () => {
+    const sheet = draw();
+    const head = sheet.querySelector("h2");
+    if (head === null) throw new Error("No head");
+    finger(head, "pointerdown", 100, 0);
+    finger(head, "pointermove", 130, 100, 0);
+    expect(sheet.style.transform).toBe("");
+
+    finger(head, "pointerdown", 100, 200);
+    finger(head, "pointermove", 130, 300);
+    expect(sheet.style.transform).toBe("translateY(30px)");
+    finger(head, "pointermove", 140, 400, 0);
+    expect(sheet.style.transform).toBe("");
+    expect(sheet.open).toBe(true);
+  });
+
+  it("is back in its place at the next press, where its last was never let go", () => {
+    const sheet = draw();
+    const head = sheet.querySelector("h2");
+    if (head === null) throw new Error("No head");
+    finger(head, "pointerdown", 100, 0);
+    finger(head, "pointermove", 130, 100);
+    finger(head, "pointerdown", 100, 200);
+    expect(sheet.style.transform).toBe("");
   });
 
   it("closes past a third of its height", () => {

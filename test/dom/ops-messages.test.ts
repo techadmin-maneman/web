@@ -17,7 +17,7 @@ import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { RECORD } from "../../e2e/ops/fixtures/clients.ts";
-import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { openDialogsAsJsdomCan, pressBeside } from "./dialogs.ts";
 import { Shell } from "../../apps/ops/src/frame/Shell.tsx";
 import { ARJUN, IMRAN, STRANGER } from "./ops-messages-fixtures.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
@@ -61,7 +61,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date("2026-09-21T06:00:00Z"), toFake: ["Date"] });
   decided = () => Response.json({ ok: true });
   remedies = [AWAITING];
-  // The drawers open beside the page, as modal dialogs (../../packages/ui/FormDrawer.tsx).
+  // The drawers open beside the page, as modal dialogs (../../packages/ui/Drawer.tsx).
   openDialogsAsJsdomCan();
   // A chat opened brings its pane into view, which jsdom cannot scroll.
   Reflect.set(Element.prototype, "scrollIntoView", () => undefined);
@@ -289,6 +289,13 @@ const carePersonFact = () =>
   [...document.body.querySelectorAll("dt")].find((each) => each.textContent === copy.carePerson.label)
     ?.nextElementSibling?.textContent;
 
+/** Presses the button of these words. */
+function pressNamed(label: string): void {
+  act(() => {
+    [...document.body.querySelectorAll("button")].find((each) => each.textContent.trim() === label)?.click();
+  });
+}
+
 describe("the Messages page", () => {
   it("lists the chats waiting on us, a number we don’t know by the number", async () => {
     await show();
@@ -388,9 +395,7 @@ describe("the Messages page", () => {
       await answered();
     });
     await act(async () => {
-      [...document.body.querySelectorAll("button")]
-        .find((each) => each.textContent.trim() === copy.carePerson.move)
-        ?.click();
+      pressNamed(copy.carePerson.move);
       await answered();
     });
     expect(posted).toEqual([
@@ -420,11 +425,7 @@ describe("the Messages page", () => {
     await showSettings();
     const list = document.body.querySelector('[aria-labelledby="quick-replies"]') ?? page;
     expect(list.textContent).toContain(LATE.title);
-    act(() => {
-      [...document.body.querySelectorAll("button")]
-        .find((each) => each.textContent.trim() === copy.quick.addOne)
-        ?.click();
-    });
+    pressNamed(copy.quick.addOne);
     const title = document.body.querySelector<HTMLInputElement>('input[maxlength="60"]');
     const text = [...document.body.querySelectorAll("textarea")].find((each) => each.maxLength === 1000);
     act(() => {
@@ -451,11 +452,7 @@ describe("the Messages page", () => {
   // A quick reply could be added and retired, never changed.
   it("changes a quick reply in its own form, its title and words as they stand", async () => {
     await showSettings();
-    act(() => {
-      [...document.body.querySelectorAll("button")]
-        .find((each) => each.textContent.trim() === copy.quick.change(LATE.title))
-        ?.click();
-    });
+    pressNamed(copy.quick.change(LATE.title));
     const title = document.body.querySelector<HTMLInputElement>('input[maxlength="60"]');
     expect(title?.value).toBe(LATE.title);
     act(() => {
@@ -464,15 +461,21 @@ describe("the Messages page", () => {
       title.dispatchEvent(new Event("input", { bubbles: true }));
     });
     await act(async () => {
-      [...document.body.querySelectorAll("button")]
-        .find((each) => each.textContent.trim() === copy.quick.save)
-        ?.click();
+      pressNamed(copy.quick.save);
       await answered();
     });
     expect(posted.at(-1)).toEqual({
       path: `/api/quick-replies/${LATE.id}`,
       body: { title: "See you then", text: LATE.text },
     });
+  });
+
+  it("keeps a quick reply a name was put in, for a press beside its drawer", async () => {
+    await showSettings();
+    pressNamed(copy.quick.change(LATE.title));
+    pressNamed(copy.quick.insertName);
+    pressBeside();
+    expect(document.body.querySelector("textarea")?.value.split("{name}")).toHaveLength(3);
   });
 
   it("gives free visits from the chat, with why", async () => {
@@ -671,9 +674,7 @@ describe("the Messages page", () => {
   it("takes the signed-in member off shift", async () => {
     await showSettings();
     await act(async () => {
-      [...document.body.querySelectorAll("button")]
-        .find((each) => each.textContent.trim() === copy.team.goOff)
-        ?.click();
+      pressNamed(copy.team.goOff);
       await answered();
     });
     expect(posted.at(-1)).toEqual({ path: "/api/care-team/shift", body: { on: false } });

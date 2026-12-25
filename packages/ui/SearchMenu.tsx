@@ -51,6 +51,7 @@ function useMenu(value: string, results: readonly SearchResult[], stands?: boole
   const root = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState(false);
   const [moved, setMoved] = useState(-1);
+  const [pointed, setPointed] = useState(false);
   // With nothing typed, only one moved to: the first of a whole list is nobody's choice.
   const active = Math.min(moved === -1 && value.trim() !== "" ? 0 : moved, results.length - 1);
   // Open where it has something to show: a result, or the line that says none matches or that it is still asking.
@@ -100,6 +101,7 @@ function useMenu(value: string, results: readonly SearchResult[], stands?: boole
       setOpened(true);
       if (results.length === 0) return;
       const step = event.key === "ArrowDown" ? 1 : -1;
+      setPointed(false);
       setMoved((active + step + results.length) % results.length);
     } else if (event.key === "Enter") {
       event.preventDefault();
@@ -112,6 +114,11 @@ function useMenu(value: string, results: readonly SearchResult[], stands?: boole
     root,
     open,
     active,
+    pointed,
+    mark: (to: number) => {
+      setPointed(true);
+      setMoved(to);
+    },
     choose,
     onKeyDown,
     show: () => {
@@ -130,16 +137,20 @@ function Results({
   id,
   label,
   groups,
-  active,
   typed,
-  onChoose,
+  menu: { active, pointed, mark, choose },
 }: {
   readonly id: string;
   readonly label: string;
   readonly groups: readonly SearchGroup[];
-  readonly active: number;
   readonly typed: string;
-  readonly onChoose: (result: SearchResult) => void;
+  readonly menu: {
+    readonly active: number;
+    /** Marked by the pointer, and so in sight already. */
+    readonly pointed: boolean;
+    readonly mark: (at: number) => void;
+    readonly choose: (result: SearchResult) => void;
+  };
 }) {
   let at = -1;
   return (
@@ -153,6 +164,7 @@ function Results({
           )}
           {group.results.map((result) => {
             at += 1;
+            const here = at;
             return (
               <button
                 key={result.key}
@@ -161,14 +173,17 @@ function Results({
                 role="option"
                 tabIndex={-1}
                 aria-selected={at === active}
-                ref={at === active ? inView : null}
+                ref={at === active && !pointed ? inView : null}
                 className={typeLook("body", styles.option)}
+                onPointerMove={(event) => {
+                  if (event.pointerType === "mouse") mark(here);
+                }}
                 onPointerDown={(event) => {
                   // The box keeps the keyboard, so the panel stays open until the choice is made.
                   event.preventDefault();
                 }}
                 onClick={() => {
-                  onChoose(result);
+                  choose(result);
                 }}
               >
                 <span className={styles.label}>
@@ -335,7 +350,7 @@ export function SearchMenu({
       )}
       {menu.open && (
         <Panel inPlace={(inPlace ?? stands) === true} at={menu.root}>
-          <Results id={id} label={label} groups={shown} active={menu.active} typed={value} onChoose={menu.choose} />
+          <Results id={id} label={label} groups={shown} typed={value} menu={menu} />
           <Said state={state} nothing={results.length === 0} none={none} />
         </Panel>
       )}

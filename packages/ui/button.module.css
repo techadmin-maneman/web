@@ -126,6 +126,11 @@
     vertical-align: middle;
   }
 
+  /* As wide as its words, where what holds it lays its lines one under the other too; a screen's own width wins. */
+  :where(.inRow) {
+    width: fit-content;
+  }
+
   .words {
     min-width: 0;
   }

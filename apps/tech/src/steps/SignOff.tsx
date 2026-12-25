@@ -5,10 +5,9 @@
 // the outbox, so both work with no signal.
 
 import { Button } from "@maneman/ui/Button";
+import { Field, TextArea } from "@maneman/ui/Field";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { Sheet } from "@maneman/ui/Sheet";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { Field, TextArea } from "@maneman/ui/Field";
 import { useEffect, useState } from "react";
 import type { Job } from "../api.ts";
 import { signOff as copy, visit } from "../content.ts";
@@ -168,7 +167,6 @@ function Signing({
   const standing = standingOf(job, held);
   const sync = useSyncWords(job.id);
   const unsent = held === undefined ? null : sync;
-  const [busy, once] = useOneAtATime();
   const listening = standing === "asked" || standing === "flagged";
   useEffect(() => {
     if (!listening) return;
@@ -178,21 +176,17 @@ function Signing({
     };
   }, [listening, readAgain]);
   const closes = standing === "signed" || standing === "declined";
-  const ask = () =>
-    once(async () => {
-      await queueAndSend("sign_off_request", job.id, {}, job.starts_at);
-    });
   return (
     <StepFrame
       job={job}
       title={visit.screens.sign_off}
       action={actionWords(standing)}
-      ready={!busy && standing !== "asked"}
+      ready={standing !== "asked"}
       unfinished={unsent ?? copy.unfinished}
       onBack={back}
-      onAction={() => {
+      onAction={async () => {
         if (closes) go(stepPath(job.id, "outcome"));
-        else void ask();
+        else await queueAndSend("sign_off_request", job.id, {}, job.starts_at);
       }}
     >
       <div className={styles.content}>

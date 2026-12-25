@@ -1,0 +1,153 @@
+// An SOS that did not reach ops (docs/decisions/0248-safety.md): said over whatever screen the technician is on by then,
+// after the app was closed, and hours later, with when it was tried; and there to hold again. One whose answer was lost
+// is never said not to have gone where the API holds it.
+
+import type { Page } from "@playwright/test";
+import { expect, test } from "../support.ts";
+import { axeViolations } from "../a11y.ts";
+import { JOB_ID, todayInIndia } from "./fixtures.ts";
+import { fakeTech, type Fake } from "./fake-tech.ts";
+import { atTheDoor } from "./on-phone.ts";
+import { startedThrough } from "./steps-fixtures.ts";
+import { tab } from "./tabs.ts";
+import { closeUnsent } from "./unsent-sos.ts";
+import * as techCopy from "../../apps/tech/src/content.ts";
+
+const { safety } = techCopy;
+
+const sheet = (page: Page) => page.getByRole("dialog", { name: safety.title });
+const failed = (page: Page) => sheet(page).getByRole("alert").filter({ hasText: safety.failed });
+
+async function hold(page: Page): Promise<void> {
+  await page.getByRole("button", { name: new RegExp(`^${safety.sos}`) }).hover();
+  await page.mouse.down();
+  await page.waitForTimeout(3400);
+  await page.mouse.up();
+}
+
+/** An SOS held on a visit's step and its sheet closed: no answer comes, and `answer` says when, and if the API kept it. */
+async function raisedAndLeft(page: Page): Promise<{ fake: Fake; answer: (how: "lost" | "kept") => void }> {
+  const fake = await fakeTech(page);
+  await atTheDoor(page);
+  startedThrough(fake, "before_photos");
+  await page.goto(`/jobs/${JOB_ID}/checklist`);
+  await page.getByRole("button", { name: safety.open }).click();
+  const { promise, resolve } = Promise.withResolvers<"lost" | "kept">();
+  await page.route("**/api/tech/sos", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    if ((await promise) === "kept") {
+      fake.sos = { id: "5e000000-0000-4000-8000-000000000001", sent_at: new Date().toISOString(), safe: false };
+    }
+    return route.abort("internetdisconnected");
+  });
+  await hold(page);
+  await expect(page.getByRole("status").filter({ hasText: safety.sending })).toBeVisible();
+  await page.getByRole("button", { name: safety.close, exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  return { fake, answer: resolve };
+}
+
+/** Back to Today by the screens' own way back, the app never read again. */
+async function toToday(page: Page): Promise<void> {
+  const today = page.getByRole("heading", { name: "3 jobs today" });
+  await expect(async () => {
+    if (!(await today.isVisible()))
+      await page.getByRole("button", { name: techCopy.steps.back }).click({ timeout: 500 });
+    await expect(today).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await expect(page.getByRole("button", { name: safety.open })).toHaveCount(0);
+}
+
+test("is said on Today, where there is no shield; closed, it is not said again", async ({ page }) => {
+  const { answer } = await raisedAndLeft(page);
+  await toToday(page);
+  answer("lost");
+  await expect(failed(page)).toContainText(/Not sent, \d{1,2}:\d{2}\s[ap]m/);
+  await expect(sheet(page).getByRole("link", { name: safety.call112 })).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+
+  await closeUnsent(page);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+for (const over of ["today", "kit"] as const) {
+  test(`stays on ${over} through a tap outside, a drag, Escape and Back, and goes by its cross`, async ({ page }) => {
+    const { answer } = await raisedAndLeft(page);
+    await toToday(page);
+    if (over === "kit") {
+      await tab(page, techCopy.tabs.kit).click();
+      await expect(page).toHaveURL(/\/kit$/);
+    }
+    const at = page.url();
+    answer("lost");
+    await expect(failed(page)).toBeVisible();
+    const box = await sheet(page).boundingBox();
+    if (box === null) throw new Error("No sheet");
+
+    await page.mouse.click(box.x + box.width / 2, box.y / 2);
+    await expect(failed(page)).toBeVisible();
+
+    await page.mouse.move(box.x + box.width / 2, box.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height, { steps: 8 });
+    await page.mouse.up();
+    await expect(failed(page)).toBeVisible();
+    await expect.poll(async () => (await sheet(page).boundingBox())?.y).toBe(box.y);
+
+    // The second Escape a browser would close it on, whatever the page says.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(failed(page)).toBeVisible();
+
+    await page.goBack();
+    await page.goBack();
+    await expect(failed(page)).toBeVisible();
+    expect(page.url()).toBe(at);
+
+    await closeUnsent(page);
+    expect(page.url()).toBe(at);
+  });
+}
+
+test("is said on Kit, and goes at the second try in the same sheet", async ({ page }) => {
+  const { fake, answer } = await raisedAndLeft(page);
+  await toToday(page);
+  await tab(page, techCopy.tabs.kit).click();
+  await expect(page).toHaveURL(/\/kit$/);
+  answer("lost");
+  await expect(failed(page)).toBeVisible();
+
+  await page.unroute("**/api/tech/sos");
+  await hold(page);
+  await expect(sheet(page)).toContainText(safety.sentBody);
+  await expect(failed(page)).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  // For the visit it was first raised on.
+  expect(fake.writes.find((write) => write.path === "/api/tech/sos")?.body).toMatchObject({ job_id: JOB_ID });
+});
+
+test("is said as the app opens again hours later, closed while it went, with when it was tried", async ({ page }) => {
+  await page.clock.install({ time: new Date(`${todayInIndia()}T04:05:00.000Z`) });
+  await raisedAndLeft(page);
+  await page.goto("about:blank");
+  await page.clock.fastForward(3 * 60 * 60_000);
+  await page.goto("/kit");
+  await expect(failed(page)).toContainText(/Not sent, 9:3\d\sam/);
+});
+
+test("is never said where its answer was lost and the API holds it", async ({ page }) => {
+  const { answer } = await raisedAndLeft(page);
+  await toToday(page);
+  const asked = page.waitForResponse((response) => response.url().endsWith("/api/tech/sos"));
+  answer("kept");
+  await asked;
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.goto(`/jobs/${JOB_ID}/checklist`);
+  await page.getByRole("button", { name: safety.open }).click();
+  await expect(sheet(page)).toContainText(safety.sentBody);
+});

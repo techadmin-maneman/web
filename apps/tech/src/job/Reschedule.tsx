@@ -1,6 +1,7 @@
 // Ask ops to reschedule, from the job (docs/prompts/tech-redesign.md, "Job"; docs/decisions/0249-schedule-kit-and-me.md):
 // a sheet with why, sent straight with signal; once asked, the card says when and why until ops settle it. A visit
-// closed, called off or given away since says so, rather than asking again. The sheet stays until it is answered.
+// closed, called off or given away since says so, rather than asking again. The sheet may be left while it sends, since
+// Safety is behind it and the card says what came of it.
 
 import { Button } from "@maneman/ui/Button";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
@@ -55,7 +56,6 @@ function RescheduleSheet(props: {
     <Sheet
       title={copy.open}
       closeLabel={copy.close}
-      held={busy}
       foot={
         <Button
           variant="primary"
@@ -92,12 +92,16 @@ function RescheduleSheet(props: {
             <Refused problem={problem} />
           </div>
         )}
+        {/* There from the start, as the prototype draws it, and off until a reason is picked. */}
       </div>
     </Sheet>
   );
 }
 
-/** The way to ask, on a visit not yet closed; or, once asked, when and why, as the card last said or as just sent. */
+/**
+ * The way to ask, on a visit not yet closed; or, once asked, when and why, as the card last said or as just sent. An ask
+ * refused once its sheet was left says why beneath the way to ask again.
+ */
 export function Reschedule({ job }: { readonly job: Job }) {
   const onCard = job.reschedule_asked;
   const [sent, setSent] = useState<Asked | null>(null);
@@ -140,6 +144,11 @@ export function Reschedule({ job }: { readonly job: Job }) {
       >
         {copy.open}
       </Button>
+      {!open && problem !== null && (
+        <div role="alert">
+          <Refused problem={problem} />
+        </div>
+      )}
       {open && (
         <RescheduleSheet
           reason={reason}
@@ -150,7 +159,8 @@ export function Reschedule({ job }: { readonly job: Job }) {
           onClose={() => {
             setOpen(false);
             setProblem(null);
-            setReason(null);
+            // Opened again while it sends, it shows what is on its way.
+            if (!busy) setReason(null);
           }}
         />
       )}

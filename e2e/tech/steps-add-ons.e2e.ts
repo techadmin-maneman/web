@@ -42,8 +42,7 @@ test("one row lists what the visit may take, and its sheet says the time, the pr
   const list = listOf(page);
   await expect(list).toContainText(copy.offerLine(facts.inclGst("Rs. 800"), 30, 2));
   await expect(list).toContainText(copy.offerLine(facts.inclGst("Rs. 500"), 20, 3));
-  // The Cancel above the sheet stands on the page dimmed behind it, whose colour axe cannot read.
-  expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
+  expect(await axeViolations(page)).toEqual([]);
 
   await list.getByRole("button", { name: /^Scalp treatment/ }).click();
   const sheet = sheetOf(page, SCALP);
@@ -52,7 +51,7 @@ test("one row lists what the visit may take, and its sheet says the time, the pr
   await expect(sheet).toContainText(facts.byLink);
   await expect(sheet).toContainText(`${copy.inKit}3`);
   await expect(sheet.getByText(copy.late(null))).toHaveCount(0);
-  expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
+  expect(await axeViolations(page)).toEqual([]);
 
   await sheet.getByRole("button", { name: copy.addOne(SCALP.name) }).click();
   await expect(sheet).toHaveCount(0);

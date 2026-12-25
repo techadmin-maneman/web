@@ -614,8 +614,7 @@ test("a demo closed sends an advance link from its own section, after the sheet 
   await expect(sheet).toContainText(`${copy.sheet.balance}Rs. 36,000, by link before the fit`);
   await expect(sheet).toContainText(`${copy.sheet.link}Open 24 hours`);
   await expect(sheet).toContainText(copy.sheet.refundable);
-  // The Close above the sheet stands on the page dimmed behind it, whose colour axe cannot read.
-  expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
+  expect(await axeViolations(page)).toEqual([]);
   await sheet.getByRole("button", { name: copy.sheet.send }).click();
 
   const sure = page.getByRole("dialog", { name: copy.sure.title("Rohit M.", "Rs. 9,000") });

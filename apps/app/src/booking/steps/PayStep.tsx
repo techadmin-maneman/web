@@ -270,6 +270,7 @@ function PayFooter(props: {
   busy: boolean;
   problem: string | null;
   held: boolean;
+  settling: boolean;
   missing: string | null;
   creditNote: boolean;
   onPay: () => void;
@@ -286,6 +287,7 @@ function PayFooter(props: {
         className={styles.primary}
         busy={props.busy}
         held={props.held}
+        settling={props.settling}
         missing={props.missing}
         onClick={props.onPay}
       >
@@ -374,7 +376,8 @@ export function PayStep(
           moving={moving}
           busy={props.busy}
           problem={props.problem}
-          held={codeSending || left === 0}
+          held={left === 0}
+          settling={codeSending}
           missing={asksAgreement && !agreed ? missing.agreeTerms : null}
           creditNote={stake.kind === "credit" && !late}
           onPay={props.onPay}

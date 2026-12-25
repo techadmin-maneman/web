@@ -7,11 +7,12 @@ import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, empty, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { campaignLinks as copy } from "../../apps/ops/src/content/campaign-links.ts";
-import { clients } from "../../apps/ops/src/content.ts";
+import { clients, shell } from "../../apps/ops/src/content.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { clientFilters } from "../../apps/ops/src/content/client-city.ts";
 import { CLOSE, deleting, tables } from "../../packages/ui/words.ts";
-import { expectDaysNarrow } from "./period.ts";
+import { expectNoPanel, leavingOf } from "./panel-leaving.ts";
+import { daysButton, expectDaysNarrow } from "./period.ts";
 import { expectRowsAlike, expectTableFits, expectTotals } from "./table-fits.ts";
 
 const GREEN_VALLEY = {
@@ -216,6 +217,56 @@ for (const size of [
 }
 
 // Drawn a moment after the rows, the count beside the title moved them.
+for (const size of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test.describe(`a panel closing at ${String(size.width)}`, () => {
+    test.describe("as it slides", () => {
+      test.use({ reducedMotion: "no-preference" });
+      test("is laid out as it was open: a drawer with a search, a choice and a table", async ({ page }) => {
+        await open(page, size, PEOPLE);
+        await figure(page, copy.peopleFrom(3, GREEN_VALLEY.name)).click();
+        const drawer = page.getByRole("dialog", { name: copy.peopleFrom(3, GREEN_VALLEY.name) });
+        await expect(drawer.getByRole("link")).toHaveCount(3);
+        await drawer.evaluate((panel) => Promise.all(panel.getAnimations().map((each) => each.finished)));
+        const { moved, parts, moves } = await leavingOf(page, () => page.keyboard.press("Escape"));
+        expect(moved).toEqual([]);
+        expect(parts).toBeGreaterThan(40);
+        expect(moves).toMatch(/go$|_go_/);
+        await expectNoPanel(page);
+      });
+    });
+
+    test("only fades with less motion, a drawer and a menu", async ({ page }) => {
+      await open(page, size);
+      await openRecord(page, GREEN_VALLEY.name);
+      const drawer = await leavingOf(page, () => page.keyboard.press("Escape"));
+      expect(drawer).toMatchObject({ moves: "mm-fade", moved: [] });
+      await expectNoPanel(page);
+      // At a desk a menu, and on a phone the sheet a choice opens as.
+      const account = page.getByRole("button", { name: shell.account.named("") });
+      const menuButton = size.width > 600 ? account : daysButton(page.getByRole("main"), tables.period);
+      await menuButton.filter({ visible: true }).click();
+      const menu = await leavingOf(page, () => page.keyboard.press("Escape"));
+      expect(menu).toMatchObject({ moves: "mm-fade", moved: [] });
+      await expectNoPanel(page);
+    });
+
+    test("goes with its page, leaving nothing over the next", async ({ page }) => {
+      await open(page, size, PEOPLE);
+      await figure(page, copy.peopleFrom(3, GREEN_VALLEY.name)).click();
+      await page.getByRole("dialog").getByRole("link").first().click();
+      await expect(page).toHaveURL(new RegExp(`/clients/${KARAN}`));
+      await expectNoPanel(page);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/campaign-links$/);
+      await expect(figure(page, copy.peopleFrom(3, GREEN_VALLEY.name))).toBeVisible();
+      await expectNoPanel(page);
+    });
+  });
+}
+
 test("says how many are live as its rows are drawn, never after", async ({ page }) => {
   await page.addInitScript((live) => {
     new MutationObserver((_, watching) => {

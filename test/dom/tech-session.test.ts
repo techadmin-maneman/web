@@ -12,6 +12,7 @@ import { leaveSignedOut } from "../../apps/tech/src/store/set-aside.ts";
 import { events, queue } from "../../apps/tech/src/store/outbox.ts";
 import { noOnes, settleFirst } from "../../apps/tech/src/store/settled.ts";
 import { isSigningOut, signingOut } from "../../apps/tech/src/store/signing-out.ts";
+import { keepUnsentSos, keptUnsentSos } from "../../apps/tech/src/store/unsent-sos.ts";
 import { useDraft } from "../../apps/tech/src/steps/drafts.ts";
 import { JOB_ID, ME, NOTHING_DONE } from "../../e2e/tech/fixtures.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -267,6 +268,20 @@ describe("the phone, once someone signs in", () => {
     expect(await opened()).toEqual({ kind: "out", why: "fresh" });
     answer();
     await leaving;
+  });
+
+  it("keeps whose an SOS that did not go is, over their signing out, for them alone to be told", async () => {
+    await keepMe(IMRAN);
+    apiSays(IMRAN);
+    const hook = renderHook(() => useSessionLifecycle());
+    await turns();
+    const unsent = { at: "2026-11-12T10:42:00.000Z", job_id: null, technician_id: IMRAN.id };
+    keepUnsentSos(unsent);
+    await act(async () => {
+      expect(await hook.current().signOut()).toBe("signed-out");
+    });
+    expect(keptUnsentSos()).toEqual(unsent);
+    hook.unmount();
   });
 
   it("is signing out only until it has been wiped", async () => {

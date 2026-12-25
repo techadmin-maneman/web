@@ -142,13 +142,7 @@
     color: var(--ui-text-muted);
   }
 
-  @media (hover: hover) {
-    .option:hover {
-      background: var(--ui-tint);
-    }
-  }
-
-  /* After the pointer's, which a press has too. */
+  /* After the marked one's, which a press has too: the pointer marks the row it is over. */
   .option:active {
     background: var(--ui-pressed);
   }

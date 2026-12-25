@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-12-25
 - Topic: Platform
+- Amends [0225](0225-the-console-on-a-desk-and-a-phone.md) on the console's drawer on a phone, which filled the window
 
 ## Context
 

@@ -14,6 +14,7 @@ import { useRefreshPage } from "@maneman/ui/refresh";
 import { SelectionBar } from "@maneman/ui/SelectionBar";
 import { useHeldReads } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { isChanged } from "@maneman/ui/words";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -191,6 +192,7 @@ export function BulkActions({
   readonly onKeep: (keys: readonly string[]) => void;
 }) {
   const [busy, once] = useOneAtATime();
+  const pressed = usePressed(busy);
   const holding = useHeldReads();
   const chosen = rows.map((row) => ({ row, acting: actingOn(row) }));
   const [said, setSaid] = useSaid(signatureOf(chosen));
@@ -241,8 +243,7 @@ export function BulkActions({
               icon={VERBS.take}
               variant="secondary"
               size="control"
-              busy={busy}
-              onClick={() => void run(takeable, ownedBy(me))}
+              {...pressed("take", () => void run(takeable, ownedBy(me)))}
             >
               {copy.take(takeable.length)}
             </Button>
