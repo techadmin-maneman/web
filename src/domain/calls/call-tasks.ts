@@ -2,10 +2,8 @@
 // person, and a call nobody can say was made, or what was said on it. Each goes once a call to them is logged that
 // reached them, or they ask us not to call.
 
-import { askedNotSql } from "../../lib/asked-not.ts";
 import { SAID_RESULTS } from "../../policy/calls.ts";
-import { mayBeCalledSql } from "../messages/call-stops.ts";
-import { answeredNotKnown, isOpenSql, type CallGroup } from "../messages/calls-that-hold.ts";
+import { answeredNotKnown, leftToCareSql, type CallGroup } from "../messages/calls-that-hold.ts";
 
 /** How long a call may be placed with no word of it, and be under way with no result, before Care are asked to call. */
 const NO_WORD = "-30 minutes";
@@ -23,8 +21,7 @@ const callTask = (
   `SELECT '${group}' AS "group", c.id AS id, c.person_id AS person_id, pe.name AS person_name, NULL AS detail,
          ${facts} AS facts, ${since} AS since, NULL AS due_by, '' AS episode
     FROM calls c JOIN people pe ON pe.id = c.person_id
-   WHERE (${rule}) AND pe.erased_at IS NULL AND NOT ${askedNotSql("c.person_id")} AND ${mayBeCalledSql("c.person_id")}
-     AND ${isOpenSql(group, "c", from)}`;
+   WHERE (${rule}) AND pe.erased_at IS NULL AND ${leftToCareSql(group, "c", from)}`;
 
 export const ASKED_FOR_PERSON = callTask(
   "asked_for_person",

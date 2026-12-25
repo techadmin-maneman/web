@@ -1,6 +1,7 @@
 // The hours of the flows' promotional messages (src/policy/promotion-times.ts), as a pass writes them (./pass.ts), and as
 // one written already is sent (src/queues/messaging.ts): a retry at night waits for the next opening too.
 
+import { HOUR_MS } from "../../lib/durations.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import type { Logger } from "../../log.ts";
 import { hourHasCome } from "../../policy/city-settings.ts";
@@ -13,6 +14,7 @@ import {
   PROMOTION_TIMES,
   type PromotionTimes,
 } from "../../policy/promotion-times.ts";
+import { heldByCallSql } from "../messages/calls-that-hold.ts";
 import { queueUntil } from "../messages/send-claim.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import type { OpenRun } from "./open-runs.ts";
@@ -57,7 +59,7 @@ type Without = (letGo: ReadonlyMap<string, string>) => readonly Due[];
 /**
  * Whether a step goes now. A promotional message is held outside the times ops set for those, and one whose evening comes
  * after them goes in the next day's. One held past its own time is let go, never sent, once a message that is not
- * promotional is due behind it: a visit's reminder waits for no promotion.
+ * promotional is due behind it: a visit's reminder waits for no promotion, one a call holds included.
  */
 export async function answerOf(
   { step, came }: Due,
@@ -74,7 +76,7 @@ export async function answerOf(
     const answer = await kind.ask(step, reach.hourTooLate ? since : reach);
     if (answer !== "held") return answer;
   }
-  const isPastItsTime = (await kind.ask(step, since)) !== "held";
+  const isPastItsTime = (await kind.ask(step, { ...since, heldByCall: false })) !== "held";
   return isPastItsTime && (await isInTheWay(step, reach, pass, without)) ? "let_go" : "held";
 }
 
@@ -106,5 +108,27 @@ export async function waitsForHours(
   const opens = nextPromotionTime(promotionTimes, now);
   await queueUntil(db, messageId, opens);
   log.info("promotion_waits_for_hours", { until: opens.toISOString() });
+  return true;
+}
+
+/**
+ * Leaves a promotional message queued while a call may hold a wish that we stop, and says whether it did. It is looked at
+ * again an hour on, or as the hours open, so that it never goes at night.
+ */
+export async function waitsForCall(
+  { db, log }: { readonly db: D1Database; readonly log: Logger },
+  { messageId, personId }: { readonly messageId: string; readonly personId: string },
+  now: Date,
+): Promise<boolean> {
+  const held = await db
+    .prepare(`SELECT ${heldByCallSql("?1")} AS held`)
+    .bind(personId)
+    .first<number>("held");
+  if (held !== 1) return false;
+  const { promotionTimes } = await readOpsInputs(db, now, log);
+  const next = new Date(now.getTime() + HOUR_MS);
+  const until = isPromotionTime(promotionTimes, next) ? next : nextPromotionTime(promotionTimes, next);
+  await queueUntil(db, messageId, until);
+  log.info("promotion_waits_for_call", { until: until.toISOString() });
   return true;
 }

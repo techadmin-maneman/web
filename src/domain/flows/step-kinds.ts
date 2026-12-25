@@ -5,7 +5,6 @@ import type { MessageKind } from "../../config/message-kinds.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { GOOGLE_REVIEW_LINK } from "../../config/reviews.ts";
 import { actionsAfter, isWait, type Action, type Walkable } from "../../policy/flow-walk.ts";
-import { consentOfOwn } from "../../policy/own-messages.ts";
 import { isTimed, TIMED_KINDS, UNDER_LAUNCHES, type TimedTemplate } from "../../policy/timed-messages.ts";
 import { awaitingOf } from "../messages/template-rows.ts";
 
@@ -135,17 +134,16 @@ export interface Held {
   readonly reviewLink?: string | null;
 }
 
-/** Whether they agreed to a message: by its kind, or by what ops say theirs is, whose promotional ones stop at a STOP too. */
-function agreesTo(kind: MessageKind, own: Action["own"], reach: Reach): boolean {
-  if (own?.copiedFrom !== null) return UNDER_LAUNCHES.has(kind) ? reach.agreedToLaunches : reach.agreedToVisits;
-  if (consentOfOwn(own.kind) === "whatsapp_visits") return reach.agreedToVisits;
-  return reach.agreedToLaunches && !reach.askedNot;
+/** Whether they agreed to a message: by whether it promotes. One of ops' own that does stops at a STOP too. */
+function agreesTo(step: Action, reach: Reach): boolean {
+  if (!isPromotional(step)) return reach.agreedToVisits;
+  return reach.agreedToLaunches && !(step.own?.copiedFrom === null && reach.askedNot);
 }
 
 /**
  * A message. Its row is written without consent or a number too, and the consumer skips it: the client's app is told by
  * that row, and what is once a client counts it. One who asked not to be contacted is still told of their visits; the
- * messages they are not sent say so in their own flow.
+ * messages they are not sent say so in their own flow. A call that may hold that wish holds no more than those.
  */
 export function messageStep(db: D1Database, held: Held = {}): StepKind {
   const { reviewLink = GOOGLE_REVIEW_LINK } = held;
@@ -158,14 +156,14 @@ export function messageStep(db: D1Database, held: Held = {}): StepKind {
       const kind = messageKindOf(step);
       if (kind === null || own?.hasWords === false) return "held";
       if (step.goes !== "any_time" && !reach.hourCame) return "held";
-      if (reach.heldByCall) return "held";
       const template = own === undefined ? step.template : own.copiedFrom;
       if (template === "review_request_v1" && reviewLink === null) return "held";
       // A copy has words of its own, so it waits for no approval of the first's.
       if (own === undefined && isTimed(step.template) && isHeldForApproval(step.template)) {
         if ((await awaiting()).has(step.template)) return "held";
       }
-      return agreesTo(kind, own, reach) && reach.hasNumber && !reach.erased ? "goes" : "not";
+      if (!agreesTo(step, reach) || !reach.hasNumber || reach.erased) return "not";
+      return reach.heldByCall && isPromotional(step) ? "held" : "goes";
     },
     start: (step, answer) => ({ result: answer === "goes" ? "sent" : "not_sent", message: messageKindOf(step) }),
   };

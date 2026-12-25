@@ -34,8 +34,10 @@ called would have stopped nothing.
    **A call that rang, and whose placing was never answered, may hold such a wish too.** No webhook tells of it, so it is looked for in the
    provider's list of that agent's calls, by our reference, or by the number and the minutes it was claimed in where none is given back.
    Found, it is read as any other. Where several may be it, or the list has more than it shows, it is not guessed at. Until it is read, or Care
-   have reached them, no other call and no flow's message goes to that person, however long it takes: they may have told us to stop. The same
-   holds for one placed that is not read yet. A message held past its own time is not sent. The call is never placed again.
+   have reached them, no other call and no promotional message goes to that person, however long it takes: they may have told us to stop. The
+   same holds for one placed that is not read yet. A cohort's message and a launch's wait too, as each is sent. What tells of a visit, a payment
+   or a request of theirs goes as ever. The call is never placed again. **It holds for as long as Care are asked to call them**, by the one rule
+   for both, so nobody is held whom nobody is asked about: one who asked us to stop is stopped by that alone.
    **A call names its agent and the version live as it is placed**, and keeps its kind and the kind's version. One whose kind has no agent
    ready waits, for as long as its step does. One the provider answers has no such agent is given back, its try unspent, and its kind's calls
    wait for the daily check. One refused as our key is no longer taken is given back too, and tried each minute, with one alert. None is

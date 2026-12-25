@@ -54,8 +54,9 @@ import { MessagingMessageSchema } from "../config/pipeline.ts";
 import { runConsumer, type Settle } from "./consumer.ts";
 import { beginAfter } from "../domain/flows/after-messages.ts";
 import { stoodAt } from "../domain/flows/once-an-evening.ts";
-import { waitsForHours } from "../domain/flows/promotion-hours.ts";
+import { waitsForCall, waitsForHours } from "../domain/flows/promotion-hours.ts";
 import { composeOwnMessage, ownSendOf, type OwnSend } from "../domain/flows/own-sends.ts";
+import type { MessagePurpose } from "../policy/consents.ts";
 import { consentOfOwn } from "../policy/own-messages.ts";
 import { composeRecallNotice } from "../domain/inventory/recall-notice.ts";
 import { isSwitchedOff } from "../domain/flows/switched-off.ts";
@@ -270,6 +271,10 @@ async function contentOf(
   }
 }
 
+/** The consent a message's stop link withdraws, by its kind, or by what ops say theirs is; null for one that carries none. */
+const stopsBy = (kind: MessageKind, own: OwnSend | null): MessagePurpose | null =>
+  kind === "flow_message" && own?.kind === "promotional" ? consentOfOwn(own.kind) : stopLinkPurpose(kind);
+
 /**
  * The link a reminder or the launch alert ends with, which stops them, and a promotional message of ops' own; none on
  * any other.
@@ -280,8 +285,7 @@ async function stopLinkOf(
   own: OwnSend | null,
   now: Date,
 ): Promise<string | undefined> {
-  const isOpsOwn = row.kind === "flow_message" && own?.kind === "promotional";
-  const purpose = isOpsOwn ? consentOfOwn(own.kind) : stopLinkPurpose(row.kind);
+  const purpose = stopsBy(row.kind, own);
   if (purpose === null) return undefined;
   const origin = PUBLIC_ORIGIN[config.environment];
   return stopLink(origin, config.settings.tryon.linkSigningKey, { personId: row.person_id, purpose }, now);
@@ -388,6 +392,8 @@ export async function sendMessage({
   const composed = await composedOf(db, config, row, { now, paysInApp });
   if ("skip" in composed) return skip(composed.skip);
   if (await isSwitchedOff(db, { messageId, template: composed.template })) return skip("switched off in its flow");
+  const isPromotional = stopsBy(row.kind, composed.own ?? null) === "whatsapp_launches";
+  if (isPromotional && (await waitsForCall({ db, log }, { messageId, personId: row.person_id }, now))) return {};
   const sending = { db, deps, log, messaging };
   const content = await inItsTemplate(sending, row.person_id, composed);
   if ("skip" in content) return skip(content.skip);

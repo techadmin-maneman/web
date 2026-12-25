@@ -5,7 +5,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
 import { chanceOf } from "./agents-by-chance.ts";
-import { aKind, bringTo, type World } from "./agent-table.ts";
+import { aKind, bringTo, OTHER_KIND, type World } from "./agent-table.ts";
+import { approve } from "./made-up-agents.ts";
 import { after, logged, run } from "./someone-to-call.ts";
 
 let made: World;
@@ -15,23 +16,23 @@ beforeEach(async () => {
 });
 
 let more = 0;
-/** One more call is due to somebody, by another run of theirs. */
-async function anotherDue(person: string): Promise<void> {
+/** One more call is due to somebody, by another run of theirs, at a step of the kind's flow. */
+async function anotherDue(person: string, step = "first"): Promise<void> {
   more += 1;
   const [id, at] = [`more-${String(more)}`, after(0).toISOString()];
   await run(
     `INSERT INTO flow_runs (id, flow_id, version, on_version, person_id, subject_kind, subject_id, event, counted_from,
-       moment_at, started_at, on_step) VALUES (?1, 'credits', 2, 3, ?2, 'person', ?1, 'number_left', ?3, ?3, ?3, 'first')`,
-    ...[id, person, at],
+       moment_at, started_at, on_step) VALUES (?1, 'credits', 2, 3, ?2, 'person', ?1, 'number_left', ?3, ?3, ?3, ?4)`,
+    ...[id, person, at, step],
   );
   await run(
-    `INSERT INTO flow_steps_done (run_id, step, kind, state, made_id, at, due_at) VALUES (?1, 'first', 'call', 'waiting', ?1, ?2, ?3)`,
-    ...[id, at, after(24 * 60).toISOString()],
+    `INSERT INTO flow_steps_done (run_id, step, kind, state, made_id, at, due_at) VALUES (?1, ?4, 'call', 'waiting', ?1, ?2, ?3)`,
+    ...[id, at, after(24 * 60).toISOString(), step],
   );
   await run(
     `INSERT INTO calls (id, person_id, flow_run_id, flow_id, flow_step, flow_version, state, tries_most, due_at, created_at)
-     VALUES (?1, ?2, ?1, 'credits', 'first', 3, 'due', 2, ?3, ?3)`,
-    ...[id, person, at],
+     VALUES (?1, ?2, ?1, 'credits', ?4, 3, 'due', 2, ?3, ?3)`,
+    ...[id, person, at, step],
   );
 }
 const minutes = async (...all: readonly number[]) => {
@@ -81,6 +82,22 @@ it("holds their next call past an hour where it was placed and cannot be read", 
   await anotherDue(person);
   await minutes(3, 61, 125);
   expect(made.rung.size).toBe(1);
+});
+
+it("holds their next call of another kind too, which goes to anybody else", async () => {
+  await approve(OTHER_KIND);
+  await made.keep();
+  const { person } = await made.callDue();
+  made.placing.answers = LOST;
+  await minutes(0);
+  made.placing.answers = "placed";
+  made.world.fails = (_method, path) => (isListing(path) ? "down" : null);
+  await anotherDue(person, "of-another");
+  await minutes(3, 61, 125);
+  expect(made.rung.size).toBe(1);
+  await made.callDue(OTHER_KIND);
+  await minutes(126);
+  expect(made.rung.size).toBe(2);
 });
 
 it("is never placed again where the provider has none, and Care reaching them lets the next one go", async () => {

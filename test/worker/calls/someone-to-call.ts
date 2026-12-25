@@ -21,6 +21,29 @@ export const logged = (id: string, outcome: string, at: number, person = PERSON)
     ...[id, person, outcome, after(at).toISOString()],
   );
 
+/** What became of a call, as far as we know. */
+export interface Rung {
+  readonly state: "due" | "placing" | "placed" | "ended";
+  readonly result?: string;
+  readonly seconds?: number;
+}
+/** Every way a call may hold a wish that nobody has read. */
+export const MAY_HOLD_A_WISH: readonly (readonly [string, Rung])[] = [
+  ["its placing was never answered", { state: "placing" }],
+  ["it was placed and is not read", { state: "placed" }],
+  ["they answered and nobody can tell what they said", { state: "ended", result: "failed", seconds: 40 }],
+];
+/** A call to somebody, begun `at`, of no run. */
+export const aCallTo = (person: string, { state, result, seconds }: Rung, at: Date) =>
+  env.DB.prepare(
+    `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at, provider,
+       placed_at, provider_call_id, ended_at, result, seconds, created_at)
+     VALUES ('c-1', ?1, 'waitlist', 'first', 1, ?2, IIF(?2 = 'due', 0, 1), 2, ?3, IIF(?2 = 'due', NULL, 'bolna'),
+       IIF(?2 = 'due', NULL, ?3), IIF(?2 IN ('due', 'placing'), NULL, 'p-1'), IIF(?2 = 'ended', ?3, NULL), ?4, ?5, ?3)`,
+  )
+    .bind(person, state, at.toISOString(), result ?? null, seconds ?? null)
+    .run();
+
 /** What ops set for the calls, as it is before anybody sets it. */
 export const LIMITS = { ...CALL_TIMES, talks: 1, unanswered: 3 };
 export const limits = () => Promise.resolve(LIMITS);

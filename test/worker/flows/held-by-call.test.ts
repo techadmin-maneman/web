@@ -1,103 +1,131 @@
-// A flow's message to somebody we may have rung, with no word yet of what they said (src/domain/flows/step-kinds.ts): it
-// waits until the call is read or Care have reached them, as they may have asked us to stop. All made up.
+// A flow's messages to somebody we may have rung, with no word yet of what they said (src/domain/flows/step-kinds.ts):
+// one that promotes waits until the call is read or Care have reached them, as they may have asked us to stop, and what
+// tells of their visits goes. All made up.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
 import { markDatabase } from "../basics.ts";
-import { run } from "../calls/someone-to-call.ts";
-import { aConsent, aPerson } from "../fixtures/index.ts";
-import { remindOfCredits } from "./timed-pass.ts";
+import { aCallTo, MAY_HOLD_A_WISH, run, type Rung } from "../calls/someone-to-call.ts";
+import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { nudgeOwnPatch, remindOfCredits, remindOfDemosSoon, remindOfTomorrow } from "./timed-pass.ts";
 
 const PERSON = "99999999-9999-4999-8999-999999999993";
 const ANOTHER = "99999999-9999-4999-8999-999999999994";
 const MINUTE = 60_000;
-/** The evening the first reminder is due, a month before the credits end. */
-const DUE = new Date("2026-09-21T12:30:00.000Z");
-const before = (minutes: number) => new Date(DUE.getTime() - minutes * MINUTE).toISOString();
+const DAY = 24 * 60;
+/** An evening at six in India: the reminder hour, and three days after they were welcomed. */
+const EVENING = new Date("2026-09-21T12:30:00.000Z");
+const later = (minutes: number) => new Date(EVENING.getTime() + minutes * MINUTE);
+const before = (minutes: number) => later(-minutes);
+const LONG_AGO = "2026-09-01T06:30:00.000Z";
 
-interface Rung {
-  readonly state: "due" | "placing" | "placed" | "ended";
-  readonly result?: string;
-  readonly seconds?: number;
-  readonly ago?: number;
-  readonly to?: string;
-}
-/** A call of another of their runs, as many minutes ago. */
-async function aCall({ state, result, seconds, ago = 20, to = PERSON }: Rung): Promise<void> {
-  const at = before(ago);
-  await run(
-    `INSERT INTO flow_runs (id, flow_id, version, on_version, person_id, subject_kind, subject_id, event, counted_from,
-       moment_at, started_at) VALUES ('r-1', 'waitlist', 1, 1, ?1, 'person', ?1, 'number_left', ?2, ?2, ?2)`,
-    to,
-    at,
-  );
-  await run(
-    `INSERT INTO calls (id, person_id, flow_run_id, flow_id, flow_step, flow_version, state, tries_most, due_at, created_at)
-     VALUES ('c-1', ?1, 'r-1', 'waitlist', 'first', 1, 'due', 2, ?2, ?2)`,
-    to,
-    at,
-  );
-  if (state === "due") return;
-  await env.DB.prepare(
-    `UPDATE calls SET state = ?1, tries = 1, placed_at = ?2, provider = 'bolna', provider_call_id = IIF(?1 = 'placing', NULL, 'p-1'),
-       ended_at = IIF(?1 = 'ended', ?2, NULL), result = ?3, seconds = ?4`,
-  )
-    .bind(state, at, result ?? null, seconds ?? null)
-    .run();
-}
-const goes = async () => (await remindOfCredits(DUE)).length === 1;
-
-beforeEach(async () => {
-  await markDatabase();
-  await aPerson({ id: PERSON, mobile_e164: "+919810000093" });
-  await aPerson({ id: ANOTHER, mobile_e164: "+919810000094" });
-  await aConsent(PERSON, { purpose: "whatsapp_visits", created_at: "2026-09-01T06:30:00.000Z" });
-  const expiresAt = new Date("2026-10-21T18:29:59.999Z");
-  const now = new Date("2026-01-05T12:30:00.000Z");
-  await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "ops", sourceId: "o1", now, expiresAt }).run();
-});
-
-it.each<readonly [string, Rung]>([
-  ["its placing was never answered", { state: "placing" }],
-  ["its placing was never answered, days ago", { state: "placing", ago: 6 * 24 * 60 }],
-  ["it was placed and is not read yet", { state: "placed" }],
-  ["it was placed and could not be read, days ago", { state: "placed", ago: 6 * 24 * 60 }],
-  ["they answered and nobody can tell what they said", { state: "ended", result: "failed", seconds: 40 }],
-])("waits where %s, and goes once Care have reached them", async (_what, call) => {
-  await aCall(call);
-  expect([await goes(), await goes()]).toEqual([false, false]);
-  const isWritten = await env.DB.prepare("SELECT 1 FROM flow_steps_done WHERE kind = 'message'").first();
-  expect(isWritten).toBeNull();
-  await run(
+const reached = (at: Date) =>
+  run(
     `INSERT INTO lead_contacts (id, person_id, way, outcome, logged_by, at)
      VALUES ('l-1', ?1, 'call', 'spoke', 'ops@maneman.in', ?2)`,
     PERSON,
-    before(1),
+    at.toISOString(),
   );
-  expect(await goes()).toBe(true);
+const askedStaffNotTo = () =>
+  run(
+    "INSERT INTO person_attribution (person_id, lost_no_contact, updated_at) SELECT id, 1, ?2 FROM people WHERE id = ?1",
+    PERSON,
+    LONG_AGO,
+  );
+
+beforeEach(async () => {
+  await markDatabase();
+  await aTechnician({ id: "t1" });
+  await aPerson({ id: PERSON, mobile_e164: "+919810000093", contactable: 0 });
+  await aPerson({ id: ANOTHER, mobile_e164: "+919810000094" });
+  await aConsent(PERSON, { purpose: "whatsapp_visits", created_at: LONG_AGO });
 });
 
-it.each<readonly [string, Rung]>([
-  ["is not placed yet", { state: "due" }],
-  ["was taken by nobody", { state: "ended", result: "no_answer", seconds: 0 }],
-  ["did not connect", { state: "ended", result: "failed", seconds: 0 }],
-  ["was read, and they said nothing of it", { state: "ended", result: "done", seconds: 40 }],
-  ["was to somebody else", { state: "placing", to: ANOTHER }],
-])("goes where the call %s", async (_what, call) => {
-  await aCall(call);
-  expect(await goes()).toBe(true);
+describe("what promotes", () => {
+  const goes = async (at = EVENING) => (await nudgeOwnPatch(at, 3, 18)).length === 1;
+  beforeEach(async () => {
+    await aConsent(PERSON, { purpose: "whatsapp_launches", created_at: LONG_AGO });
+    await run(
+      "INSERT INTO current_patches (id, person_id, kind, recorded_at) VALUES (?1, ?1, 'mono', ?2)",
+      PERSON,
+      LONG_AGO,
+    );
+    await run(
+      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
+       VALUES ('w', ?1, ?2, 'own_patch_welcome', 'person', ?2, 'sent', ?1)`,
+      before(3 * DAY).toISOString(),
+      PERSON,
+    );
+  });
+
+  describe.each(MAY_HOLD_A_WISH)("where %s", (_what, call) => {
+    it.each([20, 2 * DAY])("waits, %d minutes on, and goes once Care have reached them", async (ago) => {
+      await aCallTo(PERSON, call, before(ago));
+      expect([await goes(), await goes(later(1))]).toEqual([false, false]);
+      const isWritten = await env.DB.prepare("SELECT 1 FROM flow_steps_done WHERE kind = 'message'").first();
+      expect(isWritten).toBeNull();
+      await reached(later(2));
+      expect(await goes(later(3))).toBe(true);
+    });
+  });
+
+  it.each<readonly [string, Rung, string?]>([
+    ["is not placed yet", { state: "due" }],
+    ["was taken by nobody", { state: "ended", result: "no_answer", seconds: 0 }],
+    ["did not connect", { state: "ended", result: "failed", seconds: 0 }],
+    ["was read, and they said nothing of it", { state: "ended", result: "done", seconds: 40 }],
+    ["was to somebody else", { state: "placing" }, ANOTHER],
+  ])("goes where the call %s", async (_what, call, to = PERSON) => {
+    await aCallTo(to, call, before(20));
+    expect(await goes()).toBe(true);
+  });
+
+  it("goes once the call is read, and never where they asked us on it to stop", async () => {
+    await aCallTo(PERSON, { state: "placing" }, before(20));
+    expect(await goes()).toBe(false);
+    await run("UPDATE calls SET state = 'ended', ended_at = placed_at, result = 'asked_not_to_be_called', seconds = 9");
+    await env.DB.batch(
+      toldToStop(env.DB, { personId: PERSON, source: "on_call", requestId: "made-up", now: later(1) }),
+    );
+    await nudgeOwnPatch(later(2), 3, 18);
+    const said = await env.DB.prepare(
+      "SELECT 1 FROM flow_steps_done WHERE kind = 'message' AND result = 'sent'",
+    ).first();
+    expect(said).toBeNull();
+  });
 });
 
-it("goes once the call is read, and never where they asked us on it to stop", async () => {
-  await aCall({ state: "placing" });
-  expect(await goes()).toBe(false);
-  await env.DB.prepare(
-    "UPDATE calls SET state = 'ended', ended_at = placed_at, result = 'asked_not_to_be_called', seconds = 9",
-  ).run();
-  await env.DB.batch(toldToStop(env.DB, { personId: PERSON, source: "on_call", requestId: "made-up", now: DUE }));
-  await remindOfCredits(DUE);
-  const step = await env.DB.prepare("SELECT result FROM flow_steps_done WHERE kind = 'message'").first("result");
-  expect(step).toBe("not_sent");
-});
+describe.each([...MAY_HOLD_A_WISH, ["they asked staff not to be contacted too", { state: "placing" }] as const])(
+  "what tells of their visits goes as ever where %s",
+  (what, call) => {
+    beforeEach(async () => {
+      if (what.startsWith("they asked staff")) await askedStaffNotTo();
+      await aCallTo(PERSON, call, before(5 * DAY));
+    });
+    const booked = (type: "consultation" | "service", minutes: number) =>
+      aVisit({
+        ...{ person_id: PERSON, technician_id: "t1", type, status: "scheduled" },
+        ...{ window_start: later(minutes).toISOString(), first_seen_at: LONG_AGO },
+      });
+
+    it("the evening before, once", async () => {
+      await booked("service", DAY);
+      expect(await remindOfTomorrow(EVENING)).toHaveLength(1);
+      expect(await remindOfTomorrow(later(60))).toEqual([]);
+    });
+
+    it("two hours before", async () => {
+      await booked("consultation", 120);
+      expect(await remindOfDemosSoon(EVENING, new Set<never>())).toHaveLength(1);
+    });
+
+    it("a month before their credits end", async () => {
+      const expiresAt = new Date("2026-10-21T18:29:59.999Z");
+      const now = new Date("2026-01-05T12:30:00.000Z");
+      await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "ops", sourceId: "o1", now, expiresAt }).run();
+      expect(await remindOfCredits(EVENING)).toHaveLength(1);
+    });
+  },
+);
