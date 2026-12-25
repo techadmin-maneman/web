@@ -7100,6 +7100,19 @@
    "added": "2026-12-25",
    "ref": "e2e/app/text-grows.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M622",
+   "class": "test",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "two things side by side keep 8 px to spare on a 360, 375 and 390 px phone, or stand one above the other by design: a pair that only just fits breaks where a machine draws its letters a px wider",
+   "source": "PR 63 CI: the hair profile's title and its day fitted at 360 px by 0.1 px, and dropped in CI's Linux",
+   "added": "2026-12-25",
+   "ref": "e2e/holds.ts",
+   "automate": "test"
   }
  ]
 }
