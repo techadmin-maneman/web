@@ -13,7 +13,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { useEffect, useRef, useState } from "react";
 import { type OpenAlert } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -21,6 +21,7 @@ import { needsAHand as copy } from "../content.ts";
 import { alertNeed, markDoneNeed, useAccess, type Access } from "../lib/access.ts";
 import { alertTitle } from "../lib/alert-title.ts";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./tasks.module.css";
 import styles from "./needs-ahand.module.css";
@@ -66,9 +67,7 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
           </Disclosure>
         )}
       </div>
-      <span className={typeLook("body", styles.sla)}>
-        {copy.seen(alert.count, shortDate(indiaDate(alert.told_at)))}
-      </span>
+      <span className={typeLook("body", styles.sla)}>{copy.seen(alert.count, plainDay(indiaDate(alert.told_at)))}</span>
       {acts && (
         <div className={styles.foot}>
           <span className={classes(shared.acts, styles.acts)}>

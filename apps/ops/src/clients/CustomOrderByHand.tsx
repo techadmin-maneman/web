@@ -12,9 +12,10 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { inCurrency, paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { useState } from "react";
 import { customOrders as copy } from "../content/custom-orders.ts";
 import type { CustomOrders } from "./RaiseCustomOrder.tsx";
@@ -245,7 +246,7 @@ function PaymentForm(props: {
     copy.pay.paid(
       rupees(paiseFromRupees(draft.amount)),
       copy.pay.paidHow[draft.way] ?? "",
-      shortDate(draft.paidOn),
+      plainDay(draft.paidOn),
       reference,
     ),
     copy.pay.receipt,

@@ -3,7 +3,7 @@
 // and what clients told ops; by the client's channel or their last touch's, for every channel or one. What was spent
 // and what it brought is on Marketing. The Zoho Analytics dashboards beyond it (src/domain/analytics/acquisition.ts).
 
-import { plainRange, plainDate } from "@maneman/web-kit/plain-date";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { fullMonth, todayInIndia, weekStart } from "@maneman/web-kit/dates";
@@ -48,7 +48,7 @@ function Dashboards() {
 }
 
 function Counted({ figures }: { figures: Acquisition }) {
-  useHeaderSub(copy.counted(...plainRange(figures.from, figures.to)));
+  useHeaderSub(copy.counted(figures.from, figures.to));
   return null;
 }
 

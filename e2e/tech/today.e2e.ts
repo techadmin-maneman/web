@@ -55,7 +55,7 @@ test("puts the next job first with the way there, then the rest of the day, with
   await expect(rows.first()).toContainText("Vikram S.");
   await expect(rows.first()).toContainText(`Service visit · DLF Phase 4 · ${techCopy.badgesLower.credit}`);
   await expect(rows.first()).toContainText(techCopy.today.driveAndLeave(20, "11:10 am"));
-  await expect(rows.nth(1).getByText("2 pm", { exact: true })).toBeVisible();
+  await expect(rows.nth(1).getByText("2:00 pm", { exact: true })).toBeVisible();
   await expect(rows.nth(1).getByText("3 h", { exact: true })).toBeVisible();
   await expect(rows.nth(1)).toContainText(techCopy.today.driveAndLeave(25, "1:35 pm"));
 
@@ -112,12 +112,12 @@ const wrappedBadly = (page: Page) =>
 
 test("says when a job under way runs into the next", async ({ page }) => {
   const fake = await fakeTech(page);
-  // Begun at 10 am, the 90-minute visit runs to 11:30, past the 11 o'clock it must be done by for Vikram's.
+  // Begun at 10:00 am, the 90-minute visit runs to 11:30, past the 11 o'clock it must be done by for Vikram's.
   const begun = `${todayInIndia()}T04:30:00.000Z`;
   fake.progress = { ...NOTHING_DONE, checked_in_at: begun, started_at: begun, steps_done: ["before_photos"] };
   await page.goto("/");
   await expect(nextJob(page)).toContainText(techCopy.today.next.inProgress);
-  await expect(nextJob(page)).toContainText(techCopy.today.runsOver("11 am"));
+  await expect(nextJob(page)).toContainText(techCopy.today.runsOver("11:00 am"));
   for (const width of [390, 360]) {
     await page.setViewportSize({ width, height: 844 });
     expect(await wrappedBadly(page), `at ${String(width)} px`).toEqual([]);
@@ -278,7 +278,7 @@ test("opens a job’s card with its address, access notes and the way in (board 
   await page.getByText("Rohit M.").first().click();
 
   await expect(page.getByRole("heading", { level: 1, name: "Rohit M." })).toBeVisible();
-  await expect(page.getByText("9:30 to 10 am · service")).toBeVisible();
+  await expect(page.getByText("9:30 am to 10:00 am · service")).toBeVisible();
   await expect(page.getByText("Tower C, 14th floor, Sector 65, Gurgaon 122018")).toBeVisible();
   await expect(page.getByText("Gate code 4417 · visitor bay B")).toBeVisible();
   // A Maps URL now, not `geo:`, which an iPhone ignores (ADR 0054; e2e/tech/job.e2e.ts).
@@ -297,7 +297,7 @@ test("a job further out shows time, type and sector only, and cannot be started"
   await laterRows(page).nth(1).click();
 
   // When it opens, from the card's unlocks_at, not "the day before".
-  await expect(page.getByText("Opens at 6 pm tomorrow.")).toBeVisible();
+  await expect(page.getByText("Opens tomorrow, 6:00 pm.")).toBeVisible();
   await expect(page.getByText("Sector 43")).toBeVisible();
   await expect(page.getByRole("button", { name: techCopy.notHome.arrived.action })).toHaveCount(0);
   await expect(page.getByRole("button", { name: techCopy.job.start })).toHaveCount(0);
@@ -395,7 +395,7 @@ test("says the day did not load, and loads it on Try again", async ({ page }) =>
 });
 
 test("counts down to leaving while Today stays open", async ({ page }) => {
-  // 9 am in India today: twelve minutes before 9:12, when the first job is left for.
+  // 9:00 am in India today: twelve minutes before 9:12, when the first job is left for.
   await page.clock.install({ time: new Date(`${todayInIndia()}T03:30:00.000Z`) });
   await fakeTech(page);
   await page.goto("/");

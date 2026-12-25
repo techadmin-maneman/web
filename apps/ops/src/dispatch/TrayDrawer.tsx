@@ -11,10 +11,11 @@ import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { Suggestions } from "./Suggestions.tsx";
 import type { Target } from "./job.ts";
 import { Drawer } from "@maneman/ui/Drawer";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import type { BoardRow, Unassigned } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
-import { CLOSE, dispatch, hoursAndMinutes } from "../content.ts";
+import { CLOSE, dispatch } from "../content.ts";
 import { clientPath } from "../route.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./dispatch.module.css";
@@ -40,7 +41,7 @@ export function TrayDrawer({ each, onAssign, onAssignTo, technicians, onClose }:
   const offered = offeredWord(each.date, each.offered_window);
   const rows = [
     each.type === null
-      ? { key: copy.rows.length, value: hoursAndMinutes(each.minutes) }
+      ? { key: copy.rows.length, value: lengthShort(each.minutes) }
       : { key: copy.rows.type, value: copy.type(dispatch.typeNames[each.type], each.minutes) },
     ...(each.service === null ? [] : [{ key: copy.rows.service, value: each.service }]),
     { key: copy.rows.area, value: each.sector === null ? <NoValue /> : copy.area(each.sector, each.pincode) },

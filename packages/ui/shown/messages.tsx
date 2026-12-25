@@ -22,7 +22,18 @@ import { Toast } from "../Toast.tsx";
 import { UpdateReady } from "../UpdateReady.tsx";
 import { VisuallyHidden } from "../VisuallyHidden.tsx";
 import { FRAME } from "./page-words.ts";
-import { nothing, onCards, opening, PressedOpen, shown, taken, touched, type Ground, type Sample } from "./sample.tsx";
+import {
+  named,
+  nothing,
+  onCards,
+  opening,
+  PressedOpen,
+  shown,
+  taken,
+  touched,
+  type Ground,
+  type Sample,
+} from "./sample.tsx";
 import { ACTS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
 const CARD: readonly Ground[] = ["card"];
@@ -117,11 +128,14 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
   ]),
   ...shown("ProblemCard", [
     [STATES.rest, () => <ProblemCard title={FRAME.unsent}>{FRAME.unsentBody}</ProblemCard>],
-    ...touched(() => (
-      <ProblemCard title={FRAME.unsent} onOpen={nothing}>
-        {FRAME.unsentBody}
-      </ProblemCard>
-    )).map(([state, draw]) => [`Opens: ${state}`, draw] as const),
+    ...named(
+      "Opens",
+      touched(() => (
+        <ProblemCard title={FRAME.unsent} onOpen={nothing}>
+          {FRAME.unsentBody}
+        </ProblemCard>
+      )),
+    ),
     [
       "In one line",
       () => (

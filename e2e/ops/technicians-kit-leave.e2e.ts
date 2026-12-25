@@ -213,7 +213,7 @@ test("records part of one day, letting go of a last day typed before its times",
   await expect(main.getByRole("radio", { name: leave.wholeDays })).toBeChecked();
 
   const until = main.getByLabel(leave.toTime, { exact: true });
-  await until.fill("4 pm");
+  await until.fill("4:00 pm");
   await until.press("Tab");
   await expect(main.getByRole("radio", { name: leave.partDay })).toBeChecked();
   await expect(daysButton(main)).toHaveAccessibleName(`${DATES.dates}: ${DATES.choose}`);

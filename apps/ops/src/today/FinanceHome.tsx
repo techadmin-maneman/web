@@ -3,7 +3,7 @@
 
 import type { Success } from "@maneman/web-kit/api";
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaClock, todayInIndia } from "@maneman/web-kit/dates";
+import { clockOf, todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { useCallback, type ReactNode } from "react";
 import type { Tasks } from "../api.ts";
@@ -44,7 +44,7 @@ function latest(payments: readonly Payment[]): AsideRow[] {
     .sort((one, other) => Date.parse(other.captured_at) - Date.parse(one.captured_at))
     .map((payment) => ({
       key: payment.id,
-      lead: indiaClock(payment.captured_at),
+      lead: clockOf(payment.captured_at),
       title: payment.person?.name ?? payment.reference ?? <NoValue />,
       meta: [
         ledger.kinds[payment.kind] ?? payment.kind,

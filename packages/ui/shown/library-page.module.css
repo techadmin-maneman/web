@@ -2,7 +2,11 @@
 
 .page {
   display: grid;
+  align-content: start;
   gap: var(--sp-48);
+
+  /* As a screen does: what opens on a short page stands over its ground, not over the app's behind it. */
+  min-height: 100dvh;
   padding: var(--sp-24) var(--sp-16) var(--sp-64);
 }
 
@@ -81,6 +85,11 @@
 .roomed {
   margin: 0;
   padding: var(--sp-16) var(--sp-20) 0;
+}
+
+/* Half of a day's first hour is written above the day. */
+.belowHour {
+  padding-top: var(--sp-12);
 }
 
 /* A tick and its words on one line, in a card that leaves its room to its screen. */

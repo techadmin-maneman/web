@@ -14,7 +14,6 @@ import { columnWidth, type ColumnWidth, FIGURE, Table, TableScroll } from "@mane
 import { TextButton } from "@maneman/ui/TextLink";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useLoad } from "@maneman/ui/useLoad";
-import { shortDate } from "@maneman/web-kit/dates";
 import { quantity } from "@maneman/web-kit/figures";
 import { useState } from "react";
 import { Badge } from "@maneman/ui/Badge";
@@ -33,6 +32,7 @@ import { rupees } from "@maneman/web-kit/money";
 import { cheapestHairSystem, firstFitCost, firstFitMargin } from "./package-figures.ts";
 import styles from "./packages.module.css";
 import { NoValue } from "@maneman/ui/NoValue";
+import { plainDay } from "@maneman/web-kit/plain-date";
 
 /** The packages' columns by what each holds: the package's name and state, its clients, and its prices and margin. */
 const WIDTHS: Readonly<Record<keyof typeof copy.columns, ColumnWidth | undefined>> = {
@@ -90,7 +90,7 @@ function ViewChoice(props: {
 function statusOf(each: Package, today: string) {
   if (isRetired(each, today)) return <Badge tone="neutral">{copy.status.retired}</Badge>;
   if (each.retired_date !== null) {
-    return <Badge tone="warning">{copy.status.retiring(shortDate(each.retired_date))}</Badge>;
+    return <Badge tone="warning">{copy.status.retiring(plainDay(each.retired_date))}</Badge>;
   }
   return each.offered ? (
     <Badge tone="done">{copy.status.sold}</Badge>

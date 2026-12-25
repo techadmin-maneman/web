@@ -11,9 +11,10 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { ChangeInDialog } from "@maneman/ui/change-in-dialog";
 import { classes } from "@maneman/ui/classes";
 import { useContext, useState } from "react";
-import { addDays, shortDate } from "@maneman/web-kit/dates";
+import { addDays } from "@maneman/web-kit/dates";
 import { paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import type { Price } from "../api.ts";
 import { EDITING } from "../content/common.ts";
 import { packagesCopy } from "../content/packages.ts";
@@ -113,7 +114,7 @@ function PriceEditor(props: PriceRowProps & { readonly className?: string | unde
           {!props.mayChange &&
             toCome.map((price) => (
               <span key={price.valid_from} className={styles.toCome}>
-                {copy.upcoming(priceText(price), shortDate(price.valid_from))}
+                {copy.upcoming(priceText(price), plainDay(price.valid_from))}
               </span>
             ))}
         </span>
@@ -222,12 +223,12 @@ export function PricesToCome(props: {
         <ul className={classes(styles.list, onPage && styles.onPage)}>
           {toCome.map((price) => (
             <li key={price.valid_from} className={typeLook("body", styles.line)}>
-              <span>{copy.upcoming(priceText(price), shortDate(price.valid_from))}</span>
+              <span>{copy.upcoming(priceText(price), plainDay(price.valid_from))}</span>
               <Button
                 variant="secondary"
                 size="small"
                 words
-                aria-label={copy.takeBack(shortDate(price.valid_from))}
+                aria-label={copy.takeBack(plainDay(price.valid_from))}
                 busy={busy}
                 onClick={() =>
                   void once(async () => {

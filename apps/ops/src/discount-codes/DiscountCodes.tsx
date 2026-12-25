@@ -3,13 +3,13 @@
 // where it is switched off or, while no booking has taken it, deleted. The live codes are listed first; those ended
 // or switched off, or every one, a chip away.
 
+import { roundRupees } from "@maneman/web-kit/money";
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { PageActions } from "../frame/PageHead.tsx";
 import { Toast } from "@maneman/ui/Toast";
 import { Panel } from "@maneman/ui/Panel";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useLoad } from "@maneman/ui/useLoad";
-import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useState, type ReactNode } from "react";
 import { type DiscountCode, type DiscountCodes as DiscountCodeList } from "../api.ts";
 import { settings } from "../content/settings.ts";
@@ -36,8 +36,8 @@ function Figures({ totals }: { totals: DiscountCodeList["totals"] }) {
     [copy.figures.live, String(totals.live)],
     [copy.figures.uses, String(totals.uses)],
     [copy.figures.clients, String(totals.clients)],
-    [copy.figures.given, rupees(totals.given)],
-    [copy.figures.paid, rupees(totals.paid)],
+    [copy.figures.given, roundRupees(totals.given)],
+    [copy.figures.paid, roundRupees(totals.paid)],
   ];
   return (
     <StatTiles>

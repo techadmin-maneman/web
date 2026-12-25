@@ -14,6 +14,7 @@ import { textLinkLook } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { classes } from "@maneman/ui/classes";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, shortMonth, todayInIndia } from "@maneman/web-kit/dates";
 import { areaWhole, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
@@ -27,7 +28,6 @@ import { ownPatchList } from "../content/own-patch-list.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
 import { calledOf } from "../lib/called.ts";
-import { dayNear } from "../lib/day-near.ts";
 import { lastWords, stepWords } from "../lib/lead-standing.ts";
 import { brandWords, kindWords } from "../lib/own-patch-words.ts";
 import { phoneWords } from "../lib/phone.ts";
@@ -269,13 +269,13 @@ export function Reopen({ lead, onReopened }: { readonly lead: Lead; readonly onR
 }
 
 /** The day one lost is tried again, or that they asked us not to; null for one let go. */
-export const againTold = ({ lost, no_contact: never }: Lead, today: string): string | null => {
+export const againTold = ({ lost, no_contact: never }: Lead): string | null => {
   if (never) return copy.askedNot;
-  return typeof lost?.try_on === "string" ? dayNear(lost.try_on, today) : null;
+  return typeof lost?.try_on === "string" ? keptWhole(plainDay(lost.try_on)) : null;
 };
 
 /** Why one is lost, in our words and theirs, the day, and when they are tried again. */
-function WhyLost({ lead, lost, today }: { lead: Lead; lost: NonNullable<Lead["lost"]>; today: string }) {
+function WhyLost({ lead, lost }: { lead: Lead; lost: NonNullable<Lead["lost"]> }) {
   return (
     <>
       <td>
@@ -283,15 +283,14 @@ function WhyLost({ lead, lost, today }: { lead: Lead; lost: NonNullable<Lead["lo
         {lost.objection !== null && <CellDetail once={WORDS}>{lost.objection}</CellDetail>}
       </td>
       <td className={classes(styles.words, givesWay(WORDS))}>{lost.objection ?? <NoValue />}</td>
-      <td className={styles.whole}>{dayNear(indiaDate(lost.at), today)}</td>
-      <td className={styles.whole}>{againTold(lead, today) ?? <NoValue />}</td>
+      <td className={styles.whole}>{keptWhole(plainDay(indiaDate(lost.at)))}</td>
+      <td className={styles.whole}>{againTold(lead) ?? <NoValue />}</td>
     </>
   );
 }
 
 export function LostRows(props: { readonly leads: readonly Lead[]; readonly onReopened: () => void }) {
   const words = copy.columns;
-  const today = todayInIndia(apiNow());
   const mayReopen = useAccess().mayCall("POST /api/clients/{id}/lost");
   return (
     <LeadTable
@@ -313,7 +312,7 @@ export function LostRows(props: { readonly leads: readonly Lead[]; readonly onRe
           <td className={givesWay(SOURCE_AND_PATCH)}>
             <Source lead={lead} />
           </td>
-          {lead.lost !== null && <WhyLost lead={lead} lost={lead.lost} today={today} />}
+          {lead.lost !== null && <WhyLost lead={lead} lost={lead.lost} />}
           {mayReopen && (
             <td className={ACTIONS}>
               <RowActions>
@@ -329,7 +328,7 @@ export function LostRows(props: { readonly leads: readonly Lead[]; readonly onRe
 
 /** What a phone's row ends with: the day one was lost, or when they are contacted next. */
 function endOf(lead: Lead, today: string): string {
-  if (lead.lost !== null) return dayNear(indiaDate(lead.lost.at), today);
+  if (lead.lost !== null) return keptWhole(plainDay(indiaDate(lead.lost.at)));
   return lead.next === null ? copy.filters.followUps.none : nextTold(lead.next, today);
 }
 
@@ -356,7 +355,8 @@ function ownMetaOf(lead: Lead, today: string): ReactNode {
   const { patch } = lead;
   if (patch === null) return metaOf(lead);
   const brand = areaWhole(brandWords(patch));
-  const due = patch.next_service_on === null ? null : ownPatchList.serviceDue(dayNear(patch.next_service_on, today));
+  const due =
+    patch.next_service_on === null ? null : ownPatchList.serviceDue(keptWhole(plainDay(patch.next_service_on)));
   if (due === null || !isServiceOverdue(lead, today)) return metaOf(lead, [brand, due]);
   return (
     <>

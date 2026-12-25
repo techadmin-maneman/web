@@ -5,7 +5,6 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { useState } from "react";
 import { type ReturnedVisit, type TechnicianSummary } from "../api.ts";
 import { OpsButtonLink } from "../frame/Shell.tsx";
@@ -13,6 +12,7 @@ import { technicians } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./technicians.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
+import { dayTime } from "@maneman/web-kit/plain-date";
 import { techniciansApi } from "./technicians-api.ts";
 import { refusal } from "./refusal.ts";
 import { CollectLine } from "./ToCollect.tsx";
@@ -140,10 +140,7 @@ export function Returned({ visits }: { visits: readonly ReturnedVisit[] }) {
       <ul className={styles.leaveList}>
         {visits.map((visit) => (
           <li className={styles.leaveRow} key={visit.appointment_id}>
-            {copy.visit(
-              `${shortDate(indiaDate(visit.starts_at))}, ${indiaClock(visit.starts_at)}`,
-              visit.client ?? copy.noClient,
-            )}
+            {copy.visit(dayTime(visit.starts_at), visit.client ?? copy.noClient)}
           </li>
         ))}
       </ul>

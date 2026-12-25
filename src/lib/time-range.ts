@@ -1,6 +1,6 @@
-// A time of day, and a stretch of one, as a client reads them: "9 am", "12 noon", "9:30 am"; "9 am–12 noon",
-// "12–4 pm", "9 am–9 pm". The times are India's clock, "HH:MM". A screen passes a no-break space, so "am" and "pm" stay
-// on the line of their hour.
+// A time of day, and a stretch of one, as the server's messages, exports and notes write them: "9 am", "12 noon", "9:30 am"; "9 am–12 noon",
+// "12–4 pm", "9 am–9 pm". The times are India's clock, "HH:MM". A screen's own times are clockAt's and clockRange's
+// (packages/web-kit/dates.ts), their minutes always said.
 
 /** The space a screen puts between an hour and its "am" or "pm". */
 export const UNBROKEN = " ";

@@ -63,7 +63,7 @@ export const READ_AS: Readonly<Record<string, { readonly say: (figure: number) =
     [DAY_OF_WEEK]: { say: copy.weekday, range: copy.allowedDays },
   };
 
-/** What a box may hold, as its error says it: "Enter 50–500 metres.", or "6 am to 10 pm, on a 24-hour clock". */
+/** What a box may hold, as its error says it: "Enter 50–500 metres.", or "6:00 am to 10:00 pm, on a 24-hour clock". */
 export function rangeWords(bounds: { min: number; max: number; unit: string }): string {
   const reading = READ_AS[bounds.unit];
   return reading === undefined

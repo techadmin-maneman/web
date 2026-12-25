@@ -61,7 +61,7 @@ export const HOURS = {
 export const FULL = { morning: false, afternoon: false, evening: false };
 export type Windows = typeof ALL_OPEN;
 
-/** Two starts in each window, as the form names them: the day's first is 9 am. */
+/** Two starts in each window, as the form names them: the day's first is 9:00 am. */
 const STARTS = [
   { time: "09:00", utc: "03:30", window: "morning" },
   { time: "10:30", utc: "05:00", window: "morning" },

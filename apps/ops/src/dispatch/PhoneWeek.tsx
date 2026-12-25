@@ -2,7 +2,7 @@
 // (./PhoneTools.tsx) a day at a time, each day's visits (./PhoneVisits.tsx) beneath it.
 
 import { Button } from "@maneman/ui/Button";
-import { shortDate } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { useMemo } from "react";
 import type { Board } from "../api.ts";
 import { dispatch } from "../content.ts";
@@ -20,7 +20,7 @@ interface Props extends Omit<TechnicianDay, "date"> {
 }
 
 function WeekDay({ onRoutes, ...day }: Omit<Props, "board"> & { readonly days: Days; readonly date: string }) {
-  const name = shortDate(day.date);
+  const name = plainDay(day.date);
   const id = `phone-day-${day.date}`;
   return (
     <section aria-labelledby={id} className={styles.section}>

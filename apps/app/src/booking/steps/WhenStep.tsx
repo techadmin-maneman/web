@@ -12,8 +12,9 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { TimeChoice } from "@maneman/ui/TimeChoice";
 import { apiNow } from "@maneman/web-kit/clock";
-import { dayClock, fullMonth, indiaClock, shortDate, todayInIndia, weekdayDate } from "@maneman/web-kit/dates";
+import { clockAt, clockOf, fullMonth, todayInIndia, weekdayDate } from "@maneman/web-kit/dates";
 import { Button } from "@maneman/ui/Button";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import type { ReactNode } from "react";
 import type { Availability, BookingWindow } from "../../api.ts";
 import { arrivalHours, BOOKING_WINDOW_ORDER, booking, missing, WINDOW_NAMES } from "../../content.ts";
@@ -61,7 +62,7 @@ function periodsOf(day: Day) {
       // The day's starts that cost least say so (docs/decisions/0293-steering-booking-times.md).
       times: inside.map((start) => ({
         id: start.starts_at,
-        label: dayClock(start.time),
+        label: clockAt(start.time),
         open: start.open,
         note: start.recommended ? copy.recommended : undefined,
       })),
@@ -101,7 +102,7 @@ function Earliest(props: {
       {!same && (
         <ListRow
           icon={GLYPHS.clock}
-          title={copy.earliest(shortDate(earliest.date), indiaClock(earliest.start.starts_at))}
+          title={copy.earliest(plainDay(earliest.date), clockOf(earliest.start.starts_at))}
           chevron
           onClick={() => {
             onChoose(earliest.date, earliest.start.starts_at);
@@ -111,7 +112,7 @@ function Earliest(props: {
       {due !== undefined && dueStart !== undefined && (
         <ListRow
           icon={CLIENT_ICONS.calendar}
-          title={copy.dueOn(shortDate(due.date), indiaClock(dueStart))}
+          title={copy.dueOn(plainDay(due.date), clockOf(dueStart))}
           chevron
           onClick={() => {
             onChoose(due.date, dueStart);
@@ -136,7 +137,7 @@ function WhenFooter(props: {
     <>
       {start !== undefined && props.day !== undefined && (
         <p className={typeLook("secondary", styles.summary)} role="status">
-          {copy.chosen(shortDate(props.day.date), arrivalHours(start))}
+          {copy.chosen(plainDay(props.day.date), arrivalHours(start))}
           {start.change_charged && <span className={styles.late}>{` ${copy.within(props.noticeHours)}`}</span>}
         </p>
       )}

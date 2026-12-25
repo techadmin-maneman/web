@@ -211,7 +211,7 @@ test("the day’s list, and the card that unlocks the day before", async ({ page
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "1 job today" })).toBeVisible();
-  await expect(page.getByText(`First at 10 am · ${fixture.sector}`)).toBeVisible();
+  await expect(page.getByText(`First at 10:00 am · ${fixture.sector}`)).toBeVisible();
 
   // Tomorrow's job unlocks at 6 pm today, with the day-before WhatsApp, so
   // before then its card is withheld like any other and after it carries the
@@ -236,7 +236,7 @@ test("the day’s list, and the card that unlocks the day before", async ({ page
   expect(later.sector).toBe(fixture.sector);
 
   await page.goto(`/jobs/${fixture.later.id}`);
-  await expect(page.getByText(/^Opens at .+ on /)).toBeVisible();
+  await expect(page.getByText(/^Opens .+, \d{1,2}:\d{2}\s[ap]m\.$/)).toBeVisible();
 
   await page.goto(`/jobs/${fixture.today.id}`);
   await expect(page.getByRole("heading", { level: 1, name: fixture.clientName })).toBeVisible();

@@ -70,7 +70,7 @@ export function dayAfter(date: string): string {
 
 const at = (date: string, time: string) => `${date}T${time}:00.000Z`;
 
-/** 6 pm in India on the day before the visit, when its address unlocks (src/policy/job-visibility.ts). */
+/** 6:00 pm in India on the day before the visit, when its address unlocks (src/policy/job-visibility.ts). */
 const unlocksAt = (date: string) => at(dayBefore(date), "12:30");
 
 /** Midnight in India as the visit's day begins: a test taps I have arrived whenever on the day it runs. */
@@ -164,7 +164,7 @@ const secondJob = (date: string): Job => ({
   leave_by: at(date, "05:40"),
 });
 
-/** This afternoon's first fit, its card still locked as the list shows it, until 6 pm tomorrow. */
+/** This afternoon's first fit, its card still locked as the list shows it, until 6:00 pm tomorrow. */
 const lockedJob = (date: string): Job => ({
   id: LOCKED_JOB_ID,
   day: "later",
@@ -192,7 +192,7 @@ const lockedJob = (date: string): Job => ({
   leave_by: at(date, "08:05"),
 });
 
-/** Tomorrow's one job, unlocked since 6 pm today: its card is open, and its door is not. */
+/** Tomorrow's one job, unlocked since 6:00 pm today: its card is open, and its door is not. */
 const tomorrowsJob = (today: string): Job => {
   const date = dayAfter(today);
   return {

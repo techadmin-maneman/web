@@ -2,7 +2,7 @@
 // draws (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md). A job further out than the API shows names
 // no kind.
 
-import { shortDate } from "@maneman/web-kit/dates";
+import { dayTime } from "@maneman/web-kit/plain-date";
 import type { JobSummary } from "../api.ts";
 import { changed, job as copy, oneVisit, types, typesLower } from "../content.ts";
 import type { HeldJob } from "../store/jobs.ts";
@@ -22,18 +22,18 @@ export function kindNameLower(job: Named): string {
   return job.one_visit ? oneVisit.nameLower : typesLower[job.type];
 }
 
-/** "4 pm" on a job today, "Tomorrow 9 am", "Thu 1 Oct 4 pm". */
+/** "4:00 pm" on a job today, "Tomorrow, 9:00 am", "Thu 1 Oct, 4:00 pm". */
 function startWords(start: string, now: Date): string {
   const time = clock(start);
   const date = todayInIndia(new Date(start));
   const today = todayInIndia(now);
   if (date === today) return time;
-  if (date === dayAfter(today)) return `${copy.tomorrow} ${time}`;
-  return `${shortDate(date)} ${time}`;
+  if (date === dayAfter(today)) return `${copy.tomorrow}, ${time}`;
+  return dayTime(start);
 }
 
 /**
- * A job by what the phone always holds, whether or not its card is open: "4 pm consultation · Gurgaon". `startsAt`
+ * A job by what the phone always holds, whether or not its card is open: "4:00 pm consultation · Gurgaon". `startsAt`
  * is the start the technician knew, which a job ops moved no longer has.
  */
 export function jobLabel(held: HeldJob | undefined, startsAt: string | null, now: Date = apiDate()): string {

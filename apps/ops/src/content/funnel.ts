@@ -1,3 +1,5 @@
+import { daysFromTo } from "../lib/written.ts";
+import { percent } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 // The Funnel page's words (docs/decisions/0288-attribution-and-conversions.md). No design draws it; every word here is
 // ours.
@@ -17,7 +19,7 @@ export const funnel = {
   channel: "Channel",
   allChannels: "All channels",
   /** Beside the title: the days counted, one day said once. */
-  counted: (from: string, to: string) => (from === to ? from : `${from} to ${to}`),
+  counted: daysFromTo,
   channels: {
     total: "All channels",
     /** Beneath a count, where its own column has no room: "Rs. 4,767 each". */
@@ -38,8 +40,7 @@ export const funnel = {
       "Lost because",
     ] as const,
     /** "62%": a part of its whole; nothing where the whole is none. */
-    share: (part: number, whole: number) =>
-      keptWhole(whole === 0 ? "" : `${String(Math.round((part / whole) * 100))}%`),
+    share: (part: number, whole: number) => (whole === 0 ? "" : percent((part / whole) * 100)),
     /** Beneath the close rate: "12% missed". */
     missed: (share: string) => keptWhole(`${share} missed`),
     /** "standard 3 · premium 1"; "The price 2 · Not ready 1" */

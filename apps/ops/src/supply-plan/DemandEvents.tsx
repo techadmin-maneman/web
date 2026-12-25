@@ -1,7 +1,6 @@
 // The events calendar on the Supply plan (docs/decisions/0182-the-events-calendar.md): the events still to end, each
 // taken off with a press, and one added with its city, its days and how much it lifts or drops demand.
 
-import { plainRange } from "@maneman/web-kit/plain-date";
 import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { classes } from "@maneman/ui/classes";
@@ -189,7 +188,7 @@ const RemoveEvent = ({ event, mayRemove, onAnswer }: Taken & { readonly event: D
     </Button>
   );
 
-const daysOf = (event: DemandEvent) => copy.days(...plainRange(event.starts_on, event.ends_on));
+const daysOf = (event: DemandEvent) => copy.days(event.starts_on, event.ends_on);
 const cityOf = (event: DemandEvent) => event.city ?? supplyPlan.everyCity;
 
 function EventsTable({ events, ...taken }: Taken & { readonly events: readonly DemandEvent[] }) {

@@ -166,6 +166,8 @@
     overflow: hidden;
     padding-block: 0;
     padding-right: 0;
+    /* Half the space before it on the narrowest phone with large text, so Hindi's longest line keeps its end. */
+    padding-left: clamp(var(--sp-4), 100% - var(--sp-64) * 3, var(--sp-8));
     /* A drive's line gives up its icon where the block is narrow (apps/tech/src/schedule/schedule.module.css). */
     container: drive / inline-size;
   }

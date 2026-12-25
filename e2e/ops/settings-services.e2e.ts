@@ -34,7 +34,7 @@ test.describe("the consultation and the late fees", () => {
     const consultation = panel(page, settingsCopy.services.consultation);
     const named = SERVICES.services.find((service) => service.kind === "consultation")?.name ?? "";
     await expect(shown(consultation, settingsCopy.services.rows.name)).toContainText(named);
-    await expect(shown(consultation, settingsCopy.services.rows.length)).toContainText("60 min");
+    await expect(shown(consultation, settingsCopy.services.rows.length)).toContainText("1 h");
     await expect(shown(consultation, settingsCopy.services.rows.price)).toContainText("Rs. 0");
     const fees = panel(page, settingsCopy.services.lateFees);
     await expect(shown(fees, settingsCopy.services.lateFeeNames.late_fee_first_fit)).toContainText("Rs. 4,000");
@@ -211,7 +211,7 @@ test.describe("the consultation and the late fees", () => {
     const length = posted(page, "/api/services/service/own_patch/length");
     await dialogBox(page, copy.rows.length).press("Enter");
     expect((await length).postDataJSON()).toEqual({ minutes: 75 });
-    await expect(shown(ownPatch, copy.rows.length)).toContainText("75 min");
+    await expect(shown(ownPatch, copy.rows.length)).toContainText("1 h 15 min");
 
     await change(ownPatch, copy.rows.price).click();
     const price = posted(page, "/api/prices");

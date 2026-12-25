@@ -17,11 +17,13 @@ export const READ_ROOM = "GET /api/dispatch/room" as const satisfies Call;
 export const MOVE_IT = `POST ${MOVE}` as const satisfies Call;
 
 /** The block the design moves. */
-export const ROHIT_BLOCK = "Rohit M., Fri 19 Sep, 9 am";
+export const ROHIT_BLOCK = "Rohit M., Fri 19 Sep, 9:00 am";
 
 export const ROHIT_JOB = BOARD.technicians[0]?.days[0]?.blocks[0];
 
-export async function open(page: Page, writes: Answers = {}): Promise<void> {
+/** The board at a moment of its own week, so that its days are said without their year. */
+export async function open(page: Page, writes: Answers = {}, now = new Date("2025-09-19T02:30:00Z")): Promise<void> {
+  await page.clock.setFixedTime(now);
   await answer(page, { [READ_BOARD]: json(BOARD), [READ_ROOM]: json(ROOM), ...writes });
   await page.goto("/dispatch?view=week");
   await expect(page.getByRole("heading", { level: 1, name: dispatch.title })).toBeVisible();

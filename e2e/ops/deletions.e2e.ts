@@ -96,7 +96,7 @@ test("lists every request a row: when asked, the days left of the 30, what to se
   await expect(row(page, "Karan Bose")).toContainText(words.settle.none);
   await expect(page.getByRole("main").getByText(words.toDecide(3), { exact: true })).toBeVisible();
 
-  await expect(await opened(page, "Rohit Malhotra")).toContainText("+91 98100 04417 · requested 28 Aug 2027");
+  await expect(await opened(page, "Rohit Malhotra")).toContainText("+91 98100 04417 · requested Sat 28 Aug");
 });
 
 test("says when a client booked a visit after asking, so ops ask before erasing", async ({ page }) => {

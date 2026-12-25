@@ -3,7 +3,7 @@
 // booked on it, so the visits it would strand are counted beneath the boxes as the days are typed, before anything is
 // sent, and each run links to the board to move them. A run is reopened from its line, asked once.
 
-import { plainRange, plainDay } from "@maneman/web-kit/plain-date";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { VERBS } from "@maneman/brand/action-icons";
 import { ChosenActions, ChooseLine, useChoosing, type ChosenAction, type Choosing } from "@maneman/ui/ChosenActions";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -78,7 +78,7 @@ function periodsOf(days: readonly Blackout[]): Period[] {
 }
 
 const periodWords = (period: { from: string; to: string }) =>
-  period.from === period.to ? plainDay(period.from) : copy.period(...plainRange(period.from, period.to));
+  period.from === period.to ? plainDay(period.from) : copy.period(period.from, period.to);
 
 /** Who added a run of days and when, where it was recorded. */
 function setLine(period: Period): string | null {

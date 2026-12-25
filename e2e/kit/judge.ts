@@ -19,56 +19,67 @@ interface Box {
 /** Room about a box that its part may draw in: a ring round a control, a shadow. */
 const AROUND = 3;
 
+/** A control that cannot be used, by the browser or by its word alone; one at work says that it is busy. */
+const CANNOT = ':is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])';
+
 /** So many pixels, each this far off in one colour. */
 interface Change {
   readonly pixels: number;
   readonly colour: number;
 }
 
-/** What makes a box differ from itself, drawn in the same place: a pale ground counts. */
-const ITSELF: readonly Change[] = [{ pixels: 10, colour: 3 }];
 /**
- * What makes two boxes differ. They stand apart, and the browser smooths a round edge or an icon a little differently from
- * place to place: up to 55 pixels of a box, four of them strongly. The smallest real change, a sort's arrow, is 16 strong.
+ * What makes a box differ from another, or from itself without its state. The browser smooths a round edge or an icon a
+ * little differently each time: up to 55 pixels of a box, four of them strongly. The smallest real change, a sort's arrow,
+ * is 16 strong; a pale ground is a weak one, and wide.
  */
-const ANOTHER: readonly Change[] = [
+const DIFFERS: readonly Change[] = [
   { pixels: 10, colour: 32 },
   { pixels: 100, colour: 3 },
 ];
 
 /** Each sample's box on each ground, moved to begin on a whole pixel. */
 function boxes(page: Page): Promise<Box[]> {
-  return page.locator("[data-library]").evaluate((library, around) => {
-    const found: Box[] = [];
-    const add = (box: Element, part: string, state: string, on: string, forced: boolean, off: boolean) => {
-      const { left, top, width, height } = box.getBoundingClientRect();
-      const at = [left + window.scrollX, top + window.scrollY].map((edge) => Math.max(0, Math.round(edge) - around));
-      const size = [width, height].map((side) => Math.ceil(side) + around * 2);
-      const place = [at[0] ?? 0, at[1] ?? 0, size[0] ?? 0, size[1] ?? 0] as const;
-      found.push({ name: `${part}: ${state}${on === "page" ? "" : ` (${on})`}`, part, ground: on, forced, off, place });
-    };
-    for (const sample of library.querySelectorAll<HTMLElement>("[data-state]")) {
-      const part = sample.closest<HTMLElement>("[data-part]")?.dataset.part ?? "";
-      const state = sample.dataset.state ?? "";
-      for (const box of sample.querySelectorAll<HTMLElement>(":scope > div")) {
-        const past = (box.getBoundingClientRect().top + window.scrollY) % 1;
-        if (past > 0.01) box.style.marginTop = `${String(1 - past)}px`;
-        const on = box.dataset.ground ?? "page";
-        const each = box.querySelectorAll<HTMLElement>("[data-each] > *, [data-each] > div > *");
-        const buttons = [...each].filter((one) => one.matches("button"));
-        const controls = [...box.querySelectorAll("button, input, select, textarea")];
-        const off = controls.length > 0 && controls.every((control) => control.matches(":disabled"));
-        if (buttons.length === 0) add(box, part, state, on, box.querySelector("[data-force]") !== null, off);
-        for (const button of buttons) {
-          const { force } = button.dataset;
-          const its =
-            force ?? (button.ariaBusy === "true" ? "busy" : button.matches(":disabled") ? "disabled" : "rest");
-          add(button, `${part}, ${state}`, its, on, force !== undefined, its === "disabled");
+  return page.locator("[data-library]").evaluate(
+    (library, { around, cannot }) => {
+      const found: Box[] = [];
+      const add = (box: Element, part: string, state: string, on: string, forced: boolean, off: boolean) => {
+        const { left, top, width, height } = box.getBoundingClientRect();
+        const at = [left + window.scrollX, top + window.scrollY].map((edge) => Math.max(0, Math.round(edge) - around));
+        const size = [width, height].map((side) => Math.ceil(side) + around * 2);
+        const place = [at[0] ?? 0, at[1] ?? 0, size[0] ?? 0, size[1] ?? 0] as const;
+        found.push({
+          name: `${part}: ${state}${on === "page" ? "" : ` (${on})`}`,
+          part,
+          ground: on,
+          forced,
+          off,
+          place,
+        });
+      };
+      for (const sample of library.querySelectorAll<HTMLElement>("[data-state]")) {
+        const part = sample.closest<HTMLElement>("[data-part]")?.dataset.part ?? "";
+        const state = sample.dataset.state ?? "";
+        for (const box of sample.querySelectorAll<HTMLElement>(":scope > div")) {
+          const past = (box.getBoundingClientRect().top + window.scrollY) % 1;
+          if (past > 0.01) box.style.marginTop = `${String(1 - past)}px`;
+          const on = box.dataset.ground ?? "page";
+          const each = box.querySelectorAll<HTMLElement>("[data-each] > *, [data-each] > div > *");
+          const buttons = [...each].filter((one) => one.matches("button"));
+          const controls = [...box.querySelectorAll("button, input, select, textarea")];
+          const off = controls.length > 0 && controls.every((control) => control.matches(cannot));
+          if (buttons.length === 0) add(box, part, state, on, box.querySelector("[data-force]") !== null, off);
+          for (const button of buttons) {
+            const { force } = button.dataset;
+            const its = force ?? (button.ariaBusy === "true" ? "busy" : button.matches(cannot) ? "disabled" : "rest");
+            add(button, `${part}, ${state}`, its, on, force !== undefined, its === "disabled");
+          }
         }
       }
-    }
-    return found;
-  }, AROUND);
+      return found;
+    },
+    { around: AROUND, cannot: CANNOT },
+  );
 }
 
 /**
@@ -76,18 +87,23 @@ function boxes(page: Page): Promise<Box[]> {
  * without it; and any two others of a part, on one ground, drawn alike. `still` turns every forced state off.
  */
 export async function unshown(page: Page, still: () => Promise<void>): Promise<string[]> {
+  // A photograph is smoothed anew wherever it stands, over more of a box than a state's own look.
+  await page.addStyleTag({ content: "[data-library] img { visibility: hidden !important; }" });
   const all = await boxes(page);
   const shot = () => page.screenshot({ fullPage: true, animations: "disabled", caret: "hide", scale: "css" });
   const forced = await shot();
   await still();
   const stilled = await shot();
   // Beside the one at rest it may differ by its words or its choice alone, so it is held to itself made usable.
-  await page.locator("[data-library] [disabled]").evaluateAll((controls) => {
-    for (const control of controls) control.removeAttribute("disabled");
+  await page.locator(`[data-library] ${CANNOT}`).evaluateAll((controls) => {
+    for (const control of controls) {
+      control.removeAttribute("disabled");
+      control.removeAttribute("aria-disabled");
+    }
   });
   const pictures = [forced, stilled, await shot()].map((picture) => picture.toString("base64"));
   return page.evaluate(
-    async ({ pictures: taken, all: each, itself, another }) => {
+    async ({ pictures: taken, all: each, changes }) => {
       const read = async (base64: string) => {
         const bytes = Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
         const drawn = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
@@ -96,7 +112,7 @@ export async function unshown(page: Page, still: () => Promise<void>): Promise<s
         pen.drawImage(drawn, 0, 0);
         return (box: Box) => pen.getImageData(...box.place).data;
       };
-      const same = (one: Uint8ClampedArray, other: Uint8ClampedArray, changes: readonly Change[]) =>
+      const same = (one: Uint8ClampedArray, other: Uint8ClampedArray) =>
         changes.every(({ pixels, colour }) => {
           let differ = 0;
           for (let at = 0; at < one.length && differ < pixels; at += 4) {
@@ -110,9 +126,7 @@ export async function unshown(page: Page, still: () => Promise<void>): Promise<s
       }
       const alone = each
         .filter(
-          (box) =>
-            (box.forced && same(withState(box), without(box), itself)) ||
-            (box.off && same(without(box), usable(box), itself)),
+          (box) => (box.forced && same(withState(box), without(box))) || (box.off && same(without(box), usable(box))),
         )
         .map(({ name }) => `${name} = without it`);
       const others = each.filter(({ forced: byMouse }) => !byMouse).map((box) => ({ ...box, picture: without(box) }));
@@ -123,12 +137,12 @@ export async function unshown(page: Page, still: () => Promise<void>): Promise<s
             ({ part, ground, picture }) =>
               part === one.part && ground === one.ground && picture.length === one.picture.length,
           )
-          .filter((other) => same(one.picture, other.picture, another))
+          .filter((other) => same(one.picture, other.picture))
           .map((other) => `${one.name} = ${other.name.slice(one.part.length + 2)}`),
       );
       return [...alone, ...pairs];
     },
-    { pictures, all, itself: ITSELF, another: ANOTHER },
+    { pictures, all, changes: DIFFERS },
   );
 }
 

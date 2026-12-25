@@ -125,7 +125,7 @@ export const DECIDED = {
  * The Payments page's first card: the day's three figures, and the two charges beneath
  * them. The amounts are the board's own, in paise as the route answers them.
  * The late cancellation carries its evidence, "cancelled 9:14 am · visit was
- * 10 am"; the no-show carries what its charge kept, added to the figure.
+ * 10:00 am"; the no-show carries what its charge kept, added to the figure.
  */
 export const DAY_MONEY = {
   date: "2027-09-22",

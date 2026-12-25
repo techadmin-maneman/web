@@ -14,7 +14,7 @@ import { stripMonths, type StripDay } from "../../lib/dates.ts";
 import { dayOpen, startsIn, type OpenDays, type Slot } from "../../lib/open-windows.ts";
 import { TimeChoice } from "@maneman/ui/TimeChoice";
 import { hiddenOnPhoneLook } from "@maneman/ui/VisuallyHidden";
-import { dayClock } from "@maneman/web-kit/dates";
+import { clockAt } from "@maneman/web-kit/dates";
 import { formLine, keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { keptLink } from "./history.ts";
@@ -267,7 +267,7 @@ export function DayStarts({
     name: label,
     times: startsIn(open, slot.date, id).map((start) => ({
       id: start.starts_at,
-      label: dayClock(start.time),
+      label: clockAt(start.time),
       open: start.open,
     })),
   }));

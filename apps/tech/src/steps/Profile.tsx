@@ -48,7 +48,7 @@ import { stoppedOf } from "./stopped.ts";
 import shared from "./steps.module.css";
 import styles from "./profile.module.css";
 import { SectionHead } from "@maneman/ui/SectionHead";
-import { dayMonth } from "@maneman/web-kit/dates";
+import { plainDate } from "@maneman/web-kit/plain-date";
 
 type Page = "ask" | "measure_and_match";
 
@@ -127,7 +127,7 @@ function startingPoint(
 function startedFrom({ profile }: Job): string {
   if (profile === null) return copy.newClient;
   if (profile.measured_at === null) return copy.fromClient;
-  return copy.fromConsultation(dayMonth(profile.measured_at.slice(0, 10)));
+  return copy.fromConsultation(plainDate(profile.measured_at.slice(0, 10)));
 }
 
 /** The year they were born: what is wrong with it is said once it is four figures long, or left. */

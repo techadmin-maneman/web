@@ -25,7 +25,19 @@ import { ToggleButton } from "../ToggleButton.tsx";
 import { typeLook } from "../type.ts";
 import { FACTS, LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
-import { focused, Kept, nothing, onCards, opening, PressedOpen, shown, touched, type Sample } from "./sample.tsx";
+import {
+  focused,
+  Kept,
+  named,
+  nothing,
+  onCards,
+  opening,
+  over,
+  PressedOpen,
+  shown,
+  touched,
+  type Sample,
+} from "./sample.tsx";
 import { ACTS, DAYS, FIELDS, LONG_LINE, PEOPLE, SAID, STATES } from "./words.ts";
 
 const people = [
@@ -236,6 +248,8 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
     ...touched(() => actsMenu),
     ["As a field", () => cityMenu("field")],
     ["As a box", () => cityMenu("box")],
+    ...named("As a field", [over(() => cityMenu("field"))]),
+    ...named("As a box", [over(() => cityMenu("box"))]),
     [
       STATES.count,
       () => (

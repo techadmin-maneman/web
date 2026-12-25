@@ -49,6 +49,8 @@ test("opens on the week and the search a link asks for", async ({ page }) => {
 
 // "Move in Dispatch" landed on this week's bare board, and Back from a client reset it.
 test("opens the visit a link names, in its drawer, on the week the link asks for", async ({ page }) => {
+  // A day of the board's own week, so that a block's day is said without its year.
+  await page.clock.setFixedTime(new Date("2025-09-19T02:30:00Z"));
   await answer(page, { [READ_BOARD]: json(BOARD), [READ_ROOM]: json(ROOM) });
   await page.goto(`/dispatch?from=2025-09-19&visit=${ROHIT_JOB?.appointment_id ?? ""}`);
 
@@ -105,11 +107,11 @@ test("finds a visit by its area or its client, and outlines the blocks it found"
   await find.fill("dlf 4");
   await expect(page.getByRole("rowheader")).toHaveCount(2);
   await expect(found).toHaveCount(2);
-  await expect(found.first()).toHaveAccessibleName("Vikram S., Fri 19 Sep, 12 pm, matches the search");
+  await expect(found.first()).toHaveAccessibleName("Vikram S., Fri 19 Sep, 12:00 pm, matches the search");
 
   await find.fill("Sanjay");
   await expect(found).toHaveCount(1);
-  await expect(found).toHaveAccessibleName("Sanjay B., Sat 20 Sep, 9 am, matches the search");
+  await expect(found).toHaveAccessibleName("Sanjay B., Sat 20 Sep, 9:00 am, matches the search");
 
   // A technician found by name has no one block to point at.
   await find.fill("Faizan");

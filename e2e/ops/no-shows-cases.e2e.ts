@@ -85,7 +85,7 @@ test("shows each case’s client, the booked window, both clocks and the evidenc
   const first = caseOf(page, FIRST);
   await expect(first.getByRole("link", { name: "Vikram Sethi" })).toBeVisible();
   await expect(first.getByText("Imran Qureshi came by")).toBeVisible();
-  await expect(fact(page, FIRST, "Booked")).toHaveText("Sun 19 Sep, 11:30 am to 1 pm");
+  await expect(fact(page, FIRST, "Booked")).toHaveText("Sun 19 Sep, 11:30 am to 1:00 pm");
   await expect(fact(page, FIRST, "Check-in")).toHaveText("11:31 am · 1 min after the booked start");
   await expect(fact(page, FIRST, "Reached us")).toHaveText("Sun 19 Sep, 11:31 am");
   // Against the radius in force when they checked in, as the board letters it.
@@ -110,7 +110,7 @@ test("shows what the technician wrote at the door, and the photograph of it on a
 
 test("says how long the case had been with us when the check-in reached us late", async ({ page }) => {
   await open(page);
-  await expect(fact(page, SECOND, "Check-in")).toHaveText("10 am · 1 h after the booked start");
+  await expect(fact(page, SECOND, "Check-in")).toHaveText("10:00 am · 1 h after the booked start");
   await expect(fact(page, SECOND, "Reached us")).toHaveText("Mon 20 Sep, 10:20 am");
   await expect(fact(page, SECOND, "Waited")).toHaveText(
     "36 min by phone, 16 min after it reached us · closed 10:36 am",
@@ -123,6 +123,7 @@ test("shows what the phone said when the bounds would not take its time", async 
     "GET /api/payments": json(DAY_MONEY),
     "GET /api/no-shows": json({ ...NO_SHOWS, cases: [claimed] }),
   });
+  await page.clock.setFixedTime(new Date("2027-09-20T06:00:00.000Z"));
   await page.goto("/payments");
   await expect(fact(page, FIRST, "Phone time")).toHaveText("Sun 19 Sep, 9:30 am");
 });

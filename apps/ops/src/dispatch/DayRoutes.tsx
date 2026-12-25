@@ -3,7 +3,8 @@
 
 import { Drawer } from "@maneman/ui/Drawer";
 import { PanelFailed } from "@maneman/ui/States";
-import { indiaClock, shortDate } from "@maneman/web-kit/dates";
+import { clockOf } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { useEffect, useState } from "react";
 import { type DispatchDay } from "../api.ts";
 import { dispatch, CLOSE } from "../content.ts";
@@ -67,7 +68,7 @@ function TechnicianRoute({ technician }: { technician: Technician }) {
                 </p>
               )}
               <p className={typeLook("body", styles.stop)}>
-                {indiaClock(stop.starts_at)} {what}
+                {clockOf(stop.starts_at)} {what}
                 {!stop.located && <span className={styles.noPin}> · {copy.noPin}</span>}
               </p>
             </li>
@@ -87,7 +88,7 @@ export function DayRoutes({ date, city, onClose }: { date: string; city: string 
     city,
     loaded.state === "loaded" && loaded.day.drive_times !== "off" && loaded.day.technicians.length > 0,
   );
-  const day = shortDate(date);
+  const day = plainDay(date);
 
   useEffect(() => {
     let current = true;

@@ -10,7 +10,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
-import { indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { useState } from "react";
 import { type Word } from "../api.ts";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
@@ -26,6 +26,7 @@ import form from "@maneman/ui/forms.module.css";
 import styles from "./words-screen.module.css";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Badge } from "@maneman/ui/Badge";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { wordsApi } from "./words-api.ts";
 
 function WordRow({ word, onOpen }: { word: Word; onOpen: (key: string) => void }) {
@@ -48,7 +49,7 @@ function WordRow({ word, onOpen }: { word: Word; onOpen: (key: string) => void }
         {word.now}
         {word.changed !== null && (
           <span className={typeLook("secondary", styles.changed)}>
-            {copy.changed(whoWords(word.changed.by), shortDate(indiaDate(word.changed.at)))}
+            {copy.changed(whoWords(word.changed.by), plainDay(indiaDate(word.changed.at)))}
           </span>
         )}
         {word.on_site === false && <span className={typeLook("secondary", styles.changed)}>{copy.notOnSite}</span>}

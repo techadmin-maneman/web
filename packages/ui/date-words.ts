@@ -1,6 +1,9 @@
 // The words of the date range and the time picker, beside the kit's others (./words.ts) and apart from them: every page
 // loads those first, and no page opens on a calendar.
 
+import { lengthShort } from "@maneman/web-kit/visit-length";
+import { counted } from "@maneman/web-kit/figures";
+
 /** A period's days, picked or typed (./DateRange.tsx, ./Calendar.tsx). */
 export const DATES = {
   /** A form's name for its two days. */
@@ -14,7 +17,7 @@ export const DATES = {
   until: "to",
   /** A period with no first day: "Until 14 Dec". */
   upTo: "Until",
-  days: (count: number) => `${String(count)} days`,
+  days: (count: number) => counted(count, "day", "days"),
   presets: {
     today: "Today",
     yesterday: "Yesterday",
@@ -42,9 +45,6 @@ export const TIMES = {
   more: "Early and late",
   fewer: "Working hours",
   /** How long from one time to another: "1 h 30 min", "45 min", "11 h". */
-  long: (minutes: number) =>
-    [minutes >= 60 && `${String(Math.floor(minutes / 60))} h`, minutes % 60 > 0 && `${String(minutes % 60)} min`]
-      .filter((part) => part !== false)
-      .join(" "),
+  long: lengthShort,
   unread: "Type a time like 9:30 am.",
 } as const;

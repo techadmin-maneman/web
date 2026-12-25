@@ -15,6 +15,7 @@ import { fittedClient } from "./fitted.ts";
 import { nextVisitClients } from "./next-visit.ts";
 import { logIn, signIn } from "./signed-in.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
+import { listMonth, yearInIndia } from "../../packages/web-kit/dates.ts";
 import { lockupPlaces } from "../../apps/app/src/refer/card-layout.ts";
 
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
@@ -559,7 +560,7 @@ test("draws Refer, its preview and its tracker, with no count, where the answers
 
   await page.getByRole("link", { name: appCopy.refer.tracker }).click();
   const karan = page.getByRole("listitem").filter({ hasText: "Karan" });
-  await expect(karan).toContainText("Fitted Sep 2026");
+  await expect(karan).toContainText(appCopy.refer.fitted.when(listMonth("2026-09", yearInIndia(Date.now()))));
   await expect(karan).not.toContainText("earned");
   await expect(page.getByText("NaN")).toHaveCount(0);
 });

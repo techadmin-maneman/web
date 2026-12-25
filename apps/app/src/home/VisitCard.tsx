@@ -263,6 +263,7 @@ export function VisitCard({
   label?: { readonly id: string; readonly text: string };
   onChanged?: (change: "moved" | "cancelled") => void;
 }) {
+  // For the WhatsApp message its buttons write.
   const date = shortDate(visit.date);
   const what = summaryName(visit);
   const oneVisit = oneVisitOf(visit);

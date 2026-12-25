@@ -13,7 +13,6 @@ import { lastWords, stepWords } from "../../apps/ops/src/lib/lead-standing.ts";
 import { keepLeadQuery, leadQueryOf } from "../../apps/ops/src/leads/leads-asked.ts";
 import { LeadFollowUp } from "../../apps/ops/src/leads/LeadFollowUp.tsx";
 import { LeadsScreen } from "../../apps/ops/src/leads/LeadsScreen.tsx";
-import { dayNear } from "../../apps/ops/src/lib/day-near.ts";
 import { filtersOn } from "../../apps/ops/src/lib/ListNarrowing.tsx";
 import { narrowedBy } from "../../apps/ops/src/lib/Pick.tsx";
 import {
@@ -85,9 +84,15 @@ describe("how a lead's days read", () => {
   const TODAY = "2026-12-14";
   const plain = (words: string | null) => words?.replaceAll("\u00a0", " ");
 
-  it("is by the day near to today, and with its year where it could be another's", () => {
-    expect(plain(dayNear("2027-03-15", TODAY))).toBe("Mon 15 Mar");
-    expect(plain(dayNear("2025-12-12", TODAY))).toBe("12 Dec 2025");
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date(`${TODAY}T06:00:00.000Z`), toFake: ["Date"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("is by the hour for today and yesterday, then by the day, with its year where it is another's", () => {
+    expect(plain(lastTold("2025-12-12T12:40:00.000Z", TODAY))).toBe("Fri 12 Dec 2025");
     expect(plain(lastTold("2026-12-13T12:40:00.000Z", TODAY))).toBe("Yesterday, 6:10 pm");
     expect(plain(lastTold("2026-12-11T12:40:00.000Z", TODAY))).toBe("Fri 11 Dec");
   });
@@ -97,7 +102,7 @@ describe("how a lead's days read", () => {
       ...{ at: "2026-12-15T05:30:00.000Z", why: "follow_up" as const, late: false },
       ...over,
     });
-    expect(plain(nextTold(next({}), TODAY))).toBe("Tomorrow, 11 am");
+    expect(plain(nextTold(next({}), TODAY))).toBe("Tomorrow, 11:00 am");
     expect(plain(nextTold(next({ why: "patch_ending" }), TODAY))).toBe("Tomorrow");
     const whyOf = (why: NonNullable<Lead["next"]>["why"], was: Lead["was_lost"] = null) =>
       plain(whyNext({ next: next({ why }), was_lost: was }));
@@ -227,7 +232,7 @@ describe("the list", () => {
     await show(createElement(LeadsScreen));
     const rows = [...page.querySelectorAll("li")].map((row) => row.textContent.replaceAll("\u00a0", " "));
     expect(rows[0]).toContain("Karan BhatiaTrying to reach · Gurgaon");
-    expect(rows[0]).toContain("Today, 11 am");
+    expect(rows[0]).toContain("Today, 11:00 am");
     expect(rows[1]).toContain("+91 98100 04102");
     expect(rows[2]).toContain(copy.filters.followUps.none);
     expect(rows[3]).toContain("The price");
@@ -356,7 +361,7 @@ describe("a lead's Follow-up tab", () => {
 
   it("says where they stand, and takes the keyboard nowhere", async () => {
     await show(tab());
-    for (const words of ["Trying to reach", "Today, 11 am", "Neha"]) expect(shown()).toContain(words);
+    for (const words of ["Trying to reach", "Today, 11:00 am", "Neha"]) expect(shown()).toContain(words);
     expect(document.activeElement).toBe(document.body);
   });
 

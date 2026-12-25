@@ -15,9 +15,10 @@ import { ACTIONS, RowActions, Table } from "@maneman/ui/Table";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { apiNow } from "@maneman/web-kit/clock";
-import { addDays, indiaClock, indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { addDays, clockOf, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { errorText } from "@maneman/web-kit/refusal";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Tasks } from "../api.ts";
@@ -37,7 +38,7 @@ export type SnoozedTask = Tasks["snoozed"][number];
 
 const keyOf = ({ group, task }: SnoozedTask): string => `${group}/${task.id}`;
 
-/** "Tomorrow, 10 am", "Today, 10 am" or "Tue 24 Nov, 10 am": when a snoozed task comes back, its day and time each whole. */
+/** "Tomorrow, 10:00 am", "Today, 10:00 am" or "Tue 24 Nov, 10:00 am": when a snoozed task comes back, its day and time each whole. */
 function backWords(until: string): string {
   const day = indiaDate(until);
   const today = todayInIndia(apiNow());
@@ -45,7 +46,7 @@ function backWords(until: string): string {
     [today, copy.today],
     [addDays(today, 1), copy.tomorrow],
   ]);
-  return `${keptWhole(named.get(day) ?? shortDate(day))}, ${keptWhole(indiaClock(until))}`;
+  return `${keptWhole(named.get(day) ?? plainDay(day))}, ${keptWhole(clockOf(until))}`;
 }
 
 /** Whom it is about, the way to their page where there is one. */

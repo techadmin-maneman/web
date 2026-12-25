@@ -55,6 +55,14 @@ const oneRow = (head: React.ReactNode, cell: React.ReactNode, className?: string
   </Table>
 );
 
+/** A table in the box it scrolls in, named by the line above it. */
+const scrolled = (name: string) => (
+  <>
+    <p id={name}>{LISTS.payments}</p>
+    <TableScroll labelledBy={name}>{oneRow(PEOPLE.rohan, LISTS.first.end)}</TableScroll>
+  </>
+);
+
 /** A row of a table whose head is the part itself. */
 const headed = (head: React.ReactNode) => (
   <Table>
@@ -225,15 +233,8 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
     [STATES.long, () => oneRow(LONG_NAME, LONG_LINE)],
   ]),
   ...shown("TableScroll", [
-    [
-      STATES.rest,
-      () => (
-        <>
-          <p id="library-scroll">{LISTS.payments}</p>
-          <TableScroll labelledBy="library-scroll">{oneRow(PEOPLE.rohan, LISTS.first.end)}</TableScroll>
-        </>
-      ),
-    ],
+    [STATES.rest, () => scrolled("library-scroll")],
+    reached(() => scrolled("library-scroll-reached")),
   ]),
   ...shown("ExpandRows", [
     ["One open, one folded", () => <OrdersTable />],

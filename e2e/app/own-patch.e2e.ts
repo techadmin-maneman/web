@@ -4,7 +4,8 @@
 // test/worker/booking/own-patch.test.ts's.
 
 import type { Page } from "@playwright/test";
-import { shortDate, todayInIndia } from "../../packages/web-kit/dates.ts";
+import { todayInIndia } from "../../packages/web-kit/dates.ts";
+import { plainDay } from "../../packages/web-kit/plain-date.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { saveAddress } from "./booking-fixtures.ts";
@@ -144,7 +145,7 @@ test("Home has the payment link ops sent for the next one, and no other way to b
     },
   }));
   const { line, pay, thatDay } = appCopy.home.heldBooking;
-  await expect(page.getByText(line("service visit", `${shortDate(day)} at 11 am`, thatDay("7 am")))).toBeVisible();
+  await expect(page.getByText(line("service visit", `${plainDay(day)}, 11:00 am`, thatDay("7:00 am")))).toBeVisible();
   await expect(page.getByRole("link", { name: pay("Rs. 1,200") })).toHaveAttribute("href", held.pay_url);
   await expect(ownPatchButton(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Book/ })).toHaveText([appCopy.home.nothing.book]);
@@ -182,7 +183,7 @@ const consulted = ({ booking }: Bookable): Record<string, unknown> => {
 
 const firstFitButton = (page: Page) => page.getByRole("button", { name: appCopy.home.next.bookFirstFit });
 
-/** A first fit three days on, held until 7 am that day on the link ops sent. */
+/** A first fit three days on, held until 7:00 am that day on the link ops sent. */
 function heldFirstFit() {
   const day = todayInIndia(Date.now() + 3 * 24 * 60 * 60_000);
   const held = {
@@ -195,7 +196,7 @@ function heldFirstFit() {
     open_until: `${day}T01:30:00.000Z`,
   };
   const { line, pay, thatDay } = appCopy.home.heldBooking;
-  return { held, line: line("first fit", `${shortDate(day)} at 10 am`, thatDay("7 am")), pay: pay("Rs. 35,400") };
+  return { held, line: line("first fit", `${plainDay(day)}, 10:00 am`, thatDay("7:00 am")), pay: pay("Rs. 35,400") };
 }
 
 test("a held first fit that does not load says so on Home, with Try again in its place", async ({ page }) => {

@@ -4,7 +4,8 @@
 
 import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { useLoad } from "@maneman/ui/useLoad";
-import { fullDate, indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { clockOf, fullDate, indiaDate } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { useCallback, useId } from "react";
 import { api, isErased, type ClientVisit } from "../api.ts";
 import { clientsApi, cohortLines, PostHogLink, RecordingLink, whenOf } from "../clients/index.ts";
@@ -19,10 +20,10 @@ import styles from "./care.module.css";
 
 const copy = care.panel;
 
-/** "Thu 24 Sep, 12 pm · Service visit" */
+/** "Thu 24 Sep, 12:00 pm · Service visit" */
 function visitLine(visit: ClientVisit): string {
   const kind = visit.service ?? (visit.type === null ? "" : dispatch.typeNames[visit.type]);
-  return copy.visit(`${shortDate(visit.date)}, ${indiaClock(visit.starts_at)}`, kind);
+  return copy.visit(`${plainDay(visit.date)}, ${clockOf(visit.starts_at)}`, kind);
 }
 
 const LINKS: readonly (readonly [ClientTab, string, string])[] = [
