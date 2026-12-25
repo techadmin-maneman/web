@@ -1,9 +1,11 @@
 // No look in the one library hangs on which stylesheet loads last. Where two sheets' classes meet on one element, as a
 // part's own class on a kit button, and both set one property at one weight in the one layer, the later file wins; and
 // a new page can change the order the build puts the files in. So the class that must win says so by its weight. A
-// screen's own class is in no layer and always wins, so only packages/ui's own parts are read.
+// screen's own class is in no layer and always wins, so only the library's stylesheets are held to it, wherever a
+// screen or a part draws with them. What reaches a child through its parent (`.row > *`) is not read.
 
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join, normalize } from "node:path/posix";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { rulesOf } from "../contrast.ts";
@@ -15,7 +17,7 @@ interface Said {
   readonly selector: string;
   readonly property: string;
   readonly value: string;
-  /** How much the selector weighs: its classes, then its tags. */
+  /** How much it weighs: its selector's classes, then its tags, all of it above any other where it is `!important`. */
   readonly weight: string;
 }
 
@@ -56,46 +58,76 @@ export function saidBy(rules: readonly (readonly [string, string])[]): Map<strin
         for (const declaration of splitOutside(body, /;/)) {
           const [property = "", value = ""] = declaration.split(/:(.*)/s).map((part) => part.trim());
           if (property.startsWith("--")) continue;
-          said.set(name, [...(said.get(name) ?? []), { selector, property, value, weight: weightOf(selector) }]);
+          const weight = `${value.endsWith("!important") ? "!" : ""}${weightOf(selector)}`;
+          said.set(name, [...(said.get(name) ?? []), { selector, property, value, weight }]);
         }
     }
   return said;
 }
 
-const FONT = /^(font-|line-height$)/;
-const EDGES = /^(top|right|bottom|left|inset-)/;
+const SIDES = ["top", "right", "bottom", "left"];
+const ON: Readonly<Record<string, readonly string[]>> = {
+  "inline-start": ["left"],
+  "inline-end": ["right"],
+  "block-start": ["top"],
+  "block-end": ["bottom"],
+  inline: ["left", "right"],
+  block: ["top", "bottom"],
+};
+const of = (whole: string, ...parts: string[]) => parts.map((part) => `${whole}-${part}`);
+/** What a shorthand sets, but for a box's sides (`leaves`). */
+const SHORT: Readonly<Record<string, readonly string[]>> = {
+  background: of("background", "color", "image", "position", "size", "repeat", "clip", "origin", "attachment"),
+  "border-radius": ["top-left", "top-right", "bottom-right", "bottom-left"].map((corner) => `border-${corner}-radius`),
+  flex: of("flex", "grow", "shrink", "basis"),
+  "flex-flow": of("flex", "direction", "wrap"),
+  font: [
+    ...of("font", "family", "size", "weight", "style", "stretch", "variant-caps", "variant-numeric"),
+    "line-height",
+  ],
+  "font-variant": of("font-variant", "caps", "numeric"),
+  gap: ["row-gap", "column-gap"],
+  "grid-column": of("grid-column", "start", "end"),
+  "grid-row": of("grid-row", "start", "end"),
+  "grid-area": [...of("grid-row", "start", "end"), ...of("grid-column", "start", "end")],
+  "grid-template": of("grid-template", "rows", "columns", "areas"),
+  outline: of("outline", "width", "style", "color"),
+  overflow: of("overflow", "x", "y"),
+  "place-content": ["align-content", "justify-content"],
+  "place-items": ["align-items", "justify-items"],
+  "place-self": ["align-self", "justify-self"],
+  "text-decoration": of("text-decoration", "line", "style", "color", "thickness"),
+};
+const BOX =
+  /^(margin|padding|inset|border)(?:-((?:inline|block)(?:-start|-end)?|top|right|bottom|left))?(?:-(width|style|color))?$/;
 
-/** Whether setting one property sets the other as well, as `margin` sets `margin-top`. */
-function sets(whole: string, part: string): boolean {
-  if (whole === part) return true;
-  if (whole === "font") return FONT.test(part);
-  if (whole === "inset") return EDGES.test(part);
-  if (whole === "gap") return part === "row-gap" || part === "column-gap";
-  if (part.endsWith("-radius") || part === "outline-offset") return false;
-  return ["margin", "padding", "border", "background", "flex", "overflow", "outline"].includes(whole)
-    ? part.startsWith(`${whole}-`)
-    : false;
+/** The single things a property sets: `margin-inline` the left and the right margin, `border-color` four colours. */
+function leaves(property: string): readonly string[] {
+  if (SIDES.includes(property)) return [`inset-${property}`];
+  const [, box, side, line] = BOX.exec(property) ?? [];
+  if (box === undefined) return SHORT[property] ?? [property];
+  const sides = side === undefined ? SIDES : (ON[side] ?? [side]);
+  const lines = box !== "border" ? [""] : line === undefined ? ["-width", "-style", "-color"] : [`-${line}`];
+  return sides.flatMap((each) => lines.map((what) => `${box}-${each}${what}`));
 }
+
+/** Whether two properties set one thing between them, as `margin` and `margin-top` do. */
+const meet = (one: string, other: string): boolean => leaves(one).some((leaf) => leaves(other).includes(leaf));
 
 /** The two things said that only the files' order settles, as "selector { property } / selector". */
 export function settledByOrder(first: readonly Said[], second: readonly Said[]): string[] {
   return first.flatMap((one) =>
     second
-      .filter(
-        (other) =>
-          one.weight === other.weight &&
-          one.value !== other.value &&
-          (sets(one.property, other.property) || sets(other.property, one.property)),
-      )
+      .filter((other) => one.weight === other.weight && one.value !== other.value && meet(one.property, other.property))
       .map((other) => `${one.selector} { ${one.property} } / ${other.selector} { ${other.property} }`),
   );
 }
 
-/** A class that can be on an element, and the one value of a prop it is on for, as `look` is "tile". */
+/** A class that can be on an element, and what each prop it waits for has to be, as `look` is "tile". */
 interface Worn {
   readonly sheet: string;
   readonly name: string;
-  readonly when: readonly [prop: string, value: string] | null;
+  readonly when: readonly (readonly [prop: string, value: string])[];
 }
 
 interface Source {
@@ -107,13 +139,23 @@ interface Source {
   readonly named: ReadonlyMap<string, ts.Node>;
 }
 
+const ROOTS = [UI, "apps/app/src", "apps/ops/src", "apps/tech/src", "site/src"];
 const program = ts.createProgram(
-  readdirSync(UI)
-    .filter((name) => /\.tsx?$/.test(name) && !name.endsWith(".d.ts"))
-    .map((name) => `${UI}/${name}`),
+  ROOTS.flatMap((root) =>
+    readdirSync(root, { recursive: true, encoding: "utf8" })
+      .map((name) => `${root}/${name.replaceAll("\\", "/")}`)
+      .filter((path) => /\.tsx?$/.test(path) && !path.endsWith(".d.ts") && !path.includes("/node_modules/")),
+  ),
   { noResolve: true, noLib: true, jsx: ts.JsxEmit.Preserve, types: [] },
 );
 const checker = program.getTypeChecker();
+
+/** The file an import names, where it is the library's or beside the one that imports it. */
+function fileOf(specifier: string, importer: string): string {
+  if (specifier.startsWith(".")) return normalize(join(dirname(importer), specifier));
+  const path = specifier.replace(/^@maneman\/ui\//, `${UI}/`);
+  return [path, `${path}.tsx`, `${path}.ts`].find((each) => program.getSourceFile(each) !== undefined) ?? path;
+}
 
 function readSource(tree: ts.SourceFile): Source {
   const sheets = new Map<string, string>();
@@ -121,7 +163,7 @@ function readSource(tree: ts.SourceFile): Source {
   const named = new Map<string, ts.Node>();
   for (const statement of tree.statements) {
     if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
-      const path = statement.moduleSpecifier.text.replace("./", `${UI}/`);
+      const path = fileOf(statement.moduleSpecifier.text, tree.fileName);
       const clause = statement.importClause;
       if (path.endsWith(".module.css") && clause?.name !== undefined) sheets.set(clause.name.text, path);
       if (clause?.namedBindings !== undefined && ts.isNamedImports(clause.namedBindings))
@@ -138,7 +180,7 @@ function readSource(tree: ts.SourceFile): Source {
 const sources = new Map(
   program
     .getSourceFiles()
-    .filter((tree) => tree.fileName.startsWith(`${UI}/`))
+    .filter((tree) => ROOTS.some((root) => tree.fileName.startsWith(`${root}/`)))
     .map((tree) => [tree.fileName, readSource(tree)]),
 );
 const sheetsRead = new Map<string, Map<string, Said[]>>();
@@ -166,15 +208,19 @@ function namesOf(key: ts.Expression, sheet: string): string[] {
 
 const COMPARES = new Set([ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken]);
 
-/** The prop and the value a class waits for, in `look === "button" && …`. */
-function askedOf(node: ts.Node): Worn["when"] {
-  if (!ts.isBinaryExpression(node) || node.operatorToken.kind !== ts.SyntaxKind.AmpersandAmpersandToken) return null;
+/** What a part of an expression waits for: `look === "button" && …`, or one of a choice's two answers. */
+function askedOf(node: ts.Node, part: ts.Node): Worn["when"] {
+  if (ts.isConditionalExpression(node)) return [[node.condition.getText(), String(part === node.whenTrue)]];
+  if (!ts.isBinaryExpression(node)) return [];
+  if (node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken)
+    return [[node.left.getText(), part === node.left ? "given" : "none"]];
+  if (node.operatorToken.kind !== ts.SyntaxKind.AmpersandAmpersandToken) return [];
   const { left } = node;
   return ts.isBinaryExpression(left) &&
     left.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken &&
     ts.isStringLiteral(left.right)
-    ? [left.left.getText(), left.right.text]
-    : null;
+    ? [[left.left.getText(), left.right.text]]
+    : [];
 }
 
 /** The parts of an expression that can be worn: a choice's answers, never what it asks or looks up by. */
@@ -205,7 +251,7 @@ function classesIn(node: ts.Node, file: string, seen = new Set<ts.Node>()): Worn
         if (ts.isPropertyAccessExpression(at)) found.push({ sheet, name: at.name.text, when });
         else
           for (const name of namesOf(at.argumentExpression, sheet))
-            found.push({ sheet, name, when: when ?? [at.argumentExpression.getText(), name] });
+            found.push({ sheet, name, when: [...when, [at.argumentExpression.getText(), name]] });
         return;
       }
     }
@@ -219,11 +265,11 @@ function classesIn(node: ts.Node, file: string, seen = new Set<ts.Node>()): Worn
           : here === undefined
             ? []
             : classesIn(here, file, seen);
-      found.push(...looked.map((worn) => (when === null ? worn : { ...worn, when })));
+      found.push(...looked.map((worn) => ({ ...worn, when: [...when, ...worn.when] })));
     }
-    for (const part of wornIn(at)) visit(part, askedOf(at) ?? when);
+    for (const part of wornIn(at)) visit(part, [...when, ...askedOf(at, part)]);
   };
-  visit(node, null);
+  visit(node, []);
   return found;
 }
 
@@ -239,12 +285,23 @@ function holds(node: ts.Node, prop: string, seen = new Set<ts.Node>()): boolean 
   return ts.forEachChild(node, (child) => holds(child, prop, seen)) ?? false;
 }
 
-/** Whether a part takes the prop out by its name, so the rest it spreads no longer holds it. */
-const takesOut = (part: ts.Node, prop: string): boolean =>
+/** Whether what a part spreads can hold the prop: its own props, or the rest of them, the prop not taken out by name. */
+const spreads = (part: ts.Node, spread: ts.JsxSpreadAttribute, prop: string): boolean =>
   ts.isFunctionLike(part) &&
-  part.parameters.some(
-    ({ name }) => ts.isObjectBindingPattern(name) && name.elements.some((element) => element.name.getText() === prop),
+  part.parameters.some(({ name }) =>
+    ts.isObjectBindingPattern(name)
+      ? name.elements.some(
+          ({ name: rest, dotDotDotToken }) => dotDotDotToken && rest.getText() === spread.expression.getText(),
+        ) && !name.elements.some((element) => element.name.getText() === prop)
+      : name.getText() === spread.expression.getText(),
   );
+
+/** Whether a class is only for where none was handed in, as in `className ?? textLinkLook()`. */
+const forNone = (worn: Worn, prop: string): boolean =>
+  worn.when.some(([asked, given]) => given === "none" && asked.split(".").at(-1) === prop);
+
+/** Whether a sheet is in the library's layer: one in none, as what is only read aloud, always wins. */
+const inLayer = (sheet: string): boolean => readFileSync(sheet, "utf8").includes("@layer ui {");
 
 const elementOf = (attribute: ts.JsxAttribute | ts.JsxSpreadAttribute) => attribute.parent.parent.tagName.getText();
 
@@ -263,9 +320,9 @@ function besideHanded(part: string, prop: string, file: string, seen = new Set<s
     if (/^[A-Z]/.test(element)) found.push(...besideHanded(element, as, file, seen));
   };
   const visit = (node: ts.Node): void => {
-    if (ts.isJsxSpreadAttribute(node) && !takesOut(drawn, prop)) handOn(elementOf(node), prop);
+    if (ts.isJsxSpreadAttribute(node) && spreads(drawn, node, prop)) handOn(elementOf(node), prop);
     if (ts.isJsxAttribute(node) && node.initializer !== undefined && holds(node.initializer, prop)) {
-      found.push(...classesIn(node.initializer, file));
+      found.push(...classesIn(node.initializer, file).filter((worn) => !forNone(worn, prop)));
       handOn(elementOf(node), node.name.getText());
     }
     ts.forEachChild(node, visit);
@@ -283,7 +340,7 @@ function meetings(): { at: string; worn: Worn[] }[] {
         const own = classesIn(node.initializer, file);
         const element = elementOf(node);
         const beside = /^[A-Z]/.test(element) && own.length > 0 ? besideHanded(element, node.name.getText(), file) : [];
-        const worn = [...own, ...beside];
+        const worn = [...own, ...beside].filter(({ sheet }) => sheet.startsWith(`${UI}/`) && inLayer(sheet));
         const line = tree.getLineAndCharacterOfPosition(node.getStart()).line + 1;
         if (new Set(worn.map(({ sheet }) => sheet)).size > 1) met.push({ at: `${file}:${String(line)}`, worn });
       }
@@ -296,9 +353,9 @@ function meetings(): { at: string; worn: Worn[] }[] {
 
 const said = ({ sheet, name }: Worn): Said[] => readSheet(sheet).get(name) ?? [];
 
-/** Whether two classes are never on at once: each waits for a value of its own of the one prop. */
+/** Whether two classes are never on at once: each waits for a value of its own of one prop. */
 const apart = (one: Worn, other: Worn): boolean =>
-  one.when !== null && other.when !== null && one.when[0] === other.when[0] && one.when[1] !== other.when[1];
+  one.when.some(([prop, value]) => other.when.some(([asked, wanted]) => asked === prop && wanted !== value));
 
 /** Two that no element is at once: a search's box draws no icon of its own, and a photograph's label is never busy. */
 const NEVER_BOTH = [
@@ -336,6 +393,17 @@ describe("two stylesheets of the library on one element", () => {
     [".a { color: red }", ".b { color: red }", 0],
     [".a { border: 0 }", ".b { border-radius: 4px }", 0],
     [".a > .c { color: red }", ".b { color: blue }", 0],
+    [".a { padding: 0 !important }", ".b { padding: 8px }", 0],
+    [".a { margin-inline: 0 }", ".b { margin-left: 8px }", 1],
+    [".a { margin-inline: 0 }", ".b { margin-top: 8px }", 0],
+    [".a { border-top: 0 }", ".b { border-color: red }", 1],
+    [".a { border-color: red }", ".b { border-top-color: blue }", 1],
+    [".a { border-radius: 0 }", ".b { border-top-left-radius: 4px }", 1],
+    [".a { flex-flow: row }", ".b { flex-direction: column }", 1],
+    [".a { flex: 1 }", ".b { flex-direction: column }", 0],
+    [".a { place-items: center }", ".b { align-items: start }", 1],
+    [".a { text-decoration: none }", ".b { text-decoration-color: red }", 1],
+    [".a { inset: 0 }", ".b { left: 4px }", 1],
   ])("reads %s with %s as %i left to the order", (one, other, count) => {
     const rules = (css: string) => saidBy([[css.split("{")[0]?.trim() ?? "", /\{(.*)\}/.exec(css)?.[1] ?? ""]]);
     expect(settledByOrder(rules(one).get("a") ?? [], rules(other).get("b") ?? [])).toHaveLength(count);
