@@ -103,7 +103,7 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
       },
     };
     const context = { env, deps, log: createLogger(), budget: createCallBudget(calls) };
-    await CALL_AGENT_JOBS.find((each) => each.name === name)?.run(context as unknown as CronContext);
+    return CALL_AGENT_JOBS.find((each) => each.name === name)?.run(context as unknown as CronContext);
   };
   const tryAgain = (kind: Kind) =>
     tryAgentAgain(env.DB, { id: kind, team: TEAMS[kind], provider: "bolna" }, {
@@ -262,6 +262,37 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
     else await job("call_agents", chance() < 0.3 ? 4 : 40);
     await look(`step ${String(step)}`);
   }
+
+  // The first morning the provider is well, with nobody at the console: one that waits for somebody is on the words before.
+  world.fails = () => null;
+  const waits = pick(KINDS);
+  await approve(waits, { brief: "a".repeat(AGENT_WORDS_AT_MOST) }, later((clock += 5)));
+  for (const calls of KINDS.map(() => 40)) await job("call_agents", calls);
+  for (const agent of ofKind(waits)) {
+    agent.categories.splice(Math.floor(chance() * agent.categories.length), 1);
+    if (chance() < 0.5) world.liveOf(agent).agent_config.agent_welcome_message = "By hand";
+  }
+  for (let looks = 0; looks < 6; looks += 1) if ((await job("call_agents_check")) === undefined) break;
+  const versions = new Map((await agentsInUse(env.DB, "bolna")).map((each) => [each.kind, each]));
+  for (const [kind, { state }] of await agentStandings(env.DB, world.keeper)) {
+    const used = versions.get(kind);
+    if (state !== "not_updated" || used === undefined) continue;
+    const agent = world.agents.get(used.id);
+    const shape = await env.DB.prepare("SELECT shape FROM call_kind_versions WHERE kind_id = ?1 AND version = ?2")
+      .bind(kind, used.kindVersion)
+      .first<string>("shape");
+    const there = new Set(
+      agent?.categories.flatMap(({ name, questions }) => questions.map((q) => `${name}/${q.name}`)),
+    );
+    if (world.keeper.asks(JSON.parse(shape ?? "{}") as AgentSpec).some((name) => !there.has(name)))
+      wrong.push(`the first morning: ${kind} waits, and its calls are not read for all they were`);
+    const body = agent?.versions.get(used.version);
+    const isKnown = (await agentRows(env.DB, "bolna")).get(kind)?.live_hash !== null;
+    if (isKnown && (body === undefined || !approved.has(bodyOf(body))))
+      wrong.push(`the first morning: ${kind} waits, on words nobody approved`);
+  }
+
+  await approve(waits, change(), later((clock += 5)));
 
   // At rest: the provider well, the calls over, three days of runs, and somebody who presses Try again.
   world.fails = () => null;

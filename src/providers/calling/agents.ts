@@ -41,7 +41,7 @@ export interface AgentKeeper {
   /** Has every new call go by a version. One that rings goes on with its own. */
   goLive(id: string, version: string): Promise<Answered<null>>;
   /** What is still to change in what its calls are read for: none once it is in step. */
-  resultChanges(id: string, spec: AgentSpec): Promise<Answered<readonly ResultChange[]>>;
+  resultChanges(id: string, version: ReadFor): Promise<Answered<readonly ResultChange[]>>;
   /** The names of all a version has its calls read for, as `resultChanges` names them. It asks nothing of the provider. */
   asks(version: ReadFor): readonly string[];
   /** What of its live words is not as we sent it, by the provider's own names; none where all is. */

@@ -82,8 +82,8 @@ export interface ChangedOutside {
 }
 
 /**
- * What was last changed of each kind's agent at the provider, by the kind's ID: for a week, or until somebody changes
- * the kind.
+ * What was last changed of each kind's agent at the provider, by the kind's ID: until ours is live again, and then for a
+ * week from when it was found, or until somebody changes the kind.
  */
 export async function changedOutside(
   db: D1Database,
@@ -92,7 +92,7 @@ export async function changedOutside(
   const { results } = await db
     .prepare(
       `SELECT kind_id, parts, found_at, put_back_at FROM call_agent_edits
-       WHERE kind_id IN (SELECT value FROM json_each(?1)) AND found_at > ?2 AND provider = ?3 ORDER BY found_at`,
+       WHERE kind_id IN (SELECT value FROM json_each(?1)) AND (found_at > ?2 OR put_back_at IS NULL) AND provider = ?3 ORDER BY found_at`,
     )
     .bind(JSON.stringify(kinds.map(({ id }) => id)), new Date(now.getTime() - TOLD_FOR_MS).toISOString(), provider)
     .all<Pick<Rows["call_agent_edits"], "kind_id" | "parts" | "found_at" | "put_back_at">>();
@@ -101,7 +101,8 @@ export async function changedOutside(
     kinds.flatMap(({ id, draft, live }) => {
       const row = last.get(id);
       if (row === undefined) return [];
-      if ([draft?.set?.at, live?.approved?.at].some((at) => at !== undefined && at > row.found_at)) return [];
+      const isSince = [draft?.set?.at, live?.approved?.at].some((at) => at !== undefined && at > row.found_at);
+      if (isSince && row.put_back_at !== null) return [];
       const parts = storedJson(Parts, row.parts, "call_agent_edits.parts");
       return [[id, { found: row.found_at, put_back: row.put_back_at, parts }] as const];
     }),

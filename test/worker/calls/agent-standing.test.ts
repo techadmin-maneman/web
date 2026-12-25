@@ -214,10 +214,12 @@ describe("one changed at the provider", () => {
     expect(await agent(later(70))).toMatchObject({ state: "up_to_date", changed_outside: back });
   });
 
-  it("is told of for a week, or until somebody changes the kind", async () => {
+  it("is told of until ours is back, and then for a week or until somebody changes the kind", async () => {
     await change([{ part: "b", now: "-", ours: { part: "words", text: words("Ask nothing.") } }]);
     expect(await inTheList()).toMatchObject({ changed_outside: true });
     const week = 7 * 24 * 60;
+    expect((await agent(later(60 + week)))?.changed_outside).toMatchObject({ put_back: null });
+    await env.DB.prepare("UPDATE call_agent_edits SET put_back_at = ?1").bind(later(61).toISOString()).run();
     expect((await agent(later(60 + week - 1)))?.changed_outside).not.toBeNull();
     expect((await agent(later(60 + week)))?.changed_outside).toBeNull();
     await approve(DEMO, {}, later(61));

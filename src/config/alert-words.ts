@@ -306,6 +306,10 @@ export const ALERT_WORDS = {
       gone: `Ask who deleted the kind of call “${a.kind}” at the call provider: it is being made again, and its calls wait.`,
       twice: `Nothing to do: the kind of call “${a.kind}” was at the call provider twice, and the one no call used was deleted.`,
     })[a.found],
+  /** Asked again the next day, not sooner. */
+  call_agent_look_refused: (a: { readonly kind: string }) =>
+    `Tell the developers: the call provider refused the daily check of the kind of call “${a.kind}”, so what was ` +
+    'changed there may still be in use (runbook, "The agents").',
   r2_growth: (a: { readonly gigabytes: string; readonly since: string }) =>
     `Find what is writing photos and referral cards (runbook, "R2 storage growing"): they grew by ${a.gigabytes} GB ` +
     `since ${a.since}, more than a day's work makes.`,

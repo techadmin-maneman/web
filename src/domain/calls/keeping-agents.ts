@@ -9,6 +9,7 @@ import type { Rows } from "../../lib/rows.ts";
 import type { Logger } from "../../log.ts";
 import { agentOf, type AgentFile, type AgentSpec } from "../../policy/call-agents.ts";
 import type { AgentKeeper, Answered, ResultChange } from "../../providers/calling/agents.ts";
+import { ourWordsBack } from "./agent-edits.ts";
 import { versionsInCalls } from "./call-agents.ts";
 import { listCallKinds, type CallKind } from "./call-kinds.ts";
 
@@ -81,7 +82,7 @@ export async function agentRows(db: D1Database, provider: string): Promise<Reado
 type Changes = Partial<Omit<AgentRow, "kind_id" | "provider">>;
 
 /** Writes to a kind's row while this job has it; false where another has taken it since. */
-async function write(
+export async function write(
   { db, keeper }: Keeping,
   { kind, job }: { readonly kind: string; readonly job: string },
   changes: Changes,
@@ -96,7 +97,7 @@ async function write(
 }
 
 /** Takes a kind for a job; null where another has it. */
-async function hold({ db, keeper, now }: Keeping, kind: string, job: string): Promise<AgentRow | null> {
+export async function hold({ db, keeper, now }: Keeping, kind: string, job: string): Promise<AgentRow | null> {
   return db
     .prepare(
       `INSERT INTO call_agents (kind_id, provider, held_by, held_until) VALUES (?1, ?2, ?3, ?4)
@@ -106,7 +107,7 @@ async function hold({ db, keeper, now }: Keeping, kind: string, job: string): Pr
     .bind(kind, keeper.name, job, new Date(now.getTime() + HELD_MS).toISOString(), now.toISOString())
     .first<AgentRow>();
 }
-const LET_GO = { held_by: null, held_until: null } as const;
+export const LET_GO = { held_by: null, held_until: null } as const;
 const WELL = { fault: null, fault_detail: null, fault_since: null, try_at: null } as const;
 const NOT_MADE = {
   agent_id: null,
@@ -118,8 +119,8 @@ const NOT_MADE = {
 } as const;
 
 /** `step_gone` is of what a step names, a version saved before for one: the agent itself is there. */
-type Failed = Exclude<Answered<unknown>, { state: "done" }> | { readonly state: "later" | "step_gone" };
-class Stopped extends Error {
+export type Failed = Exclude<Answered<unknown>, { state: "done" }> | { readonly state: "later" | "step_gone" };
+export class Stopped extends Error {
   readonly why: Failed;
   constructor(why: Failed) {
     super(why.state);
@@ -142,7 +143,11 @@ async function mustBeOurs(keeping: Keeping, agent: string): Promise<void> {
 }
 
 /** The same of an agent it already has: what is refused of one the provider no longer has is no fault of its words. */
-async function askOf<Value>(keeping: Keeping, agent: string, call: () => Promise<Answered<Value>>): Promise<Value> {
+export async function askOf<Value>(
+  keeping: Keeping,
+  agent: string,
+  call: () => Promise<Answered<Value>>,
+): Promise<Value> {
   try {
     return await ask(keeping, call);
   } catch (error) {
@@ -153,7 +158,7 @@ async function askOf<Value>(keeping: Keeping, agent: string, call: () => Promise
 }
 
 /** Makes one change of what an agent's calls are read for. A question that is gone was changed meanwhile: look again. */
-const change = (keeping: Keeping, agent: string, { run }: ResultChange): Promise<null> =>
+export const change = (keeping: Keeping, agent: string, { run }: ResultChange): Promise<null> =>
   askOf(keeping, agent, async () => {
     const answered = await run();
     return answered.state === "gone" ? { state: "unreachable" } : answered;
@@ -220,12 +225,7 @@ async function bringInStep(
     await keep({ live_version: live, kind_version: version });
   }
   const asksOld = await takeOut(keeping, { kind: spec.kind, agent }, changes);
-  await keeping.db
-    .prepare(
-      "UPDATE call_agent_edits SET put_back_at = ?3 WHERE kind_id = ?1 AND provider = ?2 AND put_back_at IS NULL",
-    )
-    .bind(spec.kind, keeper.name, now.toISOString())
-    .run();
+  await ourWordsBack(keeping, spec.kind).run();
   await keep({
     live_hash: hash,
     kind_version: version,

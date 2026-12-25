@@ -30,16 +30,19 @@ called would have stopped nothing.
    placed to someone with no first name where the kind's opening line or brief, or a file its agent carries, says one
    ([0443](0443-messages-and-calls-ops-write.md), point 8).
 6. **Once a day each agent is read back.** One changed there is put back, and what was changed is kept to read. That takes in what was added: a
-   tool, a language, a rule that skips some calls, another model or address its talk would go to. An address its calls are sent to as they end
+   tool, a language, a rule that skips some calls, another model or address its talk would go to. One whose newest words were refused or are
+   too long is held against the words its calls go by, and those are put back: its questions always, among them the one that hears a wish not to
+   be called, and its words where they can be made again to the letter, which the hash says. An address its calls are sent to as they end
    is taken away each day whatever is read back, as the provider does not say it shows one. One deleted is made again, whatever state its last change is in, and one of ours made twice
    is deleted, each with an alert. A retired kind's agent is deleted after 30 days. A check that could not be finished stays due that day. An alert says
-   so once the provider has not answered for an hour, and at once where it no longer takes our key.
+   so once the provider has not answered for an hour, and at once where it no longer takes our key. A step it refuses is told of as that, and the
+   agent is not asked of again until the next day.
 7. **Results come back under our own keys**, in three categories: what the call came to, the kind's answers, and its scorecard. Each is
    checked against its type. What is missing, skipped or does not fit is not known, and the call and its other answers stand.
 8. **Keeping agents and placing calls are two settings.** `CALL_AGENTS_PROVIDER` has the agents kept while `CALLING_PROVIDER` is `none` and nobody
    is called. A provider that places calls must be the one that keeps the agents.
 9. **The console says how an agent stands only where it matters**: a badge while calls do not go by what was approved, and a notice with its
-   one act where somebody has something to do. What was changed at the provider can be used as a draft, which is approved like any other. An
+   one act where somebody has something to do. The approved version is said to be on calls only while its agent has it. What was changed at the provider can be used as a draft, which is approved like any other. An
    agent has the price files beside its brief, so words changed there that may hold a price are only said to be changed: whoever sees a kind
    may not see prices ([0454](0454-the-call-library.md), point 6). Of a setting that may hold somebody's key, only the names are kept.
 

@@ -4,7 +4,7 @@
 
 import { z } from "zod";
 import { CALL_HOURS } from "../../policy/calls.ts";
-import type { AgentSpec, AgentWords } from "../../policy/call-agents.ts";
+import type { AgentSpec, AgentWords, ReadFor } from "../../policy/call-agents.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
 import type { AgentKeeper, Answered, Edited, ResultChange } from "./agents.ts";
 import { CATEGORIES, questionsOf, READ_AFTER_EVERY_CALL, READS_WITH } from "./bolna-questions.ts";
@@ -153,20 +153,21 @@ const NEVER_OURS = [
   "webhook_url",
   "ingest_source_config",
   ...[
-    ...[
-      "api_tools",
-      "s2s",
-      "llm_agent.llm_config.base_url",
-      "llm_agent.llm_config.fallbacks",
-      "llm_agent.routes.routes",
-    ],
-    ...[
+    "api_tools",
+    "s2s",
+    "llm_agent.llm_config.base_url",
+    "llm_agent.llm_config.fallbacks",
+    "llm_agent.routes.routes",
+  ].map((name) => `tasks.0.tools_config.${name}`),
+  // The one listener and voice, and those of each language.
+  ...["tasks.0.tools_config", ...LANGUAGES.map((language) => `${LANGUAGES_AT}.${language}`)].flatMap((path) =>
+    [
       "transcriber.fallbacks",
       "transcriber.deepgram_host",
       "transcriber.deepgram_flux_host",
       "synthesizer.fallbacks",
-    ],
-  ].map((name) => `tasks.0.tools_config.${name}`),
+    ].map((name) => `${path}.${name}`),
+  ),
 ];
 /** "base_url ... default: https://api.openai.com/v1": what an agent of ours may be given back with. */
 const ITS_DEFAULTS: readonly unknown[] = ["https://api.openai.com/v1"];
@@ -272,13 +273,13 @@ type Tell = ReturnType<typeof askerOf>["tell"];
 function changesFrom(
   held: z.infer<typeof Held>["categories"],
   id: string,
-  spec: AgentSpec,
+  version: ReadFor,
   tell: Tell,
 ): ResultChange[] {
   // The call summary is Bolna's own, in a category of its own: only ours are looked at.
   const names: readonly string[] = Object.values(CATEGORIES);
   const categories = held.filter(({ name }) => names.includes(name));
-  const wanted = new Map(questionsOf(spec).map((each) => [`${each.category}/${each.name}`, each]));
+  const wanted = new Map(questionsOf(version).map((each) => [`${each.category}/${each.name}`, each]));
   const kept = new Set<string>();
   const changes: ResultChange[] = [];
   for (const { id: categoryId, name: category, dispositions, ...read } of categories) {
@@ -370,13 +371,13 @@ export function createBolnaAgents(
           ...addedTo(given),
         ];
       }),
-    resultChanges: async (id, spec) => {
+    resultChanges: async (id, version) => {
       const held = await ask(
         "agent_results",
         ["GET", `/agent/${at(id)}/extraction-categories`],
         parsed(Held, (all) => all.categories),
       );
-      return held.state === "done" ? { state: "done", value: changesFrom(held.value, id, spec, tell) } : held;
+      return held.state === "done" ? { state: "done", value: changesFrom(held.value, id, version, tell) } : held;
     },
   };
 }

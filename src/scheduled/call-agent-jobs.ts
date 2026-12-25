@@ -65,11 +65,12 @@ async function callAgentsCheckJob(context: CronContext): Promise<unknown> {
   if (keeping === null) return undefined;
   const { deps, log, slot } = context;
   const { found, left } = await checkAgents(keeping, slot?.start);
-  for (const each of found)
-    await deps.alertOnce({
-      key: `call_agent_found:${each.kind}`,
-      message: ALERT_WORDS.call_agent_found(each),
-    });
+  for (const { kind, found: what } of found)
+    await deps.alertOnce(
+      what === "refused"
+        ? { key: `call_agent_look_refused:${kind}`, message: ALERT_WORDS.call_agent_look_refused({ kind }) }
+        : { key: `call_agent_found:${kind}`, message: ALERT_WORDS.call_agent_found({ kind, found: what }) },
+    );
   if (left === null) {
     await deps.resolveAlert("call_agents_unreachable", "call_agents_key");
     return undefined;
