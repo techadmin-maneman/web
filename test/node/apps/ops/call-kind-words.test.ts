@@ -49,8 +49,8 @@ describe("a call's kind, as a flow is published", () => {
     const told = (was: string | undefined, now: string) =>
       flowChanges(calling(was), calling(now)).map((change) => changeWords(read(was), read(now), change));
     expect([told("demo", "service"), told(undefined, "demo")]).toEqual([
-      [expect.stringMatching(/First call.*: kind Demo booking, now Service due$/)],
-      [expect.stringMatching(/First call.*: kind not chosen, now Demo booking$/)],
+      [expect.stringMatching(/^Call, First call.*: kind Demo booking, now Service due$/)],
+      [expect.stringMatching(/^Call, First call.*: kind not chosen, now Demo booking$/)],
     ]);
   });
 });

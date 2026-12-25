@@ -214,7 +214,7 @@ export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): s
     }
     case "call_kind": {
       const [had, has] = [was, now].map((flow) => kindName(flow, change.step) ?? copy.noKind);
-      return copy.now(named(now, change.step), copy.kind(had ?? ""), has ?? "");
+      return copy.now(kindWords(now, change.step), copy.kind(had ?? ""), has ?? "");
     }
     case "unless":
     case "call":
