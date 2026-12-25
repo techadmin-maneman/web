@@ -3,11 +3,10 @@
 // goes, its campaign, city and any discount. One field to a row; the link, its code and its QR come once it is made.
 
 import { Button } from "@maneman/ui/Button";
-import { SelectField, TextField } from "@maneman/ui/FieldRows";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
-import { DateInput, Field } from "@maneman/ui/Field";
+import { DateInput, Field, SelectField, TextField } from "@maneman/ui/Field";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Refused } from "@maneman/ui/Refusal";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";

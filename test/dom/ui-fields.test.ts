@@ -47,9 +47,9 @@ describe("a field", () => {
     expect(attribute(markup, "textarea", "aria-invalid")).toBe("true");
   });
 
-  it("has the region that says an error before there is one, so it is said as it comes", () => {
-    expect(field({})).toMatch(/<div class="[^"]*" aria-live="polite"><\/div>/);
-    expect(field({ error: "Give a reason." })).toMatch(/aria-live="polite">.*Give a reason\./);
+  it("says an error as it comes, and nothing while there is none", () => {
+    expect(field({})).not.toContain('role="alert"');
+    expect(field({ error: "Give a reason." })).toMatch(/role="alert">Give a reason\./);
   });
 
   it("keeps “(optional)” in its label's words, set apart from the name", () => {

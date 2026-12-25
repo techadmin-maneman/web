@@ -22,13 +22,12 @@ import {
   type ReactNode,
   type SelectHTMLAttributes,
 } from "react";
-import { ICONS } from "@maneman/brand/icons";
-import { Icon } from "./Icon.tsx";
 import { classes } from "./classes.ts";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 // The field's own styles first, then the ruled list's, so a ruled list's gap of none wins over the choices' 8 px.
 import { strong, typeLook } from "./type.ts";
-import { boxLook, lineOf, type Sized } from "./box-look.ts";
+import { boxLook, lineOf, type BoxWidth, type Sized } from "./box-look.ts";
+import { TextInput } from "./text-box.tsx";
 import styles from "./field.module.css";
 import list from "./choice-list.module.css";
 
@@ -36,6 +35,7 @@ export type { BoxWidth } from "./box-look.ts";
 export { BoxUnit, NumberInput } from "./figure-box.tsx";
 export { TextArea } from "./text-area.tsx";
 export { TextInput } from "./text-box.tsx";
+export { Checkbox, Radio } from "./ticks.tsx";
 
 const labelLook = typeLook("secondary", styles.label);
 const errorLook = typeLook("secondary", styles.error);
@@ -103,7 +103,7 @@ export function Field({
   /** What is wrong with the value, in the hint's place and said the moment it comes; null or absent while nothing is. */
   readonly error?: ReactNode;
   /** The name the API refuses this box by, under a form that sets RefusedBoxes. */
-  readonly box?: string;
+  readonly box?: string | undefined;
   /** On the ink, as every technician app screen is: its words in the ink's own muted tone. */
   readonly onInk?: boolean;
   /** Read to a screen reader and not shown, where the board draws the box alone. */
@@ -155,7 +155,7 @@ export function Field({
   );
 }
 
-/** What is wrong, in the one region that says it as it comes; with no hint in its place, the line opens. */
+/** What is wrong, said as it comes, since it answers what was typed or pressed; with no hint in its place, the line opens. */
 function Told(props: {
   readonly id: string | null;
   readonly opens: boolean;
@@ -163,10 +163,10 @@ function Told(props: {
   readonly children: ReactNode;
 }) {
   return (
-    <div className={classes(styles.told, props.opens && styles.opens)} aria-live="polite">
+    <div className={classes(styles.told, props.opens && styles.opens)} data-told="">
       {props.id !== null && (
         <div className={styles.toldRoom}>
-          <p className={classes(errorLook, props.look)} id={props.id}>
+          <p className={classes(errorLook, props.look)} id={props.id} role="alert">
             {props.children}
           </p>
         </div>
@@ -255,67 +255,6 @@ export function Select({
 }
 
 /**
- * A box to tick, drawn, with the browser's own box unseen over it, so a tap, the keyboard and a screen reader work as
- * they do with any. The words that name it stand beside it; with no `label`, the box stands alone, named by its
- * aria-label, as in a table's row. On the ink, its edge and its fill are the ink's.
- */
-export function Checkbox({
-  label,
-  onInk = false,
-  some = false,
-  className,
-  ...rest
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "id" | "children"> & {
-  readonly label?: ReactNode;
-  readonly onInk?: boolean;
-  /** Some of what it ticks is ticked, not all: a dash in place of the tick. */
-  readonly some?: boolean;
-}) {
-  const showSome = (input: HTMLInputElement | null) => {
-    if (input !== null) input.indeterminate = some;
-  };
-  const alone = label === undefined;
-  const box = (
-    <span className={classes(styles.tick, onInk && styles.tickOnInk, alone && styles.tickAlone, alone && className)}>
-      <input {...rest} ref={showSome} className={styles.tickInput} type="checkbox" />
-      <Icon className={styles.tickMark} d={some ? ICONS.minus : ICONS.tick} size="xs" />
-    </span>
-  );
-  if (alone) return box;
-  return (
-    <label className={classes(styles.checkLine, className)}>
-      {box}
-      <span className={typeLook("body", styles.checkLabel)}>{label}</span>
-    </label>
-  );
-}
-
-/**
- * One of a few to choose between, with the words that name it beside it, and a line beneath them where the name needs
- * one; a `ChoiceGroup` holds the few.
- */
-export function Radio({
-  label,
-  detail,
-  className,
-  ...rest
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "id"> & {
-  readonly label: ReactNode;
-  readonly detail?: ReactNode;
-}) {
-  // The whole line is the label, as a box to tick's is: a press anywhere on it chooses.
-  return (
-    <label className={classes(styles.checkLine, className)}>
-      <input {...rest} className={styles.check} type="radio" />
-      <span className={typeLook("body", styles.checkLabel)}>
-        {label}
-        {detail !== undefined && <span className={typeLook("secondary", styles.checkDetail)}>{detail}</span>}
-      </span>
-    </label>
-  );
-}
-
-/**
  * How a fieldset's legend reads: a field's label, a section's title, or said to a screen reader alone where the box
  * inside already shows the name.
  */
@@ -399,7 +338,7 @@ export function ChoiceGroup({
         </p>
       )}
       {errorId !== null && (
-        <p className={errorLook} id={errorId}>
+        <p className={errorLook} id={errorId} role="alert">
           {error}
         </p>
       )}
@@ -453,5 +392,79 @@ export function ChoiceOptions({ choices }: { readonly choices: readonly Choice[]
         </optgroup>
       ))}
     </>
+  );
+}
+
+/** What a form's commonest rows share: a labelled choice of a few, and a labelled box of words. */
+interface RowProps {
+  readonly label: ReactNode;
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  readonly hint?: ReactNode;
+  /** What is wrong with the value, once it is; null or absent while nothing is. */
+  readonly error?: ReactNode;
+  readonly className?: string;
+  readonly width?: BoxWidth;
+  /** The name the API refuses this box by, under a form that sets RefusedBoxes. */
+  readonly box?: string;
+  readonly required?: boolean;
+  readonly disabled?: boolean;
+  readonly autoComplete?: string;
+}
+
+/**
+ * One of a few, labelled: each choice by its value and its name. `pill`, a list that narrows what a page shows, drawn
+ * as the redesign's filter chip, its name said aloud rather than written above it.
+ */
+export function SelectField(props: RowProps & { readonly choices: readonly Choice[]; readonly pill?: boolean }) {
+  return (
+    <Field
+      label={props.label}
+      labelHidden={props.pill === true}
+      className={props.className}
+      hint={props.hint}
+      error={props.error}
+      box={props.box}
+    >
+      {(control) => (
+        <Select
+          {...control}
+          required={props.required}
+          disabled={props.disabled}
+          autoComplete={props.autoComplete}
+          pill={props.pill === true}
+          width={props.width ?? "choice"}
+          value={props.value}
+          onChange={(event) => {
+            props.onChange(event.target.value);
+          }}
+        >
+          <ChoiceOptions choices={props.choices} />
+        </Select>
+      )}
+    </Field>
+  );
+}
+
+/** Words to type, labelled, no longer than `maxLength`; digits alone, a pincode or whole rupees, with `numeric`. */
+export function TextField(props: RowProps & { readonly maxLength: number; readonly numeric?: boolean }) {
+  return (
+    <Field label={props.label} className={props.className} hint={props.hint} error={props.error} box={props.box}>
+      {(control) => (
+        <TextInput
+          {...control}
+          required={props.required}
+          disabled={props.disabled}
+          autoComplete={props.autoComplete}
+          width={props.width}
+          maxLength={props.maxLength}
+          inputMode={props.numeric === true ? "numeric" : undefined}
+          value={props.value}
+          onChange={(event) => {
+            props.onChange(event.target.value);
+          }}
+        />
+      )}
+    </Field>
   );
 }

@@ -4,11 +4,10 @@
 
 import { Button } from "@maneman/ui/Button";
 import { VERBS } from "@maneman/brand/action-icons";
-import { SelectField, TextField } from "@maneman/ui/FieldRows";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
-import { DateInput, Field } from "@maneman/ui/Field";
+import { DateInput, Field, SelectField, TextField } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";

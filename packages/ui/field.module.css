@@ -438,7 +438,7 @@
     margin: var(--field-gap) 0 0;
   }
 
-  /* What is wrong, in a region that is there before it is, so it is said as it comes. Empty, it takes no room of a
+  /* What is wrong. Empty, it takes no room of a
      grid's or a column's; with no hint in its place to swap with, it opens. */
   .told {
     display: grid;

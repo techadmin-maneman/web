@@ -1,6 +1,6 @@
 // One of a list's filters, a pill of its choices with "all" first: what it narrows goes as that one is chosen again.
 
-import { SelectField } from "@maneman/ui/FieldRows";
+import { SelectField } from "@maneman/ui/Field";
 
 export function Pick(props: {
   readonly label: string;

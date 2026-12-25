@@ -11,17 +11,18 @@ import {
   DateInput,
   DayInput,
   Field,
+  type FieldControl,
   Fieldset,
   FileInput,
   NumberInput,
   Radio,
   RangeInput,
   Select,
+  SelectField,
   TextArea,
+  TextField,
   TextInput,
-  type FieldControl,
 } from "../Field.tsx";
-import { SelectField, TextField } from "../FieldRows.tsx";
 import { FilePick } from "../FilePick.tsx";
 import { MobileInput } from "../MobileInput.tsx";
 import { PhotoPick } from "../PhotoPick.tsx";

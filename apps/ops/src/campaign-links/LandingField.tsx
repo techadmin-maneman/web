@@ -1,7 +1,7 @@
 // The page a new campaign link sends its visitor to, chosen once as it is made
 // (docs/decisions/0351-a-campaign-links-landing.md).
 
-import { SelectField } from "@maneman/ui/FieldRows";
+import { SelectField } from "@maneman/ui/Field";
 import form from "@maneman/ui/forms.module.css";
 import { campaignLinks as copy } from "../content/campaign-links.ts";
 import type { CampaignLink } from "./campaign-links-api.ts";

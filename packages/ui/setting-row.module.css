@@ -37,7 +37,7 @@
 
   .control,
   .value,
-  .field [aria-live] {
+  .field [data-told] {
     grid-column: 2;
   }
 
@@ -64,7 +64,7 @@
     .field .label,
     .control,
     .value,
-    .field [aria-live] {
+    .field [data-told] {
       grid-column: 1;
     }
   }

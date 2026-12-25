@@ -7,7 +7,7 @@ import type { Choice } from "@maneman/ui/Field";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { Drawer } from "@maneman/ui/Drawer";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { SelectField } from "@maneman/ui/FieldRows";
+import { SelectField } from "@maneman/ui/Field";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";

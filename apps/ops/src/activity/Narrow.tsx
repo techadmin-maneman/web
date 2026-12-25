@@ -3,7 +3,7 @@
 // picked (FindClient), and shown beside them, as what only a link narrows to is, as a filter to take off.
 
 import type { Choice } from "@maneman/ui/Field";
-import { SelectField } from "@maneman/ui/FieldRows";
+import { SelectField } from "@maneman/ui/Field";
 import { SearchMenu } from "@maneman/ui/SearchMenu";
 import { hasName } from "@rules/lib/person-name.ts";
 import { PeriodRange } from "@maneman/ui/TableTools";

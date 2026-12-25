@@ -54,9 +54,11 @@ describe("a form's refusal", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it("is told to a screen reader alone when its box says it", () => {
+  it("is left to its box when its box says it, which takes the keyboard", () => {
     draw(["note"], ["note"]);
-    expect(page.querySelector("[role=alert]")?.textContent).toBe("Say what happened.");
+    expect(page.querySelector("[role=alert]")).toBeNull();
+    expect(page.textContent).toBe("");
+    expect(document.activeElement).toBe(page.querySelector("[name='its own']"));
   });
 
   it("is brought into view: its own line, or the box it names", () => {

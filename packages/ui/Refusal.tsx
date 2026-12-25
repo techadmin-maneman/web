@@ -3,7 +3,6 @@
 // to reload it.
 
 import { InlineMessage } from "./InlineMessage.tsx";
-import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import { errorText, formError, type Failure } from "@maneman/web-kit/refusal";
 import { useEffect, useId, type ReactNode } from "react";
 import { isChanged } from "./words.ts";
@@ -47,10 +46,9 @@ function markedNear(line: Element | null): Element | null {
 }
 
 /**
- * A form's refusal: said here, but for one that names a box among `boxes`, which that box's Field says. That one is
- * still told to a screen reader once, as the press it answers sent it, since a Field's own words are read only when
- * the box is reached, and a box's refusal that `changed` named reads the page again as one said here does. Either is
- * brought into view, as a long form's box may be far above the button pressed.
+ * A form's refusal: said here, but for one that names a box among `boxes`, which that box's Field says. That one
+ * takes the keyboard, and one that `changed` named reads the page again as one said here does. Either is brought into
+ * view, as a long form's box may be far above the button pressed.
  */
 export function FormRefusal(props: {
   readonly errors: Readonly<Record<string, string | undefined>>;
@@ -68,6 +66,8 @@ export function FormRefusal(props: {
     const line = document.getElementById(id);
     const box = atBox ? markedNear(line) : null;
     (box ?? line)?.scrollIntoView({ block: "nearest" });
+    const typed = box?.matches("fieldset") ? box.querySelector("input, select, textarea") : box;
+    if (typed instanceof HTMLElement) typed.focus({ preventScroll: true });
   }, [atBox, failure, id]);
   if (said === null) return null;
   if (!atBox) {
@@ -77,13 +77,7 @@ export function FormRefusal(props: {
       </InlineMessage>
     );
   }
-  return (
-    <VisuallyHidden>
-      <span role="alert" id={id}>
-        {said}
-      </span>
-    </VisuallyHidden>
-  );
+  return <span hidden id={id} />;
 }
 
 /** The line a refused write leaves beneath its form, but for a refusal its `boxes` say on their own Fields. */

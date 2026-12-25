@@ -3,8 +3,7 @@
 
 import { fieldDigits } from "@maneman/web-kit/mobile";
 import { Button } from "@maneman/ui/Button";
-import { Field } from "@maneman/ui/Field";
-import { SelectField, TextField } from "@maneman/ui/FieldRows";
+import { Field, SelectField, TextField } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { MobileInput } from "@maneman/ui/MobileInput";

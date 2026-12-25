@@ -7,7 +7,7 @@ import { focusIfLost } from "@maneman/ui/arrival";
 import { Button } from "@maneman/ui/Button";
 import { BackButton, CancelButton } from "@maneman/ui/CancelButton";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { TextField } from "@maneman/ui/FieldRows";
+import { TextField } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
