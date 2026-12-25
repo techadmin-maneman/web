@@ -7336,7 +7336,7 @@
    "text": "a new wait put before something that used to go in minutes: everything it rests on is asked again as it is let go (booked since, left the cohort, consent, erased, merged), and what stands behind it in the same flow is not held with it",
    "source": "PR 50, fifth review: failed by logic",
    "added": "2026-12-25",
-   "ref": "test/worker/messages/held-by-call-sends.test.ts",
+   "ref": "test/worker/messages/let-go-by-kind.test.ts",
    "automate": "test"
   }
  ]

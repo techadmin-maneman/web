@@ -1,10 +1,10 @@
 // Every promotional message, whoever wrote it and whenever, asked again as it is sent (src/queues/messaging.ts): it waits
-// while a call nobody has read may hold a wish that we stop. The kinds are those whose stop link says so
-// (src/config/message-templates.ts). Everyone is made up.
+// while a call nobody has read may hold a wish that we stop, and what is about a visit, money or safety does not. The
+// kinds that promote are those whose stop link says so (src/config/message-templates.ts). Everyone is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { MessageKind } from "../../../src/config/message-kinds.ts";
+import { MESSAGE_KINDS, waitsForCalls, type MessageKind } from "../../../src/config/message-kinds.ts";
 import { STOP_LINKS } from "../../../src/config/message-templates.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase } from "../basics.ts";
@@ -152,9 +152,38 @@ it("is not kept waiting where they no longer agree: it is not sent", async () =>
   expect(await message()).toMatchObject({ state: "skipped" });
 });
 
-it("sends the answer to a STOP, which they asked for", async () => {
-  await queued("messages_stopped", NOON);
-  await aCallTo("p", { state: "placing" }, later(NOON, -30));
-  await send(NOON);
-  expect(await message()).toMatchObject({ state: "sent" });
+describe("what does not wait", () => {
+  /** Tomorrow's, but two hours on for the message that goes then. */
+  const next = (kind: MessageKind) =>
+    aVisit({
+      ...{ id: "next", person_id: "p", type: "consultation", status: "scheduled", technician_id: "t1" },
+      ...{
+        first_seen_at: later(NOON, -24 * 60).toISOString(),
+        window_start: later(NOON, (kind === "consultation_soon" ? 2 : 24) * 60).toISOString(),
+      },
+    });
+  const sentWhileUnread = async (kind: MessageKind) => {
+    await next(kind);
+    await run(
+      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
+       VALUES ('m1', ?1, 'p', ?2, 'appointment', 'next', 'queued', ?1)`,
+      ...[NOON.toISOString(), kind],
+    );
+    await aCallTo("p", { state: "placing" }, later(NOON, -30));
+    await send(NOON);
+    return message();
+  };
+
+  // One about nothing on record is skipped, as ever; none is left queued.
+  it.each(MESSAGE_KINDS.filter((kind) => !waitsForCalls(kind)))("%s is dealt with at once", async (kind) => {
+    expect((await sentWhileUnread(kind))?.state).not.toBe("queued");
+  });
+
+  it.each([
+    ...(["consultation_confirmation", "visit_reminder", "reschedule_confirmation", "visit_moved"] as const),
+    ...(["arrival_notice", "consultation_soon", "hair_questions", "nothing_to_pay"] as const),
+    ...(["consultation_exists", "book_in_app", "messages_stopped"] as const),
+  ])("%s is sent", async (kind) => {
+    expect(await sentWhileUnread(kind)).toMatchObject({ state: "sent" });
+  });
 });

@@ -17,7 +17,7 @@ import { MAX_SEND_ATTEMPTS } from "../config/pipeline.ts";
 import { type MessagingSettings } from "../config/settings.ts";
 import type { Dependencies } from "../dependencies.ts";
 import type { StaticConfig } from "../guard.ts";
-import { waitsForCalls, type MessageKind } from "../config/message-kinds.ts";
+import type { MessageKind } from "../config/message-kinds.ts";
 import { isMessageHeldBack } from "../policy/staging-test-records.ts";
 
 import { composeBookingRefunded } from "../domain/money/auto-refunds.ts";
@@ -54,7 +54,8 @@ import { MessagingMessageSchema } from "../config/pipeline.ts";
 import { runConsumer, type Settle } from "./consumer.ts";
 import { beginAfter } from "../domain/flows/after-messages.ts";
 import { stoodAt } from "../domain/flows/once-an-evening.ts";
-import { waitsForCall, waitsForHours } from "../domain/flows/promotion-hours.ts";
+import { lateOf } from "../domain/flows/late-messages.ts";
+import { waitsForHours } from "../domain/flows/promotion-hours.ts";
 import { composeOwnMessage, ownSendOf, type OwnSend } from "../domain/flows/own-sends.ts";
 import type { MessagePurpose } from "../policy/consents.ts";
 import { consentOfOwn } from "../policy/own-messages.ts";
@@ -63,7 +64,6 @@ import { isSwitchedOff } from "../domain/flows/switched-off.ts";
 import { composeFollowUp, heldToVisitDay } from "../domain/visits/follow-ups.ts";
 import { composeNudge } from "../domain/visits/nudges.ts";
 import { composeOwnPatchMessage } from "../domain/visits/own-patch-messages.ts";
-import { hasVisitSince } from "../domain/clients/fitted.ts";
 import { hasNumber } from "../lib/has-number.ts";
 import { composeUpiReceived } from "../domain/money/upi-payments.ts";
 import { composeCustomOrderPaid } from "../domain/money/custom-order-payments.ts";
@@ -148,6 +148,9 @@ interface MessageRow {
   /** The flow's run that sends it, and its step; null for one no flow does. */
   flow_run_id: string | null;
   flow_step: string | null;
+  flow_id: string | null;
+  /** When it was left to go; null for one that never waited. */
+  due_at: string | null;
   /** What it went as, where it was sent before; null for one never sent. */
   template_version: string | null;
   /** When its visit was to start, as the flow's run that sends it had it; null for one no run sends. */
@@ -351,20 +354,6 @@ async function markSent(
   ]);
 }
 
-/**
- * Whether a message waits for a call nobody has read, or is not to go for what came to be since it was
- * written: it may have waited days for one, and Care who reached them may have booked them.
- */
-async function lateOf(
-  { db, log }: { readonly db: D1Database; readonly log: Logger },
-  { messageId, row, own }: { readonly messageId: string; readonly row: MessageRow; readonly own: OwnSend | null },
-  now: Date,
-): Promise<"waits" | { readonly skip: string } | null> {
-  if (!waitsForCalls(row.kind, own?.kind)) return null;
-  if (await hasVisitSince(db, row.person_id, row.created_at)) return { skip: "they booked since it was written" };
-  return (await waitsForCall({ db, log }, { messageId, personId: row.person_id }, now)) ? "waits" : null;
-}
-
 export async function sendMessage({
   db,
   config,
@@ -407,7 +396,7 @@ export async function sendMessage({
   const composed = await composedOf(db, config, row, { now, paysInApp });
   if ("skip" in composed) return skip(composed.skip);
   if (await isSwitchedOff(db, { messageId, template: composed.template })) return skip("switched off in its flow");
-  const late = await lateOf({ db, log }, { messageId, row, own: composed.own ?? null }, now);
+  const late = await lateOf({ db, log }, { ...row, id: messageId, own: composed.own ?? null }, now);
   if (late === "waits") return {};
   if (late !== null) return skip(late.skip);
   const sending = { db, deps, log, messaging };
@@ -464,7 +453,7 @@ function messageRowOf(db: D1Database, messageId: string): Promise<MessageRow | n
   return db
     .prepare(
       `SELECT m.state, m.attempts, m.created_at, m.kind, m.subject_id, m.person_id, m.flow_run_id, m.flow_step,
-         m.template_version, CASE WHEN f.made_at IS NULL THEN r.counted_from ELSE ${stoodAt("m.created_at")} END AS visit_was,
+         r.flow_id, m.due_at, m.template_version, CASE WHEN f.made_at IS NULL THEN r.counted_from ELSE ${stoodAt("m.created_at")} END AS visit_was,
          p.mobile_e164, p.name, p.test_record, p.erased_at
        FROM outbound_messages m JOIN people p ON p.id = m.person_id LEFT JOIN flow_runs r ON r.id = m.flow_run_id
          LEFT JOIN flows f ON f.id = r.flow_id LEFT JOIN appointments a ON m.subject_kind = 'appointment' AND a.id = m.subject_id
