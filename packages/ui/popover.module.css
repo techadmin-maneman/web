@@ -185,7 +185,7 @@
 
   .note {
     margin: 0;
-    padding: var(--sp-8) var(--row-pad);
+    padding: var(--sp-8) var(--row-pad, var(--sp-12));
     border-bottom: var(--hairline) solid var(--ui-line);
     color: var(--ui-text-muted);
     white-space: nowrap;
@@ -195,7 +195,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--sp-8);
-    padding: var(--sp-8) var(--row-pad);
+    padding: var(--sp-8) var(--row-pad, var(--sp-12));
     border-bottom: var(--hairline) solid var(--ui-line);
   }
 
@@ -226,8 +226,8 @@
     align-items: center;
     flex-shrink: 0;
     width: 100%;
-    min-height: var(--row-height);
-    padding: 0 var(--row-pad);
+    min-height: var(--row-height, var(--sp-40));
+    padding: 0 var(--row-pad, var(--sp-12));
     border: 0;
     border-radius: var(--radius-inner);
     background: none;
@@ -252,7 +252,7 @@
 
   .heading {
     margin: 0;
-    padding: var(--sp-8) var(--row-pad) var(--sp-4);
+    padding: var(--sp-8) var(--row-pad, var(--sp-12)) var(--sp-4);
     color: var(--ui-text-muted);
   }
 
