@@ -26,8 +26,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-12);
-  height: calc(var(--fs-14) * var(--lh-150));
+  gap: 0 var(--sp-12);
+  height: var(--label-row-height, calc(var(--fs-14) * var(--lh-150)));
   margin-bottom: calc(var(--sp-4) + var(--sp-2));
 }
 
@@ -38,9 +38,9 @@
 /* The name and the number the code went to are wider together than a narrow phone, or larger text, has room for. */
 @container hero-form (width < 19.5rem) {
   .labelRow:has(.number) {
+    --label-row-height: auto;
+
     flex-wrap: wrap;
-    height: auto;
-    row-gap: 0;
   }
 }
 

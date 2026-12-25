@@ -171,6 +171,7 @@ const OFF_THE_SCALE = [
   "--switch-width",
   "--skeleton-label",
   "--skeleton-card",
+  "--tech-reach-ops",
   "--tech-row",
   "--tech-time",
   "--tech-time-today",
