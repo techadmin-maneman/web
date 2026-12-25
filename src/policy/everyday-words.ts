@@ -12,7 +12,7 @@ export const EVERYDAY: ReadonlySet<string> = new Set(
     "asked asks at attach attached aunt aunty aur available baad baal baat back backward bad badhiya bag bags bahut",
     "base basically bata batao bataya bathe bathroom be beard because bed bedroom been before began begin beginning",
     "behen being believe beta beti better between bhabhi bhai bhaiya bhi big bigger bike bit blanket bleach blend",
-    "blended bohot bola bole boliye boliyega bolna bolo book booked booking bookings both bother bottom box boy",
+    "blended bohot bola bole boliye boliyega bolo book booked booking bookings both bother bottom box boy",
     "breakfast bring brother brothers brought brownish brush bunch bus business busy but by bye cab call called",
     "calling calls came can cannot cant cap car care careful case cases cat cats center centre certain certainly",
     "chahiye chahta chahte chair chance change changed changes chat children choose choosing chose chosen city clean",
