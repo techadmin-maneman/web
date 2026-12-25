@@ -206,8 +206,8 @@ test("asks the name of someone who has given none before booking them, and books
   await page.getByRole("button", { name: book.open }).first().click();
   const booking = page.getByRole("dialog", { name: book.title(phoneWords(CLIENT.mobile)) });
   const name = booking.getByLabel(book.name, { exact: true });
-  await booking.getByRole("radio", { name: "12 pm", exact: true }).check();
-  const send = booking.getByRole("button", { name: book.bookAt("Thu 23 Sep", "12 pm") });
+  await booking.getByRole("radio", { name: "12:00 pm", exact: true }).check();
+  const send = booking.getByRole("button", { name: book.bookAt("Thu 23 Sep", "12:00 pm") });
   await send.click();
   await expect(booking.getByText(book.errors.name)).toBeVisible();
   await expect(name).toBeFocused();

@@ -6,9 +6,10 @@ import { Note } from "@maneman/ui/Note";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import type { Failure } from "@maneman/web-kit/refusal";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { useState } from "react";
 import { customOrders as copy } from "../content/custom-orders.ts";
 import { clientsApi } from "./clients-api.ts";
@@ -113,7 +114,7 @@ export function HandRefundForm(props: {
   };
   const cancelled = order.status === "paid" && order.po_number !== null;
   const lines = [
-    copy.handRefund.paidBack(rupees(order.amount), shortDate(draft.refundedOn), reference),
+    copy.handRefund.paidBack(rupees(order.amount), plainDay(draft.refundedOn), reference),
     ...(cancelled && order.po_number !== null
       ? [copy.handRefund.poCancelled(copy.purchaseOrder(order.po_number), props.supplier)]
       : []),

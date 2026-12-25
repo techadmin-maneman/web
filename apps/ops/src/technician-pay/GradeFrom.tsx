@@ -5,7 +5,8 @@
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { DateInput, Select } from "@maneman/ui/Field";
 import { CellDetail, columnWidth, Table, TableScroll } from "@maneman/ui/Table";
-import { fullDate, indiaDate } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -26,7 +27,7 @@ const nameOf = (pay: TechnicianPay, grade: string | null) =>
   grade === null ? null : (pay.grades.find((each) => each.id === grade)?.name ?? null);
 
 /** A start in words: its day, or that it has held since before grades had a start. */
-const fromWords = (day: string) => (day === FROM_THE_START ? copy.always : fullDate(day));
+const fromWords = (day: string) => (day === FROM_THE_START ? copy.always : plainDay(day));
 
 /** The technician's grade today in words, then each change set to start later. */
 function gradeLine(pay: TechnicianPay, technicianId: string): string {
@@ -34,7 +35,7 @@ function gradeLine(pay: TechnicianPay, technicianId: string): string {
   const later = pay.grade_history
     .filter((each) => each.technician_id === technicianId && each.effective_from > pay.today)
     .reverse()
-    .map((each) => copy.later(nameOf(pay, each.grade_id) ?? copy.none, fullDate(each.effective_from)));
+    .map((each) => copy.later(nameOf(pay, each.grade_id) ?? copy.none, plainDay(each.effective_from)));
   return [nameOf(pay, today) ?? copy.notPaid, ...later].join(", then ");
 }
 
@@ -113,7 +114,7 @@ function SetCell({ by, at }: { readonly by: string; readonly at: string }) {
   return (
     <td className={styles.setBy}>
       <Address of={by} />
-      <CellDetail>{keptWhole(fullDate(indiaDate(at)))}</CellDetail>
+      <CellDetail>{keptWhole(plainDay(indiaDate(at)))}</CellDetail>
     </td>
   );
 }
@@ -179,7 +180,7 @@ export function RateHistory({ pay, gradeId }: { readonly pay: TechnicianPay; rea
           <tbody>
             {rows.map((each) => (
               <tr key={`${each.kind}-${each.city ?? ""}-${each.effective_from}`}>
-                <td>{keptWhole(fullDate(each.effective_from))}</td>
+                <td>{keptWhole(plainDay(each.effective_from))}</td>
                 <td>
                   {technicianPay.kinds[each.kind]}
                   <CellDetail>{each.city ?? words.everyCity}</CellDetail>

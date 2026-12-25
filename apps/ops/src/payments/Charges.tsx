@@ -3,13 +3,14 @@
 
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import type { Charge } from "../api.ts";
 import { firstShown, noShows } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./no-shows.module.css";
 import { WholeWords } from "@maneman/ui/WholeWords";
+import { dayTime } from "@maneman/web-kit/plain-date";
 
 /** The charge's first line: the client, then what it was. */
 function whoOf(charge: Charge): string {
@@ -22,10 +23,9 @@ function whoOf(charge: Charge): string {
 /** A late change's two times, each with its day where the change came on a day before the visit. */
 function changedOf(at: string, visit: string | null): string {
   const copy = noShows.money.charges;
-  if (visit === null) return copy.changed(indiaClock(at), copy.undated);
+  if (visit === null) return copy.changed(clockOf(at), copy.undated);
   const sameDay = indiaDate(at) === indiaDate(visit);
-  const when = (instant: string) =>
-    sameDay ? indiaClock(instant) : `${shortDate(indiaDate(instant))}, ${indiaClock(instant)}`;
+  const when = (instant: string) => (sameDay ? clockOf(instant) : dayTime(instant));
   return copy.changed(when(at), when(visit));
 }
 
@@ -33,7 +33,7 @@ function changedOf(at: string, visit: string | null): string {
 function evidenceOf(charge: Charge): string {
   const copy = noShows.money.charges;
   if (charge.kind !== "no_show") return changedOf(charge.at, charge.visit_started_at);
-  const was = charge.visit_started_at === null ? copy.undated : indiaClock(charge.visit_started_at);
+  const was = charge.visit_started_at === null ? copy.undated : clockOf(charge.visit_started_at);
   return charge.technician === null ? copy.unattended(was) : copy.attended(charge.technician, was);
 }
 

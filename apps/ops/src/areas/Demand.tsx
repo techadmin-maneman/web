@@ -6,7 +6,7 @@ import { AreaSection } from "./AreaSection.tsx";
 import { Panel } from "@maneman/ui/Panel";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { useLoad } from "@maneman/ui/useLoad";
-import { shortDate } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { areas } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./areas.module.css";
@@ -51,7 +51,7 @@ export function RecentLaunches() {
         {launches.map((each) => (
           <li key={each.pincode} className={shared.launchItem}>
             <p className={shared.launchLine}>
-              {copy.recent(each.pincode, each.area, each.city, shortDate(each.launched_on))}
+              {copy.recent(each.pincode, each.area, each.city, plainDay(each.launched_on))}
             </p>
             <p className={typeLook("body", shared.note)}>{copy.recentFigures(each.told, each.booked)}</p>
           </li>

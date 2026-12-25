@@ -14,8 +14,9 @@ import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { VisitType } from "../api.ts";
 import type { components } from "../api-schema.ts";
@@ -30,13 +31,13 @@ type HeldBooking = components["schemas"]["OpsHeldBookings"]["held"][number];
 const linkCopy = tasks.link;
 const copy = clients.visits.book.inTheWay;
 
-/** "Sun 22 Nov, 10 am", or the day alone for one held before holds kept their start. */
+/** "Sun 22 Nov, 10:00 am", or the day alone for one held before holds kept their start. */
 const whenOf = (date: string, startsAt: string | null) =>
-  startsAt === null ? shortDate(date) : `${shortDate(date)}, ${indiaClock(startsAt)}`;
+  startsAt === null ? plainDay(date) : `${plainDay(date)}, ${clockOf(startsAt)}`;
 
-/** When a hold ends, written as its visit is: "7 am that day" on the visit's own day, else "Sat 21 Nov, 7 pm". */
+/** When a hold ends, written as its visit is: "7:00 am that day" on the visit's own day, else "Sat 21 Nov, 7:00 pm". */
 const untilOf = (instant: string, visitDate: string) =>
-  indiaDate(instant) === visitDate ? copy.thatDay(indiaClock(instant)) : whenOf(indiaDate(instant), instant);
+  indiaDate(instant) === visitDate ? copy.thatDay(clockOf(instant)) : whenOf(indiaDate(instant), instant);
 
 const named = (type: VisitType) => dispatch.typeNames[type].toLowerCase();
 

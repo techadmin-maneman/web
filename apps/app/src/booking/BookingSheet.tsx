@@ -7,7 +7,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { classes } from "@maneman/ui/classes";
 import { Sheet, SheetPanel } from "@maneman/ui/Sheet";
 import { apiNow } from "@maneman/web-kit/clock";
-import { shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { todayInIndia } from "@maneman/web-kit/dates";
 import { useEffect, useReducer, useRef, useState } from "react";
 import {
   type Address,
@@ -21,6 +21,7 @@ import {
 } from "../api.ts";
 import { booking } from "../content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { useSession } from "../session.ts";
 import { nextStep, type Step } from "./flow.ts";
 import { hasLaterDays } from "./days.ts";
@@ -96,7 +97,7 @@ export function stockNoteOf(availability: Availability, worn: Me["hair_system"])
   const today = todayInIndia(apiNow());
   const opens = worn.replacement_opens_on < today ? today : worn.replacement_opens_on;
   if (availability.opens <= opens) return null;
-  return booking.when.notInStock(shortDate(availability.opens));
+  return booking.when.notInStock(plainDay(availability.opens));
 }
 
 /** The day, and the start on it, which is held as the client goes on. */

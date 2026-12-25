@@ -173,7 +173,10 @@ test.describe("a client who writes from two numbers", () => {
     await chatsOf(page, [CHAT, gone], { [READ_RECORD]: json(RECORD) });
     const numbers = page.getByRole("radiogroup", { name: care.clientChat.numbers });
     // The last written in, and yet after the one that can be answered, which is shown first.
-    await expect(numbers.getByRole("radio")).toHaveText([phoneWords(CHAT.mobile), dotted(NO_NUMBER, "Wed 22 Sep")]);
+    await expect(numbers.getByRole("radio")).toHaveText([
+      phoneWords(CHAT.mobile),
+      dotted(NO_NUMBER, "Wed 22 Sep 2027"),
+    ]);
     await expect(page.getByRole("textbox", { name: care.compose.label })).toBeVisible();
     await expect(page.getByRole("button", { name: care.compose.closeChat })).toBeVisible();
     await numbers.getByRole("radio").last().click();
@@ -185,8 +188,8 @@ test.describe("a client who writes from two numbers", () => {
   });
 
   for (const [earlier, when] of [
-    ["2027-09-21T05:12:00.000Z", ["Wed 22 Sep", "Tue 21 Sep"]],
-    ["2027-09-22T04:00:00.000Z", ["Wed 22 Sep, 10:42 am", "Wed 22 Sep, 9:30 am"]],
+    ["2027-09-21T05:12:00.000Z", ["Wed 22 Sep 2027", "Tue 21 Sep 2027"]],
+    ["2027-09-22T04:00:00.000Z", ["Wed 22 Sep 2027, 10:42 am", "Wed 22 Sep 2027, 9:30 am"]],
   ] as const)
     test(`tells two numbers taken off them apart by when each was last written in: ${when[1]}`, async ({ page }) => {
       const gone = (id: string, at: string): Chat => ({

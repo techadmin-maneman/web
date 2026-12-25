@@ -59,7 +59,7 @@ test("moves a job from a list, sends the board it was taken from, and says only 
 
   const picker = page.getByRole("dialog", { name: "Move Rohit Malhotra to Sandeep Yadav" });
   // The exact start the move takes, not the window alone.
-  await expect(picker).toContainText("Fri 19 Sep, 9 am → Sat 20 Sep, 9 am");
+  await expect(picker).toContainText("Fri 19 Sep, 9:00 am → Sat 20 Sep, 9:00 am");
   await expect(picker).toContainText("Rohit Malhotra gets the new time on WhatsApp. Their payment carries over.");
   // Nothing has gone out, and nothing can until a reason is chosen.
   expect(sent).toEqual([]);
@@ -128,7 +128,7 @@ test("asks the client to confirm a move to another day, sending it as a proposal
   await expect(picker).toContainText(opsCopy.dispatch.move.ask("Rohit Malhotra"));
   await press(page, "Ask Rohit Malhotra to confirm");
 
-  await expect(page.getByRole("status")).toHaveText("Asked Rohit Malhotra on WhatsApp to confirm Sat 20 Sep, 9 am.");
+  await expect(page.getByRole("status")).toHaveText("Asked Rohit Malhotra on WhatsApp to confirm Sat 20 Sep, 9:00 am.");
   expect(sent).toEqual([
     expect.objectContaining({ date: "2025-09-20", starts_at: "2025-09-20T03:30:00.000Z", reason: "zone_rebalance" }),
   ]);
@@ -157,7 +157,9 @@ test("shows a proposal waiting on the client where it would go and in the visit�
 
   // A proposed move left no mark where it would go: a ghost stands on Sandeep's Saturday, and opens the visit.
   const sandeep = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: /Sandeep Yadav/ }) });
-  const ghost = sandeep.getByRole("button", { name: opsCopy.dispatch.board.ghost("Rohit M.", "Sat 20 Sep", "9 am") });
+  const ghost = sandeep.getByRole("button", {
+    name: opsCopy.dispatch.board.ghost("Rohit M.", "Sat 20 Sep", "9:00 am"),
+  });
   await expect(ghost).toBeVisible();
   await ghost.click();
   await expect(page.getByRole("dialog", { name: "Rohit Malhotra" })).toBeVisible();
@@ -232,7 +234,7 @@ test("carries a job in hand to the next week, asks where it fits there, and move
   const list = page.getByLabel(opsCopy.dispatch.landing.list);
   await expect(list.getByRole("option")).toHaveText([
     opsCopy.dispatch.landing.listPrompt,
-    "Sandeep Yadav · Fri 26 Sep · from 9 am",
+    "Sandeep Yadav · Fri 26 Sep · from 9:00 am",
   ]);
   await moveTo(page, "Sandeep Yadav", "Fri 26 Sep");
   await reason(page, "Client asked");
@@ -261,7 +263,7 @@ test("says which technician and which time clashed, and keeps the job in hand", 
   await page.getByRole("radio", { name: "Client asked" }).check();
   await page.getByRole("button", { name: opsCopy.dispatch.move.send }).click();
 
-  await expect(page.getByRole("alert")).toHaveText("Sandeep Yadav already has a job on Sat 20 Sep, 9 am.");
+  await expect(page.getByRole("alert")).toHaveText("Sandeep Yadav already has a job on Sat 20 Sep, 9:00 am.");
   // The job is still in hand, so another window can be chosen without starting again.
   await expect(page.getByText("Moving Rohit M.")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -277,7 +279,7 @@ test("says a technician’s day has no room for the visit at a time, rather than
   await press(page, "Move and notify");
 
   await expect(page.getByRole("alert")).toHaveText(
-    "Service visit: no room in Sandeep Yadav’s day at 9 am on Sat 20 Sep.",
+    "Service visit: no room in Sandeep Yadav’s day at 9:00 am on Sat 20 Sep.",
   );
 });
 
@@ -290,7 +292,7 @@ test("says a window’s starts have all passed, and keeps the job in hand", asyn
   await reason(page, "Client asked");
   await press(page, "Move and notify");
 
-  await expect(page.getByRole("alert")).toHaveText("Too late for Sat 20 Sep, 9 am. Choose a later time.");
+  await expect(page.getByRole("alert")).toHaveText("Too late for Sat 20 Sep, 9:00 am. Choose a later time.");
   await expect(page.getByText("Moving Rohit M.")).toBeVisible();
 });
 
@@ -325,7 +327,7 @@ test("assigns a tray job through the assign route, with no technician expected",
     .getByRole("button", { name: opsCopy.dispatch.drawer.assign })
     .click();
   await moveTo(page, "Imran Qureshi", "Sat 20 Sep");
-  await page.getByRole("dialog").getByLabel(opsCopy.dispatch.move.start).selectOption({ label: "12 pm" });
+  await page.getByRole("dialog").getByLabel(opsCopy.dispatch.move.start).selectOption({ label: "12:00 pm" });
   await page.getByRole("radio", { name: "Client asked" }).check();
   await page.getByRole("button", { name: opsCopy.dispatch.move.sendQuietly, exact: true }).click();
 
@@ -352,7 +354,7 @@ test("asks ops to call a client who has not agreed to WhatsApp, and records the 
     [TOLD_IT]: json({ told: true }),
   });
 
-  await press(page, "Vikram S., Fri 19 Sep, 12 pm");
+  await press(page, "Vikram S., Fri 19 Sep, 12:00 pm");
   await press(page, "Move visit");
   await moveTo(page, "Sandeep Yadav", "Sat 20 Sep");
   const picker = page.getByRole("dialog", { name: "Move Vikram Sethi to Sandeep Yadav" });
@@ -438,7 +440,7 @@ test("refuses a move made from a stale board, and says where the job is now", as
   await press(page, "Move and notify");
 
   await expect(page.getByRole("alert")).toHaveText(
-    "Rohit Malhotra was just moved by someone else. It’s now with Arjun Negi, Sat 20 Sep, 9 am.",
+    "Rohit Malhotra was just moved by someone else. It’s now with Arjun Negi, Sat 20 Sep, 9:00 am.",
   );
   await expect(page.getByText("Moving Rohit M.")).toBeHidden();
 });
@@ -447,7 +449,6 @@ test("refuses a move made from a stale board, and says where the job is now", as
 test("reads the board again when the tab comes back to a board that has changed, without the loading state", async ({
   page,
 }) => {
-  await page.clock.install();
   let reads = 0;
   await open(page, {
     [READ_BOARD]: (route: Route) => {
@@ -459,7 +460,7 @@ test("reads the board again when the tab comes back to a board that has changed,
   expect(reads).toBe(1);
 
   // A look within half a minute of the last is skipped.
-  await page.clock.fastForward("00:31");
+  await page.clock.setFixedTime(new Date("2025-09-19T02:30:31Z"));
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect.poll(() => reads).toBe(2);
   await expect(page.getByRole("table")).toBeVisible();

@@ -19,7 +19,7 @@ test("cannot be left by the cross or Escape while a booking is on its way", asyn
   });
   await page.getByRole("button", { name: opsCopy.clients.visits.book.open }).click();
   const booking = panel(page);
-  await booking.getByRole("radio", { name: "12 pm", exact: true }).check();
+  await booking.getByRole("radio", { name: "12:00 pm", exact: true }).check();
   const cross = booking.getByRole("button", { name: opsCopy.CLOSE });
   const heading = booking.getByRole("heading", { name: `Book a visit for ${CLIENT.name}` });
   const before = await heading.boundingBox();
@@ -55,8 +55,8 @@ test("keeps the time being booked, and its button's words follow the booking", a
   });
   await page.getByRole("button", { name: opsCopy.clients.visits.book.open }).click();
   const booking = panel(page);
-  const four = booking.locator("label", { hasText: /^4 pm$/ });
-  await booking.getByRole("radio", { name: "12 pm", exact: true }).check();
+  const four = booking.locator("label", { hasText: /^4:00 pm$/ });
+  await booking.getByRole("radio", { name: "12:00 pm", exact: true }).check();
   const book = booking.getByRole("button", { name: /^Book Thu/ });
   const tip = page.locator("[popover]:popover-open");
   await book.focus();
@@ -76,7 +76,7 @@ test("keeps the time being booked, and its button's words follow the booking", a
   released.open();
   await expect(book).toBeVisible();
   await four.click();
-  await expect(booking.getByRole("radio", { name: "4 pm", exact: true })).toBeChecked();
+  await expect(booking.getByRole("radio", { name: "4:00 pm", exact: true })).toBeChecked();
 });
 
 /** Presses Book on a phone, by the pointer alone, as a locator's own press would scroll the panel; where Book stands. */
@@ -84,7 +84,7 @@ async function pressBook(page: Page): Promise<number> {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: opsCopy.clients.visits.book.open }).click();
   const booking = panel(page);
-  await booking.getByRole("radio", { name: "12 pm", exact: true }).check();
+  await booking.getByRole("radio", { name: "12:00 pm", exact: true }).check();
   const book = await booking.getByRole("button", { name: /^Book Thu/ }).boundingBox();
   if (book === null) throw new Error("Book is not drawn");
   await page.mouse.click(book.x + book.width / 2, book.y + book.height / 2);
@@ -134,7 +134,7 @@ test("gives the focus back to the time Enter was pressed on, once the booking is
   await openVisits(page, { "POST /api/visits": fails(503, "unavailable") });
   await page.getByRole("button", { name: opsCopy.clients.visits.book.open }).click();
   const booking = panel(page);
-  const noon = booking.getByRole("radio", { name: "12 pm", exact: true });
+  const noon = booking.getByRole("radio", { name: "12:00 pm", exact: true });
   await noon.check();
   await noon.press("Enter");
   await expect(booking.getByRole("alert")).toBeVisible();

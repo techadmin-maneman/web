@@ -32,7 +32,7 @@ import {
 import { marketing as copy } from "../../apps/ops/src/content/marketing.ts";
 import { DATES } from "../../packages/ui/date-words.ts";
 import { states, tables as sorts } from "../../packages/ui/words.ts";
-import { indiaClock, indiaDate, listDate, shortWeekday, yearInIndia } from "../../packages/web-kit/dates.ts";
+import { clockOf, indiaDate, listDate, shortWeekday, yearInIndia } from "../../packages/web-kit/dates.ts";
 import { stepWords } from "../../apps/ops/src/lib/lead-standing.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
 import { channelNamed } from "../../src/policy/channels.ts";
@@ -282,7 +282,7 @@ test("opens a campaign link's people by name, the person it tagged among them", 
   await expect(drawer.getByRole("rowheader")).toHaveText([/Rohan Mehra/, /Karan Sethi/]);
   // Where each lives, where they stand in Cohorts' words, and the day they joined.
   await expect(drawer.getByRole("row").filter({ hasText: "Karan Sethi" })).toHaveText(
-    new RegExp(`Gurgaon.*${stepWords({ step: "talking", visit: null })}.*Thu 14 Jan`),
+    new RegExp(`Gurgaon.*${stepWords({ step: "talking", visit: null })}.*14 Jan 2027`),
   );
   expect(asked).toEqual([`society>link:${LINK_ID} leads`]);
   expect(await axeViolations(page)).toEqual([]);
@@ -514,7 +514,7 @@ test("says when a failing source was last read, and nothing for those reading we
   const readAt = META_FAILING.reads.find((read) => read.source === "meta_ads")?.read_at ?? "";
   // The page's clock is NOW's, in the same year as the read, so the day has no year.
   const day = indiaDate(readAt);
-  const at = `${shortWeekday(day)} ${listDate(day, yearInIndia(Date.parse(NOW)))} at ${indiaClock(readAt)}`;
+  const at = `${shortWeekday(day)} ${listDate(day, yearInIndia(Date.parse(NOW)))}, ${clockOf(readAt)}`;
   await expect(page.getByText(copy.stale(copy.sources.meta_ads, at))).toBeVisible();
   await expect(page.getByText(copy.stale(copy.sources.google_ads, at))).toHaveCount(0);
   await expect(page.getByText(copy.stale(copy.sources.ga4, at))).toHaveCount(0);

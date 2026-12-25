@@ -8,7 +8,7 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Loading } from "@maneman/ui/States";
 import { Timeline, type TimelineItem, type TimelineTone } from "@maneman/ui/Timeline";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
-import { dayMonth, indiaClock, indiaDate } from "@maneman/web-kit/dates";
+import { dayTime } from "@maneman/web-kit/plain-date";
 import { api, type Issue } from "../api.ts";
 import { issues, profile, titles } from "../content.ts";
 import { PageFailed } from "../frame/PageFailed.tsx";
@@ -21,9 +21,6 @@ import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./issue.module.css";
 
-/** "14 Nov, 3:42 pm". */
-const stamp = (at: string) => `${dayMonth(indiaDate(at))}, ${indiaClock(at)}`;
-
 /** A line's dot: the client's own ringed, the end of it in green, everything of ours filled. */
 function toneOf(kind: Issue["events"][number]["kind"]): TimelineTone {
   if (kind === "closed" || kind === "sorted") return "done";
@@ -34,7 +31,7 @@ function toneOf(kind: Issue["events"][number]["kind"]): TimelineTone {
 function logOf(issue: Issue, waiting: string | null): TimelineItem[] {
   const lines = issue.events.map((event, index): TimelineItem => ({
     key: String(index),
-    when: stamp(event.at),
+    when: dayTime(event.at),
     who: issues.who(event),
     text:
       event.kind === "ruled" && event.text !== null
@@ -53,16 +50,13 @@ function IssueBody({ issue, onChanged }: { issue: Issue; onChanged: () => void }
   const waiting =
     hours === null
       ? null
-      : support.hint(
-          support.within(hours.first_reply),
-          support.hours(support.time(hours.opens_minute), support.time(hours.closes_minute)),
-        );
+      : support.hint(support.within(hours.first_reply), support.hours(hours.opens_minute, hours.closes_minute));
   const photosFailed = new URLSearchParams(window.location.search).get("photos") === "failed";
   return (
     <div className={styles.page}>
       <IssueState state={issue.state} />
       <h1 className={typeLook("section", styles.title)}>{issueTitle(issue)}</h1>
-      <p className={typeLook("secondary", styles.raised)}>{issues.raised(issue.reference, stamp(issue.raised_at))}</p>
+      <p className={typeLook("secondary", styles.raised)}>{issues.raised(issue.reference, dayTime(issue.raised_at))}</p>
       {issue.visit_id !== null && (
         <ListRows>
           <ListRow icon={CLIENT_ICONS.calendar} title={issues.page.theVisit} to={`/visits/${issue.visit_id}`} chevron />

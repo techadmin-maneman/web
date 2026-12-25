@@ -1,6 +1,9 @@
 // Settings: the rules, the services and their prices, discount codes, the consumables, the job sheet and staff.
 
-import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
+import { daysFromTo, yearBeneath } from "../lib/written.ts";
+import { clockAt } from "@maneman/web-kit/dates";
+import { lengthShort } from "@maneman/web-kit/visit-length";
+import { amountOf, counted, percent, percentTyped, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
 import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED, WAITING_FOR } from "./common.ts";
 import { ITEM_KEPT } from "./item-kept.ts";
@@ -24,9 +27,9 @@ const PLURAL =
  */
 function figureWords(value: number, unit: string): string {
   if (unit === "rupees") return rupees(value * 100);
-  if (unit === "per cent") return `${quantity(value)}%`;
+  if (unit === "per cent") return percentTyped(value);
   if (unit.startsWith("% ")) return `${quantity(value)}${unit}`;
-  if (unit === "hours" && value > 24 && value % 24 === 0) return `${quantity(value / 24)} days`;
+  if (unit === "hours" && value > 24 && value % 24 === 0) return counted(value / 24, "day", "days");
   const noun = value === 1 ? unit.replace(PLURAL, "$1$2") : unit;
   return `${quantity(value)} ${noun}`;
 }
@@ -130,7 +133,7 @@ export const settings = {
     /** One line of the summary: what each code takes off. */
     off: (what: string) => keptWhole(`${what} off before GST`),
     percentOff: (percent: number, cap: string | null) =>
-      keptWhole(cap === null ? `${String(percent)}%` : `${String(percent)}% (max\u00a0${cap})`),
+      keptWhole(cap === null ? percentTyped(percent) : `${percentTyped(percent)} (max\u00a0${cap})`),
     covering: (kinds: string) => keptWhole(`On ${kinds}`),
     until: (day: string | null) => keptWhole(day === null ? "No end date" : `Ends ${day}`),
     usesLine: (uses: number | null, once: boolean) =>
@@ -170,15 +173,15 @@ export const settings = {
     noneShown: "None here.",
     /** After "Off" on one line; or on the line beneath it. */
     since: (day: string) => keptWhole(` since ${day}`),
-    sinceDay: (day: string) => keptWhole(`Since ${day}`),
+    sinceDay: (day: string) => yearBeneath(`Since ${day}`),
     coverShort: {
       first_fit: "First fit",
       service: "Service visit",
       replacement: "Replacement",
     },
     noEnd: "No end",
-    ends: (day: string) => day,
-    ended: (day: string) => keptWhole(`Ended ${day}`),
+    ends: yearBeneath,
+    ended: (day: string) => yearBeneath(`Ended ${day}`),
     narrow: "Filter codes",
     switchedOff: "Switched off.",
     deleted: "Deleted.",
@@ -196,7 +199,7 @@ export const settings = {
     /** How far a code with a limit is used: "3 of 10". */
     usesOf: (uses: number, most: number) => keptWhole(`${String(uses)} of ${String(most)}`),
     /** Beneath the uses, where the last one's day has no column: "last 14 Sep". */
-    last: (day: string) => keptWhole(`last ${day}`),
+    last: (day: string) => yearBeneath(`last ${day}`),
     /** A row's name, read as what pressing it does. */
     open: (code: string) => keptWhole(`Open ${code}`),
     switching: {
@@ -261,25 +264,14 @@ export const settings = {
     },
     lateFees: "Set late fees",
     allowed: (min: number, max: number, unit: string) => keptWhole(`${String(min)}–${String(max)} ${unit}`),
-    /** A figure read in words, its range as the words say it: "5 pm to 10 pm, on a 24-hour clock". */
+    /** A figure read in words, its range as the words say it: "5:00 pm to 10:00 pm, on a 24-hour clock". */
     allowedWords: (min: string, max: string, how?: string) =>
       keptWhole(`${min} to ${max}${how === undefined ? "" : `, ${how}`}`),
-    /** An hour of the day, typed on a 24-hour clock and read as "6 pm". */
+    /** An hour of the day, typed on a 24-hour clock and read as "6:00 pm". */
     allowedHours: "on a 24-hour clock",
-    hour: (hour: number) => {
-      if (hour === 0) return "midnight";
-      if (hour === 12) return "12 pm";
-      return hour < 12 ? `${String(hour)} am` : `${String(hour - 12)} pm`;
-    },
+    hour: (hour: number) => keptWhole(clockAt(`${String(hour)}:00`)),
     /** A time of the day, chosen on a clock and read as "9:30 am". */
-    time: (minute: number) => {
-      const [hour, past] = [Math.floor(minute / 60), minute % 60];
-      if (minute === 0) return "midnight";
-      if (minute === 720) return "12 pm";
-      const clock = hour % 12 === 0 ? 12 : hour % 12;
-      const at = past === 0 ? String(clock) : `${String(clock)}:${String(past).padStart(2, "0")}`;
-      return hour < 12 ? `${at} am` : `${at} pm`;
-    },
+    time: (minute: number) => keptWhole(clockAt(`${String(Math.floor(minute / 60))}:${String(minute % 60)}`)),
     /** A day of the week, typed 0 for Sunday to 6 for Saturday and read by its name. */
     allowedDays: "0 for Sunday",
     weekday: (day: number) =>
@@ -555,7 +547,7 @@ export const settings = {
     /** What a change will set, read beneath its boxes. */
     summary: "What changes",
     add: "Set",
-    /** A window's line: "Morning: 9 am–12 noon → 9:30 am–12:30 pm". */
+    /** A window's line: "Morning: 9:00 am to 12:00 pm → 9:30 am to 12:30 pm". */
     change: (window: string, was: string, now: string) =>
       keptWhole(was === now ? `${window}: ${now}` : `${window}: ${was} → ${now}`),
     from: (date: string) => keptWhole(`From ${date}.`),
@@ -605,7 +597,7 @@ export const settings = {
     uncounted: "Booked visits couldn’t be counted. Check the dispatch board.",
     none: "No closed days.",
     /** "20 to 22 Oct"; one day is written by its caller, "Tue 20 Oct". */
-    period: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),
+    period: daysFromTo,
     setBy: (who: string, when: string) => keptWhole(`Closed by ${who} on ${when}`),
     booked: (visits: number) => `${String(visits)} ${visits === 1 ? "visit" : "visits"} still booked.`,
     show: "See on the board",
@@ -651,7 +643,7 @@ export const settings = {
     ownPatch: "Service, your own hair patch",
     lateFees: "Late fees",
     rows: { name: "Name", description: "Description", noDescription: "None", length: "Length", price: "Price" },
-    minutes: (minutes: number) => keptWhole(`${String(minutes)} min`),
+    minutes: (minutes: number) => keptWhole(lengthShort(minutes)),
     unit: "min",
     unpriced: "Not priced",
     lateFeeNames: { late_fee_first_fit: "On a first fit", late_fee_replacement: "On a replacement" },
@@ -736,13 +728,13 @@ export const settings = {
     /** "India, INR" */
     countryCurrency: (country: string, currency: string) => keptWhole(`${country}, ${currency}`),
     /** The share of a supplier's orders over the scorecard's window that came on time and whole. */
-    onTimeMeta: (percent: number) => `${String(percent)}% on time, in full`.replaceAll(" ", "\u00a0"),
+    onTimeMeta: (share: number) => `${percent(share)} on time, in full`.replaceAll(" ", "\u00a0"),
     find: "Find a supplier",
     /** Those no longer bought from, folded in a panel beneath those who are. */
     retiredTitle: "Retired suppliers",
     none: "No suppliers yet.",
-    terms: (days: number) => keptWhole(days === 0 ? "On delivery" : `${String(days)} days`),
-    warranty: (days: number) => keptWhole(days === 0 ? "None" : `${String(days)} days`),
+    terms: (days: number) => keptWhole(days === 0 ? "On delivery" : counted(days, "day", "days")),
+    warranty: (days: number) => keptWhole(days === 0 ? "None" : counted(days, "day", "days")),
     active: "Active",
     retired: "Retired",
     /** Its record's values, a line each. */
@@ -806,13 +798,13 @@ export const settings = {
       notSet: "Not set",
       consumable: "Item",
       gst: "GST",
-      gstRate: (percent: number) => keptWhole(`${String(percent)}%`),
+      gstRate: percentTyped,
       /** "INR 650 per bottle" */
       perSku: (price: string, sku: string) => keptWhole(`${price} per ${sku}`),
       /** "12 bottles" */
       amount: (figure: number, sku: string) => amountOf(figure, sku),
       minimum: "Minimum order",
-      days: (days: number) => keptWhole(`${String(days)} days`),
+      days: (days: number) => keptWhole(counted(days, "day", "days")),
       /** An item's values, a line each. */
       rows: {
         theirCode: "Their code",
@@ -899,7 +891,8 @@ export const settings = {
     noLevel: "None",
     days: "days",
     /** "Keeps 180 days", what a lot with no expiry of its own is given. */
-    shelfLife: (days: number | null) => keptWhole(days === null ? "Does not expire" : `Keeps ${String(days)} days`),
+    shelfLife: (days: number | null) =>
+      keptWhole(days === null ? "Does not expire" : `Keeps ${counted(days, "day", "days")}`),
     deleted: "Deleted.",
     retire: "Retire",
     retireLabel: (name: string) => keptWhole(`Retire ${name}`),

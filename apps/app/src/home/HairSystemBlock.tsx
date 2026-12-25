@@ -5,7 +5,8 @@
 import { ProgressLine } from "@maneman/ui/Progress";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { apiNow } from "@maneman/web-kit/clock";
-import { dayMonth, fullDate, listMonth, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
+import { fullDate, listMonth, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import type { Me } from "../api.ts";
 import { home } from "../content.ts";
 import { AppLink } from "../frame/Shell.tsx";
@@ -18,9 +19,9 @@ import styles from "./hair-system-block.module.css";
 /** Booked, open to book now, or the day it opens on. */
 function lineOf(me: Me, worn: NonNullable<Me["hair_system"]>): string {
   const copy = home.hairSystem;
-  if (me.next_visit?.type === "replacement") return copy.booked(dayMonth(me.next_visit.date));
-  if (me.booking.types.includes("replacement")) return copy.bookNow(dayMonth(worn.due_on));
-  return copy.bookFrom(fullDate(worn.fitted_on), dayMonth(worn.replacement_opens_on));
+  if (me.next_visit?.type === "replacement") return copy.booked(plainDate(me.next_visit.date));
+  if (me.booking.types.includes("replacement")) return copy.bookNow(plainDate(worn.due_on));
+  return copy.bookFrom(fullDate(worn.fitted_on), plainDate(worn.replacement_opens_on));
 }
 
 /** Which month of its life it is in, of how many. */

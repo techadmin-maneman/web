@@ -17,7 +17,7 @@ import { classes } from "@maneman/ui/classes";
 import { useAccess } from "../lib/access.ts";
 import { StockPhoto } from "./StockPhoto.tsx";
 import type { Claim } from "./types.ts";
-import { inCurrency, paiseFromRupees } from "@maneman/web-kit/money";
+import { inCurrency, paiseFromRupees, rupeesTyped } from "@maneman/web-kit/money";
 import { SUPPLIER_BOUNDS } from "@rules/policy/suppliers.ts";
 import { FormActions } from "@maneman/ui/FormActions";
 import { purchasingApi } from "./purchasing-api.ts";
@@ -25,7 +25,7 @@ import { purchasingApi } from "./purchasing-api.ts";
 export type ClaimAnswer = Awaited<ReturnType<typeof purchasingApi.sendClaim>>;
 
 /** The claim's whole value in its currency's main unit, as the credit box starts: "250.00" for 25,000 cents. */
-const wholeValue = (claim: Claim) => ((claim.unit_price * claim.quantity) / 100).toFixed(2);
+const wholeValue = (claim: Claim) => rupeesTyped(claim.unit_price * claim.quantity);
 
 type OnDone = (answer: ClaimAnswer, said: string) => void;
 

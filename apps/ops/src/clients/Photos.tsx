@@ -4,10 +4,10 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { plainDate } from "@maneman/web-kit/plain-date";
+import { dayTime, plainDate } from "@maneman/web-kit/plain-date";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
-import { indiaClock, longDate } from "@maneman/web-kit/dates";
+import { clockOf } from "@maneman/web-kit/dates";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type ClientTryOn, type Photo, type PhotoView, type PhotoVisit } from "../api.ts";
 import { clients } from "../content.ts";
@@ -203,7 +203,7 @@ function Before({ view }: { view: PhotoView }) {
         <ul className={styles.beforeList}>
           {view.before.map((each) => (
             <li className={typeLook("body", styles.caption)} key={each.at}>
-              {copy.beforeRow(whoWords(each.by), longDate(each.at), indiaClock(each.at))}
+              {copy.beforeRow(whoWords(each.by), dayTime(each.at))}
             </li>
           ))}
         </ul>
@@ -243,7 +243,7 @@ export function Photos({ photos, name }: { photos: ReturnType<typeof usePhotos>;
   if (state.step === "open") {
     return (
       <section className={styles.photos} aria-label={copy.title(name)}>
-        <p className={typeLook("body", styles.eyebrow)}>{copy.opened(indiaClock(state.view.logged_at))}</p>
+        <p className={typeLook("body", styles.eyebrow)}>{copy.opened(clockOf(state.view.logged_at))}</p>
         {state.shown.map((each) => (
           <VisitPhotos key={each.visit.visit_id} visit={each.visit} shown={each.shown} />
         ))}

@@ -14,10 +14,10 @@ import { scanned as labelOf } from "@maneman/ui/scanned";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { useState } from "react";
 import { api, type Kit } from "../api.ts";
 import { kit as copy, steps } from "../content.ts";
-import { dayMonth } from "../lib/when.ts";
 import { NotDone, type Problem } from "./NotDone.tsx";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
@@ -57,7 +57,7 @@ async function refused(
 }
 
 /** The day a top-up was sent, as the kit says it. */
-const sentOn = (topUp: Coming): string => dayMonth(indiaDate(topUp.sent_at));
+const sentOn = (topUp: Coming): string => plainDate(indiaDate(topUp.sent_at));
 
 /** The back camera reading labels one after another; and, for a label it can't read, a box to type it in. */
 function Scanner({ onScan }: { readonly onScan: (label: string) => void }) {

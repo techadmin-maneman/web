@@ -1,8 +1,8 @@
 // A technician's days as the week draws them, in the desk's grid (./Grid.tsx) and a phone's list (./PhoneWeek.tsx):
 // the visits on each, the visits a proposed move would bring to it, and the technician's leave.
 
-import { timeRange, UNBROKEN } from "@rules/lib/time-range.ts";
 import type { Block, Board, BoardRow } from "../api.ts";
+import { hoursFromTo } from "../lib/written.ts";
 
 /** The technician's leave on a day: whole days, both ends included, clipped to this week; or part of one day. */
 const leaveOn = (leave: Board["leave"], technicianId: string, date: string) =>
@@ -33,7 +33,7 @@ export interface Days {
   /** The visits proposed onto each day, by the technician and day they would go to. */
   readonly ghosts: ReadonlyMap<string, readonly Ghost[]>;
   readonly away: ReadonlySet<string>;
-  /** The hours of leave over part of a day, "2–5 pm". */
+  /** The hours of leave over part of a day, "2:00 pm to 5:00 pm". */
   readonly awayHours: ReadonlyMap<string, string>;
 }
 
@@ -56,7 +56,7 @@ export function daysOf(board: Board): Days {
       const key = dayKey(row.technician_id, date);
       if (leave === undefined) continue;
       if (leave.from_time === null || leave.to_time === null) away.add(key);
-      else awayHours.set(key, timeRange(leave.from_time, leave.to_time, UNBROKEN));
+      else awayHours.set(key, hoursFromTo(leave.from_time, leave.to_time));
     }
   }
   return { blocks, ghosts, away, awayHours };

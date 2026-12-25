@@ -2,14 +2,14 @@
 // them Now and the rest of the day's hours. For the end of a stretch of time the hours are shaded from its start, as a
 // calendar shades its days, and how long that is stands beneath. In a popover beside the box, or in a sheet on a phone.
 
-import { dayClock } from "@maneman/web-kit/dates";
+import { clockAt } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { classes } from "./classes.ts";
 import { DATES, TIMES } from "./date-words.ts";
 import { PickerSheet } from "./PickerSheet.tsx";
 import { TextButton } from "./TextLink.tsx";
-import { clockAt, columnsOf, QUARTER, timeAt } from "./times-of-day.ts";
+import { columnsOf, minuteClock, QUARTER, timeAt } from "./times-of-day.ts";
 import { useBeside } from "./useBeside.ts";
 import { timeNow, type PickingTime } from "./usePickingTime.ts";
 import { typeLook } from "./type.ts";
@@ -54,11 +54,13 @@ function Foot({ picking, over, now, onChoose }: Omit<GridProps, "id"> & { readon
     <div className={styles.foot}>
       {start !== null && end !== null && end > start && (
         <span>
-          {keptWhole(`${clockAt(start)} ${DATES.until} ${clockAt(end)}`)}
+          {keptWhole(`${minuteClock(start)} ${DATES.until} ${minuteClock(end)}`)}
           <span className={styles.quiet}>{keptWhole(` · ${TIMES.long(end - start)}`)}</span>
         </span>
       )}
-      {start !== null && (end === null || end <= start) && <span>{keptWhole(`${DATES.from} ${clockAt(start)}`)}</span>}
+      {start !== null && (end === null || end <= start) && (
+        <span>{keptWhole(`${DATES.from} ${minuteClock(start)}`)}</span>
+      )}
       {start === null && now && (
         <button
           type="button"
@@ -67,7 +69,7 @@ function Foot({ picking, over, now, onChoose }: Omit<GridProps, "id"> & { readon
             onChoose(time);
           }}
         >
-          {TIMES.now} <span className={styles.quiet}>{keptWhole(dayClock(time))}</span>
+          {TIMES.now} <span className={styles.quiet}>{keptWhole(clockAt(time))}</span>
         </button>
       )}
       <TextButton
@@ -96,11 +98,11 @@ function Grid({ id, picking, now, onChoose }: GridProps) {
         key={minutes}
         id={`${id}-${String(minutes)}`}
         role="gridcell"
-        aria-label={`${clockAt(minutes)}${long}`}
+        aria-label={`${minuteClock(minutes)}${long}`}
         aria-selected={minutes === chosen}
         aria-disabled={off || undefined}
         className={classes(
-          typeLook("body", styles.time),
+          typeLook("secondary", styles.time),
           minutes % 60 === 0 && styles.hour,
           lookOf(minutes, picking, over),
           minutes === picking.at && styles.at,
@@ -113,7 +115,7 @@ function Grid({ id, picking, now, onChoose }: GridProps) {
           if (!off) onChoose(timeAt(minutes));
         }}
       >
-        {minutes % 60 === 0 ? clockAt(minutes) : `:${String(minutes % 60)}`}
+        {minutes % 60 === 0 ? minuteClock(minutes) : `:${String(minutes % 60)}`}
       </span>
     );
   };

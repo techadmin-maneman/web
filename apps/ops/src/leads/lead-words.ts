@@ -2,11 +2,11 @@
 // where they came from. Where they stand is in ../lib/lead-standing.ts, which Cohorts shares.
 
 import type { BadgeTone } from "@maneman/ui/Badge";
-import { addDays, indiaClock, indiaDate } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
+import { addDays, clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { areaWhole, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { channelNamed } from "@rules/policy/channels.ts";
 import { leads as copy } from "../content/leads.ts";
-import { dayNear } from "../lib/day-near.ts";
 import type { Lead } from "./leads-api.ts";
 
 export const STEP_TONES: Readonly<Record<Lead["step"], BadgeTone>> = {
@@ -22,17 +22,17 @@ export const STEP_TONES: Readonly<Record<Lead["step"], BadgeTone>> = {
 function dayTold(day: string, today: string): string {
   if (day === today) return copy.days.today;
   if (day === addDays(today, -1)) return copy.days.yesterday;
-  return day === addDays(today, 1) ? copy.days.tomorrow : dayNear(day, today);
+  return day === addDays(today, 1) ? copy.days.tomorrow : keptWhole(plainDay(day));
 }
 
-/** A moment to come, or one gone: "Today, 11 am", "Wed 16 Dec, 11 am". */
+/** A moment to come, or one gone: "Today, 11:00 am", "Wed 16 Dec, 11:00 am". */
 const momentTold = (instant: string, today: string): string =>
-  `${dayTold(indiaDate(instant), today)}, ${keptWhole(indiaClock(instant))}`;
+  `${dayTold(indiaDate(instant), today)}, ${keptWhole(clockOf(instant))}`;
 
 /** When they were last in touch: by the hour for today and yesterday, by the day before that. */
 export function lastTold(instant: string, today: string): string {
   const day = indiaDate(instant);
-  return day >= addDays(today, -1) ? momentTold(instant, today) : dayNear(day, today);
+  return day >= addDays(today, -1) ? momentTold(instant, today) : keptWhole(plainDay(day));
 }
 
 /** When they are contacted next: its moment, or the day alone for a patch's call, which is due all day. */

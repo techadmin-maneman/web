@@ -139,7 +139,7 @@ test("offline on Visits, which the phone does not keep, says the visits load onc
   await expect(page.getByText(appCopy.errors.load)).toHaveCount(0);
 
   await page.context().setOffline(false);
-  await expect(page.getByText(/day · 9\sam–12\snoon$/)).toBeVisible();
+  await expect(page.getByText(/day · 9:00\sam–12:00\spm$/)).toBeVisible();
   await expect(waiting).toBeHidden();
   await expect(page.getByText(appCopy.states.offlineOnly)).toBeHidden();
 });

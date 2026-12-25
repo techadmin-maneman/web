@@ -1,6 +1,9 @@
 // No-shows: the case, the charge, its ruling and a client's dispute.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { hoursFromTo } from "../lib/written.ts";
+import { distance } from "@maneman/web-kit/figures";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /**
@@ -38,7 +41,7 @@ export const noShows = {
       noShow: (name: string) => keptWhole(`${name} · no-show`),
       cancelled: (name: string) => keptWhole(`${name} · cancelled late`),
       moved: (name: string) => keptWhole(`${name} · moved late`),
-      /** The board's evidence beneath a late cancellation: "Cancelled 9:14 am · visit was 10 am", with the days if apart. */
+      /** The board's evidence beneath a late cancellation: "Cancelled 9:14 am · visit was 10:00 am", with the days if apart. */
       changed: (at: string, was: string) => keptWhole(`Cancelled ${at} · visit was ${was}`),
       /**
        * A charged no-show's evidence. The board writes the three facts here; they
@@ -100,26 +103,21 @@ export const noShows = {
       alt: "The door, as the technician found it",
       failed: "Couldn’t load the photo.",
     },
-    /** "Sat 19 Sep, 9 am to 12 pm". */
-    booked: (date: string, from: string, to: string) => keptWhole(`${date}, ${from} to ${to}`),
+    /** "Sat 19 Sep, 9:00 am to 12:00 pm". */
+    booked: (date: string, from: string, to: string) => keptWhole(`${date}, ${hoursFromTo(from, to)}`),
     /** "2:08 pm · 5 h 8 min after the booked start", or before it, or at it. */
     checkIn: (time: string, offset: string) => keptWhole(`${time} · ${offset}`),
     after: (span: string) => keptWhole(`${span} after the booked start`),
     before: (span: string) => keptWhole(`${span} before the booked start`),
     onTime: "at the booked start",
     /** "5 h 8 min", "48 min", "1 h": minutes in full, since the distance beneath it is in metres. */
-    span: (hours: number, minutes: number) => {
-      if (hours === 0) return `${String(minutes)} min`;
-      return minutes === 0 ? `${String(hours)} h` : `${String(hours)} h ${String(minutes)} min`;
-    },
+    span: lengthShort,
     /**
      * The board writes "240 m · over 200 m fence", against the radius in force
      * when they checked in; a distance inside it is ours.
      */
     distance: (metres: number, radius: number) =>
-      metres > radius
-        ? `${String(metres)} m · over ${String(radius)} m fence`
-        : `${String(metres)} m · inside ${String(radius)} m fence`,
+      keptWhole(`${distance(metres)} · ${metres > radius ? "over" : "inside"} ${distance(radius)} fence`),
     /**
      * An address with no coordinates cannot be measured against, so the route
      * carries no distance. Words rather than a number, because ops
@@ -142,16 +140,14 @@ export const noShows = {
       not_sent: "Not sent",
       none: "No reminder sent",
     },
-    /** "Fri 18 Sep, 6:03 pm". */
-    dated: (date: string, time: string) => keptWhole(`${date}, ${time}`),
     /**
      * The board's "15 min · closed 11:47", counted from the check-in to the
      * close, not the wait the rules asked for. When the check-in reached us
      * late, how long it had been with us is said as well.
      */
-    waited: (minutes: number, closed: string) => keptWhole(`${String(minutes)} min · closed ${closed}`),
+    waited: (minutes: number, closed: string) => keptWhole(`${lengthShort(minutes)} · closed ${closed}`),
     waitedBoth: (minutes: number, withUs: number, closed: string) =>
-      keptWhole(`${String(minutes)} min by phone, ${String(withUs)} min after it reached us · closed ${closed}`),
+      keptWhole(`${lengthShort(minutes)} by phone, ${lengthShort(withUs)} after it reached us · closed ${closed}`),
     notClosed: "Not closed",
     // The board draws no case closed before the booked start's wait had run.
     closedEarly: "Closed before the wait ended.",

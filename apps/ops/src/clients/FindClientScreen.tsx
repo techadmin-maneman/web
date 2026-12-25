@@ -10,7 +10,6 @@ import { Badge } from "@maneman/ui/Badge";
 import { Initials } from "@maneman/ui/Initials";
 import { tileLook } from "@maneman/ui/Tile";
 import { errorText } from "@maneman/web-kit/refusal";
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { hasName } from "@rules/lib/person-name.ts";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { api, type ClientsFound } from "../api.ts";
@@ -29,6 +28,7 @@ import { classes } from "@maneman/ui/classes";
 import styles from "./clients.module.css";
 import { STAGE_TONES } from "../lib/client-states.ts";
 import { Refusal } from "@maneman/ui/Refusal";
+import { dayTime } from "@maneman/web-kit/plain-date";
 
 const copy = clients.find;
 
@@ -54,7 +54,7 @@ function findingOf(kept: KeptSearch | null): Finding {
 /** "Fitted · Next visit Sat 20 Sep, 10:30 am". */
 function standing(client: ClientsFound["clients"][number]): string {
   const next = client.next_visit;
-  const when = next === null ? copy.noVisit : copy.nextVisit(`${shortDate(indiaDate(next))}, ${indiaClock(next)}`);
+  const when = next === null ? copy.noVisit : copy.nextVisit(dayTime(next));
   const visit = client.under_way ? copy.underWay : when;
   return `${clients.stages[client.stage]} · ${visit}`;
 }

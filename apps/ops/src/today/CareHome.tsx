@@ -3,7 +3,7 @@
 // with how long it has waited. Its sentence is how many clients wait on a reply.
 
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaClock, minutesBetween } from "@maneman/web-kit/dates";
+import { clockOf, minutesBetween } from "@maneman/web-kit/dates";
 import { useCallback, type ReactNode } from "react";
 import type { Tasks } from "../api.ts";
 import type { CareNumbers, Conversation } from "../care/index.ts";
@@ -43,7 +43,7 @@ function waiting(chats: readonly Conversation[]): AsideRow[] {
         title: nameIn(chat),
         ...(chat.last_line === null ? {} : { meta: chat.last_line }),
         ...(overdue && chat.reply_by !== null
-          ? { state: { words: care.overdue(indiaClock(chat.reply_by)), tone: "error" as const } }
+          ? { state: { words: care.overdue(clockOf(chat.reply_by)), tone: "error" as const } }
           : {}),
         to: messages,
       };

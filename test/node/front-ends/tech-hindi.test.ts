@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import * as content from "../../../apps/tech/src/content.ts";
 import { hasHindi, readsHindi, toHindi } from "../../../apps/tech/src/lang/hindi.ts";
+import { jobLabel } from "../../../apps/tech/src/lib/kind.ts";
 import { speak } from "../../../apps/tech/src/lang/language.ts";
 import { localised, sayKnown, theirs } from "../../../apps/tech/src/lang/words.ts";
 import { taskFor } from "../../../apps/tech/src/visit/tasks.ts";
@@ -70,8 +71,10 @@ describe("a line in Hindi", () => {
   it("words what a rule holds, so a count, a date or a part in it is in Hindi too", () => {
     expect(toHindi("Map · 12 min drive")).toBe("नक्शा · 12 मिनट ड्राइव");
     expect(toHindi("Expired 31 Oct 2026")).toBe("31 अक्टू 2026 को एक्सपायर");
-    expect(toHindi("Ops moved this job to 9 am on Mon 5 Oct.")).toBe("ऑप्स ने यह जॉब सोम 5 अक्टू, 9 am पर कर दिया।");
-    expect(toHindi("Opens at 9 am on Mon 16 Nov.")).toBe("सोम 16 नवं, 9 am खुलेगा।");
+    expect(toHindi("Ops moved this job to Mon 5 Oct, 9:00 am.")).toBe(
+      "ऑप्स ने यह जॉब सोम 5 अक्टू, 9:00 am पर कर दिया।",
+    );
+    expect(toHindi("Opens Mon 16 Nov, 9:00 am.")).toBe("सोम 16 नवं, 9:00 am खुलेगा।");
   });
 
   it("says one lost in the singular and more, or both kinds, in the plural", () => {
@@ -85,7 +88,7 @@ describe("a line in Hindi", () => {
   });
 
   it("moves a job named by its time to a time, and keeps a space after a line and a place's own words", () => {
-    expect(toHindi("2 pm की सर्विस विज़िट moved to 4:15 pm")).toBe("2 pm की सर्विस विज़िट का समय 4:15 pm हुआ");
+    expect(toHindi("2:00 pm की सर्विस विज़िट moved to 4:15 pm")).toBe("2:00 pm की सर्विस विज़िट का समय 4:15 pm हुआ");
     expect(toHindi("Note from Imran: ")).toBe("Imran का नोट: ");
     expect(toHindi("18 min drive to Sun City, Sector 54")).toBe("Sun City, Sector 54 तक 18 मिनट ड्राइव");
     // The week's span on Schedule.
@@ -94,7 +97,7 @@ describe("a line in Hindi", () => {
     expect(toHindi("Arrive 11:11 to 11:41 am · service visit")).toBe(
       "11:11 से 11:41 am के बीच पहुँचें · सर्विस विज़िट",
     );
-    expect(toHindi("Arrive 11:30 am to 12 pm")).toBe("11:30 am से 12 pm के बीच पहुँचें");
+    expect(toHindi("Arrive 11:30 am to 12:00 pm")).toBe("11:30 am से 12:00 pm के बीच पहुँचें");
   });
 
   it("tries no rule on a line longer than any the catalogs word", () => {
@@ -107,6 +110,58 @@ describe("a line in Hindi", () => {
     expect(rules.filter((rule) => rule.includes("(?<"))).toEqual([]);
     expect(readFileSync("apps/tech/src/lang/hindi.ts", "utf8")).not.toContain("(?<");
   });
+});
+
+describe("a line that holds a figure", () => {
+  // Each at the figure that changes its English: one of a thing, a thousand metres, a job on another day.
+  const NOON = new Date("2026-10-01T06:30:00.000Z");
+  const demo = { type: "consultation", one_visit: false, sector: "Gurgaon", client: null } as const;
+  const job = (startsAt: string): string =>
+    content.changed.line(
+      jobLabel({ ...demo, starts_at: startsAt }, null, NOON),
+      content.whatStopped({ note: null, fields: ["time"] }, NOON),
+    );
+  const LINES: readonly (readonly [string, () => string])[] = [
+    ["an offer open for an hour", () => content.closeOut.advance.sheet.openFor(1)],
+    ["an offer open for a day", () => content.closeOut.advance.sheet.openFor(24)],
+    ["the door, in metres", () => content.notHome.arrived.body(999)],
+    ["the door, in kilometres", () => content.notHome.arrived.body(1000)],
+    ["a package of one day", () => content.steps.outcome.packageIs("2026-10-05", 1)],
+    ["a package of one day, changed", () => content.steps.outcome.wasDays("2026-10-05", 1)],
+    ["a job today", () => job("2026-10-01T10:30:00.000Z")],
+    ["a job tomorrow", () => job("2026-10-02T03:30:00.000Z")],
+    ["a job on a later day", () => job("2026-10-05T10:30:00.000Z")],
+  ];
+  it.each(LINES)("is wholly in Hindi: %s", (_, line) => {
+    speak("hi");
+    const said = line();
+    expect(readsHindi(said, ["Gurgaon"]), said).toBe(true);
+  });
+});
+
+describe("a line that holds a length", () => {
+  const LINES: readonly (readonly [string, (minutes: number) => string])[] = [
+    ["Today, the next job", (minutes) => content.today.next.leaveIn(minutes)],
+    ["Today, a drive", (minutes) => content.today.driveTo(minutes)],
+    ["Today, a drive and when to leave", (minutes) => content.today.driveAndLeave(minutes, "9:00 am")],
+    ["Tell the client, a choice", (minutes) => content.job.tell.minute(minutes)],
+    ["Tell the client, on the way", (minutes) => content.job.tell.onTheWay(minutes)],
+    ["Tell the client, late", (minutes) => content.job.tell.late(minutes)],
+    ["the job's map", (minutes) => content.job.map.line(minutes, 32)],
+    ["no answer, the wait at the door", (minutes) => content.notHome.door.of(minutes)],
+    ["Alerts, its setting", (minutes) => content.alerts.leaveSub(minutes)],
+    ["Alerts, time to leave", (minutes) => content.alerts.leave(minutes, SAMPLE_NAME)],
+    ["Alerts, a drive", (minutes) => content.alerts.drive(minutes, "Sector 65")],
+  ];
+  it.each(LINES.flatMap(([where, line]) => [1, 45, 60, 90, 120].map((minutes) => [where, minutes, line] as const)))(
+    "is wholly in Hindi: %s, %i minutes",
+    (_, minutes, line) => {
+      speak("hi");
+      const said = line(minutes);
+      expect(readsHindi(said, [SAMPLE_NAME]), said).toBe(true);
+      expect(plain(said)).toMatch(minutes < 60 ? /\d मिनट/ : /\d घंटे/);
+    },
+  );
 });
 
 describe("a line ops wrote in the console", () => {

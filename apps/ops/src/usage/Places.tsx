@@ -2,6 +2,7 @@
 
 import { Badge } from "@maneman/ui/Badge";
 import { ViewRows } from "@maneman/ui/ListRow";
+import { NoValue } from "@maneman/ui/NoValue";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FIGURE, Table } from "@maneman/ui/Table";
 import { ListTotal, Narrowing, TableEnd, TableTotal } from "@maneman/ui/TableTools";
@@ -42,6 +43,12 @@ const PLACE_COLUMNS: readonly Column<Place>[] = [
   { label: countsHead, sort: (row) => row.count_accuracy_percent ?? -1, figure: true, width: "count" },
 ];
 
+function WriteOffs({ place }: { place: Place }) {
+  if (place.write_offs === 0) return <NoValue />;
+  const count = quantity(place.write_offs);
+  return place.flagged ? <Badge tone="warning">{count}</Badge> : count;
+}
+
 function PlaceDesk({ view }: { view: TableView<Place> }) {
   return (
     <Table>
@@ -50,11 +57,11 @@ function PlaceDesk({ view }: { view: TableView<Place> }) {
         {view.shown.map((place) => (
           <tr key={place.place_id}>
             <RowHead meta={stockPlaces.kinds[place.kind]}>{place.place}</RowHead>
-            <td className={FIGURE}>{roundRupees(place.lost_value)}</td>
+            <td className={FIGURE}>{place.lost_value === 0 ? <NoValue /> : roundRupees(place.lost_value)}</td>
             <td className={FIGURE}>{percentOf(place.shrinkage_percent)}</td>
             {/* A kit is flagged for its write-offs, so they carry the mark. */}
             <td className={FIGURE}>
-              {place.flagged ? <Badge tone="warning">{place.write_offs}</Badge> : place.write_offs}
+              <WriteOffs place={place} />
             </td>
             <td className={FIGURE}>{percentOf(place.count_accuracy_percent)}</td>
           </tr>

@@ -1,7 +1,7 @@
 // Operations · Purchasing (docs/decisions/0166-purchase-orders.md, 0169-supplier-claims.md). No design draws it;
 // every word here is ours. Only the Purchasing page reads it, loaded when it opens.
 
-import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
+import { amountOf, counted, percent, percentTyped, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
@@ -171,8 +171,9 @@ export const purchasing = {
     columns: ["Their code", "Item", "Quantity", "Price each", "Line total"],
     /** Before the line's total, on an order with GST: "18%". */
     gst: "GST",
-    gstRate: (percent: number) => keptWhole(`${String(percent)}%`),
-    payment: (days: number) => keptWhole(days === 0 ? "Payment: on delivery" : `Payment: ${String(days)} days`),
+    gstRate: percentTyped,
+    payment: (days: number) =>
+      keptWhole(days === 0 ? "Payment: on delivery" : `Payment: ${counted(days, "day", "days")}`),
     approvedBy: (who: string) => keptWhole(`Approved by ${who}`),
   },
   /** What a printed order says of us, which a manager sets once. */
@@ -353,7 +354,7 @@ export const purchasing = {
       "Claims won",
       "Credited",
     ] as const,
-    percent: (value: number | null) => keptWhole(value === null ? "" : `${String(value)}%`),
+    percent: (value: number | null) => (value === null ? "" : percent(value)),
     /** "13.5 days (promised 14)", or "12 days" where nothing was promised. */
     days: (actual: number | null, promised: number | null) => {
       if (actual === null) return "";

@@ -1,5 +1,7 @@
 // Tasks: every queue ops work through, a payment link's state, and the alerts that need a hand.
 
+import { daysFromTo } from "../lib/written.ts";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { quantity } from "@maneman/web-kit/figures";
 import type { components } from "../api-schema.ts";
 import type { LinkState } from "../tasks/payment-link.ts";
@@ -340,7 +342,7 @@ export const tasks = {
   /** The second line, one per group: the one fact the group turns on. */
   subs: {
     /**
-     * "Moved to Wed 23 Sep, 9 am; has not agreed to WhatsApp": ops call, then say so on the row. A
+     * "Moved to Wed 23 Sep, 9:00 am; has not agreed to WhatsApp": ops call, then say so on the row. A
      * reason the API does not name says only that the client was not told.
      */
     untold_move: {
@@ -371,7 +373,7 @@ export const tasks = {
     /** "Sat 26 Sep to Mon 28 Sep · Sister's wedding" */
     leave_request: (days: string, note: string | null) => keptWhole(note === null ? days : `${days} · ${note}`),
     /**
-     * "Visit Tue 22 Sep, 10 am; no address yet". The client saves one in the app, whose Home asks for it,
+     * "Visit Tue 22 Sep, 10:00 am; no address yet". The client saves one in the app, whose Home asks for it,
      * or gives it to ops on the phone, who record it on their page; the task goes when either does (ADR 0092).
      */
     address_to_confirm: (when: string) => keptWhole(`Visit ${when} · no address`),
@@ -417,7 +419,7 @@ export const tasks = {
     /** "Service visit 11:30 am · Imran Qureshi may be 20 min late": tell the next client. */
     late_for_next_visit: (visit: string, technician: string, minutes: number) =>
       keptWhole(
-        `${visit} · ${technician === "" ? "Their technician" : technician} may be ${minutes > 0 ? `${String(minutes)} min ` : ""}late`,
+        `${visit} · ${technician === "" ? "Their technician" : technician} may be ${minutes > 0 ? `${lengthShort(minutes)} ` : ""}late`,
       ),
     /** "Tue 22 Sep · nobody came", or "· not closed" for one begun: give the client a new time, or close it. */
     visit_left_open: (when: string, begun: boolean) => keptWhole(`${when} · ${begun ? "not closed" : "nobody came"}`),
@@ -566,7 +568,7 @@ export const tasks = {
   },
   /** A technician's ask for leave, decided in its task's drawer; an approval records the leave. */
   leave: {
-    days: (from: string, to: string) => keptWhole(`${from} to ${to}`),
+    days: daysFromTo,
     approve: "Approve",
     decline: "Decline",
     sending: "Saving…",

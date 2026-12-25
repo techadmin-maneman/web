@@ -12,7 +12,7 @@ import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, RowActions, Table, 
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { indiaClock } from "@maneman/web-kit/dates";
+import { clockOf } from "@maneman/web-kit/dates";
 import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { stockLabels as copy } from "../content/stock-labels.ts";
@@ -36,7 +36,7 @@ const COLUMNS: readonly Column<LabelRow>[] = [
 /** A row as its box and its button name it: two batches of a day are told apart by the hour. */
 const nameOf = (row: LabelRow): string => {
   const day = labelledDay(row);
-  const labelled = day === null || row.labelled === null ? null : `${copy.labelled(day)}, ${indiaClock(row.labelled)}`;
+  const labelled = day === null || row.labelled === null ? null : `${copy.labelled(day)}, ${clockOf(row.labelled)}`;
   return dotted(row.item.name, row.lot, labelled);
 };
 

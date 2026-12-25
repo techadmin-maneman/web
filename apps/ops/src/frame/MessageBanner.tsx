@@ -7,8 +7,9 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button, buttonLook } from "@maneman/ui/Button";
 import { Toast } from "@maneman/ui/Toast";
 import { rowPath } from "@maneman/ui/target";
-import { indiaClock, indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import type { ReactNode } from "react";
 import { shell } from "../content/shell.ts";
 import { useMessageAlerts } from "../lib/message-alerts.tsx";
@@ -24,8 +25,8 @@ const copy = shell.messages;
  */
 function sinceWords(since: string): string {
   const day = indiaDate(since);
-  const time = indiaClock(since).replace(" ", "\u00a0");
-  return day === todayInIndia(apiNow()) ? time : `${shortDate(day).replaceAll(" ", "\u00a0")}, ${time}`;
+  const time = clockOf(since).replace(" ", "\u00a0");
+  return day === todayInIndia(apiNow()) ? time : `${plainDay(day).replaceAll(" ", "\u00a0")}, ${time}`;
 }
 
 /** One line of news over the page, and what it asks for at its end. */

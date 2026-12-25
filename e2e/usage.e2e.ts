@@ -105,7 +105,7 @@ function sentSince(traffic: readonly UsageCall[], at: number): unknown[] {
 }
 
 /** The visit booked, as the page restates it. */
-const BOOKED_HEADING = { level: 1, name: "Friday 25 September, 9 am–12 noon" } as const;
+const BOOKED_HEADING = { level: 1, name: "Friday 25 September, 9:00 am–12:00 pm" } as const;
 
 /** Books on /book from its first step, once PostHog has started or tried to (`started`). */
 async function bookOnce(page: Page, started: (request: Request) => boolean): Promise<void> {

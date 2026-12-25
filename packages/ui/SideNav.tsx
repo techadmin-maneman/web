@@ -13,6 +13,7 @@
 //     </NavGroup>
 //   </SideNav>
 
+import { quantity } from "@maneman/web-kit/figures";
 import { useId, type ReactNode } from "react";
 import { Icon } from "./Icon.tsx";
 import { Popover } from "./Popover.tsx";
@@ -110,7 +111,9 @@ export function NavItem({
       >
         <Icon className={styles.icon} d={icon} size="sm" />
         <span className={styles.name}>{name}</span>
-        {count !== undefined && count > 0 && <span className={urgent ? styles.urgent : styles.count}>{count}</span>}
+        {count !== undefined && count > 0 && (
+          <span className={urgent ? styles.urgent : styles.count}>{quantity(count)}</span>
+        )}
       </Link>
       {children}
     </li>

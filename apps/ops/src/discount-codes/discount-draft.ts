@@ -1,8 +1,8 @@
 // A discount code as ops are making it (./DiscountCodeForm.tsx): every box holds text until it is sent, and rupees
 // become paise only then; and its summary, which says what will be made before anything is.
 
-import { shortDate } from "@maneman/web-kit/dates";
-import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
+import { paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { isCodeText } from "@rules/policy/discount-codes.ts";
 import type { DiscountCode, DiscountCodesNew } from "../api.ts";
 import { settings } from "../content/settings.ts";
@@ -66,8 +66,8 @@ export function draftOf(code: DiscountCode): Draft {
     code: code.code,
     count: "1",
     kind: code.kind,
-    value: code.kind === "percent" ? String(code.value) : String(code.value / 100),
-    cap: code.cap === null ? "" : String(code.cap / 100),
+    value: code.kind === "percent" ? String(code.value) : rupeesTyped(code.value),
+    cap: code.cap === null ? "" : rupeesTyped(code.cap),
     covers: code.covers,
     expiresOn: code.expires_on ?? "",
     maxUses: code.max_uses === null ? "" : String(code.max_uses),
@@ -136,7 +136,7 @@ export function checkLines(draft: Draft, sent: DiscountCodesNew): string[] {
     madeLine(draft),
     copy.off(offWords(sent)),
     copy.covering(covered),
-    copy.until(lastDay === null ? null : shortDate(lastDay)),
+    copy.until(lastDay === null ? null : plainDay(lastDay)),
     copy.usesLine(sent.max_uses ?? null, sent.once_per_client),
   ];
 }

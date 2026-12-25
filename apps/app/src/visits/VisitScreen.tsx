@@ -14,7 +14,7 @@ import { Icon } from "@maneman/ui/Icon";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { dayMonth, fullDate, indiaClock, indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { fullDate, indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useEffect, useState } from "react";
 import { api, documentUrl, receiptUrl, type VisitDetail } from "../api.ts";
@@ -28,6 +28,7 @@ import { invoiceState, oneVisitOf, visitName, visitTitle } from "../lib/visit.ts
 import { whatsappWith } from "../lib/whatsapp.ts";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { Loading } from "@maneman/ui/States";
+import { dayTime, plainDay, plainDate } from "@maneman/web-kit/plain-date";
 import { NotFound } from "../frame/NotFound.tsx";
 import { go } from "../route.ts";
 import { PageFailed } from "../frame/PageFailed.tsx";
@@ -130,13 +131,11 @@ function Dispute({ visitId, note, onDisputed }: { visitId: string; note: NoShowN
     <div className={styles.noShow}>
       {note.dispute_closed_at !== null && (
         <p className={typeLook("body", styles.noShowLine)}>
-          {copy.disputeClosed(shortDate(indiaDate(note.dispute_closed_at)))}
+          {copy.disputeClosed(plainDay(indiaDate(note.dispute_closed_at)))}
         </p>
       )}
       {note.disputable && note.dispute_until !== null && (
-        <p className={typeLook("body", styles.noShowLine)}>
-          {copy.disputeUntil(`${dayMonth(indiaDate(note.dispute_until))}, ${indiaClock(note.dispute_until)}`)}
-        </p>
+        <p className={typeLook("body", styles.noShowLine)}>{copy.disputeUntil(dayTime(note.dispute_until))}</p>
       )}
       {note.disputable && (
         <Button
@@ -170,17 +169,12 @@ function FitFacts({ visit }: { visit: VisitDetail }) {
   const until = visit.guarantee_until;
   return (
     <>
-      {signedAt !== null && (
-        <Fact
-          name={copy.signedOff}
-          value={copy.signedBy(`${dayMonth(indiaDate(signedAt))}, ${indiaClock(signedAt)}`)}
-        />
-      )}
+      {signedAt !== null && <Fact name={copy.signedOff} value={copy.signedBy(dayTime(signedAt))} />}
       {until !== null && (
         <div className={typeLook("body", shared.fact)}>
           <dt>{copy.guarantee}</dt>
           <dd>
-            {copy.guaranteeUntil(dayMonth(until))}
+            {copy.guaranteeUntil(plainDate(until))}
             {todayInIndia(apiNow()) <= until && (
               <AppLink
                 className={textLinkLook({ className: styles.claim })}

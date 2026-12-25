@@ -14,7 +14,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { ACTIONS, CellDetail, columnWidth, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { Refusal } from "@maneman/ui/Refusal";
 import { useState } from "react";
@@ -29,11 +29,12 @@ import type { ReturnedPiece } from "./types.ts";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { purchasingApi } from "./purchasing-api.ts";
 
 function warrantyOf(piece: ReturnedPiece): string {
   if (piece.warranty_ends_on === null) return copy.returns.unknown;
-  const day = shortDate(piece.warranty_ends_on);
+  const day = plainDay(piece.warranty_ends_on);
   return piece.in_warranty ? copy.returns.until(day) : copy.returns.ended(day);
 }
 
@@ -181,7 +182,7 @@ function PieceActs(props: { piece: ReturnedPiece; onAnswer: (answer: ClaimAnswer
 const metaOf = (piece: ReturnedPiece): string =>
   dotted(
     piece.name === null ? null : keptWhole(piece.name),
-    shortDate(indiaDate(piece.returned_at)),
+    plainDay(indiaDate(piece.returned_at)),
     piece.handed_in_to?.replaceAll(" ", "\u00a0") ?? null,
     warrantyOf(piece),
   );
@@ -236,7 +237,7 @@ export function ReturnedPieces({
                 <RowHead>{piece.piece_code}</RowHead>
                 <td>{piece.name === null ? <NoValue /> : keptWhole(piece.name)}</td>
                 <td>
-                  {shortDate(indiaDate(piece.returned_at))}
+                  {plainDay(indiaDate(piece.returned_at))}
                   <CellDetail once={HANDED_IN}>{piece.handed_in_to ?? <NoValue />}</CellDetail>
                 </td>
                 <td className={givesWay(HANDED_IN)}>{piece.handed_in_to ?? <NoValue />}</td>

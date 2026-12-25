@@ -5,7 +5,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useLoad } from "@maneman/ui/useLoad";
 import { PanelFailed } from "@maneman/ui/States";
-import { indiaClock } from "@maneman/web-kit/dates";
+import { clockOf } from "@maneman/web-kit/dates";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Button } from "@maneman/ui/Button";
 import { useCallback, useState } from "react";
@@ -38,7 +38,7 @@ function StepLine(props: {
   const kind = step.kind as SentBackKind;
   return (
     <li className={typeLook("body", styles.storyStep)}>
-      <span className={styles.storyTime}>{indiaClock(step.at)}</span>
+      <span className={styles.storyTime}>{clockOf(step.at)}</span>
       <span className={styles.storyWhat}>
         <span>
           {copy.step(
@@ -102,7 +102,7 @@ function signOffLine(signOff: SignOff): string {
       return words.flagged(signOff.flag_text ?? "");
     case "signed":
       return words.signed([
-        ...(signOff.signed_at === null ? [] : [indiaClock(signOff.signed_at)]),
+        ...(signOff.signed_at === null ? [] : [clockOf(signOff.signed_at)]),
         ...(signOff.flag_text === null ? [] : [words.flaggedFirst(signOff.flag_text)]),
       ]);
     case "declined":
@@ -124,7 +124,7 @@ function approvalLine(approval: Approval): string {
   if (approval.state === "paid" && approval.refunded) {
     parts.push(approval.fitted ? words.refundedFitted : words.refunded);
   } else if (approval.state === "paid") {
-    parts.push(words.paid(approval.paid_at === null ? null : indiaClock(approval.paid_at)));
+    parts.push(words.paid(approval.paid_at === null ? null : clockOf(approval.paid_at)));
   }
   return parts.join(" · ");
 }
