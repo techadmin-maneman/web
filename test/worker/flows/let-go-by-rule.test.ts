@@ -46,6 +46,23 @@ interface Rule {
 const beforeVisit = (by: object) => ({ before: "visit", by });
 const afterVisit = (by: object) => ({ after: "visit", by });
 
+/** Another message of the flow, after it. */
+const OTHER = [
+  {
+    id: "other",
+    ...{ kind: "message", template: "first_check_in_v1", goes: "any_time", late: "any", next: "end" },
+  },
+];
+
+/** That one, gone ten minutes in unless it waits still, and written then or so many minutes in. */
+const theOther = (state: "sent" | "queued", written = 10) =>
+  run(
+    `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at, sent_at,
+       flow_run_id, flow_step) VALUES ('m2', ?1, ?2, 'first_check_in', 'appointment', ?3, ?4, ?1, IIF(?4 = 'sent', ?5, NULL),
+       'r', 'other')`,
+    ...[iso(written), PERSON, VISIT, state, iso(10)],
+  );
+
 const RULES: Readonly<Record<string, Rule>> = {
   "any time": {
     ...{ until: afterVisit({ hours: 1 }), visit: -90, step: { late: "any" } },
@@ -117,25 +134,29 @@ const RULES: Readonly<Record<string, Rule>> = {
       ["its visit moved on, and the wait come again", 5 * HOUR, SENT],
     ],
   },
-  "another that went within three hours, which holds back only one not written yet": {
+  "another that went within three hours": {
     ...{ until: afterVisit({ hours: 1 }), visit: -90 },
     step: { late: "any", unless: [{ sent: ["other"], within: { hours: 3 } }] },
-    then: [
-      {
-        id: "other",
-        ...{ kind: "message", template: "first_check_in_v1", goes: "any_time", late: "any", next: "end" },
-      },
-    ],
-    meanwhile: () =>
-      run(
-        `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at, sent_at,
-           flow_run_id, flow_step) VALUES ('m2', ?1, ?2, 'first_check_in', 'appointment', ?3, 'sent', ?1, ?1, 'r', 'other')`,
-        ...[iso(10), PERSON, VISIT],
-      ),
+    then: OTHER,
+    meanwhile: () => theOther("sent"),
     comesTo: [
-      ["within them", HOUR, SENT],
+      ["within them", HOUR, TOO_LATE],
       ["past them", 5 * HOUR, SENT],
     ],
+  },
+  "another that went within three hours, written long before": {
+    ...{ until: afterVisit({ hours: 1 }), visit: -90 },
+    step: { late: "any", unless: [{ sent: ["other"], within: { hours: 3 } }] },
+    then: OTHER,
+    meanwhile: () => theOther("sent", -5 * HOUR),
+    comesTo: [["within them", HOUR, TOO_LATE]],
+  },
+  "another within three hours, which was written and has not gone": {
+    ...{ until: afterVisit({ hours: 1 }), visit: -90 },
+    step: { late: "any", unless: [{ sent: ["other"], within: { hours: 3 } }] },
+    then: OTHER,
+    meanwhile: () => theOther("queued"),
+    comesTo: [["within them", 12, SENT]],
   },
   "the reminder hour, which is not asked again": {
     ...{ until: beforeVisit({ days: 1 }), visit: 27 * HOUR, step: { goes: "from_reminder_hour", late: "same_day" } },
@@ -215,4 +236,13 @@ describe.each(Object.entries(RULES))("held by a call, its step naming %s", (_rul
     expect(await swept(at(letGo))).toEqual([{ id: "m1", seconds: 0 }]);
     expect(await sentAt(letGo)).toEqual(comesTo);
   });
+});
+
+it("goes though another its step names went meanwhile, where no call held it", async () => {
+  await written({
+    ...{ until: afterVisit({ hours: 1 }), visit: -90, then: OTHER },
+    ...{ step: { late: "any", unless: [{ sent: ["other"], within: { hours: 3 } }] }, comesTo: [] },
+  });
+  await theOther("sent");
+  expect(await sentAt(HOUR)).toEqual(SENT);
 });

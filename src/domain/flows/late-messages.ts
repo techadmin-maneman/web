@@ -64,7 +64,8 @@ async function stepRefused(db: D1Database, queued: Queued, now: Date): Promise<s
   const { kind, flow_id: flow, flow_run_id: runId, flow_step: step, created_at: writtenAt } = queued;
   // One of ops' own is asked that wherever it goes (./own-sends.ts).
   if (kind === "flow_message" || flow === null || runId === null || step === null) return null;
-  return stillGoes(db, { flow, runId, step, writtenAt, isLetGoInTime: isLetGoInTime(queued) }, now);
+  const held = { wasHeld: queued.late_from !== null, isLetGoInTime: isLetGoInTime(queued) };
+  return stillGoes(db, { flow, runId, step, writtenAt, ...held }, now);
 }
 
 /**

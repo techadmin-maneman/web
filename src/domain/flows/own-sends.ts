@@ -170,8 +170,8 @@ export async function ownSendOf(db: D1Database, queued: Queued, now: Date): Prom
   // A copy of the code's is held to what it says as the first is, where it is composed.
   if (from === null) {
     const by = { flow: found.flow_id, runId, step: queued.flow_step ?? "" };
-    const message = { ...by, writtenAt: queued.created_at, isLetGoInTime: isLetGoInTime(queued) };
-    const refused = await stillGoes(db, message, now);
+    const held = { wasHeld: queued.late_from !== null, isLetGoInTime: isLetGoInTime(queued) };
+    const refused = await stillGoes(db, { ...by, writtenAt: queued.created_at, ...held }, now);
     if (refused !== null) return { skip: refused };
   }
   if (isOff) return { skip: CALLED_OFF };

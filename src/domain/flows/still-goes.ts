@@ -7,11 +7,12 @@
 import { createLogger } from "../../log.ts";
 import { walkedBy } from "../../policy/flow-after-messages.ts";
 import { holdsPlace, isTakenBack, settle, waitsBefore } from "../../policy/flow-place.ts";
-import { walk } from "../../policy/flow-walk.ts";
+import { isMet, walk, type Action, type Walkable } from "../../policy/flow-walk.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { sourcesOf } from "./made-flows.ts";
 import { openRuns, type OpenRun } from "./open-runs.ts";
 import { closingBefore, nowOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
+import { onceBy } from "./step-kinds.ts";
 import { figuresOf, loadFlows } from "./timed.ts";
 
 /** A queued message, by the step of the run that wrote it. */
@@ -20,7 +21,9 @@ interface Written {
   readonly runId: string;
   readonly step: string;
   readonly writtenAt: string;
-  /** Whether a call held it and let it go by the next opening, so that a day or so many hours on is not late. */
+  /** Whether a call held it. */
+  readonly wasHeld?: boolean;
+  /** Whether it let it go by the next opening, so that a day or so many hours on is not late. */
   readonly isLetGoInTime?: boolean;
 }
 
@@ -43,11 +46,11 @@ function neverLate(flow: FlowToRun, step: string): FlowToRun {
 }
 
 /** The run as it is read now, the first way of its flow's that finds it; null where what it is about no longer stands. */
-async function readAgain(pass: Pass, { flow, runId, writtenAt }: Written) {
+async function readAgain(pass: Pass, { flow, runId, writtenAt, wasHeld = false }: Written) {
   const sources = await sourcesOf(pass.db, flow);
   const ways = new Map(sources.map((each) => [each.reads, each]));
   for (const source of ways.values()) {
-    const [run] = await openRuns(pass, source, { sending: runId, writtenAt });
+    const [run] = await openRuns(pass, source, { sending: runId, writtenAt, wasHeld });
     if (run !== undefined) return { run, source };
   }
   return null;
@@ -77,6 +80,15 @@ function isClosed(
   return before !== null && moment !== undefined && moment < before;
 }
 
+/** Whether another message that left while a call held this one holds it back, by the step's own `unless`. */
+function isHeldBack({ steps }: Walkable, step: string, { lastLeft, now: facts }: OpenRun, now: Date): boolean {
+  const kinds = new Map(steps.map((each) => [each.id, onceBy(each as Action)]));
+  const sentAt = (other: string) => lastLeft.get(kinds.get(other) ?? "") ?? null;
+  const read = { ...facts, sentAt, gone: () => false };
+  const said = steps.find(({ id }) => id === step) as Action | undefined;
+  return (said?.unless ?? []).some((each) => "sent" in each && isMet(each, read, now));
+}
+
 /** Whether the run would do the step now, from where it was as the step was reached, with every fact as it stands. */
 function wouldDo(
   pass: Pass,
@@ -92,6 +104,7 @@ function wouldDo(
   const doneBefore = new Map([...run.now.done].filter(([id, { at }]) => id !== step && at <= written));
   const then = { ...run, now: { ...run.now, done: doneBefore } };
   const facts = nowOf(then, { flow: version, gone: source.gone, now: pass.now });
+  if (isHeldBack(version, step, run, pass.now)) return false;
   if (holdsPlace(version)) {
     // The step a path aside goes back to is not known here: a run that ended has lost it.
     if (isTakenBack(version, step, facts)) return false;
