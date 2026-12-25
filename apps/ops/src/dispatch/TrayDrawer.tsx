@@ -16,6 +16,7 @@ import type { BoardRow, Unassigned } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { CLOSE, dispatch, hoursAndMinutes } from "../content.ts";
 import { clientPath } from "../route.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./dispatch.module.css";
 import { nameOf } from "./job.ts";
 import { askedWord, offeredWord } from "./Tray.tsx";
@@ -92,7 +93,7 @@ export function TrayDrawer({ each, onAssign, onAssignTo, technicians, onClose }:
       {onAssignTo !== null && <Suggestions each={each} technicians={technicians} onAssign={onAssignTo} />}
       <DescriptionList layout="list" items={rows.map((row) => ({ term: row.key, details: row.value }))} />
       {each.was_technician !== null && (
-        <p className={styles.untoldLine}>{dispatch.tray.was(each.was_technician.name)}</p>
+        <p className={typeLook("body", styles.untoldLine)}>{dispatch.tray.was(each.was_technician.name)}</p>
       )}
     </Drawer>
   );

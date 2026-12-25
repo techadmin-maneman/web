@@ -21,6 +21,7 @@ function standInWindow(path: string) {
   const tab = new EventTarget();
   let entries: Entry[] = [{ state: null, url: `${ORIGIN}${path}` }];
   let index = 0;
+  let coming = 0;
   const shown = (): Entry => entries[index] ?? { state: null, url: ORIGIN };
   const address = (url: string | undefined) => (url === undefined ? shown().url : new URL(url, shown().url).href);
   const history = {
@@ -35,7 +36,9 @@ function standInWindow(path: string) {
       entries[index] = { state, url: address(url) };
     },
     back() {
+      coming += 1;
       setTimeout(() => {
+        coming -= 1;
         if (index === 0) return;
         index -= 1;
         tab.dispatchEvent(new Event("popstate"));
@@ -55,6 +58,8 @@ function standInWindow(path: string) {
     location,
     setTimeout,
     clearTimeout,
+    /** Whether a Back asked for has still to land. */
+    backComing: () => coming > 0,
     /** Each entry's path, and the one shown. */
     paths: () => entries.slice(0, index + 1).map((entry) => new URL(entry.url).pathname),
     /** The same with what each address asks for. */
@@ -64,8 +69,11 @@ function standInWindow(path: string) {
 
 let tab: ReturnType<typeof standInWindow>;
 
-/** Long enough for the stand-in's Back to land. */
-const settled = () => new Promise((resolve) => setTimeout(resolve, 10));
+/** Once every Back asked for has landed, and any that one asked for in its turn. */
+async function settled(): Promise<void> {
+  do await new Promise((resolve) => setTimeout(resolve, 10));
+  while (tab.backComing());
+}
 
 async function load(path = "/visits/1"): Promise<SheetHistory & Router & Address> {
   vi.resetModules();

@@ -9,6 +9,7 @@ import { classes } from "./classes.ts";
 import { Compare, COMPARE_BEFORE } from "./Compare.tsx";
 import { Icon } from "./Icon.tsx";
 import { Tile } from "./Tile.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./compare-pair.module.css";
 
 export interface ComparePicture {
@@ -27,7 +28,7 @@ export interface NoPicture {
 const Named = ({ picture, after = false }: { picture: ComparePicture; after?: boolean }) => (
   <>
     <img src={picture.src} alt={picture.alt} />
-    <span className={classes(styles.name, after && styles.right)}>{picture.name}</span>
+    <span className={classes(typeLook("caption", styles.name), after && styles.right)}>{picture.name}</span>
   </>
 );
 
@@ -37,7 +38,7 @@ function Half({ side, after = false }: { side: ComparePicture | NoPicture; after
       {"src" in side ? (
         <Named picture={side} after={after} />
       ) : (
-        <span className={styles.gone}>
+        <span className={typeLook("caption", styles.gone)}>
           <Icon d={side.icon} size="sm" />
           {side.gone}
         </span>
@@ -71,7 +72,7 @@ export function ComparePair(props: {
       ) : (
         halves
       )}
-      <figcaption className={styles.caption}>
+      <figcaption className={typeLook("secondary", styles.caption)}>
         <span>{props.caption}</span>
         <span>{props.aside}</span>
       </figcaption>
@@ -98,7 +99,9 @@ export function CompareLarge(props: {
           <Named picture={props.before} />
         </div>
       </Compare>
-      {props.caption !== undefined && <figcaption className={styles.caption}>{props.caption}</figcaption>}
+      {props.caption !== undefined && (
+        <figcaption className={typeLook("secondary", styles.caption)}>{props.caption}</figcaption>
+      )}
     </figure>
   );
 }

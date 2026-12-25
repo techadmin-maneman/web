@@ -5,6 +5,8 @@ import { Icon } from "@maneman/ui/Icon";
 import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import type { TryOnState } from "./machine.ts";
 import { Title, type HeadingRef } from "./Title.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import shared from "./TryOn.module.css";
 import { LegalLinks } from "../LegalLinks.tsx";
 import styles from "./sent.module.css";
@@ -40,7 +42,7 @@ export function Sent(props: {
           <span class={styles.tile}>
             <Icon d={BRAND_MARKS.whatsapp} size="md" />
           </span>
-          <p class={shared.stepLabel}>{tryOn.sent.frame}</p>
+          <p class={typeLook("secondary", classes(strong, shared.stepLabel))}>{tryOn.sent.frame}</p>
         </>
       )}
       <Title heading={props.heading} className={shared.noticeTitle}>
@@ -55,7 +57,7 @@ export function Sent(props: {
           {`${sent.to.after} ${sent.privacy}`}
         </p>
       )}
-      <div class={shared.disclaimer}>{sent.disclaimer}</div>
+      <div class={typeLook("secondary", shared.disclaimer)}>{sent.disclaimer}</div>
       <div class={shared.foot}>
         <ButtonLink variant="primary" size="action" href="/book">
           {sent.book}

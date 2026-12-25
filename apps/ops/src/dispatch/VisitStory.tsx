@@ -14,6 +14,7 @@ import { dispatch } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { rowPath } from "@maneman/ui/target";
 import { clientPath, sectionOf } from "../route.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./dispatch.module.css";
 import { dispatchApi, type SentBackKind } from "./dispatch-api.ts";
 import { SendBackForm } from "./SendBack.tsx";
@@ -36,7 +37,7 @@ function StepLine(props: {
   const [asking, setAsking] = useState(false);
   const kind = step.kind as SentBackKind;
   return (
-    <li className={styles.storyStep}>
+    <li className={typeLook("body", styles.storyStep)}>
       <span className={styles.storyTime}>{indiaClock(step.at)}</span>
       <span className={styles.storyWhat}>
         <span>
@@ -146,11 +147,11 @@ export function VisitStory({ visitId, clientId }: { visitId: string; clientId: s
   const lastOf = (kind: string) => steps.findLastIndex((one) => one.kind === kind);
   return (
     <section className={styles.story} aria-labelledby={`story-${visitId}`}>
-      <h3 id={`story-${visitId}`} className={styles.storyTitle}>
+      <h3 id={`story-${visitId}`} className={typeLook("body", styles.storyTitle)}>
         {copy.title}
       </h3>
       {steps.length === 0 ? (
-        <p className={styles.storyNone}>{copy.none}</p>
+        <p className={typeLook("body", styles.storyNone)}>{copy.none}</p>
       ) : (
         <ol className={styles.storySteps}>
           {steps.map((step, at) => (

@@ -10,6 +10,7 @@ import { classes } from "./classes.ts";
 import { ErrorRef } from "./ErrorRef.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import { states } from "./words.ts";
+import { typeLook } from "./type.ts";
 import styles from "./states.module.css";
 
 /** The shape of a label and a card while the data comes, and the word for it, said once. */
@@ -120,7 +121,7 @@ export function PanelLoading() {
 /** A console panel or drawer whose link names nothing this login can open: PanelFailed's place and look, no retry. */
 export function PanelMissing({ line }: { line: string }) {
   return (
-    <div className={classes(styles.failed, styles.panelFailed)} role="alert" data-roomed="">
+    <div className={classes(styles.failed, typeLook("body", styles.panelFailed))} role="alert" data-roomed="">
       <p className={styles.message}>{line}</p>
     </div>
   );
@@ -138,7 +139,7 @@ export function PanelFailed(props: { onRetry: () => void; requestId: string | nu
       message={message}
       retry={states.retry}
       onRetry={onRetry}
-      className={styles.panelFailed}
+      className={typeLook("body", styles.panelFailed)}
       reference={reference}
     />
   );

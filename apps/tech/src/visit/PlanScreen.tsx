@@ -26,6 +26,7 @@ import { go, stepPath } from "../route.ts";
 import { putRightOn, type Queued } from "../store/outbox.ts";
 import { AddOns, ChangedLink, ServiceInstead } from "../steps/index.ts";
 import { screensOf, type Screen } from "./engine.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./plan.module.css";
 
 type State = MarkState;
@@ -124,7 +125,7 @@ function Plan({ job, queued, readAgain }: { job: Job; queued: readonly Queued[];
         </div>
       )}
       <section className={styles.head}>
-        <p className={styles.counts}>
+        <p className={typeLook("secondary", styles.counts)}>
           <span className={styles.count}>{copy.plan.done(doneCount, screens.length)}</span>
           {job.ends_at !== null && <span className={styles.finish}>{copy.plan.finishBy(clock(job.ends_at))}</span>}
         </p>

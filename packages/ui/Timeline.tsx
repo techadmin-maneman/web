@@ -6,6 +6,7 @@
 
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
+import { strong, typeLook } from "./type.ts";
 import styles from "./timeline.module.css";
 
 export type TimelineTone = "theirs" | "ours" | "done" | "waiting";
@@ -36,9 +37,9 @@ export function Timeline({
     <ol className={classes(styles.timeline, className)}>
       {items.map((item) => (
         <li key={item.key} className={classes(styles.item, TONE[item.tone ?? "theirs"])}>
-          {item.when !== undefined && <span className={styles.when}>{item.when}</span>}
-          <span className={styles.who}>{item.who}</span>
-          {item.text !== undefined && <div className={styles.text}>{item.text}</div>}
+          {item.when !== undefined && <span className={typeLook("caption", styles.when)}>{item.when}</span>}
+          <span className={typeLook("caption", classes(strong, styles.who))}>{item.who}</span>
+          {item.text !== undefined && <div className={typeLook("body", styles.text)}>{item.text}</div>}
         </li>
       ))}
     </ol>

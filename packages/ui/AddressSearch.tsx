@@ -12,6 +12,7 @@ import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { Label, TextInput } from "./Field.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./address-search.module.css";
 
 /** Waited out before asking Google, so a typed word is one session, not eight. */
@@ -163,8 +164,8 @@ export function SuggestionList(props: {
             props.onChoose(index);
           }}
         >
-          <span className={styles.name}>{suggestion.primary}</span>
-          <span className={styles.where}>{suggestion.secondary}</span>
+          <span className={typeLook("body", styles.name)}>{suggestion.primary}</span>
+          <span className={typeLook("secondary", styles.where)}>{suggestion.secondary}</span>
         </li>
       ))}
     </ul>
@@ -225,14 +226,14 @@ export function AddressSearch(props: {
           onChoose={choose}
         />
       )}
-      {shown && <p className={styles.attribution}>{words.attribution}</p>}
+      {shown && <p className={typeLook("caption", styles.attribution)}>{words.attribution}</p>}
       {hint !== null && (
-        <p className={styles.hint} id={`${listId}-hint`}>
+        <p className={typeLook("caption", styles.hint)} id={`${listId}-hint`}>
           {hint}
         </p>
       )}
       {props.error !== null && props.error !== undefined && (
-        <p className={styles.error} id={`${listId}-error`}>
+        <p className={typeLook("secondary", styles.error)} id={`${listId}-error`}>
           {props.error}
         </p>
       )}

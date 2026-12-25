@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { CityReach } from "../api.ts";
 import { areas } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./areas.module.css";
 import { areasApi } from "./areas-api.ts";
 import { LaunchList } from "./Launches.tsx";
@@ -44,11 +45,12 @@ function useAreaMap(city: string): string | null {
 function Unreached({ reach, onChoose }: { reach: CityReach; onChoose: (pincodes: ReadonlySet<string>) => void }) {
   const names = new Map(reach.technicians.map((each) => [each.id, each.name]));
   const unreached = reach.pincodes.filter((each) => each.served && each.reached === false);
-  if (reach.pincodes.every((each) => each.reached === null)) return <p className={shared.note}>{copy.unmeasured}</p>;
-  if (unreached.length === 0) return <p className={shared.note}>{copy.allReached}</p>;
+  if (reach.pincodes.every((each) => each.reached === null))
+    return <p className={typeLook("body", shared.note)}>{copy.unmeasured}</p>;
+  if (unreached.length === 0) return <p className={typeLook("body", shared.note)}>{copy.allReached}</p>;
   return (
     <div className={shared.readiness}>
-      <p className={shared.readinessTitle}>{copy.outOfReach(unreached.length)}</p>
+      <p className={typeLook("body", shared.readinessTitle)}>{copy.outOfReach(unreached.length)}</p>
       <ul className={shared.checks}>
         {unreached.map((each) => {
           const nearest = each.nearest;
@@ -118,7 +120,7 @@ function Reach({ city, onChoose }: { city: string; onChoose: (pincodes: Readonly
     <AreaSection id="area-reach" title={copy.title}>
       {map !== null && <img className={shared.areaMap} src={map} alt={copy.mapAlt(city)} width={640} height={400} />}
       {map !== null && (
-        <ul className={shared.mapKey}>
+        <ul className={typeLook("body", shared.mapKey)}>
           {copy.key.map((colour) => (
             <li key={colour}>{colour}</li>
           ))}

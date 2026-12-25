@@ -15,8 +15,6 @@
 
   .helper {
     margin: 0;
-    font-size: var(--fs-14);
-    line-height: var(--lh-130);
     color: var(--ui-text-muted);
     text-align: center;
   }

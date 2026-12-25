@@ -50,8 +50,6 @@
   .groupLabel {
     display: block;
     padding: 0 var(--sp-12) var(--sp-4);
-    font-size: var(--nav-group-size);
-    line-height: var(--lh-130);
     color: var(--nav-label);
     white-space: nowrap;
   }
@@ -95,8 +93,7 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    font-size: var(--fs-13);
-    line-height: var(--lh-130);
+    color: inherit;
   }
 
   .personName,
@@ -132,8 +129,6 @@
     padding: 0 var(--sp-12);
     border: 0;
     background: none;
-    font: inherit;
-    font-size: var(--fs-14);
     color: var(--nav-text);
     text-decoration: none;
     cursor: pointer;
@@ -178,7 +173,6 @@
     min-width: var(--sp-20);
     padding: 0 var(--sp-4);
     font-size: var(--fs-13);
-    font-variant-numeric: tabular-nums;
     line-height: var(--lh-145);
     text-align: center;
     border-radius: var(--radius-pill);
@@ -210,7 +204,6 @@
     padding: 0 calc(var(--sp-8) + var(--sp-2));
     border-radius: var(--radius-control);
     color: var(--nav-text);
-    font-size: var(--fs-13);
     text-decoration: none;
   }
 

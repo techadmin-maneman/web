@@ -1,13 +1,14 @@
 ---
 // Why choose a hair system, on the cool ground: against a transplant and medication, as a table on a laptop and as
 // toggles on a phone (ADR 0263).
+import { typeLook } from "@maneman/ui/type";
 import Compare from "../Compare.astro";
 import { comparison } from "../../content/site.ts";
 ---
 
 <section class="band ground-cool" data-section="comparison">
   <div class="container">
-    <h2 class="section-title">{comparison.title}</h2>
+    <h2 class={typeLook("section", "section-title")}>{comparison.title}</h2>
     <p class="lead">{comparison.intro}</p>
     <Compare label={comparison.title} columns={comparison.columns} rows={comparison.rows} ours />
   </div>

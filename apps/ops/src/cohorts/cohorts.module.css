@@ -109,8 +109,6 @@
   /* A key on two lines keeps them far enough apart to press the one meant. */
   gap: var(--sp-8) var(--sp-12);
   margin-top: var(--sp-4);
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 .key > span {
@@ -152,7 +150,6 @@
 }
 
 .legend {
-  font-size: var(--fs-14);
   font-weight: var(--weight-medium);
 }
 
@@ -170,9 +167,6 @@
 .notes {
   max-width: var(--ops-measure);
   padding: var(--sp-12) var(--row-inset) 0;
-  font-size: var(--fs-13);
-  line-height: var(--lh-145);
-  color: var(--ui-text-muted);
 }
 
 .notes p {

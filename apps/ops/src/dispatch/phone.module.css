@@ -58,7 +58,6 @@
 
 .label {
   margin: 0;
-  font-size: var(--fs-15);
   color: var(--ui-text-muted);
 }
 
@@ -72,6 +71,4 @@
 
 .dayName {
   margin: 0;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-medium);
 }

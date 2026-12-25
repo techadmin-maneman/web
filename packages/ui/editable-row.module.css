@@ -41,7 +41,6 @@
 
   .item .label,
   .setting.item .label {
-    font-size: var(--fs-13);
     font-weight: inherit;
     color: var(--ui-text-muted);
   }
@@ -70,7 +69,6 @@
   }
 
   .label {
-    font-size: var(--fs-14);
     color: var(--ui-text-muted);
   }
 
@@ -87,7 +85,6 @@
   }
 
   .note {
-    font-size: var(--fs-13);
     color: var(--ui-text-muted);
   }
 
@@ -109,8 +106,6 @@
   .shown {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: var(--fs-14);
-    font-variant-numeric: tabular-nums;
     color: var(--ui-text);
     overflow-wrap: anywhere;
   }
@@ -158,7 +153,6 @@
   }
 
   .unit {
-    font-size: var(--fs-14);
     color: var(--ui-text-muted);
   }
 
@@ -206,8 +200,10 @@
       justify-content: flex-end;
     }
 
+    /* The name stands on the value's line, not on that of the smaller "Saved" before it. */
     .setting .shown {
       flex: 0 1 auto;
+      align-self: baseline;
     }
 
     /* Before the value, so neither the value nor Change moves as it comes and goes. */
@@ -232,13 +228,10 @@
 
   .dialogTitle {
     margin: 0 0 var(--sp-16);
-    font-size: var(--fs-16);
-    font-weight: var(--weight-medium);
   }
 
   .now {
     margin: var(--sp-12) 0 0;
-    font-size: var(--fs-13);
     color: var(--ui-text-muted);
   }
 

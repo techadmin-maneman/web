@@ -2,6 +2,7 @@
 // A hair system's details, on white: each part's name and what it is, beside the title on a laptop, as the questions
 // stand (../home/Faq.astro).
 import { textLinkLook } from "@maneman/ui/TextLink";
+import { typeLook } from "@maneman/ui/type";
 import { hairSystemPage, type HairSystem } from "../../content/hair-systems.ts";
 import { detailsOf } from "../../lib/hair-systems.ts";
 
@@ -16,7 +17,7 @@ const { title, more } = hairSystemPage.details;
 <section class="band ground-white" data-section="details">
   <div class="container details">
     <div>
-      <h2 class="section-title">{title}</h2>
+      <h2 class={typeLook("section", "section-title")}>{title}</h2>
       <p class="lead">
         <a class={textLinkLook({ tone: "muted", tight: true })} href="/guides/hair-patch-materials">
           {more}
@@ -25,7 +26,7 @@ const { title, more } = hairSystemPage.details;
     </div>
     <dl class="list">
       {detailsOf(system).map((detail) => (
-        <div class="row">
+        <div class={typeLook("body", "row")}>
           <dt>{detail.label}</dt>
           <dd>{detail.value}</dd>
         </div>
@@ -45,18 +46,20 @@ const { title, more } = hairSystemPage.details;
   }
   .row {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: var(--sp-16);
+    gap: 0 var(--sp-16);
     padding: var(--sp-12) 0;
     border-bottom: var(--hairline) solid var(--site-line);
-    font-size: var(--site-fs-body);
-    line-height: var(--lh-145);
   }
   .row dt {
     flex: none;
     color: var(--site-text-muted);
   }
+  /* Beside its name, and beneath it where larger text leaves the two no room side by side. */
   .row dd {
+    flex: 1 1 calc(var(--fs-16) * 5.5);
+    min-width: 0;
     margin: 0;
     text-align: right;
     text-wrap: balance;

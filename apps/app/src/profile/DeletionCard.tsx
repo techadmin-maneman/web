@@ -1,13 +1,14 @@
 // The account's deletion card: a request to delete the account, which ops carry out or reject.
 
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { longDate } from "@maneman/web-kit/dates";
 import { useState, type ReactNode } from "react";
 import { api, type Profile } from "../api.ts";
 import { profile } from "../content.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./profile.module.css";
 
 /** The client's last request to delete their account, which ops rejected, with their reason. */
@@ -15,9 +16,11 @@ function Rejected({ rejected }: { rejected: NonNullable<Profile["deletion_reject
   const copy = profile.deletion;
   return (
     <>
-      <p className={styles.cardBody}>{copy.rejected(longDate(rejected.decided_at))}</p>
-      {rejected.reason !== null && <p className={styles.cardBody}>{copy.why(rejected.reason)}</p>}
-      <p className={styles.cardBody}>{copy.disagree}</p>
+      <p className={typeLook("secondary", styles.cardBody)}>{copy.rejected(longDate(rejected.decided_at))}</p>
+      {rejected.reason !== null && (
+        <p className={typeLook("secondary", styles.cardBody)}>{copy.why(rejected.reason)}</p>
+      )}
+      <p className={typeLook("secondary", styles.cardBody)}>{copy.disagree}</p>
     </>
   );
 }
@@ -50,7 +53,7 @@ export function DeletionCard({ deletion, rejected, law, onRequested }: DeletionC
   function current(): ReactNode {
     if (deletion !== null) {
       return (
-        <p className={styles.cardHint} role="status">
+        <p className={typeLook("secondary", styles.cardHint)} role="status">
           {copy.requested(longDate(deletion.requested_at))}
         </p>
       );
@@ -71,7 +74,7 @@ export function DeletionCard({ deletion, rejected, law, onRequested }: DeletionC
     }
     return (
       <div className={styles.confirm} aria-busy={busy}>
-        <p className={styles.cardBody}>{copy.confirm}</p>
+        <p className={typeLook("secondary", styles.cardBody)}>{copy.confirm}</p>
         {failed && (
           <InlineMessage tone="error" className={styles.error}>
             {copy.failed}
@@ -106,10 +109,10 @@ export function DeletionCard({ deletion, rejected, law, onRequested }: DeletionC
 
   return (
     <section className={styles.card} aria-labelledby="deletion">
-      <h2 className={capsLook(styles.cardLabel)} id="deletion">
+      <h2 className={typeLook("secondary", classes(strong, styles.cardLabel))} id="deletion">
         {copy.label}
       </h2>
-      <p className={styles.cardBody}>{copy.body(law)}</p>
+      <p className={typeLook("secondary", styles.cardBody)}>{copy.body(law)}</p>
       {rejected !== null && <Rejected rejected={rejected} />}
       {current()}
     </section>

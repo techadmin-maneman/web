@@ -1,6 +1,7 @@
 // Another file put in place of the one an item uses, in the right drawer: its text read beside the text in use, for
 // every kind of call that uses the item. Where somebody replaced it first, theirs is read before this one goes in.
 
+import { typeLook } from "@maneman/ui/type";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -36,14 +37,14 @@ function Texts({ read, over, first }: { read: { key: string; text: string }; ove
   const now = first?.what === "replaced" ? copy.replace.nowFrom(whoDid(first.by)) : copy.replace.now;
   return (
     <section className={form.group}>
-      <h3 className={form.ruleTitle}>{copy.text}</h3>
+      <h3 className={typeLook("card", form.ruleTitle)}>{copy.text}</h3>
       <div className={styles.version}>
-        <span className={styles.tag}>{copy.replace.new}</span>
+        <span className={typeLook("secondary", styles.tag)}>{copy.replace.new}</span>
         <FileText key={read.key} text={read.text} />
       </div>
       {over.text !== null && (
         <div className={styles.version}>
-          <span className={styles.tag}>{now}</span>
+          <span className={typeLook("secondary", styles.tag)}>{now}</span>
           <FileText key={over.revision} text={over.text} look="old" />
         </div>
       )}

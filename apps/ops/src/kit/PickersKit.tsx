@@ -64,7 +64,7 @@ function Times() {
 export function PickersKit() {
   return (
     <section className={styles.section} aria-label={words.pickers}>
-      <h2 className={typeLook("title-3", styles.sectionTitle)}>{words.pickers}</h2>
+      <h2 className={typeLook("section", styles.sectionTitle)}>{words.pickers}</h2>
       <div className={styles.paper}>
         <Ranges />
         <Times />

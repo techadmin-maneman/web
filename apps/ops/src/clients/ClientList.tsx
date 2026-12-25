@@ -31,6 +31,7 @@ import { calledOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { personPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./client-list.module.css";
 import { RowHead } from "@maneman/ui/RowHead";
 import { ClientFilters } from "./ClientFilters.tsx";
@@ -123,7 +124,7 @@ function Stage({ client }: { client: Listed["clients"][number] }) {
   return (
     <>
       <Badge tone={STAGE_TONES[client.stage]}>{clients.stages[client.stage]}</Badge>
-      {client.package !== null && <span className={styles.listPackage}>{client.package}</span>}
+      {client.package !== null && <span className={typeLook("secondary", styles.listPackage)}>{client.package}</span>}
     </>
   );
 }

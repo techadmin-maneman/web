@@ -10,6 +10,7 @@ import { Button } from "./Button.tsx";
 import { Field, TextInput } from "./Field.tsx";
 import { qrDecoder } from "./qr-decoder.ts";
 import { scanned } from "./scanned.ts";
+import { typeLook } from "./type.ts";
 import styles from "./scan-field.module.css";
 
 export interface ScanWords {
@@ -106,13 +107,13 @@ export function QrCamera({
         {aim !== undefined && (
           <>
             <span className={styles.frame} aria-hidden="true" />
-            <span className={styles.aim}>{aim}</span>
+            <span className={typeLook("secondary", styles.aim)}>{aim}</span>
           </>
         )}
       </div>
-      {state === "opening" && <p className={styles.note}>{words.opening}</p>}
+      {state === "opening" && <p className={typeLook("secondary", styles.note)}>{words.opening}</p>}
       {state === "refused" && (
-        <p className={styles.note} role="alert">
+        <p className={typeLook("secondary", styles.note)} role="alert">
           {words.refused}
         </p>
       )}

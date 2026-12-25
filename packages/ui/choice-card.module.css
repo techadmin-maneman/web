@@ -15,7 +15,6 @@
     border: var(--hairline) solid var(--choice-edge);
     border-radius: var(--radius-card);
     background: var(--pick-ground);
-    font: inherit;
     color: var(--pick-text);
     text-align: left;
     cursor: pointer;

@@ -3,8 +3,6 @@
 /* Beneath a form's agreement: the terms and privacy notice that apply, each a link (./LegalLinks.tsx). */
 .legal {
   padding-left: calc(var(--check-box-size) + var(--sp-8));
-  font-size: var(--fs-13);
-  line-height: var(--lh-145);
   color: var(--site-text-muted);
 }
 

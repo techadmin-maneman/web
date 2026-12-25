@@ -26,6 +26,8 @@ import { useSession } from "../session.ts";
 import { account, forget, replay, sendAgain, STUCK, type EventKind, type JobAccount } from "../store/outbox.ts";
 import { Progress } from "./Progress.tsx";
 import { IN_A_SET, isSetWrite, photoSets, sentOf, type PhotoSet } from "../lib/sets.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./waiting.module.css";
 
 const PHOTO_STEPS: ReadonlySet<InJobStep> = new Set(["before_photos", "after_photos"]);
@@ -53,9 +55,9 @@ function Stopped(props: {
   const toCorrect = correctable(stopped);
   return (
     <div className={styles.stopped} role="alert">
-      <p className={styles.stoppedLine}>{whatStopped(stopped, apiDate(), props.startsAt)}</p>
+      <p className={typeLook("body", styles.stoppedLine)}>{whatStopped(stopped, apiDate(), props.startsAt)}</p>
       {stopped.requestId !== null && (
-        <ErrorRef requestId={stopped.requestId} words={reference} className={styles.reference} />
+        <ErrorRef requestId={stopped.requestId} words={reference} className={typeLook("secondary", styles.reference)} />
       )}
       {!props.lost && (
         <div className={styles.buttons}>
@@ -97,7 +99,7 @@ function stateOf(stopped: boolean, offline: boolean, lost: boolean): State {
 /** A row's head: whose and what, and where it stands at its end, in the error's colour once stopped. */
 function RowTop({ title, state }: { title: string; state: State }) {
   return (
-    <div className={styles.rowTop}>
+    <div className={typeLook("secondary", classes(strong, styles.rowTop))}>
       <span className={styles.who}>{title}</span>
       {state !== null && (
         <span className={state === "failed" ? styles.stateStopped : styles.state}>{copy.states[state]}</span>
@@ -113,7 +115,7 @@ function SetRow(props: { name: string; set: PhotoSet; state: State }) {
   return (
     <div className={styles.row}>
       <RowTop title={title} state={state} />
-      <p className={styles.count}>
+      <p className={typeLook("secondary", styles.count)}>
         {set.queued ? copy.photos(IN_A_SET) : copy.taken(set.held, IN_A_SET)}
         {state === "failed" && ` · ${copy.sentOf(sentOf(set), IN_A_SET)}`}
       </p>
@@ -149,11 +151,13 @@ function WaitingJob(props: {
       {(actions > 0 || props.sets.length === 0) && (
         <div className={styles.row}>
           <RowTop title={props.name} state={state} />
-          {actions > 0 && <p className={styles.count}>{copy.events(actions)}</p>}
+          {actions > 0 && <p className={typeLook("secondary", styles.count)}>{copy.events(actions)}</p>}
         </div>
       )}
       {/* How long it has been on the phone, which is how much an eviction would take. */}
-      {props.since !== null && <p className={styles.count}>{copy.since(clock(new Date(props.since).toISOString()))}</p>}
+      {props.since !== null && (
+        <p className={typeLook("secondary", styles.count)}>{copy.since(clock(new Date(props.since).toISOString()))}</p>
+      )}
       {stopped !== null && (
         <Stopped
           jobId={props.id}
@@ -188,11 +192,13 @@ function WaitingJob(props: {
  */
 function AllSent({ lost }: { readonly lost: boolean }) {
   const last = lastSynced();
-  if (lost) return <p className={styles.nothing}>{broken.message}</p>;
+  if (lost) return <p className={typeLook("body", styles.nothing)}>{broken.message}</p>;
   return (
     <>
-      <p className={styles.nothing}>{copy.nothing}</p>
-      {last !== null && <p className={styles.lastSync}>{copy.lastSync(stamp(new Date(last).toISOString()))}</p>}
+      <p className={typeLook("body", styles.nothing)}>{copy.nothing}</p>
+      {last !== null && (
+        <p className={typeLook("secondary", styles.lastSync)}>{copy.lastSync(stamp(new Date(last).toISOString()))}</p>
+      )}
     </>
   );
 }

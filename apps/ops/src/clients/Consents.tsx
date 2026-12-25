@@ -2,6 +2,7 @@
 // where each was given (docs/decisions/0094-where-a-consent-was-given.md). Beneath them, erasing the client, for a
 // request made outside the app.
 
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { Panel } from "@maneman/ui/Panel";
 import { TextLink } from "@maneman/ui/TextLink";
@@ -75,7 +76,7 @@ function UsageRow({ usage }: { usage: UsageChoice }) {
 function ExportData({ clientId }: { clientId: string }) {
   if (!useAccess().mayCall("GET /api/clients/{id}/export.html")) return null;
   return (
-    <p className={styles.deletion}>
+    <p className={typeLook("body", styles.deletion)}>
       <TextLink tight href={`/api/clients/${clientId}/export.html`}>
         {copy.exportData}
       </TextLink>
@@ -114,7 +115,9 @@ export function Consents({ clientId, name, onErased }: { clientId: string; name:
       </Table>
       <div className={form.group}>
         {deletion !== null && (
-          <p className={styles.deletion}>{copy.deletion[deletion.state](longDate(deletion.requested_at))}</p>
+          <p className={typeLook("body", styles.deletion)}>
+            {copy.deletion[deletion.state](longDate(deletion.requested_at))}
+          </p>
         )}
         <ExportData clientId={clientId} />
         <Erase clientId={clientId} name={name} requested={deletion?.state === "requested"} onErased={onErased} />

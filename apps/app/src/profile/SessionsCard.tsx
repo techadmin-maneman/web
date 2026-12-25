@@ -3,7 +3,6 @@
 
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { TextButton } from "@maneman/ui/TextLink";
-import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { longDate } from "@maneman/web-kit/dates";
@@ -11,6 +10,8 @@ import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useState } from "react";
 import { api, type SignedIn } from "../api.ts";
 import { errors, profile } from "../content.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./profile.module.css";
 
 /** How often the list is read again while the profile is open, and as soon as it comes back into view. */
@@ -36,7 +37,7 @@ export function SessionsCard() {
   if (loaded.state === "loading") return null;
   return (
     <section className={styles.card} aria-labelledby="sessions" aria-busy={busy}>
-      <h2 className={capsLook(styles.cardLabel)} id="sessions">
+      <h2 className={typeLook("secondary", classes(strong, styles.cardLabel))} id="sessions">
         {copy.label}
       </h2>
       {loaded.state === "failed" ? (
@@ -77,8 +78,8 @@ function Sessions(props: {
           <li className={styles.consent} key={session.id}>
             <div className={styles.consentRow}>
               <div>
-                <p className={styles.consentName}>{device}</p>
-                <p className={styles.consentWhen}>
+                <p className={typeLook("body")}>{device}</p>
+                <p className={typeLook("secondary", styles.consentWhen)}>
                   {session.this_device ? copy.thisDevice : copy.used(longDate(session.last_used_at))}
                 </p>
               </div>
@@ -120,7 +121,7 @@ function Others(props: { asking: boolean; busy: boolean; onAsk: (asking: boolean
   }
   return (
     <div className={styles.confirm}>
-      <p className={styles.cardBody}>{copy.confirmOthers}</p>
+      <p className={typeLook("secondary", styles.cardBody)}>{copy.confirmOthers}</p>
       <div className={styles.row}>
         <Button variant="danger" size="control" className={styles.danger} disabled={props.busy} onClick={props.onYes}>
           {copy.yes}

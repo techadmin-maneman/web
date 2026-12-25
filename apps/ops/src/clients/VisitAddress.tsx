@@ -18,6 +18,7 @@ import { clients } from "../content.ts";
 import { givenAddress } from "../content/given-address.ts";
 import { useAccess } from "../lib/access.ts";
 import { whoWords } from "../lib/who.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./clients.module.css";
 import { GivenAddressForm } from "./GivenAddress.tsx";
 
@@ -43,13 +44,13 @@ function AddressRows({ address }: { address: SavedAddress }) {
   return (
     <dl className={classes(styles.address, styles.asideRows)} data-roomed="">
       {rows.map((row) => (
-        <div className={styles.addressRow} key={row.key}>
+        <div className={typeLook("body", styles.addressRow)} key={row.key}>
           {"unnamed" in row ? (
             <dt>
               <VisuallyHidden>{row.key}</VisuallyHidden>
             </dt>
           ) : (
-            <dt className={styles.metaKey}>{row.key}</dt>
+            <dt className={typeLook("secondary", styles.metaKey)}>{row.key}</dt>
           )}
           <dd className={styles.addressValue}>{row.value}</dd>
         </div>

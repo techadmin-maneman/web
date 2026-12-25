@@ -20,6 +20,7 @@ import { NumberChangeCard } from "./NumberChangeCard.tsx";
 import { SessionsCard } from "./SessionsCard.tsx";
 import { UsageLine } from "./UsageLine.tsx";
 import { useProfile } from "./useProfile.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./profile-screen.module.css";
 
 /** A page under the profile: its title, Back to the list, and its body once the profile has answered. */
@@ -48,7 +49,7 @@ export function AddressScreen() {
     <ProfilePage title={profilePages.address}>
       {(now, refresh) => (
         <>
-          <p className={styles.lede}>{profilePages.addressLede}</p>
+          <p className={typeLook("secondary", styles.lede)}>{profilePages.addressLede}</p>
           <AddressSection
             address={now.address}
             givenToOps={now.address_given_to_ops}

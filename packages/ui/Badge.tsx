@@ -5,6 +5,7 @@
 
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./badge.module.css";
 
 /**
@@ -22,5 +23,5 @@ export function Badge({
   readonly className?: string | undefined;
   readonly children: ReactNode;
 }) {
-  return <span className={classes(styles.badge, styles[tone], className)}>{children}</span>;
+  return <span className={classes(typeLook("caption", styles.badge), styles[tone], className)}>{children}</span>;
 }

@@ -4,6 +4,4 @@
 .lines {
   margin: var(--sp-12) 0 0;
   padding-left: var(--sp-20);
-  font-size: var(--fs-15);
-  line-height: var(--lh-160);
 }

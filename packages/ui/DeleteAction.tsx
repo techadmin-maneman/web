@@ -13,6 +13,7 @@ import { CancelButton } from "./CancelButton.tsx";
 import { Field, TextInput } from "./Field.tsx";
 import { useState } from "react";
 import { deleting } from "./words.ts";
+import { typeLook } from "./type.ts";
 import styles from "./delete-action.module.css";
 import { Refusal } from "./Refusal.tsx";
 
@@ -51,7 +52,7 @@ function Asking(props: {
   const warning = props.words.warning(props.name);
   return (
     <div className={styles.asking} ref={props.focus.question} role="group" aria-label={warning}>
-      <p className={styles.warning}>{warning}</p>
+      <p className={typeLook("body", styles.warning)}>{warning}</p>
       {props.typed !== undefined && (
         <Field label={deleting.typeToConfirm(props.typed)} className={styles.typed}>
           {(control) => (

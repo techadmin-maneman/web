@@ -25,6 +25,8 @@ import { useSession } from "../session.ts";
 import { oneVisitLines } from "./one-visit-words.ts";
 import { ProposedMove } from "./ProposedMove.tsx";
 import { paidLine } from "./paid-line.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./home.module.css";
 import { firstNameOf } from "@rules/lib/names.ts";
 
@@ -213,10 +215,10 @@ export function OneVisitTerms({ price }: { price: OneVisitPrice }) {
   const { me } = useSession();
   const [first, ...rest] = oneVisitLines(price, me.booking.pay_before_fit);
   return (
-    <div className={styles.terms}>
+    <div className={typeLook("secondary", styles.terms)}>
       <p>{first}</p>
       {rest.map((line) => (
-        <p key={line} className={styles.termsMore}>
+        <p key={line} className={typeLook("secondary", styles.termsMore)}>
           {line}
         </p>
       ))}
@@ -248,7 +250,7 @@ export function Technician({ technician }: { technician: NonNullable<VisitSummar
       </span>
       <div>
         <p className={styles.who}>{firstNameOf(technician.name)}</p>
-        <p className={styles.length}>{home.technicianFor}</p>
+        <p className={typeLook("caption", styles.length)}>{home.technicianFor}</p>
       </div>
     </div>
   );
@@ -277,13 +279,15 @@ export function VisitCard({
   return (
     <div className={styles.card} data-ground="ink">
       {label !== undefined && (
-        <h2 className={styles.eyebrow} id={label.id}>
+        <h2 className={typeLook("caption", styles.eyebrow)} id={label.id}>
           {label.text}
         </h2>
       )}
-      <p className={styles.date}>{keptWhole(`${weekdayName(visit.date)} ${dayMonth(visit.date)}`)}</p>
-      {!begun && <p className={styles.away}>{home.away(daysAway(visit.date))}</p>}
-      <ul className={styles.facts}>
+      <p className={typeLook("page", styles.date)}>{keptWhole(`${weekdayName(visit.date)} ${dayMonth(visit.date)}`)}</p>
+      {!begun && (
+        <p className={typeLook("secondary", classes(strong, styles.away))}>{home.away(daysAway(visit.date))}</p>
+      )}
+      <ul className={typeLook("secondary", styles.facts)}>
         <Fact icon={GLYPHS.clock}>
           {begun ? whenText(visit) : home.next.arrives(arrivalHours(visit), visit.length_minutes)}
         </Fact>
@@ -296,7 +300,7 @@ export function VisitCard({
         {visit.technician_pending && <Fact icon={CLIENT_ICONS.user}>{home.technicianPending}</Fact>}
       </ul>
       {oneVisit !== null && <OneVisitTerms price={oneVisit} />}
-      {clientNote !== null && <p className={styles.place}>{note.shown(clientNote)}</p>}
+      {clientNote !== null && <p className={typeLook("secondary", styles.place)}>{note.shown(clientNote)}</p>}
       {visit.technician !== null && <Technician technician={visit.technician} />}
       {!begun && visit.proposed_move !== null && <ProposedMove visitId={visit.id} proposal={visit.proposed_move} />}
       {!begun && (

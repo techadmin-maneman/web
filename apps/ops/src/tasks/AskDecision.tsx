@@ -15,6 +15,7 @@ import { goOnFrom } from "../lib/go-on-from.ts";
 import { staffName, whoWords } from "../lib/who.ts";
 import type { AskStands, AskStepProps } from "./AskStep.tsx";
 import { tasksApi } from "./tasks-api.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./tasks.module.css";
 
 type Answer = "call" | "dont_call";
@@ -91,7 +92,7 @@ export function AskDecision(props: AskStepProps) {
   const why = refused !== null && <Refusal said={refused} inline className={shared.askedWords} />;
   if (inDrawer)
     return (
-      <div className={shared.cardActions}>
+      <div className={typeLook("body", shared.cardActions)}>
         <Button icon={ACTION_ICONS.circleCheck} variant="primary" size="small" disabled={busy} onClick={decide("call")}>
           {copy.call}
         </Button>

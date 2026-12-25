@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { GLYPHS } from "@maneman/brand/icons";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./notice.module.css";
 
 export type NoticeTone = "info" | "warning" | "bad";
@@ -31,7 +32,7 @@ export function Notice({
   readonly children: ReactNode;
 }) {
   return (
-    <div className={classes(styles.notice, styles[tone], className)}>
+    <div className={classes(typeLook("secondary", styles.notice), styles[tone], className)}>
       <Icon d={NOTICE_GLYPHS[icon ?? GLYPH_OF[tone]]} size="sm" />
       <div className={styles.words}>{children}</div>
     </div>

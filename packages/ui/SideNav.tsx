@@ -18,6 +18,7 @@ import { Icon } from "./Icon.tsx";
 import { Popover } from "./Popover.tsx";
 import { Link } from "./router.tsx";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./side-nav.module.css";
 
 /** Words in the navigation's head that fold away with the names: the app's own name beside its mark. */
@@ -62,7 +63,7 @@ export function NavGroup({ label, children }: { readonly label?: string | undefi
   return (
     <li className={styles.group}>
       {label !== undefined && (
-        <span className={styles.groupLabel} id={id}>
+        <span className={typeLook("caption", styles.groupLabel)} id={id}>
           {label}
         </span>
       )}
@@ -100,7 +101,13 @@ export function NavItem({
   const within = current && Boolean(children);
   return (
     <li>
-      <Link className={styles.item} to={to} current={within ? "within" : current} label={label} title={name}>
+      <Link
+        className={typeLook("body", styles.item)}
+        to={to}
+        current={within ? "within" : current}
+        label={label}
+        title={name}
+      >
         <Icon className={styles.icon} d={icon} size="sm" />
         <span className={styles.name}>{name}</span>
         {count !== undefined && count > 0 && <span className={urgent ? styles.urgent : styles.count}>{count}</span>}
@@ -130,7 +137,7 @@ export function NavSubItem({
 }) {
   return (
     <li>
-      <Link className={styles.subItem} to={to} current={current}>
+      <Link className={typeLook("secondary", styles.subItem)} to={to} current={current}>
         {name}
       </Link>
     </li>
@@ -154,7 +161,7 @@ export function NavButton({
   return (
     <button
       type="button"
-      className={styles.item}
+      className={typeLook("body", styles.item)}
       title={name}
       aria-expanded={expanded}
       aria-controls={controls}
@@ -197,7 +204,7 @@ export function NavAccount({
           <span className={styles.initials} aria-hidden="true">
             {initials}
           </span>
-          <span className={styles.person}>
+          <span className={typeLook("secondary", styles.person)}>
             <span className={styles.personName} title={name}>
               {name}
             </span>

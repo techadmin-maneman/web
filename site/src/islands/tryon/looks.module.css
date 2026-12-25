@@ -41,15 +41,11 @@
 
 .lookName {
   display: block;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
   color: var(--site-text);
 }
 
 .lookDetail {
   display: block;
   margin-top: var(--sp-2);
-  font-size: var(--fs-13);
-  line-height: var(--lh-145);
   color: var(--site-text-muted);
 }

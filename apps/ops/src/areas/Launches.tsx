@@ -16,6 +16,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useContext, useState } from "react";
 import type { LaunchReadiness, PincodeLaunch } from "../api.ts";
 import { areas } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { CheckPanel, CheckWarning } from "@maneman/ui/CheckPanel";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -58,7 +59,9 @@ function LaunchRow({ launch, onCancel }: { launch: PincodeLaunch; onCancel: (() 
         {copy.line(launch.city, day, launch.pincodes.length)}
         {launch.alerted !== null && ` · ${copy.told(launch.alerted)}`}
       </p>
-      <p className={shared.note}>{launch.pincodes.map((each) => `${each.pincode} ${each.area}`).join(", ")}</p>
+      <p className={typeLook("body", shared.note)}>
+        {launch.pincodes.map((each) => `${each.pincode} ${each.area}`).join(", ")}
+      </p>
       {launch.held_because !== null && <p className={shared.error}>{heldWhy(launch.held_because)}</p>}
       {onCancel !== null && (
         <Button
@@ -97,7 +100,7 @@ export function LaunchList() {
 
   return (
     <AreaSection id="area-launches" title={copy.title}>
-      {launches.length === 0 && <p className={shared.note}>{copy.none}</p>}
+      {launches.length === 0 && <p className={typeLook("body", shared.note)}>{copy.none}</p>}
       {asking !== null && (
         <CheckPanel
           question={copy.cancelCheck(asking.city, shortDate(asking.go_live_on))}
@@ -135,10 +138,10 @@ function Readiness({ city, pincodes }: { city: string; pincodes: readonly string
   const load = useCallback(() => areasApi.readiness(city, key.split(" ")), [city, key]);
   const [loaded] = useLoad(load);
   const words = areas.readiness;
-  if (loaded.state !== "loaded") return <p className={shared.note}>{words.loading}</p>;
+  if (loaded.state !== "loaded") return <p className={typeLook("body", shared.note)}>{words.loading}</p>;
   return (
     <div className={shared.readiness}>
-      <p className={shared.readinessTitle}>{words.title}</p>
+      <p className={typeLook("body", shared.readinessTitle)}>{words.title}</p>
       <ul className={shared.checks}>
         {loaded.value.checks.map(({ check, ready, count }) => {
           const fix = FIX_AT[check];

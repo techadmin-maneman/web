@@ -1,6 +1,7 @@
 ---
 // The range, at /hair-patches: the four hair systems, each a link to its own page, side by side, and which one is for
 // whom (docs/decisions/0373-the-hair-system-pages.md).
+import { typeLook } from "@maneman/ui/type";
 import Compare from "../components/Compare.astro";
 import Cards from "../components/hair-systems/Cards.astro";
 import GivesAway from "../components/hair-systems/GivesAway.astro";
@@ -26,21 +27,21 @@ const picks = [celebrity, active, natural, essential].filter((system) => system 
 <Site title={rangePage.pageTitle} description={rangePage.description} structuredData={[breadcrumbs(trail)]} home>
   <section class="band ground-white" data-section="hero" data-consent-waits>
     <div class="container">
-      <h1 class="section-title">{range.title}</h1>
+      <h1 class={typeLook("section", "section-title")}>{range.title}</h1>
       <p class="lead">{range.intro}</p>
       <Cards priority />
     </div>
   </section>
   <section id="side-by-side" class="band ground-cool" data-section="side-by-side">
     <div class="container">
-      <h2 class="section-title">{rangePage.sideBySide}</h2>
+      <h2 class={typeLook("section", "section-title")}>{rangePage.sideBySide}</h2>
       <Compare label={rangePage.sideBySide} columns={hairSystems.map((system) => system.name)} rows={rangeRows()} />
     </div>
   </section>
   <section class="band ground-white" data-section="which">
     <div class="container which">
       <div>
-        <h2 class="section-title">{rangePage.which.title}</h2>
+        <h2 class={typeLook("section", "section-title")}>{rangePage.which.title}</h2>
         <p class="lead">{rangePage.which.lead}</p>
       </div>
       <LinkRows

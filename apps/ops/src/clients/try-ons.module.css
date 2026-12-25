@@ -10,8 +10,6 @@
 
 .title {
   margin: var(--sp-20) 0 var(--sp-12);
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
 }
 
 .pairs {

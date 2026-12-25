@@ -35,6 +35,7 @@ import type { Queued } from "../store/outbox.ts";
 import type { KeptClosure } from "../store/records.ts";
 import { classes } from "@maneman/ui/classes";
 import { endsLook, Fact } from "@maneman/ui/DescriptionList";
+import { typeLook } from "@maneman/ui/type";
 import frame from "../frame/frame.module.css";
 import light from "../frame/light.module.css";
 import { changedAt } from "./own-patch-standing.ts";
@@ -402,10 +403,12 @@ export function CloseOut({ id }: { id: string }) {
         <span className={outcome === "no_show" || early !== null ? styles.markQuiet : styles.mark} aria-hidden="true">
           <Icon d={ICONS.tick} size="lg" weight="heavy" />
         </span>
-        <h1 className={styles.title} ref={heading} tabIndex={-1}>
+        <h1 className={typeLook("page", styles.title)} ref={heading} tabIndex={-1}>
           {titleOf(outcome, early)}
         </h1>
-        <p className={styles.sub}>{copy.sub(who, kindNameLower(job), closedAs(job, outcome, waiting.events, early))}</p>
+        <p className={typeLook("body", styles.sub)}>
+          {copy.sub(who, kindNameLower(job), closedAs(job, outcome, waiting.events, early))}
+        </p>
         {outcome === "no_show" && <Evidence job={job} />}
         {early === "not_fitted" && <NotFittedRows job={job} said={said} photos={photos} />}
         {early === "not_serviced" && <NotServicedRows job={job} photos={photos} />}

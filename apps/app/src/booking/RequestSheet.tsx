@@ -18,6 +18,7 @@ import { useSession } from "../session.ts";
 import type { Offered } from "./BookingSheet.tsx";
 import { requestDays } from "./request-days.ts";
 import { DAY_NAMES } from "./steps/shared.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./booking.module.css";
 
 /** A day as the strip draws it. */
@@ -80,7 +81,7 @@ export function RequestSheet(props: {
             value={part}
             onChange={setPart}
           />
-          <p className={styles.requestNote}>{copy.note}</p>
+          <p className={typeLook("caption", styles.requestNote)}>{copy.note}</p>
           <ActionWithMissing id="request-missing" missing={day === null ? missing.pickDate : null} onClick={send}>
             {copy.send}
           </ActionWithMissing>

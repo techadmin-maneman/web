@@ -4,6 +4,7 @@
 
 import { useId, type ReactNode } from "react";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./action-bar.module.css";
 
 export function ActionBar({
@@ -24,7 +25,7 @@ export function ActionBar({
   return (
     <div className={classes(styles.bar, className)}>
       {helperId !== undefined && (
-        <p className={styles.helper} id={helperId}>
+        <p className={typeLook("secondary", styles.helper)} id={helperId}>
           {helper}
         </p>
       )}

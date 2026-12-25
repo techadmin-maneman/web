@@ -34,6 +34,7 @@ import { useHeadingAfter } from "../lib/heading-after.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./grievances.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { grievancesApi } from "./grievances-api.ts";
@@ -71,12 +72,12 @@ function Answer({ each, now, mayAnswer, onAnswered }: AnswerProps) {
   return (
     <>
       <div className={styles.head}>
-        <OpsLink className={styles.name} to={clientPath(each.person_id, "consents")}>
+        <OpsLink className={typeLook("body", styles.name)} to={clientPath(each.person_id, "consents")}>
           {each.name}
         </OpsLink>
         <Left due={each.due} now={now} />
       </div>
-      <p className={styles.who}>{copy.raised(phoneWords(each.mobile), longDate(each.raised_at))}</p>
+      <p className={typeLook("body", styles.who)}>{copy.raised(phoneWords(each.mobile), longDate(each.raised_at))}</p>
       <Reach name={each.name} mobile={each.mobile} />
       {/* The client's own words, kept apart from ours so nobody answers a paraphrase. */}
       <blockquote className={styles.words}>{each.text}</blockquote>

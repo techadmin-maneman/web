@@ -14,10 +14,6 @@
   color: var(--ui-text-muted);
 }
 
-.lede {
-  font-size: var(--fs-15);
-}
-
 .package {
   display: flex;
   flex-direction: column;
@@ -36,12 +32,6 @@
 .name {
   flex: 1;
   margin: 0;
-  font-size: var(--fs-17);
-  font-weight: var(--weight-semibold);
-}
-
-.description {
-  font-size: var(--fs-14);
 }
 
 /*
@@ -70,14 +60,11 @@
 .facts > * > :last-child {
   font-size: var(--fs-14);
   font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
 }
 
 .per {
   display: block;
   color: var(--ui-text-muted);
-  font-size: var(--fs-13);
-  font-weight: var(--weight-regular);
   /* Wraps within its fact rather than widening it, so a long note never pushes a fact onto a row of its own. */
   contain: inline-size;
 }
@@ -86,5 +73,4 @@
 .parts {
   display: block;
   color: var(--ui-text-muted);
-  font-size: var(--fs-13);
 }

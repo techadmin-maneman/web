@@ -41,7 +41,6 @@
   grid-column: 2;
   align-items: center;
   gap: var(--sp-12);
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 

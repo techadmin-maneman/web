@@ -10,6 +10,8 @@ import { Segmented } from "@maneman/ui/Segmented";
 import { hiddenLook } from "@maneman/ui/VisuallyHidden";
 import { useEffect, useState } from "preact/hooks";
 import type { ComparisonCell } from "../../content/site.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./CompareToggle.module.css";
 
 interface Row {
@@ -58,14 +60,14 @@ export default function CompareToggle(props: {
         const shown = { "data-chosen": String(isChosen), hidden: running && !isChosen };
         return props.versus ? (
           <div class={styles.versus} key={name} {...shown}>
-            <div class={styles.head}>
+            <div class={typeLook("secondary", classes(strong, styles.head))}>
               <span>{name}</span>
               <span>{oursName}</span>
             </div>
             {props.rows.map((row) => (
               <div class={styles.pair} key={row.label}>
-                <p class={styles.key}>{row.label}</p>
-                <div class={styles.cells}>
+                <p class={typeLook("secondary", classes(strong, styles.key))}>{row.label}</p>
+                <div class={typeLook("body", styles.cells)}>
                   <span class={styles.them}>
                     <span class={hiddenLook}>{name}: </span>
                     <Cell cell={row.cells[chosen]} yes={props.yes} no={props.no} />
@@ -80,10 +82,10 @@ export default function CompareToggle(props: {
           </div>
         ) : (
           <div key={name} {...shown}>
-            <p class={styles.option}>{name}</p>
+            <p class={typeLook("secondary", classes(strong, styles.option))}>{name}</p>
             <dl class={styles.list}>
               {props.rows.map((row) => (
-                <div class={styles.row} key={row.label}>
+                <div class={typeLook("body", styles.row)} key={row.label}>
                   <dt>{row.label}</dt>
                   <dd>
                     <Cell cell={row.cells[chosen]} yes={props.yes} no={props.no} />

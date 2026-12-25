@@ -15,6 +15,7 @@ import { IconButton } from "./IconButton.tsx";
 import { enterSheet } from "./sheetHistory.ts";
 import { useCamera } from "./useCamera.ts";
 import { useModal } from "./useModal.ts";
+import { typeLook } from "./type.ts";
 import styles from "./photo-capture.module.css";
 
 export interface PhotoCaptureWords {
@@ -120,7 +121,7 @@ function Camera(props: {
           }}
         />
         <div className={styles.face} aria-hidden="true" />
-        <p className={styles.hint}>{props.words.hint}</p>
+        <p className={typeLook("secondary", styles.hint)}>{props.words.hint}</p>
       </div>
       <div className={styles.bar}>
         <IconButton
@@ -166,12 +167,12 @@ function Still(props: {
           className={styles.closeOver}
           onClick={props.onClose}
         />
-        <p className={styles.hint} role={props.note === null ? undefined : "status"}>
+        <p className={typeLook("secondary", styles.hint)} role={props.note === null ? undefined : "status"}>
           {props.note ?? props.words.check}
         </p>
       </div>
       <div className={classes(styles.bar, styles.answers)}>
-        {props.agreement !== null && <p className={styles.agreement}>{props.agreement}</p>}
+        {props.agreement !== null && <p className={typeLook("caption", styles.agreement)}>{props.agreement}</p>}
         <Button variant="outlineOnInk" size="action" onClick={props.onAgain}>
           {props.words.again}
         </Button>

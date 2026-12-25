@@ -3,13 +3,13 @@
 // "I agree" (docs/decisions/0431-add-ons.md).
 
 import { Button, ButtonLink } from "@maneman/ui/Button";
-import { capsLook } from "@maneman/ui/Caps";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { rupees } from "@maneman/web-kit/money";
 import type { AddOnAsked } from "../api.ts";
 import { home } from "../content.ts";
 import { failedHere, repricedHere, sendingHere, type AddOnAsks } from "./add-on-asks.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./home.module.css";
 
 const copy = home.addOns;
@@ -17,9 +17,9 @@ const copy = home.addOns;
 /** Once agreed: paid, nothing to pay, the link to pay by, or that we will message them where there is none yet. */
 function Payment({ asked }: { readonly asked: AddOnAsked }) {
   const amount = rupees(asked.price);
-  if (asked.payment === "paid") return <p className={styles.promptLine}>{copy.paid}</p>;
-  if (asked.payment === "free") return <p className={styles.promptLine}>{copy.free}</p>;
-  if (asked.url === null) return <p className={styles.promptLine}>{home.ownPatch.noLink(amount)}</p>;
+  if (asked.payment === "paid") return <p className={typeLook("body")}>{copy.paid}</p>;
+  if (asked.payment === "free") return <p className={typeLook("body")}>{copy.free}</p>;
+  if (asked.url === null) return <p className={typeLook("body")}>{home.ownPatch.noLink(amount)}</p>;
   return (
     <ButtonLink
       variant="primary"
@@ -39,14 +39,14 @@ function AddOnCard({ asks, asked }: { readonly asks: AddOnAsks; readonly asked: 
   const id = `add-on-${asked.code}`;
   return (
     <section className={styles.prompt} aria-labelledby={id}>
-      <h2 className={capsLook(styles.promptTitle)} id={id}>
+      <h2 className={typeLook("card", styles.promptTitle)} id={id}>
         {asked.name}
       </h2>
       {asked.agreed ? (
         <Payment asked={asked} />
       ) : (
         <>
-          <p className={styles.promptLine}>
+          <p className={typeLook("body")}>
             {asked.price === 0 ? copy.nowFree(asked.minutes) : copy.now(asked.minutes, rupees(asked.price))}
           </p>
           {failedHere(asks, asked) && (

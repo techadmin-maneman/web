@@ -16,6 +16,7 @@ import { useId, useState } from "react";
 import { api, type Job } from "../api.ts";
 import { closeOut } from "../content.ts";
 import { afterFailure, NONE_FAILED } from "../lib/link-outcome.ts";
+import { strong, typeLook } from "@maneman/ui/type";
 import sheetLook from "./cannot-service.module.css";
 import styles from "./close-out.module.css";
 
@@ -57,7 +58,7 @@ function AdvanceSheet(props: { offer: Offer; busy: boolean; onSend: () => void; 
     <Sheet labelledBy={titleId} rises={false} held={props.busy} onClose={props.onClose}>
       <SheetClose onClose={props.onClose}>{copy.sheet.close}</SheetClose>
       <SheetPanel className={sheetLook.panel}>
-        <h2 className={sheetLook.title} id={titleId}>
+        <h2 className={typeLook("section", sheetLook.title)} id={titleId}>
           {copy.sheet.title}
         </h2>
         <dl className={classes(endsLook, sheetLook.facts)}>
@@ -66,7 +67,7 @@ function AdvanceSheet(props: { offer: Offer; busy: boolean; onSend: () => void; 
           <Fact term={copy.sheet.balance} details={copy.sheet.balanceBy(rupees(offer.price - offer.amount))} />
           <Fact term={copy.sheet.link} details={copy.sheet.openFor(offer.hours)} />
         </dl>
-        <p className={classes(sheetLook.body, sheetLook.accepts)}>{copy.sheet.refundable}</p>
+        <p className={classes(typeLook("secondary", sheetLook.body), sheetLook.accepts)}>{copy.sheet.refundable}</p>
         <Button variant="primary" size="action" busy={props.busy} onClick={props.onSend}>
           {props.busy ? closeOut.payment.sending : copy.sheet.send}
         </Button>
@@ -100,7 +101,12 @@ function SaidLine({
 }) {
   const quiet = said !== null && said.words === shown;
   return (
-    <p className={wrong ? messageLook({ tone: "error" }) : classes(styles.said, quiet && styles.quiet)} role="status">
+    <p
+      className={
+        wrong ? messageLook({ tone: "error" }) : classes(typeLook("secondary", styles.said), quiet && styles.quiet)
+      }
+      role="status"
+    >
       {said !== null &&
         (quiet ? (
           <VisuallyHidden key={said.time}>{said.words}</VisuallyHidden>
@@ -214,7 +220,7 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
     <section className={styles.section} aria-labelledby="closed-advance">
       <SectionHead id="closed-advance" size="list" title={copy.title} />
       <div className={styles.linkLine}>
-        <span className={paid ? styles.paid : styles.notPaid}>{state}</span>
+        <span className={typeLook("secondary", classes(strong, paid ? styles.paid : styles.notPaid))}>{state}</span>
         {button !== undefined && !blocked && (
           <Button
             variant="outline"

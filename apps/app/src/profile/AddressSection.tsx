@@ -4,7 +4,6 @@
 // was typed for them (docs/decisions/0092-task-owners.md).
 
 import { TextButton } from "@maneman/ui/TextLink";
-import { capsLook } from "@maneman/ui/Caps";
 import { hiddenLook } from "@maneman/ui/VisuallyHidden";
 import { longDate } from "@maneman/web-kit/dates";
 import { useRef, useState } from "react";
@@ -13,7 +12,12 @@ import type { Address } from "../api.ts";
 import { profile } from "../content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { AddressForm } from "./AddressForm.tsx";
+import { classes } from "@maneman/ui/classes";
+import { strong, typeLook } from "@maneman/ui/type";
 import styles from "./profile.module.css";
+
+const LABEL_LOOK = typeLook("secondary", classes(strong, styles.label));
+const MUTED_LOOK = typeLook("secondary", styles.muted);
 
 export function AddressSection({
   address,
@@ -43,7 +47,7 @@ export function AddressSection({
 
   return (
     <section aria-labelledby="where">
-      <h2 className={address === null ? hiddenLook : capsLook(styles.label)} id="where" ref={heading}>
+      <h2 className={address === null ? hiddenLook : LABEL_LOOK} id="where" ref={heading}>
         {copy.where}
       </h2>
       {editing ? (
@@ -59,20 +63,20 @@ export function AddressSection({
       ) : (
         <div className={styles.block}>
           {address === null ? (
-            <p className={styles.muted}>{copy.noAddress}</p>
+            <p className={MUTED_LOOK}>{copy.noAddress}</p>
           ) : (
             <>
-              <p className={styles.address}>{addressLine(address)}</p>
+              <p className={typeLook("body")}>{addressLine(address)}</p>
               {given(address.landmark) && (
                 <dl className={styles.landmark}>
-                  <dt className={styles.formLabel}>{copy.landmark}</dt>
+                  <dt className={typeLook("secondary", styles.formLabel)}>{copy.landmark}</dt>
                   <dd>{address.landmark}</dd>
                 </dl>
               )}
-              {address.access_notes !== null && <p className={styles.muted}>{address.access_notes}</p>}
-              {givenToOps !== null && <p className={styles.muted}>{copy.givenToOps(longDate(givenToOps))}</p>}
+              {address.access_notes !== null && <p className={MUTED_LOOK}>{address.access_notes}</p>}
+              {givenToOps !== null && <p className={MUTED_LOOK}>{copy.givenToOps(longDate(givenToOps))}</p>}
               {!pinned && (
-                <p className={styles.muted}>
+                <p className={MUTED_LOOK}>
                   {copy.unpinned}{" "}
                   <TextButton
                     className={styles.link}

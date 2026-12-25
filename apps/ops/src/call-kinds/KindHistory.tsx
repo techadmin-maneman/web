@@ -1,6 +1,7 @@
 // The versions of a kind of call approved so far, newest first: who approved each, and what it changed.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { typeLook } from "@maneman/ui/type";
 import { RowButton } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { Panel } from "@maneman/ui/Panel";
@@ -37,7 +38,7 @@ export function KindHistory({ history: past, onBack }: Props) {
             const by = copy.history.by(staffName(whoWords(each.approved.by)), dayMonth(indiaDate(each.approved.at)));
             return (
               <li key={each.version} className={history.version}>
-                <span className={history.when}>{by}</span>
+                <span className={typeLook("secondary", history.when)}>{by}</span>
                 <span className={history.said}>{saysChanges(each)}</span>
                 {at === 1 && onBack !== null && (
                   <RowButton

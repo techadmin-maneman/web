@@ -13,6 +13,7 @@ import { Icon } from "./Icon.tsx";
 import { Link } from "./router.tsx";
 import type { TimelineTone } from "./Timeline.tsx";
 import { ToggleButton } from "./ToggleButton.tsx";
+import { strong, typeLook } from "./type.ts";
 import styles from "./timeline-days.module.css";
 
 export interface TimelineLine {
@@ -41,7 +42,7 @@ const TONE = { theirs: undefined, ours: styles.ours, done: styles.done } as cons
 
 /** What happened and whose it was; a button holds both, so the words run on together as a link's do. */
 function What({ line }: { readonly line: TimelineLine }) {
-  const by = line.by !== undefined && <span className={styles.by}>{`\u00a0· ${line.by}`}</span>;
+  const by = line.by !== undefined && <span className={typeLook("secondary", styles.by)}>{`\u00a0· ${line.by}`}</span>;
   if (line.onOpen !== undefined)
     return (
       <button
@@ -71,7 +72,7 @@ function What({ line }: { readonly line: TimelineLine }) {
 function Days({ days }: { readonly days: readonly TimelineDay[] }) {
   return days.map((day) => (
     <section key={day.key}>
-      <h3 className={styles.day}>{day.heading}</h3>
+      <h3 className={typeLook("secondary", classes(strong, styles.day))}>{day.heading}</h3>
       <ol className={styles.list}>
         {day.lines.map((line) => (
           <li key={line.key} className={styles.line}>
@@ -79,12 +80,12 @@ function Days({ days }: { readonly days: readonly TimelineDay[] }) {
               <Icon d={line.icon} size="sm" />
             </span>
             <div>
-              <p className={styles.what}>
+              <p className={typeLook("body", styles.what)}>
                 <What line={line} />
               </p>
-              {line.text !== undefined && <p className={styles.text}>{line.text}</p>}
+              {line.text !== undefined && <p className={typeLook("body", styles.text)}>{line.text}</p>}
             </div>
-            <span className={styles.time}>{line.time}</span>
+            <span className={typeLook("secondary", styles.time)}>{line.time}</span>
           </li>
         ))}
       </ol>

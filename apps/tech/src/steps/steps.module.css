@@ -58,7 +58,6 @@
 .countUnit {
   display: block;
   margin-top: var(--sp-4);
-  font-size: var(--fs-16);
   color: var(--ui-text-soft);
 }
 
@@ -66,7 +65,6 @@
 .countOver {
   display: block;
   margin-top: var(--sp-4);
-  font-size: var(--fs-16);
   color: var(--ui-error);
 }
 
@@ -90,16 +88,12 @@
 .note {
   margin: 0;
   padding: var(--sp-16) var(--sp-20);
-  font-size: var(--fs-17);
-  line-height: var(--lh-160);
   color: var(--ui-text-soft);
 }
 
 .warn {
   margin: 0;
   padding: var(--sp-16) var(--sp-20);
-  font-size: var(--fs-17);
-  line-height: var(--lh-160);
   color: var(--ui-error);
 }
 
@@ -115,8 +109,6 @@
 
 .fieldTitle {
   margin: 0 0 var(--sp-12);
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
   color: var(--ui-text);
 }
 
@@ -145,8 +137,6 @@
 /* A line under a group of radio rows, at the group's own edge. */
 .ruledNote {
   margin: var(--sp-12) 0 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-145);
   color: var(--ui-text-soft);
 }
 
@@ -154,14 +144,11 @@
 
 .hint {
   margin: var(--sp-8) 0 0;
-  font-size: var(--fs-17);
-  line-height: var(--lh-145);
   color: var(--ui-error);
 }
 
 .paidFor {
   margin: 0;
-  font-size: var(--fs-17);
   color: var(--ui-text);
 }
 
@@ -209,15 +196,11 @@
 
 .reasonHead {
   margin: 0;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
   color: var(--ui-text);
 }
 
 /* Compact chips sized to their words, at the prototype's 14 px, and the glove's height. */
 .chips {
-  --control-text: var(--fs-14);
-
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-8);
@@ -236,7 +219,6 @@
 
 .closeLabel {
   margin: 0 0 var(--sp-16);
-  font-size: var(--fs-14);
   color: var(--ui-text-soft);
 }
 
@@ -297,15 +279,11 @@
 
 .taskCount {
   margin: 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-soft);
 }
 
 .taskTitle {
   margin: var(--sp-4) 0 0;
-  font-size: var(--fs-20);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-130);
 }
 
 .how {
@@ -313,8 +291,6 @@
   padding: 0;
   list-style: none;
   counter-reset: how;
-  font-size: var(--fs-16);
-  line-height: var(--lh-145);
 }
 
 /* Each instruction on its own row, its number in a column of its own, a rule beneath. */
@@ -331,7 +307,6 @@
   content: counter(how);
   font-size: var(--fs-14);
   font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
   line-height: calc(var(--fs-16) * 1.45);
   color: var(--ui-text);
 }
@@ -344,12 +319,10 @@
 
 .watchTitle {
   margin: 0;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
+  color: var(--ui-text);
 }
 
 .watchLine {
   margin: var(--sp-4) 0 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-145);
+  color: var(--ui-text);
 }

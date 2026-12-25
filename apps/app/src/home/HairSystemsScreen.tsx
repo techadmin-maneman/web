@@ -15,6 +15,7 @@ import { PageFailed } from "../frame/PageFailed.tsx";
 import { Shell } from "../frame/Shell.tsx";
 import { useSession } from "../session.ts";
 import { PackageFacts } from "./PackageFacts.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./hair-systems.module.css";
 
 export type Offered =
@@ -34,12 +35,14 @@ function Package({ offered, me }: { offered: Offered; me: Me }) {
   return (
     <article className={styles.package} aria-labelledby={`package-${offered.code}`}>
       <div className={styles.head}>
-        <h2 className={styles.name} id={`package-${offered.code}`}>
+        <h2 className={typeLook("card", styles.name)} id={`package-${offered.code}`}>
           {offered.name}
         </h2>
         {wearing && <Badge>{copy.wearing}</Badge>}
       </div>
-      {offered.description !== null && <p className={styles.description}>{offered.description}</p>}
+      {offered.description !== null && (
+        <p className={typeLook("secondary", styles.description)}>{offered.description}</p>
+      )}
       {facts !== null && <BulletList points={copy.points(facts)} />}
       <PackageFacts
         priceTerm={fitted ? copy.replacementPrice : copy.firstFit}
@@ -76,7 +79,7 @@ export function HairSystemsScreen() {
           failed: <PageFailed onRetry={retry} />,
           loaded: ({ packages }) => (
             <>
-              <p className={styles.lede}>{ledeOf(packages)}</p>
+              <p className={typeLook("body", styles.lede)}>{ledeOf(packages)}</p>
               {packages.map((offered) => (
                 <Package key={offered.code} offered={offered} me={me} />
               ))}

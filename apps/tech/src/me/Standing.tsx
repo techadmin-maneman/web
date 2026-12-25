@@ -14,11 +14,12 @@ import type { ReactNode } from "react";
 import { api } from "../api.ts";
 import { me, month as monthCopy, reference } from "../content.ts";
 import { dayMonth, todayInIndia } from "../lib/when.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./me.module.css";
 
 function Line({ term, value }: { readonly term: ReactNode; readonly value: string }) {
   return (
-    <div className={styles.line}>
+    <div className={typeLook("secondary", styles.line)}>
       <dt>{term}</dt>
       <dd>{value}</dd>
     </div>
@@ -27,10 +28,10 @@ function Line({ term, value }: { readonly term: ReactNode; readonly value: strin
 
 /** A section's loading line, or its failure with Try again and the reference to quote to ops; nothing once loaded. */
 function Waiting(props: { readonly loaded: Loaded<unknown>; readonly failed: string; readonly onRetry: () => void }) {
-  if (props.loaded.state === "loading") return <p className={styles.quiet}>{me.loading}</p>;
+  if (props.loaded.state === "loading") return <p className={typeLook("secondary", styles.quiet)}>{me.loading}</p>;
   if (props.loaded.state !== "failed") return null;
   return (
-    <div className={styles.quiet} role="alert">
+    <div className={typeLook("secondary", styles.quiet)} role="alert">
       <p className={styles.failedLine}>{props.failed}</p>
       <TextButton onClick={props.onRetry}>{me.retry}</TextButton>
       {props.loaded.requestId !== null && <ErrorRef requestId={props.loaded.requestId} words={reference} />}
@@ -77,10 +78,12 @@ export function Incentives() {
     <section className={styles.section} aria-labelledby="me-incentives">
       <SectionHead id="me-incentives" size="list" title={copy.title(month)} end={copy.upTo(dayMonth(today))} />
       <Waiting loaded={loaded} failed={copy.failed} onRetry={retry} />
-      {loaded.state === "loaded" && lines.length === 0 && <p className={styles.quiet}>{copy.none}</p>}
+      {loaded.state === "loaded" && lines.length === 0 && (
+        <p className={typeLook("secondary", styles.quiet)}>{copy.none}</p>
+      )}
       {lines.length > 0 && (
         <>
-          <p className={styles.total}>{rupees(total)}</p>
+          <p className={typeLook("figure", styles.total)}>{rupees(total)}</p>
           <dl className={styles.lines}>
             {lines.map((line) => (
               <Line

@@ -16,7 +16,6 @@
 }
 .where {
   font-weight: var(--weight-regular);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .text {
@@ -26,6 +25,4 @@
 .changed {
   display: block;
   margin-top: var(--sp-4);
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }

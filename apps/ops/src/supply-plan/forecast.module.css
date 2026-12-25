@@ -17,8 +17,6 @@
 /* The high case, beneath each period's expected use. */
 .high {
   display: block;
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 /* What a period's figure did not take, quieter than what it did. */

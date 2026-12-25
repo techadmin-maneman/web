@@ -5,14 +5,12 @@
 @layer ui {
   .label {
     margin: 0;
-    font-size: var(--fs-14);
     color: var(--ui-text-muted);
   }
 
   .hint,
   .error {
     margin: var(--sp-8) 0 0;
-    font-size: var(--fs-14);
   }
 
   .hint {
@@ -26,7 +24,5 @@
   /* The pincode already checked, shown in its place. */
   .shown {
     margin: var(--sp-8) 0 0;
-    font-size: var(--fs-16);
-    font-variant-numeric: tabular-nums;
   }
 }

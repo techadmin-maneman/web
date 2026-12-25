@@ -7,7 +7,6 @@
 }
 
 .leavePeriod {
-  font-size: var(--fs-14);
   white-space: nowrap;
 }
 
@@ -17,22 +16,19 @@
   align-items: baseline;
   gap: var(--sp-8) var(--sp-12);
   padding: var(--sp-4) 0;
-  font-size: var(--fs-13);
+  color: inherit;
 }
 
 .show {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap);
-  font-size: var(--fs-13);
   color: var(--ui-text);
   text-underline-offset: var(--sp-4);
 }
 
 .leaveNote {
   flex: 1;
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 /* The days and how many they are, on a box as wide as they need. */

@@ -52,6 +52,8 @@
   }
 
   .row {
+    --local-arrow: calc(var(--sp-12) + var(--sp-16) + var(--sp-2)); /* the gap before a small icon, and the icon */
+
     display: flex;
     align-items: center;
     gap: var(--sp-12);
@@ -61,7 +63,6 @@
     border: 0;
     background: none;
     color: var(--ui-text);
-    font: inherit;
     text-align: left;
     text-decoration: none;
     box-shadow: inset var(--rule-strong) 0 0 0 var(--rule, transparent);
@@ -179,8 +180,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: var(--row-lead-wrap);
-    font-size: var(--row-lead-text);
-    font-variant-numeric: tabular-nums;
     color: var(--row-lead-colour);
   }
 
@@ -225,16 +224,40 @@
      runs on to the next line, on a phone's width or any touch screen (the client app's column at a tablet's), and a word
      longer than a line, as an ID, breaks rather than run under the figure at the end. */
   @media (max-width: 600px), (pointer: coarse) {
+    /* Its figure drops beneath them where larger text leaves the words too little to be read. */
+    .row {
+      flex-wrap: wrap;
+    }
+
+    .words {
+      flex-basis: var(--row-words-least);
+    }
+
+    .end {
+      max-width: 100%;
+      margin-left: auto;
+    }
+
+    /* The end keeps its arrow's room, which the arrow stands back into: neither drops to the next line alone. */
+    .end:has(+ :is(.chevron, .sign)) {
+      max-width: calc(100% - var(--local-arrow));
+      margin-right: var(--local-arrow);
+    }
+
+    .end + :is(.chevron, .sign) {
+      margin-left: calc(-1 * var(--local-arrow));
+    }
+
     .title,
     .meta {
       overflow: visible;
       white-space: normal;
+      /* Words kept on one line, as a date and its time, part where larger text leaves them no room. */
       overflow-wrap: anywhere;
     }
   }
 
   .title {
-    font-size: var(--row-title-text);
     font-weight: var(--row-title-weight);
   }
 
@@ -246,16 +269,14 @@
   }
 
   .meta {
-    font-size: var(--row-meta-text);
     color: var(--ui-text-muted);
   }
 
   .end {
     flex-shrink: 0;
-    font-size: var(--fs-13);
-    font-variant-numeric: tabular-nums;
     text-align: right;
     white-space: nowrap;
+    color: inherit;
   }
 
   .endMuted {

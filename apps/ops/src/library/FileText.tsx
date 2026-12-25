@@ -1,5 +1,6 @@
 // A library file's text as calls have it: its first lines, and the whole of it on a press.
 
+import { typeLook } from "@maneman/ui/type";
 import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { pagesOf } from "@rules/policy/library.ts";
@@ -22,7 +23,7 @@ export function FileText({ text, look = "plain" }: { text: string; look?: "boxed
   const cut = all ? text.length : cutOf(text);
   return (
     <div className={classes(look === "boxed" && styles.boxed, look === "old" && styles.old)}>
-      <p ref={words} tabIndex={-1} className={styles.words}>
+      <p ref={words} tabIndex={-1} className={typeLook("body", styles.words)}>
         {text.slice(0, cut)}
       </p>
       {cut < text.length && (

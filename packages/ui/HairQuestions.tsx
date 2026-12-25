@@ -25,6 +25,7 @@ import { classes } from "./classes.ts";
 import { messageLook } from "./InlineMessage.tsx";
 import { ToggleButton } from "./ToggleButton.tsx";
 import { WordsField } from "./WordsField.tsx";
+import { strong, typeLook } from "./type.ts";
 import styles from "./hair-questions.module.css";
 
 const PHOTOS: readonly (readonly [ClientStage, string])[] = [
@@ -45,7 +46,7 @@ export interface Missed {
 function Question({ id, missed, children }: { id: string; missed: string | null; children: ReactNode }) {
   return (
     <div className={styles.question}>
-      <h2 className={styles.title} id={id}>
+      <h2 className={typeLook("section", styles.title)} id={id}>
         {children}
       </h2>
       {missed !== null && (
@@ -91,8 +92,8 @@ function StageCards(props: {
           >
             <img className={styles.photo} src={photo} alt="" width={360} height={360} />
             <span className={styles.words}>
-              <span className={styles.stage}>{words.stageName(stage)}</span>
-              <span className={styles.name}>{words.stages[stage]}</span>
+              <span className={typeLook("secondary", classes(strong, styles.stage))}>{words.stageName(stage)}</span>
+              <span className={typeLook("caption", styles.name)}>{words.stages[stage]}</span>
             </span>
           </ChoiceCard>
         ))}
@@ -105,7 +106,7 @@ function StageCards(props: {
             onChoose("not_sure");
           }}
         >
-          <span className={styles.stage}>{words.notSure}</span>
+          <span className={typeLook("secondary", classes(strong, styles.stage))}>{words.notSure}</span>
         </ChoiceCard>
       </div>
     </section>

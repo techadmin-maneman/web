@@ -23,6 +23,8 @@ import { useSession } from "../session.ts";
 import { theirsOf, wornOf } from "../lib/counts.ts";
 import { monthsWorn } from "./month-worn.ts";
 import { theirName, theirSpan } from "./their-patch.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./hair-system.module.css";
 
 type TheirPatch = components["schemas"]["TheirPatch"];
@@ -36,8 +38,8 @@ interface Fact {
 function WearingNow({ name, facts }: { name: string; facts: readonly Fact[] }) {
   return (
     <section aria-labelledby="worn">
-      <p className={styles.eyebrow}>{hairSystems.wearing}</p>
-      <h2 className={styles.name} id="worn">
+      <p className={typeLook("secondary", styles.eyebrow)}>{hairSystems.wearing}</p>
+      <h2 className={typeLook("page", styles.name)} id="worn">
         {name}
       </h2>
       <DescriptionList layout="list" className={styles.facts} items={facts} />
@@ -128,7 +130,7 @@ function WornBefore({ today }: { today: string }) {
   if (items.length === 0) return null;
   return (
     <section aria-labelledby="worn-before">
-      <h2 className={styles.section} id="worn-before">
+      <h2 className={typeLook("secondary", classes(strong, styles.section))} id="worn-before">
         {hairSystems.worn}
       </h2>
       <Timeline items={items} />
@@ -160,7 +162,7 @@ export function HairSystemScreen() {
         {own === null && worn !== null && <Worn worn={worn} open={open} />}
         {own === null && (
           <section aria-labelledby="involves">
-            <h2 className={styles.section} id="involves">
+            <h2 className={typeLook("secondary", classes(strong, styles.section))} id="involves">
               {replacement.title}
             </h2>
             <NumberedSteps steps={replacement.lines} />

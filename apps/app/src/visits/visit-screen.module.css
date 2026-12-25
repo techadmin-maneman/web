@@ -4,7 +4,6 @@
 .kind {
   margin: calc(var(--sp-16) * -1) 0 0;
   color: var(--ui-text-muted);
-  font-size: var(--fs-14);
 }
 
 /* Who sees the photos, beneath them. */
@@ -14,7 +13,6 @@
   gap: var(--sp-4);
   margin: var(--sp-8) 0 0;
   color: var(--ui-text-muted);
-  font-size: var(--fs-13);
 }
 
 /* The lock keeps its size beside words that wrap. */
@@ -24,8 +22,6 @@
 
 .section {
   margin: 0 0 var(--sp-4);
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
 }
 
 /* What was done: the technician's ticks, each on its line. */
@@ -103,8 +99,6 @@
 .invoiceLine,
 .cancelled {
   margin: 0;
-  font-size: var(--fs-16);
-  line-height: var(--lh-160);
 }
 
 /* A missed visit's dispute, beneath its facts. */
@@ -121,8 +115,6 @@
   border-radius: var(--radius-card);
   background: var(--status-error-wash);
   color: var(--status-error);
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
 }
 
 .missedIcon {
@@ -140,8 +132,6 @@
 
 .noShowLine {
   margin: 0;
-  font-size: var(--fs-16);
-  line-height: var(--lh-160);
 }
 
 /* The way to dispute a missed visit's charge, beneath the ruling it disputes (ADR 0096). */

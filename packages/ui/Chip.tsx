@@ -4,6 +4,7 @@ import { ICONS } from "@maneman/brand/icons";
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./chip.module.css";
 
 export function Chip({
@@ -19,7 +20,7 @@ export function Chip({
   readonly className?: string | undefined;
 }) {
   return (
-    <span className={classes(styles.chip, className)}>
+    <span className={classes(typeLook("body", styles.chip), className)}>
       {children}
       <button type="button" className={styles.remove} aria-label={removeLabel} onClick={onRemove}>
         <Icon d={ICONS.cross} size="xs" />

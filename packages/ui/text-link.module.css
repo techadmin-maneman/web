@@ -11,7 +11,6 @@
     padding: 0;
     border: 0;
     background: none;
-    font: inherit;
     text-align: left;
     text-decoration: underline;
     text-decoration-thickness: var(--hairline);
@@ -21,7 +20,11 @@
 
   .compact {
     min-height: var(--sp-24);
-    font-size: var(--fs-14);
+  }
+
+  /* The least a press may be wide, for a word of two or three letters; a figure in a table keeps to its column. */
+  .compact:not(.figure, table *) {
+    min-width: var(--sp-24);
   }
 
   /* An action drawn as its icon alone (./icon-actions.ts): no underline, a square tap with the icon at its middle. */

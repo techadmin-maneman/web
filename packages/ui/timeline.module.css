@@ -60,12 +60,10 @@
 
   .when {
     color: var(--ui-text-muted);
-    font-size: var(--fs-13);
   }
 
   .who {
-    font-size: var(--fs-13);
-    font-weight: var(--weight-semibold);
+    color: inherit;
   }
 
   .waiting .who {
@@ -74,6 +72,5 @@
 
   .text {
     margin-top: var(--sp-2);
-    font-size: var(--fs-15);
   }
 }

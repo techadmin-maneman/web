@@ -16,7 +16,7 @@ export function AutoRefunds({ refunds }: { refunds: readonly AutoRefund[] }) {
   const words = copy.autoRefunds;
   return (
     <section aria-labelledby="auto-refunds">
-      <h3 className={typeLook("title-4", styles.sectionTitle)} id="auto-refunds">
+      <h3 className={typeLook("card", styles.sectionTitle)} id="auto-refunds">
         {words.title}
       </h3>
       <ul className={styles.refundList}>
@@ -29,7 +29,9 @@ export function AutoRefunds({ refunds }: { refunds: readonly AutoRefund[] }) {
                 refund.amount === null ? null : rupees(refund.amount),
               )}
             </p>
-            <p className={styles.refundLine}>{words.why(longDate(refund.refunded_at), words.reasons[refund.reason])}</p>
+            <p className={typeLook("body", styles.refundLine)}>
+              {words.why(longDate(refund.refunded_at), words.reasons[refund.reason])}
+            </p>
           </li>
         ))}
       </ul>

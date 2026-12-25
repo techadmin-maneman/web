@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
 import { TextButton } from "@maneman/ui/TextLink";
 import { errors, home } from "../content.ts";
 import { useBackOnline } from "../frame/PageFailed.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./home.module.css";
 
 export function ReadFailed({
@@ -31,7 +32,7 @@ export function ReadFailed({
   }, [heldFocus]);
   return (
     <div className={styles.prompt} role="alert">
-      <p className={styles.promptLine}>{line}</p>
+      <p className={typeLook("body")}>{line}</p>
       <TextButton
         ref={button}
         tone="brass"

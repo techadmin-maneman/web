@@ -12,6 +12,8 @@ import type { Job } from "../api.ts";
 import { steps } from "../content.ts";
 import { sayKnown } from "../lang/index.ts";
 import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./cannot-fit.module.css";
 
 const copy = steps.piece.cannotFit;
@@ -29,12 +31,12 @@ function CannotFitSheet(props: {
     <Sheet labelledBy={titleId} rises={false} held={busy} onClose={props.onCancel}>
       <SheetClose onClose={props.onCancel}>{copy.dismiss}</SheetClose>
       <SheetPanel className={styles.panel}>
-        <h2 className={styles.title} id={titleId}>
+        <h2 className={typeLook("section", styles.title)} id={titleId}>
           {copy.title}
         </h2>
         {asks && (
           <>
-            <p className={styles.why} id={`${titleId}-why`}>
+            <p className={typeLook("secondary", classes(strong, styles.why))} id={`${titleId}-why`}>
               {copy.why}
             </p>
             <div className={styles.reasons} role="group" aria-labelledby={`${titleId}-why`}>
@@ -54,7 +56,7 @@ function CannotFitSheet(props: {
             </div>
           </>
         )}
-        {asks && reason === null && <p className={styles.missing}>{copy.pickFirst}</p>}
+        {asks && reason === null && <p className={typeLook("secondary", styles.missing)}>{copy.pickFirst}</p>}
         <Button
           variant="primary"
           size="action"

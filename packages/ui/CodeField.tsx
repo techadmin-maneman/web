@@ -6,6 +6,7 @@
 import type { Ref } from "react";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./code-field.module.css";
 
 /** What was typed, as a code: its digits alone, no more of them than a code has. */
@@ -49,7 +50,7 @@ export function CodeField(props: Props) {
       <input
         ref={ref}
         id={id}
-        className={styles.input}
+        className={typeLook("body", styles.input)}
         value={value}
         disabled={disabled}
         onChange={(event) => {

@@ -13,6 +13,8 @@ import { sayNow } from "../lang/index.ts";
 import { clock, stamp } from "../lib/when.ts";
 import { ItemName } from "./ItemName.tsx";
 import { NotDone, type Problem } from "./NotDone.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./kit.module.css";
 
 const copy = kitCopy.requested;
@@ -43,12 +45,12 @@ export function Requested(props: {
         {asked.items.map((item) => (
           <li key={item.code} className={styles.row}>
             <div>
-              <p className={styles.name}>
+              <p className={typeLook("secondary", classes(strong, styles.name))}>
                 <ItemName name={item.name} />
               </p>
-              <p className={styles.note}>{sayNow(skusOf(skusFor(item.quantity, item), item))}</p>
+              <p className={typeLook("secondary", styles.note)}>{sayNow(skusOf(skusFor(item.quantity, item), item))}</p>
             </div>
-            <p className={styles.amount}>{copy.withOps}</p>
+            <p className={typeLook("secondary", classes(strong, styles.amount))}>{copy.withOps}</p>
           </li>
         ))}
       </ul>

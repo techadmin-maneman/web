@@ -13,9 +13,6 @@
     border: 0;
     border-radius: var(--radius-control);
     background: var(--hold-ground);
-    font: inherit;
-    font-size: var(--control-text);
-    font-weight: var(--weight-medium);
     color: var(--white);
     cursor: pointer;
     touch-action: none;
@@ -54,7 +51,6 @@
   }
 
   .sub {
-    font-size: var(--hold-sub-text);
-    font-weight: var(--weight-regular);
+    color: inherit;
   }
 }

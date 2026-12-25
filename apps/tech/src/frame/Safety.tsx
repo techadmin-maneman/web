@@ -22,6 +22,7 @@ import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
 import { clock } from "../lib/when.ts";
 import { readPosition } from "../lib/where.ts";
 import { keptJob } from "../store/jobs.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./safety.module.css";
 
 /** Where an SOS stands on this phone: not sent, sent at a time (and whether they said they are safe), or refused. */
@@ -55,8 +56,8 @@ function Sent({
     <>
       {/* As the prototype draws it: when, and what happens now, in a box ruled in the error's red. */}
       <div className={styles.sent} role="status">
-        <p className={styles.sentAt}>{copy.sent(sent.at)}</p>
-        <p className={styles.sentBody}>{sent.safe ? copy.safeSaid : copy.sentBody}</p>
+        <p className={typeLook("card", styles.sentAt)}>{copy.sent(sent.at)}</p>
+        <p className={typeLook("secondary", styles.sentBody)}>{sent.safe ? copy.safeSaid : copy.sentBody}</p>
       </div>
       {!sent.safe && (
         <Button variant="outline" size="action" onClick={onSafe}>
@@ -64,7 +65,7 @@ function Sent({
         </Button>
       )}
       {!sent.safe && safeFailed && (
-        <p className={styles.failed} role="alert">
+        <p className={typeLook("secondary", styles.failed)} role="alert">
           {copy.safeFailed}
         </p>
       )}
@@ -97,10 +98,10 @@ function SafetySheet({
     <Sheet labelledBy={titleId} rises={false} onClose={onClose}>
       <SheetClose onClose={onClose}>{copy.close}</SheetClose>
       <SheetPanel className={styles.panel}>
-        <h2 className={styles.title} id={titleId}>
+        <h2 className={typeLook("section", styles.title)} id={titleId}>
           {copy.title}
         </h2>
-        {sharing && <p className={styles.note}>{copy.sharing}</p>}
+        {sharing && <p className={typeLook("secondary", styles.note)}>{copy.sharing}</p>}
         {sent !== null && <Sent sent={sent} safeFailed={safeFailed} onSafe={onSafe} />}
         {/* Said safe, and in need again: the SOS is there to raise again. */}
         {(sent === null || sent.safe) && (
@@ -119,12 +120,12 @@ function SafetySheet({
           </>
         )}
         {sending && (
-          <p className={styles.sending} role="status">
+          <p className={typeLook("secondary", styles.sending)} role="status">
             {copy.sending}
           </p>
         )}
         {sos.state === "failed" && (
-          <p className={styles.failed} role="alert">
+          <p className={typeLook("secondary", styles.failed)} role="alert">
             {copy.failed}
           </p>
         )}

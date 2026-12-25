@@ -1,4 +1,4 @@
-// The ops console's drawer: a Dialog fixed under the header at the page's right, its title in the serif over a rule,
+// The ops console's drawer: a Dialog fixed under the header at the page's right, its title over a rule,
 // what the head holds beside it, and the body beneath. A drawer that is one form has the form as its body. Every
 // drawer closes the same way: the cross at the head's right, which stays in view as the body scrolls, or Escape.
 // Its foot, where it has one, holds its actions at the window's foot however short the body. On a phone it fills
@@ -16,7 +16,7 @@ import styles from "./drawer.module.css";
 import { typeLook } from "./type.ts";
 
 /** The drawer's frame alone, for a panel that opens where a drawer does but draws its own inside. */
-export const drawerFrame = styles.drawer;
+export const drawerFrame = typeLook("body", styles.drawer);
 
 /**
  * What the drawer holds beneath its head: the body, a form where it is one, and the foot after it, which with the body
@@ -84,13 +84,13 @@ export function Drawer(props: {
   const [held, hold] = useHolds();
   const close = held ? null : props.close;
   const title = (
-    <h2 className={typeLook("title-3", styles.title)} id={props.titleId}>
+    <h2 className={typeLook("section", styles.title)} id={props.titleId}>
       {props.title}
     </h2>
   );
   return (
     <Dialog
-      className={classes(styles.drawer, props.wide === true && styles.wide)}
+      className={classes(typeLook("body", styles.drawer), props.wide === true && styles.wide)}
       labelledBy={props.titleId}
       canClose={close !== null}
       onDismiss={props.onDismiss}
@@ -102,7 +102,7 @@ export function Drawer(props: {
           ) : (
             <div>
               {title}
-              <p className={styles.sub}>{props.sub}</p>
+              <p className={typeLook("secondary", styles.sub)}>{props.sub}</p>
             </div>
           )}
           <div className={styles.aside}>

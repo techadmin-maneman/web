@@ -21,6 +21,8 @@ import { CardFrame, nameOf, whenOf } from "../frame/CardFrame.tsx";
 import { backOf } from "../lib/opened-from.ts";
 import { CheckInFailed, useCheckIn } from "./CheckIn.tsx";
 import { JobCard } from "./JobCard.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./job-screen.module.css";
 import { Chevron } from "../frame/Chevron.tsx";
 
@@ -168,7 +170,7 @@ export function JobScreen({ id }: { id: string }) {
           {whatChanged(job, queued)}
         </ProblemCard>
       )}
-      {line !== null && <p className={styles.state}>{line}</p>}
+      {line !== null && <p className={typeLook("secondary", classes(strong, styles.state))}>{line}</p>}
       {stage === "started" && (
         <ListRows className={styles.plan}>
           <ListRow title={visitCopy.allSteps} to={`/jobs/${job.id}/plan`} end={<Chevron />} />

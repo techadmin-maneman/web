@@ -13,6 +13,8 @@ import { dayMonth } from "../lib/when.ts";
 import { shortMonth } from "@maneman/web-kit/dates";
 
 import { PhotoTiles } from "./PhotoTiles.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./client-record.module.css";
 import { Chevron } from "../frame/Chevron.tsx";
 
@@ -32,11 +34,11 @@ function Handoff({ handoff }: { handoff: NonNullable<Job["handoff"]> }) {
   return (
     <div>
       <SectionHead title={copy.handoff} size="list" end={copy.handoffBy(handoff.technician, dayMonth(handoff.date))} />
-      <p className={styles.handoffNote}>{handoff.note}</p>
+      <p className={typeLook("secondary", styles.handoffNote)}>{handoff.note}</p>
       {handoff.photos.length > 0 && (
         <>
           <PhotoTiles photos={handoff.photos} alt={copy.photo} tall />
-          <p className={styles.caption}>{copy.afterPhotos(dayMonth(handoff.date))}</p>
+          <p className={typeLook("secondary", styles.caption)}>{copy.afterPhotos(dayMonth(handoff.date))}</p>
         </>
       )}
     </div>
@@ -53,7 +55,7 @@ export function ClientRecord({ job }: { job: Job }) {
     <section className={styles.record}>
       {job.client_alerts.length > 0 && (
         <ProblemCard className={styles.alerts} title={copy.alerts} level={2}>
-          <ul className={styles.alertList}>
+          <ul className={typeLook("secondary", styles.alertList)}>
             {job.client_alerts.map((alert) => (
               <li key={alert.id}>{alert.body}</li>
             ))}
@@ -63,8 +65,8 @@ export function ClientRecord({ job }: { job: Job }) {
       {job.handoff !== null && <Handoff handoff={job.handoff} />}
       {!newClient && (
         <Link className={styles.history} to={`/jobs/${job.id}/history`}>
-          <span className={styles.historyTitle}>{copy.history}</span>
-          <span className={styles.historyEnd}>
+          <span className={typeLook("secondary", classes(strong, styles.historyTitle))}>{copy.history}</span>
+          <span className={typeLook("secondary", styles.historyEnd)}>
             {visits !== null && <span>{visits}</span>}
             <Chevron />
           </span>

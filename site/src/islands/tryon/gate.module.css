@@ -26,7 +26,5 @@
 /* What sending agrees to, under the button. */
 .reassurance {
   margin: 0;
-  font-size: var(--fs-13);
-  line-height: var(--lh-145);
   color: var(--site-text-muted);
 }

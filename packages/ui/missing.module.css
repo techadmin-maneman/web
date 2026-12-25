@@ -6,6 +6,5 @@
   .missing {
     margin: var(--sp-8) 0 0;
     color: var(--ui-text-muted);
-    font-size: var(--fs-14);
   }
 }

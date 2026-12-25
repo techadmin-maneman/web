@@ -9,6 +9,7 @@ import { BackButton, CancelButton } from "./CancelButton.tsx";
 import { useId, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { review } from "./words.ts";
+import { typeLook } from "./type.ts";
 import look from "./check-panel.module.css";
 import form from "./forms.module.css";
 import { FormActions } from "./FormActions.tsx";
@@ -31,12 +32,12 @@ interface Props {
 
 /** One line of the check: what changes, the old beside the new. */
 export function CheckLine({ children }: { children: ReactNode }) {
-  return <p className={look.line}>{children}</p>;
+  return <p className={typeLook("body", look.line)}>{children}</p>;
 }
 
 /** A line of the check that ops may not mean, in the warning's colour. */
 export function CheckWarning({ children }: { children: ReactNode }) {
-  return <p className={look.warning}>{children}</p>;
+  return <p className={typeLook("body", look.warning)}>{children}</p>;
 }
 
 export function CheckPanel({
@@ -53,7 +54,7 @@ export function CheckPanel({
   const nameId = useId();
   return (
     <div className={classes(look.check, form.check)} ref={panel} tabIndex={-1} role="group" aria-labelledby={nameId}>
-      <p className={look.title} id={nameId}>
+      <p className={typeLook("section", look.title)} id={nameId}>
         {question ?? review.title}
       </p>
       {lines.map((line) => (

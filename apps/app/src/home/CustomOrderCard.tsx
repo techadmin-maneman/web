@@ -11,6 +11,7 @@ import { rupees } from "@maneman/web-kit/money";
 import { api, type CustomOrder } from "../api.ts";
 import { home } from "../content.ts";
 import { ReadFailed } from "./ReadFailed.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./home.module.css";
 import { usePayableRead } from "./payable-read.ts";
 
@@ -31,7 +32,7 @@ function Line({
     case "awaiting_payment":
       return (
         <>
-          <p className={styles.promptLine}>{copy.awaitingPayment}</p>
+          <p className={typeLook("body")}>{copy.awaitingPayment}</p>
           {order.pay_url !== null && (
             <TextLink ref={pay} tone="brass" className={styles.promptLink} href={order.pay_url} newTab>
               <span>{copy.pay(rupees(order.amount))}</span>
@@ -41,15 +42,15 @@ function Line({
         </>
       );
     case "paid":
-      return <p className={styles.promptLine}>{copy.paid}</p>;
+      return <p className={typeLook("body")}>{copy.paid}</p>;
     case "ordered":
       return (
-        <p className={styles.promptLine}>
+        <p className={typeLook("body")}>
           {copy.ordered(order.promised_on === null ? null : shortDate(order.promised_on))}
         </p>
       );
     case "arrived":
-      return <p className={styles.promptLine}>{fitBooked ? copy.arrived : `${copy.arrived} ${copy.toBook}`}</p>;
+      return <p className={typeLook("body")}>{fitBooked ? copy.arrived : `${copy.arrived} ${copy.toBook}`}</p>;
   }
 }
 

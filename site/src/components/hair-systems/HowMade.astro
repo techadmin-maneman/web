@@ -1,6 +1,7 @@
 ---
 // How a hair system is made, on white: its base, its hairline and its knots, each with a photograph, set out as How it
 // works sets out its steps (../home/HowItWorks.astro). A phone shows each picture first.
+import { typeLook } from "@maneman/ui/type";
 import { hairSystemPage, type HairSystem } from "../../content/hair-systems.ts";
 import { closeUpQuality } from "../../lib/images.ts";
 import DesignPicture from "../DesignPicture.astro";
@@ -14,14 +15,14 @@ const { system } = Astro.props;
 
 <section class="band ground-white" data-section="made">
   <div class="container">
-    <h2 class="section-title">{hairSystemPage.made}</h2>
+    <h2 class={typeLook("section", "section-title")}>{hairSystemPage.made}</h2>
     <ul class="parts">
       {system.parts.map((part) => (
         <li class="part">
           <div class="text">
             <h3 class="title">{part.title}</h3>
-            <p class="body-text body">{part.body}</p>
-            <p class="meta">{part.meta}</p>
+            <p class={typeLook("body", "body-text body")}>{part.body}</p>
+            <p class={typeLook("secondary", "meta")}>{part.meta}</p>
           </div>
           <div class="frame photo">
             <DesignPicture
@@ -70,7 +71,6 @@ const { system } = Astro.props;
   }
   .meta {
     margin: var(--sp-8) 0 0;
-    font-size: var(--site-fs-label);
     color: var(--site-text-muted);
   }
   /* The words fill each part, so the three pictures stand level at the foot however long the words run. */

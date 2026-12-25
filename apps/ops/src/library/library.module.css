@@ -8,15 +8,8 @@
   margin: 0;
 }
 
-.line {
-  color: var(--ui-text-muted);
-  font-size: var(--fs-13);
-}
-
 .words {
   margin: 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
@@ -60,8 +53,6 @@
 .tag {
   display: block;
   margin-bottom: var(--sp-4);
-  color: var(--ui-text-muted);
-  font-size: var(--fs-13);
 }
 
 /* The text in use, beside the one to take its place. */
@@ -101,8 +92,6 @@
 }
 
 .items .none {
-  color: var(--ui-text-muted);
-  font-size: var(--fs-13);
   text-align: center;
 }
 

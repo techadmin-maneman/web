@@ -15,15 +15,10 @@
 
 .line {
   margin: 0;
-  font-size: var(--fs-16);
-  line-height: var(--lh-145);
 }
 
 .done {
   margin: 0;
-  font-size: var(--fs-16);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-145);
 }
 
 .flag {

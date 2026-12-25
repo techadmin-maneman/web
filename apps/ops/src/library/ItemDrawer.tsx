@@ -2,6 +2,7 @@
 // reads, and the files it has had. At its foot: say it is still right, replace its file, or retire it.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { typeLook } from "@maneman/ui/type";
 import { Badge } from "@maneman/ui/Badge";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
@@ -49,7 +50,7 @@ function Standing({ item: { own, checked, retired, due, versions } }: { item: It
     return copy.checked(checked.at, today(), byWhom(checked.by));
   };
   return (
-    <p className={classes(styles.checked, styles.line)}>
+    <p className={typeLook("secondary", styles.checked)}>
       {keptWhole(said())}
       {due && <Badge tone="attention">{copy.due}</Badge>}
     </p>
@@ -69,7 +70,7 @@ function UsedBy({ item: { own, used_by: kinds, retired } }: { item: Item }) {
   };
   return (
     <section className={form.group}>
-      <h3 className={form.ruleTitle}>{copy.usedBy.title}</h3>
+      <h3 className={typeLook("card", form.ruleTitle)}>{copy.usedBy.title}</h3>
       <p className={styles.usedBy}>{said()}</p>
     </section>
   );
@@ -138,13 +139,13 @@ function Rows(props: {
 function History({ item, onAsk }: { item: Item; onAsk: ((asked: Asked) => void) | null }) {
   return (
     <section className={form.group}>
-      <h3 className={form.ruleTitle}>{copy.history.title}</h3>
+      <h3 className={typeLook("card", form.ruleTitle)}>{copy.history.title}</h3>
       <ol className={history.versions}>
         {item.versions.map(({ version, set, file }, at) => {
           const by = copy.history.by(byWhom(set.by), set.at, today());
           return (
             <li key={version} className={history.version}>
-              <span className={classes(history.when, styles.by)}>{keptWhole(by)}</span>
+              <span className={typeLook("secondary", classes(history.when, styles.by))}>{keptWhole(by)}</span>
               <span className={history.said}>{file?.name ?? copy.hidden}</span>
               {at === 1 && file !== null && onAsk !== null && (
                 <RowButton

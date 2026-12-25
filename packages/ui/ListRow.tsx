@@ -12,6 +12,7 @@ import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { Link } from "./router.tsx";
 import type { RuleTone } from "./Table.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./list-row.module.css";
 
 /** The figure or state's colour: muted unless it says something is due, late or wrong. */
@@ -111,23 +112,23 @@ export function ListRow({
 }) {
   const inside = (
     <>
-      {lead !== undefined && <span className={styles.lead}>{lead}</span>}
+      {lead !== undefined && <span className={typeLook("secondary", styles.lead)}>{lead}</span>}
       {icon !== undefined && <Icon className={styles.icon} d={icon} size="lg" />}
       {mark}
       <span className={styles.words}>
         <span
-          className={classes(styles.title, wrap && styles.titleWraps)}
+          className={classes(typeLook("body", styles.title), wrap && styles.titleWraps)}
           title={typeof title === "string" && !wrap ? title : undefined}
         >
           {title}
         </span>
         {meta !== undefined && (
-          <span className={styles.meta} title={typeof meta === "string" ? meta : undefined}>
+          <span className={typeLook("secondary", styles.meta)} title={typeof meta === "string" ? meta : undefined}>
             {meta}
           </span>
         )}
       </span>
-      {end !== undefined && <span className={classes(styles.end, END_TONES[endTone])}>{end}</span>}
+      {end !== undefined && <span className={classes(typeLook("caption", styles.end), END_TONES[endTone])}>{end}</span>}
       {chevron && <Icon className={styles.chevron} d={GLYPHS.chevron} size="sm" />}
       {opened !== undefined && (
         <Icon className={classes(styles.sign, opened && styles.signOpen)} d={GLYPHS.chevron} size="sm" />

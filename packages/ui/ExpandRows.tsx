@@ -20,6 +20,7 @@ import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { ListRow, ListRows } from "./ListRow.tsx";
 import type { RuleTone } from "./Table.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./expand-rows.module.css";
 
 interface Opening {
@@ -69,7 +70,7 @@ export function ExpandRows({
             <Icon className={styles.sign} d={GLYPHS.chevron} size="sm" />
             <span className={styles.name}>{name}</span>
           </button>
-          {meta !== undefined && <span className={styles.meta}>{meta}</span>}
+          {meta !== undefined && <span className={typeLook("secondary", styles.meta)}>{meta}</span>}
         </th>
         {cells}
       </tr>

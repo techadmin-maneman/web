@@ -58,7 +58,7 @@ export function AddressFieldset(props: {
   }, [unfolded, idPrefix]);
 
   return (
-    <Fieldset legend={<span class={hiddenOnPhoneLook}>{copy.legend}</span>} legendLook="caps">
+    <Fieldset legend={<span class={hiddenOnPhoneLook}>{copy.legend}</span>}>
       <div class={styles.fields}>
         <AddressSearch
           value={address.building}

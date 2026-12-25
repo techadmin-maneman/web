@@ -10,7 +10,6 @@ import { textLinkLook } from "@maneman/ui/TextLink";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
-import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { FIGURE, Table } from "@maneman/ui/Table";
@@ -27,6 +26,7 @@ import { clientPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./referrals.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -76,7 +76,9 @@ function GrantHead({ grant, now }: { grant: Held; now: Date }) {
           {grant.referred.name}
         </OpsLink>
       </span>
-      <span className={overdue ? styles.late : styles.when}>{heldFor(grant.held_since, now)}</span>
+      <span className={overdue ? typeLook("body", styles.late) : typeLook("body", styles.when)}>
+        {heldFor(grant.held_since, now)}
+      </span>
     </div>
   );
 }
@@ -151,7 +153,7 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
       <GrantHead grant={grant} now={now} />
       <ul className={styles.signals}>
         {grant.signals.map((signal) => (
-          <li key={signal} className={capsLook(styles.signal)}>
+          <li key={signal} className={typeLook("body", styles.signal)}>
             {copy.signals[signal]}
           </li>
         ))}
@@ -289,7 +291,7 @@ function ReferrersTable() {
       ) : (
         <>
           <Narrowing view={view} label={copy.narrow} />
-          <Table className={styles.table}>
+          <Table>
             <thead>
               <tr>
                 <SortHeads view={view} />

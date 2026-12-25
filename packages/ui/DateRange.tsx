@@ -24,6 +24,7 @@ import { useIsPhone } from "./media.ts";
 import { daysIn, filterWords, formWords, namedWords, realDays } from "./period-words.ts";
 import { Popover } from "./Popover.tsx";
 import type { RangeProps } from "./useChoosingDays.ts";
+import { typeLook } from "./type.ts";
 import styles from "./date-range.module.css";
 
 const RangePopover = lazyScreen(() => import("./picker-panels.ts").then((module) => module.RangePopover));
@@ -111,7 +112,7 @@ export function DateRange({
   const on = range.from !== "" || range.to !== "";
   const clears = on && !whole;
   return (
-    <div ref={pill} className={classes(styles.pill, on && styles.on, clears && styles.clears)}>
+    <div ref={pill} className={classes(typeLook("body", styles.pill), on && styles.on, clears && styles.clears)}>
       <Opens
         {...props}
         button={{ className: styles.opener }}
@@ -157,7 +158,7 @@ function DaysBox({
     <Opens
       {...props}
       onWaiting={setWaiting}
-      button={{ ...control, disabled, className: styles.line }}
+      button={{ ...control, disabled, className: typeLook("body", styles.line) }}
       className={styles.whole}
       name={`${label}: ${words}${days === null ? "" : `, ${days}`}`}
       words={

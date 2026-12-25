@@ -16,6 +16,7 @@ import { classes } from "./classes.ts";
 import type { ReactNode } from "react";
 import { tables as copy } from "./words.ts";
 import type { Column, GivesWay, Period, TableView } from "./useTableView.ts";
+import { typeLook } from "./type.ts";
 import styles from "./table-tools.module.css";
 
 /** The table's column heads, each that sorts a button; the caller's row holds them, with any of its own. */
@@ -394,7 +395,7 @@ export function TableEnd<Row>({
   if (view.matching === 0) return <EmptyState look="panel" icon={ACTION_ICONS.search} line={copy.none} />;
   if (view.more === null) return null;
   return (
-    <p className={classes(styles.end, className)}>
+    <p className={classes(typeLook("secondary", styles.end), className)}>
       <TextButton tone="muted" compact icon={ACTION_ICONS.chevronDown} onClick={view.more}>
         {copy.more}
       </TextButton>

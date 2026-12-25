@@ -11,6 +11,7 @@ import { GLYPHS } from "@maneman/brand/icons";
 import { useContext, useId, useState, type ReactNode } from "react";
 import { Icon } from "./Icon.tsx";
 import { Link } from "./router.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./settings-layout.module.css";
 
 export function SettingsLayout({ menu, children }: { readonly menu?: ReactNode; readonly children: ReactNode }) {
@@ -39,14 +40,20 @@ function Group({
   const id = useId();
   return (
     <div className={styles.group}>
-      <button type="button" className={styles.groupName} aria-expanded={open} aria-controls={id} onClick={onToggle}>
+      <button
+        type="button"
+        className={typeLook("secondary", styles.groupName)}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={onToggle}
+      >
         <Icon className={styles.fold} d={GLYPHS.chevron} size="xs" />
         {group.name}
       </button>
       <ul id={id} className={styles.items} hidden={!open}>
         {group.items.map((item) => (
           <li key={item.to}>
-            <Link className={styles.item} to={item.to} current={item.current}>
+            <Link className={typeLook("body", styles.item)} to={item.to} current={item.current}>
               {item.name}
             </Link>
           </li>
@@ -56,7 +63,7 @@ function Group({
   );
 }
 
-/** Every group open, its name in small capitals over its pages, as the console's own navigation groups them. */
+/** Every group open, its name over its pages, as the console's own navigation groups them. */
 function FlatGroup({ group }: { readonly group: SubNavGroup }) {
   const id = useId();
   return (
@@ -67,7 +74,11 @@ function FlatGroup({ group }: { readonly group: SubNavGroup }) {
       <ul className={styles.items} aria-labelledby={id}>
         {group.items.map((item) => (
           <li key={item.to}>
-            <Link className={classes(styles.item, styles.flatItem)} to={item.to} current={item.current}>
+            <Link
+              className={classes(typeLook("body", styles.item), styles.flatItem)}
+              to={item.to}
+              current={item.current}
+            >
               {item.name}
             </Link>
           </li>
@@ -152,7 +163,7 @@ export function SettingPairs({
 export function ChangeBar({ count, children }: { readonly count: string; readonly children: ReactNode }) {
   return (
     <div className={styles.bar}>
-      <span className={styles.count} aria-live="polite">
+      <span className={typeLook("body", styles.count)} aria-live="polite">
         {count}
       </span>
       <div className={styles.actions}>{children}</div>

@@ -24,6 +24,8 @@ import { rupees } from "@maneman/web-kit/money";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { useCallback, useEffect, useState } from "react";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import { customOrders as copy } from "../content/custom-orders.ts";
 import { useAccess } from "../lib/access.ts";
@@ -220,7 +222,7 @@ function CancelAsk(props: {
   const ask = freeUnsent(order) ? copy.cancelFreeAsk : copy.cancelAsk;
   return (
     <div ref={focus.question} role="group" aria-label={ask}>
-      <p className={form.fieldLabel}>{ask}</p>
+      <p className={typeLook("secondary", classes(strong, form.fieldLabel))}>{ask}</p>
       <FormActions>
         <Button
           icon={ACTION_ICONS.fileX}

@@ -10,6 +10,8 @@ import { useState } from "preact/hooks";
 import { illustrationTag, results, tryOnTeaser } from "../content/site.ts";
 import { fill } from "../lib/text.ts";
 import BeforeAfter from "./BeforeAfter.tsx";
+import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./ResultsGallery.module.css";
 
 interface ShownPicture {
@@ -54,7 +56,7 @@ export default function ResultsGallery(props: { title: string; pairs: readonly S
 
   return (
     <div class={styles.gallery}>
-      <h2 class={`section-title ${styles.title ?? ""}`}>{props.title}</h2>
+      <h2 class={typeLook("section", classes("section-title", styles.title))}>{props.title}</h2>
       <div class={styles.picture}>
         <BeforeAfter
           key={at}
@@ -75,7 +77,9 @@ export default function ResultsGallery(props: { title: string; pairs: readonly S
           <p class={styles.caption} aria-live="polite">
             {pair.caption}
           </p>
-          <p class={styles.count}>{fill(results.count, { at: String(at + 1), count: String(count) })}</p>
+          <p class={typeLook("secondary", styles.count)}>
+            {fill(results.count, { at: String(at + 1), count: String(count) })}
+          </p>
         </div>
         <div class={styles.arrows}>
           <IconButton

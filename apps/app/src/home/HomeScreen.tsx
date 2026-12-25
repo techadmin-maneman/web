@@ -15,7 +15,6 @@
 
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { BookButton, BookNext, type ChangingVisit } from "../booking/index.ts";
-import { capsLook } from "@maneman/ui/Caps";
 import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { ButtonLink } from "@maneman/ui/Button";
 import { CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
@@ -56,6 +55,8 @@ import { HomeRows } from "./HomeRows.tsx";
 import { QuestionsRow } from "./QuestionsRow.tsx";
 import { ServiceOwnPatch } from "./ServiceOwnPatch.tsx";
 import { isLive, leadsWithOwnPatch, LiveCard } from "./LiveCard.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./home.module.css";
 
 import { firstNameOf } from "@rules/lib/names.ts";
@@ -78,7 +79,7 @@ export function HomeScreen() {
   return (
     <Shell header={{ kind: "home" }} tab="/" kept>
       <div className={styles.home}>
-        <h1 className={styles.greeting}>{home.greeting(hourInIndia(apiNow()), me.first_name)}</h1>
+        <h1 className={typeLook("page", styles.greeting)}>{home.greeting(hourInIndia(apiNow()), me.first_name)}</h1>
         {recallFirst !== null && <RemakeCard remake={recallFirst} />}
         {me.missed_visit !== null && <Missed missed={me.missed_visit} />}
         <HomeBody me={me} offline={offline} ownPatch={ownPatch} />
@@ -206,12 +207,16 @@ function Consultation(props: {
     <>
       <section aria-labelledby="consultation">
         <div className={styles.card} data-ground="ink">
-          <h2 className={styles.eyebrow} id="consultation">
+          <h2 className={typeLook("caption", styles.eyebrow)} id="consultation">
             {oneVisit ? copy.labelOneVisit : copy.label}
           </h2>
-          <p className={styles.date}>{keptWhole(`${weekdayName(props.date)} ${dayMonth(props.date)}`)}</p>
-          {!begun && <p className={styles.away}>{home.away(daysAway(props.date))}</p>}
-          <ul className={styles.facts}>
+          <p className={typeLook("page", styles.date)}>
+            {keptWhole(`${weekdayName(props.date)} ${dayMonth(props.date)}`)}
+          </p>
+          {!begun && (
+            <p className={typeLook("secondary", classes(strong, styles.away))}>{home.away(daysAway(props.date))}</p>
+          )}
+          <ul className={typeLook("secondary", styles.facts)}>
             <Fact icon={GLYPHS.clock}>
               {props.when}
               {props.requested === true && <span className={styles.factNote}>{copy.requested}</span>}
@@ -273,7 +278,7 @@ function OneVisit({ visit }: { visit: NonNullable<Me["next_visit"]> }) {
 function WhatToExpect({ label, steps }: { label: string; steps: readonly string[] }) {
   return (
     <section className={styles.expect} aria-labelledby="expect">
-      <h2 className={capsLook(styles.label)} id="expect">
+      <h2 className={typeLook("card", styles.label)} id="expect">
         {label}
       </h2>
       <NumberedSteps steps={steps} />
@@ -290,14 +295,14 @@ function BeingBooked({ booking }: { booking: NonNullable<Me["being_booked"]> }) 
   return (
     <section aria-labelledby="next">
       <div className={styles.card} data-ground="ink">
-        <h2 className={styles.eyebrow} id="next">
+        <h2 className={typeLook("caption", styles.eyebrow)} id="next">
           {home.next.label}
         </h2>
-        <p className={styles.date}>{shortDate(booking.date)}</p>
-        <p className={styles.window}>{windowText(booking.window, booking.hours)}</p>
-        <p className={styles.place}>{bookingName(booking)}</p>
-        <p className={styles.free}>{booking.paid ? copy.paid : copy.free}</p>
-        {booking.told && <p className={styles.free}>{copy.told}</p>}
+        <p className={typeLook("page", styles.date)}>{shortDate(booking.date)}</p>
+        <p className={typeLook("body", styles.window)}>{windowText(booking.window, booking.hours)}</p>
+        <p className={typeLook("secondary", styles.place)}>{bookingName(booking)}</p>
+        <p className={typeLook("body", styles.free)}>{booking.paid ? copy.paid : copy.free}</p>
+        {booking.told && <p className={typeLook("body", styles.free)}>{copy.told}</p>}
       </div>
     </section>
   );
@@ -336,7 +341,7 @@ function NextVisitPrompt({ prompt }: { prompt: PromptOf<"next_visit"> }) {
   const freeService = prompt.type === "replacement" && me.credits !== null && me.booking.types.includes("service");
   return (
     <div className={styles.prompt}>
-      <p className={styles.promptLine}>{words.line}</p>
+      <p className={typeLook("body")}>{words.line}</p>
       <div className={styles.promptActions}>
         <BookButton
           quiet
@@ -376,7 +381,7 @@ function ReplacementPrompt({ prompt }: { prompt: PromptOf<"replacement_due"> }) 
   const thisMonth = monthInIndia(apiNow());
   return (
     <div className={styles.prompt}>
-      <p className={styles.promptLine}>{replacementLine(prompt.month, thisMonth)}</p>
+      <p className={typeLook("body")}>{replacementLine(prompt.month, thisMonth)}</p>
       <div className={styles.promptActions}>
         <BookButton
           quiet
@@ -410,8 +415,8 @@ function Involves() {
  */
 function NothingNext({ booksBelow }: { booksBelow: boolean }) {
   return (
-    <section className={styles.nothing} aria-labelledby="next">
-      <h2 className={styles.eyebrow} id="next">
+    <section className={typeLook("secondary", styles.nothing)} aria-labelledby="next">
+      <h2 className={typeLook("caption", styles.eyebrow)} id="next">
         {home.next.label}
       </h2>
       <p>{home.next.none}</p>
@@ -438,8 +443,8 @@ function Consulted({
   const technician = consulted.technician === null ? null : firstNameOf(consulted.technician.name);
   const product = services.find((service) => service.type === "first_fit" && service.tier === consulted.recommended);
   return (
-    <section className={styles.nothing} aria-labelledby="consulted">
-      <h2 className={styles.eyebrow} id="consulted">
+    <section className={typeLook("secondary", styles.nothing)} aria-labelledby="consulted">
+      <h2 className={typeLook("caption", styles.eyebrow)} id="consulted">
         {copy.label}
       </h2>
       <p className={styles.consultedWhen}>{copy.when(shortDate(consulted.date), technician)}</p>
@@ -456,7 +461,7 @@ function Consulted({
  */
 function NothingBooked({ me, offline }: { me: Me; offline: boolean }) {
   return (
-    <section className={styles.nothing}>
+    <section className={typeLook("secondary", styles.nothing)}>
       <h2 className={styles.nothingTitle}>{home.nothing.title}</h2>
       {me.booking.self_serve_kinds.includes("consultation") || offline ? (
         <BookButton type="consultation" className={styles.book} label={home.nothing.book} message={messages.book} />

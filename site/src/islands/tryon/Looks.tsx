@@ -4,6 +4,8 @@ import { Fieldset } from "@maneman/ui/Field";
 import { looks, tryOn } from "../../content/site.ts";
 import { lookLabel } from "./machine.ts";
 import { Title, type HeadingRef } from "./Title.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import shared from "./TryOn.module.css";
 import { LegalLinks } from "../LegalLinks.tsx";
 import styles from "./looks.module.css";
@@ -42,8 +44,8 @@ export function Looks(props: {
                 </span>
               )}
               <span class={styles.lookText}>
-                <span class={styles.lookName}>{option.name}</span>
-                {option.detail !== "" && <span class={styles.lookDetail}>{option.detail}</span>}
+                <span class={typeLook("secondary", classes(strong, styles.lookName))}>{option.name}</span>
+                {option.detail !== "" && <span class={typeLook("caption", styles.lookDetail)}>{option.detail}</span>}
               </span>
             </>
           </ChoiceCard>

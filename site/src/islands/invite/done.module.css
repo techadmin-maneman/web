@@ -48,8 +48,6 @@
 }
 
 .label {
-  font-size: var(--fs-14);
-  font-weight: var(--weight-semibold);
   color: var(--on-surface-muted);
 }
 
@@ -63,8 +61,7 @@
 
 .line {
   margin: 0 0 var(--sp-8);
-  font-size: var(--fs-15);
-  line-height: var(--lh-150);
+  color: inherit;
 }
 
 /* "See it in the app too": a laptop's, where Open the app stands beside the way back. */
@@ -93,9 +90,8 @@
   padding: var(--sp-12) var(--sp-16);
   border: var(--hairline) solid var(--site-navy-rule);
   border-radius: var(--radius-card);
-  font-size: var(--fs-15);
-  line-height: var(--lh-150);
   text-wrap: balance;
+  color: inherit;
 }
 
 /* Add to your calendar: its label over Google and the .ics file. */
@@ -105,8 +101,6 @@
 
 .calendarLabel {
   margin: 0 0 var(--sp-8);
-  font-size: var(--fs-13);
-  font-weight: var(--weight-semibold);
   color: var(--on-surface-muted);
 }
 
@@ -146,8 +140,6 @@
   justify-self: center;
   min-height: var(--tap);
   align-content: center;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
 }
 
 /* Where the app is not open, the way back is an outline at every width. */
@@ -193,15 +185,12 @@
 
 .expiredTitle {
   margin: var(--sp-8) 0 0;
-  font-size: var(--fs-20);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-130);
+  color: inherit;
 }
 
 .expiredBody {
   margin: var(--sp-8) 0 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-150);
+  color: inherit;
 }
 
 @media (min-width: 761px) {

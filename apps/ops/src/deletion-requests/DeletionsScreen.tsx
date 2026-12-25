@@ -32,6 +32,7 @@ import { phoneWords } from "../lib/phone.ts";
 import { forgetClient } from "../lib/client-search.ts";
 import { clientPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./erasure.module.css";
 import styles from "./deletions-screen.module.css";
 import { Choices, ConfirmDelete, RejectReason, type Choice } from "./DeletionDecision.tsx";
@@ -71,12 +72,14 @@ interface RequestProps {
 function Asked({ request }: { request: DeletionRequest }) {
   return (
     <>
-      <p className={shared.who}>{copy.requested(phoneWords(request.mobile), longDate(request.requested_at))}</p>
+      <p className={typeLook("body", shared.who)}>
+        {copy.requested(phoneWords(request.mobile), longDate(request.requested_at))}
+      </p>
       {request.booked_since !== null && (
-        <p className={shared.who}>{copy.bookedSince(longDate(request.booked_since))}</p>
+        <p className={typeLook("body", shared.who)}>{copy.bookedSince(longDate(request.booked_since))}</p>
       )}
       {request.settle_first !== null && (
-        <p className={shared.who}>
+        <p className={typeLook("body", shared.who)}>
           {copy.errors[request.settle_first]}
           <SettleOn personId={request.person_id} code={request.settle_first} />
         </p>
@@ -115,7 +118,7 @@ function Request({ request, now, mayDecide, start, onDecided }: RequestProps) {
   return (
     <>
       <div className={shared.head}>
-        <OpsLink className={shared.name} to={clientPath(request.person_id, "consents")}>
+        <OpsLink className={typeLook("body", shared.name)} to={clientPath(request.person_id, "consents")}>
           {request.name}
         </OpsLink>
         <Left due={request.due} now={now} />

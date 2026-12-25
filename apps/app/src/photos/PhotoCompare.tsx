@@ -17,6 +17,7 @@ import { photos, VISIT_TYPES } from "../content.ts";
 import { usage } from "../lib/usage.ts";
 import { ANGLES, shownPhase } from "./PhotoRow.tsx";
 import type { Relink } from "./relink.ts";
+import { strong, typeLook } from "@maneman/ui/type";
 import styles from "./compare.module.css";
 
 type Visit = PhotoTimeline["visits"][number];
@@ -59,7 +60,7 @@ function Sides(props: { from: Visit; to: Visit; angle: Angle; className?: string
             onError={props.onFailed}
           />
         )}
-        <span className={styles.date}>{tagOf(visit)}</span>
+        <span className={typeLook("caption", classes(strong, styles.date))}>{tagOf(visit)}</span>
       </div>
     );
   };
@@ -170,7 +171,7 @@ function Both(props: { visits: readonly Visit[]; earliest: Visit; latest: Visit;
           </ToggleButton>
         ))}
       </div>
-      <p className={styles.private}>
+      <p className={typeLook("caption", styles.private)}>
         <Icon d={CLIENT_ICONS.lock} size="sm" />
         {photos.private}
       </p>

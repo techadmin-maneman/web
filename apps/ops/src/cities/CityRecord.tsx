@@ -9,6 +9,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import type { paths } from "../api-schema.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { ChoiceRow, figureOrNone, FigureRow, TextRow } from "@maneman/ui/RecordRows";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { cities as words } from "../content/cities.ts";
 import { useAccess } from "../lib/access.ts";
@@ -104,7 +105,7 @@ function DeleteCity({ city, onDeleted }: Pick<Props, "city" | "onDeleted">) {
 function CityRules({ city, cities, reread }: Pick<Props, "city" | "cities" | "reread">) {
   return (
     <section className={styles.rules} aria-labelledby="city-rules">
-      <h3 id="city-rules" className={styles.rulesTitle}>
+      <h3 id="city-rules" className={typeLook("card", styles.rulesTitle)}>
         {rules.panel}
       </h3>
       <div className={form.record}>

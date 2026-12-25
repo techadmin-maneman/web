@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./select-card.module.css";
 
 export function SelectCard({
@@ -26,12 +27,12 @@ export function SelectCard({
 }) {
   return (
     <label className={classes(styles.card, onInk && styles.onInk, className)}>
-      <span className={styles.label}>{label}</span>
-      <span className={styles.shown} aria-hidden="true">
+      <span className={typeLook("caption", styles.label)}>{label}</span>
+      <span className={typeLook("body")} aria-hidden="true">
         {shown}
       </span>
       <select
-        className={styles.select}
+        className={typeLook("body", styles.select)}
         aria-label={label}
         value={value}
         onChange={(event) => {

@@ -27,7 +27,5 @@
 
 .message {
   margin: 0;
-  font-size: var(--fs-17);
-  line-height: var(--lh-160);
   color: var(--site-text);
 }

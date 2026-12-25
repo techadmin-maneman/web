@@ -4,9 +4,10 @@
 import { sayKnown } from "../lang/index.ts";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
-import { capsLook } from "@maneman/ui/Caps";
 import type { Choices, FitForm, greyBox } from "@maneman/web-kit/hair-profile";
 import { useId, type KeyboardEvent } from "react";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import shared from "./steps.module.css";
 import styles from "./profile-fields.module.css";
 
@@ -67,7 +68,7 @@ export function Chips<T extends string | number>({
   const titleId = useId();
   return (
     <section className={shared.field} aria-labelledby={titleId}>
-      <h2 className={capsLook(shared.fieldTitle)} id={titleId}>
+      <h2 className={typeLook("secondary", classes(strong, shared.fieldTitle))} id={titleId}>
         {title}
       </h2>
       <div
@@ -126,7 +127,7 @@ export function Figure({
       className={styles.figure}
       label={label}
       error={invalid ? hint : null}
-      look={{ label: shared.fieldLabel, error: shared.hint }}
+      look={{ label: shared.fieldLabel, error: typeLook("body", shared.hint) }}
     >
       {(control) => (
         <TextInput

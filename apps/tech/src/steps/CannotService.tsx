@@ -19,6 +19,8 @@ import { clock } from "../lib/when.ts";
 import { redirect } from "../route.ts";
 import { dropFrame, keepFrame, STUCK, type Queued } from "../store/outbox.ts";
 import { stoppedOf, type Stopped } from "./stopped.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./cannot-service.module.css";
 
 const copy = steps.cannotService;
@@ -67,15 +69,17 @@ function CannotServiceSheet(props: {
     <Sheet labelledBy={titleId} rises={false} held={busy} onClose={props.onCancel}>
       <SheetClose onClose={props.onCancel}>{copy.dismiss}</SheetClose>
       <SheetPanel className={styles.panel}>
-        <h2 className={styles.title} id={titleId}>
+        <h2 className={typeLook("section", styles.title)} id={titleId}>
           {copy.title}
         </h2>
         {problem !== null && <ProblemCard title={problem.title}>{problem.said}</ProblemCard>}
         <div className={styles.photo}>
           <StepMark state={taken ? "done" : "todo"} />
           <span className={styles.words}>
-            <span className={styles.name}>{copy.photo}</span>
-            <span className={styles.state}>{taken ? copy.taken(props.takenAt) : copy.notTaken}</span>
+            <span className={typeLook("secondary", classes(strong, styles.name))}>{copy.photo}</span>
+            <span className={typeLook("secondary", styles.state)}>
+              {taken ? copy.taken(props.takenAt) : copy.notTaken}
+            </span>
           </span>
           {!taken && (
             <Button variant="outline" size="control" onClick={props.onTake}>
@@ -83,8 +87,8 @@ function CannotServiceSheet(props: {
             </Button>
           )}
         </div>
-        {line !== null && <p className={styles.body}>{line}</p>}
-        {!taken && <p className={styles.missing}>{copy.photoFirst}</p>}
+        {line !== null && <p className={typeLook("secondary", styles.body)}>{line}</p>}
+        {!taken && <p className={typeLook("secondary", styles.missing)}>{copy.photoFirst}</p>}
         <Button variant="primary" size="action" disabled={!taken} busy={busy} onClick={() => void keep(props.onClose)}>
           {copy.close[job.badge]}
         </Button>

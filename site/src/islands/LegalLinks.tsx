@@ -6,6 +6,7 @@
 
 import { TextLink } from "@maneman/ui/TextLink";
 import { referral } from "../content/referral.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./LegalLinks.module.css";
 
 export function LegalLinks(props: { alone?: string | undefined; onInk?: boolean }) {
@@ -13,7 +14,7 @@ export function LegalLinks(props: { alone?: string | undefined; onInk?: boolean 
   return (
     <p
       class={[
-        styles.legal,
+        typeLook("caption", styles.legal),
         props.alone === undefined ? undefined : styles.alone,
         props.alone,
         props.onInk === true ? styles.onInk : undefined,

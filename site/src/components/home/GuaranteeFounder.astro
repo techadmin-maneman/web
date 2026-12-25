@@ -4,6 +4,8 @@
 // the founder's own fit, as the Gurgaon page does (ADR 0321): after the note on a phone; on a laptop the guarantee and
 // the note run down the left, and the film stands beside both on the right, in the order a keyboard reaches them, so
 // the note unfolds downward and nothing beside it moves.
+import { classes } from "@maneman/ui/classes";
+import { strong, typeLook } from "@maneman/ui/type";
 import FilmCard from "../FilmCard.astro";
 import FounderNote from "../../islands/home/FounderNote.tsx";
 import { founderNote, guarantee, type Film } from "../../content/site.ts";
@@ -19,14 +21,14 @@ const { film } = Astro.props;
 <section class="band ground-white" data-section="guarantee">
   <div class:list={["container pair", { "with-film": film !== undefined }]}>
     <div class="guarantee-part">
-      <h2 class="eyebrow">{guarantee.label}</h2>
+      <h2 class={typeLook("secondary", classes(strong, "eyebrow"))}>{guarantee.label}</h2>
       <p class="guarantee">{guarantee.text}</p>
     </div>
     {isShown(founderNote) && (
       <div class="founder-part" data-section="founder">
-        <h2 class="eyebrow">{founderNote.label}</h2>
+        <h2 class={typeLook("secondary", classes(strong, "eyebrow"))}>{founderNote.label}</h2>
         <FounderNote paragraphs={founderNote.paragraphs} more={founderNote.more} />
-        <p class="signature">
+        <p class={typeLook("body", "signature")}>
           <span class="name">{founderNote.name}</span>
           <span class="role">{founderNote.signature}</span>
         </p>
@@ -66,7 +68,6 @@ const { film } = Astro.props;
     display: flex;
     flex-direction: column;
     margin: var(--sp-16) 0 0;
-    font-size: var(--site-fs-body);
   }
   .name {
     font-weight: var(--weight-semibold);

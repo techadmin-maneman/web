@@ -3,7 +3,6 @@
 .left,
 .late {
   flex-shrink: 0;
-  font-size: var(--fs-14);
   white-space: nowrap;
 }
 

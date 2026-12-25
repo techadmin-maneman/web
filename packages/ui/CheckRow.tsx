@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { ICONS, type IconWeight } from "@maneman/brand/icons";
 import { Icon } from "./Icon.tsx";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./check-row.module.css";
 
 export function CheckRow({
@@ -24,7 +25,7 @@ export function CheckRow({
       <span className={classes(styles.box, done && styles.boxDone)}>
         {done && <Icon d={ICONS.tick} size="md" weight={tickWeight} />}
       </span>
-      <span className={classes(styles.words, done && styles.wordsDone)}>{children}</span>
+      <span className={classes(typeLook("body", styles.words), done && styles.wordsDone)}>{children}</span>
     </button>
   );
 }
