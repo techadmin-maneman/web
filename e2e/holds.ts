@@ -30,11 +30,20 @@ const PHONES = [390, 375, 360];
 /** The least room a label keeps, in px, so the few by which one machine draws its letters wider do not break it. */
 const LABEL_ROOM = 8;
 
-/** Each button's label stands on one line on every phone, with room to spare. The page is left at the narrowest. */
-export async function labelsKeepTheirLine(page: Page, buttons: readonly Locator[]): Promise<void> {
+/** Each button's label stands on one line on every phone, with room to spare, and the buttons stand side by side at the
+ *  widths named, one above the other at the rest. The page is left at the narrowest. */
+export async function labelsKeepTheirLine(
+  page: Page,
+  buttons: readonly Locator[],
+  beside: readonly number[] = PHONES,
+): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
   for (const width of PHONES) {
     await page.setViewportSize({ width, height: 800 });
+    const tops = await Promise.all(buttons.map(async (button) => (await button.boundingBox())?.y));
+    expect(new Set(tops).size, `rows of buttons at ${String(width)} px`).toBe(
+      beside.includes(width) ? 1 : buttons.length,
+    );
     for (const button of buttons) {
       const room = await button.evaluate((box: HTMLElement) => {
         const drawn = box.getBoundingClientRect().width;
