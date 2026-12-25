@@ -1,6 +1,7 @@
 // The library page's boxes and ticks (./LibraryPage.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { useId, useState } from "react";
 import { CheckRow } from "../CheckRow.tsx";
 import { CodeField } from "../CodeField.tsx";
 import {
@@ -33,7 +34,18 @@ import { WordsField } from "../WordsField.tsx";
 import { Icon } from "../Icon.tsx";
 import { addresses } from "./addresses.tsx";
 import styles from "./library-page.module.css";
-import { EVERY_GROUND, Force, Kept, nothing, shown, touched, type Ground, type Sample } from "./sample.tsx";
+import {
+  EVERY_GROUND,
+  focused,
+  Kept,
+  nothing,
+  over,
+  reached,
+  shown,
+  touched,
+  type Ground,
+  type Sample,
+} from "./sample.tsx";
 import { FIELDS, LONG_LINE, LONG_NAME, PEOPLE, STATES } from "./words.ts";
 
 /** A box in its field, with what it says beneath or what is wrong with it. */
@@ -96,22 +108,36 @@ const count = (start: number) => (
   </Kept>
 );
 
-const flip = (id: string, start: boolean, off = false) => (
-  <div className={styles.row}>
-    <span id={id}>{FIELDS.reminders}</span>
-    <Kept start={start}>
-      {(on, keep) => (
-        <Switch
-          checked={on}
-          disabled={off}
-          labelledBy={id}
-          onToggle={() => {
-            keep(!on);
-          }}
-        />
-      )}
-    </Kept>
-  </div>
+function Flip({ start = false, off = false }: { start?: boolean; off?: boolean }) {
+  const id = useId();
+  const [on, setOn] = useState(start);
+  return (
+    <div className={styles.row}>
+      <span id={id}>{FIELDS.reminders}</span>
+      <Switch
+        checked={on}
+        disabled={off}
+        labelledBy={id}
+        onToggle={() => {
+          setOn(!on);
+        }}
+      />
+    </div>
+  );
+}
+
+const files = () => <FileInput aria-label={FIELDS.file} />;
+const picked = () => <FilePick words={FIELDS.file} />;
+
+const photos = (look: "button" | "tile" | "words") => (
+  <PhotoPick
+    look={look}
+    {...(look === "words" ? {} : { icon: ACTION_ICONS.plus })}
+    label={FIELDS.photos}
+    onPick={nothing}
+  >
+    {look === "tile" ? <Icon d={ACTION_ICONS.plus} size="md" /> : FIELDS.photos}
+  </PhotoPick>
 );
 
 export const boxes: readonly Sample[] = [
@@ -123,7 +149,7 @@ export const boxes: readonly Sample[] = [
   ...shown(
     "TextInput",
     [
-      ...touched((ground) => text(ground)),
+      ...focused((ground) => text(ground)),
       [STATES.empty, (ground) => text(ground, { value: "" })],
       [STATES.wrong, (ground) => text(ground, { label: FIELDS.price, value: "0", error: FIELDS.zero })],
       [STATES.off, (ground) => text(ground, { off: true })],
@@ -153,7 +179,7 @@ export const boxes: readonly Sample[] = [
     ["As a pill", () => <DayInput pill aria-label={FIELDS.day} shown="Sat 26 Dec" defaultValue="2026-12-26" />],
   ]),
   ...shown("Select", [
-    ...touched(() =>
+    ...focused(() =>
       boxed(FIELDS.city, (control) => (
         <Select {...control}>
           <ChoiceOptions choices={FIELDS.cities.map((city) => [city, city])} />
@@ -229,7 +255,7 @@ export const boxes: readonly Sample[] = [
     ],
   ]),
   ...shown("TextArea", [
-    ...touched(() => boxed(FIELDS.note, (control) => <TextArea {...control} defaultValue={FIELDS.noteText} />)),
+    ...focused(() => boxed(FIELDS.note, (control) => <TextArea {...control} defaultValue={FIELDS.noteText} />)),
     [
       STATES.off,
       () => boxed(FIELDS.note, (control) => <TextArea {...control} disabled defaultValue={FIELDS.noteText} />),
@@ -249,7 +275,7 @@ export const boxes: readonly Sample[] = [
   ...shown(
     "MobileInput",
     [
-      ...touched((ground) => (
+      ...focused((ground) => (
         <MobileInput
           prefix="+91"
           onInk={ground === "ink"}
@@ -270,30 +296,28 @@ export const boxes: readonly Sample[] = [
       [STATES.empty, () => <CodeField label={FIELDS.code} value="" onChange={nothing} />],
       ["Typing", () => <CodeField label={FIELDS.code} value="419" onChange={nothing} />],
       [STATES.wrong, () => <CodeField invalid label={FIELDS.code} value="419027" onChange={nothing} />],
+      reached(() => <CodeField label={FIELDS.code} value="419" onChange={nothing} />),
       [STATES.off, () => <CodeField disabled label={FIELDS.code} value="419027" onChange={nothing} />],
     ],
     EVERY_GROUND,
   ),
   ...shown("SearchInput", [
-    ...touched(() => <SearchInput label={FIELDS.find} value="" onChange={nothing} />),
+    ...focused(() => <SearchInput label={FIELDS.find} value="" onChange={nothing} />),
     [STATES.filled, () => <SearchInput label={FIELDS.find} value={PEOPLE.rohan} onChange={nothing} />],
   ]),
   ...shown("Checkbox", [
-    ...touched(() => tick({})),
+    ...focused(() => tick({})),
     [STATES.chosen, () => tick({ on: true })],
     ["Some of them", () => tick({ some: true, label: FIELDS.some })],
     [STATES.off, () => tick({ on: true, off: true })],
     [STATES.lines, () => tick({ label: LONG_LINE })],
   ]),
   ...shown("CheckRow", [
-    [
-      STATES.rest,
-      () => (
-        <CheckRow done={false} onToggle={nothing}>
-          {FIELDS.tick}
-        </CheckRow>
-      ),
-    ],
+    ...focused(() => (
+      <CheckRow done={false} onToggle={nothing}>
+        {FIELDS.tick}
+      </CheckRow>
+    )),
     [
       STATES.chosen,
       () => (
@@ -304,7 +328,7 @@ export const boxes: readonly Sample[] = [
     ],
   ]),
   ...shown("Radio", [
-    ...touched(() => <Radio name="library-rest" label={FIELDS.full} detail={FIELDS.fullDetail} />),
+    ...focused(() => <Radio name="library-rest" label={FIELDS.full} detail={FIELDS.fullDetail} />),
     [STATES.chosen, () => <Radio defaultChecked name="library-on" label={FIELDS.full} />],
     [STATES.off, () => <Radio disabled name="library-off" label={FIELDS.none} />],
   ]),
@@ -336,44 +360,20 @@ export const boxes: readonly Sample[] = [
     ["card"],
   ),
   ...shown("Switch", [
-    ...touched(() => flip("library-switch", false)),
-    [STATES.chosen, () => flip("library-switch-on", true)],
-    [STATES.off, () => flip("library-switch-off", true, true)],
+    ...focused(() => <Flip />),
+    [STATES.chosen, () => <Flip start />],
+    [STATES.off, () => <Flip start off />],
   ]),
-  ...shown("Stepper", [
-    [STATES.rest, () => count(4)],
-    ["At its least", () => count(0)],
-    ["At its most", () => count(6)],
-  ]),
+  ...shown("Stepper", [...touched(() => count(4)), ["At its least", () => count(0)], ["At its most", () => count(6)]]),
   ...shown("RangeInput", [[STATES.rest, () => <RangeInput aria-label={FIELDS.share} defaultValue={20} />]]),
-  ...shown("FileInput", [[STATES.rest, () => <FileInput aria-label={FIELDS.file} />]]),
-  ...shown("FilePick", [[STATES.rest, () => <FilePick words={FIELDS.file} />]]),
-  ...shown(
-    "PhotoPick",
-    (["button", "tile", "words"] as const).map((look) => [
-      `As ${look === "words" ? "words" : `a ${look}`}`,
-      () => (
-        <PhotoPick
-          look={look}
-          {...(look === "words" ? {} : { icon: ACTION_ICONS.plus })}
-          label={FIELDS.photos}
-          onPick={nothing}
-        >
-          {look === "tile" ? <Icon d={ACTION_ICONS.plus} size="md" /> : FIELDS.photos}
-        </PhotoPick>
-      ),
-    ]),
-  ),
-  ...addresses,
-  ...shown("ScanField", [
-    [STATES.rest, () => <ScanField words={FIELDS.scan} onScan={nothing} />],
-    [
-      STATES.focus,
-      () => (
-        <Force as="focus-visible">
-          <ScanField words={FIELDS.scan} onScan={nothing} />
-        </Force>
-      ),
-    ],
+  ...shown("FileInput", [[STATES.rest, files], over(files), reached(files)]),
+  ...shown("FilePick", [[STATES.rest, picked], over(picked), reached(picked)]),
+  ...shown("PhotoPick", [
+    ["As a button", () => photos("button")],
+    ["As a tile", () => photos("tile")],
+    ["As words", () => photos("words")],
+    reached(() => photos("tile")),
   ]),
+  ...addresses,
+  ...shown("ScanField", [...focused(() => <ScanField words={FIELDS.scan} onScan={nothing} />)]),
 ];

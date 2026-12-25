@@ -79,7 +79,8 @@ function commitBuilt(): string {
 
 /**
  * The page a local build adds for the people building the app, which no other build carries and nobody is served: the
- * library's (packages/ui/shown/LibraryPage.tsx). The budget counts what ships, so it is left out of it.
+ * library's (packages/ui/shown/LibraryPage.tsx). The budget counts what ships, so it is left out of it. What the page
+ * alone fetches beside it, as a calendar in an app that has none, is counted: some 21 KB of the client app's local build.
  */
 const LOCAL_ONLY = "LibraryPage-";
 

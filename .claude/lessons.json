@@ -7139,6 +7139,32 @@
    "added": "2026-12-25",
    "ref": "test/node/tooling/ci-workflow.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M625",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a sample named for a state looks different from the same part without it, and nothing in it is cut or stretched past what holds it",
+   "source": "PR 66 review round 2: Segmented and RowOpener under the pointer drawn as at rest; what opens stretched across the page",
+   "added": "2026-12-25",
+   "ref": "e2e/kit/judge.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M626",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "each look a part's stylesheet gives a pointer, a press or the keyboard has a sample on the library page",
+   "source": "PR 66 review round 2: some twenty hover and focus looks had no picture",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/library-page.test.ts",
+   "automate": "test"
   }
  ]
 }

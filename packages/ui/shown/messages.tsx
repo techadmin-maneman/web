@@ -17,6 +17,7 @@ import { NoticeLine } from "../NoticeLine.tsx";
 import { ProblemCard } from "../ProblemCard.tsx";
 import { FormRefusal, Refusal, Refused } from "../Refusal.tsx";
 import { Failed, Loading, PanelFailed, PanelLoading, PanelMissing } from "../States.tsx";
+import { IconActions } from "../icon-actions.ts";
 import { Toast } from "../Toast.tsx";
 import { UpdateReady } from "../UpdateReady.tsx";
 import { VisuallyHidden } from "../VisuallyHidden.tsx";
@@ -169,14 +170,16 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
     [
       STATES.icon,
       () => (
-        <DeleteAction
-          name={PEOPLE.rohan}
-          icon={ACTION_ICONS.trash}
-          tone="danger"
-          send={taken}
-          refusal={() => SAID.wrong}
-          onDeleted={nothing}
-        />
+        <IconActions.Provider value>
+          <DeleteAction
+            name={PEOPLE.rohan}
+            icon={ACTION_ICONS.trash}
+            tone="danger"
+            send={taken}
+            refusal={() => SAID.wrong}
+            onDeleted={nothing}
+          />
+        </IconActions.Provider>
       ),
     ],
     [

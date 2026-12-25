@@ -18,7 +18,7 @@ let dist = "";
 let root = "";
 
 /**
- * A built app: its page, the scripts it loads, a section loaded when it opens, a local build's parts page, and a
+ * A built app: its page, the scripts it loads, a section loaded when it opens, a local build's library page, and a
  * service worker if asked; built for the environment named.
  */
 function built(page: string, withWorker: boolean, environment = "staging"): string {
@@ -78,8 +78,8 @@ describe("what a service worker keeps", () => {
     ]);
   });
 
-  // The parts page a local build adds is never served to a phone (apps/tech/src/main.tsx); any other build counts it.
-  it("leaves out a local build's parts page, and only a local build's", () => {
+  // The library's page is in a local build alone (packages/ui/shown/LibraryPage.tsx); any other build counts it.
+  it("leaves out a local build's library page, and only a local build's", () => {
     expect(names(precachedScripts(built(PAGE, true, "local")))).toEqual([
       "assets/SettingsScreen-d4.js",
       "assets/index-a1.js",

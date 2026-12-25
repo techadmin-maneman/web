@@ -58,6 +58,25 @@ const DRAWS_NOTHING = [
   "words",
 ];
 
+/** The looks a stylesheet gives a control a pointer is over, one pressed and one the keyboard is on, by their samples. */
+const FORCED = [
+  [/:hover/, "pointer over"],
+  [/:active/, "pressed"],
+  [/:focus-(?:visible|within)/, "keyboard focus"],
+] as const;
+
+/**
+ * Looks with no sample: those of what stands only in a thing that opens, which has one picture, at rest; and in `forms`, a
+ * screen's own rule, which no part draws. It may only get shorter.
+ */
+const OPEN_ALONE = [
+  "calendar: pointer over",
+  "calendar: keyboard focus",
+  "forms: keyboard focus",
+  "search-menu: pointer over",
+  "time-grid: pointer over",
+];
+
 const shown = new Set(LIBRARY_SAMPLES.map(({ part }) => part));
 
 describe("the library's page", () => {
@@ -74,6 +93,24 @@ describe("the library's page", () => {
   it("shows nothing the package does not export", () => {
     const drawn = new Set(modules.flatMap(({ text }) => drawnBy(text)));
     expect([...shown].filter((part) => !drawn.has(part))).toEqual([]);
+  });
+
+  it("shows each look a part's stylesheet gives a pointer, a press or the keyboard", () => {
+    const owed = readdirSync(UI)
+      .filter((file) => file.endsWith(".module.css"))
+      .flatMap((sheet) => {
+        const rules = readFileSync(`${UI}/${sheet}`, "utf8");
+        const parts = modules.flatMap(({ text }) => (text.includes(`"./${sheet}"`) ? drawnBy(text) : []));
+        const states = LIBRARY_SAMPLES.filter(({ part }) => parts.includes(part)).map(({ state }) =>
+          state.toLowerCase(),
+        );
+        // A button's "states" are a row of them all.
+        return FORCED.filter(
+          ([rule, state]) =>
+            rule.test(rules) && !states.some((each) => each.includes(state) || each.endsWith(", states")),
+        ).map(([, state]) => `${sheet.replace(".module.css", "")}: ${state}`);
+      });
+    expect(owed).toEqual(OPEN_ALONE);
   });
 
   it("names each state of a part once, and each thing that opens once", () => {

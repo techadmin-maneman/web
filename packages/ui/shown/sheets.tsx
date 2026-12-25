@@ -25,13 +25,20 @@ import { ToggleButton } from "../ToggleButton.tsx";
 import { typeLook } from "../type.ts";
 import { FACTS, LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
-import { Kept, nothing, opening, PressedOpen, shown, touched, type Sample } from "./sample.tsx";
+import { focused, Kept, nothing, onCards, opening, PressedOpen, shown, touched, type Sample } from "./sample.tsx";
 import { ACTS, DAYS, FIELDS, LONG_LINE, PEOPLE, SAID, STATES } from "./words.ts";
 
 const people = [
   { key: "rohan", label: PEOPLE.rohan, detail: PEOPLE.area, onChoose: nothing },
   { key: "karan", label: PEOPLE.karan, detail: PEOPLE.otherArea, onChoose: nothing },
 ];
+
+/** A search as the console's head holds it: a box of its own width, its results no wider. */
+const searched = (groups: Parameters<typeof SearchMenu>[0]["groups"]) => (
+  <div className={styles.searched}>
+    <SearchMenu open label={FIELDS.find} value={PEOPLE.rohan} onChange={nothing} groups={groups} none={SAID.none} />
+  </div>
+);
 
 const cityMenu = (look: "field" | "box") => (
   <Kept<string> start={FIELDS.cities[0]}>
@@ -99,7 +106,10 @@ const drawer = (wide: boolean) => (
   </Drawer>
 );
 
-export const sheets: readonly Sample[] = [
+/** What a menu's panel holds. */
+const IN_MENUS = ["PopoverGroup", "PopoverHeading", "PopoverNote", "PopoverItem", "PopoverLink"];
+
+export const sheets: readonly Sample[] = onCards(IN_MENUS, [
   opening("Sheet", STATES.open, "sheet", () => (
     <Sheet labelledBy="library-sheet" onClose={nothing} onCancel={nothing}>
       <SheetClose onClose={nothing}>{ACTS.close}</SheetClose>
@@ -118,7 +128,7 @@ export const sheets: readonly Sample[] = [
   ...shown(
     "SheetClose",
     [
-      ...touched(() => <SheetClose onClose={nothing}>{ACTS.close}</SheetClose>),
+      ...focused(() => <SheetClose onClose={nothing}>{ACTS.close}</SheetClose>),
       [
         "Quiet",
         () => (
@@ -272,33 +282,26 @@ export const sheets: readonly Sample[] = [
     [
       STATES.rest,
       () => (
-        <Kept start="">
-          {(text, keep) => (
-            <SearchMenu
-              label={FIELDS.find}
-              value={text}
-              onChange={keep}
-              groups={[]}
-              none={SAID.none}
-              keyHint="/"
-              open={false}
-            />
-          )}
-        </Kept>
+        <div className={styles.searched}>
+          <Kept start="">
+            {(text, keep) => (
+              <SearchMenu
+                label={FIELDS.find}
+                value={text}
+                onChange={keep}
+                groups={[]}
+                none={SAID.none}
+                keyHint="/"
+                open={false}
+              />
+            )}
+          </Kept>
+        </div>
       ),
     ],
   ]),
-  opening("SearchMenu", STATES.open, "search", () => (
-    <SearchMenu
-      open
-      label={FIELDS.find}
-      value={PEOPLE.rohan}
-      onChange={nothing}
-      groups={[{ key: "clients", name: LISTS.client, results: people }]}
-      none={SAID.none}
-    />
-  )),
-  opening("SearchMenu", STATES.empty, "search-empty", () => (
-    <SearchMenu open label={FIELDS.find} value={PEOPLE.rohan} onChange={nothing} groups={[]} none={SAID.none} />
-  )),
-];
+  opening("SearchMenu", STATES.open, "search", () =>
+    searched([{ key: "clients", name: LISTS.client, results: people }]),
+  ),
+  opening("SearchMenu", STATES.empty, "search-empty", () => searched([])),
+]);

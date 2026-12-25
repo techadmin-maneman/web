@@ -25,7 +25,8 @@ export default defineConfig({
   expect: {
     // Two alike are taken before one is compared, and a group may be 15,000 px tall.
     timeout: 30_000,
-    toHaveScreenshot: { threshold: 0.2, maxDiffPixels: 10, animations: "disabled", caret: "hide", scale: "css" },
+    // White on the page's grey is 0.046 apart: a looser look passes a card that lost its ground, a closer one sees a curve smoothed anew.
+    toHaveScreenshot: { threshold: 0.04, maxDiffPixels: 10, animations: "disabled", caret: "hide", scale: "css" },
   },
   use: {
     // The builds' policies refuse a style that is added, and the run adds the one that stills the motion.

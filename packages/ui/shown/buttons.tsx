@@ -2,7 +2,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { BRAND_MARKS, CLIENT_ICONS, GLYPHS, ICONS, ICON_SIZES } from "@maneman/brand/icons";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ActionTips } from "../ActionTips.tsx";
 import { BUTTON_VARIANTS, Button, ButtonLink, RowButton, type ButtonVariant } from "../Button.tsx";
 import { BackButton, CancelButton } from "../CancelButton.tsx";
@@ -23,10 +23,12 @@ import styles from "./library-page.module.css";
 import {
   Held,
   EVERY_GROUND,
+  focused,
   Force,
   Kept,
   nothing,
   opening,
+  pressed,
   shown,
   Stage,
   touched,
@@ -61,7 +63,10 @@ const look = (variant: ButtonVariant): readonly Sample[] =>
       [
         `${variant}, states`,
         () => (
-          <div className={styles.row}>
+          <div className={styles.row} data-each>
+            <Button variant={variant} size="control">
+              {ACTS.save}
+            </Button>
             {(["hover", "active", "focus-visible"] as const).map((as) => (
               <Force as={as} key={as}>
                 <Button variant={variant} size="control">
@@ -84,6 +89,9 @@ const look = (variant: ButtonVariant): readonly Sample[] =>
     ],
     ON_INK.includes(variant) ? INK : PAPER,
   );
+
+/** An action as the console draws it, its icon in place of its words. */
+const asIcon = (action: ReactNode) => <IconActions.Provider value>{action}</IconActions.Provider>;
 
 /** The words of an action drawn as its icon, shown as the keyboard comes to it. */
 function TipShown() {
@@ -113,11 +121,12 @@ export const buttons: readonly Sample[] = [
   ...shown("Button", [
     [
       STATES.icon,
-      () => (
-        <Button variant="primary" size="control" icon={ACTION_ICONS.plus}>
-          {ACTS.book}
-        </Button>
-      ),
+      () =>
+        asIcon(
+          <Button variant="secondary" size="control" icon={ACTION_ICONS.plus}>
+            {ACTS.book}
+          </Button>,
+        ),
     ],
     [
       STATES.long,
@@ -138,7 +147,7 @@ export const buttons: readonly Sample[] = [
   ]),
   ...shown("RowButton", [
     ...touched(() => <RowButton>{ACTS.assign}</RowButton>),
-    [STATES.icon, () => <RowButton icon={ACTION_ICONS.pencil}>{ACTS.change}</RowButton>],
+    [STATES.icon, () => asIcon(<RowButton icon={ACTION_ICONS.pencil}>{ACTS.assign}</RowButton>)],
     [STATES.busy, () => <RowButton busy>{ACTS.assign}</RowButton>],
     [STATES.off, () => <RowButton disabled>{ACTS.assign}</RowButton>],
   ]),
@@ -230,15 +239,15 @@ export const buttons: readonly Sample[] = [
     touched(() => <DocumentButton icon={CLIENT_ICONS.receipt}>{ACTS.download}</DocumentButton>),
   ),
   ...shown("Pressable", [
-    ...touched(() => <Pressable>{ACTS.more}</Pressable>),
+    ...focused(() => <Pressable>{ACTS.more}</Pressable>),
     [STATES.off, () => <Pressable disabled>{ACTS.more}</Pressable>],
   ]),
   ...shown("HoldButton", [
-    ...touched(() => (
+    ...focused(() => (
       <HoldButton sub={ACTS.holdSub} holdingSub={ACTS.holding} onHeld={nothing}>
         {ACTS.hold}
       </HoldButton>
-    )).filter(([state]) => state !== STATES.pressed),
+    )),
     [
       "Being held",
       () => (
@@ -255,7 +264,8 @@ export const buttons: readonly Sample[] = [
   ...shown(
     "Shutter",
     [
-      ...touched(() => <Shutter label={ACTS.photo} onTake={nothing} />),
+      ...focused(() => <Shutter label={ACTS.photo} onTake={nothing} />),
+      pressed(() => <Shutter label={ACTS.photo} onTake={nothing} />),
       [STATES.busy, () => <Shutter saving label={ACTS.photo} onTake={nothing} />],
       [STATES.off, () => <Shutter disabled label={ACTS.photo} onTake={nothing} />],
     ],

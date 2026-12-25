@@ -12,6 +12,7 @@ import { SettingPairs } from "../SettingsLayout.tsx";
 import { TextButton } from "../TextLink.tsx";
 import { FACTS, LISTS } from "./page-words.ts";
 import {
+  focused,
   Kept,
   nothing,
   onCards,
@@ -208,14 +209,11 @@ export const facts: readonly Sample[] = onCards(IN_PANELS, [
   ]),
   ...shown("ReadLines", [[STATES.rest, () => <ReadLines>{FACTS.noteLines}</ReadLines>]]),
   ...shown("SettingRow", [
-    [
-      STATES.rest,
-      () => (
-        <SettingRow label={FACTS.radius} unit={FIELDS.metres}>
-          {(control) => <NumberInput {...control} width="figure" defaultValue={150} />}
-        </SettingRow>
-      ),
-    ],
+    ...focused(() => (
+      <SettingRow label={FACTS.radius} unit={FIELDS.metres}>
+        {(control) => <NumberInput {...control} width="figure" defaultValue={150} />}
+      </SettingRow>
+    )),
     [
       STATES.wrong,
       () => (

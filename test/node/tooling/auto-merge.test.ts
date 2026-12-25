@@ -81,6 +81,8 @@ describe("a pull request touching money or personal data", () => {
     "e2e/kit/pictures.kit.ts",
     "playwright.kit.config.ts",
     "scripts/ci/kit-pictures.ts",
+    "scripts/lib/still.ts",
+    "e2e/holds.ts",
   ])("waits for the label where %s changes: a shared part's kept picture, or what judges it", (file) => {
     const pictures = { ...PULL, files: [file] };
     expect(mergeVerdict(pictures, FULL).merge).toBe(false);
