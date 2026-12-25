@@ -343,16 +343,10 @@
   color: var(--ui-text);
 }
 
-/* What the change costs. */
-.sheet .terms {
+/* What the change costs. First, it is straight beneath the sheet's head, which has a line of its own once the body scrolls. */
+.sheet .terms:not(:first-child) {
   padding-top: var(--sp-16);
   border-top: var(--hairline) solid var(--ui-line);
-}
-
-/* Straight beneath the sheet's head, which has a line of its own once the body scrolls. */
-.sheet .terms:first-child {
-  padding-top: 0;
-  border-top: 0;
 }
 
 .sheet .terms.charged {

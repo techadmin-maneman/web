@@ -13,7 +13,7 @@ import { apiDate } from "./when.ts";
 import { readPosition } from "./where.ts";
 
 /** Not raised; with ops since a time, and whether they said they are safe; or not gone, and when it was tried. */
-export type SosState =
+type SosState =
   | { readonly state: "none" }
   | { readonly state: "sent"; readonly at: string; readonly safe: boolean }
   | { readonly state: "failed"; readonly at: string };
