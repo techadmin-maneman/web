@@ -174,3 +174,16 @@
   height: var(--sp-24);
   fill: currentcolor;
 }
+
+/* The head of the console's menu: the mark, and the name at 0.36 of its height (LOCKUP, @maneman/brand/marks). */
+.navMark,
+.navBrand {
+  flex-shrink: 0;
+  width: auto;
+  height: var(--sp-32);
+  fill: var(--nav-mark);
+}
+
+.navBrand {
+  height: calc(var(--sp-32) * 0.36);
+}
