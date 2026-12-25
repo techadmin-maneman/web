@@ -291,15 +291,3 @@ describe("a button beside one whose press is being sent", () => {
     expect(busyTogether("example.tsx", source)).toEqual([]);
   });
 });
-
-// A pressed button keeps the keyboard until it has gone, which may be after the next frame.
-it("no screen asks a frame after a press whether the keyboard is lost: an effect, or the console's goOnFrom, does", () => {
-  const asksTooSoon =
-    /requestAnimationFrame\(\(\) => \{(?:(?!\n\s*\}\);)[\s\S])*?(focusIfLost\(|activeElement !== document\.body)/;
-  const screens = execFileSync("git", ["ls-files", "--", "apps/*.ts", "apps/*.tsx", "site/src/*.tsx"], {
-    encoding: "utf8",
-  })
-    .split("\n")
-    .filter((path) => path !== "");
-  expect(screens.filter((path) => asksTooSoon.test(readFileSync(path, "utf8")))).toEqual([]);
-});

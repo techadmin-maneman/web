@@ -20,15 +20,20 @@ interface Drawn {
   readonly given: ReadonlyMap<string, string>;
 }
 
-/** Every button in a file with words of its own, and what it is given. */
+/** The library's buttons, and links drawn as one, that take a look. */
+const BUTTONS_THAT_LOOK = new Set(["ActionWithMissing", "Button", "ButtonLink", "DrawerButton", "OpsButtonLink"]);
+
+/** Every button in a file, its words, and what it is given. */
 function buttonsIn(file: string, source: string): Drawn[] {
   const found: Drawn[] = [];
   const visit = (node: ts.Node) => {
-    if (ts.isJsxElement(node) && node.openingElement.tagName.getText() === "Button") {
-      const given = node.openingElement.attributes.properties
+    const tag = ts.isJsxElement(node) ? node.openingElement : node;
+    const isDrawn = ts.isJsxOpeningElement(tag) || ts.isJsxSelfClosingElement(tag);
+    if (isDrawn && !ts.isJsxOpeningElement(node) && BUTTONS_THAT_LOOK.has(tag.tagName.getText())) {
+      const given = tag.attributes.properties
         .filter(ts.isJsxAttribute)
         .map((each) => [each.name.getText(), each.initializer?.getText() ?? "true"] as const);
-      const words = node.children.map((child) => child.getText().trim()).join("");
+      const words = ts.isJsxElement(node) ? node.children.map((child) => child.getText().trim()).join("") : "";
       found.push({ file, words: words.replace(/^\{|\}$/g, ""), given: new Map(given) });
     }
     node.forEachChild(visit);
@@ -39,9 +44,10 @@ function buttonsIn(file: string, source: string): Drawn[] {
 
 const BUTTONS = FILES.flatMap((file) => buttonsIn(file, readFileSync(file, "utf8")));
 
+const isRed = ({ given }: Drawn) => given.get("variant")?.includes('"destructive"') === true;
+
 /** Red before the last press: a button that is never busy sends nothing, so another press comes after it. */
-const redTooSoon = (buttons: readonly Drawn[]) =>
-  buttons.filter(({ given }) => given.get("variant") === '"destructive"' && !given.has("busy"));
+const redTooSoon = (buttons: readonly Drawn[]) => buttons.filter((each) => isRed(each) && !each.given.has("busy"));
 
 /** The last press of each decline, by file and words. */
 const DECLINES = [
@@ -54,14 +60,21 @@ const DECLINES = [
 
 describe("the last press", () => {
   it("is the only one in solid red", () => {
-    expect(BUTTONS.filter(({ given }) => given.get("variant") === '"destructive"').length).toBeGreaterThan(0);
+    expect(BUTTONS.filter(isRed).length).toBeGreaterThan(0);
     expect(redTooSoon(BUTTONS).map(({ file, words }) => `${file}: ${words}`)).toEqual([]);
   });
 
-  it("would be found in red a press too soon", () => {
-    const opens = `<Button variant="destructive" onClick={() => ask()}>{copy.open}</Button>`;
-    const sends = `<Button variant="destructive" busy={busy} onClick={erase}>{copy.erase}</Button>`;
+  it.each([
+    ["on a button", `<Button variant="destructive" onClick={() => ask()}>{copy.open}</Button>`],
+    ["on one of two looks", `<Button variant={due ? "destructive" : "secondary"} onClick={ask}>{copy.open}</Button>`],
+    ["on what opens a drawer", `<DrawerButton variant="destructive" label={copy.open} drawer={drawer} />`],
+    ["on a link", `<ButtonLink variant="destructive" to="/erase">{copy.open}</ButtonLink>`],
+  ])("would be found in red a press too soon, %s", (_where, opens) => {
     expect(redTooSoon(buttonsIn("example.tsx", opens))).toHaveLength(1);
+  });
+
+  it("is let be in red", () => {
+    const sends = `<Button variant="destructive" busy={busy} onClick={erase}>{copy.erase}</Button>`;
     expect(redTooSoon(buttonsIn("example.tsx", sends))).toEqual([]);
   });
 
