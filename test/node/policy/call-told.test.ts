@@ -115,18 +115,18 @@ describe("a note or a message", () => {
     ["मनीष", "Nisha"],
     ["दीपा", "Deep"],
   ])("does not take a name that only sounds as theirs for theirs: %s and %s", (first_name, other) => {
-    const theirs = {
-      first_name,
-      staff_notes: [wrote(`Please call ${other} on Sunday`)],
-      chats: [wrote(`${other} will call`)],
-    };
-    const told = toldOfThem(["first_name", "staff_notes", "chats"], theirs);
-    expect(told).toContain(first_name);
-    expect(told).not.toContain(other);
+    const about = [wrote(`${other} likes mornings`)];
+    const told = (name: string, others: readonly string[] = []) =>
+      toldOfThem(
+        ["first_name", "staff_notes", "chats"],
+        { first_name: name, staff_notes: about, chats: about },
+        others,
+      );
+    // Every other word of it may go, so it does of somebody of that name as we have it written.
+    expect(told(other)).toContain(`${other} likes mornings`);
+    expect(told(first_name)).not.toContain(other);
     // The name of somebody else is still known by its sound.
-    expect(toldOfThem(["full_name", "staff_notes"], { ...theirs, full_name: other }, [first_name])).not.toContain(
-      "Sunday",
-    );
+    expect(told(other, [first_name])).not.toContain("mornings");
   });
 
   it("says who wrote it, and is quoted as theirs", () => {
