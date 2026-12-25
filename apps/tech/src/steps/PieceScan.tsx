@@ -62,7 +62,7 @@ function Row({ name, last = false, children }: { name: string; last?: boolean; c
 /**
  * What is expected: the product, the spec it is made to, and on a replacement the piece it replaces, with why it came
  * off where that was before it was due. Headed to scan the piece, or to pick it where it has no label; the heading
- * takes the focus as one turns to the other, since the link tapped is gone.
+ * takes the focus as one turns to the other, since the button tapped is gone.
  */
 export function Expected(props: {
   job: Job;

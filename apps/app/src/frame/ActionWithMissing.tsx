@@ -1,5 +1,5 @@
 // A form's one action with what it waits for beneath it (@maneman/ui/Missing; docs/prompts/client-redesign.md, "Copy"):
-// disabled while something is missing, which its line says, or while it is busy or otherwise held.
+// disabled while something is missing, which its line says, or while it is held; busy, it keeps the keyboard.
 
 import { Button, type ButtonSize, type ButtonVariant } from "@maneman/ui/Button";
 import { describedBy, Missing } from "@maneman/ui/Missing";

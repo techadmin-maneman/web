@@ -61,7 +61,7 @@ const LIGHT_PAIRINGS: readonly Pairing[] = [
   { text: "--ink-900", ground: "--cool-100", where: "a problem card’s words under a pointer" },
   { text: "--ink-900", ground: "--cool-200", where: "a quiet button’s words, pressed" },
   { text: "--red-700", ground: "--cool-100", where: "a problem card’s title under a pointer" },
-  { text: "--red-700", ground: "--disabled", where: "an action that takes something away, pressed" },
+  { text: "--red-700", ground: "--cool-200", where: "an action that takes something away, pressed" },
   { text: "--ink-900", ground: "--disabled", where: "a person’s initials" },
   { text: "--ink-900", ground: "--amber-wash", where: "a note on the warm wash: a reschedule asked" },
   { text: "--white", ground: "--red-700", where: "a destructive action" },
@@ -326,7 +326,7 @@ describe("the technician app’s control edges", () => {
     },
   );
 
-  // A piece to pick, and every other outlined button and toggle on the ink, takes the app's own edge.
+  // A piece to pick, and every toggle on the ink, takes the app's own edge.
   it("edges the shared outlines on the ink in --ink-line-strong, as every app does", () => {
     expect(readFileSync("packages/ui/base.css", "utf8")).toMatch(/--edge-on-ink: var\(--ink-line-strong\);/);
   });

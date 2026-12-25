@@ -1,5 +1,5 @@
 // A way to pick photographs from the phone: the browser's file chooser, unseen, inside what the screen draws for it,
-// as a dashed tile with a plus, as words that act, or as a small outlined button, its icon alone in the console. What is
+// as a dashed tile with a plus, as words that act, or as a small button, its icon alone in the console. What is
 // drawn takes the chooser's focus ring.
 //
 //   <PhotoPick look="tile" label="Add photos" multiple onPick={add}><Icon d={ICONS.plus} size="md" /></PhotoPick>

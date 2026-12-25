@@ -107,7 +107,7 @@ function labelOf(where: Where | null): string {
 const sentBackLine = (reason: string | null): string | null =>
   reason === null ? null : keptWhole(/[.!?]$/.test(reason.trim()) ? reason.trim() : `${reason.trim()}.`);
 
-/** The step's one action at the foot, dimmed while it waits on something, said above it, or is keeping the step. */
+/** The step's one action at the foot, dimmed while it waits on something, said above it, and busy while it keeps the step. */
 function StepAction(props: {
   readonly ready: boolean;
   readonly settled: boolean;

@@ -1,4 +1,4 @@
-// What a form or a row's panel does, side by side beneath it: Save and Cancel, or a decision's buttons.
+// What a form or a row's panel does, side by side beneath it: Cancel and Save, or a decision's buttons.
 
 import type { ReactNode } from "react";
 import form from "./forms.module.css";

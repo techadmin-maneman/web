@@ -131,7 +131,7 @@ td:has(.base) {
   margin-top: var(--sp-12);
 }
 
-/* The roster's buttons (packages/ui/Button.tsx, 44 px), in the drawer's smaller words. */
+/* The roster's buttons (packages/ui/Button.tsx), in the drawer's smaller words. */
 .revoke,
 .quiet,
 .save {

@@ -27,7 +27,7 @@
   --ink-rule: #1e2e49; /* rules on ink */
   --ink-disabled: #2a3a56; /* a button not yet usable; the countdown */
   --ink-line: #3a4a64; /* borders on ink */
-  --ink-line-strong: #6b7b95; /* the hero's outline button; a first fit's rule on the dispatch board */
+  --ink-line-strong: #6b7b95; /* a control's edge on ink; a first fit's rule on the dispatch board */
   --ink-muted: #8c96a8; /* small text on ink */
   --ink-soft: #a8b2c2; /* body text on ink */
   --ink-tag: #c5cdd9; /* label text; the hero's sub-line */
@@ -200,7 +200,7 @@
   --tap-row: var(--sp-64); /* rows, tabs, the code's boxes, a visit's times */
   --tracking-number: 0.04em; /* a mobile number, spaced for reading */
   --note-h: 80px; /* a short note's box, as a no-show's reason is drawn */
-  --busy-opacity: 0.6; /* a button working on what was asked */
+  --busy-opacity: 0.6; /* a part that waits or cannot be used, but for a button */
   --off-half: 0.5; /* a button on navy that cannot be used */
   --off-shutter: 0.35; /* a camera's shutter before its first frame */
   --off-opacity: 0.4; /* one of many choices that cannot be had, among muted ones that can */
@@ -279,7 +279,7 @@
   --ui-line: var(--line-200); /* hairlines */
   --ui-line-control: var(--stone); /* a control's edge, 3:1 on the page and on a card (WCAG 1.4.11) */
   --ui-strong: var(--ink); /* the main button, what is chosen */
-  --ui-on-strong: var(--white); /* words on --ui-strong, and on a filled destructive button */
+  --ui-on-strong: var(--white); /* words on --ui-strong */
   --ui-on-strong-soft: var(--ink-tag); /* softer words on --ui-strong, as a first fit's time on the dispatch day */
   --ui-on-strong-warning: var(--error-on-ink); /* a late visit's rule and time on --ui-strong */
   --ui-strong-pressed: var(--navy-700);
@@ -312,8 +312,8 @@
   --pick-edge: var(--stone);
   --pick-on: var(--ink);
   --pick-on-text: var(--white);
-  /* What the shared parts draw light on the ink, whatever the theme: an onInk look's words and edge, the light button
-     and its pressed shade, a chosen card's words; a choice card's edge, and one that cannot be chosen; the focus ring
+  /* What the shared parts draw light on the ink, whatever the theme: an onInk look's words and edge, a chosen
+     card's words; a choice card's edge, and one that cannot be chosen; the focus ring
      over a photograph or the camera's view. */
   --on-ink: var(--white);
   --choice-edge: var(--stone);

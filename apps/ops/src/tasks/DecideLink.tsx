@@ -12,7 +12,7 @@ import { mayFollow } from "../route.ts";
 
 type Group = TaskGroup["group"];
 
-/** The way to where the task is decided: a row's one action, outlined, and the drawer's main one, filled. */
+/** The way to where the task is decided: a row's one action, its icon, and the drawer's main one, in words. */
 export function DecideLink({
   group,
   task,

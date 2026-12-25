@@ -154,7 +154,7 @@ export function CodeScreen(props: Props) {
     setCode("");
   }, [challenge]);
 
-  // After a wrong code, focus goes back to the field for the next try: the tap on Continue left it on nothing.
+  // After a wrong code, focus goes back to the field for the next try.
   useEffect(() => {
     if (problem !== null) field.current?.focus();
   }, [problem]);

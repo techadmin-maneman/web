@@ -55,7 +55,7 @@
     color: var(--ink-soft);
   }
 
-  /* Waiting on the sheet's answer, as a busy button does (./button.module.css). */
+  /* Waiting on the sheet's answer. */
   .close:disabled {
     opacity: var(--busy-opacity);
     cursor: default;

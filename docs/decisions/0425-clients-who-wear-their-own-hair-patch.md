@@ -32,7 +32,7 @@ record of what they wore beyond its type.
    anything is known of it: its month of life is counted as ours is, from the first of the month it was fitted.
 2. **Marked** means a record of a type other than None. Staff mark someone on their page or as they log a contact, a
    technician at a demo, and booking the service marks them too, as Not known until somebody says. "Mark own hair patch"
-   keeps its words, beside ADR 0316's icons.
+   keeps its words, beside ADR 0460's icons.
    "Own hair patch" is a filter in Leads and in Clients, each with columns of its own, not a list or a menu entry. In
    Clients the soonest service due or visit booked is first. Both show the last service and when the next is due, in red
    once that has passed with nothing booked. A lead's service past due is a task for their owner, by the At-risk client's

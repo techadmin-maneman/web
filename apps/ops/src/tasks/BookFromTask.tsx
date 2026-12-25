@@ -58,7 +58,7 @@ interface BookProps {
   readonly task: Task;
   /** Who the task heads with, which the button names to a screen reader. */
   readonly subject: string;
-  /** The drawer's main action, filled; else a row's own, outlined. */
+  /** The drawer's main action; else a row's own. */
   readonly primary?: boolean;
   /** The visit is booked: the task is done. */
   readonly onBooked: () => void;

@@ -1,5 +1,5 @@
 // A demo changed into a service of the hair patch the client came with (docs/decisions/0425-clients-who-wear-their-own-
-// hair-patch.md): a link beneath the demo's first task and under All steps, then a light sheet with how long it takes and
+// hair-patch.md): a button beneath the demo's first task and under All steps, then a light sheet with how long it takes and
 // what it costs, and one question, as it cannot be changed back. Both the offer and the change need signal, and what the
 // phone still holds of the demo goes first, as its steps are not the service's (./service-change.ts).
 
@@ -85,7 +85,7 @@ export function ServiceInstead({ job, readAgain }: { readonly job: Job; readonly
   const [said, setSaid] = useState<Said | null>(null);
   const [sure, setSure] = useState(false);
   const [busy, once] = useOneAtATime();
-  // The link, which the keyboard is on, goes once the card read again says the visit is no demo to change.
+  // The button, which the keyboard is on, goes once the card read again says the visit is no demo to change.
   const goes = useRef(false);
   useEffect(
     () => () => {

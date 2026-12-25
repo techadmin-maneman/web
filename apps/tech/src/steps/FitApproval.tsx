@@ -141,7 +141,7 @@ function CheckPayment({ job, asked, readAgain }: { job: Job; asked: boolean; rea
   );
 }
 
-/** A way on beneath the panel, a gloved tap high, as the step's other links. */
+/** A way on beneath the panel, a gloved tap high, as the step's other small buttons. */
 function Way({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
     <Button variant="secondary" size="small" inRow onClick={onClick}>

@@ -98,7 +98,6 @@ td > .asked:empty {
   gap: var(--sp-12);
 }
 
-/* The way to the row the task is decided on, in the section that decides it. */
 /* A group longer than the board lists: its count is all of them, the rows the longest waits. */
 .shown {
   margin: 0;

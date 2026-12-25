@@ -43,7 +43,7 @@ export const KNOWN: readonly Known[] = [
     "Segmented: Pointer over = ",
     "Segmented: Pressed = ",
   ),
-  ...known(CONSOLE, "the console draws every action as its icon", "DeleteAction: At rest = With an icon"),
+  ...known(CONSOLE, "the console draws a Delete as its icon, given one or not", "DeleteAction: At rest = With an icon"),
   ...known(
     [...PHONES, "site-1440"],
     "its ground under a pointer shows on the console's cards alone",
