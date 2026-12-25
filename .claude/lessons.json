@@ -6479,6 +6479,19 @@
   },
   {
    "id": "M576",
+   "class": "line-breaks",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a line over a camera or a fixed-height view that only just fits on one line here can take two on CI's fonts or a narrower phone: the layout gives way to the lines the words really take, never to a height written for one, and its test includes a width where they do take two",
+   "source": "PR 60, CI on 3eada4a00 (browser tests 5 of 5)",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M577",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6491,7 +6504,7 @@
    "automate": "test"
   },
   {
-   "id": "M577",
+   "id": "M578",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6504,7 +6517,7 @@
    "automate": "test"
   },
   {
-   "id": "M578",
+   "id": "M579",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6517,7 +6530,7 @@
    "automate": "test"
   },
   {
-   "id": "M579",
+   "id": "M580",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6530,7 +6543,7 @@
    "automate": "test"
   },
   {
-   "id": "M580",
+   "id": "M581",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6543,7 +6556,7 @@
    "automate": "test"
   },
   {
-   "id": "M581",
+   "id": "M582",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6556,7 +6569,7 @@
    "automate": "test"
   },
   {
-   "id": "M582",
+   "id": "M583",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6569,7 +6582,7 @@
    "automate": "test"
   },
   {
-   "id": "M583",
+   "id": "M584",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6582,7 +6595,7 @@
    "automate": "test"
   },
   {
-   "id": "M584",
+   "id": "M585",
    "class": "ui",
    "triggers": [
     "ui"
@@ -6595,7 +6608,7 @@
    "automate": "test"
   },
   {
-   "id": "M585",
+   "id": "M586",
    "class": "layout",
    "triggers": [
     "ui",
@@ -6609,7 +6622,7 @@
    "automate": "test"
   },
   {
-   "id": "M586",
+   "id": "M587",
    "class": "layout",
    "triggers": [
     "ui",
@@ -6623,7 +6636,7 @@
    "automate": "test"
   },
   {
-   "id": "M587",
+   "id": "M588",
    "class": "layout",
    "triggers": [
     "ui",

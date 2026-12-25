@@ -43,9 +43,11 @@ function Picture(props: {
         onLoadedMetadata={props.onReady}
       />
       <span className={styles.guide} aria-hidden="true" />
-      <p className={styles.prompt} role={props.missed ? "alert" : undefined}>
-        {props.missed ? copy.missed : props.words.prompt}
-      </p>
+      <div className={styles.said}>
+        <p className={styles.prompt} role={props.missed ? "alert" : undefined}>
+          {props.missed ? copy.missed : props.words.prompt}
+        </p>
+      </div>
     </>
   );
 }

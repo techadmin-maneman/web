@@ -61,11 +61,19 @@
   position: relative;
   display: flex;
   flex: 1;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   min-height: 0;
   overflow: hidden;
   background: var(--camera-700);
+}
+
+/* As much room above the frame as below it, the prompt's own space included, so the frame stands in the middle while the
+   prompt's lines leave it there. */
+.view:has(.guide)::before {
+  content: "";
+  flex: 1 1 var(--sp-24);
 }
 
 .video {
@@ -77,34 +85,47 @@
 }
 
 /* Where the door goes: a dashed outline, as wide as the design has it, or as the view's height leaves room for above the
-   prompt on a short phone or under a line of the app's. */
+   prompt, however many lines it takes, on a short phone or under a line of the app's. */
 .guide {
   position: relative;
-  width: min(60cqw, 42cqh);
+  flex: 0 1 min(90cqw, 63cqh);
   aspect-ratio: 2 / 3;
+  min-height: 0;
   border: var(--rule-strong) dashed var(--ui-text);
   border-radius: var(--radius-card);
 }
 
-/* Too short a view for the prompt to clear it: the frame takes the middle of the room above. */
-@container (height < 21rem) {
-  .guide {
-    width: min(60cqw, 42cqh, (100cqh - var(--sp-72)) * 2 / 3);
-    margin-bottom: var(--sp-64);
-  }
+.said {
+  position: relative;
+  display: flex;
+  flex: 1 0 0;
+  align-items: flex-end;
+  padding: var(--sp-8) 0 var(--sp-16);
 }
 
 .prompt {
-  position: absolute;
-  right: 0;
-  bottom: var(--sp-16);
-  left: 0;
-  width: fit-content;
-  margin: 0 auto;
+  margin: 0;
   padding: var(--sp-8) var(--sp-12);
   border-radius: var(--radius-card);
   background: var(--camera-900);
   font-size: var(--fs-15);
+  text-align: center;
+}
+
+/* Too short a view for the frame to stand in its middle: it takes the middle of the room above the prompt. */
+@container (height < 21rem) {
+  .view:has(.guide)::before {
+    flex: 0 0 var(--sp-4);
+  }
+
+  .guide {
+    margin-block: auto;
+  }
+
+  .said {
+    flex: none;
+    padding-top: var(--sp-12);
+  }
 }
 
 .refused {
