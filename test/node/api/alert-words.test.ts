@@ -85,4 +85,13 @@ describe("Marketing's figures not read", () => {
     expect(unread({ figures: "places", platform: "Meta", error: "e" })).toContain("where Meta's ads ran as last read");
     expect(unread({ figures: "ads", platform: "Google", error: "e" })).toContain("Google's ads as last read");
   });
+
+  it.each(["refused", "too_long"] as const)(
+    "says that a kind's calls go by the words before only where there are some: %s",
+    (why) => {
+      const told = (waits: boolean) => ALERT_WORDS.call_agent_not_updated({ kind: "demo_booking", why, waits });
+      expect([told(false), told(true)].map((words) => words.includes("go by the words before"))).toEqual([true, false]);
+      expect(told(true)).toContain("Its calls wait");
+    },
+  );
 });

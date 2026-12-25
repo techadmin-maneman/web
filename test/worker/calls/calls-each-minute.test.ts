@@ -79,6 +79,9 @@ describe("the minute's jobs", () => {
     );
   });
 
+  let told: string[];
+  beforeEach(() => void (told = []));
+
   const runJob = async (now: Date, line: Line | null, messaging = true) => {
     const sent: unknown[] = [];
     const queue = { sendBatch: (batch: Iterable<unknown>) => Promise.resolve(void sent.push(...batch)) };
@@ -88,7 +91,11 @@ describe("the minute's jobs", () => {
     };
     const context = {
       env: { ...env, MESSAGE_QUEUE: queue },
-      deps: fakeDependencies({ now: () => now, calling: line?.provider ?? null }),
+      deps: fakeDependencies({
+        now: () => now,
+        calling: line?.provider ?? null,
+        alert: (message) => Promise.resolve(void told.push(message)),
+      }),
       config,
       log: createLogger(),
       inputs: () => readOpsInputs(env.DB, now, createLogger()),
@@ -105,6 +112,26 @@ describe("the minute's jobs", () => {
     expect(await runJob(after(3), line)).toHaveLength(1);
     expect(await ended()).toBe("done");
   });
+
+  it.each(LINES)(
+    "gives a call back while %s refuses our key, tells of it once, and places it after",
+    async (_, make) => {
+      const line = make();
+      line.answers = "key";
+      for (const at of [0, 1, 2, 60, 120]) await runJob(after(at), line);
+      expect([await theCall(), await theStep()]).toMatchObject([{ state: "due", tries: 0 }, { state: "waiting" }]);
+      expect(line.asked).toHaveLength(5);
+      expect(told).toEqual([expect.stringContaining("Set a new key for the call provider")]);
+      const isClosed = async () =>
+        (await env.DB.prepare("SELECT resolved_at FROM alerts WHERE key = 'call_agents_key'").first("resolved_at")) !==
+        null;
+      expect(await isClosed()).toBe(false);
+      line.answers = "placed";
+      await runJob(after(121), line);
+      expect(await theCall()).toMatchObject({ state: "placed", tries: 1 });
+      expect(await isClosed()).toBe(true);
+    },
+  );
 
   it("writes no message while messages are off, and writes it once they are on", async () => {
     await runJob(NOW, null, false);

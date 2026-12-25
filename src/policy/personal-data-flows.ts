@@ -4,7 +4,15 @@
 import type { PersonalTable } from "./personal-data.ts";
 
 /** How one of our messages was sent. */
-const MESSAGE_SENDING = ["queued_at", "due_at", "sending_at", "provider_message_id", "attempts", "last_error"];
+const MESSAGE_SENDING = [
+  "queued_at",
+  "due_at",
+  "late_from",
+  "sending_at",
+  "provider_message_id",
+  "attempts",
+  "last_error",
+];
 /** The version of a flow a run is on, what started it, what it is about, and what its waits count from. */
 const RUN_START = [
   "version",
@@ -49,9 +57,11 @@ export const FLOW_TABLES: Readonly<Record<string, PersonalTable>> = {
       "missed",
       "missed_on",
       "created_at",
+      "kind_id",
+      "kind_version",
     ],
     whyLeftOut:
-      "Our and the provider's keys, when each try was due and asked about, and when the number called stopped being theirs; the export names the flow.",
+      "Our and the provider's keys, the kind of call among them, when each try was due and asked about, and when the number called stopped being theirs; the export names the flow.",
     erasure: { deletes: true, why: "Deleted, with what was said: no call is owed to an erased record." },
   },
   call_stops: {

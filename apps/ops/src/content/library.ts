@@ -125,10 +125,11 @@ export const library = {
     use: "Use again",
     useLabel: (by: string) => `Use again: ${by}`,
     asks: "Go back to the file before?",
-    body: (isUsed: boolean) => `${isUsed ? "Calls use its text from now. " : ""}The one there now stays in History.`,
+    body: (isUsed: boolean) =>
+      `${isUsed ? "Calls use its text in a few minutes. " : ""}The one there now stays in History.`,
     /** The same, of a price file put back in an item that is one no more. */
     opens: (isUsed: boolean) =>
-      `It was a price file. ${isUsed ? "Calls use its text from now, and everyone" : "Everyone"} who sees the library can read it.`,
+      `It was a price file. ${isUsed ? "Calls use its text in a few minutes, and everyone" : "Everyone"} who sees the library can read it.`,
     yes: "Go back",
     no: "Not now",
   },
@@ -144,7 +145,7 @@ export const library = {
     new: "New",
     now: "In use now",
     nowFrom: (who: string) => `In use now, from ${who}`,
-    done: (isUsed: boolean) => (isUsed ? "Replaced. Calls use it from now." : "Replaced."),
+    done: (isUsed: boolean) => (isUsed ? "Replaced. Calls use it in a few minutes." : "Replaced."),
   },
   retire: {
     button: "Retire",

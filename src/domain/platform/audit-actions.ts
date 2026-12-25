@@ -48,6 +48,7 @@ export const AUDIT_ACTIONS = [
   "call_kind.back",
   "call_kind.retire",
   "call_kind.restore",
+  "call_kind.try_again",
   "message_words.set",
   "message_words.approve",
   "message_words.give_up",

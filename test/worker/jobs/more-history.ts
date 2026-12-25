@@ -12,6 +12,8 @@ export const moreHistory = (ago: string): string[] => [
    SELECT 'lf-' || i, i || '.txt', 'text', 5, 'history', '${ago}', '${ago}' FROM n`,
   `INSERT INTO library_versions (id, item_id, version, role, text, text_hash, file_id, set_by, set_at)
    SELECT 'lv-' || i, 'library_' || i, 1, 'knowledge', 'Words ' || i, 'h-' || i, 'lf-' || i, 'history', '${ago}' FROM n`,
+  `INSERT INTO call_agent_edits (id, kind_id, provider, edits, parts, found_at)
+   SELECT 'cae-' || i, 'demo_booking', 'sparrow', '[]', '[]', '${ago}' FROM n`,
   `INSERT INTO site_word_publishes (id, words, lines, published_by, published_at)
    SELECT 'swp-' || i, '{}', 0, 'history', '${ago}' FROM n`,
 ];

@@ -37,30 +37,36 @@ async function stillInvited(db: D1Database, personId: string): Promise<boolean> 
 }
 
 /**
- * What a cohort's message says. It leaves minutes after the send, in the paced line, so what it rests on is read again
- * here: a consent withdrawn meanwhile stops it, as does being marked lost, or a booking made by one of those who had
- * made none, and an erased client's send is gone.
+ * What a cohort's message says. It leaves minutes after the send, in the paced line, or days after where a call nobody
+ * had read held it, so what it rests on is read again here: a consent withdrawn meanwhile stops it, as does being marked
+ * lost, or a booking made by one of those who had made none, and an erased client's send is gone. One a call held is not
+ * sent to those who left the cohort meanwhile.
  */
 export async function composeCohortMessage(
   db: D1Database,
   sendId: string,
   personId: string,
-  { environment }: { readonly environment: EnvironmentName },
+  { environment, wasHeld }: { readonly environment: EnvironmentName; readonly wasHeld: boolean },
 ): Promise<Composed> {
   if (!(await consentGiven(db, personId, "whatsapp_launches")))
     return { skip: "no consent to WhatsApp about launches" };
   const row = await db
     .prepare(
-      `SELECT s.template, s.lead_group, p.name, pa.lost_reason IS NOT NULL AS lost FROM cohort_sends s
+      `SELECT s.template, s.lead_group, p.name, pa.lost_reason IS NOT NULL AS lost,
+         EXISTS (SELECT 1 FROM usage_cohort_members m WHERE m.cohort_id = s.cohort_id AND m.person_id = s.person_id
+           AND m.left_at >= s.created_at) AND NOT EXISTS (SELECT 1 FROM usage_cohort_members back
+           WHERE back.cohort_id = s.cohort_id AND back.person_id = s.person_id AND back.left_at IS NULL) AS gone
+       FROM cohort_sends s
          JOIN people p ON p.id = s.person_id LEFT JOIN person_attribution pa ON pa.person_id = p.id
        WHERE s.id = ?1 AND s.person_id = ?2`,
     )
     .bind(sendId, personId)
-    .first<{ template: string; lead_group: string | null; name: string; lost: 0 | 1 }>();
+    .first<{ template: string; lead_group: string | null; name: string; lost: 0 | 1; gone: 0 | 1 }>();
   if (row === null) return { skip: "no such send" };
   if (!isCohortTemplate(row.template)) return { skip: "not a cohort template" };
   if (row.lost === 1 || (row.lead_group !== null && !(await stillInvited(db, personId))))
     return { skip: "no longer to be invited" };
+  if (wasHeld && row.gone === 1) return { skip: "they left the cohort" };
   // WhatsApp refuses a template with an empty word in it.
   const name = hasName(row.name) ? firstNameOf(row.name) : "there";
   return row.template === "cohort_consultation_v1"

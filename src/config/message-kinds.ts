@@ -71,3 +71,78 @@ export const MESSAGE_KINDS = [
   "flow_message", // one ops wrote themselves, which goes only in a flow (src/policy/own-messages.ts)
 ] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
+
+/**
+ * What a kind does while a call of ours nobody has read may hold a wish that we stop (src/domain/messages/calls-that-hold.ts):
+ * one goes that is about a visit booked, their money or their safety, or that they asked for; every other waits. One that
+ * `invites` waits too, and asks them to book, which is untrue of whoever booked while it waited.
+ */
+const WHILE_A_CALL_IS_UNREAD: Readonly<Record<MessageKind, "goes" | "waits" | "invites">> = {
+  tryon_result: "goes",
+  consultation_confirmation: "goes",
+  visit_reminder: "goes",
+  waitlist_confirmation: "goes",
+  payment_receipt: "goes",
+  nothing_to_pay: "goes",
+  link_paid: "goes",
+  fit_refunded: "goes",
+  upi_received: "goes",
+  custom_order_paid: "goes",
+  custom_order_refunded: "goes",
+  payment_link: "goes",
+  advance_link: "goes",
+  reschedule_confirmation: "goes",
+  cancel_confirmation: "goes",
+  visit_cancelled: "goes",
+  visit_moved: "goes",
+  move_proposed: "goes",
+  arrival_notice: "goes",
+  technician_update: "goes",
+  no_show_decided: "goes",
+  no_show_dispute_ruled: "goes",
+  booking_refunded: "goes",
+  consultation_exists: "goes",
+  book_in_app: "goes",
+  address_on_account: "goes",
+  address_not_served: "goes",
+  deletion_rejected: "goes",
+  concern_received: "goes",
+  concern_answered: "goes",
+  recall_notice: "goes",
+  messages_stopped: "goes",
+  consultation_soon: "goes",
+  hair_questions: "goes",
+  next_service_reminder: "waits",
+  friend_fitted: "waits",
+  friend_credited: "waits",
+  referral_rejected: "waits",
+  credits_expiring: "waits",
+  launch_alert: "invites",
+  consultation_follow_up: "waits",
+  fit_aftercare: "waits",
+  first_check_in: "waits",
+  second_check_in: "waits",
+  fit_nudge: "invites",
+  fit_last_nudge: "invites",
+  review_request: "waits",
+  referral_nudge: "waits",
+  own_patch_welcome: "invites",
+  own_patch_nudge: "invites",
+  own_patch_care: "waits",
+  cohort_message: "invites",
+  flow_message: "invites", // but for one ops say is about a visit (below)
+};
+
+/** What ops say a message of their own is, and whether its run is about a visit that stands and is still to come. */
+interface OwnWords {
+  readonly kind: "visit" | "promotional";
+  readonly visitAhead: boolean;
+}
+
+/** Whether a message waits then. One of ops' own about a visit goes, while there is one ahead for it to be about. */
+export const waitsForCalls = (kind: MessageKind, own?: OwnWords | null): boolean =>
+  WHILE_A_CALL_IS_UNREAD[kind] !== "goes" && !(kind === "flow_message" && own?.kind === "visit" && own.visitAhead);
+
+/** Whether a message that waits asks them to book. */
+export const invitesToBook = (kind: MessageKind, own?: Pick<OwnWords, "kind"> | null): boolean =>
+  WHILE_A_CALL_IS_UNREAD[kind] === "invites" && !(kind === "flow_message" && own?.kind === "visit");

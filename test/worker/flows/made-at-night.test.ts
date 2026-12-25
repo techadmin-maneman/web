@@ -14,7 +14,7 @@ import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { FlowDefinition, FlowStep } from "../../../src/policy/flows.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
-import { limits, run } from "../calls/someone-to-call.ts";
+import { aCallTo, limits, run } from "../calls/someone-to-call.ts";
 import { LINES } from "../calls/two-providers.ts";
 import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { aboutTheirVisit, added, passAll, promotional } from "../messages/own-message-fixtures.ts";
@@ -190,6 +190,14 @@ describe("the day flow, with a promotional message of ops, which goes from 9 am 
     await visitOf(on(21, "17:00"), on(22, "17:00"), {});
     const evening = [on(21, "18:00"), on(21, "18:01"), on(21, "18:02")];
     expect(await sentBy(DAY, ...evening)).toEqual(["theirs", "reminder_questions"]);
+  });
+
+  it("is let go where a call may hold their wish that we stop, and the reminder behind it still goes, once", async () => {
+    await before("which_reminder");
+    await visitOf(on(21, "17:00"), on(22, "17:00"), {});
+    await aCallTo(CLIENT, { state: "placing" }, on(19, "12:00"));
+    const evening = [on(21, "18:00"), on(21, "18:01"), on(21, "18:02"), on(21, "20:00")];
+    expect(await sentBy(DAY, ...evening)).toEqual(["reminder_questions"]);
   });
 
   it("is let go where the reminder behind it is due that night, which still goes, once", async () => {

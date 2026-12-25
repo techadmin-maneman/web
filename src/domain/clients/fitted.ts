@@ -1,3 +1,4 @@
+import { statusNotIn, VISIT_CALLED_OFF } from "../../config/statuses.ts";
 import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 
 /**
@@ -62,3 +63,14 @@ export const theirsDueOnSql = (
 ): string => `(SELECT theirs.ends_month || '-01' FROM current_patches theirs
   WHERE theirs.person_id = ${person} AND theirs.replaced_at IS NULL AND theirs.kind <> 'none'
     AND theirs.ends_month IS NOT NULL AND ${servedSql(person)} AND NOT ${fittedSql(person)})`;
+
+/** Whether the person has had a visit booked since an instant, or finished since, that was not called off. */
+export const hasVisitSince = async (db: D1Database, personId: string, since: string): Promise<boolean> =>
+  (await db
+    .prepare(
+      `SELECT 1 FROM appointments a WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND ${statusNotIn("a.status", VISIT_CALLED_OFF)}
+         AND (COALESCE(a.first_seen_at, a.synced_at) > ?2 OR (a.status = 'completed'
+           AND COALESCE((SELECT MAX(o.ended_at) FROM visit_outcomes o WHERE o.appointment_id = a.id), a.window_start) > ?2)) LIMIT 1`,
+    )
+    .bind(personId, since)
+    .first()) !== null;

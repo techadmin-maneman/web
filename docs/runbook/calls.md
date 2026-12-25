@@ -8,15 +8,14 @@ A flow can call a person beside messaging them ([ADR 0441](../decisions/0441-cal
 
 It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environment. While it is off nobody is called: a flow's call step waits its longest and goes on as if nobody answered.
 
-1. **The agent, in Bolna.** Make one agent for each environment. It holds no words of ours. Its prompt is four variables, which each call brings: `{reference}`, `{language}`, `{script}` and `{questions}`. The script holds the person's first name where ops wrote it in. Tell it to follow the script in that language and to ask the questions, one a line.
-2. **What it hands back.** Set its extracted data to two fields: `result`, one of the words in `SAID_RESULTS` (`src/policy/calls.ts`), and `answers`, an object with a key for each question, as `{questions}` names them. Turn the call summary on: it is the note on the Timeline. Leave recording off, for we keep none.
-3. **Its webhook.** `https://<the environment's API>/api/hooks/calls`, with the header `Authorization: Bearer <CALLING_WEBHOOK_TOKEN>`. Bolna does not sign what it sends, so this token is the only proof, and the webhook only says that there is news: the call is then read back from Bolna.
+1. **The agents, in Bolna, are made by our code** ([The agents](#the-agents)). Make none by hand. Set the key below, then `CALL_AGENTS_PROVIDER` to `bolna` in `wrangler.jsonc`, by a pull request: every approved kind of call has its agent within half an hour, and nobody is called.
+2. **Recording:** see in Bolna that it is off for each agent, for we keep none. Its API has no setting for it that is documented.
+3. **Its webhook.** None is set. Bolna's API has no documented way to give the header our webhook asks for, so each call is read on a timer, minutes after it ends. One set by hand in its dashboard is taken away by the daily check.
 4. **The secrets**, as [provisioning.md](../provisioning.md) sets any other:
 
    | Name                    | What it is                                                                                       |
    | ----------------------- | ------------------------------------------------------------------------------------------------ |
    | `CALLING_API_KEY`       | Bolna's API key                                                                                  |
-   | `CALLING_AGENT_ID`      | The agent made above                                                                             |
    | `CALLING_WEBHOOK_TOKEN` | Ours, 32 characters or more. Without it the webhook answers 404 and each call is read on a timer |
    | `CALLING_FROM_NUMBER`   | The number calls come from. Optional: without it Bolna's own is used                             |
    | `CALLING_ALLOWLIST`     | The only numbers that may be called. Staging does not start without it                           |
@@ -46,14 +45,14 @@ It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environmen
 
    Give each a row in `call_stops`, with `whatsapp_stop` as its source and the `at` shown. A chat moved to the archive is not searched.
 
-   Then `CALLING_PROVIDER` to `bolna`, in `wrangler.jsonc`, by a pull request. Production only with the owner's yes.
+   Then `CALLING_PROVIDER` to `bolna` too, in `wrangler.jsonc`, by a pull request. Production only with the owner's yes.
 
 6. **Calls to a staff phone** before anybody else's, on staging. Our tests answer in the words of Bolna's documentation, so only a real call proves each of these. Read what came back with `GET https://api.bolna.ai/executions/<id>`:
    - **Send a test,** in the drawer of a call in a flow, rings a member of staff by the Mobile on their record. It is on no Timeline, and what came of it is gone once the drawer is closed, so the reference and the webhook below need a call a flow places.
    - **Our reference comes back:** the call is on their Timeline with its result.
    - **The header arrives as set:** Workers Logs has no `401` on `/api/hooks/calls`.
    - **A webhook sent twice** changes nothing.
-   - **The shape of `extracted_data`:** `result` and `answers` at its top, not one level down. Where it differs, each call ends as "Answered, result not known" and is a task for Care.
+   - **The shape of `extracted_data`:** `result`, `answers` and `score`, each with our own keys, as `test/worker/calls/two-providers.ts` has it. Where it differs, each call ends as "Answered, result not known" and is a task for Care.
    - **A rejected call, and voicemail:** which `status` and `termination_reason` each has. Reject one, and let one go to voicemail: each is tried again, and is no task for Care.
    - **Whether a voicemail's greeting is in the transcript as `user`:** if it is not, a person's words on a call that ended as voicemail, busy or no answer can be told from a greeting, and such a call should go to Care. Until that is built it goes to Care only where they spoke and its `result` is a word we do not know; otherwise it is rung again, unless its `result` is `asked_not_to_be_called`.
    - **`conversation_duration`:** it counts the talk in seconds, not the ringing, and is there on every call that was answered.
@@ -65,6 +64,34 @@ It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environmen
 7. **Before production, agree with Bolna how long it keeps a call.** It holds the number, the first name where the script says it, the transcript and its summary. Its documentation gives no period and no way to delete one call, and says to ask support@bolna.ai. Agree there too that it deletes the calls an erasure names ([erasure.md](erasure.md)).
 
 Bolna's shared number may call only numbers verified by a code in its dashboard. A number of our own lifts that.
+
+## The agents
+
+Each approved kind of call has one agent, named `maneman/<environment>/<kind>` ([ADR 0457](../decisions/0457-an-agent-for-each-kind-of-call.md)). Any other agent on the account is left alone. A job brings one a run in step with its kind and the library, every five minutes, and a daily one, before six in the morning, looks for what was changed there. How each stands:
+
+```sql
+SELECT kind_id, kind_version, synced_at, fault, fault_detail, fault_since, try_at, not_heard_since FROM call_agents;
+```
+
+- **`refused`:** `fault_detail` is the status Bolna answered with. Nothing is sent again until the kind or its files change. A model or a voice it no longer offers is changed in `src/providers/calling/bolna-agents.ts`, by a release, and every agent then follows. To try the same words again:
+
+  ```sql
+  UPDATE call_agents SET fault = NULL, fault_detail = NULL, fault_since = NULL WHERE kind_id = '<the kind>';
+  ```
+
+- **`unreachable`:** Bolna did not answer, was busy, or no longer takes our key (the alert says which). It is tried every 15 minutes. For the key, make a new one in Bolna's dashboard and set `CALLING_API_KEY` as [provisioning.md](../provisioning.md) says.
+- **`live_version` empty, with an `agent_id`:** a call found the agent, or its version, gone. The kind's calls wait, their tries unspent, until the daily check has it put right.
+- **`not_heard_since`:** a wish not to be called would not be heard on its calls, as that question was taken out or changed in Bolna, or another by its name was added. `call_stop_not_heard` is in the log with `no`. The kind's calls wait, their tries unspent, and Bolna is asked again each minute one is due; the daily check puts the question back. The same line with `not_known` is a provider that did not say: where `call_agent_settings_not_given` is beside it, Bolna left out the parts it names, and calls wait until our reading of its answer is changed.
+- **`asks_old` 1:** it still has the questions of the words before, for calls that went on them. They are taken out once those calls are over, or after three days.
+- **`call_agent_look_refused`:** Bolna refused to give back an agent, to have it put right or to clear its webhook. The kind is not asked of again that day. What was changed there may still be in use: hold the agent in its dashboard against the kind.
+- **One not updated is looked at too**, against the words its calls go by. Where a file it used can't be found as it was, only its questions are put back, and its words are not looked at until it is updated.
+- **A daily check that could not be finished** logs `call_agents_check_unfinished` with why, and runs again each hour until it is.
+- **One renamed there** is ours no more: it is told of as deleted, left as it is, and another is made. Delete the old one by hand if nobody needs it.
+- **What somebody changed there**, now put back. Of a tool or an address, the names of its settings and the host alone are kept:
+
+  ```sql
+  SELECT kind_id, found_at, put_back_at, edits FROM call_agent_edits ORDER BY found_at DESC LIMIT 5;
+  ```
 
 ## Switching it off
 
@@ -124,7 +151,7 @@ DELETE FROM call_stops WHERE person_id IN (SELECT id FROM people WHERE erased_at
 
 ## Calls that are not confirmed
 
-**Call not confirmed** on the Tasks board means one of two things. They answered and nobody can tell what they said, which may have been not to be called again: no other call of ours goes to them until Care have reached them. Or we asked for a call and cannot say what became of it: half an hour with no word that it was placed, or a day with no result. It is never placed again by itself, for the person may have been called. Care calls them, and logging a call that reached them closes the task. Their Timeline has the first as **answered, result not known**, and the second as **not confirmed**, with its flow and when it was tried; that line changes by itself if the result comes later.
+**Call not confirmed** on the Tasks board means one of two things. They answered and nobody can tell what they said, which may have been not to be called again: no other call of ours goes to them, and no message but one about a visit booked, their money or safety, or what they asked for, until Care have reached them. Or we asked for a call and cannot say what became of it: half an hour with no word that it was placed, or a day with no result. It is never placed again by itself, for the person may have been called, and until it is read or Care have reached them the same messages wait. In Workers Logs, `message_waits_for_call` is a message put off for this, looked at again each hour. One with no word is looked for among that agent's calls in Bolna for three days, every two minutes at first and then each hour, and read once it is found. Care calls them, and logging a call that reached them closes the task. Their Timeline has the first as **answered, result not known**, and the second as **not confirmed**, with its flow and when it was tried; that line changes by itself if the result comes later.
 
 Several at once point at the provider:
 
@@ -132,7 +159,7 @@ Several at once point at the provider:
 SELECT state, provider, COUNT(*) AS calls, MIN(placed_at) AS oldest FROM calls WHERE state IN ('placing', 'placed') GROUP BY state, provider;
 ```
 
-- **All `placing`:** Bolna does not answer when asked to call. Look at its status page, and in Workers Logs at `call_not_known` and at `vendor_call` lines whose vendor is `calling`.
+- **All `placing`:** Bolna does not answer when asked to call. Look at its status page, and in Workers Logs at `call_not_known` and at `vendor_call` lines whose vendor is `calling`. Those whose step is `find` look for these calls.
 - **All `placed`:** results are not being read. Check the webhook's address and token. The timer reads each call without the webhook, so look at the same log lines too.
 - **`call_status_not_known` in Workers Logs:** Bolna gave a call a status we have no word for, and `status` holds it. The call is taken as still under way, is asked after again, and is never tried again meanwhile. Look the status up in Bolna's documentation, then add it to `UNDER_WAY` or `ENDED` in `src/providers/calling/bolna.ts`.
 - **Each ends as "Couldn’t connect" (`failed`):** the key, the agent or the balance was refused. The `call_refused` line holds the status Bolna answered with.

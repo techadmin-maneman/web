@@ -21,7 +21,7 @@ import { answered } from "./render-hook.ts";
 
 type Listed = KindList["kinds"][number];
 const kind = (id: string, name: string, changes: Partial<Listed> = {}): Listed => ({
-  ...{ id, name, team: "care", retired: false, approved: false, changed: true, missing: [] },
+  ...{ id, name, team: "care", retired: false, approved: false, changed: true, missing: [], agent: null },
   ...changes,
 });
 const LIST: KindList = {
@@ -210,6 +210,7 @@ describe("the kinds of call", () => {
         held_by: [],
         files: [],
         too_long: null,
+        agent: null,
         history: HISTORY,
         revision: "11111111-1111-4111-8111-111111111111",
       },

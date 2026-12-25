@@ -47,7 +47,7 @@ function kindOf(changes: Partial<Kind> = {}): Kind {
   return {
     ...{ id: "demo_booking", name: "Demo booking", team: "growth", mine: true, retired: null, keeps: false },
     ...{ used_by: [], held_by: [], history: [], revision: revision() },
-    ...{ files: [HINTS, OWN, OLD, TONE], too_long: null },
+    ...{ files: [HINTS, OWN, OLD, TONE], too_long: null, agent: null },
     ...{ live: version(1, LIVE, ASHA, ASHA), draft: version(2, DRAFT, ASHA, null) },
     ...changes,
   };

@@ -97,6 +97,9 @@ describe("the consent a message of a flow goes under", () => {
     for (const [template, kind] of Object.entries(TIMED_KINDS)) {
       const stops = STOP_LINKS[kind];
       if (stops !== undefined) expect([template, consentOfMessage(template)]).toEqual([template, stops]);
+      // A promotional message waits by its stop link while a call may hold their wish that we stop (src/queues/messaging.ts).
+      if (consentOfMessage(template) === "whatsapp_launches")
+        expect([template, stops]).toEqual([template, "whatsapp_launches"]);
     }
   });
 });
