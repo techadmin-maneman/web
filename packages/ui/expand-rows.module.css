@@ -48,9 +48,11 @@
     border-bottom-color: transparent;
   }
 
-  /* The table's column of buttons, kept in view, takes the row's ground too (./table.module.css). */
+  /* The table's column of buttons, kept in view, takes the row's ground too (./table.module.css), and a quiet button the
+     panel's, as on a row under the pointer: its own is the ground here. */
   .beneath {
     --row-ground: var(--ui-ground);
+    --ui-quiet: var(--ui-raised);
   }
 
   .beneath > * {
@@ -66,6 +68,7 @@
      list's lower right corner with it (./list-row.module.css): the left one stands past its own edge. */
   .list {
     --list-corner: 0;
+    --ui-quiet: var(--ui-raised);
 
     padding-left: var(--sp-16);
     border-bottom: var(--hairline) solid var(--ui-line);

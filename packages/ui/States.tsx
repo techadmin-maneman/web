@@ -127,12 +127,16 @@ export function PanelMissing({ line }: { line: string }) {
   );
 }
 
-/** A console panel whose data did not come. `requestId`: the failed call's, for ops to quote; null when none answered. */
-export function PanelFailed({ onRetry, requestId }: { onRetry: () => void; requestId: string | null }) {
+/**
+ * A console panel whose data did not come. `requestId`: the failed call's, for ops to quote; null when none answered.
+ * `message` names what did not, where the panel shows the rest.
+ */
+export function PanelFailed(props: { onRetry: () => void; requestId: string | null; message?: string }) {
+  const { onRetry, requestId, message = states.failed } = props;
   const reference = requestId === null ? null : <ErrorRef requestId={requestId} words={states.ref} />;
   return (
     <Failed
-      message={states.failed}
+      message={message}
       retry={states.retry}
       onRetry={onRetry}
       className={typeLook("body", styles.panelFailed)}

@@ -238,8 +238,6 @@ const ALLOWED = [
   { file: "src/domain/clients/india-cities.ts", sql: "WITH RECURSIVE districts (state, district) AS" },
   { file: "src/domain/clients/india-cities.ts", sql: "WITH RECURSIVE states (name) AS" },
   // The console's own lists, in modules the cron imports for something else; the cron never runs them.
-  // The Stock page's demand, every code's stock by city; the hourly risks read only the codes they need.
-  { file: "src/domain/purchasing/stock-demand.ts", sql: "WHERE b.quantity > 0 GROUP BY 1, 2" },
   { file: "src/domain/booking/waitlist.ts", sql: "FROM waitlist_entries w LEFT JOIN serviceable_pincodes p" },
   // Those staff have said are in a city, as ops switch it off: never the cron's, whose launches only switch one on.
   { file: "src/domain/booking/city-waitlist.ts", sql: "FROM people p WHERE p.said_city = ?1 AND" },

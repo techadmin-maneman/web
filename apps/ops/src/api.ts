@@ -150,6 +150,7 @@ export type JobSheetItemSent = Sent<paths["/api/job-sheet/checklists/{visit_type
 export type Stock = Body<paths["/api/stock"]["get"]>;
 export type StockMovements = Body<paths["/api/stock/movements"]["get"]>;
 export type StockDemand = Body<paths["/api/stock/demand"]["get"]>;
+export type StockToSend = Body<paths["/api/stock/to-send"]["get"]>;
 export type StockUnits = Body<paths["/api/stock/units"]["get"]>;
 export type StockDelivery = Sent<paths["/api/stock/deliveries"]["post"]>;
 export type StockTransfer = Sent<paths["/api/stock/transfers"]["post"]>;

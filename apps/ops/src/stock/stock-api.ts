@@ -17,6 +17,7 @@ import type { paths } from "../api-schema.ts";
 export const stockApi = {
   addUnits: (body: Sent<paths["/api/stock/units"]["post"]>) => client.post("/api/stock/units", { body }),
   demand: () => client.get("/api/stock/demand"),
+  toSend: () => client.get("/api/stock/to-send"),
   /** Made the first time it is asked for, and the same ever after: nothing a screen shows changes. */
   labelLot: (id: string) => client.post("/api/stock/lots/{id}/label", { path: { id }, looks: true }),
   receiveTransfer: (id: string, body: Sent<paths["/api/stock/transfers/{id}/receive"]["post"]>) =>

@@ -29,17 +29,12 @@ export const stock = {
   inCity: (name: string, city: string) => `${name} (${city})`,
   /** Above On hand, as the redesign draws them; the value only for those who may read unit costs. */
   figures: {
-    reorder: "Items to reorder",
-    kitsShort: "Kits short for booked visits",
     value: "Stock value",
     atCost: "At cost",
-    /** The costs, or the weeks ahead, did not come: the figure is NoValue, and this line says why. */
+    /** The costs did not come: the figure is NoValue, and this line says why. */
     unread: "Couldn’t load the costs.",
-    /** Short enough for a phone's half-width tile, its line one line. */
+    /** A technician's kit, on their page: short enough for a phone's half-width tile, its line one line. */
     unreadKits: "Couldn’t load.",
-    /** The kits short by their technicians: one by name, several by the first's first name, "Imran and 2 more". */
-    kitsNamed: (first: string, more: number) =>
-      keptWhole(more === 0 ? first : `${first.split(/\s+/)[0] ?? first} and ${String(more)} more`),
   },
   /** On hand's two views: a row an item, opening to the places that keep it, or a row a place, to its items. */
   show: { label: "Show", item: "By item", place: "By place" },

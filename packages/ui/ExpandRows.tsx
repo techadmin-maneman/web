@@ -43,12 +43,18 @@ export function useOpened(first: readonly string[] = []): (key: string) => Openi
 export function ExpandRows({
   open,
   onToggle,
+  before,
   name,
+  span,
   meta,
   cells,
   children,
 }: Opening & {
+  /** Its cell before the name: the box that chooses those beneath it. */
+  readonly before?: ReactNode;
   readonly name: ReactNode;
+  /** How many of the table's columns the name stands across, where the cells after it leave some out. */
+  readonly span?: number | undefined;
   /** What it is, beneath its name: a place's kind. */
   readonly meta?: ReactNode;
   /** Its other cells, under the table's columns. */
@@ -58,7 +64,8 @@ export function ExpandRows({
   return (
     <tbody className={classes(open && styles.open)}>
       <tr className={styles.over}>
-        <th scope="row">
+        {before}
+        <th scope="row" colSpan={span}>
           <button type="button" className={styles.toggle} aria-expanded={open} onClick={onToggle}>
             <Icon className={styles.sign} d={GLYPHS.chevron} size="sm" />
             <span className={styles.name}>{name}</span>
@@ -73,11 +80,17 @@ export function ExpandRows({
 }
 
 /** One of the rows beneath, on the page's ground, its name in line with the name of the row it is under. */
-export function ExpandedRow({ head, cells }: { readonly head: ReactNode; readonly cells: ReactNode }) {
+export function ExpandedRow(props: {
+  /** Its cell before the name: its own box. */
+  readonly before?: ReactNode;
+  readonly head: ReactNode;
+  readonly cells: ReactNode;
+}) {
   return (
     <tr className={styles.beneath}>
-      <th scope="row">{head}</th>
-      {cells}
+      {props.before}
+      <th scope="row">{props.head}</th>
+      {props.cells}
     </tr>
   );
 }

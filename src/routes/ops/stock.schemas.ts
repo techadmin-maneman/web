@@ -83,6 +83,10 @@ export const StockSchema = z
             .number()
             .int()
             .openapi({ description: "Of its pieces there, those reserved to a client's custom order." }),
+          free: z.number().int().openapi({
+            description:
+              "Of what it holds, what may be sent to a visit: less what is expired, recalled, reserved or for repair.",
+          }),
           lots: z
             .array(
               z
@@ -93,6 +97,7 @@ export const StockSchema = z
                     .openapi({ description: "The supplier's lot, or R- and the day it was received." }),
                   expires_on: z.union([z.iso.date(), z.null()]),
                   quantity: z.number().int(),
+                  free: z.number().int().openapi({ description: "Of it, what may be sent to a visit." }),
                 })
                 .strict(),
             )
@@ -146,6 +151,8 @@ export const MovementsSchema = z
   .openapi("StockMovements");
 
 export const STOCK = { description: "What every place holds", ...json(StockSchema) };
+/** The answer to a write that is done, where what it changed could not be read after it. */
+export const NOT_READ = { description: "Done, but what it changed could not be read again" };
 
 export const Quantity = z.number().int().min(1).max(CONSUMABLE_BOUNDS.maxQuantity);
 

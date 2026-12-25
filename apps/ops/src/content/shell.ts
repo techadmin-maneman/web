@@ -3,6 +3,7 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /** Stock's views, as its page's tabs and the header name them. */
 export const STOCK_VIEW_NAMES = {
+  "to-send": "To send",
   "on-hand": "On hand",
   expiring: "Expiring",
   movements: "Movements",
@@ -172,9 +173,6 @@ export const shell = {
   /** Messages' badge read out: the chats waiting on us, some of them a priority or past their reply time. */
   chatsWaiting: (section: string, count: number, urgent: boolean) =>
     keptWhole(urgent ? `${section}, ${String(count)} waiting, some urgent` : `${section}, ${String(count)} waiting`),
-  /** Stock's badge read out: the places low on something. */
-  lowPlaces: (section: string, count: number) =>
-    keptWhole(`${section}, ${String(count)} ${count === 1 ? "place" : "places"} low`),
   /** The first thing the keyboard reaches, which jumps past the navigation. */
   skip: "Skip to content",
   /** A page opened by its address that the person's access does not reach. */

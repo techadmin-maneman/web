@@ -265,7 +265,7 @@ test("stays on the recalls where the one to close was closed already", async ({ 
 });
 
 /** What Imran holds of the solvent, one lot of it due to outlast its use. */
-const LEFT = { id: "lot-9", lot_code: "SOON", expires_on: "2026-10-01", quantity: 150 };
+const LEFT = { id: "lot-9", lot_code: "SOON", expires_on: "2026-10-01", quantity: 150, free: 150 };
 const HOLDING = {
   ...STOCK,
   holdings: STOCK.holdings.map((holding) =>
