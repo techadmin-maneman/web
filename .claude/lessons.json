@@ -7287,6 +7287,20 @@
    "added": "2026-12-25",
    "ref": "test/node/front-ends/held-sheets.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M636",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a failure told by the screen that asked: the person may be on another screen, or the app closed, and the answer lost though the server has it; ask the server first, tell it from the app's frame, keep a mark, clear it at sign-out",
+   "source": "PR 68 round 1, logic and security FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/tech-unsent-sos.test.ts",
+   "automate": "test"
   }
  ]
 }
