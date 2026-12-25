@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { KIT_LOOKS } from "../../../e2e/kit/looks.ts";
 import { LIBRARY_GROUPS, LIBRARY_SAMPLES } from "../../../packages/ui/shown/LibraryPage.tsx";
+import config from "../../../playwright.kit.config.ts";
 
 const UI = "packages/ui";
 const { exports: exported } = JSON.parse(readFileSync(`${UI}/package.json`, "utf8")) as {
@@ -58,7 +59,10 @@ const DRAWS_NOTHING = [
   "words",
 ];
 
-/** The looks a stylesheet gives a control a pointer is over, one pressed and one the keyboard is on, by their samples. */
+/**
+ * The states a stylesheet may have a look for, and the word in their samples' names. The picture run asks more: a sample
+ * for each rule (e2e/kit/rules.ts), but only of what is on the page at rest.
+ */
 const FORCED = [
   [/:hover/, "pointer over"],
   [/:active/, "pressed"],
@@ -96,7 +100,7 @@ describe("the library's page", () => {
     expect([...shown].filter((part) => !drawn.has(part))).toEqual([]);
   });
 
-  it("shows each look a part's stylesheet gives a pointer, a press or the keyboard", () => {
+  it("shows a stylesheet's parts in each state that it has a look for", () => {
     const owed = readdirSync(UI)
       .filter((file) => file.endsWith(".module.css"))
       .flatMap((sheet) => {
@@ -144,6 +148,11 @@ describe("the pictures kept of it", () => {
     ];
     const names = KIT_LOOKS.flatMap(({ name }) => taken.map((each) => `${name}-${each}.png`));
     expect(readdirSync("docs/fidelity/kit").sort()).toEqual(names.sort());
+  });
+
+  it("are compared closely enough to tell the palest grounds apart", () => {
+    // How far apart Playwright's comparison finds the page's grey, 241 243 246, and 243 244 245 on the site.
+    expect(config.expect?.toHaveScreenshot?.threshold).toBeLessThan(0.0055);
   });
 });
 

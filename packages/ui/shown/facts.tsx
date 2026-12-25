@@ -14,10 +14,12 @@ import { FACTS, LISTS } from "./page-words.ts";
 import {
   focused,
   Kept,
+  named,
   nothing,
   onCards,
   opening,
   PressedOpen,
+  reached,
   refused,
   shown,
   taken,
@@ -222,6 +224,14 @@ export const facts: readonly Sample[] = onCards(IN_PANELS, [
         </SettingRow>
       ),
     ],
+    // The row itself: a link to it by its name leaves the keyboard on it.
+    ...named("The whole row", [
+      reached(() => (
+        <SettingRow id="library-setting" label={FACTS.radius} unit={FIELDS.metres}>
+          {(control) => <NumberInput {...control} width="figure" defaultValue={150} />}
+        </SettingRow>
+      )),
+    ]),
   ]),
   ...shown("SettingValue", [[STATES.viewOnly, () => <SettingValue label={FACTS.radius} value={FACTS.radiusNow} />]]),
   ...shown("SettingPairs", [

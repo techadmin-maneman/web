@@ -104,6 +104,10 @@ export const touched = (draw: Drawn): readonly State[] => [
 /** A control with no look of its own under a pointer: at rest, and reached with the keyboard. */
 export const focused = (draw: Drawn): readonly State[] => [[STATES.rest, draw], reached(draw)];
 
+/** States of a part that has them in more than one look, each under that look's name: "Wrong: Keyboard focus". */
+export const named = (look: string, states: readonly State[]): readonly State[] =>
+  states.map(([state, draw]) => [`${look}: ${state}`, draw]);
+
 /** A value the sample keeps, so its control works on the page as it does on a screen. */
 export function Kept<T>({
   start,

@@ -23,7 +23,19 @@ import { typeLook, type TextStyle } from "../type.ts";
 import { FACTS, FRAME, LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
 import { marks } from "./marks.tsx";
-import { EVERY_GROUND, focused, Kept, nothing, over, reached, shown, Stage, touched, type Sample } from "./sample.tsx";
+import {
+  EVERY_GROUND,
+  focused,
+  Kept,
+  named,
+  nothing,
+  over,
+  reached,
+  shown,
+  Stage,
+  touched,
+  type Sample,
+} from "./sample.tsx";
 import { ACTS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
 const here = "#library";
@@ -307,16 +319,11 @@ export const page: readonly Sample[] = [
   ),
   ...shown(
     "NavAccount",
-    [
-      [
-        STATES.rest,
-        () => (
-          <NavAccount label={FRAME.account} initials="KB" name={PEOPLE.karan} detail={FRAME.signedIn}>
-            {(close) => <PopoverItem onClick={close}>{FRAME.signOut}</PopoverItem>}
-          </NavAccount>
-        ),
-      ],
-    ],
+    focused(() => (
+      <NavAccount label={FRAME.account} initials="KB" name={PEOPLE.karan} detail={FRAME.signedIn}>
+        {(close) => <PopoverItem onClick={close}>{FRAME.signOut}</PopoverItem>}
+      </NavAccount>
+    )),
     ON_INK,
   ),
   ...shown("SettingsLayout", [
@@ -331,7 +338,12 @@ export const page: readonly Sample[] = [
       ),
     ],
   ]),
-  ...shown("SubNav", [[STATES.chosen, () => settingsMenu], over(() => settingsMenu, 2), reached(() => settingsMenu)]),
+  ...shown("SubNav", [
+    [STATES.chosen, () => settingsMenu],
+    over(() => settingsMenu, 2),
+    reached(() => settingsMenu, 2),
+    ...named("A group’s name", [over(() => settingsMenu), reached(() => settingsMenu)]),
+  ]),
   ...shown("ChangeBar", [[STATES.rest, () => changes]]),
   ...shown("Disclosure", [
     ...touched(() => <Disclosure summary={FRAME.hair}>{FRAME.hairLine}</Disclosure>),

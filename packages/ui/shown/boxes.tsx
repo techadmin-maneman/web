@@ -38,6 +38,7 @@ import {
   EVERY_GROUND,
   focused,
   Kept,
+  named,
   nothing,
   over,
   reached,
@@ -172,10 +173,9 @@ export const boxes: readonly Sample[] = [
     [STATES.off, () => boxed(FIELDS.day, (control) => <DateInput {...control} disabled defaultValue="2026-12-26" />)],
   ]),
   ...shown("DayInput", [
-    [
-      STATES.rest,
-      () => boxed(FIELDS.day, (control) => <DayInput {...control} shown="Sat 26 Dec" defaultValue="2026-12-26" />),
-    ],
+    ...focused(() =>
+      boxed(FIELDS.day, (control) => <DayInput {...control} shown="Sat 26 Dec" defaultValue="2026-12-26" />),
+    ),
     ["As a pill", () => <DayInput pill aria-label={FIELDS.day} shown="Sat 26 Dec" defaultValue="2026-12-26" />],
   ]),
   ...shown("Select", [
@@ -297,6 +297,7 @@ export const boxes: readonly Sample[] = [
       ["Typing", () => <CodeField label={FIELDS.code} value="419" onChange={nothing} />],
       [STATES.wrong, () => <CodeField invalid label={FIELDS.code} value="419027" onChange={nothing} />],
       reached(() => <CodeField label={FIELDS.code} value="419" onChange={nothing} />),
+      ...named(STATES.wrong, [reached(() => <CodeField invalid label={FIELDS.code} value="419" onChange={nothing} />)]),
       [STATES.off, () => <CodeField disabled label={FIELDS.code} value="419027" onChange={nothing} />],
     ],
     EVERY_GROUND,
@@ -372,7 +373,9 @@ export const boxes: readonly Sample[] = [
     ["As a button", () => photos("button")],
     ["As a tile", () => photos("tile")],
     ["As words", () => photos("words")],
-    reached(() => photos("tile")),
+    ...named("As a button", [reached(() => photos("button"))]),
+    ...named("As a tile", [reached(() => photos("tile"))]),
+    ...named("As words", [reached(() => photos("words"))]),
   ]),
   ...addresses,
   ...shown("ScanField", [...focused(() => <ScanField words={FIELDS.scan} onScan={nothing} />)]),

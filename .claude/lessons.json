@@ -7160,8 +7160,21 @@
     "ui"
    ],
    "check": "automated",
-   "text": "each look a part's stylesheet gives a pointer, a press or the keyboard has a sample on the library page",
+   "text": "each rule a stylesheet has for the pointer, a press or the keyboard is drawn by a sample on the library page, not one rule a sheet",
    "source": "PR 66 review round 2: some twenty hover and focus looks had no picture",
+   "added": "2026-12-25",
+   "ref": "e2e/kit/rules.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M627",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a picture comparison is held close enough to tell the palest two grounds apart; a picture that moves is steadied, never given room",
+   "source": "PR 66 review round 3: at 0.04 a notice's blue drawn as the page's grey passed",
    "added": "2026-12-25",
    "ref": "test/node/front-ends/library-page.test.ts",
    "automate": "test"

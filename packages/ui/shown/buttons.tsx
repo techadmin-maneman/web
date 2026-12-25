@@ -29,9 +29,12 @@ import {
   focused,
   Force,
   Kept,
+  named,
   nothing,
   opening,
+  over,
   pressed,
+  reached,
   shown,
   Stage,
   touched,
@@ -99,6 +102,14 @@ const look = (variant: ButtonVariant): readonly Sample[] =>
 
 /** An action as the console draws it, its icon in place of its words. */
 const asIcon = (action: ReactNode) => <IconActions.Provider value>{action}</IconActions.Provider>;
+
+const pencil = asIcon(<TextButton icon={ACTION_ICONS.pencil}>{ACTS.change}</TextButton>);
+
+const toned = (tone: "ink" | "plain" | "muted" | "brass" | "danger" | "strong") => (
+  <TextLink href={here} tone={tone}>
+    {ACTS.terms}
+  </TextLink>
+);
 
 /** The words of an action drawn as its icon, shown as the keyboard comes to it. */
 function TipShown() {
@@ -194,33 +205,13 @@ export const buttons: readonly Sample[] = [
     [STATES.count, () => <IconLink to={here} d={GLYPHS.bell} size="md" label={ACTS.all} count={4} />],
     ["A count past 99", () => <IconLink to={here} d={GLYPHS.bell} size="md" label={ACTS.all} count={120} />],
   ]),
-  ...shown(
-    "TextLink",
-    [
-      [
-        "Tone: ink",
-        () => (
-          <TextLink href={here} tone="ink">
-            {ACTS.terms}
-          </TextLink>
-        ),
-      ],
-    ],
-    ["ink"],
-  ),
+  ...shown("TextLink", [["Tone: ink", () => toned("ink")], ...named("Tone: ink", [over(() => toned("ink"))])], ["ink"]),
   ...shown("TextLink", [
     ...touched(() => <TextLink href={here}>{ACTS.all}</TextLink>),
     ...(["plain", "muted", "brass", "danger", "strong"] as const).map(
-      (tone) =>
-        [
-          `Tone: ${tone}`,
-          () => (
-            <TextLink href={here} tone={tone}>
-              {ACTS.terms}
-            </TextLink>
-          ),
-        ] as const,
+      (tone) => [`Tone: ${tone}`, () => toned(tone)] as const,
     ),
+    ...(["brass", "danger"] as const).flatMap((tone) => named(`Tone: ${tone}`, [over(() => toned(tone))])),
     [
       "In a new tab",
       () => (
@@ -233,7 +224,8 @@ export const buttons: readonly Sample[] = [
   ]),
   ...shown("TextButton", [
     ...touched(() => <TextButton>{ACTS.change}</TextButton>),
-    [STATES.icon, () => asIcon(<TextButton icon={ACTION_ICONS.pencil}>{ACTS.change}</TextButton>)],
+    [STATES.icon, () => pencil],
+    ...named(STATES.icon, [over(() => pencil), pressed(() => pencil), reached(() => pencil)]),
     [STATES.busy, () => <TextButton busy>{ACTS.change}</TextButton>],
     [STATES.off, () => <TextButton disabled>{ACTS.change}</TextButton>],
     ["Danger", () => <TextButton tone="danger">{ACTS.remove}</TextButton>],

@@ -7,6 +7,7 @@ import { holds } from "../holds.ts";
 import { spilt, unshown, widths } from "./judge.ts";
 import { KNOWN } from "./known.ts";
 import { KIT_LOOKS } from "./looks.ts";
+import { undrawn } from "./rules.ts";
 
 const GROUPS = ["buttons", "sheets", "boxes", "days", "messages", "lists", "facts", "page", "pictures"] as const;
 
@@ -29,6 +30,7 @@ const TOO_WIDE = [
   ["ChosenActions", "At rest"],
   ["TabBar", "Chosen"],
   ["NavAccount", "At rest"],
+  ["NavAccount", "Keyboard focus"],
   ["Badge", "A long name"],
   ["TimelineKinds", "Chosen"],
   ["DayTimeline", "At rest"],
@@ -47,7 +49,10 @@ const lookOf = (name: string) => {
   return look;
 };
 
-/** A box that takes its look from the control in it (`:has`) is not told of a state that is forced, or no longer. */
+/**
+ * Draws the page again from nothing. A box that takes its look from the control in it (`:has`) is not told of a state that
+ * is forced, or no longer; and a sheet first drawn on its way in keeps the edges it had then.
+ */
 async function drawnAfresh(page: Page): Promise<void> {
   await page.locator("[data-library]").evaluate((library: HTMLElement) => {
     library.style.display = "none";
@@ -103,6 +108,7 @@ async function open(page: Page, look: string, asked: Readonly<Record<string, str
       }),
     );
   });
+  await drawnAfresh(page);
 }
 
 /** A control that says it opens has opened, and what it opens has come: a calendar is fetched as it is first asked for. */
@@ -180,6 +186,15 @@ for (const group of GROUPS) {
     expect.soft(mended, "mended: take it off the list").toEqual([]);
   });
 }
+
+test("each look drawn", async ({ page }, { project }) => {
+  await open(page, project.name, {});
+  // The last to be drawn: the form refused as it is shown.
+  await expect(page.locator('[data-part="AddForm"] [role="alert"]')).toHaveCount(1);
+  expect(await undrawn(page), "a rule for the pointer, a press or the keyboard, and no sample in that state").toEqual(
+    [],
+  );
+});
 
 test("what opens", async ({ page }, { project }) => {
   await open(page, project.name, {});
