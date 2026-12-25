@@ -7815,6 +7815,34 @@
    "added": "2026-12-25",
    "ref": "test/dom/ui-scroll-stop.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M674",
+   "class": "async",
+   "triggers": [
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "one guard shared by every row of a list: pressing a second row while the first is on its way sends nothing and says nothing; each row holds its own guard, tested by two rows pressed and two writes sent",
+   "source": "PR 71 round 1, logic FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/ops-partly-done.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M675",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a message at the window's foot lifted by a fixed height: a page's own foot grows by a line, or stands where the height does not count it, and the message lies over it; measure the foot that is there, again as it changes, and mark a new one data-page-foot",
+   "source": "PR 71 round 1, ui FAIL",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/safety.e2e.ts",
+   "automate": "test"
   }
  ]
 }
