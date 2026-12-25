@@ -13,6 +13,7 @@ import { Icon } from "../Icon.tsx";
 import { IconActions } from "../icon-actions.ts";
 import { IconButton } from "../IconButton.tsx";
 import { IconLink } from "../IconLink.tsx";
+import { Panel } from "../Panel.tsx";
 import { Pressable } from "../Pressable.tsx";
 import { Link } from "../router.tsx";
 import { SearchInput } from "../SearchInput.tsx";
@@ -41,6 +42,7 @@ import {
   type Ground,
   type Sample,
 } from "./sample.tsx";
+import { FRAME } from "./page-words.ts";
 import { ACTS, FIELDS, LIBRARY, LONG_LINE, LONG_NAME, PEOPLE, STATES } from "./words.ts";
 
 /** The looks made for navy; every other is drawn on the page and on a card. */
@@ -304,17 +306,20 @@ export const buttons: readonly Sample[] = [
       () => (
         <Kept<string> start={PEOPLE.rohan}>
           {(find, keep) => (
-            <Toolbar
-              label={ACTS.search}
-              end={
-                <>
-                  <span>{FIELDS.found}</span>
-                  <ClearButton onClear={nothing} />
-                </>
-              }
-            >
-              <SearchInput label={FIELDS.find} value={find} onChange={keep} />
-            </Toolbar>
+            <Panel titleId="library-toolbar" title={FRAME.clients}>
+              <Toolbar
+                label={ACTS.search}
+                end={
+                  <>
+                    <span>{FIELDS.found}</span>
+                    <ClearButton onClear={nothing} />
+                  </>
+                }
+              >
+                <SearchInput label={FIELDS.find} value={find} onChange={keep} />
+              </Toolbar>
+              <p className={styles.roomed}>{PEOPLE.rohan}</p>
+            </Panel>
           )}
         </Kept>
       ),

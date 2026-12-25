@@ -114,6 +114,25 @@ const texts = (
   </>
 );
 
+/** A phone's bar, its second tab the one open. */
+const tabBar = (
+  <Stage>
+    <TabBar label={FRAME.nav}>
+      {FRAME.items.map((item, at) => (
+        <TabBarItem
+          key={item.name}
+          to={here}
+          icon={ICONS_OF[at] ?? ACTION_ICONS.user}
+          name={item.name}
+          current={at === 1}
+          count={item.count}
+          urgent={"urgent" in item}
+        />
+      ))}
+    </TabBar>
+  </Stage>
+);
+
 /** The menu's own parts stand on its navy. */
 const ON_INK = ["ink"] as const;
 
@@ -190,37 +209,8 @@ export const page: readonly Sample[] = [
       ),
     ],
   ]),
-  ...shown("TabBar", [
-    [
-      STATES.chosen,
-      () => (
-        <Stage>
-          <TabBar label={FRAME.nav}>
-            {FRAME.items.map((item, at) => (
-              <TabBarItem
-                key={item.name}
-                to={here}
-                icon={ICONS_OF[at] ?? ACTION_ICONS.user}
-                name={item.name}
-                current={at === 1}
-                count={item.count}
-                urgent={"urgent" in item}
-              />
-            ))}
-          </TabBar>
-        </Stage>
-      ),
-    ],
-  ]),
-  ...shown("TabBarItem", [
-    ...focused(() => (
-      <Stage>
-        <TabBar label={FRAME.nav}>
-          <TabBarItem to={here} icon={ACTION_ICONS.house} name={FRAME.items[0].name} current={false} />
-        </TabBar>
-      </Stage>
-    )),
-  ]),
+  ...shown("TabBar", [[STATES.chosen, () => tabBar]]),
+  ...shown("TabBarItem", [...focused(() => tabBar)]),
   ...shown("ActionBar", [
     [
       STATES.rest,
@@ -306,7 +296,7 @@ export const page: readonly Sample[] = [
       () => (
         <SettingsLayout menu={settingsMenu}>
           <Panel titleId="library-settings" title={FRAME.settingsGroups[0].items[0]}>
-            <p className={styles.roomed}>{FRAME.hairLine}</p>
+            <p className={styles.roomed}>{FRAME.settingsLine}</p>
           </Panel>
         </SettingsLayout>
       ),

@@ -128,6 +128,7 @@ export const FRAME = {
     { name: "Visits", items: ["Moves and no-shows", "Reminders"] },
     { name: "Prices", items: ["Services", "Discount codes"] },
   ],
+  settingsLine: keptWhole("Free to move until 24 hours before"),
   badges: { neutral: "Closed", done: "Paid", attention: "Unpaid", warning: "Late", error: "Failed" },
   tiles: [
     { label: "Visits", value: 14 },
@@ -143,7 +144,7 @@ export const FRAME = {
   unsentBody: "It goes by itself once there is signal.",
 } as const;
 
-const HOURS = [keptWhole("9:00 am"), keptWhole("10:00 am"), keptWhole("11:00 am"), keptWhole("12:00 pm")];
+const HOURS = [keptWhole("9:00 am"), keptWhole("10:00 am"), keptWhole("11:00 am"), keptWhole("12:00 pm")] as const;
 
 export const PICTURES = {
   label: "Compare before and after",
@@ -207,6 +208,12 @@ export const PICTURES = {
   day: "Your day",
   now: "Now",
   drive: keptWhole("20 min"),
+  reasons: "What chats were about",
+  chats: [
+    { key: "move", label: "Moving a visit", value: 24, shown: "24" },
+    { key: "care", label: "Care at home", value: 11, shown: "11" },
+    { key: "bill", label: "A payment", value: 5, shown: "5" },
+  ],
   sources: "Bookings by source",
   bars: [
     { key: "search", label: "Search", value: 48, shown: "48%" },

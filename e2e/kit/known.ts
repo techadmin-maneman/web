@@ -98,6 +98,11 @@ export const KNOWN: readonly Known[] = [
     "StarRating: Empty = Not usable",
     "StarRating: Not usable = ",
   ),
+  ...known(
+    ALL,
+    "a pointer only darkens its edge, which the strip it stands in takes away",
+    "StatTile: Pointer over = ",
+  ),
   ...known(ALL, "nothing says that it opens", "ProblemCard: At rest = Opens: At rest"),
   ...known(
     ["ops-light"],

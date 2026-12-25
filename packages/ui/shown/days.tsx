@@ -38,10 +38,21 @@ import { DAYS, FIELDS, LONG_LINE, LONG_NAME, SAID, STATES } from "./words.ts";
 
 const CHOSEN: DayRange = { from: "2026-12-01", to: "2026-12-23" };
 const NONE: DayRange = { from: "", to: "" };
+const TODAY: DayRange = { from: "2026-12-23", to: "2026-12-23" };
+const AHEAD: DayRange = { from: "2026-12-28", to: "2026-12-30" };
 
-const period = (start: DayRange, sheet = false) => (
+const period = (start: DayRange) => (
   <Kept start={start}>
-    {(range, keep) => <DateRange named sheet={sheet} label={DAYS.period} any={DAYS.any} range={range} onRange={keep} />}
+    {(range, keep) => <DateRange named label={DAYS.period} any={DAYS.any} range={range} onRange={keep} />}
+  </Kept>
+);
+
+/** Days that are always chosen, opened in a sheet whatever the window: the technician app's leave. */
+const periodInSheet = (
+  <Kept start={AHEAD}>
+    {(range, keep) => (
+      <DateRangeField sheet whole label={DAYS.period} min={TODAY.from} range={range} cleared={TODAY} onRange={keep} />
+    )}
   </Kept>
 );
 
@@ -186,7 +197,6 @@ export const days: readonly Sample[] = [
     [STATES.empty, () => period(NONE)],
   ]),
   opening("DateRange", STATES.open, "period", () => <PressedOpen>{period(CHOSEN)}</PressedOpen>),
-  opening("DateRange", "Open in a sheet", "period-sheet", () => <PressedOpen>{period(CHOSEN, true)}</PressedOpen>),
   ...shown("DateRangeField", [
     [STATES.rest, () => periodField({ start: CHOSEN })],
     over(() => periodField({ start: CHOSEN })),
@@ -195,6 +205,7 @@ export const days: readonly Sample[] = [
     [STATES.wrong, () => periodField({ start: NONE, error: DAYS.missed })],
     [STATES.off, () => periodField({ start: CHOSEN, off: true })],
   ]),
+  opening("DateRangeField", "Open in a sheet", "period-sheet", () => <PressedOpen>{periodInSheet}</PressedOpen>),
   ...shown("DateStrip", [
     [STATES.chosen, () => strip("library-days", "2026-12-26")],
     [STATES.empty, () => strip("library-days-none", null)],

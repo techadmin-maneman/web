@@ -28,6 +28,7 @@ const TOO_WIDE = [
   ["Chip", "A long name"],
   ["Table", "Chosen"],
   ["ChooseHead", "At rest"],
+  ["ChooseRow", "At rest"],
   ["ChosenActions", "At rest"],
   ["TabBar", "Chosen"],
   ["NavAccount", "At rest"],
