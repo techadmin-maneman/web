@@ -17,7 +17,7 @@ import { MAX_SEND_ATTEMPTS } from "../config/pipeline.ts";
 import { type MessagingSettings } from "../config/settings.ts";
 import type { Dependencies } from "../dependencies.ts";
 import type { StaticConfig } from "../guard.ts";
-import type { MessageKind } from "../config/message-kinds.ts";
+import { waitsForCalls, type MessageKind } from "../config/message-kinds.ts";
 import { isMessageHeldBack } from "../policy/staging-test-records.ts";
 
 import { composeBookingRefunded } from "../domain/money/auto-refunds.ts";
@@ -352,7 +352,7 @@ async function markSent(
 }
 
 /**
- * Whether a promotional message waits for a call nobody has read, or is not to go for what came to be since it was
+ * Whether a message waits for a call nobody has read, or is not to go for what came to be since it was
  * written: it may have waited days for one, and Care who reached them may have booked them.
  */
 async function lateOf(
@@ -360,7 +360,7 @@ async function lateOf(
   { messageId, row, own }: { readonly messageId: string; readonly row: MessageRow; readonly own: OwnSend | null },
   now: Date,
 ): Promise<"waits" | { readonly skip: string } | null> {
-  if (stopsBy(row.kind, own) !== "whatsapp_launches") return null;
+  if (!waitsForCalls(row.kind, own?.kind)) return null;
   if (await hasVisitSince(db, row.person_id, row.created_at)) return { skip: "they booked since it was written" };
   return (await waitsForCall({ db, log }, { messageId, personId: row.person_id }, now)) ? "waits" : null;
 }

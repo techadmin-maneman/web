@@ -120,12 +120,17 @@ describe.each([...MAY_HOLD_A_WISH, ["they asked staff not to be contacted too", 
       await booked("consultation", 120);
       expect(await remindOfDemosSoon(EVENING, new Set<never>())).toHaveLength(1);
     });
-
-    it("a month before their credits end", async () => {
-      const expiresAt = new Date("2026-10-21T18:29:59.999Z");
-      const now = new Date("2026-01-05T12:30:00.000Z");
-      await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "ops", sourceId: "o1", now, expiresAt }).run();
-      expect(await remindOfCredits(EVENING)).toHaveLength(1);
-    });
   },
 );
+
+describe.each(MAY_HOLD_A_WISH)("what tells of no visit booked waits where %s", (_what, call) => {
+  it("a month before their credits end, and goes once Care have reached them", async () => {
+    const expiresAt = new Date("2026-10-21T18:29:59.999Z");
+    const now = new Date("2026-01-05T12:30:00.000Z");
+    await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "ops", sourceId: "o1", now, expiresAt }).run();
+    await aCallTo(PERSON, call, before(20));
+    expect(await remindOfCredits(EVENING)).toEqual([]);
+    await reached(later(1));
+    expect(await remindOfCredits(later(2))).toHaveLength(1);
+  });
+});

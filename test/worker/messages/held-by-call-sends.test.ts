@@ -152,9 +152,9 @@ it("is not kept waiting where they no longer agree: it is not sent", async () =>
   expect(await message()).toMatchObject({ state: "skipped" });
 });
 
-it.each(["own_patch_care", "next_service_reminder"] as const)("holds back no %s", async (kind) => {
-  await queued(kind, NOON);
+it("sends the answer to a STOP, which they asked for", async () => {
+  await queued("messages_stopped", NOON);
   await aCallTo("p", { state: "placing" }, later(NOON, -30));
   await send(NOON);
-  expect(await message()).not.toMatchObject({ state: "queued" });
+  expect(await message()).toMatchObject({ state: "sent" });
 });
