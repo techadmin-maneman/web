@@ -7,6 +7,7 @@ import { Suspense, useEffect } from "react";
 import { UpdateReady } from "@maneman/ui/UpdateReady";
 import { NoSignal, Stopped, StorageFull, Unsaved } from "./frame/Banners.tsx";
 import { Interrupted } from "./frame/Interrupted.tsx";
+import { UnsentSos } from "./frame/Safety.tsx";
 import { SharePosition } from "./frame/SharePosition.tsx";
 import { session as sessionCopy, update } from "./content.ts";
 import { useLanguage } from "./lang/index.ts";
@@ -150,6 +151,8 @@ function SignedIn({ session, path }: { session: Session; path: string }) {
         {/* A job cancelled or given away under the phone, said once over any screen but the one that says it job by
             job (ADR 0246). */}
         {route.page !== "waiting" && <Interrupted />}
+        {/* An SOS that did not reach ops, said over any screen (ADR 0248). */}
+        <UnsentSos />
         {/* Where the technician is, from a visit's check-in to its close (ADR 0248). */}
         <SharePosition />
         {/* Keyed by the path, so each screen opens at its top with its own data, and one that failed stays behind. */}
@@ -198,6 +201,7 @@ export function App() {
       return (
         <>
           <Unsaved />
+          <UnsentSos signedOut />
           <main className={styles.out}>
             <SignIn why={state.why} onSignedIn={check} />
           </main>

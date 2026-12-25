@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, DEVICE_REVOKED, onSessionEnded, TECHNICIAN_INACTIVE, type Me } from "../api.ts";
 import { go } from "../route.ts";
+import { forgetSos } from "./sos.ts";
 import type { Out, SignOut } from "../session.ts";
 import { clearing, sameHands, StorageFull } from "../store/db.ts";
 import { enrolled, enrolledAt, keepMe, keptMe, startFromKeptClock } from "../store/device.ts";
@@ -105,6 +106,7 @@ export function useSessionLifecycle(): Lifecycle {
         // What was begun for them is theirs no more, and what they left is nobody's until somebody signs in.
         clearing();
         noOnes();
+        forgetSos();
         setState({ kind: who === null ? "checking" : "leaving" });
         // Read before the wipe, since the wipe takes the answer with it.
         const had = (await enrolledAt().catch(() => null)) !== null;
