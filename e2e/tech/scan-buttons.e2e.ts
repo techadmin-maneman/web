@@ -64,6 +64,28 @@ for (const language of ["en", "hi"] as const)
     };
     await expect(said(typeCode)).toBeVisible();
     await standApart(page, [said(typeCode), said(noLabel)], said(cannotFit.action));
+    for (const { width, height, text } of [
+      { width: 360, height: 844, text: 130 },
+      { width: 390, height: 664, text: 100 },
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.reload();
+      await page.evaluate((by) => {
+        document.documentElement.style.fontSize = `${String(by)}%`;
+      }, text);
+      await said(typeCode).click();
+      const box = page.getByRole("textbox");
+      await expect(box).toBeFocused();
+      // Nothing, the foot least of all, lies over its lower edge.
+      const inSight = box.evaluate((each) => {
+        const { left, bottom } = each.getBoundingClientRect();
+        return document.elementFromPoint(left + 20, bottom - 2) === each;
+      });
+      expect(await inSight, `in sight at ${String(width)} by ${String(height)}`).toBe(true);
+      const typed = await boxOf(box);
+      expect(typed.top - (await boxOf(said(cannotFit.action))).bottom).toBeGreaterThanOrEqual(12);
+    }
+    await page.reload();
     await said(noLabel).click();
     await expect(said(scanInstead)).toBeVisible();
     await standApart(page, [said(scanInstead)], said(cannotFit.action));

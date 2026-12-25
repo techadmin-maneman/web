@@ -127,7 +127,7 @@ function LookedNote({ looked }: { looked: Looked }) {
 }
 
 /** The code typed, checked as it reads. */
-function TypedCode(props: { code: string; onCode: (code: string) => void }) {
+function TypedCode(props: { code: string; isAsked: boolean; onCode: (code: string) => void }) {
   const malformed = given(props.code) && !isLabel(props.code);
   return (
     <Field
@@ -144,6 +144,8 @@ function TypedCode(props: { code: string; onCode: (code: string) => void }) {
           value={props.code}
           placeholder={copy.placeholder}
           autoCapitalize="characters"
+          // Asked for, it takes the keyboard, which brings it into view above the foot.
+          autoFocus={props.isAsked}
           autoComplete="off"
           spellCheck={false}
           onChange={(event) => {
@@ -172,6 +174,7 @@ export function Scanner(props: {
   onNoLabel?: (() => void) | undefined;
 }) {
   const [typing, setTyping] = useState(given(props.code));
+  const [isAsked, setAsked] = useState(false);
   // Each read opens the camera afresh, so a label the check refuses can be followed by another.
   const [round, setRound] = useState(0);
   // A code that is no label, read or typed, shows in its box with what is wrong with it.
@@ -197,6 +200,7 @@ export function Scanner(props: {
             inRow
             aria-expanded={typed}
             onClick={() => {
+              setAsked(!typed);
               setTyping(!typed);
             }}
           >
@@ -210,7 +214,7 @@ export function Scanner(props: {
         </div>
         {props.cannotFit}
       </div>
-      {typed && <TypedCode code={props.code} onCode={props.onCode} />}
+      {typed && <TypedCode code={props.code} isAsked={isAsked} onCode={props.onCode} />}
       {/* A label read or typed with no signal is checked again from here, whether it was scanned or typed. */}
       {props.looked.state === "offline" && (
         <Button variant="secondary" size="control" busy={props.looking} onClick={props.onLook}>
