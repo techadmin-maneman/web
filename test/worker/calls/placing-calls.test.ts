@@ -207,13 +207,14 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM call_stops").first("n")).toBe(0);
   });
 
-  it("goes on a whole day later without a result, which changes no step once it comes: the next message waits for it alone", async () => {
+  it("goes on a whole day later without a result that never comes, and one after it changes no step", async () => {
     await minute(0);
     expect(await minute(1439)).toEqual([]);
-    expect(await minute(1440)).toEqual([]);
+    expect(await minute(1440)).toHaveLength(1);
     expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
     line.ends(await reference(), { result: "done", seconds: 9, answers: { bald: true } });
-    expect([...(await minute(1500)), ...(await minute(1561))]).toHaveLength(1);
+    await minute(1500);
+    expect(await minute(1561)).toEqual([]);
     expect(await theCall()).toMatchObject({ state: "ended", result: "done" });
     expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
   });
