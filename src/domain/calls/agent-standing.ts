@@ -39,7 +39,15 @@ function isOfNow(row: AgentRow, made: Wanted["made"], hash: string | null): bool
   return made.state === "too_long" && row.fault_detail === String(made.over);
 }
 
-function standingOf(row: AgentRow | undefined, made: Wanted["made"], hash: string | null): AgentStanding {
+interface Asked {
+  readonly made: Wanted["made"];
+  /** Of what it is to carry now; null where that is too long. */
+  readonly hash: string | null;
+  /** Whether what somebody changed of it at the provider is not put back yet. */
+  readonly isTheirs: boolean;
+}
+
+function standingOf(row: AgentRow | undefined, { made, hash, isTheirs }: Asked): AgentStanding {
   if (row === undefined) return { state: "getting_ready", waits: true, synced: null, fault: null };
   const { fault_since: since, synced_at: synced } = row;
   const why = FAULTS.find((each) => each === row.fault);
@@ -55,18 +63,26 @@ function standingOf(row: AgentRow | undefined, made: Wanted["made"], hash: strin
   const waits = row.live_version === null;
   if (fault !== null && fault.why !== "unreachable") return { state: "not_updated", waits, synced, fault };
   if (waits) return { state: "getting_ready", waits, synced, fault };
-  const isInStep = hash !== null && row.live_hash === hash && row.next_hash === null;
+  const isInStep = hash !== null && row.live_hash === hash && row.next_hash === null && !isTheirs;
   return { state: isInStep ? "up_to_date" : "updating", waits, synced, fault };
 }
 
 /** How each kind's agent stands, by the kind's ID. One retired or never approved has none to speak of. */
 export async function agentStandings(db: D1Database, keeper: AgentKeeper): Promise<ReadonlyMap<string, AgentStanding>> {
   const [rows, wanted] = await Promise.all([agentRows(db, keeper.name), wantedAgents(db)]);
+  const { results } = await db
+    .prepare(
+      `SELECT kind_id FROM call_agent_edits
+       WHERE kind_id IN (SELECT value FROM json_each(?1)) AND provider = ?2 AND put_back_at IS NULL`,
+    )
+    .bind(JSON.stringify(wanted.map(({ kind }) => kind.id)), keeper.name)
+    .all<Pick<Rows["call_agent_edits"], "kind_id">>();
+  const theirs = new Set(results.map(({ kind_id }) => kind_id));
   return new Map(
     await Promise.all(
       wanted.map(async ({ kind, made }) => {
         const hash = made.state === "made" ? await hashOf(keeper, made.spec) : null;
-        return [kind.id, standingOf(rows.get(kind.id), made, hash)] as const;
+        return [kind.id, standingOf(rows.get(kind.id), { made, hash, isTheirs: theirs.has(kind.id) })] as const;
       }),
     ),
   );
