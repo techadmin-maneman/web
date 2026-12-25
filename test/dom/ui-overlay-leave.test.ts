@@ -73,6 +73,22 @@ afterEach(() => {
 });
 
 describe("a panel its caller takes away", () => {
+  // The apps' content security policy refuses a style attribute, so a menu's copy would leave from the wrong place.
+  it("leaves from where it stood, with no style attribute written", () => {
+    shutter();
+    const panel = document.createElement("div");
+    panel.style.setProperty("--beside-x", "40px");
+    panel.style.transformOrigin = "top left";
+    page.append(panel);
+    const written = vi.spyOn(Element.prototype, "setAttribute");
+    leave(panel);
+    expect(written.mock.calls.map(([name]) => name)).not.toContain("style");
+    written.mockRestore();
+    const [copy] = copies();
+    expect(copy?.style.getPropertyValue("--beside-x")).toBe("40px");
+    expect(copy?.style.transformOrigin).toBe("top left");
+  });
+
   it("is shut at once, and leaves a copy that cannot be used, holds no name, and goes in 300 ms", () => {
     const shown = shutter();
     press("opener");

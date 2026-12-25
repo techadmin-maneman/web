@@ -40,8 +40,10 @@ export function leave(shown: HTMLElement): () => void {
   if (typeof shown.showPopover !== "function" || !shown.isConnected) return nothing;
   const copy = document.createElement("div");
   for (const { name, value } of shown.attributes) {
-    if (name === "class" || name === "style" || name.startsWith("data-")) copy.setAttribute(name, value);
+    if (name === "class" || name.startsWith("data-")) copy.setAttribute(name, value);
   }
+  // Never as an attribute, which the content security policy refuses.
+  copy.style.cssText = shown.style.cssText;
   delete copy.dataset.dragging;
   copy.dataset.leaving = "";
   copy.popover = "manual";
