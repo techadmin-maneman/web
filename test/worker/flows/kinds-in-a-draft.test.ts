@@ -191,3 +191,64 @@ describe("a kind that gains an answer", () => {
     expect(await ring()).toMatchObject({ script: DEMO.script, asks: [WANTS, DAY] });
   });
 });
+
+/** The same numbers for the same seed, each from 0 to below `most`. */
+function drawnBy(seed: number) {
+  let state = seed;
+  return (most: number): number => {
+    state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0;
+    return (state >>> 16) % most;
+  };
+}
+
+describe("whatever is done, in any order", () => {
+  it.each([1, 2, 3, 4])(
+    "a call's words and its flow are of one kind, and none is published amiss (%i)",
+    async (seed) => {
+      const draw = drawnBy(seed);
+      const kinds = new Map([
+        ["demo_booking", [WANTS]],
+        ["service_due", [SERVICE]],
+      ] as [string, (typeof WANTS | typeof SERVICE | typeof DAY)[]][]);
+      const done: string[] = [];
+      const acts: Record<string, () => Promise<unknown>> = {
+        words: () => change({ ...DEMO, call_kind: draw(2) === 0 ? "demo_booking" : "service_due", tries: 1 + draw(3) }),
+        approve: async () => ((await revision()) === null ? null : approve()),
+        discard: async () => ((await callStanding(env.DB, AT)).next === null ? null : discard()),
+        gains: async () => {
+          const kind = draw(2) === 0 ? "demo_booking" : "service_due";
+          const finds = kind === "demo_booking" ? [WANTS, DAY] : [SERVICE, DAY];
+          await approveKind(kind, { finds });
+          kinds.set(kind, finds);
+        },
+        publish: async () => {
+          const waiting = await hasDraft();
+          const before = await callStanding(env.DB, AT);
+          const at = await ring();
+          const came = await publish();
+          if (!waiting || came.kind !== "done") return;
+          // It went only with its words approved, and of the one kind that finds out what its branch asks.
+          expect([before.next?.isDraft ?? false, at?.kind === "call" && at.call_kind]).toEqual([false, "demo_booking"]);
+          expect(await hasDraft()).toBe(false);
+        },
+      };
+      const names = Object.keys(acts);
+      for (let step = 0; step < 24; step += 1) {
+        const name = names[draw(names.length)] ?? "words";
+        done.push(name);
+        await acts[name]?.();
+        const [drawn, { going, next }] = [await ring(), await callStanding(env.DB, AT)];
+        if (drawn?.kind !== "call") throw new Error(`no call after ${done.join(", ")}`);
+        const words = (next ?? going)?.words;
+        expect(drawn.call_kind, done.join(", ")).toBe(words?.call_kind);
+        // What it says goes in the flow once it is approved, and no sooner.
+        if (next?.isDraft !== true)
+          expect([drawn.script, drawn.tries], done.join(", ")).toEqual([words?.script, words?.tries]);
+        // Its copy is of its own kind's answers, though that kind may have gained one since the draft was last written.
+        const asked = kinds.get(drawn.call_kind ?? "") ?? [];
+        expect(asked.slice(0, drawn.asks.length), done.join(", ")).toEqual(drawn.asks);
+        expect(words?.asks, done.join(", ")).toEqual(asked);
+      }
+    },
+  );
+});
