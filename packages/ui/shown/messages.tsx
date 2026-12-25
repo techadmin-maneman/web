@@ -1,15 +1,17 @@
 // The library page's messages and questions (./LibraryPage.tsx).
 
 import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
-import { GLYPHS } from "@maneman/brand/icons";
+import { useEffect } from "react";
 import { Button } from "../Button.tsx";
 import { CheckLine, CheckPanel, CheckWarning } from "../CheckPanel.tsx";
+import { CopyButton } from "../CopyButton.tsx";
 import { DeleteAction } from "../DeleteAction.tsx";
 import { EmptyState } from "../EmptyState.tsx";
 import { ErrorBoundary } from "../ErrorBoundary.tsx";
 import { ErrorRef } from "../ErrorRef.tsx";
 import { InlineMessage } from "../InlineMessage.tsx";
 import { MessagePreview } from "../MessagePreview.tsx";
+import { Messages } from "../Messages.tsx";
 import { Missing } from "../Missing.tsx";
 import { Note } from "../Note.tsx";
 import { Notice } from "../Notice.tsx";
@@ -18,6 +20,7 @@ import { ProblemCard } from "../ProblemCard.tsx";
 import { FormRefusal, Refusal, Refused } from "../Refusal.tsx";
 import { Failed, Loading, PanelFailed, PanelLoading, PanelMissing } from "../States.tsx";
 import { IconActions } from "../icon-actions.ts";
+import { say, type Saying } from "../say.ts";
 import { Toast } from "../Toast.tsx";
 import { typeLook } from "../type.ts";
 import { UpdateReady } from "../UpdateReady.tsx";
@@ -63,19 +66,53 @@ const failed = (ground: Ground) => (
   />
 );
 
+/** An Undo whose answer never comes, so the message that has one stays as it is pressed. */
+const never = () => new Promise<null>(nothing);
+
+/** Says a message as a screen does, and presses its button where the sample is of the button at work. */
+function Says({ press = false, ...saying }: Saying & { readonly press?: boolean }) {
+  useEffect(() => {
+    say(saying);
+    if (!press) return undefined;
+    const drawn = setTimeout(() => document.querySelector<HTMLElement>("[data-messages] button")?.click());
+    return () => {
+      clearTimeout(drawn);
+    };
+    // Said once, as the sample is drawn.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <Messages />;
+}
+
+/** A reference copied as it is drawn, by a page that may write to the clipboard or one that may not. */
+function Copies({ may }: { readonly may: boolean }) {
+  const writeText = () => (may ? Promise.resolve() : Promise.reject(new Error("not allowed")));
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  return (
+    <PressedOpen>
+      <ErrorRef requestId={SAID.requestId} words={SAID.ref} />
+    </PressedOpen>
+  );
+}
+
 /** A write refused, and what its form says of it. */
 const REFUSED = { code: "refused" };
 const REFUSALS = { refused: SAID.wrong };
 
 export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
-  opening("Toast", STATES.rest, "message", () => <Toast>{SAID.removed}</Toast>),
-  opening("Toast", STATES.icon, "message-icon", () => (
-    <Toast fullWidth icon={GLYPHS.cloudOff}>
-      {SAID.noSignal}
-    </Toast>
+  opening("Messages", STATES.rest, "message", () => <Says words={SAID.removed} />),
+  opening("Messages", "With Undo", "message-undo", () => <Says words={SAID.removed} undo={never} />),
+  opening("Messages", STATES.busy, "message-busy", () => <Says press words={SAID.removed} undo={never} />),
+  opening("Messages", STATES.wrong, "message-failed", () => (
+    <Says words={SAID.notRemoved} tone="failed" again={nothing} />
   )),
-  opening("Toast", "Across the window", "message-wide", () => <Toast fullWidth>{SAID.saved}</Toast>),
-  opening("Toast", STATES.lines, "message-lines", () => <Toast>{LONG_LINE}</Toast>),
+  opening("Messages", STATES.lines, "message-lines", () => <Says words={LONG_LINE} undo={never} />),
+  opening("Toast", STATES.rest, "message-toast", () => (
+    <>
+      <Toast>{SAID.saved}</Toast>
+      <Messages />
+    </>
+  )),
   ...shown("Notice", [
     ["For information", () => <Notice>{SAID.gst}</Notice>],
     ["A warning", () => <Notice tone="warning">{SAID.linkEnds}</Notice>],
@@ -130,7 +167,13 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
     [STATES.wrong, () => <Missing id="library-missing" what={SAID.waits} />],
     [STATES.empty, () => <Missing id="library-not-missing" what={null} />],
   ]),
-  ...shown("ErrorRef", [[STATES.rest, () => <ErrorRef requestId={SAID.reference} words={SAID.ref} />]]),
+  ...shown(
+    "CopyButton",
+    touched(() => <CopyButton text={SAID.requestId} words={SAID.ref} />),
+  ),
+  ...shown("ErrorRef", [[STATES.rest, () => <ErrorRef requestId={SAID.requestId} words={SAID.ref} />]]),
+  opening("ErrorRef", "Copied", "reference-copied", () => <Copies may />),
+  opening("ErrorRef", "Not allowed to copy", "reference-whole", () => <Copies may={false} />),
   ...shown("ErrorBoundary", [
     [
       STATES.wrong,

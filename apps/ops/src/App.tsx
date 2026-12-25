@@ -29,6 +29,7 @@ import {
   type Route,
 } from "./route.ts";
 import { PageBoundary } from "./frame/ErrorBoundary.tsx";
+import { Messages } from "@maneman/ui/Messages";
 import { PanelLoading } from "@maneman/ui/States";
 
 const DispatchScreen = lazyScreen(() =>
@@ -220,6 +221,7 @@ export function App() {
           </Fragment>
         </PageRefresh>
       </Shell>
+      <Messages />
     </MessageAlertsRead>
   );
 }

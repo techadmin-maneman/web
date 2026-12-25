@@ -65,9 +65,30 @@ describe("a failure’s reference", () => {
     expect(page.textContent).toContain("Copied");
   });
 
-  it("stays as it was where the page may not write to the clipboard", async () => {
+  it("says so for two seconds, aloud too", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: () => Promise.resolve() },
+      configurable: true,
+    });
     failedWithRef();
     await tapCopy();
+    const aloud = () => page.querySelector("[role=status]")?.textContent;
+    expect(aloud()).toBe("Copied");
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(aloud()).toBe("");
     expect(page.textContent).toContain("Ref 0192a8e4Copy");
+    vi.useRealTimers();
+  });
+
+  it("shows the whole of it, chosen, where the page may not write to the clipboard", async () => {
+    failedWithRef();
+    await tapCopy();
+    expect(page.textContent).toContain(`Ref ${REQUEST_ID}`);
+    expect(page.textContent).not.toContain("Copy");
+    expect(window.getSelection()?.toString()).toBe(REQUEST_ID);
+    expect(document.activeElement?.textContent).toBe(REQUEST_ID);
   });
 });

@@ -301,7 +301,7 @@ export function ChosenSaid({ said, count }: { readonly said: Said | null; readon
 /** Some not done. Where every row was let go before the answer came, it is said at the window's foot instead. */
 function Refused({ words, count }: { readonly words: string; readonly count: number }) {
   const [late] = useState(count === 0);
-  if (late) return <Toast>{words}</Toast>;
+  if (late) return <Toast tone="failed">{words}</Toast>;
   if (count === 0) return null;
   return (
     <InlineMessage tone="error" className={styles.refused}>

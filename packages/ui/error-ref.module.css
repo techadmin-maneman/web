@@ -1,28 +1,18 @@
-/* A failed call's reference (./ErrorRef.tsx): small, in the colour of the words round it, its copy button a link. */
+/* A failed call's reference (./ErrorRef.tsx): small, in the colour of the words round it. */
 
 @layer base, ui;
 
 @layer ui {
   .ref {
     display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-4) var(--sp-8);
     align-items: center;
-    gap: var(--sp-8);
     margin: 0;
     color: inherit;
   }
 
   .id {
     letter-spacing: var(--tracking-number);
-  }
-
-  /* A link to look at, a full touch target to press: the technician app's is its own, for a gloved thumb. */
-  .copy {
-    min-height: var(--copy-target);
-    padding: 0 var(--sp-8);
-    border: 0;
-    background: none;
-    color: inherit;
-    text-decoration: underline;
-    cursor: pointer;
   }
 }

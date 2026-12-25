@@ -239,6 +239,7 @@ export const DAYS = {
 export const SAID = {
   saved: "Saved",
   removed: "Note removed",
+  notRemoved: "Couldn’t remove the note.",
   checking: "Checking the pincode",
   wrong: "Couldn’t save the price. Try again.",
   choose: "Choose a time",
@@ -264,6 +265,7 @@ export const SAID = {
   ref: { label: "Reference", copy: "Copy", copied: "Copied" },
   update: { line: "A new version is ready", action: "Update" },
   reference: "7F2A",
+  requestId: "7f2a41c0-5b6c-7d8e-9f00-112233445566",
   waits: "Two photos to go",
   preview: `Hi Rohan, your visit is on Sat 26 Dec at ${keptWhole("2:30 pm")}.\n\nReply here to change it.`,
 } as const;

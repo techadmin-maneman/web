@@ -13,6 +13,7 @@ import { Suspense, useCallback, useEffect, useState, type Dispatch, type SetStat
 import { api, forgetHome, keptHome, onSessionEnded, type Me } from "./api.ts";
 import { titles, update } from "./content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
+import { Messages } from "@maneman/ui/Messages";
 import { UpdateReady } from "@maneman/ui/UpdateReady";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { titled } from "./lib/arrival.ts";
@@ -259,6 +260,7 @@ export function App({ linked }: { linked: LinkedLogin }) {
           <ErrorBoundary key={path}>
             <Suspense fallback={<PageLoading route={routeOf(path)} />}>{pageFor(routeOf(path))}</Suspense>
           </ErrorBoundary>
+          <Messages />
         </SessionContext>
       );
   }

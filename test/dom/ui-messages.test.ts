@@ -1,0 +1,418 @@
+// The one message at the foot of the window (packages/ui/say.ts, Messages.tsx): one at a time, outliving the screen that
+// says it, in the dialog on top, waiting while it is attended to, and its Undo run once and answered for.
+
+import { act, createElement, Fragment, useState, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Messages } from "../../packages/ui/Messages.tsx";
+import { hush, say, saidNow, stand } from "../../packages/ui/say.ts";
+import { Sheet } from "../../packages/ui/Sheet.tsx";
+import { Toast } from "../../packages/ui/Toast.tsx";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
+
+openDialogsAsJsdomCan();
+
+let page: HTMLElement;
+let root: Root;
+
+const host = () => document.querySelector<HTMLElement>("[data-messages]");
+const shown = () => host()?.querySelector<HTMLElement>("[role=status], [role=alert]") ?? null;
+const words = () => shown()?.querySelector("span:nth-of-type(2)")?.textContent;
+const button = () => host()?.querySelector<HTMLButtonElement>("button") ?? null;
+const pass = (ms: number) => {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+};
+const tell = (does: () => void) => {
+  act(does);
+};
+const draw = (children: ReactNode) => {
+  act(() => {
+    root.render(createElement(Fragment, null, children, createElement(Messages, { key: "messages" })));
+  });
+};
+const point = (type: string, init: MouseEventInit & { pointerId?: number } = {}) => {
+  const box = shown()?.parentElement;
+  act(() => {
+    box?.dispatchEvent(
+      Object.assign(new MouseEvent(type, { bubbles: true, buttons: 1, ...init }), { pointerId: 1, isPrimary: true }),
+    );
+  });
+};
+
+/** What a write answers, when the test says so. */
+function answered<T>() {
+  let give: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((resolve) => {
+    give = resolve;
+  });
+  return {
+    promise,
+    give: async (value: T) => {
+      await act(async () => {
+        give(value);
+        await promise;
+      });
+    },
+  };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  HTMLElement.prototype.setPointerCapture = () => undefined;
+  page = document.createElement("div");
+  document.body.append(page);
+  root = createRoot(page);
+  draw(null);
+});
+
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  page.remove();
+  vi.useRealTimers();
+});
+
+describe("what is said", () => {
+  it("takes the place of what was said before it", () => {
+    tell(() => {
+      say({ words: "Added" });
+    });
+    tell(() => {
+      say({ words: "Removed" });
+    });
+    expect(words()).toBe("Removed");
+    expect(host()?.querySelectorAll("[role=status], [role=alert]")).toHaveLength(1);
+  });
+
+  it("is drawn anew when the same words are said again", () => {
+    tell(() => {
+      say({ words: "Saved" });
+    });
+    const first = shown();
+    tell(() => {
+      say({ words: "Saved" });
+    });
+    expect(shown() === first).toBe(false);
+  });
+
+  it("is a status, and an alert where it failed", () => {
+    tell(() => {
+      say({ words: "Saved" });
+    });
+    expect(shown()?.getAttribute("role")).toBe("status");
+    tell(() => {
+      say({ words: "Couldn’t save.", tone: "failed" });
+    });
+    expect(shown()?.getAttribute("role")).toBe("alert");
+  });
+
+  it("outlives the screen that said it", () => {
+    draw(createElement(Toast, { key: "said", children: "Saved" }));
+    draw(null);
+    expect(words()).toBe("Saved");
+  });
+
+  it("goes with the app that drew it, so nobody signed in next reads it", () => {
+    tell(() => {
+      say({ words: "Saved" });
+    });
+    act(() => {
+      root.render(null);
+    });
+    expect(saidNow()).toBeNull();
+    expect(host() === null).toBe(true);
+  });
+});
+
+describe("how long it stays", () => {
+  it.each([
+    ["six seconds", { words: "Saved" }, 6000],
+    ["eight with a button", { words: "Removed", undo: () => Promise.resolve(null) }, 8000],
+    ["twelve where it failed", { words: "Couldn’t save.", tone: "failed", again: () => undefined }, 12_000],
+  ] as const)("%s", (_, saying, ms) => {
+    tell(() => {
+      say(saying);
+    });
+    pass(ms - 1);
+    expect(words()).toBe(saying.words);
+    pass(1);
+    expect(words()).toBeUndefined();
+    // Seen going, and then gone.
+    pass(200);
+    expect(host()?.childElementCount).toBe(0);
+  });
+
+  it("waits while a pointer is on it", () => {
+    tell(() => {
+      say({ words: "Saved" });
+    });
+    point("pointerover");
+    pass(20_000);
+    expect(words()).toBe("Saved");
+    point("pointerout");
+    pass(6000);
+    expect(words()).toBeUndefined();
+  });
+
+  it("waits while the keyboard is on it, and gives the keyboard back as it goes", () => {
+    draw(createElement("button", { key: "row", id: "row" }, "Row"));
+    tell(() => {
+      say({ words: "Removed", undo: () => Promise.resolve(null) });
+    });
+    const row = document.querySelector<HTMLElement>("#row");
+    row?.focus();
+    act(() => {
+      button()?.focus();
+    });
+    pass(20_000);
+    expect(words()).toBe("Removed");
+    tell(() => {
+      const said = saidNow();
+      if (said !== null) hush(said);
+    });
+    expect(document.activeElement === row).toBe(true);
+  });
+
+  it("waits while the page is out of sight", () => {
+    const seen = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    tell(() => {
+      say({ words: "Saved" });
+    });
+    pass(20_000);
+    expect(words()).toBe("Saved");
+    seen.mockRestore();
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    pass(6000);
+    expect(words()).toBeUndefined();
+  });
+
+  it("never takes the keyboard", () => {
+    draw(createElement("button", { key: "row", id: "row" }, "Row"));
+    document.querySelector<HTMLElement>("#row")?.focus();
+    tell(() => {
+      say({ words: "Removed", undo: () => Promise.resolve(null) });
+    });
+    expect(document.activeElement?.id).toBe("row");
+  });
+});
+
+describe("a swipe", () => {
+  const swipe = (to: { clientX?: number; clientY?: number }) => {
+    point("pointerdown", { clientX: 100, clientY: 100 });
+    point("pointermove", { clientX: 100, clientY: 100, ...to });
+    point("pointerup", { clientX: 100, clientY: 100, ...to });
+  };
+
+  it.each([
+    ["down", { clientY: 160 }],
+    ["to the right", { clientX: 180 }],
+    ["to the left", { clientX: 20 }],
+  ])("%s sends it away", (_, to) => {
+    tell(() => {
+      say({ words: "Saved" });
+    });
+    swipe(to);
+    expect(words()).toBeUndefined();
+  });
+
+  it("up leaves it where it is", () => {
+    tell(() => {
+      say({ words: "Saved" });
+    });
+    swipe({ clientY: 20 });
+    expect(words()).toBe("Saved");
+  });
+
+  it("does nothing while its Undo is on its way", () => {
+    const answer = answered<string | null>();
+    tell(() => {
+      say({ words: "Removed", undo: () => answer.promise });
+    });
+    act(() => {
+      button()?.click();
+    });
+    swipe({ clientY: 160 });
+    expect(words()).toBe("Removed");
+  });
+});
+
+describe("where it stands", () => {
+  function Screen() {
+    const [open, setOpen] = useState(true);
+    return open
+      ? createElement(Sheet, {
+          title: "Note",
+          closeLabel: "Close",
+          children: createElement(
+            "button",
+            {
+              id: "save",
+              onClick: () => {
+                say({ words: "Saved" });
+                setOpen(false);
+              },
+            },
+            "Save",
+          ),
+        })
+      : null;
+  }
+
+  it("is in the dialog on top, whole, and moves out as that closes", () => {
+    draw(createElement(Screen, { key: "screen" }));
+    tell(() => {
+      say({ words: "Copied" });
+    });
+    const said = shown();
+    expect(host()?.parentElement?.localName).toBe("dialog");
+    act(() => {
+      document.querySelector<HTMLDialogElement>("dialog")?.close();
+      document.querySelector("dialog")?.dispatchEvent(new Event("close"));
+    });
+    expect(host()?.parentElement?.localName).toBe("body");
+    expect(shown() === said).toBe(true);
+  });
+
+  // The panel hands the keyboard back to what had it as it opened, which must not stand inside the panel itself.
+  it("lets a panel open and close while the keyboard is on its button", () => {
+    tell(() => {
+      say({ words: "Removed", undo: () => Promise.resolve(null) });
+    });
+    act(() => {
+      button()?.focus();
+    });
+    const had = button();
+    draw(createElement(Screen, { key: "screen" }));
+    expect(host()?.parentElement?.localName).toBe("dialog");
+    expect(had?.isConnected).toBe(false);
+    draw(null);
+    expect(host()?.parentElement?.localName).toBe("body");
+    expect(words()).toBe("Removed");
+  });
+
+  it("is on the page when the save that said it closes its drawer", () => {
+    draw(createElement(Screen, { key: "screen" }));
+    act(() => {
+      document.querySelector<HTMLElement>("#save")?.click();
+    });
+    expect(host()?.parentElement?.localName).toBe("body");
+    expect(words()).toBe("Saved");
+    // Said a moment ago, in a drawer that went: read out here.
+    expect(shown()?.getAttribute("aria-live")).toBeNull();
+  });
+
+  it("is not read out a second time where it moves later", () => {
+    tell(() => {
+      say({ words: "Saved" });
+    });
+    pass(2000);
+    draw(createElement(Screen, { key: "screen" }));
+    expect(host()?.parentElement?.localName).toBe("dialog");
+    expect(shown()?.getAttribute("aria-live")).toBe("off");
+  });
+});
+
+describe("Undo", () => {
+  it("runs once however often it is pressed, says it is at work, then closes the message", async () => {
+    const answer = answered<string | null>();
+    const undo = vi.fn(() => answer.promise);
+    tell(() => {
+      say({ words: "Removed", undo });
+    });
+    act(() => {
+      button()?.click();
+      button()?.click();
+    });
+    act(() => {
+      button()?.click();
+    });
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(button()?.getAttribute("aria-busy")).toBe("true");
+    // However long it takes, what comes of it is still to be said.
+    pass(30_000);
+    expect(words()).toBe("Removed");
+    await answer.give(null);
+    expect(words()).toBeUndefined();
+  });
+
+  it("says why it was refused, and offers no second go", async () => {
+    const answer = answered<string | null>();
+    tell(() => {
+      say({ words: "Removed", undo: () => answer.promise });
+    });
+    act(() => {
+      button()?.click();
+    });
+    await answer.give("Someone has changed this.");
+    expect(words()).toBe("Someone has changed this.");
+    expect(shown()?.getAttribute("role")).toBe("alert");
+    expect(button() === null).toBe(true);
+  });
+
+  it("leaves what was said since when it is done, and says so over it when it is refused", async () => {
+    const done = answered<string | null>();
+    tell(() => {
+      say({ words: "Removed", undo: () => done.promise });
+    });
+    act(() => {
+      button()?.click();
+    });
+    tell(() => {
+      say({ words: "Added" });
+    });
+    await done.give(null);
+    expect(words()).toBe("Added");
+
+    const refused = answered<string | null>();
+    tell(() => {
+      say({ words: "Removed", undo: () => refused.promise });
+    });
+    act(() => {
+      button()?.click();
+    });
+    tell(() => {
+      say({ words: "Added" });
+    });
+    await refused.give("Someone has changed this.");
+    expect(words()).toBe("Someone has changed this.");
+  });
+});
+
+it("tries again once, and the message goes as it does", () => {
+  const again = vi.fn();
+  tell(() => {
+    say({ words: "Couldn’t save.", tone: "failed", again });
+  });
+  const pressed = button();
+  act(() => {
+    pressed?.click();
+    pressed?.click();
+  });
+  expect(again).toHaveBeenCalledTimes(1);
+  expect(words()).toBeUndefined();
+});
+
+describe("a message that stands", () => {
+  it("gives way to a save's, comes back after it, and never goes by itself", () => {
+    let takeDown: () => void = () => undefined;
+    tell(() => {
+      takeDown = stand({ words: "A new version is ready" });
+    });
+    pass(60_000);
+    expect(words()).toBe("A new version is ready");
+    tell(() => {
+      say({ words: "Saved" });
+    });
+    expect(words()).toBe("Saved");
+    pass(6000);
+    expect(words()).toBe("A new version is ready");
+    tell(takeDown);
+    expect(words()).toBeUndefined();
+  });
+});

@@ -350,7 +350,7 @@ function AtTheDoor({ job, queued }: { job: Job; queued: readonly Queued[] }) {
           </p>
         )}
       </section>
-      {arrived !== undefined && <Toast fullWidth>{copy.door.arrived(arrived === null ? null : metres(arrived))}</Toast>}
+      {arrived !== undefined && <Toast>{copy.door.arrived(arrived === null ? null : metres(arrived))}</Toast>}
       {/* Over the screen, so what was typed for ops stays while the photograph is taken. */}
       {shooting && (
         <OnePhoto

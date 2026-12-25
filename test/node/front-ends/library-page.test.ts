@@ -41,6 +41,7 @@ const DRAWS_NOTHING = [
   "page-address",
   "period-words",
   "refresh",
+  "say",
   "scanned",
   "sheetHistory",
   "target",

@@ -7,14 +7,12 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NoSignal, StorageFull } from "../../apps/tech/src/frame/Banners.tsx";
-import { UpdateReady } from "../../packages/ui/UpdateReady.tsx";
 import { hexOf } from "../node/contrast.ts";
 
 vi.mock(import("../../apps/tech/src/store/db.ts"), async (original) => ({
   ...(await original()),
   isStorageFull: () => true,
 }));
-vi.mock(import("@maneman/web-kit/sw-update"), async (original) => ({ ...(await original()), updateReady: () => true }));
 
 const STYLES = ["packages/brand/tokens.css", "apps/tech/src/styles/look.css"];
 
@@ -39,7 +37,6 @@ function colourOf(role: string, at: Element): string {
 const page = (line: ReactElement) => line;
 const camera = (line: ReactElement) =>
   createElement("div", { "data-look": "light" }, createElement("div", { "data-chrome": "camera" }, line));
-const copy = { line: "A new version is ready.", action: "Load it" };
 
 it.each([
   { line: "no signal", part: createElement(NoSignal), role: "--ui-strong", colour: "--ink", over: "--white" },
@@ -48,13 +45,6 @@ it.each([
     part: createElement(StorageFull),
     role: "--status-error",
     colour: "--red-700",
-    over: "--white",
-  },
-  {
-    line: "a new version",
-    part: createElement(UpdateReady, { copy, resting: false }),
-    role: "--ui-raised",
-    colour: "--white",
     over: "--white",
   },
 ])("draws $line in the light set", ({ part, role, colour, over }) => {

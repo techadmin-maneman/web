@@ -14,6 +14,7 @@ import {
   useChoosingRows,
   type ChosenAction,
 } from "../../packages/ui/ChosenActions.tsx";
+import { Messages } from "../../packages/ui/Messages.tsx";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
 import { dataChanged, useLoad } from "@maneman/ui/useLoad";
 import { changed, tables } from "../../packages/ui/words.ts";
@@ -96,7 +97,14 @@ beforeEach(() => {
   document.body.append(page);
   root = createRoot(page);
   act(() => {
-    root.render(createElement(PageRefresh, { value: (note: string) => void notes.push(note) }, createElement(Codes)));
+    root.render(
+      createElement(
+        PageRefresh,
+        { value: (note: string) => void notes.push(note) },
+        createElement(Codes),
+        createElement(Messages),
+      ),
+    );
   });
 });
 afterEach(() => {
@@ -211,7 +219,8 @@ describe("rows chosen together", () => {
     answer("in_use");
     await answered();
     await answered();
-    expect(document.body.textContent).toContain("1 not deleted. That code could not be deleted.");
+    const said = document.querySelector("[data-messages] [role=alert]");
+    expect(said?.textContent).toBe("1 not deleted. That code could not be deleted.");
     // Not again, as another row is chosen and let go.
     press(box("Choose TYPO10"));
     expect(page.textContent).not.toContain("not deleted");

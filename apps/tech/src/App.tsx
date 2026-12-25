@@ -4,12 +4,13 @@
 
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { Suspense, useEffect } from "react";
+import { Messages } from "@maneman/ui/Messages";
 import { UpdateReady } from "@maneman/ui/UpdateReady";
 import { NoSignal, Stopped, StorageFull, Unsaved } from "./frame/Banners.tsx";
 import { Interrupted } from "./frame/Interrupted.tsx";
 import { UnsentSos } from "./frame/Safety.tsx";
 import { SharePosition } from "./frame/SharePosition.tsx";
-import { session as sessionCopy, update } from "./content.ts";
+import { kit, session as sessionCopy, today, update } from "./content.ts";
 import { useLanguage } from "./lang/index.ts";
 import { alertsBack, guideBack } from "./lib/opened-from.ts";
 import { OutboxContext, useOutboxSubscription } from "./lib/useOutbox.ts";
@@ -145,7 +146,7 @@ function SignedIn({ session, path }: { session: Session; path: string }) {
         {session.offline && <NoSignal />}
         <StorageFull />
         <Unsaved />
-        <UpdateReady copy={update} resting={route.page === "today"} onInk={!drawnLight(route.page)} />
+        <UpdateReady copy={update} resting={route.page === "today"} />
         {/* A job's work stopped reaching us, said above every screen; the waiting screen says it job by job. */}
         {route.page !== "waiting" && <Stopped />}
         {/* A job cancelled or given away under the phone, said once over any screen but the one that says it job by
@@ -170,6 +171,7 @@ function SignedIn({ session, path }: { session: Session; path: string }) {
             <Suspense fallback={<ScreenLoading />}>{pageFor(route)}</Suspense>
           </ErrorBoundary>
         )}
+        <Messages words={{ undo: kit.arriving.undo, again: today.retry }} />
       </OutboxContext>
     </SessionContext>
   );

@@ -59,6 +59,15 @@ export const states = {
   ref: { label: "Ref", copy: "Copy", copied: "Copied" },
 } as const;
 
+/** What the message at the foot of the window says of a change (./say.ts), and its way back or its second try. */
+export const SAID = {
+  saved: EDITING.saved,
+  added: "Added",
+  removed: "Removed",
+  undo: "Undo",
+  again: states.retry,
+} as const;
+
 /** A long table's search, its lists, its count and its next page (./TableTools.tsx). */
 export const tables = {
   search: "Search",

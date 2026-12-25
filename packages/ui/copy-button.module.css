@@ -1,0 +1,12 @@
+/* What could not be copied, whole, to choose and copy by hand (./CopyButton.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  .whole {
+    min-width: 0;
+    letter-spacing: var(--tracking-number);
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+}

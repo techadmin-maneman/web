@@ -43,7 +43,8 @@ export const isBrandMark = (d: string): boolean => (Object.values(BRAND_MARKS) a
 /** The arrow out of a page: a link that opens a new tab. On its own, so a page that draws a link carries no set. */
 export const ARROW_OUT = "M7 7h10v10M7 17 17 7";
 
-/** The three glyphs that both sets below draw. */
+/** The glyphs that both sets below draw. */
+const WRONG = "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M12 8v4M12 16h.01";
 const CALENDAR = "M8 2v3M16 2v3M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2zM3 9h18";
 const USER = "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0";
 const BUBBLE =
@@ -51,6 +52,8 @@ const BUBBLE =
 
 /** The glyphs more than one surface draws, or the technician app alone. */
 export const GLYPHS = {
+  /** What failed or is wrong, before its words (packages/ui/Messages.tsx). */
+  wrong: WRONG,
   /** A row that opens its detail: a past visit in the client app, a job in the technician app. */
   chevron: "M9 18l6-6-6-6",
   /** A message: the client app's "Read automatically", and the technician's to the client. */
@@ -115,7 +118,7 @@ export const CLIENT_ICONS = {
   /** A question for Care. */
   help: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01",
   /** Something that failed, or a missed visit. */
-  alert: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M12 8v4M12 16h.01",
+  alert: WRONG,
   /** An issue, reported or raised. */
   flag: "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528",
   /** A rating's star. */

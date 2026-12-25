@@ -1,0 +1,133 @@
+/*
+ * The one message at the foot of the window (./Messages.tsx): the ink with white words on every page, light or dark, its
+ * icon, its words and its one button. What it stands in is in the browser's top layer, with nothing of its own to see or
+ * press.
+ */
+
+@layer base, ui;
+
+@layer ui {
+  .region {
+    /* Above the app's bars, and clear of the buttons at the foot of the panel it stands in (./Messages.tsx). */
+    --message-lift: max(var(--toast-lift), var(--local-foot, 0px) + var(--sp-12));
+
+    position: fixed;
+    inset: auto 0 var(--message-lift);
+    z-index: var(--z-bar);
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0 var(--sp-16);
+    overflow: visible;
+    border: 0;
+    background: none;
+    color: inherit;
+    pointer-events: none;
+  }
+
+  .message {
+    border: var(--hairline) solid var(--ink-line); /* seen on a navy screen, where the shadow is not */
+    border-radius: var(--radius-card);
+    background: var(--ink);
+    color: var(--on-ink);
+    box-shadow: var(--shadow-float);
+    pointer-events: auto;
+    user-select: none;
+    touch-action: none;
+    transform: translate(var(--local-aside, 0), var(--local-down, 0));
+    transition: transform var(--duration-quick) var(--ease-house);
+    animation: rise var(--duration-quick) var(--ease-house);
+
+    --less-motion: var(--fade);
+  }
+
+  .message[data-swiping] {
+    transition: none;
+  }
+
+  .message[data-going] {
+    animation: sink var(--duration-quick) var(--ease-house) forwards;
+    pointer-events: none;
+
+    --less-motion: var(--fade-out);
+  }
+
+  /* Swiped, it goes from where it was let go. */
+  .message[data-going][data-swiping] {
+    animation: var(--fade-out);
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(var(--sp-8));
+    }
+  }
+
+  @keyframes sink {
+    to {
+      opacity: 0;
+      transform: translateY(var(--sp-8));
+    }
+  }
+
+  /* Large words and a narrow phone put the button on a line of its own rather than squeeze the words. */
+  .said {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--sp-12);
+    align-items: center;
+    min-height: calc(var(--sp-48) + var(--sp-4) - 2 * var(--hairline));
+    padding: var(--sp-4) calc(var(--sp-16) - var(--hairline));
+  }
+
+  .said:has(.act) {
+    padding-right: calc(var(--sp-4) + var(--sp-2) - var(--hairline));
+  }
+
+  .icon {
+    display: flex;
+    flex: none;
+  }
+
+  .icon svg {
+    width: var(--sp-20);
+    height: var(--sp-20);
+  }
+
+  .failed {
+    color: var(--status-error);
+  }
+
+  .words {
+    flex: 1 1 calc(var(--sp-48) * 2);
+    min-width: 0;
+    padding-block: var(--sp-8);
+    overflow-wrap: anywhere;
+  }
+
+  .said .act {
+    --button-fill: var(--navy-700);
+
+    flex: none;
+    min-height: var(--touch);
+    margin-left: auto;
+    padding-inline: calc(var(--sp-12) + var(--sp-2) - var(--hairline));
+    border-color: transparent;
+    font-size: inherit;
+    font-weight: var(--weight-semibold);
+  }
+
+  @media (min-width: 601px) {
+    .message {
+      width: fit-content;
+      min-width: min(100%, calc(var(--sp-64) * 5 + var(--sp-40)));
+      max-width: var(--app-column-max);
+      margin-inline: auto;
+    }
+
+    .said .act {
+      min-height: var(--sp-40);
+    }
+  }
+}
