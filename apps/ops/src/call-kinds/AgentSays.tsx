@@ -7,7 +7,7 @@ import { todayInIndia } from "@maneman/web-kit/dates";
 import { useState, type ReactNode } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { focusHead } from "../lib/focus-head.ts";
-import { partsOutside, wordsOutside, type Agent } from "./agent-state.ts";
+import { isTheirs, partsOutside, wordsOutside, type Agent } from "./agent-state.ts";
 import { ChangedOutside } from "./ChangedOutside.tsx";
 import type { KindActs } from "./KindActions.tsx";
 import type { Kind } from "./kinds-api.ts";
@@ -37,14 +37,16 @@ function Fault({ agent, acts, mine, onBrief }: { agent: Agent; mine: boolean } &
   const { fault, state, waits } = agent;
   if (fault === null || state === "up_to_date") return null;
   const today = todayInIndia(apiNow());
-  const meanwhile = `${waits ? copy.agent.waits : copy.agent.before}.`;
+  const goBy = waits ? copy.agent.waits : copy.agent.before;
+  // Where somebody's own words may be on calls, ours of before are not said to be.
+  const meanwhile = !waits && isTheirs(agent) ? "" : ` ${goBy}.`;
   switch (fault.why) {
     case "unreachable":
       return <Says tone="warning" words={copy.agent.late(fault.since, today)} />;
     case "refused": {
       const refused = fault.again ? copy.agent.refusedAgain : copy.agent.refused;
       return (
-        <Says tone="bad" words={`${refused(fault.since, today)} ${meanwhile}`}>
+        <Says tone="bad" words={`${refused(fault.since, today)}${meanwhile}`}>
           {mine && (
             <Button variant="outline" size="small" busy={acts.busy} onClick={() => void acts.tryAgain()}>
               {copy.agent.tryAgain}
@@ -55,7 +57,7 @@ function Fault({ agent, acts, mine, onBrief }: { agent: Agent; mine: boolean } &
     }
     case "too_long":
       return (
-        <Says tone="bad" words={`${copy.agent.tooLong(fault.over ?? 0)} ${meanwhile}`}>
+        <Says tone="bad" words={`${copy.agent.tooLong(fault.over ?? 0)}${meanwhile}`}>
           {mine && (
             <Button variant="outline" size="small" disabled={acts.busy} onClick={onBrief}>
               {copy.agent.changeBrief}
@@ -79,7 +81,15 @@ export function AgentSays({ kind, acts, onKind, onBrief }: Props) {
     <>
       {agent !== null && <Fault agent={agent} acts={acts} mine={mine} onBrief={onBrief} />}
       {changed !== null && (
-        <Says tone="warning" words={copy.agent.outside.says(changed.put_back, todayInIndia(apiNow()))}>
+        <Says
+          tone="warning"
+          words={
+            // Ours is sent again only once the refusal, or the length, is put right.
+            agent?.state === "not_updated" && changed.put_back === null
+              ? `${copy.agent.outside.title}.`
+              : copy.agent.outside.says(changed.put_back, todayInIndia(apiNow()))
+          }
+        >
           {partsOutside(wordsOutside(changed)).length > 0 && (
             <Button
               variant="outline"

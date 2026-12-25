@@ -24,7 +24,7 @@ export function agentBadge(state: Agent["state"]): Badge | null {
 }
 
 /** Whether somebody changed it at the provider and ours is not back yet: its calls go by neither version for sure. */
-const isTheirs = ({ changed_outside: changed }: Agent): boolean => changed !== null && changed.put_back === null;
+export const isTheirs = ({ changed_outside: changed }: Agent): boolean => changed !== null && changed.put_back === null;
 
 /** What its calls go by meanwhile, or when it was last brought up to date; nothing where a notice says it. */
 export function agentFact(agent: Agent, today: string): string | null {

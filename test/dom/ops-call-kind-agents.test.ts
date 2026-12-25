@@ -321,11 +321,11 @@ describe("an agent changed at the provider", () => {
 
   it("says in the drawer why their words can't be used", async () => {
     kind = kindWith(changed);
-    write = () => refuse("invalid_request", 400, ["brief.price"]);
+    write = () => refuse("invalid_request", 400, ["brief.link"]);
     await open();
     await press(words.see);
     await press(words.use);
-    expect(drawer()).toContain(copy.changeErrors.price);
+    expect(drawer()).toContain(copy.changeErrors.link);
   });
 
   it("is only read by who may not change the kind", async () => {
@@ -341,6 +341,20 @@ describe("an agent changed at the provider", () => {
     await open();
     expect(says("Changed outside the console, and being put back.")).toBe(true);
     expect(named(words.see)).toBeUndefined();
+  });
+
+  it.each([
+    [{ why: "refused", over: null, again: false, since: EARLIER }, "refused these words at 4:12 pm."],
+    [{ why: "too_long", over: 1240, again: false, since: EARLIER }, "is 1,240 characters too long for a call."],
+  ] as const)("is not said to be put back, nor to be on our words, while ours is not sent: %o", async (fault, why) => {
+    const { changed_outside } = outside([{ part: "brief", now: THEIRS }], null);
+    kind = kindWith({ ...REFUSED, fault, changed_outside });
+    await open();
+    expect(says(why)).toBe(true);
+    expect(says("Changed outside the console.")).toBe(true);
+    expect(says("being put back")).toBe(false);
+    expect(says(copy.agent.before)).toBe(false);
+    expect(named(words.see)).toBeDefined();
   });
 });
 
