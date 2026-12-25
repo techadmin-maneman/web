@@ -224,6 +224,16 @@
     padding-right: var(--field-icon-gap);
   }
 
+  /* The lock stands in the box's own width, so it is no wider once it can't be changed. */
+  .holder.locked {
+    position: relative;
+    padding-right: calc(var(--field-inset) + var(--icon-sm));
+  }
+
+  .locked > .figureRoom > * {
+    padding-right: var(--field-icon-gap);
+  }
+
   /* As wide as its figure's box alone would be, and its unit's words past it. */
   .holder.holdsUnit {
     width: fit-content;

@@ -166,6 +166,11 @@ describe("a figure's box", () => {
     form.done();
   });
 
+  it("has a lock where it can be read and not changed, and none where it can", () => {
+    expect(figure("30")).not.toContain("<svg");
+    expect(figure("30", { readOnly: true })).toContain("<svg");
+  });
+
   it("is named by its sign and its unit with its label, each a press on the box", () => {
     const markup = figure("30", { before: "Rs.", unit: "days" });
     const id = attribute(markup, "input", "id");
