@@ -2,11 +2,13 @@
 // build but a local one carries it.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import type { UserConfig } from "vite";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { KIT_LOOKS } from "../../../e2e/kit/looks.ts";
 import { LIBRARY_GROUPS, LIBRARY_SAMPLES } from "../../../packages/ui/shown/LibraryPage.tsx";
 import { LISTS } from "../../../packages/ui/shown/page-words.ts";
 import config from "../../../playwright.kit.config.ts";
+import { LIBRARY_BUILD, libraryApart } from "../../../scripts/build/library-build.ts";
 
 const UI = "packages/ui";
 const { exports: exported } = JSON.parse(readFileSync(`${UI}/package.json`, "utf8")) as {
@@ -179,19 +181,57 @@ describe("the pictures kept of it", () => {
 const built = (dist: string): string[] =>
   existsSync(dist) ? readdirSync(dist, { recursive: true }).map((file) => String(file).replaceAll("\\", "/")) : [];
 
-describe("a build that ships", () => {
-  it.each(["app", "ops", "tech"])("mounts the page in %s on a local build alone", (app) => {
-    const main = readFileSync(`apps/${app}/src/main.tsx`, "utf8");
-    expect(main.match(/@maneman\/ui\/shown/g)).toHaveLength(1);
-    expect(main).toMatch(
-      /import\.meta\.env\.MM_ENV === "local"\s+\? lazyScreen\(\(\) => import\("@maneman\/ui\/shown"\)/,
-    );
+describe("a surface's own build", () => {
+  const APPS = ["app", "ops", "tech"] as const;
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
   });
 
-  it("adds the site's route on a local build alone, and names it in no sitemap", async () => {
+  /** An app's build, or the build of its library page. */
+  async function configOf(app: (typeof APPS)[number], library: "0" | "1"): Promise<UserConfig> {
+    vi.stubEnv(LIBRARY_BUILD, library);
+    vi.resetModules();
+    const read = (await import(`../../../apps/${app}/vite.config.ts`)) as { default: UserConfig };
+    return read.default;
+  }
+  const holdsApart = ({ plugins = [] }: UserConfig) =>
+    plugins.some(
+      (each) => each !== null && typeof each === "object" && "name" in each && each.name === libraryApart.name,
+    );
+
+  it.each(APPS)("of %s refuses the library's page, which is built alone and beside it", async (app) => {
+    const own = await configOf(app, "0");
+    const page = await configOf(app, "1");
+    expect([holdsApart(own), holdsApart(page)]).toEqual([true, false]);
+    expect([own.build?.assetsDir, own.build?.emptyOutDir]).toEqual(["assets", true]);
+    expect([page.build?.assetsDir, page.build?.emptyOutDir]).toEqual(["_kit", false]);
+    expect(page.build?.rolldownOptions?.input).toMatch(/_kit\.html$/);
+  });
+
+  it("stops at any file of the page's, and at no other", () => {
+    const refused: string[] = [];
+    const load = libraryApart.load as (this: { error: (said: string) => void }, id: string) => void;
+    for (const id of [
+      "C:/web/packages/ui/shown/LibraryPage.tsx",
+      "/web/packages/ui/shown/x.module.css",
+      "/web/packages/ui/Button.tsx",
+    ]) {
+      load.call({ error: () => refused.push(id) }, id);
+    }
+    expect(refused).toEqual(["C:/web/packages/ui/shown/LibraryPage.tsx", "/web/packages/ui/shown/x.module.css"]);
+  });
+
+  it.each(APPS)("of %s for local holds none of it, where one was built here", (app) => {
+    const dist = `apps/${app}/dist/local`;
+    const kept = built(dist).filter((file) => /^assets\/.*\.js$/.test(file));
+    expect(kept.filter((file) => readFileSync(`${dist}/${file}`, "utf8").includes("data-library"))).toEqual([]);
+  });
+
+  it("of the site refuses it too, and names it in no sitemap", async () => {
     const config = readFileSync("site/astro.config.ts", "utf8");
-    expect(config.match(/_kit/g)).toHaveLength(1);
-    expect(config).toContain('if (environment === "local") injectRoute({ pattern: "/_kit"');
+    expect(config).toContain("...(library ? [] : [libraryApart])");
+    expect(config).toContain('if (library || (command === "dev" && environment === "local")) {');
     const { pagePath } = await import("../../../site/src/lib/static-files.ts");
     expect(pagePath("_kit.html")).toBeNull();
   });

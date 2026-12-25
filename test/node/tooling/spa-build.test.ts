@@ -18,19 +18,17 @@ let dist = "";
 let root = "";
 
 /**
- * A built app: its page, the scripts it loads, a section loaded when it opens, a local build's library page, and a
- * service worker if asked; built for the environment named.
+ * A built app: its page, the scripts it loads, a section loaded when it opens, and a service worker if asked.
  */
-function built(page: string, withWorker: boolean, environment = "staging"): string {
+function built(page: string, withWorker: boolean): string {
   root = mkdtempSync(join(tmpdir(), "spa-build-"));
-  dist = join(root, environment);
+  dist = join(root, "staging");
   mkdirSync(join(dist, "assets"), { recursive: true });
   writeFileSync(join(dist, "index.html"), page);
   for (const file of [
     "index-a1.js",
     "shared-b2.js",
     "SettingsScreen-d4.js",
-    "LibraryPage-e5.js",
     "usage-library-f6.js",
     "usage-recorder-g7.js",
   ]) {
@@ -60,7 +58,6 @@ describe("the JavaScript a first visit fetches", () => {
 describe("what a service worker keeps", () => {
   it("is every script, and the worker; nothing where there is no worker", () => {
     expect(names(precachedScripts(built(PAGE, true)))).toEqual([
-      "assets/LibraryPage-e5.js",
       "assets/SettingsScreen-d4.js",
       "assets/index-a1.js",
       "assets/shared-b2.js",
@@ -75,16 +72,6 @@ describe("what a service worker keeps", () => {
     expect(usageScripts(dist).map(({ file, chunk }) => [file.slice(dist.length + 1), chunk.name])).toEqual([
       ["assets/usage-library-f6.js", "usage-library"],
       ["assets/usage-recorder-g7.js", "usage-recorder"],
-    ]);
-  });
-
-  // The library's page is in a local build alone (packages/ui/shown/LibraryPage.tsx); any other build counts it.
-  it("leaves out a local build's library page, and only a local build's", () => {
-    expect(names(precachedScripts(built(PAGE, true, "local")))).toEqual([
-      "assets/SettingsScreen-d4.js",
-      "assets/index-a1.js",
-      "assets/shared-b2.js",
-      "sw.js",
     ]);
   });
 });

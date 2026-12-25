@@ -1,9 +1,8 @@
 import { dataChanged } from "@maneman/ui/useLoad";
-import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { takeSignInMark } from "@maneman/web-kit/access";
 import { reportUncaughtErrors } from "@maneman/web-kit/client-errors";
 import { keepUpToDate } from "@maneman/web-kit/sw-update";
-import { StrictMode, Suspense } from "react";
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { keptLanguage } from "./lang/kept.ts";
@@ -13,13 +12,6 @@ import "./styles/global.css";
 reportUncaughtErrors();
 takeSignInMark();
 
-// The library's page (packages/ui/shown/LibraryPage.tsx) is built into local builds alone: elsewhere the condition is
-// false when the build writes it, so its import is dropped with it.
-const LibraryPage =
-  import.meta.env.MM_ENV === "local"
-    ? lazyScreen(() => import("@maneman/ui/shown").then((module) => module.LibraryPage))
-    : null;
-
 const root = document.getElementById("root");
 if (root === null) throw new Error("index.html has no #root");
 const shell = root;
@@ -28,13 +20,7 @@ function draw(): void {
   createRoot(shell).render(
     <StrictMode>
       <ErrorBoundary>
-        {LibraryPage !== null && window.location.pathname === "/_kit" ? (
-          <Suspense fallback={null}>
-            <LibraryPage look="tech" />
-          </Suspense>
-        ) : (
-          <App />
-        )}
+        <App />
       </ErrorBoundary>
     </StrictMode>,
   );

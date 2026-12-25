@@ -68,7 +68,7 @@ export const KNOWN: readonly Known[] = [
     "Narrowing: Pointer over (card) = ",
   ),
   ...known(
-    ["site-390", "site-1440", "app"],
+    ["app"],
     "its ring is drawn for the photograph it stands on, which this run hides",
     "Compare: Keyboard focus = ",
   ),
@@ -110,6 +110,11 @@ export const KNOWN: readonly Known[] = [
     "its ground under a pointer is the one it has",
     "ProblemCard: Opens: Pointer over = ",
     "ProblemCard: Opens: Pressed = ",
+  ),
+  ...known(
+    ["site-390", "site-1440"],
+    "its ring is the site's ordinary brass, faint on a photograph",
+    "Compare: Keyboard focus = ",
   ),
   ...known(["ops-dark"], "its name is underlined in a hairline's grey, dark on dark", "Apart: Pointer over = "),
   ...known(ALL, "nothing says that it opens", "ComparePair: At rest = Opens: At rest"),

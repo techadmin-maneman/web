@@ -1,8 +1,7 @@
-import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { takeSignInMark } from "@maneman/web-kit/access";
 import { reportUncaughtErrors } from "@maneman/web-kit/client-errors";
 import { keepUpToDate } from "@maneman/web-kit/sw-update";
-import { StrictMode, Suspense } from "react";
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { carriesLogin, mobileInLink, signInInLink, type LinkedLogin } from "./login/linked-mobile.ts";
@@ -11,13 +10,6 @@ import "./styles/global.css";
 
 reportUncaughtErrors();
 takeSignInMark();
-
-// The library's page (packages/ui/shown/LibraryPage.tsx) is built into local builds alone: elsewhere the condition is
-// false when the build writes it, so its import is dropped with it.
-const LibraryPage =
-  import.meta.env.MM_ENV === "local"
-    ? lazyScreen(() => import("@maneman/ui/shown").then((module) => module.LibraryPage))
-    : null;
 
 /**
  * The number or the sign-in the app was opened with, taken off the address at once so neither is left in the
@@ -36,13 +28,7 @@ const linked = takeLinkedLogin();
 createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>
-      {LibraryPage !== null && window.location.pathname === "/_kit" ? (
-        <Suspense fallback={null}>
-          <LibraryPage look="app" />
-        </Suspense>
-      ) : (
-        <App linked={linked} />
-      )}
+      <App linked={linked} />
     </ErrorBoundary>
   </StrictMode>,
 );

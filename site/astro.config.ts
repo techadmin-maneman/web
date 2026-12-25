@@ -14,6 +14,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import preact from "@astrojs/preact";
 import { defineConfig } from "astro/config";
+import { LIBRARY_BUILD, libraryApart } from "../scripts/build/library-build.ts";
 import { RULES_ALIAS } from "../scripts/build/rules-alias.ts";
 import { CARE_HOURS } from "../src/policy/care-hours.ts";
 import { ANALYTICS_IDS } from "./src/lib/analytics-ids.ts";
@@ -39,6 +40,8 @@ import {
 } from "./src/lib/static-files.ts";
 
 const environment = siteEnvironment(process.env.MM_ENV);
+/** The library's page alone, added to the site already built (scripts/build/build-site.ts). */
+const library = process.env[LIBRARY_BUILD] === "1";
 
 /** Care's times, as the build read them for this environment (scripts/build/build-site.ts), or the policy's own. */
 function careTimes(): { opens: number; closes: number } {
@@ -107,21 +110,26 @@ async function removeUnreferencedAssets(dir: URL): Promise<void> {
 export default defineConfig({
   output: "static",
   outDir: `./dist/${environment}`,
+  // A folder with no pages of its own: the library's page is the one route the build adds.
+  srcDir: library ? "./src/routes" : "./src",
   // /try is served from try.html, so no page URL ends in a slash.
-  build: { format: "file" },
+  build: { format: "file", assets: library ? "_kit" : "_astro" },
   trailingSlash: "never",
   integrations: [
     preact({ compat: true }),
     {
       // The guides' list and the cities' page are built only while there is something to show on them, and the
-      // library's page (packages/ui/shown/LibraryPage.tsx) on a local build alone.
+      // library's page (packages/ui/shown/LibraryPage.tsx) in a build of its own, or on the local development server.
       name: "mm-shown-pages",
       hooks: {
-        "astro:config:setup": ({ injectRoute }) => {
+        "astro:config:setup": ({ command, injectRoute }) => {
+          if (library || (command === "dev" && environment === "local")) {
+            injectRoute({ pattern: "/_kit", entrypoint: "./src/routes/library.astro" });
+          }
+          if (library) return;
           const shown = (block: { readonly publish: boolean }) => shownIn(environment, block);
           if (guides.some(shown)) injectRoute({ pattern: "/guides", entrypoint: "./src/routes/guides.astro" });
           if (shown(areasPage)) injectRoute({ pattern: "/areas", entrypoint: "./src/routes/areas.astro" });
-          if (environment === "local") injectRoute({ pattern: "/_kit", entrypoint: "./src/routes/library.astro" });
         },
       },
     },
@@ -169,6 +177,7 @@ export default defineConfig({
         fileURLToPath(new URL(".", import.meta.url)),
         readPublishedWords(fileURLToPath(new URL(".words.json", import.meta.url))),
       ),
+      ...(library ? [] : [libraryApart]),
     ],
     define: {
       __MM_ENV__: JSON.stringify(environment),
@@ -177,7 +186,7 @@ export default defineConfig({
     },
     resolve: { alias: RULES_ALIAS },
     // Every asset is a file of its own: the content security policy allows no data: URLs.
-    build: { assetsInlineLimit: 0 },
+    build: { assetsInlineLimit: 0, emptyOutDir: !library },
     // The design export and the backend's config live outside site/.
     server: { fs: { allow: [".."] } },
   },
