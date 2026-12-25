@@ -125,7 +125,7 @@ function columnsIn({ marks }: World, text: string): string[] {
   return [...marks].flatMap(([mark, column]) => (words.has(mark) ? [column] : [])).toSorted();
 }
 
-const STREET = ["city", "flat", "floor", "landmark", "line1", "line2", "locality", "pincode", "tower"];
+const STREET = ["city", "flat", "floor", "line1", "line2", "locality", "pincode", "tower"];
 /** Everything of a person each detail may send, by the column it is in. What is not here never goes. */
 const MAY_GO: Readonly<Record<Detail, readonly string[]>> = {
   first_name: ["people.name"],

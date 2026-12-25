@@ -13,6 +13,7 @@ import { timeRange } from "../../lib/time-range.ts";
 import type { Logger } from "../../log.ts";
 import type { Detail } from "../../policy/call-kinds.ts";
 import { toldOfThem, type Theirs, type Written } from "../../policy/call-told.ts";
+import { saysOnlyWhere } from "../../policy/free-text.ts";
 import { servedSql } from "../clients/fitted.ts";
 import { leadSql } from "../clients/leads.ts";
 import { clientCityOf, clientPincodeOf } from "../clients/places.ts";
@@ -115,10 +116,11 @@ async function theirArea({ db, now, personId }: ToTell): Promise<Known> {
 async function theirAddress({ db, personId }: ToTell): Promise<Known> {
   const address = await currentAddress(db, personId);
   if (address === null) return { address: null };
-  // How to get in, such as a gate's code, is no part of it.
-  const { street1, street2 } = streetOf(address);
-  const parts = [street1, street2, address.city, address.pincode].filter((part) => (part ?? "") !== "");
-  return { address: parts.join(", ") };
+  // How to get in is no part of it: what they typed to be found by is left out, and the street where it says more than where.
+  const { street1, street2 } = streetOf({ ...address, landmark: null });
+  const typed = [street1, street2].filter((part) => (part ?? "") !== "").join(", ");
+  const street = saysOnlyWhere(typed) ? typed : (address.locality ?? "");
+  return { address: [street, address.city, address.pincode].filter((part) => part !== "").join(", ") };
 }
 
 const isRange = (kind: PatchKind): boolean => kind !== "other" && kind !== "not_known" && kind !== "none";

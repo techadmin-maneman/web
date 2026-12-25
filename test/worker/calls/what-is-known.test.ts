@@ -115,6 +115,21 @@ describe("each detail", () => {
     expect(all).toContain("Day of their visit: Wed 13 Jan 2027");
   });
 
+  it.each([
+    ["a way in", { line2: "Ask the guard for the key" }],
+    ["a number to ring", { line1: "House 4417, 98100 00062" }],
+    ["a way to write", { flat: "someone@example.com" }],
+  ])("gives the area alone where the street has %s", async (_what, typed) => {
+    await anAddress(PERSON, { ...typed, locality: "Sector 65", landmark: "Next to the bank" });
+    expect(await told(["address"])).toBe('- Address: "Sector 65, Gurgaon, 122018"');
+  });
+
+  it("never gives the landmark", async () => {
+    await anAddress(PERSON, { landmark: "Next to the bank" });
+    expect(await told(["address"])).toMatch(/^- Address: "House 4417/);
+    expect(await told(["address"])).not.toContain("bank");
+  });
+
   it("names no technician who may still change", async () => {
     const { id: technician } = await aTechnician({ name: "Vikram Sethi" });
     const start = after(24 * 60).toISOString();
@@ -136,7 +151,7 @@ describe("each detail", () => {
 
   it.each([
     ["still to come", "scheduled", 2, false, "Rs. 9,000 to be paid at their visit on Wed 7 Oct"],
-    ["done, with nothing paid yet", "completed", -2, false, "Rs. 9,000 for their visit of Sat 3 Oct"],
+    ["done, with nothing paid yet", "completed", -2, false, "nothing; their visit of Sat 3 Oct was paid by UPI, not yet recorded by us"],
     ["done, and asked for by a link too", "completed", -2, true, "Rs. 9,000 for their visit of Sat 3 Oct"],
     ["cancelled", "cancelled", 2, false, "nothing"],
   ])("tells what a visit paid by UPI owes once: %s", async (_, status, days, linked, due) => {
@@ -193,10 +208,10 @@ describe("their chat", () => {
        VALUES ('r', 'DEV1', ?1, 'x', 'consultation', 'x', 'x')`,
       PERSON,
     );
-    const all = ["vikram was late", "meher called me", "devraj has one too", "all good"];
+    const all = ["vikram was late", "meher called me", "devraj has one too", "all fine"];
     for (const [at, text] of all.entries()) await says(at - 50, text);
     const given = await told(["chats"]);
-    expect(all.filter((text) => given.includes(text))).toEqual(["all good"]);
+    expect(all.filter((text) => given.includes(text))).toEqual(["all fine"]);
   });
 
   it("does not go where the names it may not say cannot be read", async () => {

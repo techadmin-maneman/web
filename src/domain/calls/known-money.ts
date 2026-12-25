@@ -41,7 +41,10 @@ async function dueByUpi(db: D1Database, personId: string): Promise<DueByUpi[]> {
   return results.map((due) => ({ ...due, date: indiaDate(new Date(due.date)) }));
 }
 
-/** Each thing due, as their app asks for it, and what it is for, never by the name of a patch. */
+/**
+ * Each thing due, as their app asks for it, and what it is for, never by the name of a patch. A visit done that was to be
+ * paid by UPI is told as paid, with no sum: we have yet to enter it, and nobody is asked for it twice.
+ */
 export async function amountDue(db: D1Database, personId: string, now: Date): Promise<string> {
   const [owed, held, byUpi] = await Promise.all([
     owedPayments(db, personId, now),
@@ -56,11 +59,14 @@ export async function amountDue(db: D1Database, personId: string, now: Date): Pr
     ...held.map(
       ({ amount, type, date }) => `${rupees(amount)} to book their ${visitName(type)} of ${daySaid(date, now)}`,
     ),
-    ...byUpi.map(({ amount, date, done }) =>
-      done === 1 ? forVisit(amount, date) : `${rupees(amount)} to be paid at their visit on ${daySaid(date, now)}`,
-    ),
+    ...byUpi
+      .filter(({ done }) => done === 0)
+      .map(({ amount, date }) => `${rupees(amount)} to be paid at their visit on ${daySaid(date, now)}`),
   ];
-  return all.length === 0 ? NOTHING : all.join("; ");
+  const paid = byUpi
+    .filter(({ done }) => done === 1)
+    .map(({ date }) => `their visit of ${daySaid(date, now)} was paid by UPI, not yet recorded by us`);
+  return [...(all.length === 0 ? [NOTHING] : all), ...paid].join("; ");
 }
 
 const visitName = (type: VisitType): string => VISIT_TYPE_NAMES[type].toLowerCase();
