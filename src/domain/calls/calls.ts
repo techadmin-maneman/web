@@ -9,6 +9,7 @@ import type { SqlValue } from "../../lib/sql.ts";
 import { isUnanswered, type CallTimes } from "../../policy/calls.ts";
 import { ENGINE, ENGINE_OF_CALLS } from "../../policy/flows.ts";
 import type { PersonLimits } from "../../policy/person-limits.ts";
+import { NAME_SAID } from "../../policy/said-names.ts";
 import type { CallNews, EndedCall } from "../../providers/calling/index.ts";
 import { standsSql, wroteAtSql, type Bind } from "../flows/open-runs.ts";
 import type { Pass, Source } from "../flows/pass.ts";
@@ -58,6 +59,15 @@ export const referenceOf = ({ id, tries }: Try): string => `${id}.${String(tries
 export const stepSql = (c: string): string =>
   `(SELECT s.value FROM flow_versions v, json_each(v.definition, '$.steps') s
     WHERE v.flow_id = ${c}.flow_id AND v.version = ${c}.flow_version AND s.value ->> '$.id' = ${c}.flow_step)`;
+
+/**
+ * What call `c` was to find out, a list in JSON: its kind's answers in the version it went on, or its step's own where it
+ * went on none; and, last, the first name they gave (src/policy/said-names.ts), there whether or not they gave one.
+ */
+export const askedSql = (c: string): string =>
+  `json_insert(COALESCE((SELECT k.shape -> '$.finds' FROM call_kind_versions k
+      WHERE k.kind_id = ${c}.kind_id AND k.version = ${c}.kind_version), ${stepSql(c)} -> '$.asks', '[]'),
+    '$[#]', json_object('key', '${NAME_SAID}', 'name', 'First name', 'type', 'words'))`;
 
 /**
  * That call `c` is still wanted, now or later: its step waits for it, its time is not over, its person may be called, and

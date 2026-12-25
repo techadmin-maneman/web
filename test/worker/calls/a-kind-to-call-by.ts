@@ -56,7 +56,9 @@ export async function aCallOfAKind(
     place: async (call) => {
       asked.push(call);
       await line.meanwhile();
-      return { state: "placed", id: `sparrow/${call.reference}`, kindVersion: null };
+      const carried = "SELECT kind_version FROM call_agents WHERE kind_id = ?1";
+      const kindVersion = await env.DB.prepare(carried).bind(KIND).first<number>("kind_version");
+      return { state: "placed", id: `sparrow/${call.reference}`, kindVersion };
     },
     find: () => Promise.resolve([]),
     stop: () => Promise.resolve(false),

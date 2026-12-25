@@ -3,8 +3,10 @@
 
 import type { Answers, ToldResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
+import { NAME_SAID } from "../../policy/said-names.ts";
 import type { Turn } from "../../providers/calling/index.ts";
 import { NOT_CONFIRMED } from "../calls/call-tasks.ts";
+import { askedSql } from "../calls/calls.ts";
 import { newest, NOBODY, rowsOf, type TimelineLine } from "./lines.ts";
 
 /** While a try is under way the line tells of the one before; `steps`: the calls of its version, in the flow's order. */
@@ -12,9 +14,10 @@ const CALLS = `SELECT c.id, IIF(c.is_going, c.ended_at, c.placed_at) AS at, f.na
     IIF(c.is_lost, 'not_confirmed', c.result) AS result, IIF(c.is_lost, NULL, c.seconds) AS seconds,
     c.tries - c.is_going AS tries, c.tries_most, IIF(c.is_lost, NULL, c.note) AS note,
     IIF(c.is_lost, '{}', COALESCE(c.answers, '{}')) AS answers,
-    (SELECT json_group_array(json_object('id', s.value ->> '$.id', 'asks', json(s.value -> '$.asks')) ORDER BY s.key)
+    (SELECT json_group_array(s.value ->> '$.id' ORDER BY s.key)
        FROM flow_versions v, json_each(v.definition, '$.steps') s
-      WHERE v.flow_id = c.flow_id AND v.version = c.flow_version AND s.value ->> '$.kind' = 'call') AS steps
+      WHERE v.flow_id = c.flow_id AND v.version = c.flow_version AND s.value ->> '$.kind' = 'call') AS steps,
+    ${askedSql("c")} AS asked
   FROM (SELECT c.*, (${NOT_CONFIRMED}) AS is_lost, c.state IN ('placing', 'placed') AND NOT (${NOT_CONFIRMED}) AS is_going
           FROM calls c WHERE c.person_id = ?1 AND c.placed_at IS NOT NULL) c JOIN flows f ON f.id = c.flow_id
   WHERE c.result IS NOT NULL OR c.is_lost
@@ -32,15 +35,16 @@ interface CallRow {
   readonly note: string | null;
   readonly answers: string;
   readonly steps: string;
+  readonly asked: string;
 }
 
 export async function callLines(db: D1Database, personId: string): Promise<TimelineLine[]> {
   const calls = await rowsOf<CallRow>(db, CALLS, personId);
-  return calls.map(({ id, at, flow, flow_step, result, seconds, tries, tries_most, note, answers, steps }) => {
-    const ofFlow = JSON.parse(steps) as { readonly id: string; readonly asks: readonly Ask[] }[];
-    const nth = ofFlow.findIndex((step) => step.id === flow_step);
+  return calls.map(({ id, at, flow, flow_step, result, seconds, tries, tries_most, note, answers, steps, asked }) => {
+    const nth = (JSON.parse(steps) as string[]).indexOf(flow_step);
     const given = JSON.parse(answers) as Answers;
-    const found = (ofFlow[nth]?.asks ?? []).map(({ key, name, type }) => ({ name, type, answer: given[key] ?? null }));
+    const asks = (JSON.parse(asked) as Ask[]).filter(({ key }) => key !== NAME_SAID || Object.hasOwn(given, key));
+    const found = asks.map(({ key, name, type }) => ({ name, type, answer: given[key] ?? null }));
     return {
       ...{ id, at, by: NOBODY, kind: "call" as const, flow, nth: nth + 1, result, text: note },
       ...{ seconds: seconds ?? 0, tries, tries_most, found },
