@@ -267,6 +267,11 @@
     position: relative;
   }
 
+  /* A choice's name is as heavy as its card says (./choice-card.module.css). */
+  .checkLabel {
+    font-weight: inherit;
+  }
+
   .tick {
     position: relative;
     display: grid;
