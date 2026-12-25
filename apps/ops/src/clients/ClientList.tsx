@@ -93,7 +93,9 @@ function nextVisitOf(client: Listed["clients"][number], today: string): ReactNod
   if (client.next_visit === null) return <NoValue />;
   const day = indiaDate(client.next_visit);
   if (day < today) return copy.overdue(plainDay(day));
-  return keptWhole(`${plainDay(day)}, ${clockOf(client.next_visit)}`);
+  // A day in another year says it, and is the longer for it: its time goes beneath where the column is short.
+  const [on, at] = [keptWhole(`${plainDay(day)},`), keptWhole(clockOf(client.next_visit))];
+  return day.slice(0, 4) === today.slice(0, 4) ? `${on}\u00a0${at}` : `${on} ${at}`;
 }
 
 /** The task waiting longest on a client, by when it falls due, from the board the navigation reads. */
