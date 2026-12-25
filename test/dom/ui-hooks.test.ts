@@ -472,11 +472,12 @@ describe("several writes with reads held", () => {
 describe("usePressed", () => {
   const drawn = (rendered: Rendered<ReturnType<typeof usePressed>>, waits = false) =>
     (["yes", "no"] as const).map((name) => {
-      const { busy, disabled } = rendered.current()(name, () => undefined, name === "no" && waits);
-      return { busy, disabled };
+      const { busy, settling, disabled } = rendered.current()(name, () => undefined, name === "no" && waits);
+      return { busy, settling, disabled };
     });
-  const free = { busy: false, disabled: false };
-  const off = { busy: false, disabled: true };
+  const free = { busy: false, settling: false, disabled: false };
+  const waiting = { ...free, settling: true };
+  const off = { ...free, disabled: true };
 
   it("runs what the button does", () => {
     const does = vi.fn();
@@ -487,7 +488,7 @@ describe("usePressed", () => {
     expect(does).toHaveBeenCalledTimes(1);
   });
 
-  it("makes the one pressed busy and the others off, until it is answered", () => {
+  it("makes the one pressed busy and the others wait, none of them off, until it is answered", () => {
     const rendered = render(usePressed, false);
     expect(drawn(rendered)).toEqual([free, free]);
     act(() => {
@@ -496,12 +497,12 @@ describe("usePressed", () => {
         .onClick();
     });
     rendered.rerender(true);
-    expect(drawn(rendered)).toEqual([off, { busy: true, disabled: false }]);
+    expect(drawn(rendered)).toEqual([waiting, { ...free, busy: true }]);
     rendered.rerender(false);
     expect(drawn(rendered)).toEqual([free, free]);
   });
 
-  it("turns them all off for what another part of the screen sends, whatever was pressed before", () => {
+  it("makes them all wait for what another part of the screen sends, whatever was pressed before", () => {
     const rendered = render(usePressed, false);
     act(() => {
       rendered
@@ -511,10 +512,18 @@ describe("usePressed", () => {
     rendered.rerender(true);
     rendered.rerender(false);
     rendered.rerender(true);
-    expect(drawn(rendered)).toEqual([off, off]);
+    expect(drawn(rendered)).toEqual([waiting, waiting]);
   });
 
-  it("turns one off for a reason of its own", () => {
-    expect(drawn(render(usePressed, false), true)).toEqual([free, off]);
+  it("turns one off for a reason of its own, while another is sending too", () => {
+    const rendered = render(usePressed, false);
+    expect(drawn(rendered, true)).toEqual([free, off]);
+    act(() => {
+      rendered
+        .current()("yes", () => undefined)
+        .onClick();
+    });
+    rendered.rerender(true);
+    expect(drawn(rendered, true)).toEqual([{ ...free, busy: true }, off]);
   });
 });

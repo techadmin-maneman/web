@@ -19,6 +19,9 @@
     align-items: center;
     justify-content: center;
     gap: var(--sp-8);
+    /* A word wider than the row breaks (.words), and no other: a row too narrow for its buttons never breaks one. */
+    max-width: 100%;
+    overflow-wrap: break-word;
     padding-block: calc(var(--sp-8) - var(--hairline));
     border: var(--hairline) solid transparent;
     border-radius: var(--radius-control);
@@ -121,6 +124,10 @@
   .inRow {
     display: inline-flex;
     vertical-align: middle;
+  }
+
+  .words {
+    min-width: 0;
   }
 
   /* A row's button set off from the words before it (RowButton's `beside`). */

@@ -159,7 +159,8 @@ export function TagToLink(props: Tagging) {
         form={form}
         busy={tagging.busy}
         busyLabel={copy.saving}
-        disabled={!tagging.ready || removing}
+        settling={removing}
+        disabled={!tagging.ready}
       >
         {copy.save}
       </Button>

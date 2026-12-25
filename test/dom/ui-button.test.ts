@@ -154,10 +154,7 @@ function drawn(inConsole: boolean, button: ReturnType<typeof createElement>): HT
 
 /** The words drawn in the button's own line, as against those inside its icon or its hidden name. */
 const seen = (button: HTMLButtonElement) =>
-  [...button.childNodes]
-    .filter((node) => node.nodeType === Node.TEXT_NODE)
-    .map((node) => node.textContent)
-    .join("");
+  [...button.querySelectorAll(':scope > [class*="words"]')].map((each) => each.textContent).join("");
 
 describe("a button that names an icon", () => {
   const save = createElement(Button, { variant: "secondary", size: "small", icon: ACTION_ICONS.check }, "Save");

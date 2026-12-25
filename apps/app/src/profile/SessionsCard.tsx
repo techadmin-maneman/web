@@ -4,7 +4,7 @@
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { usePressed } from "@maneman/ui/usePressed";
+import { usePressed, type Pressed } from "@maneman/ui/usePressed";
 import { longDate } from "@maneman/web-kit/dates";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useState } from "react";
@@ -24,6 +24,7 @@ export function SessionsCard() {
   const [asking, setAsking] = useState(false);
   // Each sign-out ends a session for good, so one tap is one request.
   const [busy, once] = useOneAtATime();
+  const pressed = usePressed(busy);
 
   const signOut = (request: () => Promise<{ readonly ok: boolean }>) =>
     once(async () => {
@@ -50,7 +51,7 @@ export function SessionsCard() {
           </Button>
         </>
       ) : (
-        <Sessions sessions={loaded.value.sessions} busy={busy} signOut={signOut} />
+        <Sessions sessions={loaded.value.sessions} pressed={pressed} signOut={signOut} />
       )}
       {failed && (
         <InlineMessage tone="error" className={styles.error}>
@@ -58,7 +59,12 @@ export function SessionsCard() {
         </InlineMessage>
       )}
       {loaded.state === "loaded" && loaded.value.sessions.filter((each) => !each.this_device).length > 1 && (
-        <Others asking={asking} busy={busy} onAsk={setAsking} onYes={() => void signOut(api.signOutOthers)} />
+        <Others
+          asking={asking}
+          busy={busy}
+          onAsk={setAsking}
+          yes={pressed("others", () => signOut(api.signOutOthers))}
+        />
       )}
     </section>
   );
@@ -66,11 +72,10 @@ export function SessionsCard() {
 
 function Sessions(props: {
   sessions: readonly SignedIn[];
-  busy: boolean;
+  pressed: ReturnType<typeof usePressed>;
   signOut: (request: () => Promise<{ readonly ok: boolean }>) => Promise<void>;
 }) {
   const copy = profile.sessions;
-  const pressed = usePressed(props.busy);
   return (
     <ul className={styles.consents}>
       {props.sessions.map((session) => {
@@ -91,7 +96,7 @@ function Sessions(props: {
                   inRow
                   className={styles.withdraw}
                   aria-label={copy.signOutOf(device)}
-                  {...pressed(session.id, () => props.signOut(() => api.signOutSession(session.id)))}
+                  {...props.pressed(session.id, () => props.signOut(() => api.signOutSession(session.id)))}
                 >
                   {copy.signOut}
                 </Button>
@@ -105,7 +110,7 @@ function Sessions(props: {
 }
 
 /** Every other device signed out at once, asked first, since none of them can be signed back in from here. */
-function Others(props: { asking: boolean; busy: boolean; onAsk: (asking: boolean) => void; onYes: () => void }) {
+function Others(props: { asking: boolean; busy: boolean; onAsk: (asking: boolean) => void; yes: Pressed }) {
   const copy = profile.sessions;
   if (!props.asking) {
     return (
@@ -126,14 +131,7 @@ function Others(props: { asking: boolean; busy: boolean; onAsk: (asking: boolean
     <div className={styles.confirm}>
       <p className={typeLook("secondary", styles.cardBody)}>{copy.confirmOthers}</p>
       <div className={styles.row}>
-        <Button
-          variant="secondary"
-          tone="danger"
-          size="control"
-          className={styles.danger}
-          busy={props.busy}
-          onClick={props.onYes}
-        >
+        <Button variant="secondary" tone="danger" size="control" className={styles.danger} {...props.yes}>
           {copy.yes}
         </Button>
         <Button

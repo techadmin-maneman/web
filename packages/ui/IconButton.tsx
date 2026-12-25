@@ -24,21 +24,7 @@ export const iconButtonLook = (className?: string, edged = false, size: IconButt
 /** The most a count says as itself. */
 const MOST = 99;
 
-export function IconButton({
-  d,
-  label,
-  size = "md",
-  to,
-  href,
-  newTab = false,
-  count = 0,
-  busy = false,
-  edged = false,
-  className,
-  type = "button",
-  onClick,
-  ...rest
-}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "children" | "className"> & {
+type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "children" | "className"> & {
   /** The icon's path, from @maneman/brand/icons. */
   readonly d: string;
   /** What it does, with its count where it has one: "Back", "Alerts, 3 new". */
@@ -54,11 +40,30 @@ export function IconButton({
   readonly count?: number;
   /** Working on what the press asked for: said to a screen reader at once, and a second press does nothing. */
   readonly busy?: boolean;
+  /** Waiting for what a button beside it sent, as a `Button`'s: a press does nothing, and it is not drawn dim. */
+  readonly settling?: boolean;
   /** Edged, as a stepper's minus and plus are. */
   readonly edged?: boolean;
   readonly className?: string | undefined;
   readonly ref?: Ref<HTMLButtonElement>;
-}) {
+};
+
+export function IconButton({
+  d,
+  label,
+  size = "md",
+  to,
+  href,
+  newTab = false,
+  count = 0,
+  busy = false,
+  settling = false,
+  edged = false,
+  className,
+  type = "button",
+  onClick,
+  ...rest
+}: IconButtonProps) {
   const late = useLate(busy);
   const look = {
     className: iconButtonLook(className, edged, size),
@@ -97,14 +102,21 @@ export function IconButton({
     );
   }
   const press = (event: MouseEvent<HTMLButtonElement>) => {
-    if (busy) {
+    if (busy || settling) {
       event.preventDefault();
       return;
     }
     onClick?.(event);
   };
   return (
-    <button {...rest} {...look} type={type} aria-busy={busy ? true : undefined} onClick={press}>
+    <button
+      {...rest}
+      {...look}
+      type={type}
+      aria-busy={busy ? true : undefined}
+      {...(settling ? { "aria-disabled": true, "data-settling": true } : {})}
+      onClick={press}
+    >
       {drawn}
     </button>
   );

@@ -14,7 +14,7 @@ import { login, missing } from "../content.ts";
 import { useSecondsLeft } from "@maneman/ui/useSecondsLeft";
 import { CodeField } from "@maneman/ui/CodeField";
 import { typeLook } from "@maneman/ui/type";
-import { usePressed } from "@maneman/ui/usePressed";
+import { usePressed, type Pressed } from "@maneman/ui/usePressed";
 import styles from "./login.module.css";
 import { ActionWithMissing } from "../frame/ActionWithMissing.tsx";
 import { MessageUs } from "./MessageUs.tsx";
@@ -71,17 +71,11 @@ function useSmsCode(active: boolean, onCode: (code: string) => void): void {
 }
 
 /** The way to another code: a fresh one once this is closed, else a resend, counted down until it is offered. */
-function Another(props: {
-  closed: boolean;
-  resendIn: number;
-  pressed: ReturnType<typeof usePressed>;
-  onFresh: () => void;
-  onResend: () => void;
-}) {
+function Another(props: { closed: boolean; resendIn: number; fresh: Pressed; resend: Pressed }) {
   const copy = login.code;
   if (props.closed) {
     return (
-      <Button variant="secondary" size="small" inRow className={styles.link} {...props.pressed("fresh", props.onFresh)}>
+      <Button variant="secondary" size="small" inRow className={styles.link} {...props.fresh}>
         {copy.fresh}
       </Button>
     );
@@ -95,34 +89,46 @@ function Another(props: {
     );
   }
   return (
-    <Button variant="secondary" size="small" inRow className={styles.link} {...props.pressed("resend", props.onResend)}>
+    <Button variant="secondary" size="small" inRow className={styles.link} {...props.resend}>
       {copy.resend}
     </Button>
   );
 }
 
 /** The other ways on from the code: by SMS once it is offered, another code, and help for a number with no booking. */
-function Links(props: Props & { offerSms: boolean; closed: boolean; resendIn: number }) {
-  const pressed = usePressed(props.busy);
+function Links(props: {
+  offerSms: boolean;
+  closed: boolean;
+  resendIn: number;
+  sms: Pressed;
+  fresh: Pressed;
+  resend: Pressed;
+  onHelp: () => void;
+}) {
   return (
     <div className={styles.links}>
       {props.offerSms && (
-        <Button variant="secondary" size="small" inRow className={styles.link} {...pressed("sms", props.onSms)}>
+        <Button variant="secondary" size="small" inRow className={styles.link} {...props.sms}>
           {login.code.sms}
         </Button>
       )}
-      <Another
-        closed={props.closed}
-        resendIn={props.resendIn}
-        pressed={pressed}
-        onFresh={props.onFresh}
-        onResend={props.onResend}
-      />
+      <Another closed={props.closed} resendIn={props.resendIn} fresh={props.fresh} resend={props.resend} />
       <Button variant="secondary" size="small" inRow className={styles.link} onClick={props.onHelp}>
         {login.code.noBooking}
       </Button>
     </div>
   );
+}
+
+/** The ways to another code, and whether what is on its way is the code typed: Continue is busy with that alone. */
+function useAnother(props: Props) {
+  const pressed = usePressed(props.busy);
+  const another = {
+    sms: pressed("sms", props.onSms),
+    fresh: pressed("fresh", props.onFresh),
+    resend: pressed("resend", props.onResend),
+  };
+  return { another, verifying: props.busy && !Object.values(another).some(({ busy }) => busy) };
 }
 
 /** A problem with the code, on the white the screen stands on. */
@@ -141,6 +147,7 @@ export function CodeScreen(props: Props) {
   const resendIn = useSecondsLeft(resendAt, apiNow);
   const smsIn = useSecondsLeft(smsAt, apiNow);
   const closed = problem?.kind === "closed" || (problem?.kind === "mismatch" && problem.left === 0);
+  const { another, verifying } = useAnother(props);
   useSmsCode(challenge.channel === "sms", setCode);
 
   useEffect(() => {
@@ -195,7 +202,7 @@ export function CodeScreen(props: Props) {
           </p>
         )}
         {message !== null && problem?.kind === "limited" && <MessageUs />}
-        <Links offerSms={offerSms} closed={closed} resendIn={resendIn} {...props} />
+        <Links offerSms={offerSms} closed={closed} resendIn={resendIn} {...another} onHelp={props.onHelp} />
         {closed && <div ref={props.turnstileBox} className={styles.turnstile} />}
         {/* Said once, as the countdown runs out; the count itself is shown and not spoken. */}
         <VisuallyHidden as="p" role="status">
@@ -206,7 +213,7 @@ export function CodeScreen(props: Props) {
             id="code-digits"
             missing={!closed && code.length < ONE_TIME_CODE.digits ? missing.codeDigits : null}
             held={closed}
-            busy={props.busy}
+            busy={verifying}
             type="submit"
             className={styles.primary}
           >

@@ -12,6 +12,7 @@ import { Checkbox, Field, Select } from "@maneman/ui/Field";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { Note } from "@maneman/ui/Note";
 import { TableScroll } from "@maneman/ui/Table";
+import { usePressed } from "@maneman/ui/usePressed";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useWrite } from "../lib/write.ts";
 import { clockOf } from "@maneman/web-kit/dates";
@@ -119,6 +120,7 @@ function AddLeave({ member, onDone }: { member: CareMember; onDone: (added: bool
 
 function LeaveList(props: { leave: readonly Leave[]; mayManage: boolean; onChanged: () => void }) {
   const { busy, failure, send } = useSend(props.onChanged);
+  const pressed = usePressed(busy);
   if (props.leave.length === 0) return <>{copy.noLeave}</>;
   return (
     <>
@@ -130,9 +132,8 @@ function LeaveList(props: { leave: readonly Leave[]; mayManage: boolean; onChang
               <RowButton
                 words
                 beside
-                busy={busy}
                 aria-label={copy.takeBackLabel(periodOf(leave))}
-                onClick={() => void send(() => careApi.deleteLeave(leave.id))}
+                {...pressed(leave.id, () => send(() => careApi.deleteLeave(leave.id)))}
               >
                 {copy.takeBack}
               </RowButton>

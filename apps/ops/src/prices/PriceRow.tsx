@@ -8,6 +8,7 @@ import { Button } from "@maneman/ui/Button";
 import { DateInput, Field, Label, NumberInput, type FieldControl } from "@maneman/ui/Field";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { ChangeInDialog } from "@maneman/ui/change-in-dialog";
 import { classes } from "@maneman/ui/classes";
 import { useContext, useState } from "react";
@@ -212,6 +213,7 @@ export function PricesToCome(props: {
   readonly onSaved: () => Promise<void>;
 }) {
   const [busy, once] = useOneAtATime();
+  const pressed = usePressed(busy);
   const [refused, setRefused] = useState<Failure | null>(null);
   // On a page the price reads at its row's end, as a setting does; those to come stand beneath it there.
   const onPage = useContext(ChangeInDialog);
@@ -229,9 +231,8 @@ export function PricesToCome(props: {
                 size="small"
                 words
                 aria-label={copy.takeBack(plainDay(price.valid_from))}
-                busy={busy}
-                onClick={() =>
-                  void once(async () => {
+                {...pressed(price.valid_from, () =>
+                  once(async () => {
                     setRefused(null);
                     const answer = await pricesApi.withdrawPrice({
                       item: props.item,
@@ -241,8 +242,8 @@ export function PricesToCome(props: {
                     if (!answer.ok) setRefused(answer);
                     if (answer.ok || answer.code === "not_found" || answer.code === "invalid_request")
                       await props.onSaved();
-                  })
-                }
+                  }),
+                )}
               >
                 {copy.withdraw}
               </Button>

@@ -21,7 +21,6 @@ const PSEUDO = {
 
 /** The samples that do not fit the narrowest phone at larger text, by part and state. It may only get shorter. */
 const TOO_WIDE = [
-  ["Button", "A long name"],
   ["DateStrip", "Chosen"],
   ["DateStrip", "Empty"],
   ["DateStrip", "Keyboard focus"],

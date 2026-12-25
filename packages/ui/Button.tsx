@@ -103,6 +103,13 @@ function useDrawn(variant: ButtonVariant, icon: string | undefined, words: boole
   };
 }
 
+/** Words alone, in a box that lets one longer than the button break; anything else as it is, set apart by the button's gap. */
+function inBox(children: ReactNode): ReactNode {
+  const parts: readonly unknown[] = Array.isArray(children) ? children : [children];
+  const wordsAlone = parts.every((part) => typeof part === "string" || typeof part === "number");
+  return wordsAlone ? <span className={styles.words}>{children}</span> : children;
+}
+
 /**
  * A button that can be busy: its spinner before its busy words, or before its own. The words not showing hold their
  * room in the same cell, so the button is as wide as the longer of the two from the start and never moves.
@@ -119,7 +126,7 @@ function BusyWords(props: {
     <span className={styles.cell}>
       <span className={styles.shown}>
         {late ? <Spinner size="sm" atOnce /> : icon}
-        <span>{late ? busyLabel : children}</span>
+        <span className={styles.words}>{late ? busyLabel : children}</span>
       </span>
       <span
         className={classes(styles.room, (late ? icon !== undefined : true) && styles.marked)}
@@ -138,8 +145,8 @@ export type ButtonProps = Look &
     /** Its words while it is busy, "Saving"; its own words where none are given. */
     readonly busyLabel?: ReactNode;
     /**
-     * Its screen still arriving: a tap meant for the screen before is ignored, and a screen reader hears it
-     * unavailable, but it is not drawn dim, since it is about to be ready.
+     * About to be ready: its screen still arriving, or what a button beside it sent on its way (./usePressed.ts). A tap
+     * is ignored, and a screen reader hears it unavailable, but it is not drawn dim.
      */
     readonly settling?: boolean;
     readonly ref?: Ref<HTMLButtonElement>;
@@ -184,7 +191,7 @@ export function Button({
   const own = (
     <>
       {mark}
-      {children}
+      {inBox(children)}
     </>
   );
   const inWords =
@@ -273,7 +280,7 @@ export function ButtonLink({
       data-tip={drawn.iconOnly ? (rest["aria-label"] ?? textOf(children)) : undefined}
     >
       {drawn.icon !== undefined && <Icon d={drawn.icon} size={iconSize ?? "sm"} />}
-      {drawn.iconOnly ? <VisuallyHidden>{children}</VisuallyHidden> : children}
+      {drawn.iconOnly ? <VisuallyHidden>{children}</VisuallyHidden> : inBox(children)}
     </a>
   );
 }
