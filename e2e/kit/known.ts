@@ -114,6 +114,21 @@ export const KNOWN: readonly Known[] = [
     "its ring is the site's ordinary brass, faint on a photograph",
     "Compare: Keyboard focus = ",
   ),
+  ...known(
+    ["site-390", "site-1440"],
+    "no page of the site draws one, and its ring is lost on a card there",
+    "FilePick: Chosen: Keyboard focus (card) = without it",
+    "Stepper: Keyboard focus (card) = without it",
+    "Stepper: Typed too: Keyboard focus (card) = without it",
+  ),
+  ...known(
+    ["ops-dark"],
+    "no screen of the console draws one, and its greys are alike in the dark",
+    "Stepper: Pointer over (card) = without it",
+    "Stepper: Typed too: Pointer over (card) = without it",
+    "CodeField: Checking = Not usable",
+    "CodeField: Checking (card) = Not usable (card)",
+  ),
   ...known(["ops-dark"], "its name is underlined in a hairline's grey, dark on dark", "Apart: Pointer over = "),
   ...known(ALL, "nothing says that it opens", "ComparePair: At rest = Opens: At rest"),
   ...known(
