@@ -44,12 +44,14 @@
 
   height: calc(var(--sp-2) + var(--hairline));
   margin-top: calc(var(--sp-8) + var(--sp-2));
+  border-radius: var(--radius-pill);
   background: var(--ui-tint);
 }
 
 .barDone {
   width: var(--at);
   height: 100%;
+  border-radius: var(--radius-pill);
   background: var(--ui-strong);
 }
 
@@ -64,7 +66,7 @@
   margin-top: var(--sp-16);
   padding: var(--sp-16);
   border: var(--rule-strong) solid var(--ui-error);
-  border-radius: var(--ui-radius-box);
+  border-radius: var(--radius-card);
 }
 
 .stoppedLine {

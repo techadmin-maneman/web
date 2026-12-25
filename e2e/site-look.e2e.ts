@@ -48,16 +48,8 @@ test.describe("the before and after pairs", () => {
   });
 });
 
-/** The brand's paper family and the client app's wash, none of which the redesign draws on the site (ADR 0262). */
-const PAPER = [
-  "--paper",
-  "--paper-light",
-  "--paper-line",
-  "--paper-control",
-  "--paper-hint",
-  "--paper-shade",
-  "--wash-100",
-];
+/** The words' colour on a shared or a printed card, which the redesign draws nowhere on the site (ADR 0262). */
+const PAPER = ["--paper"];
 
 /** Each paper colour the page's own elements draw: "a.item color=--paper". */
 async function paperDrawn(page: Page, scope: Locator): Promise<string[]> {

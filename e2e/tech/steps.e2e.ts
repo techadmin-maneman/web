@@ -414,7 +414,7 @@ test.describe("with motion", () => {
       return { name: style.animationName, duration: style.animationDuration, curve: style.animationTimingFunction };
     });
     expect(motion.name).not.toBe("none");
-    expect(motion.duration).toBe("0.3s");
+    expect(motion.duration).toBe("0.16s");
     expect(motion.curve).toBe("cubic-bezier(0.22, 0.61, 0.36, 1)");
 
     // "Nothing animates while capturing."
@@ -446,6 +446,7 @@ test("a step the API refused can be corrected where it stands in the queue, not 
 
   await page.goto("/waiting");
   await expect(page.getByText("The hair patch’s label wasn’t accepted.")).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
   await page.getByRole("button", { name: techCopy.queue.correct }).click();
 
   // The step opens as it was sent, so only the label is typed again.

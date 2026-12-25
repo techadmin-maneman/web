@@ -9,6 +9,7 @@
   margin: 0 var(--sp-32) var(--sp-12);
   padding: var(--sp-12) var(--sp-16);
   border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--radius-card);
   background: var(--ui-raised);
 }
 
@@ -20,6 +21,8 @@
 }
 
 .bar:focus {
+  --focus-ring: var(--no-ring);
+
   outline: none;
 }
 

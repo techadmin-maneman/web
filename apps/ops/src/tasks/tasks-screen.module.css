@@ -75,7 +75,7 @@
   }
 
   .table th:last-child {
-    width: calc(2 * var(--button, var(--compact-height)) + 2 * var(--sp-8) + var(--sp-20));
+    width: calc(2 * var(--button, var(--small-height)) + 2 * var(--sp-8) + var(--sp-20));
   }
 
   .chooses th:nth-child(1) {
@@ -103,7 +103,12 @@
   .table {
     --who: 18%;
     --due: calc(var(--sp-40) * 3);
-    --owner: var(--sp-72);
+    --owner: var(--sp-64);
+  }
+
+  /* Whose needs no room after it, as the buttons keep their own before them: it goes to what the task is. */
+  .table tr > :nth-last-child(2) {
+    padding-right: 0;
   }
 }
 

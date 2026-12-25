@@ -18,7 +18,7 @@
     padding: 0;
     overflow: auto;
     border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--ui-radius-box);
+    border-radius: var(--radius-card);
     background: var(--ui-raised);
     color: var(--ui-text);
     font-size: var(--control-text);
@@ -46,7 +46,7 @@
     display: grid;
     place-items: center;
     height: var(--sp-32);
-    border-radius: var(--ui-radius-box);
+    border-radius: var(--radius-control);
     font-size: var(--fs-14);
     color: var(--ui-text-muted);
     white-space: nowrap;
@@ -119,7 +119,7 @@
     height: var(--sp-28);
     padding: 0 var(--sp-12);
     border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--toggle-radius, var(--ui-radius-box));
+    border-radius: var(--toggle-radius, var(--radius-control));
     background: none;
     color: var(--ui-text);
     font: inherit;

@@ -77,9 +77,7 @@
 .asks {
   --list-edge: var(--hairline) solid var(--site-gold);
   --ui-raised: transparent;
-  --ui-ground: var(--ink-raised);
-  --ui-text: var(--site-on-navy);
-  --ui-text-muted: var(--site-on-navy-muted);
+  --ui-ground: var(--ui-tint);
   --ui-line-control: var(--site-gold);
   --row-title-text: var(--fs-16);
   --row-title-weight: var(--weight-semibold);
@@ -94,6 +92,7 @@
   margin: var(--sp-20) 0 0;
   padding: var(--sp-12) var(--sp-16);
   border: var(--hairline) solid var(--site-navy-rule);
+  border-radius: var(--radius-card);
   font-size: var(--fs-15);
   line-height: var(--lh-150);
   text-wrap: balance;
@@ -189,6 +188,7 @@
   margin-top: var(--sp-20);
   padding: var(--sp-20);
   border: var(--hairline) solid var(--border-subtle);
+  border-radius: var(--radius-card);
 }
 
 .expiredTitle {
@@ -215,6 +215,7 @@
     max-width: var(--flow-done-max);
     margin: 0 auto;
     padding: var(--sp-56);
+    border-radius: var(--radius-card);
   }
 
   .body,

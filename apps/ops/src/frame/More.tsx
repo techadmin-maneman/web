@@ -98,7 +98,7 @@ export function MoreScreen() {
                 icon={NAV_ICONS[line.entry]}
                 title={line.name}
                 end={line.waiting === undefined ? undefined : String(line.waiting.count)}
-                endTone={line.waiting?.overdue === true ? "warning" : "muted"}
+                endTone={line.waiting?.overdue === true ? "error" : "muted"}
                 label={line.waiting === undefined ? undefined : waitingLabel(line.name, line.waiting)}
                 chevron
               />

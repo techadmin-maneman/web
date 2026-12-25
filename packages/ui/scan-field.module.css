@@ -41,7 +41,7 @@
     width: var(--scan-frame-width);
     height: var(--scan-frame-height);
     border: var(--rule-strong) solid var(--white);
-    border-radius: var(--sp-2);
+    border-radius: var(--radius-card);
     transform: translate(-50%, -50%);
   }
 

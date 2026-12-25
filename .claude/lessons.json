@@ -6492,6 +6492,165 @@
   },
   {
    "id": "M577",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a part that says it stands on navy paints the navy itself, every wearer of that look says so, and a card inside it says it is white again: else words are white on white",
+   "source": "PR 62 round 1 on 03207ad08 (logic, ui)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/navy-grounds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M578",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a focus ring drawn as a shadow is lost on a part with a shadow of its own at rest: that part draws the ring as an outline too",
+   "source": "PR 62 round 1 on 03207ad08 (logic)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/focus-ring.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M579",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a rule that hands a box's round corners to its last child leaves a button or a field there its own four corners",
+   "source": "PR 62 round 1 on 03207ad08 (logic)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/corners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M580",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a colour role given a new value changes what every user of it says: each user is read again, and one that means wrong, taken back or beyond mending keeps red",
+   "source": "PR 62 round 1 on 03207ad08 (logic)",
+   "added": "2026-12-24",
+   "ref": "test/node/apps/ops/ops-late-is-red.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M581",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a control's height is its surface's setting: a screen's own override of it survives a change to the setting unseen",
+   "source": "PR 62 round 1 on 03207ad08 (the master's audit)",
+   "added": "2026-12-24",
+   "ref": "test/node/architecture/one-look.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M582",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a part that loses its side edges inside a panel loses its corners too, or its rules bend at both ends; a list within a list's row is tried in a middle row and in the last",
+   "source": "PR 62 round 2 on e5e4e5eae (ui, logic)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/corners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M583",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a guard on what stands inside a part follows the components it draws into their own files: one that reads a file at a time passes with the fault in place",
+   "source": "PR 62 round 2 on e5e4e5eae (logic)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/navy-grounds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M584",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a table's borders changed from collapsed to separate: a head's ground drawn over its neighbour then covers the last pixel of the rule beneath it; a line that must be whole is checked by its pixels across every column edge, light and dark, as sizes and corners do not show it",
+   "source": "PR 62 round 3 on 5139f4a5c (ui)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/corners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M585",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row that takes its list's corners is square wherever something of its own stands after it, beside it at a desk and beneath it on a phone: the corner is the last thing's, not the row's",
+   "source": "PR 62 round 3 on 5139f4a5c (logic, ui)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/corners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M586",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a control's reach past its own edges (--reach-x, --reach-y): never over the control beside it. A group whose controls stand closer than the reach sets less for itself, and a mouse gets no more than --tap; measured under a finger at 390 and 1440 px, not only under a mouse",
+   "source": "#1178 CI, clients-edit.e2e.ts:439",
+   "added": "2026-12-24",
+   "ref": "e2e/presses.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M587",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a shared height changed (--field-height, --small-height): words that stand beside a box are levelled by the row they share, never by a number that matched the old height; grep for the old size written out",
+   "source": "#1178 CI, flow-new-steps.e2e.ts:162",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/flow-new-steps.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M588",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a reach narrowed for one tight group: set on that group, at the widths and on the side where it is tight, never on the shared control; measured under a finger on a wide screen too, where icons are drawn smaller and stand closer than on a phone",
+   "source": "#1178 review round 5",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/presses.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M589",
    "class": "access",
    "triggers": [
     "data",
@@ -6505,7 +6664,7 @@
    "automate": "test"
   },
   {
-   "id": "M578",
+   "id": "M590",
    "class": "form",
    "triggers": [
     "write",
@@ -6519,7 +6678,7 @@
    "automate": "test"
   },
   {
-   "id": "M579",
+   "id": "M591",
    "class": "async",
    "triggers": [
     "async",
@@ -6533,7 +6692,7 @@
    "automate": "test"
   },
   {
-   "id": "M580",
+   "id": "M592",
    "class": "concurrency",
    "triggers": [
     "write"
@@ -6546,7 +6705,7 @@
    "automate": "test"
   },
   {
-   "id": "M581",
+   "id": "M593",
    "class": "api",
    "triggers": [
     "write",
@@ -6560,7 +6719,7 @@
    "automate": "test"
   },
   {
-   "id": "M582",
+   "id": "M594",
    "class": "logic",
    "triggers": [
     "data"
@@ -6573,7 +6732,7 @@
    "automate": "test"
   },
   {
-   "id": "M583",
+   "id": "M595",
    "class": "logic",
    "triggers": [
     "data"
@@ -6586,7 +6745,7 @@
    "automate": "test"
   },
   {
-   "id": "M584",
+   "id": "M596",
    "class": "state",
    "triggers": [
     "list",
@@ -6600,7 +6759,7 @@
    "automate": "test"
   },
   {
-   "id": "M585",
+   "id": "M597",
    "class": "ui",
    "triggers": [
     "list"
@@ -6613,7 +6772,7 @@
    "automate": "test"
   },
   {
-   "id": "M586",
+   "id": "M598",
    "class": "layout",
    "triggers": [
     "ui",
@@ -6627,7 +6786,7 @@
    "automate": "test"
   },
   {
-   "id": "M587",
+   "id": "M599",
    "class": "logic",
    "triggers": [
     "list"
@@ -6640,7 +6799,7 @@
    "automate": "test"
   },
   {
-   "id": "M588",
+   "id": "M600",
    "class": "ui",
    "triggers": [
     "ui",
@@ -6654,7 +6813,7 @@
    "automate": "test"
   },
   {
-   "id": "M589",
+   "id": "M601",
    "class": "logic",
    "triggers": [
     "code"
@@ -6667,7 +6826,7 @@
    "automate": "test"
   },
   {
-   "id": "M590",
+   "id": "M602",
    "class": "logic",
    "triggers": [
     "code"
@@ -6680,7 +6839,7 @@
    "automate": "test"
   },
   {
-   "id": "M591",
+   "id": "M603",
    "class": "logic",
    "triggers": [
     "code"
@@ -6693,7 +6852,7 @@
    "automate": "test"
   },
   {
-   "id": "M592",
+   "id": "M604",
    "class": "logic",
    "triggers": [
     "code"

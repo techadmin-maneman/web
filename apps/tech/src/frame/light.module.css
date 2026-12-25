@@ -42,11 +42,6 @@
   color: var(--ui-text-soft);
 }
 
-/* Beneath a screen in the new look, its white runs on to the bar: outside the screen, so the brief's own white. */
-.ground {
-  background: var(--white-000);
-}
-
 /* A screen on the ink frame (./frame.module.css) drawn in the new look: a job that did not load (./JobFailed.tsx), the
    close-out (../steps/CloseOut.tsx). Its ground and words, and the rules of its head and foot. Each is named twice, so
    it is drawn over the frame's ink whichever stylesheet comes first: the app loads in parts, which set that order. */
@@ -69,8 +64,8 @@
   flex-shrink: 0;
   margin: 0;
   padding: calc(var(--sp-8) + var(--sp-2)) var(--sp-16);
-  background: var(--error);
-  color: var(--white-000);
+  background: var(--status-error);
+  color: var(--ui-on-strong);
   font-family: var(--font-plex);
   font-size: var(--fs-14);
   line-height: var(--lh-145);
@@ -84,8 +79,8 @@
   align-items: center;
   margin: 0;
   padding: var(--sp-8) var(--sp-16);
-  background: var(--navy-900);
-  color: var(--white-000);
+  background: var(--ui-strong);
+  color: var(--ui-on-strong);
   font-family: var(--font-plex);
   font-size: var(--fs-14);
   line-height: var(--lh-145);
@@ -98,7 +93,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .noSignal {
-    animation: fade-in var(--duration-toast) var(--ease-house);
+    animation: fade-in var(--duration-quick) var(--ease-house);
   }
 }
 

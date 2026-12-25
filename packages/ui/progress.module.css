@@ -11,11 +11,11 @@
   .segment {
     flex: 1;
     height: var(--progress-line);
-    border-radius: var(--progress-radius);
+    border-radius: var(--radius-pill);
   }
 
   .done {
-    background: var(--progress-done, var(--ui-strong));
+    background: var(--progress-done, var(--ui-title));
   }
 
   .current {
@@ -54,7 +54,7 @@
     flex: 1;
     height: var(--meter-height);
     overflow: hidden;
-    border-radius: var(--meter-radius);
+    border-radius: var(--radius-pill);
     background: var(--meter-track);
   }
 

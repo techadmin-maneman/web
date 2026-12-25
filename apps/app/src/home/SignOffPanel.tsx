@@ -24,7 +24,7 @@ const CHECKS = ["hairline", "blend", "secure"] as const;
 function Flagged({ technician, words }: { technician: string; words: string | null }) {
   const copy = live.signOff;
   return (
-    <div className={styles.panel}>
+    <div className={styles.panel} data-ground="card">
       <h3 className={styles.panelTitle}>{copy.sent(technician)}</h3>
       {words !== null && <p className={styles.panelLine}>{`“${words}”`}</p>}
     </div>
@@ -76,7 +76,7 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
       if (answered.ok) refresh();
     });
   return (
-    <div className={styles.panel}>
+    <div className={styles.panel} data-ground="card">
       <h3 className={styles.panelTitle}>{copy.check(technician)}</h3>
       <AfterPhotos visitId={visit.id} />
       <div className={styles.checks}>

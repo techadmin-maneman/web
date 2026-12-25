@@ -1,0 +1,13 @@
+/*
+ * What the client app alone draws in, beyond the brand's roles (packages/brand/tokens.css): the colours of the picture a
+ * client shares, which is drawn as it is sent (apps/app/src/refer/CardPreview.tsx) and follows no ground.
+ */
+
+:root {
+  --share-ground: var(--ink-night); /* the night the message is previewed on */
+  --share-card-ground: var(--ink);
+  --share-card-before: var(--ink-frame);
+  --share-card-after: var(--ink-raised);
+  --share-card-mark: var(--gilt);
+  --share-card-name: var(--paper);
+}

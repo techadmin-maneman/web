@@ -9,7 +9,7 @@
     place-items: center;
     width: var(--initials-size);
     height: var(--initials-size);
-    border-radius: var(--initials-radius);
+    border-radius: 50%;
     background: var(--initials-ground, var(--ui-shade));
     font-family: var(--initials-font, var(--font-serif));
     font-size: var(--initials-type);

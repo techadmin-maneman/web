@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Dialog } from "../../packages/ui/Dialog.tsx";
 import { Panel } from "../../packages/ui/Panel.tsx";
-import { Sheet } from "../../packages/ui/Sheet.tsx";
+import { Sheet, SheetPanel } from "../../packages/ui/Sheet.tsx";
 
 const css = (name: string) => readFileSync(`packages/ui/${name}`, "utf8");
 
@@ -29,10 +29,12 @@ describe("a sheet", () => {
     const still = /class="([^"]*)"/.exec(sheet({ rises: false }))?.[1] ?? "";
     expect(rising.split(" ").length).toBe(still.split(" ").length + 1);
     // The guard is the base stylesheet's, for every animation in the apps.
-    expect(css("base.css")).toMatch(/prefers-reduced-motion: reduce[\s\S]*animation: none !important/);
+    expect(css("base.css")).toMatch(
+      /prefers-reduced-motion: reduce[\s\S]*animation: var\(--less-motion, none\) !important/,
+    );
   });
 
-  it("sits at the foot of the column, over the boards' ink let thin enough to keep the page in sight", () => {
+  it("sits at the foot of the column, over a dark thin enough to keep the page in sight", () => {
     expect(css("sheet.module.css")).toMatch(/justify-content: flex-end/);
     expect(css("sheet.module.css")).toMatch(/::backdrop \{\s*background: var\(--sheet-scrim\)/);
   });
@@ -53,6 +55,15 @@ describe("a dialog", () => {
     expect(markup).toMatch(/^<dialog[^>]* aria-labelledby="drawer"/);
     expect(markup).toContain('tabindex="-1"');
     expect(markup).toContain('class="panel"');
+  });
+
+  it("is a card, as a sheet's panel and a panel on the page are, so a quiet button in it is the darker grey", () => {
+    const shownBy = [
+      markup,
+      renderToStaticMarkup(createElement(SheetPanel, { children: "x" })),
+      renderToStaticMarkup(createElement(Panel, { titleId: "title", title: "Title", children: "x" })),
+    ];
+    for (const shown of shownBy) expect(shown).toContain('data-ground="card"');
   });
 });
 

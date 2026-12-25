@@ -181,6 +181,13 @@ const year = new Date().getFullYear();
     line-height: var(--lh-130);
     text-wrap: balance;
   }
+  /* Links a line under a line, each a finger's height: none is pressed past its own. */
+  .reach,
+  .links,
+  .legal {
+    --reach-y: 0%;
+  }
+
   .reach {
     display: flex;
     flex-direction: column;

@@ -19,6 +19,8 @@
   display: block;
   aspect-ratio: 4 / 3;
   overflow: hidden;
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
   background: var(--site-band);
 }
 

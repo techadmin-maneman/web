@@ -42,7 +42,7 @@ import { ConsoleKit } from "./ConsoleKit.tsx";
 import { PickersKit } from "./PickersKit.tsx";
 import { CLOSE } from "../content.ts";
 
-const SIZES: readonly ButtonSize[] = ["action", "control", "small", "compact"];
+const SIZES: readonly ButtonSize[] = ["action", "control", "small"];
 const STYLES: readonly TextStyle[] = [
   "display",
   "title-1",

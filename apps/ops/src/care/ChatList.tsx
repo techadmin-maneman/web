@@ -34,7 +34,7 @@ function endOf(conversation: Conversation, now: string): string {
   return today.waited(minutesBetween(conversation.waiting_since, now));
 }
 
-/** Past the time our reply was due, in the error's red; waiting on us, in brass; else no rule. */
+/** Past the time our reply was due, in the error's red; waiting on us, in amber; else no rule. */
 function ruleOf(conversation: Conversation, now: string): RuleTone | undefined {
   if (conversation.reply_by !== null && conversation.reply_by < now) return "error";
   return conversation.waiting_since === null ? undefined : "attention";

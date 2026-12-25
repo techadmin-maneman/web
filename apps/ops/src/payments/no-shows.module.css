@@ -186,6 +186,8 @@
 }
 
 .confirm:focus-visible {
+  --focus-ring: var(--no-ring);
+
   outline: var(--focus-width) solid var(--focus-colour);
   outline-offset: var(--focus-offset-wide);
 }
@@ -239,11 +241,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A case closed before the booked start's wait had run: it argues for the client, in the ink kept for that. */
+/* A case closed before the booked start's wait had run: it argues for the client, in the red a distance over the radius has. */
 .closedEarly {
   margin: var(--sp-12) 0 0;
   font-size: var(--fs-14);
-  color: var(--status-warning);
+  color: var(--status-error);
 }
 
 .actions {
@@ -262,6 +264,7 @@
   max-width: 100%;
   max-height: calc(var(--sp-64) * 5);
   border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--radius-card);
 }
 
 .doorFailed {

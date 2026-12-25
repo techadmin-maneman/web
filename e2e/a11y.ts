@@ -15,13 +15,21 @@ export async function axeViolations(
 }
 
 /**
- * Runs a check with the page at rest: a colour fading between two states is judged as it ends, since under reduced
- * motion nothing moves, on every surface. The page's own preference is put back after.
+ * Runs a check with the page at rest: under reduced motion nothing moves, on every surface, and a fade still under way
+ * is let end, but for a spinner's, which has no end. The page's own preference is put back after.
  */
 export async function atRest<T>(page: Page, check: () => Promise<T>): Promise<T> {
   const reduced = await page.evaluate(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   await page.emulateMedia({ reducedMotion: "reduce" });
   try {
+    await page.evaluate(() =>
+      Promise.allSettled(
+        document
+          .getAnimations()
+          .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+          .map((animation) => animation.finished),
+      ),
+    );
     return await check();
   } finally {
     if (!reduced) await page.emulateMedia({ reducedMotion: "no-preference" });

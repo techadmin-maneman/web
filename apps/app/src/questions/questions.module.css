@@ -7,11 +7,13 @@
 /* Above Send, in the footer, so it is seen wherever the page is scrolled. */
 .problem {
   margin: 0 0 var(--sp-8);
-  color: var(--red-700);
+  color: var(--status-error);
   font-size: var(--fs-14);
 }
 
 .sent:focus {
+  --focus-ring: var(--no-ring);
+
   outline: none;
 }
 
@@ -44,6 +46,6 @@
 
 .hairPatchHint {
   margin: 0;
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
   font-size: var(--fs-14);
 }

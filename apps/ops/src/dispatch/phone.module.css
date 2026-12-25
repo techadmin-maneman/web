@@ -52,6 +52,7 @@
 /* The day's visits being none, in the box they would be in. */
 .none {
   border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--radius-card);
   background: var(--ui-raised);
 }
 

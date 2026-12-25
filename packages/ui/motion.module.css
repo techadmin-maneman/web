@@ -5,19 +5,13 @@
  *     (./sheet.module.css), a drawer slides in from the right and back out (./drawer.module.css).
  *   - A state changing takes --duration-quick: a button's or a field's colours and edge (./button.module.css,
  *     ./field.module.css), and the one fade below, a page or an image replacing another arriving (./motion.ts).
- *   - Under prefers-reduced-motion nothing moves, in the apps (./base.css) as on the site (site/src/styles/global.css).
+ *   - Under prefers-reduced-motion nothing moves (./base.css): what would slide fades instead, and a spinner dims.
  */
 
 @layer base, ui;
 
 @layer ui {
   .arrive {
-    animation: arrive var(--duration-quick) var(--ease-house);
-  }
-
-  @keyframes arrive {
-    from {
-      opacity: 0;
-    }
+    animation: var(--fade);
   }
 }
