@@ -58,8 +58,9 @@ export const SAID_RESULTS = [
   "wrong_number",
 ] as const satisfies readonly CallResult[];
 
-/** The results of a call that reached nobody. */
-const UNREACHED: ReadonlySet<CallResult> = new Set<CallResult>(["no_answer", "busy", "voicemail", "failed"]);
+/** The results of a call that reached nobody; one that failed did where somebody spoke first. */
+export const UNREACHED_RESULTS = ["no_answer", "busy", "voicemail", "failed"] as const satisfies readonly CallResult[];
+const UNREACHED: ReadonlySet<CallResult> = new Set<CallResult>(UNREACHED_RESULTS);
 
 type Came = { readonly result: CallResult; readonly seconds: number };
 

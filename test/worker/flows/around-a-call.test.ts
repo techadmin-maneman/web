@@ -126,6 +126,37 @@ beforeEach(async () => {
   await aConsent(PERSON, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1", created_at: at });
 });
 
+describe("a visit moved after its call ended with nobody reached", () => {
+  const eveOf = (day: number) => [on(day, "19:00"), on(day, "19:01")];
+
+  it("is called about the evening before its new day, its try left that evening gone by", async () => {
+    await proved();
+    await flowOf(EVE, CALL, say(await passed(added(aboutTheirVisit()))));
+    await booked(on(21, "10:00"), on(22, "17:00"));
+    await minutes(on(21, "10:01"), ...eveOf(21));
+    answersNobody();
+    await minutes(on(21, "19:03"), on(21, "19:04"));
+    expect([line.asked.length, await step()]).toEqual([1, { state: "done", result: "no_answer" }]);
+    await moved(on(29, "17:00"));
+    await minutes(on(21, "19:40"), on(22, "19:00"));
+    expect(line.asked).toHaveLength(1);
+    await minutes(...eveOf(28));
+    expect(line.asked).toHaveLength(2);
+  });
+
+  it("is not called about again where every try was had", async () => {
+    await proved();
+    await flowOf(EVE, { ...CALL, tries: 1 }, say(await passed(added(aboutTheirVisit()))));
+    await booked(on(21, "10:00"), on(22, "17:00"));
+    await minutes(on(21, "10:01"), ...eveOf(21));
+    answersNobody();
+    await minutes(on(21, "19:03"), on(21, "19:04"));
+    await moved(on(29, "17:00"));
+    await minutes(on(21, "19:40"), ...eveOf(28));
+    expect(line.asked).toHaveLength(1);
+  });
+});
+
 describe("hours set that leave a call no time", () => {
   const LONG = { ...CALL, longest: { hours: 48 }, hours: { from: 18, to: 21 } } as const;
   const early: FlowStep = { ...EVE, until: { before: "visit", by: { days: 3 }, at: "10:00" } } as FlowStep;
