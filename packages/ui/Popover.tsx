@@ -17,7 +17,18 @@
 
 import { quantity } from "@maneman/web-kit/figures";
 import { ICONS } from "@maneman/brand/icons";
-import { Suspense, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  Suspense,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type Dispatch,
+  type ReactNode,
+  type RefObject,
+  type SetStateAction,
+} from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { lazyScreen } from "./lazyScreen.ts";
@@ -105,6 +116,27 @@ function focusOpen(id: string): boolean {
   return shown !== null;
 }
 
+/** What opens it: a press on its button, or the down arrow, which goes on into it. Neither does while the button waits. */
+function openers(
+  id: string,
+  waits: boolean,
+  byKey: RefObject<boolean>,
+  setOpen: Dispatch<SetStateAction<boolean>>,
+): Pick<ButtonHTMLAttributes<HTMLButtonElement>, "onKeyDown" | "onClick"> {
+  return {
+    onKeyDown: (event) => {
+      if (event.key !== "ArrowDown" || waits) return;
+      event.preventDefault();
+      byKey.current = true;
+      if (!focusOpen(id)) setOpen(true);
+    },
+    onClick: ({ detail }) => {
+      byKey.current = detail === 0;
+      if (!waits) setOpen((now) => !now);
+    },
+  };
+}
+
 export function Popover({
   label,
   title,
@@ -166,16 +198,7 @@ export function Popover({
         aria-controls={open ? id : undefined}
         aria-busy={busy ? true : undefined}
         {...(settling ? { "aria-disabled": true, "data-settling": true } : {})}
-        onKeyDown={(event) => {
-          if (event.key !== "ArrowDown" || busy || settling) return;
-          event.preventDefault();
-          byKey.current = true;
-          if (!focusOpen(id)) setOpen(true);
-        }}
-        onClick={({ detail }) => {
-          byKey.current = detail === 0;
-          if (!busy && !settling) setOpen(!open);
-        }}
+        {...openers(id, busy || settling, byKey, setOpen)}
       >
         <Shown look={look} icon={icon} count={count}>
           {button}
