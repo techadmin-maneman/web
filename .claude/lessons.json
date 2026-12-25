@@ -7318,6 +7318,48 @@
    "added": "2026-12-25",
    "ref": "e2e/ops/layout.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M638",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "words that become boxes take more of their line: every row that held two or more is measured at 390 and 360 px with all of them drawn, the one shown only at times included",
+   "source": "PR 67 review round 2: three buttons under the technician's scanner",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M639",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "what opens a panel to choose from is one of the buttons beside it: told of a send, it says whether it was its own (busy) or another's (settling), and each direction is tried",
+   "source": "PR 67 review round 2: Take, Assign to and Close",
+   "added": "2026-12-25",
+   "ref": "test/node/architecture/busy-buttons.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M640",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a send of two steps keeps its button busy to the end of the second: what is no longer ready once the first is answered never turns the button off",
+   "source": "PR 67 review round 2: the technician's Sign in",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/shell.e2e.ts",
+   "automate": "visual"
   }
  ]
 }
