@@ -5,7 +5,7 @@ import { open, posted } from "./settings-fixtures.ts";
 import { expectTableFits, expectTotals } from "./table-fits.ts";
 import { deleting } from "../../apps/ops/src/content/common.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
-import { tables } from "../../packages/ui/words.ts";
+import { askedIn, tables } from "../../packages/ui/words.ts";
 
 // Discount codes (docs/decisions/0108-discount-codes.md), which no board draws. A row opens its code's record, where
 // it is switched off, or changed and deleted while no booking has used it
@@ -211,7 +211,9 @@ test.describe("the discount codes", () => {
     await view(page, copy.views.all).click();
     const record = await recordOf(page, "TYPO10");
     await record.getByRole("button", { name: deleting.label("TYPO10") }).click();
-    await expect(record.getByText(deleting.warning("TYPO10"))).toBeVisible();
+    for (const said of askedIn(deleting.warning("TYPO10"))) {
+      await expect(record.locator("[data-question]")).toContainText(said ?? "");
+    }
     await record.getByRole("button", { name: deleting.confirm, exact: true }).click();
 
     await expect(page.getByRole("status").filter({ hasText: settingsCopy.discountCodes.deleted })).toBeVisible();
