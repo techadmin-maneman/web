@@ -69,8 +69,8 @@ test("sends the dispute with the client’s words, and says it is with us", asyn
   const sent = page.waitForRequest((request) => request.url().endsWith(disputed) && request.method() === "POST");
   await sheet.getByRole("button", { name: appCopy.dispute.send }).click();
   expect((await sent).postDataJSON()).toEqual({ reason: "I was home all morning. Nobody rang the bell." });
-  // The sheet is named by its heading, which now says the dispute is with us.
-  await expect(page.getByRole("dialog").getByRole("status")).toContainText(appCopy.dispute.sent);
+  // The sheet is named by its title, which now says the dispute is with us, and has the focus, so it is read out.
+  await expect(page.getByRole("dialog").getByRole("heading", { name: appCopy.dispute.sent })).toBeFocused();
 });
 
 // A charge may be disputed for 30 days after it (src/policy/no-show.ts).
@@ -84,7 +84,7 @@ test("says the days to dispute have passed, when they pass while the sheet is op
   const sheet = page.getByRole("dialog", { name: appCopy.dispute.title });
   await sheet.getByLabel(appCopy.dispute.label).fill("I was home all morning.");
   await sheet.getByRole("button", { name: appCopy.dispute.send }).click();
-  await expect(page.getByRole("dialog").getByRole("status")).toContainText(appCopy.dispute.closed);
+  await expect(page.getByRole("dialog").getByRole("heading", { name: appCopy.dispute.closed })).toBeFocused();
 });
 
 // A charge past its days once showed no Dispute button and no reason why.

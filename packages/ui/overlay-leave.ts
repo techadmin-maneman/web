@@ -1,7 +1,7 @@
 // How a panel over the page leaves (./useModal.ts). The dialog itself closes at once, so the browser hands the keyboard
 // back and the page can be used straight away; what is seen going is a copy of it, which nothing can press, focus or
 // read out. The panel's own styles say how `[data-leaving]` goes, from wherever a finger had left it
-// (./sheet.module.css, ./drawer.module.css). A browser that cannot show the copy over the page shows none.
+// (./panel-head.module.css). A browser that cannot show the copy over the page shows none.
 
 /** The longest a copy stays, should the browser never say its going is over. */
 const GONE_MS = 300;
