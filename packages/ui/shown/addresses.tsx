@@ -1,4 +1,4 @@
-// The boxes group's address: its search, what the search finds, and its boxes (./boxes.tsx).
+// The library page's address: its search, what the search finds, and its boxes (./ticks.tsx).
 
 import { AddressFields } from "../AddressFields.tsx";
 import { AddressSearch, SuggestionList } from "../AddressSearch.tsx";

@@ -19,6 +19,7 @@ import { page } from "./page.tsx";
 import { pictures } from "./pictures.tsx";
 import type { Ground, Sample } from "./sample.tsx";
 import { sheets } from "./sheets.tsx";
+import { ticks } from "./ticks.tsx";
 import { GROUPS, LIBRARY, type GroupName } from "./words.ts";
 
 /** The surface the page is drawn on, whose own stylesheet gives the parts their look. */
@@ -28,6 +29,7 @@ const SAMPLES: Readonly<Record<GroupName, readonly Sample[]>> = {
   buttons,
   sheets,
   boxes,
+  ticks,
   days,
   messages,
   lists,

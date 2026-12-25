@@ -1,4 +1,4 @@
-// The boxes group's upload box (./boxes.tsx), empty and with a file given to it.
+// The library page's upload box, empty and with a file given to it (./ticks.tsx).
 
 import { Field } from "../Field.tsx";
 import { FilePick } from "../FilePick.tsx";

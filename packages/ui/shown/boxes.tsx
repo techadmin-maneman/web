@@ -1,6 +1,5 @@
-// The library page's boxes and ticks (./LibraryPage.tsx).
+// The library page's boxes typed and chosen in (./LibraryPage.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CodeField } from "../CodeField.tsx";
 import {
   ChoiceOptions,
@@ -18,13 +17,7 @@ import {
   TextInput,
 } from "../Field.tsx";
 import { MobileInput } from "../MobileInput.tsx";
-import { PhotoPick } from "../PhotoPick.tsx";
-import { ScanField } from "../ScanField.tsx";
 import { SearchInput } from "../SearchInput.tsx";
-import { Icon } from "../Icon.tsx";
-import { addresses } from "./addresses.tsx";
-import { choices } from "./choices.tsx";
-import { files } from "./files.tsx";
 import styles from "./library-page.module.css";
 import {
   EVERY_GROUND,
@@ -142,6 +135,9 @@ const days = (more: { disabled?: boolean } = {}, error?: string) =>
 const price = (typed: string) =>
   boxed(FIELDS.price, (control) => <NumberInput {...control} before={FIELDS.rupees} defaultValue={typed} />);
 
+const wrongPrice = (ground: Ground) =>
+  text(ground, { label: FIELDS.price, value: "0", width: "amount", error: FIELDS.zero });
+
 const cityBox = (error?: string) =>
   boxed(
     FIELDS.city,
@@ -180,17 +176,6 @@ const mobile = (ground: Ground, error?: string, off = false) => (
   </Field>
 );
 
-const photos = (look: "button" | "tile" | "words") => (
-  <PhotoPick
-    look={look}
-    {...(look === "button" ? { icon: ACTION_ICONS.plus } : {})}
-    label={FIELDS.photos}
-    onPick={nothing}
-  >
-    {look === "tile" ? <Icon d={ACTION_ICONS.plus} size="md" /> : FIELDS.photos}
-  </PhotoPick>
-);
-
 export const boxes: readonly Sample[] = [
   ...shown("Field", [
     ["With a hint", () => boxed(FIELDS.price, amount("2200"), { hint: FIELDS.now })],
@@ -203,10 +188,8 @@ export const boxes: readonly Sample[] = [
       ...focused((ground) => text(ground)),
       over((ground) => text(ground)),
       [STATES.empty, (ground) => text(ground, { value: "" })],
-      [
-        STATES.wrong,
-        (ground) => text(ground, { label: FIELDS.price, value: "0", width: "amount", error: FIELDS.zero }),
-      ],
+      [STATES.wrong, wrongPrice],
+      ...named(STATES.wrong, [reached(wrongPrice)]),
       [STATES.off, (ground) => text(ground, { off: true })],
       [STATES.locked, (ground) => text(ground, { locked: true })],
       [STATES.long, (ground) => text(ground, { value: LONG_NAME })],
@@ -219,6 +202,7 @@ export const boxes: readonly Sample[] = [
       ...focused(() => days()),
       over(() => days()),
       [STATES.wrong, () => days({}, FIELDS.noDays)],
+      ...named(STATES.wrong, [reached(() => days({}, FIELDS.noDays))]),
       [STATES.off, () => days({ disabled: true })],
       // The pieces counted by their labels, as a delivery's are.
       [
@@ -227,6 +211,7 @@ export const boxes: readonly Sample[] = [
       ],
       ["In rupees", () => price("2200")],
       ["In lakhs", () => price("250000.50")],
+      ...named("In lakhs", [reached(() => price("250000.50"))]),
     ],
     ["card"],
   ),
@@ -343,6 +328,7 @@ export const boxes: readonly Sample[] = [
       ...focused((ground) => mobile(ground)),
       over((ground) => mobile(ground)),
       [STATES.wrong, (ground) => mobile(ground, FIELDS.noMobile)],
+      ...named(STATES.wrong, [reached((ground) => mobile(ground, FIELDS.noMobile))]),
       [STATES.off, (ground) => mobile(ground, undefined, true)],
     ],
     EVERY_GROUND,
@@ -365,6 +351,8 @@ export const boxes: readonly Sample[] = [
     ...focused(() => find("")),
     over(() => find("")),
     [STATES.filled, () => find(PEOPLE.rohan)],
+    // The cross that clears it, after the box itself.
+    ...named(STATES.filled, [reached(() => find(PEOPLE.rohan), 1)]),
     [STATES.finding, () => <SearchInput finding label={FIELDS.find} value={PEOPLE.rohan} onChange={nothing} />],
   ]),
   ...shown(
@@ -383,16 +371,4 @@ export const boxes: readonly Sample[] = [
     ["card"],
   ),
   ...shown("RangeInput", [[STATES.rest, () => <RangeInput aria-label={FIELDS.share} defaultValue={20} />]]),
-  ...files,
-  ...shown("PhotoPick", [
-    ["As a button", () => photos("button")],
-    ["As a tile", () => photos("tile")],
-    ["As words", () => photos("words")],
-    ...named("As a button", [reached(() => photos("button"))]),
-    ...named("As a tile", [reached(() => photos("tile"))]),
-    ...named("As words", [reached(() => photos("words"))]),
-  ]),
-  ...choices,
-  ...addresses,
-  ...shown("ScanField", [...focused(() => <ScanField words={FIELDS.scan} onScan={nothing} />)]),
 ];

@@ -1,11 +1,11 @@
-// The boxes group's ticks, dots, switches and counts (./boxes.tsx).
+// The ticks, dots, switches and counts of the library page (./ticks.tsx).
 
 import { useId, useState } from "react";
 import { Checkbox, ChoiceGroup, Radio, RadioDot } from "../Field.tsx";
 import { Stepper } from "../Stepper.tsx";
 import { Switch } from "../Switch.tsx";
 import styles from "./library-page.module.css";
-import { focused, Kept, named, pressed, shown, touched, type Sample } from "./sample.tsx";
+import { focused, Kept, named, over, pressed, reached, shown, touched, type Sample } from "./sample.tsx";
 import { FIELDS, LONG_LINE, STATES } from "./words.ts";
 
 const tick = (props: { on?: boolean; off?: boolean; some?: boolean; row?: boolean; label?: string }) => (
@@ -112,6 +112,8 @@ export const choices: readonly Sample[] = [
         "Typed too",
         touched(() => counted(4, true)),
       ),
+      // The figure between the two buttons, pressed to be typed over.
+      ...named("Its figure", [over(() => counted(4, true), 1), reached(() => counted(4, true), 1)]),
     ],
     ["card"],
   ),

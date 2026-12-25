@@ -10,7 +10,18 @@ import { KIT_LOOKS } from "./looks.ts";
 import { PLANTED, PLANTED_IN } from "./planted.ts";
 import { undrawn } from "./rules.ts";
 
-const GROUPS = ["buttons", "sheets", "boxes", "days", "messages", "lists", "facts", "page", "pictures"] as const;
+const GROUPS = [
+  "buttons",
+  "sheets",
+  "boxes",
+  "ticks",
+  "days",
+  "messages",
+  "lists",
+  "facts",
+  "page",
+  "pictures",
+] as const;
 
 /** What each marked state turns on in the browser: a pressed control has the pointer over it, too. */
 const PSEUDO = {

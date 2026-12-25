@@ -14,7 +14,7 @@ could change its look on four surfaces and nobody would be told.
 ## Decision
 
 1. **One page, `/_kit`, on the site, both apps and the console,** in local builds alone. Its samples live beside the parts,
-   in `packages/ui/shown/`, in nine groups. A part exported without a sample fails a test. The page is a build of its own
+   in `packages/ui/shown/`, in ten groups. A part exported without a sample fails a test. The page is a build of its own
    beside the surface's, whose own build refuses it: so no screen, on a local build or any other, loads a byte for it.
 2. **Each surface draws the page in its own look,** so a change to a colour or a corner shows wherever it lands.
 3. **Its pictures are kept in `docs/fidelity/kit/` and compared on every pull request,** in the image CI's browser tests
