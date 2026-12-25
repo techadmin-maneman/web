@@ -137,21 +137,20 @@ function Results({
   id,
   label,
   groups,
-  active,
   typed,
-  pointed,
-  onMark,
-  onChoose,
+  menu: { active, pointed, mark, choose },
 }: {
   readonly id: string;
   readonly label: string;
   readonly groups: readonly SearchGroup[];
-  readonly active: number;
   readonly typed: string;
-  /** Marked by the pointer, and so in sight already. */
-  readonly pointed: boolean;
-  readonly onMark: (at: number) => void;
-  readonly onChoose: (result: SearchResult) => void;
+  readonly menu: {
+    readonly active: number;
+    /** Marked by the pointer, and so in sight already. */
+    readonly pointed: boolean;
+    readonly mark: (at: number) => void;
+    readonly choose: (result: SearchResult) => void;
+  };
 }) {
   let at = -1;
   return (
@@ -177,14 +176,14 @@ function Results({
                 ref={at === active && !pointed ? inView : null}
                 className={typeLook("body", styles.option)}
                 onPointerMove={(event) => {
-                  if (event.pointerType === "mouse") onMark(here);
+                  if (event.pointerType === "mouse") mark(here);
                 }}
                 onPointerDown={(event) => {
                   // The box keeps the keyboard, so the panel stays open until the choice is made.
                   event.preventDefault();
                 }}
                 onClick={() => {
-                  onChoose(result);
+                  choose(result);
                 }}
               >
                 <span className={styles.label}>
@@ -351,16 +350,7 @@ export function SearchMenu({
       )}
       {menu.open && (
         <Panel inPlace={(inPlace ?? stands) === true} at={menu.root}>
-          <Results
-            id={id}
-            label={label}
-            groups={shown}
-            active={menu.active}
-            typed={value}
-            pointed={menu.pointed}
-            onMark={menu.mark}
-            onChoose={menu.choose}
-          />
+          <Results id={id} label={label} groups={shown} typed={value} menu={menu} />
           <Said state={state} nothing={results.length === 0} none={none} />
         </Panel>
       )}
