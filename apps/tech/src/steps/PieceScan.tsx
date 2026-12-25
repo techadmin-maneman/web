@@ -171,7 +171,7 @@ function Answered(props: Answers) {
     <>
       {/* A label read or typed with no signal is checked again from here, whether it was scanned or typed. */}
       {props.looked.state === "offline" && (
-        <Button variant="secondary" size="control" busy={props.looking} onClick={props.onLook}>
+        <Button className={styles.again} variant="secondary" size="control" busy={props.looking} onClick={props.onLook}>
           {copy.checkAgain}
         </Button>
       )}

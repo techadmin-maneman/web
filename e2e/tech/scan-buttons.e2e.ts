@@ -112,7 +112,7 @@ async function cameraReads(page: Page, label: string): Promise<void> {
   }, label);
 }
 
-const { malformed, offline, typedLabel } = techCopy.steps.piece;
+const { checkAgain, malformed, offline, typedLabel } = techCopy.steps.piece;
 for (const { name, label, isOnline, says } of [
   { name: "is not checked for want of signal", label: "MM-STD-7193-C", isOnline: false, says: offline },
   { name: "is no label", label: "MM-STD-71", isOnline: true, says: malformed },
@@ -150,6 +150,11 @@ for (const { name, label, isOnline, says } of [
         )
         .toBe(true);
       const box = page.getByRole("textbox", { name: typedLabel });
+      if (!isOnline) {
+        const again = await boxOf(page.getByRole("button", { name: checkAgain, exact: true }));
+        const above = await boxOf(page.getByRole("button", { name: cannotFit.action, exact: true }));
+        expect(again.top - above.bottom, `apart at ${size}`).toBeGreaterThanOrEqual(11.5);
+      }
       if (isOnline) {
         // The keyboard is not the read's to move; asked for, it goes to the box, which stays once emptied.
         await expect(box).not.toBeFocused();

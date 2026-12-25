@@ -60,6 +60,11 @@
   scroll-margin-block-end: var(--sp-16);
 }
 
+/* As far beneath the buttons as they stand apart. */
+.again {
+  margin-top: var(--sp-8);
+}
+
 /* The scanner's end, taking no room of its own. */
 .end {
   margin-top: calc(var(--sp-4) * -1);
