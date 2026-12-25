@@ -1,5 +1,5 @@
 /*
- * The check before a change is sent (./CheckPanel.tsx): its ground and its ink rule, its question in the serif, and
+ * The check before a change is sent (./CheckPanel.tsx): its ground and its ink rule, its question, and
  * the lines it says, a warning in the warning's colour. Where it stands on a form is ./forms.module.css's.
  */
 
@@ -16,16 +16,11 @@
 
   .title {
     margin: 0;
-    font-family: var(--font-serif);
-    font-size: var(--fs-22);
-    line-height: var(--lh-115);
   }
 
   .line,
   .warning {
     margin: var(--sp-8) 0 0;
-    font-size: var(--fs-15);
-    line-height: var(--lh-160);
   }
 
   .warning {

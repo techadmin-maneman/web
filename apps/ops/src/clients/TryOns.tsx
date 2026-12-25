@@ -13,6 +13,7 @@ import { useState } from "react";
 import type { ClientTryOn } from "../api.ts";
 import { clients } from "../content.ts";
 import { tryOnChosen, tryOns as copy } from "../content/try-ons.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./try-ons.module.css";
 
 /** One image once its bytes have been asked for: the image, or why it did not come; null where it is deleted. */
@@ -50,7 +51,7 @@ export function TryOns(props: { readonly shown: readonly ShownTryOn[] | null; re
   const [large, setLarge] = useState<Large | null>(null);
   return (
     <section className={classes(styles.tryOns, beneath && styles.beneath)} aria-labelledby="photos-try-ons">
-      <h4 className={styles.title} id="photos-try-ons">
+      <h4 className={typeLook("card", styles.title)} id="photos-try-ons">
         {copy.title}
       </h4>
       {shown === null && <PanelLoading />}

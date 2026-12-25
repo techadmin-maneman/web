@@ -27,6 +27,7 @@ import { isOfPatch } from "../store/records.ts";
 import { isSetWrite } from "../lib/sets.ts";
 import { LaterToday, Tomorrow } from "./LaterToday.tsx";
 import { NextJob } from "./NextJob.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./today.module.css";
 
 /** Yesterday's jobs not yet closed that the phone has work for: begun, or with steps still to send. */
@@ -74,8 +75,8 @@ function Head(props: { readonly date: string; readonly title: string; readonly h
   return (
     <header className={styles.head}>
       <div className={styles.headStart}>
-        <p className={styles.date}>{sayNow(dayDate(props.date))}</p>
-        <h1 className={styles.count} ref={props.heading} tabIndex={-1}>
+        <p className={typeLook("secondary", styles.date)}>{sayNow(dayDate(props.date))}</p>
+        <h1 className={typeLook("page", styles.count)} ref={props.heading} tabIndex={-1}>
           {props.title}
         </h1>
       </div>

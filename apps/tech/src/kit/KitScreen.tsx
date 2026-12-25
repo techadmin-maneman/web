@@ -26,6 +26,8 @@ import { Done, NotDone, type Problem } from "./NotDone.tsx";
 import { Requested } from "./Requested.tsx";
 import { Tools } from "./Tools.tsx";
 import { ItemName } from "./ItemName.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./kit.module.css";
 import { sayKnown, sayNow } from "../lang/index.ts";
 
@@ -80,8 +82,10 @@ const toldOnceBack = (item: Held): boolean => !item.hair_system && item.quantity
 
 /** An item's figure, what it holds fit to use: out in red, low in the metal's words, otherwise quiet. */
 function amountLook(item: Held): string | undefined {
-  if (item.usable <= 0) return styles.out;
-  return item.low ? styles.low : styles.amount;
+  if (item.usable <= 0) return typeLook("secondary", classes(strong, styles.out));
+  return item.low
+    ? typeLook("secondary", classes(strong, styles.low))
+    : typeLook("secondary", classes(strong, styles.amount));
 }
 
 /** What the kit holds, low and out in colour. */
@@ -91,17 +95,17 @@ function InKit({ kit }: { readonly kit: Kit }) {
     <section className={styles.section} aria-labelledby="kit-held">
       <SectionHead id="kit-held" size="list" title={copy.held.title} />
       {kit.held.length === 0 ? (
-        <p className={styles.note}>{copy.held.none}</p>
+        <p className={typeLook("secondary", styles.note)}>{copy.held.none}</p>
       ) : (
         <ul className={styles.rows}>
           {kit.held.map((item) => (
             <li key={item.code} className={styles.row}>
               <div>
-                <p className={styles.name}>
+                <p className={typeLook("secondary", classes(strong, styles.name))}>
                   <ItemName name={item.name} />
                 </p>
                 {heldLines(item, kit.today, coming.has(item.code)).map((line) => (
-                  <p key={line} className={styles.note}>
+                  <p key={line} className={typeLook("secondary", styles.note)}>
                     {line}
                   </p>
                 ))}
@@ -131,7 +135,7 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
   const [busy, once] = useOneAtATime();
   const expired = expiredLots(kit);
   if (kit.returned.length === 0 && expired.length === 0) {
-    return done ? <p className={styles.status}>{copy.handedBack}</p> : null;
+    return done ? <p className={typeLook("secondary", styles.status)}>{copy.handedBack}</p> : null;
   }
   const hand = (body: { pieces: string[]; expired: boolean }) =>
     once(async () => {
@@ -151,20 +155,26 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
         {kit.returned.map((piece) => (
           <li key={piece.piece_code} className={styles.row}>
             <div>
-              <p className={styles.name}>{piece.piece_code}</p>
-              <p className={styles.note}>{copy.returned.line(plainDate(indiaDate(piece.returned_at)))}</p>
+              <p className={typeLook("secondary", classes(strong, styles.name))}>{piece.piece_code}</p>
+              <p className={typeLook("secondary", styles.note)}>
+                {copy.returned.line(plainDate(indiaDate(piece.returned_at)))}
+              </p>
             </div>
           </li>
         ))}
         {expired.map(({ item, lot, on }) => (
           <li key={`${item.code}/${lot.lot_code}`} className={styles.row}>
             <div>
-              <p className={styles.name}>
+              <p className={typeLook("secondary", classes(strong, styles.name))}>
                 {sayKnown(item.name)} {lot.lot_code} · {sayNow(inSkus(lot.quantity, item))}
               </p>
-              <p className={styles.note}>{lot.recalled ? copy.held.recalled : copy.held.expired(on)}</p>
+              <p className={typeLook("secondary", styles.note)}>
+                {lot.recalled ? copy.held.recalled : copy.held.expired(on)}
+              </p>
             </div>
-            <p className={styles.out}>{lot.recalled ? copy.expired.recalledWord : copy.expired.word}</p>
+            <p className={typeLook("secondary", classes(strong, styles.out))}>
+              {lot.recalled ? copy.expired.recalledWord : copy.expired.word}
+            </p>
           </li>
         ))}
       </ul>
@@ -225,10 +235,10 @@ export function KitScreen() {
     <main className={styles.screen} data-look="light">
       <header className={styles.head}>
         <div>
-          <h1 className={styles.title} ref={heading} tabIndex={-1}>
+          <h1 className={typeLook("page", styles.title)} ref={heading} tabIndex={-1}>
             {copy.title}
           </h1>
-          {readAt !== null && <p className={styles.updated}>{copy.updated(clock(readAt))}</p>}
+          {readAt !== null && <p className={typeLook("secondary", styles.updated)}>{copy.updated(clock(readAt))}</p>}
         </div>
         <SyncLabel />
       </header>

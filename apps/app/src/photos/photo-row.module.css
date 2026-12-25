@@ -10,7 +10,6 @@
   place-items: center;
   height: 100%;
   padding: var(--sp-8);
-  font-size: var(--fs-13);
   text-align: center;
   color: var(--ui-text-muted);
 }

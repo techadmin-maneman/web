@@ -51,6 +51,7 @@ import {
   type TaskFilter,
 } from "./task-views.ts";
 import { besideWhomOf } from "./task-subs.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./tasks-screen.module.css";
 
 /** As many as one look down the table takes in; the rest once ops ask for them. */
@@ -72,9 +73,9 @@ function useBoard() {
 function BoardNotes(props: { truncated: boolean; lapsed: number; shown: boolean; onToggle: () => void }) {
   return (
     <>
-      {props.truncated && <p className={styles.note}>{tasks.truncated}</p>}
+      {props.truncated && <p className={typeLook("body", styles.note)}>{tasks.truncated}</p>}
       {(props.lapsed > 0 || props.shown) && (
-        <p className={styles.note}>
+        <p className={typeLook("body", styles.note)}>
           {props.shown ? null : <>{tasks.lapsed(props.lapsed)} </>}
           <TextButton icon={ACTION_ICONS.eye} tone="muted" compact onClick={props.onToggle}>
             {props.shown ? tasks.hideLapsed : tasks.showLapsed}

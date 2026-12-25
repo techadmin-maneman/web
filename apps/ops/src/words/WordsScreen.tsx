@@ -22,6 +22,7 @@ import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { placeOf, WordRecord } from "./WordForm.tsx";
 import { LastPublished, PublishCheck } from "./WordsPublish.tsx";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./words-screen.module.css";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -48,11 +49,11 @@ function WordRow({ word, onOpen }: { word: Word; onOpen: (key: string) => void }
       <td className={styles.text}>
         {word.now}
         {word.changed !== null && (
-          <span className={styles.changed}>
+          <span className={typeLook("secondary", styles.changed)}>
             {copy.changed(whoWords(word.changed.by), plainDay(indiaDate(word.changed.at)))}
           </span>
         )}
-        {word.on_site === false && <span className={styles.changed}>{copy.notOnSite}</span>}
+        {word.on_site === false && <span className={typeLook("secondary", styles.changed)}>{copy.notOnSite}</span>}
       </td>
       <td>
         <Badge tone={word.reviewed ? "done" : "attention"}>

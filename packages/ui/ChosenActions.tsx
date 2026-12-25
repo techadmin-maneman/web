@@ -23,6 +23,7 @@ import { useHeldReads } from "./useLoad.ts";
 import { useOneAtATime } from "./useOneAtATime.ts";
 import { useRowSelection, type RowSelection } from "./useRowSelection.ts";
 import { deleting, isChanged, tables } from "./words.ts";
+import { typeLook } from "./type.ts";
 import styles from "./chosen-actions.module.css";
 
 type Answer = { readonly ok: true } | { readonly ok: false; readonly code: string };
@@ -269,7 +270,7 @@ export function ChosenButton<Row>(props: {
     <Popover look="field" align="start" icon={action.icon} label={words} button={words} busy={props.busy !== null}>
       {(close) => (
         <div className={styles.ask}>
-          <p className={styles.question}>{action.ask(rows)}</p>
+          <p className={typeLook("body", styles.question)}>{action.ask(rows)}</p>
           <div className={styles.answers}>
             <Button
               icon={action.icon}

@@ -4,6 +4,7 @@
 
 import { classes } from "@maneman/ui/classes";
 import { capture } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./photo-tiles.module.css";
 
 /** An angle's name on its tile, "Front"; an angle the app does not know, as the API wrote it. */
@@ -22,7 +23,7 @@ export function PhotoTiles(props: {
       {props.photos.map((photo) => (
         <li key={photo.url} className={styles.tile}>
           <img className={styles.photo} src={photo.url} alt={props.alt(photo.angle)} />
-          <span className={styles.angle} aria-hidden="true">
+          <span className={typeLook("caption", styles.angle)} aria-hidden="true">
             {angleName(photo.angle)}
           </span>
         </li>

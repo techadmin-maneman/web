@@ -13,6 +13,7 @@ import type { LoginChallenge } from "../api.ts";
 import { login, missing } from "../content.ts";
 import { useSecondsLeft } from "@maneman/ui/useSecondsLeft";
 import { CodeField } from "@maneman/ui/CodeField";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./login.module.css";
 import { ActionWithMissing } from "../frame/ActionWithMissing.tsx";
 import { MessageUs } from "./MessageUs.tsx";
@@ -87,7 +88,7 @@ function Another(props: {
   if (props.resendIn > 0) {
     // Shown, not spoken: a screen reader is not told every second.
     return (
-      <p className={styles.countdown} aria-live="off">
+      <p className={typeLook("secondary", styles.countdown)} aria-live="off">
         {copy.resendIn} {props.resendIn}s
       </p>
     );
@@ -166,8 +167,8 @@ export function CodeScreen(props: Props) {
           if (code.length === ONE_TIME_CODE.digits && !closed) props.onVerify(code);
         }}
       >
-        <h1 className={styles.title}>{copy.title}</h1>
-        <p className={styles.lead}>{sent(masked(props.mobile))}</p>
+        <h1 className={typeLook("page", styles.title)}>{copy.title}</h1>
+        <p className={typeLook("body", styles.lead)}>{sent(masked(props.mobile))}</p>
         <CodeField
           ref={field}
           className={styles.codeField}

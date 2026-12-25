@@ -5,7 +5,6 @@
 // the revoke of the client's own card sits at the foot.
 
 import { TextButton } from "@maneman/ui/TextLink";
-import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -21,6 +20,8 @@ import { Loading } from "@maneman/ui/States";
 import { PageFailed } from "../frame/PageFailed.tsx";
 import { ShareButton } from "./ReferScreen.tsx";
 import { pendingInviteOf, rewardOf, visitsFor } from "./reward.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./refer.module.css";
 
 /** The empty tracker's revoke: the client's own card comes down only once the API says it has. */
@@ -53,13 +54,13 @@ function RevokeCard({ onRevoked }: { onRevoked: () => void }) {
   }
   return (
     <section className={styles.panel} aria-labelledby="revoke" aria-busy={busy}>
-      <p className={capsLook(styles.panelLabel)}>{copy.open}</p>
+      <p className={typeLook("secondary", classes(strong, styles.panelLabel))}>{copy.open}</p>
       <h2 className={styles.panelTitle} id="revoke">
         {copy.title}
       </h2>
-      <p className={styles.panelBody}>{copy.body}</p>
+      <p className={typeLook("body", styles.panelBody)}>{copy.body}</p>
       {failed && (
-        <p className={styles.problem} role="alert">
+        <p className={typeLook("secondary", styles.problem)} role="alert">
           {copy.failed}
         </p>
       )}
@@ -99,11 +100,11 @@ function Friends({ state }: { state: Refer }) {
       <div className={styles.figures}>
         <p className={styles.figure}>
           <span className={styles.figureCount}>{earned}</span>
-          <span className={styles.figureWord}>{copy.earned}</span>
+          <span className={typeLook("secondary", styles.figureWord)}>{copy.earned}</span>
         </p>
         <p className={styles.figure}>
           <span className={styles.figureCount}>{state.credits.visits}</span>
-          <span className={styles.figureWord}>{copy.remaining}</span>
+          <span className={typeLook("secondary", styles.figureWord)}>{copy.remaining}</span>
         </p>
       </div>
       <ul className={styles.friends}>
@@ -112,10 +113,12 @@ function Friends({ state }: { state: Refer }) {
           return (
             <li key={`${friend.first_name ?? ""}-${friend.month}-${String(index)}`} className={styles.friend}>
               <div>
-                <p className={styles.friendName}>{friend.first_name ?? copy.unnamed}</p>
-                <p className={styles.friendWhen}>{copy.when(listMonth(friend.month, yearInIndia(apiNow())))}</p>
+                <p className={typeLook("body")}>{friend.first_name ?? copy.unnamed}</p>
+                <p className={typeLook("secondary", styles.friendWhen)}>
+                  {copy.when(listMonth(friend.month, yearInIndia(apiNow())))}
+                </p>
               </div>
-              {visits > 0 && <p className={styles.friendEarned}>{copy.each(visits)}</p>}
+              {visits > 0 && <p className={typeLook("secondary", styles.friendEarned)}>{copy.each(visits)}</p>}
             </li>
           );
         })}
@@ -130,7 +133,7 @@ function Nobody({ state, onChanged }: { state: Refer; onChanged: () => void }) {
   return (
     <div className={styles.nobody}>
       <p className={styles.nobodyTitle}>{refer.fitted.none}</p>
-      <p className={styles.nobodyLine}>{refer.promise(rewardOf(me))}</p>
+      <p className={typeLook("body", styles.nobodyLine)}>{refer.promise(rewardOf(me))}</p>
       <ShareButton state={state} onChanged={onChanged} small />
     </div>
   );

@@ -12,6 +12,8 @@ import { api, type Kit } from "../api.ts";
 import { kit as kitCopy } from "../content.ts";
 import { ItemName } from "./ItemName.tsx";
 import { Done, NotDone, type Problem } from "./NotDone.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./kit.module.css";
 
 const copy = kitCopy.tools;
@@ -23,13 +25,15 @@ function ToolRow({ tool }: { readonly tool: Tool }) {
   return (
     <li className={styles.row}>
       <div>
-        <p className={styles.name}>
+        <p className={typeLook("secondary", classes(strong, styles.name))}>
           <ItemName name={tool.name} />
         </p>
-        {tool.status === "in_repair" && <p className={styles.note}>{copy.inRepair}</p>}
-        {tool.status === "missing" && <p className={styles.out}>{copy.missing}</p>}
+        {tool.status === "in_repair" && <p className={typeLook("secondary", styles.note)}>{copy.inRepair}</p>}
+        {tool.status === "missing" && (
+          <p className={typeLook("secondary", classes(strong, styles.out))}>{copy.missing}</p>
+        )}
       </div>
-      <p className={styles.amount}>{tool.label}</p>
+      <p className={typeLook("secondary", classes(strong, styles.amount))}>{tool.label}</p>
     </li>
   );
 }
@@ -42,13 +46,13 @@ function CheckedRow(props: { readonly tool: Tool; readonly missing: boolean; rea
     <li className={styles.item}>
       <div className={styles.line}>
         <div className={styles.what}>
-          <p className={styles.name} id={nameId}>
+          <p className={typeLook("secondary", classes(strong, styles.name))} id={nameId}>
             <ItemName name={tool.name} />
           </p>
-          <p className={styles.note}>{tool.label}</p>
+          <p className={typeLook("secondary", styles.note)}>{tool.label}</p>
         </div>
         <div className={styles.marks}>
-          {missing && <p className={styles.out}>{copy.missing}</p>}
+          {missing && <p className={typeLook("secondary", classes(strong, styles.out))}>{copy.missing}</p>}
           <TextButton aria-describedby={nameId} onClick={props.onMark}>
             {missing ? kitCopy.arriving.undo : copy.missing}
           </TextButton>

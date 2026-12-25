@@ -19,6 +19,7 @@ import { usage } from "../lib/usage.ts";
 import { useSession } from "../session.ts";
 import { RaisePhotos } from "./RaisePhotos.tsx";
 import { RaiseVisit } from "./RaiseVisit.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./raise.module.css";
 
 type Category = Exclude<ProblemAbout, "hair_system">;
@@ -104,7 +105,7 @@ export function RaiseScreen() {
     >
       <div className={styles.page}>
         <section aria-labelledby="about">
-          <h2 className={styles.question} id="about">
+          <h2 className={typeLook("section", styles.question)} id="about">
             {copy.about}
           </h2>
           <div className={styles.chips} role="radiogroup" aria-labelledby="about">
@@ -127,12 +128,12 @@ export function RaiseScreen() {
         <RaisePhotos photos={photos} onChange={setPhotos} />
         <RaiseVisit chosen={visit} onChoose={setVisit} />
         {hours !== null && (
-          <p className={styles.note}>
+          <p className={typeLook("caption", styles.note)}>
             {copy.note(support.within(hours.first_reply), support.hours(hours.opens_minute, hours.closes_minute))}
           </p>
         )}
         {problem !== null && (
-          <p className={styles.problem} role="alert">
+          <p className={typeLook("secondary", styles.problem)} role="alert">
             {problem}
           </p>
         )}

@@ -18,6 +18,7 @@ import { technicians } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { useSaid } from "../lib/said.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./technicians.module.css";
 import styles from "./technician-phones.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -52,9 +53,10 @@ const withRevoked = (was: Technician, device: string, at: string): Technician =>
 });
 
 function PhoneState({ phone }: { phone: Device }) {
-  if (phone.revoked_at !== null) return <p className={shared.revoked}>{copy.revoked(longDate(phone.revoked_at))}</p>;
-  if (phone.signed_in) return <p className={shared.signedIn}>{copy.signedIn}</p>;
-  return <p className={shared.revoked}>{copy.signedOut}</p>;
+  if (phone.revoked_at !== null)
+    return <p className={typeLook("secondary", shared.revoked)}>{copy.revoked(longDate(phone.revoked_at))}</p>;
+  if (phone.signed_in) return <p className={typeLook("secondary", shared.signedIn)}>{copy.signedIn}</p>;
+  return <p className={typeLook("secondary", shared.revoked)}>{copy.signedOut}</p>;
 }
 
 /** What a revoke does, asked before it is sent: the question takes the keyboard, so its words are read first. */
@@ -62,7 +64,7 @@ function RevokeAsked(props: { sending: boolean; onRevoke: () => void; onCancel: 
   const question = useFocusOnMount<HTMLDivElement>();
   return (
     <div className={shared.asking} ref={question} tabIndex={-1} role="group" aria-label={copy.confirm}>
-      <p className={shared.warning}>{copy.warning}</p>
+      <p className={typeLook("secondary", shared.warning)}>{copy.warning}</p>
       <div className={shared.actions}>
         <Button
           icon={ACTION_ICONS.phoneOff}
@@ -108,8 +110,8 @@ function Phone(props: { phone: Device; technician: Technician; onTechnician: OnT
   return (
     <li className={styles.phone} ref={line} tabIndex={-1}>
       <div className={shared.phoneLine}>
-        <span className={shared.phoneName}>{name}</span>
-        <span className={shared.seen}>{copy.seen(dateAndTime(phone.last_seen_at))}</span>
+        <span className={typeLook("body")}>{name}</span>
+        <span className={typeLook("secondary", shared.seen)}>{copy.seen(dateAndTime(phone.last_seen_at))}</span>
       </div>
       <PhoneState phone={phone} />
       {asking && (
@@ -171,7 +173,7 @@ function SignInStopped(props: {
 
   return (
     <div className={styles.phone}>
-      <p className={shared.warning}>{why}</p>
+      <p className={typeLook("secondary", shared.warning)}>{why}</p>
       {mayAllow && (
         <div className={shared.actions}>
           <Button

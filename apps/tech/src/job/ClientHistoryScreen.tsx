@@ -21,6 +21,8 @@ import { kindName } from "../lib/kind.ts";
 import { keptJob } from "../store/jobs.ts";
 import { visitsOf } from "./ClientRecord.tsx";
 import { PhotoTiles } from "./PhotoTiles.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./client-history.module.css";
 
 type Visit = components["schemas"]["TechnicianHistoryVisit"];
@@ -47,16 +49,18 @@ function VisitEntry({ visit }: { visit: Visit }) {
   return (
     <li className={styles.visit}>
       <div className={styles.visitTop}>
-        <h3 className={styles.kind}>{kindName({ type: visit.type, one_visit: false })}</h3>
-        <span className={styles.date}>{sayNow(plainDate(visit.date))}</span>
+        <h3 className={typeLook("body", classes(strong, styles.kind))}>
+          {kindName({ type: visit.type, one_visit: false })}
+        </h3>
+        <span className={typeLook("secondary", styles.date)}>{sayNow(plainDate(visit.date))}</span>
       </div>
-      <p className={styles.meta}>
+      <p className={typeLook("secondary", styles.meta)}>
         {copy.byAndResult(visit.yours ? copy.you : visit.technician, resultOf(visit.result))}
       </p>
-      {visit.note !== null && <p className={styles.note}>{visit.note}</p>}
+      {visit.note !== null && <p className={typeLook("secondary", styles.note)}>{visit.note}</p>}
       {visit.photos.length > 0 && <PhotoTiles photos={visit.photos} alt={copy.photo} />}
-      {used !== "" && <p className={styles.detail}>{used}</p>}
-      {visit.piece !== null && <p className={styles.detail}>{copy.piece(visit.piece)}</p>}
+      {used !== "" && <p className={typeLook("secondary", styles.detail)}>{used}</p>}
+      {visit.piece !== null && <p className={typeLook("secondary", styles.detail)}>{copy.piece(visit.piece)}</p>}
     </li>
   );
 }
@@ -86,7 +90,7 @@ export function ClientHistoryScreen({ id }: { id: string }) {
               <section className={styles.section} aria-labelledby="history-alerts">
                 <SectionHead id="history-alerts" title={copy.clientAlerts} size="list" />
                 {loaded.value.alerts.map((alert) => (
-                  <p key={alert.id} className={styles.alert}>
+                  <p key={alert.id} className={typeLook("secondary", styles.alert)}>
                     {alert.body}
                   </p>
                 ))}
@@ -95,7 +99,7 @@ export function ClientHistoryScreen({ id }: { id: string }) {
             <section className={styles.section} aria-labelledby="history-visits">
               <SectionHead id="history-visits" title={copy.visits} size="list" />
               {loaded.value.visits.length === 0 ? (
-                <p className={styles.none}>{copy.none}</p>
+                <p className={typeLook("secondary", styles.none)}>{copy.none}</p>
               ) : (
                 <ul className={styles.visits}>
                   {loaded.value.visits.map((visit) => (

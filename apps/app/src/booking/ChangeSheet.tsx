@@ -23,6 +23,7 @@ import { useSession } from "../session.ts";
 import { BookingSheet } from "./lazy-sheet.tsx";
 import { moveButton } from "./late-change.ts";
 import { moveLine } from "./steps/shared.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./booking.module.css";
 
 export interface ChangingVisit {
@@ -55,7 +56,8 @@ function cancelButton(terms: CancelTerms): string {
 }
 
 /** The terms' line: ruled above when the change is free, and marked in red when it costs. */
-const termsClass = (costs: boolean) => (costs ? `${styles.terms} ${styles.charged}` : styles.terms);
+const termsClass = (costs: boolean) =>
+  costs ? `${typeLook("body", styles.terms)} ${styles.charged}` : typeLook("body", styles.terms);
 
 /** What cancelling gives back, and what it keeps; for a credit booking, what becomes of the credit. */
 function cancelLine(terms: CancelTerms, credits: Me["credits"]): string {
@@ -131,13 +133,13 @@ function CancelStep(props: {
         {change.cancel.title(props.name)}
       </h2>
       {props.changed && (
-        <p className={styles.problem} role="alert">
+        <p className={typeLook("secondary", styles.problem)} role="alert">
           {change.termsChanged}
         </p>
       )}
       <p className={termsClass(terms.kept > 0 || terms.credit === "lost")}>{cancelLine(terms, props.credits)}</p>
       {props.problem !== null && (
-        <p className={styles.problem} role="alert">
+        <p className={typeLook("secondary", styles.problem)} role="alert">
           {props.problem}
         </p>
       )}
@@ -276,7 +278,7 @@ export function ChangeSheet(props: {
             <h2 className={styles.outcome} id="change-title">
               {change.cancel.doneLine(name)}
             </h2>
-            <p className={styles.outcomeLine}>{cancelledLine(step.terms, me.credits)}</p>
+            <p className={typeLook("body", styles.outcomeLine)}>{cancelledLine(step.terms, me.credits)}</p>
             <Button variant="outline" size="control" className={styles.secondary} onClick={close}>
               {change.cancel.close}
             </Button>

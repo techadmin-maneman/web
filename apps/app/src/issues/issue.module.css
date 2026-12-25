@@ -17,16 +17,12 @@
 .title {
   margin: 0;
   color: var(--ui-title);
-  font-size: var(--fs-22);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-130);
 }
 
 .raised,
 .none {
   margin: 0;
   color: var(--ui-text-muted);
-  font-size: var(--fs-14);
 }
 
 .none {
@@ -35,8 +31,7 @@
 
 .section {
   margin: var(--sp-12) 0 var(--sp-8);
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
+  color: var(--ui-text);
 }
 
 .actions {
@@ -59,5 +54,4 @@
 .problem {
   margin: 0;
   color: var(--status-error);
-  font-size: var(--fs-14);
 }

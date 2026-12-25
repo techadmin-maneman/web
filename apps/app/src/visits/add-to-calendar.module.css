@@ -3,12 +3,12 @@
 
 .calendar {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-12);
 }
 
 .label {
   margin: 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 
@@ -20,5 +20,5 @@
 
 .link {
   flex: 1 0 calc((100% - var(--sp-8)) / 2);
-  min-width: max-content;
+  min-width: min(100%, calc(var(--fs-16) * 9.75));
 }

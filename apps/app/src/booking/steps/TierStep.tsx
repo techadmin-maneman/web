@@ -19,6 +19,7 @@ import { booking, hairSystems, pricesIncludeGst } from "../../content.ts";
 import { PackageFacts, type OfferedPackage as Package } from "../../home/index.ts";
 import { whatsappWith } from "../../lib/whatsapp.ts";
 import { useSession } from "../../session.ts";
+import { typeLook } from "@maneman/ui/type";
 import bookingSheet from "../booking.module.css";
 import styles from "./service-step.module.css";
 import { Frame, type StepAt } from "./shared.tsx";
@@ -106,10 +107,12 @@ function TierChoice(props: {
     >
       <span className={styles.tierHead}>
         <TickBox checked={props.checked} />
-        <span className={styles.tierName}>{hairSystemName(offered, worn, props.packages)}</span>
+        <span className={typeLook("card", styles.tierName)}>{hairSystemName(offered, worn, props.packages)}</span>
         {how !== null && <Badge tone={how === copy.keep ? "neutral" : "attention"}>{how}</Badge>}
       </span>
-      {offered.description !== null && <span className={styles.tierWords}>{offered.description}</span>}
+      {offered.description !== null && (
+        <span className={typeLook("secondary", styles.tierWords)}>{offered.description}</span>
+      )}
       {facts !== undefined && (
         <PackageFacts
           inLabel
@@ -146,8 +149,10 @@ export function TierChoices(props: {
     <>
       <ChoiceGroup legend={copy.title} legendLook="title">
         {/* Under the title, as the design draws it: the hair system worn and when it is due. */}
-        {props.worn !== null && <p className={styles.tierDue}>{dueLine(props.worn, props.today)}</p>}
-        <p className={styles.gst}>{pricesIncludeGst}</p>
+        {props.worn !== null && (
+          <p className={typeLook("secondary", styles.tierDue)}>{dueLine(props.worn, props.today)}</p>
+        )}
+        <p className={typeLook("caption", styles.gst)}>{pricesIncludeGst}</p>
         {props.services.map((service) => (
           <TierChoice
             key={service.tier}
@@ -162,14 +167,14 @@ export function TierChoices(props: {
         ))}
       </ChoiceGroup>
       {chosen !== null && worn !== null && chosen.tier !== worn.tier && (
-        <p className={styles.tierChange} role="status">
+        <p className={typeLook("secondary", styles.tierChange)} role="status">
           <strong className={styles.tierChangeTitle}>
             {copy.from(howItCompares(chosen, worn), worn.name, hairSystemName(chosen, worn, packages))}
           </strong>
           {changeLine(chosen, worn, packages ?? [])}
         </p>
       )}
-      <p className={styles.tierNote}>
+      <p className={typeLook("caption", styles.tierNote)}>
         {`${copy.carries} `}
         <TextLink inline href={whatsappWith(copy.asking)}>
           {copy.ask}

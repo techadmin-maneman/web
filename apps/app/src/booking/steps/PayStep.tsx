@@ -22,6 +22,7 @@ import { CodeBox, type CodeCalls } from "../CodeBox.tsx";
 import { photoLine } from "../consents.ts";
 import { atStake, insideNotice, type AtStake } from "../late-change.ts";
 import { paysNothing } from "../pay.ts";
+import { strong, typeLook } from "@maneman/ui/type";
 import styles from "../booking.module.css";
 import { Frame, LastMinute, LateFee, minutesAndSeconds, useHoldLeft, type StepAt } from "./shared.tsx";
 import { OneVisitPayment } from "./OneVisitPayment.tsx";
@@ -107,7 +108,7 @@ function LaterChanges({ hold, stake, late }: { hold: Hold; stake: AtStake; late:
 function ChangeLine({ hold }: { hold: Hold }) {
   const copy = booking.pay;
   return (
-    <div className={styles.changeLine} aria-hidden="true">
+    <div className={typeLook("caption", styles.changeLine)} aria-hidden="true">
       <ProgressLine className={styles.changeTrack} value={0.75} />
       <span>{copy.now}</span>
       <span className={styles.changeFrom}>{dayTime(hold.free_until)}</span>
@@ -125,10 +126,10 @@ function ChangingPlans(props: { hold: Hold; moving: MoveTerms | undefined; stake
   const kept = props.moving === undefined || paysNothing(props.hold) ? null : carriedOver(props.moving);
   return (
     <section className={styles.changing}>
-      <h3 className={styles.changingTitle}>{booking.pay.changing}</h3>
+      <h3 className={typeLook("secondary", classes(strong, styles.changingTitle))}>{booking.pay.changing}</h3>
       {props.stake.kind !== "nothing" && !props.late && <ChangeLine hold={props.hold} />}
-      {kept !== null && <p className={styles.changingLine}>{kept}</p>}
-      <p className={styles.changingLine}>
+      {kept !== null && <p className={typeLook("secondary", styles.changingLine)}>{kept}</p>}
+      <p className={typeLook("secondary", styles.changingLine)}>
         <LaterChanges hold={props.hold} stake={props.stake} late={props.late} />
       </p>
     </section>
@@ -203,7 +204,7 @@ function Agreements(props: {
 /** What every visit's photographs are, in one quiet line, with its link to the notice. */
 function VisitPhotos() {
   return (
-    <p className={styles.consents}>
+    <p className={typeLook("caption", styles.consents)}>
       <NoticeLine line={{ says: photoLine(), link: null }} href={noticeUrl("photos")} more={CLIENT_WORDS.noticeMore} />
     </p>
   );
@@ -232,7 +233,7 @@ function PriceFacts({ hold, moving }: { hold: Hold; moving: MoveTerms | undefine
           {covered && <s className={styles.was}>{rupees(hold.price.amount)}</s>}
           {listPrice !== null && <s className={styles.was}>{rupees(listPrice.amount)}</s>}
           <strong className={styles.amount}>{amountLine(hold, covered, free)}</strong>
-          {!free && split !== null && <span className={styles.factNote}>{split}</span>}
+          {!free && split !== null && <span className={typeLook("caption", styles.factNote)}>{split}</span>}
         </Fact>
       )}
     </>
@@ -255,7 +256,7 @@ function HeldFacts(props: {
         <span>{itemName(hold, props.moving)}</span>
         {/* A first fit takes the morning, and add-ons make a visit longer: how long, as its service says. */}
         {(hold.type === "first_fit" || hold.add_ons.length > 0) && props.moving === undefined && (
-          <span className={styles.factNote}>{booking.length(hold.service.minutes)}</span>
+          <span className={typeLook("caption", styles.factNote)}>{booking.length(hold.service.minutes)}</span>
         )}
       </Fact>
       <Fact name={copy.when}>{booking.when.summary(plainDay(hold.date), arrivalHours(hold))}</Fact>
@@ -279,7 +280,7 @@ function HeldFacts(props: {
 function HoldLine({ left }: { left: number }) {
   return (
     <>
-      <p className={styles.holding}>
+      <p className={typeLook("caption", styles.holding)}>
         <Icon d={CLIENT_ICONS.lock} size="sm" />
         <span>
           {booking.pay.holding}
@@ -301,7 +302,7 @@ function PaymentFailed() {
     notice.current?.scrollIntoView({ block: "nearest" });
   }, []);
   return (
-    <div ref={notice} className={classes(styles.notice, styles.noticeError)} role="alert">
+    <div ref={notice} className={classes(typeLook("secondary", styles.notice), styles.noticeError)} role="alert">
       <Icon className={styles.noticeIcon} d={CLIENT_ICONS.alert} size="md" />
       <p>
         <strong className={styles.noticeTitle}>{booking.failed.title}</strong>
@@ -314,7 +315,7 @@ function PaymentFailed() {
 /** Checkout closed with nothing paid: the time is still held, and Pay opens it again. */
 function NotCompleted() {
   return (
-    <div className={styles.notice} role="status">
+    <div className={typeLook("secondary", styles.notice)} role="status">
       <Icon className={styles.noticeIcon} d={CLIENT_ICONS.lock} size="md" />
       <p>{booking.pay.notCompleted}</p>
     </div>
@@ -335,7 +336,7 @@ function PayFooter(props: {
   return (
     <>
       {props.problem !== null && (
-        <p className={styles.problem} role="alert">
+        <p className={typeLook("secondary", styles.problem)} role="alert">
           {props.problem}
         </p>
       )}
@@ -350,7 +351,9 @@ function PayFooter(props: {
         {payLabel(props.hold, props.moving)}
       </ActionWithMissing>
       {props.creditNote && (
-        <p className={styles.creditNote}>{booking.pay.credit.note(props.hold.change_notice_hours)}</p>
+        <p className={typeLook("secondary", styles.creditNote)}>
+          {booking.pay.credit.note(props.hold.change_notice_hours)}
+        </p>
       )}
     </>
   );
@@ -446,7 +449,9 @@ export function PayStep(
         address={moving === undefined ? props.address : null}
         onChangeAddress={moving === undefined ? props.onChangeAddress : undefined}
       />
-      {hold.type === "first_fit" && !inPlace && <p className={styles.line}>{booking.pay.guarantee}</p>}
+      {hold.type === "first_fit" && !inPlace && (
+        <p className={typeLook("secondary", styles.line)}>{booking.pay.guarantee}</p>
+      )}
       {takesACode && (
         <CodeBox
           coded={{ price: hold.price, code: hold.discount?.code ?? null, listPrice: hold.discount?.list_price ?? null }}

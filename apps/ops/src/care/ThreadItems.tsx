@@ -14,6 +14,7 @@ import { care as copy } from "../content/care.ts";
 import { messageKindName } from "../lib/message-kind.ts";
 import type { Conversation, ThreadItem } from "./care-api.ts";
 import { ChatPhoto } from "./ChatPhoto.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./thread.module.css";
 
 const { thread } = copy;
@@ -37,7 +38,7 @@ function Automatic({ item }: { readonly item: Auto }) {
         <span className={classes(styles.bubble, styles.automatic)}>
           <span className={styles.text}>{messageWhole(item.text)}</span>
           {item.buttons.length > 0 && (
-            <span className={styles.buttons}>
+            <span className={typeLook("secondary", styles.buttons)}>
               {item.buttons.map((words) => (
                 <span key={words}>{words}</span>
               ))}
@@ -45,7 +46,7 @@ function Automatic({ item }: { readonly item: Auto }) {
           )}
         </span>
       )}
-      <span className={styles.when}>
+      <span className={typeLook("secondary", styles.when)}>
         {dotted(
           thread.automatic,
           messageKindName(item.message),
@@ -55,7 +56,7 @@ function Automatic({ item }: { readonly item: Auto }) {
         {item.state === "failed" && (
           <>
             {"\u00a0·\u00a0"}
-            <span className={styles.failed}>{thread.notDelivered}</span>
+            <span className={typeLook("secondary", styles.failed)}>{thread.notDelivered}</span>
           </>
         )}
       </span>
@@ -94,17 +95,17 @@ function Message({ item, them, chat }: { readonly item: Said; readonly them: str
         {shown !== null && <ChatPhoto key={shown.id} chat={chat.id} photo={shown} />}
         {shown === null ? (item.text ?? thread.erased) : <Caption words={item.text} />}
       </span>
-      <span className={styles.when}>
+      <span className={typeLook("secondary", styles.when)}>
         {dotted(
           item.kind === "in" ? them : from,
           dottedWhole(timeOf(item), ...(item.kind === "out" ? reached(item) : []), photoNote(item, chat)),
         )}
       </span>
       {item.kind === "out" && item.delivery === "unconfirmed" && (
-        <span className={styles.failed}>{thread.unconfirmed}</span>
+        <span className={typeLook("secondary", styles.failed)}>{thread.unconfirmed}</span>
       )}
       {item.kind === "out" && item.delivery === "failed" && (
-        <span className={styles.failed}>
+        <span className={typeLook("secondary", styles.failed)}>
           {item.refusal === null ? thread.notSent : thread.refused(item.refusal.code)}
         </span>
       )}
@@ -118,13 +119,13 @@ function Item({ item, them, chat }: { readonly item: ThreadItem; readonly them: 
     return (
       <li className={styles.theirs}>
         <span className={classes(styles.bubble, styles.text)}>{item.text ?? thread.erased}</span>
-        <span className={styles.when}>{dotted(them, thread.button, timeOf(item))}</span>
+        <span className={typeLook("secondary", styles.when)}>{dotted(them, thread.button, timeOf(item))}</span>
       </li>
     );
   if (item.kind === "note")
     return (
-      <li className={styles.note}>
-        <span className={styles.when}>{dotted(thread.note, item.author, timeOf(item))}</span>
+      <li className={typeLook("secondary", styles.note)}>
+        <span className={typeLook("secondary", styles.when)}>{dotted(thread.note, item.author, timeOf(item))}</span>
         <span className={styles.text}>{item.text === null ? thread.erased : keptWhole(item.text)}</span>
       </li>
     );
@@ -216,7 +217,7 @@ export function ThreadItems(props: {
       <ol className={styles.items}>
         {byDay(props.items).map(([day, said]) => (
           <Fragment key={day}>
-            <li className={styles.day}>{dayWords(day)}</li>
+            <li className={typeLook("secondary", styles.day)}>{dayWords(day)}</li>
             {said.map((item) => (
               <Item key={keyOf(item)} item={item} them={props.them} chat={props.chat} />
             ))}

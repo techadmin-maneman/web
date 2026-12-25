@@ -23,6 +23,8 @@ import { PageActions } from "../frame/PageHead.tsx";
 import { CallLead, CallTakenLine, type CallTaken } from "./CallLead.tsx";
 import { ClientList } from "./ClientList.tsx";
 import { leadsAskedFor } from "./clients-asked.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./clients.module.css";
 import { STAGE_TONES } from "../lib/client-states.ts";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -69,12 +71,12 @@ function Found({ text, found }: { text: string; found: ClientsFound }) {
     <section aria-label={copy.found}>
       <ul className={styles.foundList} data-roomed="">
         {found.clients.map((client) => (
-          <li className={styles.foundRow} key={client.id}>
+          <li className={typeLook("body", styles.foundRow)} key={client.id}>
             <span className={styles.foundWho}>
               <OpsLink className={styles.foundName} to={personPath(client.id)}>
                 {calledOf(client.name, client.mobile)}
               </OpsLink>
-              <span className={styles.foundStanding}>{standing(client)}</span>
+              <span className={typeLook("secondary")}>{standing(client)}</span>
             </span>
             {hasName(client.name) && (
               <span className={styles.foundMobile}>{phoneWords(client.second_number ?? client.mobile)}</span>
@@ -82,7 +84,7 @@ function Found({ text, found }: { text: string; found: ClientsFound }) {
           </li>
         ))}
       </ul>
-      {found.more && <p className={styles.foundMore}>{copy.more}</p>}
+      {found.more && <p className={typeLook("body", styles.foundMore)}>{copy.more}</p>}
     </section>
   );
 }
@@ -94,9 +96,10 @@ type Opened = ReturnType<typeof recentClients>[number];
  * they have given no name, on one line.
  */
 function RecentName({ name }: { name: string }) {
-  if (!/\p{L}/u.test(name)) return <span className={styles.recentNumber}>{name}</span>;
+  if (!/\p{L}/u.test(name))
+    return <span className={typeLook("secondary", classes(strong, styles.recentNumber))}>{name}</span>;
   return (
-    <span className={styles.recentName}>
+    <span className={typeLook("body", classes(strong, styles.recentName))}>
       {name.split(/ +/).map((word, index) => (
         <Fragment key={index}>
           {index > 0 && " "}
@@ -118,7 +121,7 @@ function Recent() {
   if (recent.length === 0) return null;
   return (
     <section className={styles.recent} aria-labelledby="recent-clients">
-      <h2 className={styles.recentTitle} id="recent-clients">
+      <h2 className={typeLook("body", styles.recentTitle)} id="recent-clients">
         {copy.recent}
       </h2>
       <ul className={styles.recentList}>

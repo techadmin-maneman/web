@@ -3,7 +3,8 @@
 
 .actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  /* Three to a row, and two where larger text leaves a word less than its tile. */
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--fs-16) * 4.25), 1fr));
   gap: var(--sp-8);
   margin-top: var(--sp-16);
 }
@@ -19,7 +20,6 @@
 
 .said {
   margin: var(--sp-12) 0 0;
-  font-size: var(--fs-15);
   color: var(--ui-text-soft);
 }
 
@@ -31,9 +31,6 @@
 
 .title {
   margin: 0;
-  font-size: var(--fs-20);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-130);
 }
 
 .minutes {

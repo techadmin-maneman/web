@@ -14,6 +14,7 @@ import type { TechnicianPay } from "../api.ts";
 import { EDITING } from "../content/common.ts";
 import { technicianPay } from "../content/technician-pay.ts";
 import { Address } from "../lib/Address.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./pay-rates.module.css";
 import { technicianPayApi } from "./technician-pay-api.ts";
 
@@ -92,7 +93,7 @@ export function GradeFromRow(props: {
               </option>
             ))}
           </Select>
-          <span className={styles.starts}>{copy.from}</span>
+          <span className={typeLook("body", styles.starts)}>{copy.from}</span>
           <DateInput
             width="date"
             aria-label={copy.from}
@@ -125,7 +126,7 @@ export function GradeHistory({ pay, technicianId }: { readonly pay: TechnicianPa
   const words = copy.history;
   return (
     <section aria-labelledby="grade-history" className={styles.history}>
-      <h3 id="grade-history" className={styles.ratesTitle}>
+      <h3 id="grade-history" className={typeLook("card", styles.ratesTitle)}>
         {words.title}
       </h3>
       <TableScroll labelledBy="grade-history">
@@ -161,7 +162,7 @@ export function RateHistory({ pay, gradeId }: { readonly pay: TechnicianPay; rea
   const words = technicianPay.rates.history;
   return (
     <section aria-labelledby="rate-history" className={styles.history}>
-      <h3 id="rate-history" className={styles.ratesTitle}>
+      <h3 id="rate-history" className={typeLook("card", styles.ratesTitle)}>
         {words.title}
       </h3>
       <TableScroll labelledBy="rate-history">

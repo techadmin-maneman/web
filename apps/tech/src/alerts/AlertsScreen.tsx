@@ -13,6 +13,7 @@ import { apiDate } from "../lib/when.ts";
 import { AlertList, SendMe, type AlertKind } from "./AlertList.tsx";
 import { linesOf } from "./lines.ts";
 import { notificationsHere, turnOnNotifications, type OnThisPhone } from "./push.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./alerts.module.css";
 
 export function AlertsScreen({ back }: { readonly back: string }) {
@@ -66,9 +67,9 @@ function Inbox({ alerts }: { readonly alerts: Alerts }) {
 function OnPhone({ pushKey }: { readonly pushKey: string }) {
   const [here, setHere] = useState<OnThisPhone>(notificationsHere);
   if (here === "unsupported" || here === "on") return null;
-  if (here === "blocked") return <p className={styles.phone}>{copy.blocked}</p>;
+  if (here === "blocked") return <p className={typeLook("secondary", styles.phone)}>{copy.blocked}</p>;
   return (
-    <p className={styles.phone} role={here === "failed" ? "alert" : undefined}>
+    <p className={typeLook("secondary", styles.phone)} role={here === "failed" ? "alert" : undefined}>
       {here === "failed" ? copy.turnOnFailed : copy.phoneOff}{" "}
       <TextButton
         onClick={() => {

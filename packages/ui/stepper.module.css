@@ -49,9 +49,6 @@
 
   .figure {
     min-width: var(--sp-48);
-    font-size: var(--fs-20);
-    font-weight: var(--action-weight);
-    font-variant-numeric: tabular-nums;
     text-align: center;
     color: var(--ui-text);
   }

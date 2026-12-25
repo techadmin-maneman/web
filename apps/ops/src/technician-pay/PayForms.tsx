@@ -12,6 +12,7 @@ import { type PayKind, type TechnicianPay } from "../api.ts";
 import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { TextRow } from "@maneman/ui/RecordRows";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { EDITING } from "../content/common.ts";
 import { technicianPay } from "../content/technician-pay.ts";
@@ -156,7 +157,7 @@ export function GradeRecord(props: {
           }}
         />
       </div>
-      <h3 className={styles.ratesTitle}>{formWords.ratesIn(city)}</h3>
+      <h3 className={typeLook("card", styles.ratesTitle)}>{formWords.ratesIn(city)}</h3>
       <div className={form.record}>
         {pay.kinds.map((kind) => (
           <RateRow key={kind} pay={pay} grade={grade} kind={kind} city={city} onSaved={onSaved} />

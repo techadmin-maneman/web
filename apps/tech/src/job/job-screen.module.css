@@ -9,8 +9,7 @@
   margin: 0;
   padding: var(--sp-12) var(--screen-gutter);
   background: var(--ui-tint);
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
+  color: inherit;
 }
 
 .plan {

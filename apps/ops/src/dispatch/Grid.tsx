@@ -20,7 +20,7 @@ import { memo, useMemo } from "react";
 import type { Block, Board, BoardRow } from "../api.ts";
 import { dispatch } from "../content.ts";
 import { dayKey, daysOf, NO_BLOCKS, NO_GHOSTS, waitingOn, type Days, type Ghost } from "./days.ts";
-import label from "@maneman/ui/label.module.css";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./grid.module.css";
 import { begunWord, isMovable, nameOf, windowWord, type Job } from "./job.ts";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -169,7 +169,7 @@ function AwayMark({ technician, date, blocks }: { technician: BoardRow; date: st
   const day = plainDay(date);
   const marked = stranded === 0 ? styles.awayMark : `${styles.awayMark ?? ""} ${styles.stranded ?? ""}`;
   return (
-    <span className={classes(marked, capsLook(label.caps))}>
+    <span className={classes(marked, capsLook())}>
       <span aria-hidden="true">{stranded === 0 ? copy.away : copy.stranded(stranded)}</span>
       <VisuallyHidden>
         {stranded === 0 ? copy.awayLabel(technician.name, day) : copy.strandedLabel(technician.name, day, stranded)}
@@ -181,7 +181,7 @@ function AwayMark({ technician, date, blocks }: { technician: BoardRow; date: st
 /** A day of a technician in training, who takes no visits till it ends. */
 function TrainingMark({ technician }: { technician: BoardRow }) {
   return (
-    <span className={classes(styles.awayMark, capsLook(label.caps))}>
+    <span className={classes(styles.awayMark, capsLook())}>
       <span aria-hidden="true">{dispatch.board.trainingShort}</span>
       <VisuallyHidden>{dispatch.board.trainingLabel(technician.name)}</VisuallyHidden>
     </span>
@@ -192,7 +192,7 @@ function TrainingMark({ technician }: { technician: BoardRow }) {
 function AwayHoursMark({ technician, date, hours }: { technician: BoardRow; date: string; hours: string }) {
   const copy = dispatch.board;
   return (
-    <span className={classes(styles.awayMark, capsLook(label.caps))}>
+    <span className={classes(styles.awayMark, capsLook())}>
       <span aria-hidden="true">{copy.awayFor(hours)}</span>
       <VisuallyHidden>{copy.awayForLabel(technician.name, plainDay(date), hours)}</VisuallyHidden>
     </span>
@@ -302,13 +302,13 @@ export function Legend({ as: Tag = "caption" }: { as?: "caption" | "p" }) {
     <Tag className={classes(styles.legend, Tag === "p" && styles.dayLegend)}>
       <span className={styles.keys}>
         {KEYS.map((kind) => (
-          <span key={kind} className={classes(styles.key, INKS[kind])}>
+          <span key={kind} className={classes(typeLook("secondary", styles.key), INKS[kind])}>
             {dispatch.kinds[kind]}
           </span>
         ))}
-        <span className={classes(styles.key, styles.ghost)}>{words.ghost}</span>
+        <span className={classes(typeLook("secondary", styles.key), styles.ghost)}>{words.ghost}</span>
         {Tag === "p" && (
-          <span className={styles.driveKey}>
+          <span className={typeLook("secondary", styles.driveKey)}>
             <DriveSwatch />
             {dispatch.drawer.rows.drive}
           </span>

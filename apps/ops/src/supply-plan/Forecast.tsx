@@ -21,6 +21,7 @@ import type { paths } from "../api-schema.ts";
 import { supplyPlan } from "../content/supply-plan.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { AccuracyPart } from "./Accuracy.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./forecast.module.css";
 import { useIsPhone } from "../lib/media.ts";
 import { supplyPlanApi } from "./supply-plan-api.ts";
@@ -73,7 +74,7 @@ function PeriodCells({ item, periods }: { readonly item: Item; readonly periods:
     return (
       <td key={at} className={FIGURE}>
         {quantity(line?.expected ?? 0)}
-        {high !== null && <span className={styles.high}>{high}</span>}
+        {high !== null && <span className={typeLook("secondary", styles.high)}>{high}</span>}
       </td>
     );
   });

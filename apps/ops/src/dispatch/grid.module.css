@@ -67,7 +67,6 @@
 .util,
 .peak {
   margin-top: var(--sp-4);
-  font-variant-numeric: tabular-nums;
 }
 
 .util {
@@ -100,7 +99,7 @@
   background: var(--ui-shade);
 }
 
-/* The "Leave" mark, in the console's label (components/label.module.css), not sans capitals. */
+/* The "Leave" mark. */
 .awayMark {
   display: block;
   margin-bottom: var(--sp-2);
@@ -205,7 +204,6 @@
 
 .at {
   flex: none;
-  font-variant-numeric: tabular-nums;
 }
 
 .svc .what,
@@ -297,7 +295,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-8);
-  font-size: var(--fs-13);
+  color: inherit;
 }
 
 /* Its left edge is its kind's colour (.svc and the rest), so the key sets only that edge's width and style. */
@@ -305,5 +303,9 @@
   padding: var(--sp-2) var(--sp-8);
   border-left-width: var(--sp-4);
   border-left-style: solid;
-  font-size: var(--fs-13);
+}
+
+/* In the words around it, but where its kind has a colour of its own. */
+:where(.key) {
+  color: inherit;
 }

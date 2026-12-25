@@ -22,6 +22,7 @@ import { asLabel, isLabel } from "./label.ts";
 import type { Looked } from "./PieceFields.tsx";
 import { cameOff, cameOffEarly, given, type Choice, type PieceForm } from "./piece-form.ts";
 import { CameOffEarly } from "./CameOffEarly.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
 import styles from "./piece-scan.module.css";
 
 const copy = steps.piece;
@@ -85,7 +86,7 @@ export function Expected(props: {
   }, [noLabel]);
   return (
     <>
-      <h2 className={styles.title} ref={heading} tabIndex={-1}>
+      <h2 className={typeLook("section", styles.title)} ref={heading} tabIndex={-1}>
         {noLabel ? copy.pickTitle : copy.scanTitle}
       </h2>
       <dl className={classes(endsLook, styles.rows)}>
@@ -99,7 +100,7 @@ export function Expected(props: {
       </dl>
       {cameOffEarly(job) && <CameOffEarly reasons={job.failure_reasons} picked={failure} onPick={props.onFailure} />}
       {inProfile !== null && (
-        <p className={styles.warn} role="alert">
+        <p className={typeLook("secondary", styles.warn)} role="alert">
           {jobCopy.piece.mismatch(inProfile)}
         </p>
       )}
@@ -113,14 +114,14 @@ function LookedNote({ looked }: { looked: Looked }) {
   const offline = lost ? copy.offlineUnsaved : copy.offline;
   if (looked.state === "unknown" || looked.state === "offline") {
     return (
-      <p className={styles.note} role="status">
+      <p className={typeLook("secondary", styles.note)} role="status">
         {looked.state === "unknown" ? copy.unknown : offline}
       </p>
     );
   }
   if (looked.state !== "found" || looked.found.belongs_to_this_job) return null;
   return (
-    <p className={styles.warn} role="alert">
+    <p className={typeLook("secondary", styles.warn)} role="alert">
       {copy.notThisClient}
     </p>
   );
@@ -133,7 +134,10 @@ function TypedCode(props: { code: string; onCode: (code: string) => void }) {
     <Field
       label={copy.typedLabel}
       error={malformed ? copy.malformed : null}
-      look={{ label: styles.typedLabel, error: styles.warn }}
+      look={{
+        label: typeLook("secondary", classes(strong, styles.typedLabel)),
+        error: typeLook("secondary", styles.warn),
+      }}
     >
       {(control) => (
         <TextInput
@@ -211,12 +215,12 @@ export function Scanner(props: {
         </Button>
       )}
       {props.warning !== null && (
-        <p className={styles.warn} role="alert">
+        <p className={typeLook("secondary", styles.warn)} role="alert">
           {props.warning}
         </p>
       )}
       {props.looking ? (
-        <p className={styles.note} role="status">
+        <p className={typeLook("secondary", styles.note)} role="status">
           {copy.checking}
         </p>
       ) : (
@@ -260,10 +264,10 @@ export function Confirmed(props: {
       <div className={styles.read}>
         <StepMark state="done" />
         <div>
-          <p className={styles.code} id="piece-read">
+          <p className={typeLook("card", styles.code)} id="piece-read">
             {props.code}
           </p>
-          {props.line !== "" && <p className={styles.line}>{keptWhole(props.line)}</p>}
+          {props.line !== "" && <p className={typeLook("secondary", styles.line)}>{keptWhole(props.line)}</p>}
         </div>
       </div>
       <dl className={classes(endsLook, styles.rows)}>

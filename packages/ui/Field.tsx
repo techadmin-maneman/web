@@ -25,13 +25,17 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 import { ICONS } from "@maneman/brand/icons";
-import { capsLook } from "./Caps.tsx";
 import { Icon } from "./Icon.tsx";
 import { classes } from "./classes.ts";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 // The field's own styles first, then the ruled list's, so a ruled list's gap of none wins over the choices' 8 px.
+import { strong, typeLook } from "./type.ts";
 import styles from "./field.module.css";
 import list from "./choice-list.module.css";
+
+const labelLook = typeLook("secondary", classes(strong, styles.label));
+const errorLook = typeLook("secondary", styles.error);
+const boxLook = typeLook("body", styles.box);
 
 /** What a field gives its control. */
 export interface FieldControl {
@@ -95,7 +99,7 @@ export function Field({
   const errorId = error === null ? null : `${id}-error`;
   const invalid = errorId === null ? undefined : true;
   const words = (
-    <label className={classes(styles.label, look?.label)} htmlFor={id}>
+    <label className={classes(labelLook, look?.label)} htmlFor={id}>
       {label}
     </label>
   );
@@ -106,12 +110,12 @@ export function Field({
       <div className={styles.answer}>
         {children({ id, "aria-describedby": describedBy(hintId, errorId), "aria-invalid": invalid })}
         {hintId !== null && (
-          <p className={classes(styles.hint, look?.hint)} id={hintId}>
+          <p className={classes(typeLook("secondary", styles.hint), look?.hint)} id={hintId}>
             {hint}
           </p>
         )}
         {errorId !== null && (
-          <p className={classes(styles.error, look?.error)} id={errorId} role={announce ? "alert" : undefined}>
+          <p className={classes(errorLook, look?.error)} id={errorId} role={announce ? "alert" : undefined}>
             {error}
           </p>
         )}
@@ -167,7 +171,7 @@ export function TextInput({
       {...rest}
       ref={ref}
       className={classes(
-        styles.box,
+        boxLook,
         lineOf({ compact, onInk, width: width ?? (rest.type === "date" ? "date" : undefined) }),
         className,
       )}
@@ -198,7 +202,7 @@ export function NumberInput({
     <input
       {...rest}
       type={type}
-      className={classes(styles.box, lineOf({ compact, onInk, width: width ?? "amount" }), styles.figure, className)}
+      className={classes(boxLook, lineOf({ compact, onInk, width: width ?? "amount" }), styles.figure, className)}
     />
   );
 }
@@ -221,7 +225,7 @@ export function DateInput({
       {...rest}
       type={month ? "month" : "date"}
       placeholder={month ? "YYYY-MM" : undefined}
-      className={classes(styles.box, lineOf({ compact, onInk, width: wide }), styles.figure, className)}
+      className={classes(boxLook, lineOf({ compact, onInk, width: wide }), styles.figure, className)}
     />
   );
 }
@@ -240,9 +244,7 @@ export function DayInput({
 }: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "width"> &
   Sized & { readonly shown: string; readonly pill?: boolean }) {
   return (
-    <span
-      className={classes(styles.box, lineOf({ width: width ?? "date" }), styles.day, pill && styles.pill, className)}
-    >
+    <span className={classes(boxLook, lineOf({ width: width ?? "date" }), styles.day, pill && styles.pill, className)}>
       <span className={styles.dayShown} aria-hidden="true">
         {shown}
       </span>
@@ -279,7 +281,7 @@ export function Select({
   return (
     <select
       {...rest}
-      className={classes(styles.box, lineOf({ compact, onInk, width }), styles.select, pill && styles.pill, className)}
+      className={classes(boxLook, lineOf({ compact, onInk, width }), styles.select, pill && styles.pill, className)}
     />
   );
 }
@@ -297,7 +299,7 @@ export function Label({
   readonly children: ReactNode;
 }) {
   return (
-    <label className={classes(styles.label, onInk && styles.labelOnInk, className)} htmlFor={htmlFor}>
+    <label className={classes(labelLook, onInk && styles.labelOnInk, className)} htmlFor={htmlFor}>
       {children}
     </label>
   );
@@ -309,7 +311,7 @@ export function TextArea({
   ref,
   ...rest
 }: TextareaHTMLAttributes<HTMLTextAreaElement> & { readonly ref?: Ref<HTMLTextAreaElement> }) {
-  return <textarea {...rest} ref={ref} className={classes(styles.box, styles.area, className)} />;
+  return <textarea {...rest} ref={ref} className={classes(boxLook, styles.area, className)} />;
 }
 
 /**
@@ -343,7 +345,7 @@ export function Checkbox({
   return (
     <label className={classes(styles.checkLine, className)}>
       {box}
-      <span className={styles.checkLabel}>{label}</span>
+      <span className={typeLook("body", styles.checkLabel)}>{label}</span>
     </label>
   );
 }
@@ -365,24 +367,24 @@ export function Radio({
   return (
     <label className={classes(styles.checkLine, className)}>
       <input {...rest} className={styles.check} type="radio" />
-      <span className={styles.checkLabel}>
+      <span className={typeLook("body", styles.checkLabel)}>
         {label}
-        {detail !== undefined && <span className={styles.checkDetail}>{detail}</span>}
+        {detail !== undefined && <span className={typeLook("secondary", styles.checkDetail)}>{detail}</span>}
       </span>
     </label>
   );
 }
 
 /**
- * How a fieldset's legend reads: a field's small label, a section's title, the boards' small capitals, or said to a
- * screen reader alone where the box inside already shows the name.
+ * How a fieldset's legend reads: a field's label, a section's title, or said to a screen reader alone where the box
+ * inside already shows the name.
  */
-export type LegendLook = "label" | "title" | "caps" | "hidden";
+export type LegendLook = "label" | "title" | "hidden";
 
 function LegendOf({ look, children }: { readonly look: LegendLook; readonly children: ReactNode }) {
   if (look === "hidden") return <VisuallyHidden as="legend">{children}</VisuallyHidden>;
-  if (look === "caps") return <legend className={capsLook(styles.legendCaps)}>{children}</legend>;
-  return <legend className={look === "title" ? styles.legendTitle : styles.legend}>{children}</legend>;
+  const style = look === "title" ? "section" : "secondary";
+  return <legend className={typeLook(style, classes(strong, styles.legend))}>{children}</legend>;
 }
 
 /** Fields that belong together under one name: a fieldset and its legend. */
@@ -452,12 +454,12 @@ export function ChoiceGroup({
         {children}
       </div>
       {hintId !== null && (
-        <p className={styles.hint} id={hintId}>
+        <p className={typeLook("secondary", styles.hint)} id={hintId}>
           {hint}
         </p>
       )}
       {errorId !== null && (
-        <p className={styles.error} id={errorId}>
+        <p className={errorLook} id={errorId}>
           {error}
         </p>
       )}
@@ -467,7 +469,7 @@ export function ChoiceGroup({
 
 /** A file to choose or drop, as a photograph or a supplier's invoice: the browser's own chooser, in a box to drop on. */
 export function FileInput({ className, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
-  return <input {...rest} type="file" className={classes(styles.box, styles.file, className)} />;
+  return <input {...rest} type="file" className={classes(boxLook, styles.file, className)} />;
 }
 
 /**

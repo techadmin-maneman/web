@@ -10,6 +10,8 @@ import { guides as copy, types } from "../content.ts";
 import { TaskGuide } from "../steps/index.ts";
 import { screensOf, taskFor, type Screen } from "../visit/index.ts";
 import { useChecklists } from "./checklists.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./guides.module.css";
 import { Chevron } from "../frame/Chevron.tsx";
 
@@ -45,7 +47,7 @@ export function GuidesScreen() {
 }
 
 function StepWhat({ line }: { readonly line: string | undefined }) {
-  return line === undefined ? null : <p className={styles.stepWhat}>{line}</p>;
+  return line === undefined ? null : <p className={typeLook("secondary", styles.stepWhat)}>{line}</p>;
 }
 
 /** One kind of visit's guide: each step numbered, with what it is, and the tasks a step of tasks guides. */
@@ -57,7 +59,7 @@ export function GuideScreen({ type, back }: { readonly type: VisitType; readonly
       <ol className={styles.steps}>
         {screens.map((screen) => (
           <li key={screen.id} className={styles.step}>
-            <p className={styles.stepName}>{screen.title}</p>
+            <p className={typeLook("body", classes(strong, styles.stepName))}>{screen.title}</p>
             {screen.id === "tasks" && (
               <ListRows className={styles.tasks} label={screen.title}>
                 {tasks.map((item) => (

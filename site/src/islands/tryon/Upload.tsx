@@ -4,6 +4,8 @@ import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { NoticeLine } from "@maneman/ui/NoticeLine";
+import { classes } from "@maneman/ui/classes";
+import { strong, typeLook } from "@maneman/ui/type";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { PhotoCapture } from "@maneman/ui/PhotoCapture";
 import { lightOf } from "@maneman/web-kit/small-jpeg";
@@ -126,8 +128,8 @@ function Teaser(props: TeaserProps) {
   return (
     <>
       <div class={styles.words}>
-        <p class="eyebrow">{tryOnTeaser.eyebrow}</p>
-        <Title heading={props.heading} className={`section-title ${styles.title ?? ""}`}>
+        <p class={typeLook("secondary", classes(strong, "eyebrow"))}>{tryOnTeaser.eyebrow}</p>
+        <Title heading={props.heading} className={typeLook("section", classes("section-title", styles.title))}>
           {tryOn.upload.title}
         </Title>
         <p class="lead">{tryOnTeaser.body}</p>
@@ -193,7 +195,7 @@ function Ways(props: { hasCamera: boolean | null; blocked: boolean; onCamera: ()
           {tryOn.upload.choose}
         </Button>
       </div>
-      <p class={styles.trust}>{tryOn.upload.trust}</p>
+      <p class={typeLook("caption", styles.trust)}>{tryOn.upload.trust}</p>
       <LegalLinks alone={styles.legal} />
     </div>
   );

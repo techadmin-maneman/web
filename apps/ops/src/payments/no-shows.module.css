@@ -31,10 +31,6 @@
 
 /* ---- The day's money, and the charges beneath it --------------------------- */
 
-.dayField {
-  font-variant-numeric: tabular-nums;
-}
-
 /* Each figure stands on the top line, whatever its own name runs to; past the card's width, on the next. */
 .figures {
   display: flex;
@@ -55,17 +51,11 @@
 /* Never broken across lines: a figure that wraps reads as two. */
 .amount {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: var(--fs-26);
-  line-height: var(--lh-100);
   white-space: nowrap;
-  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .figureName {
   margin-top: var(--sp-8);
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 /* The second line of a figure's name: what the figure leaves out, or what it is not. */
@@ -80,7 +70,6 @@
  * (docs/decisions/0036-geocoding.md).
  */
 .unrecorded {
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 
@@ -119,19 +108,8 @@
   gap: var(--sp-16);
 }
 
-.who {
-  font-size: var(--fs-15);
-}
-
-.chargeAmount {
-  font-size: var(--fs-15);
-  font-variant-numeric: lining-nums tabular-nums;
-}
-
 .evidence {
   margin: var(--sp-8) 0 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ui-text-muted);
 }
 
@@ -144,13 +122,8 @@
   gap: var(--sp-16);
 }
 
-.visit {
-  font-size: var(--fs-15);
-}
-
 /* The client, whose page is where their visit and their number are. */
 .client {
-  font-size: var(--fs-15);
   color: var(--ui-text);
   text-decoration: underline;
   text-underline-offset: var(--sp-4);
@@ -158,7 +131,6 @@
 
 .caseSub {
   margin: var(--sp-4) 0 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 
@@ -194,14 +166,10 @@
 
 .confirmLine {
   margin: 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-160);
 }
 
 .confirmNote {
   margin: var(--sp-4) 0 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ui-text-muted);
 }
 
@@ -216,7 +184,6 @@
   gap: var(--sp-16);
   padding: var(--sp-8) 0;
   border-bottom: var(--hairline) solid var(--ui-line);
-  font-size: var(--fs-15);
 }
 
 /* A value that is a button, as the door photo's, stands beside its name's middle; words start on its line. */
@@ -238,13 +205,11 @@
 .factValue {
   margin: 0;
   text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
 /* A case closed before the booked start's wait had run: it argues for the client, in the red a distance over the radius has. */
 .closedEarly {
   margin: var(--sp-12) 0 0;
-  font-size: var(--fs-14);
   color: var(--status-error);
 }
 
@@ -269,6 +234,5 @@
 
 .doorFailed {
   margin-left: var(--sp-8);
-  font-size: var(--fs-13);
   color: var(--status-error);
 }

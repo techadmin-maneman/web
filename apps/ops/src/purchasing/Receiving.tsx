@@ -11,6 +11,8 @@ import { roundRupees } from "@maneman/web-kit/money";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { purchasing as copy } from "../content/purchasing.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import { useAccess } from "../lib/access.ts";
 import { BooksBadge } from "../lib/BooksBadge.tsx";
@@ -27,7 +29,7 @@ function ReceiptList({ orders, order }: { orders: Orders; order: Order }) {
   if (order.receipts.length === 0) return null;
   return (
     <div className={form.group}>
-      <h3 className={form.fieldLabel}>{copy.receipts.title}</h3>
+      <h3 className={typeLook("secondary", classes(strong, form.fieldLabel))}>{copy.receipts.title}</h3>
       {order.receipts.map((receipt) => (
         <div key={receipt.id}>
           <Note>

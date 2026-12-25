@@ -19,6 +19,8 @@ import { useState } from "react";
 import { api, type Kit } from "../api.ts";
 import { kit as copy, steps } from "../content.ts";
 import { NotDone, type Problem } from "./NotDone.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./kit.module.css";
 import { sayKnown, theirs } from "../lang/index.ts";
 
@@ -212,12 +214,16 @@ function Pieces(props: {
   };
   return (
     <li className={styles.item}>
-      <p className={styles.name}>{copy.coming.line(theirs(sayKnown(product)), inSkus(topUp.quantity, topUp))}</p>
-      {details !== null && <p className={styles.note}>{details}</p>}
-      {props.dated && <p className={styles.note}>{copy.coming.sent(sentOn(topUp))}</p>}
+      <p className={typeLook("secondary", classes(strong, styles.name))}>
+        {copy.coming.line(theirs(sayKnown(product)), inSkus(topUp.quantity, topUp))}
+      </p>
+      {details !== null && <p className={typeLook("secondary", styles.note)}>{details}</p>}
+      {props.dated && <p className={typeLook("secondary", styles.note)}>{copy.coming.sent(sentOn(topUp))}</p>}
       <div className={styles.progress}>
         <ProgressLine className={styles.track} value={scanned.length / topUp.units.length} />
-        <span className={styles.count}>{copy.coming.scanned(scanned.length, topUp.units.length)}</span>
+        <span className={typeLook("secondary", styles.count)}>
+          {copy.coming.scanned(scanned.length, topUp.units.length)}
+        </span>
       </div>
       {scanning && !offline && <Scanner onScan={add} />}
       <NotDone problem={problem} />
@@ -270,8 +276,10 @@ function Stock(props: {
     <li className={styles.item}>
       <div className={styles.stock}>
         <div>
-          <p className={styles.name}>{copy.coming.line(theirs(sayKnown(topUp.name)), inSkus(topUp.quantity, topUp))}</p>
-          {props.dated && <p className={styles.note}>{copy.coming.sent(sentOn(topUp))}</p>}
+          <p className={typeLook("secondary", classes(strong, styles.name))}>
+            {copy.coming.line(theirs(sayKnown(topUp.name)), inSkus(topUp.quantity, topUp))}
+          </p>
+          {props.dated && <p className={typeLook("secondary", styles.note)}>{copy.coming.sent(sentOn(topUp))}</p>}
         </div>
         <Button variant="outline" size="small" busy={busy} disabled={offline} onClick={() => void receive()}>
           {offline ? copy.needsSignal : copy.coming.receive}

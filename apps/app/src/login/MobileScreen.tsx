@@ -11,6 +11,7 @@ import { TextLink } from "@maneman/ui/TextLink";
 import { formatMobileField, mobileDigits } from "@maneman/web-kit/mobile";
 import { useState, type RefCallback } from "react";
 import { BOOKING_URL, login } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./login.module.css";
 import styles from "./mobile-screen.module.css";
 import { MessageUs } from "./MessageUs.tsx";
@@ -40,10 +41,10 @@ export function MobileScreen({ initial, busy, error, ended, turnstileBox, onSubm
     <main className={shared.screen}>
       <div className={classes(shared.body, shared.first)}>
         <Lockup className={styles.lockup} label={copy.brand} />
-        <h1 className={shared.title}>{copy.title}</h1>
-        <p className={styles.lede}>{copy.lede}</p>
+        <h1 className={typeLook("page", shared.title)}>{copy.title}</h1>
+        <p className={typeLook("secondary", styles.lede)}>{copy.lede}</p>
         {ended && (
-          <p className={shared.notice} role="alert">
+          <p className={typeLook("body", shared.notice)} role="alert">
             {copy.ended}
           </p>
         )}
@@ -89,7 +90,7 @@ export function MobileScreen({ initial, busy, error, ended, turnstileBox, onSubm
             >
               {copy.send}
             </Button>
-            <p className={styles.hint}>
+            <p className={typeLook("secondary", styles.hint)}>
               {copy.newHere} <TextLink href={BOOKING_URL[import.meta.env.MM_ENV]}>{copy.book}</TextLink>
             </p>
           </div>

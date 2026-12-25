@@ -21,8 +21,6 @@
     border-radius: var(--radius-card);
     background: var(--ui-raised);
     color: var(--ui-text);
-    font-size: var(--control-text);
-    font-variant-numeric: tabular-nums;
   }
 
   .grid {
@@ -47,7 +45,6 @@
     place-items: center;
     height: var(--sp-32);
     border-radius: var(--radius-control);
-    font-size: var(--fs-13);
     color: var(--ui-text-muted);
     white-space: nowrap;
     cursor: pointer;
@@ -122,8 +119,6 @@
     border-radius: var(--toggle-radius, var(--radius-control));
     background: none;
     color: var(--ui-text);
-    font: inherit;
-    font-size: var(--fs-14);
     font-weight: var(--weight-medium);
     cursor: pointer;
   }
@@ -135,9 +130,6 @@
   /* On a phone the hours run wider than the sheet's other parts, so each quarter is a finger's width. */
   .inSheet {
     --box-date: 100%;
-
-    font-size: var(--control-text);
-    font-variant-numeric: tabular-nums;
   }
 
   .inSheet .grid {

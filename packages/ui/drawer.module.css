@@ -30,10 +30,6 @@
     color: var(--on-surface);
     /* Opened from a table's row, it would take on that cell's type: its size, weight, alignment and unbroken lines.
        It reads as the page does wherever it is opened from. */
-    font-size: var(--fs-14);
-    font-variant-numeric: normal;
-    font-weight: var(--weight-regular);
-    line-height: var(--lh-145);
     text-align: start;
     white-space: normal;
     /* It slides in from the page's right edge and back out as it closes (./motion.module.css's spec). */
@@ -83,6 +79,8 @@
     top: 0;
     z-index: calc(var(--z-sticky-corner) + 1);
     display: flex;
+    /* The cross and what stands beside it go above the title where larger text leaves the title too little. */
+    flex-wrap: wrap-reverse;
     align-items: center;
     justify-content: space-between;
     gap: var(--sp-16);
@@ -97,6 +95,12 @@
     align-items: center;
     gap: var(--sp-8);
     margin-right: calc(-1 * var(--sp-8));
+    margin-left: auto;
+  }
+
+  .head > :first-child:not(.aside) {
+    flex: 1 1 calc(var(--fs-16) * 7);
+    min-width: 0;
   }
 
   /* The cross's room while the drawer must stay open, so its head and what it holds stand where they stood. */
@@ -115,7 +119,6 @@
 
   .sub {
     margin: var(--sp-4) 0 0;
-    font-size: var(--fs-14);
     color: var(--on-surface-muted);
   }
 

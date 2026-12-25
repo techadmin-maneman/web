@@ -5,6 +5,7 @@
 
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./description-list.module.css";
 
 export interface Description {
@@ -34,8 +35,8 @@ export function DescriptionList({
       <span className={look}>
         {items.map((item) => (
           <span key={item.term} className={styles.item}>
-            <span className={styles.term}>{item.term}</span>
-            <span className={styles.details}>{item.details}</span>
+            <span className={typeLook("secondary", styles.term)}>{item.term}</span>
+            <span className={typeLook("body", styles.details)}>{item.details}</span>
           </span>
         ))}
       </span>
@@ -66,8 +67,8 @@ export function Fact({
 }) {
   return (
     <div className={classes(styles.item, className)}>
-      <dt className={styles.term}>{term}</dt>
-      <dd className={styles.details}>{details}</dd>
+      <dt className={typeLook("secondary", styles.term)}>{term}</dt>
+      <dd className={typeLook("body", styles.details)}>{details}</dd>
     </div>
   );
 }

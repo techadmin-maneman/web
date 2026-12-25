@@ -44,16 +44,12 @@
 
 .missingName {
   margin: 0;
-  font-family: var(--font-serif);
-  font-weight: var(--weight-regular);
-  font-size: var(--fs-30);
 }
 
 .missingBack {
   position: relative;
   display: inline-block;
   margin-top: var(--sp-16);
-  font-size: var(--fs-14);
   color: var(--ui-text);
   text-decoration: underline;
 }

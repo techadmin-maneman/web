@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./inline-message.module.css";
 
 const ROLES = { error: "alert", saved: "status", note: undefined } as const;
@@ -19,12 +20,15 @@ export const messageLook = (look: {
   ofRow?: boolean;
   className?: string | undefined;
 }) =>
-  classes(
-    styles.message,
-    styles[look.tone],
-    look.ground === "ink" ? styles.onInk : undefined,
-    look.ofRow === true ? styles.ofRow : undefined,
-    look.className,
+  typeLook(
+    "secondary",
+    classes(
+      styles.message,
+      styles[look.tone],
+      look.ground === "ink" ? styles.onInk : undefined,
+      look.ofRow === true ? styles.ofRow : undefined,
+      look.className,
+    ),
   );
 
 export function InlineMessage({

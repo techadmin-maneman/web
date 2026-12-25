@@ -10,6 +10,7 @@ import { classes } from "./classes.ts";
 import { Label, TextInput } from "./Field.tsx";
 import { TextButton } from "./TextLink.tsx";
 import type { ReactNode } from "react";
+import { strong, typeLook } from "./type.ts";
 import styles from "./address-fields.module.css";
 
 export interface AddressFieldsWords {
@@ -70,14 +71,14 @@ function PartInput({ field, props }: { field: AddressField; props: Props }) {
       {props.errorOf !== undefined && (
         <div aria-live="polite">
           {error !== null && (
-            <p id={`${id}-error`} className={styles.error}>
+            <p id={`${id}-error`} className={typeLook("secondary", styles.error)}>
               {error}
             </p>
           )}
         </div>
       )}
       {hint !== undefined && (
-        <p id={`${id}-hint`} className={styles.hint}>
+        <p id={`${id}-hint`} className={typeLook("secondary", styles.hint)}>
           {hint}
         </p>
       )}
@@ -97,9 +98,9 @@ export function AddressFields(props: Props) {
         if (field.part === "pincode" && props.shownPincode !== undefined) {
           return [
             <div key={field.part} className={props.fieldClassName}>
-              <p className={styles.label}>{words.labels.pincode}</p>
+              <p className={typeLook("secondary", classes(strong, styles.label))}>{words.labels.pincode}</p>
               {/* Theirs, so never in a recording of the page. */}
-              <p className={classes(styles.shown, NOT_RECORDED)}>{props.shownPincode}</p>
+              <p className={classes(typeLook("body", styles.shown), NOT_RECORDED)}>{props.shownPincode}</p>
             </div>,
           ];
         }

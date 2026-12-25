@@ -31,6 +31,7 @@ import { BlankFrame, captureFrame, openCamera } from "./capture.ts";
 import { FramingGuide } from "./FramingGuide.tsx";
 import { Torch } from "./Torch.tsx";
 import { useThumbnails } from "./useThumbnails.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./capture.module.css";
 import { theirs } from "../lang/index.ts";
 
@@ -70,7 +71,7 @@ const sentBackNotice = (sentBack: string | null): string | null =>
 function FullBar() {
   const [full, setFull] = useState(isStorageFull);
   useEffect(() => onStorageFull(setFull), []);
-  return full && <CameraStorageFull className={styles.alertBar} />;
+  return full && <CameraStorageFull className={typeLook("secondary", styles.alertBar)} />;
 }
 
 /** The frames already taken: a capture interrupted resumes, and a refused set keeps what reached us. */
@@ -100,8 +101,8 @@ function useTaken(id: string, phase: Phase) {
 function NoCamera(props: { busy: boolean; onRetry: () => void; onWithout: () => void }) {
   return (
     <div className={styles.unavailable} role="alert">
-      <p className={styles.unavailableTitle}>{copy.unavailableTitle}</p>
-      <p className={styles.unavailableLine}>{copy.unavailable}</p>
+      <p className={typeLook("section", styles.unavailableTitle)}>{copy.unavailableTitle}</p>
+      <p className={typeLook("secondary", styles.unavailableLine)}>{copy.unavailable}</p>
       <Button variant="primary" size="action" onClick={props.onRetry}>
         {copy.retry}
       </Button>
@@ -210,7 +211,7 @@ function LiveView(props: {
       <FramingGuide angle={props.compare.angle ?? "front"} />
       <Compare {...props.compare} onLoad={props.onCompareLoad} />
       {props.prompt !== null && (
-        <p className={styles.prompt} role={props.missed ? "alert" : undefined}>
+        <p className={typeLook("secondary", styles.prompt)} role={props.missed ? "alert" : undefined}>
           {props.prompt}
         </p>
       )}
@@ -260,10 +261,10 @@ function CameraHead(props: {
         }}
       />
       <div className={styles.titles}>
-        <h1 className={styles.title} ref={props.heading} tabIndex={-1}>
+        <h1 className={typeLook("section", styles.title)} ref={props.heading} tabIndex={-1}>
           {props.title}
         </h1>
-        <p className={styles.count}>
+        <p className={typeLook("secondary", styles.count)}>
           {props.angle === undefined
             ? copy.of(props.taken)
             : copy.taking(props.taken + 1, copy.angles[props.angle].toLowerCase())}
@@ -392,7 +393,7 @@ export function CaptureScreen({ id, phase }: { id: string; phase: Phase }) {
         )}
         <FullBar />
         {notice !== null && (
-          <p className={styles.alertBar} role="alert">
+          <p className={typeLook("secondary", styles.alertBar)} role="alert">
             {notice}
           </p>
         )}

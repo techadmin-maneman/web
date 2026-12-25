@@ -10,6 +10,7 @@ import { plainDay } from "@maneman/web-kit/plain-date";
 import { useState, type Ref } from "react";
 import type { BoardRow, Room } from "../api.ts";
 import { dispatch } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./move-bar.module.css";
 import { nameOf, type Job, type Target } from "./job.ts";
 
@@ -86,9 +87,11 @@ export function MoveBar({ inHand, checking, rows, dates, onLand, onStop, ref }: 
   );
   return (
     <div className={styles.bar} ref={ref} tabIndex={-1}>
-      <p className={styles.barText}>{copy.moving(nameOf(inHand.job), sizeOf(inHand))}</p>
-      {checking && <p className={styles.barNote}>{copy.checking}</p>}
-      {!checking && destinations.length === 0 && <p className={styles.barNote}>{copy.nowhere}</p>}
+      <p className={typeLook("body", styles.barText)}>{copy.moving(nameOf(inHand.job), sizeOf(inHand))}</p>
+      {checking && <p className={typeLook("secondary", styles.barNote)}>{copy.checking}</p>}
+      {!checking && destinations.length === 0 && (
+        <p className={typeLook("secondary", styles.barNote)}>{copy.nowhere}</p>
+      )}
       {!checking && destinations.length > 0 && (
         <div className={styles.list}>
           <Field label={copy.list} labelHidden>

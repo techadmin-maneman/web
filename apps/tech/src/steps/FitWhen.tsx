@@ -3,6 +3,7 @@
 
 import { ChoiceGroup, Radio } from "@maneman/ui/Field";
 import { oneVisit } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./steps.module.css";
 import { theirs } from "../lang/index.ts";
 
@@ -23,7 +24,7 @@ export function When({
 }) {
   return (
     <div className={shared.field}>
-      <ChoiceGroup legend={oneVisit.when} legendLook="caps" ruled>
+      <ChoiceGroup legend={oneVisit.when} ruled>
         <Radio
           name="when"
           label={oneVisit.fitToday}
@@ -44,7 +45,7 @@ export function When({
           }}
         />
       </ChoiceGroup>
-      {later && <p className={shared.ruledNote}>{oneVisit.laterNote}</p>}
+      {later && <p className={typeLook("secondary", shared.ruledNote)}>{oneVisit.laterNote}</p>}
     </div>
   );
 }

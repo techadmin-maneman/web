@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./error-ref.module.css";
 
 /** As many characters as a person reads out or types without a slip, and enough to find the one call. */
@@ -39,7 +40,7 @@ export function ErrorRef({
     setDone(await copied(requestId));
   };
   return (
-    <p className={classes(styles.ref, className)}>
+    <p className={classes(typeLook("caption", styles.ref), className)}>
       <span>
         {words.label} <span className={styles.id}>{requestId.slice(0, SHOWN)}</span>
       </span>

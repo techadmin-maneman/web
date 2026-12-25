@@ -20,6 +20,7 @@ import {
   type OpsReply,
 } from "./fixtures.ts";
 import { AFTER_THE_DEMO } from "./fixtures/flows.ts";
+import { openVisits, panel } from "./book-visit-fixtures.ts";
 import { READ_HAIR_PROFILE, READ_RECORD, openClient } from "./clients-fixtures.ts";
 import { pageWidth } from "./page-width.ts";
 import { open as openTechnicians } from "./technicians-fixtures.ts";
@@ -387,4 +388,17 @@ test("keeps a visit's form open, what was typed in it and its buttons' order, as
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await steps()).toEqual(onAPhone);
+});
+
+test("stands Book a visit's times four to a row on a 360 px phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await openVisits(page);
+  await page.getByRole("button", { name: opsCopy.clients.visits.book.open }).click();
+  const time = panel(page).getByRole("radio", { name: "12 pm", exact: true });
+  await expect(time).toBeVisible();
+  const columns = await time.evaluate((radio) => {
+    const grid = radio.closest("label")?.parentElement;
+    return grid ? getComputedStyle(grid).gridTemplateColumns.split(" ").length : 0;
+  });
+  expect(columns).toBe(4);
 });

@@ -18,13 +18,15 @@ import { careHoursOf, openIssues } from "../lib/counts.ts";
 import { visitTitle } from "../lib/visit.ts";
 import { rewardOf } from "../refer/index.ts";
 import { expiryLine } from "./HomeNotes.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./home-rows.module.css";
 
 function Credits({ credits }: { credits: NonNullable<Me["credits"]> }) {
   return (
     <ListRow
       lead={
-        <span className={styles.count} aria-hidden="true">
+        <span className={typeLook("secondary", classes(strong, styles.count))} aria-hidden="true">
           {credits.visits}
         </span>
       }
@@ -88,7 +90,7 @@ function LastVisit() {
   return (
     <section aria-labelledby="last-visit">
       <div className={styles.head}>
-        <h2 className={styles.title} id="last-visit">
+        <h2 className={typeLook("card", styles.title)} id="last-visit">
           {home.lastVisit.title}
         </h2>
         <AppLink className={textLinkLook({ className: styles.all })} to="/visits">

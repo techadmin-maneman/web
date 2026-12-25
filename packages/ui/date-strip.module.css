@@ -29,7 +29,6 @@
     border: var(--hairline) solid var(--pick-edge);
     border-radius: var(--radius-control);
     background: var(--pick-ground);
-    font: inherit;
     color: var(--pick-text);
     cursor: pointer;
   }
@@ -64,16 +63,15 @@
     box-shadow: var(--focus-ring);
   }
 
+  /* The day and its number grow with a reader's text as far as a seventh of a phone's width holds them. */
   .weekday {
-    font-size: var(--fs-13);
+    font-size: min(var(--type-caption-size), var(--type-weekday-max));
     color: var(--pick-muted);
   }
 
   .number {
-    font-family: var(--title-font);
-    font-size: var(--strip-number-size);
-    font-weight: var(--strip-number-weight);
-    font-variant-numeric: lining-nums;
+    font-size: min(var(--type-section-size), var(--type-day-max));
+    color: inherit;
   }
 
   /* A day with a window inside the notice. */
@@ -119,7 +117,7 @@
 
   /* A word beneath the number: how many starts are free, in its day's own colour, chosen or not. */
   .note {
-    font-size: var(--fs-13);
+    color: inherit;
   }
 
   /*
@@ -139,8 +137,8 @@
   .scrolls .day {
     flex: none;
     gap: 0;
-    width: calc(var(--sp-48) + var(--sp-8) + var(--sp-2));
-    height: calc(var(--sp-64) + var(--sp-8));
+    width: calc(var(--fs-16) * 3.625);
+    height: calc(var(--fs-16) * 4.5);
     aspect-ratio: auto;
     line-height: var(--lh-130);
   }

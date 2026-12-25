@@ -2,6 +2,7 @@
 // Questions, on the cool ground (ADR 0263): the home page's ten disclosures, or a page's own, the first open, one open
 // at a time. <details> sharing a `name` behave as one group, so this needs no script.
 import { textLinkLook } from "@maneman/ui/TextLink";
+import { typeLook } from "@maneman/ui/type";
 import { call, faq, whatsapp } from "../../content/site.ts";
 import { isShown } from "../../lib/build.ts";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
@@ -21,7 +22,7 @@ const callLink = isShown(call) ? call.href : null;
 <section id="faq" class="band ground-cool" data-section="faq">
   <div class="container faq">
     <div class="intro">
-      <h2 class="section-title">{faq.title}</h2>
+      <h2 class={typeLook("section", "section-title")}>{faq.title}</h2>
       <p class="lead">
         {[
           faq.intro.before,
@@ -48,11 +49,11 @@ const callLink = isShown(call) ? call.href : null;
       {items.map((item, index) => (
         <Disclosure summary={item.q} look="question" name="faq" open={index === 0}>
           {"cities" in item ? (
-            <p class="answer" data-cities={item.cities}>
+            <p class={typeLook("body", "answer")} data-cities={item.cities}>
               {item.a}
             </p>
           ) : (
-            <p class="answer">{item.a}</p>
+            <p class={typeLook("body", "answer")}>{item.a}</p>
           )}
         </Disclosure>
       ))}
@@ -71,8 +72,6 @@ const callLink = isShown(call) ? call.href : null;
   .answer {
     margin: 0;
     padding: 0 var(--site-space-28-60) var(--site-gap-block) 0;
-    font-size: var(--site-fs-body);
-    line-height: var(--lh-155);
     color: var(--site-text-muted);
   }
   @media (min-width: 761px) {

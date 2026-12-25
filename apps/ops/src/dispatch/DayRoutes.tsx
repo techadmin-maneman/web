@@ -8,6 +8,7 @@ import { plainDay } from "@maneman/web-kit/plain-date";
 import { useEffect, useState } from "react";
 import { type DispatchDay } from "../api.ts";
 import { dispatch, CLOSE } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./dispatch.module.css";
 import styles from "./day-routes.module.css";
 import { dispatchApi } from "./dispatch-api.ts";
@@ -46,7 +47,7 @@ function TechnicianRoute({ technician }: { technician: Technician }) {
   const copy = dispatch.routes;
   return (
     <section className={styles.route}>
-      <h3 className={styles.routeName}>
+      <h3 className={typeLook("body", styles.routeName)}>
         {/* Its colour as the map draws it, by an SVG's fill: the policy allows no inline style. */}
         <svg className={styles.swatch} viewBox="0 0 10 10" aria-hidden="true">
           <circle cx="5" cy="5" r="5" fill={`#${technician.colour}`} />
@@ -62,12 +63,12 @@ function TechnicianRoute({ technician }: { technician: Technician }) {
           return (
             <li key={stop.appointment_id}>
               {leg !== undefined && (
-                <p className={leg.fits ? styles.leg : styles.legTight}>
+                <p className={leg.fits ? typeLook("body", styles.leg) : typeLook("body", styles.legTight)}>
                   {leg.fits ? copy.drive(leg.minutes, leg.km) : copy.tight(leg.minutes, leg.gap_minutes)}
                 </p>
               )}
-              <p className={styles.stop}>
-                <span className={styles.stopTime}>{clockOf(stop.starts_at)}</span> {what}
+              <p className={typeLook("body", styles.stop)}>
+                {clockOf(stop.starts_at)} {what}
                 {!stop.located && <span className={styles.noPin}> · {copy.noPin}</span>}
               </p>
             </li>
@@ -102,7 +103,7 @@ export function DayRoutes({ date, city, onClose }: { date: string; city: string 
   return (
     <Drawer titleId="day-routes-title" title={copy.title(day)} close={CLOSE} onDismiss={onClose}>
       {map !== null && <img className={styles.routeMap} src={map} alt={copy.mapAlt(day)} width={640} height={400} />}
-      {loaded.state === "loading" && <p className={shared.untoldLine}>{copy.loading}</p>}
+      {loaded.state === "loading" && <p className={typeLook("body", shared.untoldLine)}>{copy.loading}</p>}
       {loaded.state === "failed" && (
         <PanelFailed
           onRetry={() => {
@@ -115,9 +116,9 @@ export function DayRoutes({ date, city, onClose }: { date: string; city: string 
       {loaded.state === "loaded" && (
         <>
           {loaded.day.drive_times !== "shown" && (
-            <p className={shared.untoldLine}>{copy.driveTimes[loaded.day.drive_times]}</p>
+            <p className={typeLook("body", shared.untoldLine)}>{copy.driveTimes[loaded.day.drive_times]}</p>
           )}
-          {loaded.day.technicians.length === 0 && <p className={shared.untoldLine}>{copy.none}</p>}
+          {loaded.day.technicians.length === 0 && <p className={typeLook("body", shared.untoldLine)}>{copy.none}</p>}
           {loaded.day.technicians.map((technician) => (
             <TechnicianRoute key={technician.technician_id} technician={technician} />
           ))}

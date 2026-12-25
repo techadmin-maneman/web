@@ -29,6 +29,7 @@ import { Left } from "../lib/Left.tsx";
 import { phoneWords } from "../lib/phone.ts";
 import { personPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./number-changes.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { Changes, ROW, type Refused } from "./ChangeRows.tsx";
@@ -64,19 +65,19 @@ function ChangeFacts({ change, now }: { change: ChangeProps["change"]; now: Date
   return (
     <>
       <div className={styles.head}>
-        <OpsLink className={styles.name} to={personPath(change.person_id)}>
+        <OpsLink className={typeLook("body", styles.name)} to={personPath(change.person_id)}>
           {change.name}
         </OpsLink>
         <Left due={change.due} now={now} />
       </div>
-      <p className={styles.when}>{copy.requested(plainDay(indiaDate(change.requested_at)))}</p>
+      <p className={typeLook("body", styles.when)}>{copy.requested(plainDay(indiaDate(change.requested_at)))}</p>
       <p className={styles.move}>{copy.move(phoneWords(change.old_mobile), phoneWords(change.new_mobile))}</p>
       {/* Ops confirm the change with the client on the new number. */}
       <Reach name={change.name} mobile={change.new_mobile} />
-      <p className={styles.proven}>{copy.proven}</p>
+      <p className={typeLook("body", styles.proven)}>{copy.proven}</p>
       {change.new_number_held_by !== null && (
         // It says why the drawer's Approve is off, where the holder is a client, and describes that button.
-        <p className={styles.proven} id={rowId(HELD_NOTE, change.id)}>
+        <p className={typeLook("body", styles.proven)} id={rowId(HELD_NOTE, change.id)}>
           {copy.heldBy(change.new_number_held_by.name, change.new_number_held_by.client)}
         </p>
       )}

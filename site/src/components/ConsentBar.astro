@@ -7,6 +7,7 @@
 import { buttonLook } from "@maneman/ui/Button";
 import { textLinkLook } from "@maneman/ui/TextLink";
 // A Decline is not measured: PostHog would take the click before the bar could stop it (site/src/lib/usage.ts).
+import { typeLook } from "@maneman/ui/type";
 import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { consentBar as words } from "../content/site.ts";
 ---
@@ -20,7 +21,7 @@ import { consentBar as words } from "../content/site.ts";
   tabindex="-1"
   hidden
 >
-  <p class="text" id="consent-text">
+  <p class={typeLook("secondary", "text")} id="consent-text">
     {words.text}
     <span data-consent-now="granted" hidden>{` ${words.chosen.granted}`}</span>
     <span data-consent-now="denied" hidden>{` ${words.chosen.denied}`}</span>{" "}
@@ -164,12 +165,11 @@ import { consentBar as words } from "../content/site.ts";
   .text {
     flex: 1 1 auto;
     margin: 0;
-    font-size: var(--fs-14);
-    line-height: var(--lh-160);
     color: var(--site-on-navy-muted);
   }
   .actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--sp-12);
   }
 </style>

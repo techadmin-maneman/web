@@ -1,7 +1,6 @@
 // The hair profile's second page (./Profile.tsx): the base, the colour and style the hair patch is matched to, and how it
 // is fixed; at a service of a hair patch we did not supply, that patch's own details in the product's place.
 
-import { capsLook } from "@maneman/ui/Caps";
 import {
   COLOURS,
   DENSITIES,
@@ -15,6 +14,8 @@ import {
 import { useId, type ReactNode } from "react";
 import { profile as copy } from "../content.ts";
 import { Chips, choosing, Figure, optionsOf, type Option } from "./ProfileFields.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./profile.module.css";
 import shared from "./steps.module.css";
 
@@ -32,10 +33,10 @@ function BaseFields({ form, onChange }: { form: FitForm; onChange: (form: FitFor
   const howId = useId();
   return (
     <section className={shared.field} aria-labelledby={baseId}>
-      <h2 className={capsLook(shared.fieldTitle)} id={baseId}>
+      <h2 className={typeLook("secondary", classes(strong, shared.fieldTitle))} id={baseId}>
         {copy.sections.base}
       </h2>
-      <p className={styles.how} id={howId}>
+      <p className={typeLook("secondary", styles.how)} id={howId}>
         {copy.sections.baseHow}
       </p>
       <div className={styles.figures}>

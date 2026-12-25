@@ -2,6 +2,7 @@
 // camera, a USB scanner or typed, each once. Their count is the movement's quantity.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import { Button } from "@maneman/ui/Button";
 import { Note } from "@maneman/ui/Note";
@@ -20,8 +21,8 @@ export function PieceList({ units, onUnits }: Scanned) {
   return (
     <ul className={styles.scans}>
       {units.map((label) => (
-        <li className={styles.scan} key={label}>
-          <span className={styles.scanCode}>{label}</span>
+        <li className={typeLook("body", styles.scan)} key={label}>
+          <span>{label}</span>
           <Button
             icon={ACTION_ICONS.trash}
             variant="outline"

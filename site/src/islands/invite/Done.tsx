@@ -31,6 +31,8 @@ import { ENVIRONMENT } from "../../lib/build.ts";
 import { longDay } from "../../lib/dates.ts";
 import { fill } from "../../lib/text.ts";
 import { Icon } from "@maneman/ui/Icon";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./done.module.css";
 import shared from "./Invite.module.css";
 import type { Answered, Booking, Listing } from "./outcomes.ts";
@@ -45,9 +47,9 @@ function Expired(props: { reward: ReferralReward | null }) {
   const { expired } = referral;
   return (
     <div class={styles.expired}>
-      <div class={styles.label}>{expired.label}</div>
-      <h2 class={styles.expiredTitle}>{expired.title}</h2>
-      <p class={styles.expiredBody}>{expired.body(props.reward)}</p>
+      <div class={typeLook("secondary", classes(strong, styles.label))}>{expired.label}</div>
+      <h2 class={typeLook("section", styles.expiredTitle)}>{expired.title}</h2>
+      <p class={typeLook("secondary", styles.expiredBody)}>{expired.body(props.reward)}</p>
     </div>
   );
 }
@@ -139,7 +141,7 @@ function AddToCalendar(props: { result: Answered; ready: string }) {
   };
   return (
     <div class={styles.calendar}>
-      <p class={styles.calendarLabel}>{calendar.label}</p>
+      <p class={typeLook("caption", classes(strong, styles.calendarLabel))}>{calendar.label}</p>
       <div class={styles.calendarLinks}>
         <ButtonLink
           variant="outlineOnNavy"
@@ -184,11 +186,11 @@ function Known(props: { booking: Booking; known: NotBooked; heading: HeadingRef 
     <section class={styles.booked}>
       <div class={`${styles.panel} on-ink`} data-ground="ink">
         <div class={styles.body}>
-          <div class={styles.label}>{words.label}</div>
+          <div class={typeLook("secondary", classes(strong, styles.label))}>{words.label}</div>
           <h1 ref={props.heading} tabIndex={-1} class={styles.title}>
             {title}
           </h1>
-          <p class={styles.line}>{words.body}</p>
+          <p class={typeLook("secondary", styles.line)}>{words.body}</p>
           <LegalLinks alone={styles.legal} onInk />
         </div>
         <div class={styles.actions}>
@@ -213,7 +215,7 @@ function Known(props: { booking: Booking; known: NotBooked; heading: HeadingRef 
             {referral.booked.back}
           </ButtonLink>
           {(toWhatsapp || app !== null) && (
-            <TextLink tone="ink" quiet className={styles.backPhone} href="/">
+            <TextLink tone="ink" quiet className={typeLook("secondary", classes(strong, styles.backPhone))} href="/">
               {referral.booked.back}
             </TextLink>
           )}
@@ -256,7 +258,7 @@ function QuestionsLine({ answered, failed, onAsk }: Asking) {
   return (
     <div aria-live="polite">
       {answered ? (
-        <p id={QUESTIONS_LINE} tabIndex={-1} data-says-where="" class={styles.thanks}>
+        <p id={QUESTIONS_LINE} tabIndex={-1} data-says-where="" class={typeLook("secondary", styles.thanks)}>
           {words.thanks}
         </p>
       ) : (
@@ -296,20 +298,22 @@ export function Booked(props: {
           <span class={styles.mark}>
             <Icon d={ICONS.tick} size="xl" />
           </span>
-          <div class={styles.label}>{copy.label}</div>
+          <div class={typeLook("secondary", classes(strong, styles.label))}>{copy.label}</div>
           <h1 ref={props.heading} tabIndex={-1} class={styles.title}>
             {copy.title}
           </h1>
-          <p class={styles.line}>
+          <p class={typeLook("secondary", styles.line)}>
             <TheirNumberIn line={keptWhole(copy.body)} mobile={keptWhole(mobile)} />
           </p>
-          {booked && <p class={styles.line}>{ready}</p>}
-          {code !== null && <p class={styles.line}>{code}</p>}
-          {credits !== null && <p class={styles.line}>{credits}</p>}
+          {booked && <p class={typeLook("secondary", styles.line)}>{ready}</p>}
+          {code !== null && <p class={typeLook("secondary", styles.line)}>{code}</p>}
+          {credits !== null && <p class={typeLook("secondary", styles.line)}>{credits}</p>}
           {result.invite === "expired" && <Expired reward={props.reward} />}
           {props.asking !== null && <QuestionsLine {...props.asking} />}
           {booked && <AddToCalendar result={result} ready={ready} />}
-          {app !== null && <p class={`${styles.line} ${styles.appHint}`}>{referral.booked.appHint}</p>}
+          {app !== null && (
+            <p class={`${typeLook("secondary", styles.line)} ${styles.appHint}`}>{referral.booked.appHint}</p>
+          )}
           <LegalLinks alone={styles.legal} onInk />
         </div>
         <div class={styles.actions}>
@@ -319,7 +323,7 @@ export function Booked(props: {
           </ButtonLink>
           {/* A phone's way back beneath the gold, in words, as the board draws it. */}
           {app !== null && (
-            <TextLink tone="ink" quiet className={styles.backPhone} href="/">
+            <TextLink tone="ink" quiet className={typeLook("secondary", classes(strong, styles.backPhone))} href="/">
               {referral.booked.back}
             </TextLink>
           )}
@@ -352,7 +356,7 @@ export function Listed(props: {
       <span class={`${styles.mark} ${styles.markNavy}`}>
         <Icon d={ICONS.tick} size="xl" />
       </span>
-      <div class={styles.label}>{listed.label}</div>
+      <div class={typeLook("secondary", classes(strong, styles.label))}>{listed.label}</div>
       <h1 ref={props.heading} tabIndex={-1} class={`${styles.listedTitle} ${NOT_RECORDED}`}>
         {area === null ? listed.titleUnknown : fill(listed.title, { area })}
       </h1>

@@ -35,6 +35,7 @@ import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { whoWords } from "../lib/who.ts";
 import { dispatchPath } from "../route.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./clients.module.css";
 import { AutoRefunds } from "./AutoRefunds.tsx";
 import type { Booking } from "./BookOne.tsx";
@@ -90,7 +91,7 @@ function ClosedWithoutFollowUp({ visit }: { visit: ClientVisit }) {
   const closed = visit.closed_without_follow_up;
   if (closed === null) return null;
   return (
-    <span className={styles.closedLine}>
+    <span className={typeLook("secondary", styles.closedLine)}>
       {copy.closedWithout(whoWords(closed.by), longDate(closed.at))}
       {closed.reason === null ? "" : `: ${closed.reason}`}
     </span>
@@ -102,9 +103,12 @@ function ClosedWithoutFollowUp({ visit }: { visit: ClientVisit }) {
  * a patch we did not supply too worn to service (docs/decisions/0406-service-your-own-patch.md).
  */
 function ClosedEarlyLine({ visit }: { visit: ClientVisit }) {
-  if (visit.cannot_service) return <span className={styles.closedLine}>{copy.cannotService}</span>;
+  if (visit.cannot_service)
+    return <span className={typeLook("secondary", styles.closedLine)}>{copy.cannotService}</span>;
   if (visit.not_fitted_reason === null) return null;
-  return <span className={styles.closedLine}>{copy.notFitted(visit.not_fitted_reason.label)}</span>;
+  return (
+    <span className={typeLook("secondary", styles.closedLine)}>{copy.notFitted(visit.not_fitted_reason.label)}</span>
+  );
 }
 
 type Change = "cancel" | "close";
@@ -209,7 +213,9 @@ function VisitRow(props: RowProps) {
         {whatOf(visit) ?? <NoValue />}
         {visit.technician !== null && <CellDetail once={WHO_GIVES_WAY}>{visit.technician.name}</CellDetail>}
         {pending && <CellDetail once={WHO_GIVES_WAY}>{copy.draft}</CellDetail>}
-        {visit.client_note !== null && <p className={styles.note}>{copy.clientNote(visit.client_note)}</p>}
+        {visit.client_note !== null && (
+          <p className={typeLook("body", styles.note)}>{copy.clientNote(visit.client_note)}</p>
+        )}
         {parts.code}
       </td>
       <td className={givesWay(WHO_GIVES_WAY)}>
@@ -252,7 +258,7 @@ function VisitLine(props: RowProps) {
         <>
           {what === "" ? <NoValue /> : what}
           {visit.client_note !== null && (
-            <span className={styles.closedLine}>{copy.clientNote(visit.client_note)}</span>
+            <span className={typeLook("secondary", styles.closedLine)}>{copy.clientNote(visit.client_note)}</span>
           )}
           <ClosedWithoutFollowUp visit={visit} />
           <ClosedEarlyLine visit={visit} />

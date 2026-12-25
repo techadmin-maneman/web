@@ -4,6 +4,8 @@
 // (../islands/home/CompareToggle.tsx). Where `ours` is set, the last column, the hair system, stands out on white.
 // A cell is words, or true or false, written Yes and No as the boards write them.
 import { hiddenLook } from "@maneman/ui/VisuallyHidden";
+import { classes } from "@maneman/ui/classes";
+import { strong, typeLook } from "@maneman/ui/type";
 import type { ComparisonCell } from "../content/site.ts";
 
 interface Props {
@@ -24,22 +26,25 @@ const isMark = (cell: ComparisonCell): cell is boolean => typeof cell === "boole
 
 <div class:list={["table", across]} role="table" aria-label={label}>
   <div class="row head" role="row">
-    <div class="key" role="columnheader">
+    <div class={typeLook("secondary", classes(strong, "key"))} role="columnheader">
       <span class={hiddenLook}>{label}</span>
     </div>
     {columns.map((column, at) => (
-      <div class:list={["cell", ours && at === last && "ours"]} role="columnheader">
+      <div class:list={[typeLook("body", "cell"), ours && at === last && "ours"]} role="columnheader">
         {column}
       </div>
     ))}
   </div>
   {rows.map((row) => (
     <div class="row" role="row">
-      <div class="key" role="rowheader">
+      <div class={typeLook("secondary", classes(strong, "key"))} role="rowheader">
         {row.label}
       </div>
       {row.cells.map((cell, at) => (
-        <div class:list={["cell", ours && at === last && "ours", ours && at !== last && "theirs"]} role="cell">
+        <div
+          class:list={[typeLook("body", "cell"), ours && at === last && "ours", ours && at !== last && "theirs"]}
+          role="cell"
+        >
           <span>{isMark(cell) ? (cell ? yes : no) : cell}</span>
         </div>
       ))}
@@ -74,12 +79,8 @@ const isMark = (cell: ComparisonCell): cell is boolean => typeof cell === "boole
   .key,
   .cell {
     padding: var(--sp-16);
-    font-size: var(--site-fs-body);
-    line-height: var(--lh-145);
   }
   .key {
-    font-size: var(--site-fs-label);
-    font-weight: var(--weight-semibold);
     color: var(--site-text-muted);
   }
   .head .cell {

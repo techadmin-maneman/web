@@ -17,6 +17,8 @@ import { rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useEffect, useRef, useState } from "react";
 import { focusIfLost } from "@maneman/ui/arrival";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
@@ -71,7 +73,7 @@ export function RefundPayment(props: { entry: Refundable; titleId: string; inFul
   }, [open, entry, titleId]);
   if (asked !== null && !(listed && counted(entry, asked))) {
     return (
-      <span role="status" className={styles.closedLine}>
+      <span role="status" className={typeLook("secondary", styles.closedLine)}>
         {copy.refundAsked(rupees(asked.amount))}
       </span>
     );
@@ -213,7 +215,7 @@ function RefundAmount(props: {
   return props.inFull ? (
     // Said in the amount's place, so the drawer keeps its shape; nothing is typed, so all that is left goes back.
     <div className={form.field}>
-      <p className={form.fieldLabel}>{copy.refundInFullLabel}</p>
+      <p className={typeLook("secondary", classes(strong, form.fieldLabel))}>{copy.refundInFullLabel}</p>
       <p>{copy.refundInFull}</p>
     </div>
   ) : (

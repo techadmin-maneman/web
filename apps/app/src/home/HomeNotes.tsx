@@ -2,7 +2,6 @@
 // client owes it; and when the free service visits they hold must be used by.
 
 import { TextLink } from "@maneman/ui/TextLink";
-import { capsLook } from "@maneman/ui/Caps";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, listDate } from "@maneman/web-kit/dates";
@@ -11,6 +10,7 @@ import { plainDay } from "@maneman/web-kit/plain-date";
 import { firstNameOf } from "@rules/lib/names.ts";
 import type { Me } from "../api.ts";
 import { home } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./home.module.css";
 
 /** A visit nobody was home for, while ops decide what follows: said here, so the client is not left with silence. */
@@ -18,13 +18,13 @@ export function Missed({ missed }: { missed: NonNullable<Me["missed_visit"]> }) 
   const copy = home.missed;
   return (
     <section className={styles.prompt} aria-labelledby="missed">
-      <h2 className={capsLook(styles.label)} id="missed">
+      <h2 className={typeLook("card", styles.label)} id="missed">
         {copy.label}
       </h2>
-      <p className={styles.owedLine}>
+      <p className={typeLook("body", styles.owedLine)}>
         {copy.line(plainDay(missed.date), missed.technician === null ? null : firstNameOf(missed.technician))}
       </p>
-      <p className={styles.owedWait}>{copy.next}</p>
+      <p className={typeLook("secondary", styles.owedWait)}>{copy.next}</p>
     </section>
   );
 }
@@ -34,14 +34,14 @@ export function PaymentOwed({ owed }: { owed: NonNullable<Me["payment_owed"]> })
   const copy = home.owed;
   return (
     <section className={styles.prompt} aria-labelledby="owed">
-      <h2 className={capsLook(styles.label)} id="owed">
+      <h2 className={typeLook("card", styles.label)} id="owed">
         {copy.label}
       </h2>
-      <p className={styles.owedLine}>
+      <p className={typeLook("body", styles.owedLine)}>
         {copy.line(owed.purpose === "advance" ? copy.advanceFor(owed.product) : owed.product, rupees(owed.amount))}
       </p>
       {owed.url === null ? (
-        <p className={styles.owedWait}>{copy.onItsWay}</p>
+        <p className={typeLook("secondary", styles.owedWait)}>{copy.onItsWay}</p>
       ) : (
         <TextLink tone="brass" className={styles.promptLink} href={owed.url} newTab>
           <span>{copy.pay}</span>

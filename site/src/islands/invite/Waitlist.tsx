@@ -16,10 +16,13 @@ import {
   StepLine,
   type FormProps,
 } from "./fields.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./Invite.module.css";
 import { codeInPath } from "./page.ts";
 import { byDoor, leadSent } from "./submit.ts";
 import { mobileToSend, useTurnstileForm, type PersonFields } from "./useTurnstileForm.ts";
+
+const TITLE = typeLook("section", styles.waitlistTitle);
 
 /**
  * We do not come there yet, so the page takes a number instead. On /book the number is its first step's, so the list
@@ -77,7 +80,7 @@ export function Waitlist(props: FormProps & { person: PersonFields | null; onLis
     <form ref={form.element} class={styles.form} onSubmit={submit} noValidate>
       <div>
         {person !== null && <StepLine at={2} name={booking.steps.list} focus={false} />}
-        <h2 class={styles.waitlistTitle}>{person === null ? waitlist.leave : booking.waitlistTitle}</h2>
+        <h2 class={TITLE}>{person === null ? waitlist.leave : booking.waitlistTitle}</h2>
         <ForPincode text={forPincode} onChange={props.onChangePincode} />
       </div>
 
@@ -122,7 +125,7 @@ export function Waitlist(props: FormProps & { person: PersonFields | null; onLis
         sendingLabel={waitlist.sending}
       />
       {props.credits && (
-        <p class={styles.told}>
+        <p class={typeLook("secondary", styles.told)}>
           {props.name === null ? waitlist.holdsUnnamed : fill(waitlist.holds, { name: props.name })}
         </p>
       )}

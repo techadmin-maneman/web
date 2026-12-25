@@ -2,7 +2,6 @@
 
 .marked {
   margin: var(--sp-8) 0 0;
-  font-size: var(--fs-14);
   line-height: var(--lh-160);
   overflow-wrap: anywhere;
   white-space: pre-line;
@@ -24,8 +23,6 @@
 .none,
 .by {
   margin: var(--sp-8) 0 0;
-  color: var(--ui-text-muted);
-  font-size: var(--fs-13);
 }
 
 .by {
@@ -34,4 +31,9 @@
 
 .tested {
   margin: var(--sp-12) 0 0;
+}
+
+/* On two lines where larger text makes it wider than the drawer. */
+.tested > * {
+  white-space: normal;
 }

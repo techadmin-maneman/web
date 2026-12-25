@@ -8,6 +8,7 @@ import { Button } from "@maneman/ui/Button";
 import { useState } from "react";
 import { api } from "../api.ts";
 import { oneVisit } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./steps.module.css";
 
 const copy = oneVisit.code;
@@ -36,7 +37,7 @@ export function DiscountCode({ jobId, onChecking }: { jobId: string; onChecking:
 
   if (applied !== null) {
     return (
-      <p className={styles.note} role="status">
+      <p className={typeLook("body", styles.note)} role="status">
         {copy.applied(applied)}
       </p>
     );
@@ -44,7 +45,12 @@ export function DiscountCode({ jobId, onChecking }: { jobId: string; onChecking:
 
   return (
     <div className={styles.field}>
-      <Field announce label={copy.label} error={problem} look={{ label: styles.fieldLabel, error: styles.hint }}>
+      <Field
+        announce
+        label={copy.label}
+        error={problem}
+        look={{ label: styles.fieldLabel, error: typeLook("body", styles.hint) }}
+      >
         {(control) => (
           <TextInput
             {...control}

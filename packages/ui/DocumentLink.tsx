@@ -3,6 +3,7 @@
 
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "react";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./document-link.module.css";
 
 export function DocumentLink({
@@ -11,12 +12,17 @@ export function DocumentLink({
   ...rest
 }: Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "target" | "rel">) {
   return (
-    <a {...rest} className={classes(styles.document, className)} target="_blank" rel="noopener noreferrer">
+    <a
+      {...rest}
+      className={classes(typeLook("body", styles.document), className)}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
       {children}
     </a>
   );
 }
 
 export function DocumentButton({ className, ...rest }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type">) {
-  return <button {...rest} type="button" className={classes(styles.document, className)} />;
+  return <button {...rest} type="button" className={classes(typeLook("body", styles.document), className)} />;
 }

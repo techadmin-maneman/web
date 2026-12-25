@@ -23,6 +23,7 @@ import type { components } from "../api-schema.ts";
 import { clientAlerts } from "../content/client-notes.ts";
 import { useAccess } from "../lib/access.ts";
 import { staffName } from "../lib/who.ts";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./clients.module.css";
 import { clientsApi } from "./clients-api.ts";
@@ -94,8 +95,8 @@ function AlertList(props: {
       <ul className={styles.notes}>
         {alerts.map((alert) => (
           <li key={alert.id} className={styles.noteItem}>
-            <p className={styles.noteBody}>{alert.body}</p>
-            <span className={styles.noteBy}>
+            <p className={typeLook("body", styles.noteBody)}>{alert.body}</p>
+            <span className={typeLook("secondary")}>
               {copy.by(raisedBy(alert), plainDate(todayInIndia(Date.parse(alert.written_at))))}
             </span>
             {mayWrite && (

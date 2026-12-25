@@ -10,7 +10,6 @@
     border: var(--rule-strong) solid var(--ui-error);
     border-radius: var(--radius-card);
     background: var(--ui-ground);
-    font: inherit;
     text-align: left;
   }
 
@@ -25,29 +24,22 @@
 
   .title {
     margin: 0;
-    font-size: var(--fs-15);
-    font-weight: var(--action-weight);
-    line-height: var(--lh-130);
     color: var(--ui-error);
   }
 
   .body {
     margin-top: var(--sp-2);
-    font-size: var(--fs-14);
-    line-height: var(--lh-145);
     color: var(--ui-text);
   }
 
   /* A title run into its words, as a client's alert on a task. */
   .runIn {
     margin: 0;
-    font-size: var(--fs-15);
-    line-height: var(--lh-145);
     color: var(--ui-text);
   }
 
   .runInTitle {
-    font-weight: var(--action-weight);
+    font-weight: var(--weight-semibold);
     color: var(--ui-error);
   }
 

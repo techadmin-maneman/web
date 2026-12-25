@@ -10,7 +10,6 @@
     padding: var(--sp-4) var(--sp-8);
     border: var(--hairline) solid var(--ui-line);
     border-radius: var(--radius-control);
-    font-size: var(--fs-14);
   }
 
   .remove {
@@ -22,8 +21,6 @@
     border: 0;
     background: none;
     color: var(--ui-text-muted);
-    font: inherit;
-    font-size: var(--fs-16);
     cursor: pointer;
   }
 

@@ -11,6 +11,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode,
 import { classes } from "./classes.ts";
 import { Field, TextInput, type FieldControl } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./search-menu.module.css";
 import boxStyles from "./search-input.module.css";
 
@@ -125,7 +126,7 @@ function Results({
       {groups.map((group) => (
         <div key={group.key} role="group" aria-labelledby={group.name === undefined ? undefined : `${id}-${group.key}`}>
           {group.name !== undefined && (
-            <p className={styles.heading} id={`${id}-${group.key}`} role="presentation">
+            <p className={typeLook("secondary", styles.heading)} id={`${id}-${group.key}`} role="presentation">
               {group.name}
             </p>
           )}
@@ -140,7 +141,7 @@ function Results({
                 tabIndex={-1}
                 aria-selected={at === active}
                 ref={at === active ? inView : null}
-                className={styles.option}
+                className={typeLook("body", styles.option)}
                 onPointerDown={(event) => {
                   // The box keeps the keyboard, so the panel stays open until the choice is made.
                   event.preventDefault();
@@ -150,7 +151,9 @@ function Results({
                 }}
               >
                 <span className={styles.label}>{result.label}</span>
-                {result.detail !== undefined && <span className={styles.detail}>{result.detail}</span>}
+                {result.detail !== undefined && (
+                  <span className={typeLook("secondary", styles.detail)}>{result.detail}</span>
+                )}
               </button>
             );
           })}
@@ -225,7 +228,7 @@ export function SearchMenu({
         }}
       />
       {keyHint !== undefined && value === "" && (
-        <kbd className={styles.key} aria-hidden="true">
+        <kbd className={typeLook("secondary", styles.key)} aria-hidden="true">
           {keyHint}
         </kbd>
       )}
@@ -246,7 +249,7 @@ export function SearchMenu({
         hidden={!menu.open}
       >
         <Results id={id} label={label} groups={shown} active={menu.active} onChoose={menu.choose} />
-        {value.trim() !== "" && results.length === 0 && <p className={styles.none}>{none}</p>}
+        {value.trim() !== "" && results.length === 0 && <p className={typeLook("secondary", styles.none)}>{none}</p>}
       </div>
     </div>
   );

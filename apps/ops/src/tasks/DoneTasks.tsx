@@ -38,6 +38,7 @@ import { orderCalled, patchCalled, taskClientPath, technicianOf, visitCalled } f
 import { staffName } from "../lib/who.ts";
 import { subOf } from "./task-subs.ts";
 import { tasksApi, type DoneAsked } from "./tasks-api.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./tasks-screen.module.css";
 
 type DoneTask = components["schemas"]["DoneTask"];
@@ -354,7 +355,7 @@ export function DoneTasks() {
           {shown.length > 0 && phone && <DoneList shown={shown} me={me} onOpen={onOpen} />}
         </Panel>
       )}
-      {answer?.truncated === true && <p className={styles.note}>{copy.more(shown.length)}</p>}
+      {answer?.truncated === true && <p className={typeLook("body", styles.note)}>{copy.more(shown.length)}</p>}
       {opening !== undefined && (
         <DoneDrawer
           done={opening}

@@ -13,6 +13,5 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }

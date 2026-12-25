@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./section-head.module.css";
 
 export function SectionHead({
@@ -30,10 +31,10 @@ export function SectionHead({
   const Heading = level === 2 ? "h2" : "h3";
   return (
     <div className={classes(styles.head, ruled ? styles.ruled : styles.bare, className)}>
-      <Heading id={id} className={styles[size]}>
+      <Heading id={id} className={typeLook(size === "list" ? "card" : "section", styles.title)}>
         {title}
       </Heading>
-      {end !== undefined && <span className={styles.end}>{end}</span>}
+      {end !== undefined && <span className={typeLook("secondary", styles.end)}>{end}</span>}
     </div>
   );
 }

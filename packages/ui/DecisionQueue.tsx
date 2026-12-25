@@ -8,6 +8,7 @@ import { Panel } from "./Panel.tsx";
 import { useRef, useState, type ReactNode } from "react";
 import { firstShown } from "./words.ts";
 import { rowId, useTargetRow } from "./target.ts";
+import { typeLook } from "./type.ts";
 import styles from "./decision-queue.module.css";
 
 export function DecisionQueue<T extends { readonly id: string }>({
@@ -62,7 +63,7 @@ export function DecisionQueue<T extends { readonly id: string }>({
   return (
     <Panel titleId={titleId} title={title} count={waiting.length} headingRef={heading}>
       {done !== null && (
-        <p className={styles.done} role="status">
+        <p className={typeLook("body", styles.done)} role="status">
           {done}
         </p>
       )}
@@ -72,7 +73,7 @@ export function DecisionQueue<T extends { readonly id: string }>({
           {firstShown(items.length)}
         </InlineMessage>
       )}
-      {note !== undefined && <p className={styles.note}>{note}</p>}
+      {note !== undefined && <p className={typeLook("body", styles.note)}>{note}</p>}
     </Panel>
   );
 }

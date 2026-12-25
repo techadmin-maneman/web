@@ -5,6 +5,7 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { CellDetail } from "@maneman/ui/Table";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { booksStatus, type BooksStatus } from "../content/books-status.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./books-badge.module.css";
 
 const TONES: Readonly<Record<BooksStatus, BadgeTone>> = {
@@ -39,7 +40,7 @@ export function BooksSaid({ books, refused }: Standing) {
     <span className={styles.saidLine}>
       <BooksState books={books} />
       {books === "refused" && refused !== null && (
-        <span className={styles.words}>
+        <span className={typeLook("secondary", styles.words)}>
           <WholeWords text={`“${refused}”`} />
         </span>
       )}

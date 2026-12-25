@@ -35,8 +35,6 @@
   .day {
     margin: 0;
     padding: var(--sp-20) 0 var(--sp-8);
-    font-size: var(--fs-13);
-    font-weight: var(--weight-semibold);
     color: var(--ui-text-muted);
   }
 
@@ -93,29 +91,23 @@
   .what {
     margin: 0;
     padding-top: var(--sp-4);
-    font-size: var(--fs-15);
     font-weight: var(--weight-medium);
     color: var(--ui-text);
     overflow-wrap: anywhere;
   }
 
   .by {
-    font-size: var(--fs-14);
-    font-weight: var(--weight-regular);
     color: var(--ui-text-muted);
   }
 
   .text {
     margin: var(--sp-2) 0 0;
-    font-size: var(--fs-15);
     color: var(--ui-text);
     overflow-wrap: anywhere;
   }
 
   .time {
     padding-top: calc(var(--sp-4) + var(--sp-2));
-    font-size: var(--fs-13);
-    font-variant-numeric: tabular-nums;
     white-space: nowrap;
     color: var(--ui-text-muted);
   }
@@ -130,7 +122,6 @@
     padding: 0;
     border: 0;
     background: none;
-    font: inherit;
     text-align: left;
     overflow-wrap: anywhere;
     cursor: pointer;

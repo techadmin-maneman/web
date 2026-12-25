@@ -15,6 +15,7 @@ import type { HairProfileVersion } from "../api.ts";
 import { clients, dispatch } from "../content.ts";
 import { staffName } from "../lib/who.ts";
 import { FIT_GROUPS, valueOf } from "./hair-values.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./profile.module.css";
 import { HISTORY_ROWS, type Row } from "./ProfileBoxes.tsx";
 
@@ -78,7 +79,7 @@ const toldBy = (versions: readonly HairProfileVersion[]): readonly Told[] =>
 function Changes({ changes }: { changes: readonly Change[] }) {
   if (changes.length === 0) return copy.history.none;
   return (
-    <dl className={styles.changes}>
+    <dl className={typeLook("body", styles.changes)}>
       {changes.map(({ row, was, now }) => (
         <Fragment key={row}>
           <dt>{copy.rows[row]}</dt>

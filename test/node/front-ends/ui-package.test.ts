@@ -28,7 +28,7 @@ describe("the shared stylesheets", () => {
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .trim();
     const outside = css.replace("@layer base, ui;", "").trim();
-    expect(outside).toMatch(/^@layer (base|ui) \{[\s\S]*\}$/);
+    expect(outside).toMatch(/^@layer (base|ui|ui\.type) \{[\s\S]*\}$/);
   });
 });
 

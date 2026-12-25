@@ -3,9 +3,10 @@
 // visit's id, so adding it again after a move updates the entry rather than adding a second.
 
 import { ButtonLink } from "@maneman/ui/Button";
-import { capsLook } from "@maneman/ui/Caps";
 import { googleCalendarLink, icsHref, type CalendarEntry } from "@rules/lib/calendar.ts";
 import { calendar } from "../content.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./add-to-calendar.module.css";
 
 interface CalendarVisit {
@@ -30,7 +31,7 @@ export function AddToCalendar({ visit, onInk = false }: { visit: CalendarVisit; 
   const variant = onInk ? "outlineOnInk" : "outline";
   return (
     <div className={styles.calendar}>
-      <p className={capsLook(styles.label)}>{calendar.label}</p>
+      <p className={typeLook("secondary", classes(strong, styles.label))}>{calendar.label}</p>
       <div className={styles.links}>
         <ButtonLink
           variant={variant}

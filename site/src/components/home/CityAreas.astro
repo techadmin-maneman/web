@@ -3,6 +3,7 @@
 // hidden and empty, for the site's Worker to list from the pincodes ops serve there and show; a city with none listed
 // keeps it hidden. Two to a row on a phone, four on a laptop, between hairlines; then the pincode check.
 import { buttonLook } from "@maneman/ui/Button";
+import { typeLook } from "@maneman/ui/type";
 import { cityPage } from "../../content/guides.ts";
 import { fill } from "../../lib/text.ts";
 
@@ -17,13 +18,13 @@ const { city, about = [] } = Astro.props;
 
 <section class="band ground-white" data-section="areas" data-city-areas={city} hidden aria-labelledby="areas-title">
   <div class="container">
-    <h2 class="section-title" id="areas-title">
+    <h2 class={typeLook("section", "section-title")} id="areas-title">
       {fill(cityPage.areas, { city })}
     </h2>
     {about.map((paragraph) => (
-      <p class="about">{paragraph}</p>
+      <p class={typeLook("body", "about")}>{paragraph}</p>
     ))}
-    <ul class="areas" data-areas-of={city}></ul>
+    <ul class={typeLook("body", "areas")} data-areas-of={city}></ul>
     <a class={buttonLook({ variant: "primary", size: "action", className: "check" })} href="/book" data-filled>
       {cityPage.check}
     </a>
@@ -34,8 +35,6 @@ const { city, about = [] } = Astro.props;
   .about {
     max-width: var(--site-measure-short);
     margin: var(--sp-16) 0 0;
-    font-size: var(--fs-16);
-    line-height: var(--lh-155);
   }
   .areas {
     display: grid;
@@ -44,7 +43,6 @@ const { city, about = [] } = Astro.props;
     margin: var(--site-gap-block) 0 0;
     padding: 0;
     list-style: none;
-    font-size: var(--fs-16);
   }
   .areas :global(li) {
     padding: var(--site-gap-page-lede) 0;

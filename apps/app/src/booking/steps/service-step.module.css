@@ -9,7 +9,6 @@
 /* Once, above the choices, read before any price: prices include GST. */
 .gst {
   margin: 0;
-  font-size: var(--fs-13);
   color: var(--ui-text-muted);
 }
 
@@ -25,7 +24,6 @@
 .recommended {
   display: block;
   margin-top: var(--sp-4);
-  font-size: var(--fs-13);
   color: var(--ui-attention);
 }
 
@@ -33,7 +31,6 @@
 /* Among the choices, under their title, spaced as they are. */
 .tierDue {
   margin: 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 
@@ -55,14 +52,11 @@
 
 /* What ops wrote of it, beneath its name. */
 .tierWords {
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }
 
 .tierName {
   flex: 1;
-  font-size: var(--fs-17);
-  font-weight: var(--weight-semibold);
 }
 
 /* What a change means, on the wash beneath the choices. */
@@ -71,8 +65,7 @@
   padding: var(--sp-12) var(--sp-16);
   border-radius: var(--radius-card);
   background: var(--ui-tint);
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
+  color: inherit;
 }
 
 .tierChangeTitle {
@@ -82,8 +75,6 @@
 /* Room over it as padding: the sheet takes its paragraphs' margins away (../booking.module.css). */
 .tierNote {
   padding-top: var(--sp-12);
-  font-size: var(--fs-13);
-  line-height: var(--lh-145);
   color: var(--ui-text-muted);
 }
 

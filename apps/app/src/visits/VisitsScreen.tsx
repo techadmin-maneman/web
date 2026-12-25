@@ -17,7 +17,6 @@ import { Segmented } from "@maneman/ui/Segmented";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BookNext } from "../booking/index.ts";
 import { HeldLines, stageText, payAtVisitLine } from "../home/index.ts";
-import { capsLook } from "@maneman/ui/Caps";
 import { classes } from "@maneman/ui/classes";
 import { Icon } from "@maneman/ui/Icon";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
@@ -34,6 +33,7 @@ import { IssueList } from "./IssueList.tsx";
 import { Loading } from "@maneman/ui/States";
 import { PageFailed } from "../frame/PageFailed.tsx";
 import { upcomingEntries, type UpcomingEntry } from "./upcoming.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./visits.module.css";
 
 const copy = visits.record;
@@ -43,8 +43,8 @@ function DateSquare({ date }: { date: string }) {
   const [day, month] = dayMonth(date).split(" ");
   return (
     <span className={styles.square}>
-      <span className={styles.squareMonth}>{month}</span>
-      <span className={styles.squareDay}>{day}</span>
+      <span className={typeLook("caption", styles.squareMonth)}>{month}</span>
+      <span className={typeLook("section", styles.squareDay)}>{day}</span>
     </span>
   );
 }
@@ -147,12 +147,14 @@ function Record({ history }: { history: Visits["history"] }) {
   const month = due === null ? "" : listMonth(due.month, yearInIndia(now));
   return (
     <section className={styles.record} aria-labelledby="record">
-      <h2 className={capsLook(classes(styles.label, styles.recordLabel))} id="record">
+      <h2 className={classes(typeLook("card", styles.label), styles.recordLabel)} id="record">
         {copy.label}
       </h2>
       {due !== null && (
         <div className={styles.due}>
-          <p className={styles.dueLine}>{due.month < thisMonth ? copy.overdue(month) : copy.due(month)}</p>
+          <p className={typeLook("body", styles.dueLine)}>
+            {due.month < thisMonth ? copy.overdue(month) : copy.due(month)}
+          </p>
         </div>
       )}
       <dl className={styles.facts}>
@@ -185,11 +187,11 @@ function pastLine(visit: VisitSummary): string {
 
 function Fact({ label, value, note }: { label: string; value: string; note?: string | undefined }) {
   return (
-    <div className={styles.fact}>
+    <div className={typeLook("body", styles.fact)}>
       <dt>{label}</dt>
-      <dd className={styles.numeric}>
+      <dd>
         {value}
-        {note !== undefined && <span className={styles.factNote}>{note}</span>}
+        {note !== undefined && <span className={typeLook("secondary", styles.factNote)}>{note}</span>}
       </dd>
     </div>
   );
@@ -198,7 +200,7 @@ function Fact({ label, value, note }: { label: string; value: string; note?: str
 /** Each entry's key: a visit's ID, or the one consultation or booking of its kind. */
 const keyOf = (entry: UpcomingEntry): string => (entry.kind === "visit" ? entry.visit.id : entry.kind);
 
-const NoneUpcoming = () => <p className={styles.none}>{visits.none}</p>;
+const NoneUpcoming = () => <p className={typeLook("secondary", styles.none)}>{visits.none}</p>;
 
 /** What waits on its payment link, in Home's words, while a first fit is held and nothing is booked. */
 function Held() {
@@ -244,7 +246,7 @@ function PastList({ list }: { list: Visits }) {
   return (
     <>
       {list.past.length === 0 ? (
-        <p className={styles.none}>{visits.noneYet}</p>
+        <p className={typeLook("secondary", styles.none)}>{visits.noneYet}</p>
       ) : (
         <ListRows className={styles.past}>
           {list.past.map((visit) => (

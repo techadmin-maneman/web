@@ -15,6 +15,7 @@ import { describedBy, Missing } from "@maneman/ui/Missing";
 import { live, missing } from "../content.ts";
 import { AfterPhotos } from "./AfterPhotos.tsx";
 import { useSession } from "../session.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./live-card.module.css";
 
 type Checks = { hairline: boolean; blend: boolean; secure: boolean };
@@ -25,8 +26,8 @@ function Flagged({ technician, words }: { technician: string; words: string | nu
   const copy = live.signOff;
   return (
     <div className={styles.panel} data-ground="card">
-      <h3 className={styles.panelTitle}>{copy.sent(technician)}</h3>
-      {words !== null && <p className={styles.panelLine}>{`“${words}”`}</p>}
+      <h3 className={typeLook("card", styles.panelTitle)}>{copy.sent(technician)}</h3>
+      {words !== null && <p className={typeLook("secondary", styles.panelLine)}>{`“${words}”`}</p>}
     </div>
   );
 }
@@ -77,7 +78,7 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
     });
   return (
     <div className={styles.panel} data-ground="card">
-      <h3 className={styles.panelTitle}>{copy.check(technician)}</h3>
+      <h3 className={typeLook("card", styles.panelTitle)}>{copy.check(technician)}</h3>
       <AfterPhotos visitId={visit.id} />
       <div className={styles.checks}>
         {CHECKS.map((check) => (
@@ -124,9 +125,11 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
           </Button>
         </>
       )}
-      {visit.type === "first_fit" && <p className={styles.panelNote}>{copy.guarantee(me.guarantee_days)}</p>}
+      {visit.type === "first_fit" && (
+        <p className={typeLook("caption", styles.panelNote)}>{copy.guarantee(me.guarantee_days)}</p>
+      )}
       {failed && (
-        <p className={styles.problem} role="alert">
+        <p className={typeLook("secondary", styles.problem)} role="alert">
           {copy.failed}
         </p>
       )}

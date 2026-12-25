@@ -36,6 +36,8 @@ import { Looks } from "./Looks.tsx";
 import { Picture } from "./Picture.tsx";
 import { backFrom, screenNamed, START, step, type Screen, type TryOnState } from "./machine.ts";
 import { Sent } from "./Sent.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./TryOn.module.css";
 import { Upload } from "./Upload.tsx";
 import { useGate } from "./useGate.ts";
@@ -84,7 +86,7 @@ const STEP_AT: Partial<Record<Screen, number>> = { looks: 2, gate: 3 };
 function StepLabel(props: { screen: Exclude<Screen, "upload" | "sent">; kind: TryOnState["errorKind"] }) {
   const { screen } = props;
   return (
-    <p class={styles.stepLabel}>
+    <p class={typeLook("secondary", classes(strong, styles.stepLabel))}>
       {screen === "error" ? tryOn.error.kinds[props.kind].frame : tryOn.stepLabels[screen]}
     </p>
   );

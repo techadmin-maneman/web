@@ -8,6 +8,7 @@ import { useId, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./stepper.module.css";
 
 /** How far a key moves the count, and the least and the most it may reach. */
@@ -74,7 +75,7 @@ export function Stepper({
         <Icon d={ICONS.minus} size="sm" />
       </button>
       {figure ?? (
-        <span className={styles.figure} aria-hidden="true">
+        <span className={typeLook("section", styles.figure)} aria-hidden="true">
           {value}
         </span>
       )}

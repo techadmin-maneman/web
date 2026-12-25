@@ -5,6 +5,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { useState } from "react";
 import { clients } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./list-pages.module.css";
 
 const copy = clients.list;
@@ -71,7 +72,7 @@ export function ListPages(props: {
         {copy.previous}
       </Button>
       {page !== null && (
-        <span className={styles.page}>
+        <span className={typeLook("body", styles.page)}>
           {shown.total === undefined ? copy.page(page) : copy.range(first, first + shown.rows - 1, shown.total)}
         </span>
       )}

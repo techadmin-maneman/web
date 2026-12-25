@@ -17,6 +17,7 @@ import { focusIfLost } from "@maneman/ui/arrival";
 import { useEffect, useRef, useState } from "react";
 import { type BookingWindow, type VisitAvailability, type VisitBooked, type VisitToBook } from "../api.ts";
 import { useAvailability } from "./book-availability.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./visit-dialog.module.css";
 import styles from "./book-visit.module.css";
 import { HeldLinkActions, InTheWay } from "./HeldBooking.tsx";
@@ -31,6 +32,8 @@ import { copy, type Choice, kindOf, type Picked, slotOf } from "./book-slot.ts";
 import { CLOSE } from "../content.ts";
 import { calledOf } from "../lib/called.ts";
 import { useNameAsked } from "./BookName.tsx";
+
+const NOTE = typeLook("body", shared.note);
 
 /** What a task starts the form with; the client's page starts it with a choice alone. */
 export interface Prefill {
@@ -93,10 +96,10 @@ function Booked({ booked }: { booked: VisitBooked }) {
   return (
     <>
       <div role="status">
-        <p className={shared.done}>{outcome}</p>
-        <p className={shared.done}>{summary}</p>
+        <p className={typeLook("body", shared.done)}>{outcome}</p>
+        <p className={typeLook("body", shared.done)}>{summary}</p>
         {booked.link !== null && (
-          <p className={shared.done}>
+          <p className={typeLook("body", shared.done)}>
             {copy.link}: <span className={styles.link}>{booked.link.url}</span>
           </p>
         )}
@@ -251,11 +254,11 @@ function BookFoot(props: {
   return (
     <div className={shared.foot}>
       {props.lines.length === 1 ? (
-        <p className={shared.pays}>{props.lines[0]}</p>
+        <p className={typeLook("body", shared.pays)}>{props.lines[0]}</p>
       ) : (
         <div>
           {props.lines.map((line) => (
-            <p key={line} className={shared.pays}>
+            <p key={line} className={typeLook("body", shared.pays)}>
               {line}
             </p>
           ))}
@@ -339,7 +342,7 @@ function BookingDrawer({ clientId, name, mobile = "", prefill, onBooked, onDismi
   if (loaded.state !== "loaded")
     return (
       <Drawer {...frame}>
-        {loaded.state === "failed" ? <Unreadable onRetry={retry} /> : <p className={shared.note}>{copy.loading}</p>}
+        {loaded.state === "failed" ? <Unreadable onRetry={retry} /> : <p className={NOTE}>{copy.loading}</p>}
       </Drawer>
     );
 

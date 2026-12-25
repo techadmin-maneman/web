@@ -2,6 +2,7 @@
 // at a time, the soonest needed first. An item with one transfer or order is a row; one with several opens to them. What
 // is on its way stays until it arrives, to be received or sent back.
 
+import { typeLook } from "@maneman/ui/type";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ChosenPlace, useChoosingRows } from "@maneman/ui/ChosenActions";
 import { useOpened } from "@maneman/ui/ExpandRows";
@@ -118,16 +119,18 @@ function Listed({ list, value }: { readonly list: Listing; readonly value: Stock
   const cards = useIsBelowDesk();
   return (
     <>
-      {!cards && <Unmatched fits={value.unmatched} className={styles.fitsAbove} />}
+      {!cards && <Unmatched fits={value.unmatched} className={typeLook("body", styles.fitsAbove)} />}
       {value.moves.length === 0 ? (
         <EmptyState look="panel" line={copy.none(value.days)} />
       ) : (
         <>
           <MovesList list={list} moves={value.moves} />
-          {value.enough > 0 && <p className={styles.enough}>{copy.enough(value.enough, value.days)}</p>}
+          {value.enough > 0 && (
+            <p className={typeLook("body", styles.enough)}>{copy.enough(value.enough, value.days)}</p>
+          )}
         </>
       )}
-      {cards && <Unmatched fits={value.unmatched} className={styles.fitsBeneath} />}
+      {cards && <Unmatched fits={value.unmatched} className={typeLook("body", styles.fitsBeneath)} />}
     </>
   );
 }

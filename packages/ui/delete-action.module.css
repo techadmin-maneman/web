@@ -13,7 +13,6 @@
   /* With its tag, so it outranks the button's own size, whichever file the build sets first. */
   button.quiet {
     padding: 0 var(--sp-16);
-    font-size: var(--fs-14);
   }
 
   /* In a table row's line of buttons, set off from the one before it as theirs are (./Button.tsx's RowButton); a
@@ -36,7 +35,6 @@
 
   .warning {
     margin: 0;
-    font-size: var(--fs-14);
     color: var(--ui-text);
   }
 

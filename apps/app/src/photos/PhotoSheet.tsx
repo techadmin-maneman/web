@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { photos } from "../content.ts";
 import { Thumb, type OpenPhoto } from "./PhotoRow.tsx";
 import type { Relink } from "./relink.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./photos.module.css";
 import styles from "./photo-sheet.module.css";
 
@@ -84,7 +85,7 @@ export function PhotoSheet({ photo, onClose, relink }: { photo: OpenPhoto; onClo
           />
         )}
         <div className={styles.save}>
-          <p className={styles.photoOf} id="photo-title">
+          <p className={typeLook("body", styles.photoOf)} id="photo-title">
             {photo.title}
           </p>
           {failed ? (

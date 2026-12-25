@@ -8,6 +8,7 @@ import { useContext, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type 
 import { classes } from "./classes.ts";
 import { ActionContent, useTipOf } from "./ActionContent.tsx";
 import { IconActions } from "./icon-actions.ts";
+import { typeLook } from "./type.ts";
 import styles from "./text-link.module.css";
 
 export type TextTone = "plain" | "muted" | "ink" | "brass" | "danger" | "strong";
@@ -39,7 +40,7 @@ export const textLinkLook = ({
   classes(
     styles.words,
     styles[tone],
-    compact && styles.compact,
+    compact && typeLook("body", styles.compact),
     inline && styles.inline,
     quiet && styles.quiet,
     tight !== false && styles.tight,

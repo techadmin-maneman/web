@@ -7,6 +7,7 @@ import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import type { Charge } from "../api.ts";
 import { firstShown, noShows } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./no-shows.module.css";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { dayTime } from "@maneman/web-kit/plain-date";
@@ -47,17 +48,17 @@ export function Charges({ charges, today, more }: { charges: readonly Charge[]; 
         {charges.map((charge) => (
           <li className={styles.chargeRow} key={charge.id}>
             <div className={styles.chargeLine}>
-              <span className={styles.who}>
+              <span className={typeLook("body")}>
                 <WholeWords text={whoOf(charge)} />
               </span>
               {/* A no-show charged before a charge recorded what it kept carries no amount. */}
               {charge.amount === null ? (
-                <span className={styles.unrecorded}>{copy.noAmount}</span>
+                <span className={typeLook("body", styles.unrecorded)}>{copy.noAmount}</span>
               ) : (
-                <span className={styles.chargeAmount}>{rupees(charge.amount)}</span>
+                <span className={typeLook("body")}>{rupees(charge.amount)}</span>
               )}
             </div>
-            <p className={styles.evidence}>{evidenceOf(charge)}</p>
+            <p className={typeLook("body", styles.evidence)}>{evidenceOf(charge)}</p>
           </li>
         ))}
       </ul>

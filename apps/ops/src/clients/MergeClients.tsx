@@ -39,6 +39,7 @@ import { searchable, type useClientsFound } from "../lib/clients-found.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { STAGE_TONES } from "../lib/client-states.ts";
 import { clientsApi, type RecordToMerge } from "./clients-api.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./edit-client.module.css";
 
 const copy = clientEdit.merge;
@@ -214,8 +215,8 @@ function RecordWords({ record }: { record: RecordToMerge }) {
     <span className={styles.record}>
       <span>{calledOf(record.name, record.mobile)}</span>
       {hasName(record.name) && <span>{phoneWords(record.mobile)}</span>}
-      {since !== null && <span className={styles.holds}>{since}</span>}
-      <span className={styles.holds}>
+      {since !== null && <span className={typeLook("secondary")}>{since}</span>}
+      <span className={typeLook("secondary")}>
         {copy.holds(record.visits, record.messages, record.paid === 0 ? null : rupees(record.paid))}
       </span>
     </span>

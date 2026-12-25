@@ -23,6 +23,8 @@ import { usage } from "../lib/usage.ts";
 import { useSession } from "../session.ts";
 import { alertIcon } from "./alert-icons.ts";
 import { PhoneAlerts } from "./PhoneAlerts.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./alerts.module.css";
 
 /** "3:42 pm" today; "14 Nov, 3:42 pm" before. */
@@ -49,7 +51,7 @@ function Group({ label, list, today }: { label: string; list: readonly Alert[]; 
   if (list.length === 0) return null;
   return (
     <section aria-label={label}>
-      <h2 className={styles.group}>{label}</h2>
+      <h2 className={typeLook("secondary", classes(strong, styles.group))}>{label}</h2>
       <ListRows className={styles.rows}>
         {list.map((alert) => {
           const words = alertWords(alert);
@@ -65,7 +67,7 @@ function Group({ label, list, today }: { label: string; list: readonly Alert[]; 
               meta={
                 <>
                   {words.line}
-                  <span className={styles.when}>{stamp(alert.at, today)}</span>
+                  <span className={typeLook("caption", styles.when)}>{stamp(alert.at, today)}</span>
                 </>
               }
               to={words.to}
@@ -80,7 +82,7 @@ function Group({ label, list, today }: { label: string; list: readonly Alert[]; 
 function Inbox({ list, pushKey }: { list: readonly Alert[]; pushKey: string | null }) {
   const today = todayInIndia(apiNow());
   const whatsapp = (
-    <p className={styles.note}>
+    <p className={typeLook("caption", styles.note)}>
       <AppLink className={textLinkLook()} to="/profile/privacy">
         {alerts.privacy}
       </AppLink>

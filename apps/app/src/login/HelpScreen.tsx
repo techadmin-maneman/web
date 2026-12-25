@@ -8,6 +8,7 @@ import { ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { BOOKING_URL, login, whatsapp } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./login.module.css";
 import styles from "./help-screen.module.css";
 
@@ -19,8 +20,8 @@ export function HelpScreen({ onBack }: { onBack: () => void }) {
         <IconButton className={shared.back} d={ICONS.back} size="md" label={copy.back} onClick={onBack} />
       </div>
       <div className={shared.body}>
-        <h1 className={styles.helpTitle}>{copy.title}</h1>
-        <p className={styles.helpBox}>{copy.hint}</p>
+        <h1 className={typeLook("page", styles.helpTitle)}>{copy.title}</h1>
+        <p className={typeLook("body", styles.helpBox)}>{copy.hint}</p>
         <div className={styles.buttons}>
           <ButtonLink
             variant="primary"

@@ -6,7 +6,6 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
-import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
 import { clockOf, indiaDate, minutesBetween } from "@maneman/web-kit/dates";
@@ -22,6 +21,7 @@ import { Left } from "../lib/Left.tsx";
 import { clientPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Distance } from "./Distance.tsx";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./no-shows.module.css";
 import styles from "./disputes.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -84,7 +84,7 @@ function Evidence({ each }: { each: NoShowDispute }) {
   return (
     <dl className={shared.facts}>
       {rows.map(([name, value]) => (
-        <div className={shared.fact} key={name}>
+        <div className={typeLook("body", shared.fact)} key={name}>
           <dt className={shared.factName}>{name}</dt>
           <dd className={shared.factValue}>{value}</dd>
         </div>
@@ -127,19 +127,19 @@ function Dispute({ each, now, may, onRuled }: DisputeProps) {
   return (
     <section aria-labelledby={titleId}>
       <div className={shared.caseHead}>
-        <p className={capsLook(styles.disputeLabel)}>{copy.label}</p>
+        <p className={typeLook("body", styles.disputeLabel)}>{copy.label}</p>
         <Left due={each.due} now={now} />
       </div>
-      <h3 className={styles.disputeTitle} id={titleId}>
+      <h3 className={typeLook("section", styles.disputeTitle)} id={titleId}>
         <Title person={each.person} />
       </h3>
       {each.person !== null && <Reach name={each.person.name} mobile={each.person.mobile} />}
       {each.reason === null ? (
-        <p className={styles.disputeWords}>{copy.wordsErased}</p>
+        <p className={typeLook("body", styles.disputeWords)}>{copy.wordsErased}</p>
       ) : (
-        <blockquote className={styles.disputeWords}>{each.reason}</blockquote>
+        <blockquote className={typeLook("body", styles.disputeWords)}>{each.reason}</blockquote>
       )}
-      <p className={shared.caseSub}>{tookOf(each)}</p>
+      <p className={typeLook("body", shared.caseSub)}>{tookOf(each)}</p>
       <Evidence each={each} />
       {may.uphold && (
         <>

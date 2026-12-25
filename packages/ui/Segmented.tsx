@@ -8,6 +8,7 @@
 
 import { quantity } from "@maneman/web-kit/figures";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./segmented.module.css";
 
 export function Segmented<T extends string>({
@@ -44,7 +45,7 @@ export function Segmented<T extends string>({
           disabled={disabled}
           aria-label={names?.[each]}
           {...(pressed ? { "aria-pressed": each === value } : { role: "radio", "aria-checked": each === value })}
-          className={styles.segment}
+          className={typeLook("secondary", styles.segment)}
           onClick={() => {
             onChange(each);
           }}

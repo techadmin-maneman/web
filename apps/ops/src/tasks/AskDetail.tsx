@@ -7,6 +7,7 @@ import { ReadLines } from "@maneman/ui/RecordRows";
 import { Segmented } from "@maneman/ui/Segmented";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
@@ -72,7 +73,7 @@ function Says({ says }: Pick<CallAsk, "says">) {
   if (shown === undefined) return null;
   return (
     <section className={classes(form.group, shared.says)}>
-      <h3 className={form.ruleTitle}>{copy.says}</h3>
+      <h3 className={typeLook("card", form.ruleTitle)}>{copy.says}</h3>
       {written.length > 1 && (
         <Segmented
           label={said.language}

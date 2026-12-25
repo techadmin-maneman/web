@@ -14,8 +14,6 @@
   border-radius: var(--radius-card);
   background: var(--ui-wash);
   color: var(--ui-text);
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
 }
 
 .panel {
@@ -26,15 +24,10 @@
 
 .title {
   margin: 0;
-  font-size: var(--fs-20);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-130);
 }
 
 /* The reasons as chips sized to their words that wrap, at the prototype's 14 px, and the glove's height. */
 .reasons {
-  --control-text: var(--fs-14);
-
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-8);
@@ -42,7 +35,5 @@
 
 .failed {
   margin: 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ui-error);
 }

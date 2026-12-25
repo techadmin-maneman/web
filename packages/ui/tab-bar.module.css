@@ -37,7 +37,6 @@
     min-height: var(--tap);
     padding: var(--sp-8) var(--sp-4);
     color: var(--nav-text);
-    font-size: var(--fs-13);
     line-height: var(--lh-115);
     text-decoration: none;
   }
@@ -67,8 +66,10 @@
     display: flex;
   }
 
+  /* It grows with a reader's text as far as its share of the bar holds the longest name whole. */
   .name {
     max-width: 100%;
+    font-size: min(var(--type-caption-size), var(--type-tab-max));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -82,9 +83,9 @@
     left: 75%;
     min-width: var(--sp-20);
     padding: 0 var(--sp-4);
-    font-size: var(--fs-13);
+    /* It grows no further than the name, so it never covers the next tab. */
+    font-size: min(var(--fs-13), var(--type-tab-max));
     font-weight: var(--weight-regular);
-    font-variant-numeric: tabular-nums;
     line-height: var(--lh-145);
     text-align: center;
     border-radius: var(--radius-pill);

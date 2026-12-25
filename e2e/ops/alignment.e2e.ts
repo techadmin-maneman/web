@@ -3,7 +3,19 @@
 
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { answer, CLIENT, CONSUMABLES, json, RECORD, SETTINGS, STOCK, TASKS, type OpsReply } from "./fixtures.ts";
+import {
+  answer,
+  CLIENT,
+  CONSUMABLES,
+  json,
+  RECORD,
+  SETTINGS,
+  signedInLocally,
+  STOCK,
+  TASKS,
+  type OpsReply,
+} from "./fixtures.ts";
+import { LEADS_READ_AT, leadsFound, OPEN_LEADS } from "./fixtures/leads.ts";
 import { NO_CUSTOM_ORDERS, openClient, READ_RECORD, RECORD_PATH, visitRow } from "./clients-fixtures.ts";
 import { open as openSettings } from "./settings-fixtures.ts";
 import { open as openTasks } from "./tasks-fixtures.ts";
@@ -40,6 +52,37 @@ const boxesIn = (form: Locator) =>
 
 const rowHeights = (rows: Locator) =>
   rows.evaluateAll((all) => all.map((row) => Math.round(row.getBoundingClientRect().height)));
+
+/** The size each is drawn at, once each. */
+const sizesOf = async (words: Locator) => [
+  ...new Set(await words.evaluateAll((all) => all.map((each) => getComputedStyle(each).fontSize))),
+];
+
+test("a list's filters are one size, and a row's name is as large as the facts beside it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.clock.setFixedTime(LEADS_READ_AT);
+  await answer(page, {
+    "GET /api/whoami": signedInLocally(["Gurgaon", "Delhi"]),
+    "POST /api/leads/find": json(leadsFound(OPEN_LEADS)),
+  });
+  await page.goto("/leads");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("rowheader").first()).toBeVisible();
+  const days = main.getByRole("button", { name: /join date/i });
+  await expect(days).toBeVisible();
+  expect(await main.locator("select").count()).toBeGreaterThan(1);
+  expect(await sizesOf(main.locator("select").or(days))).toEqual(["14px"]);
+  expect(await sizesOf(main.getByRole("rowheader").getByRole("link"))).toEqual(["14px"]);
+  expect(await sizesOf(main.getByRole("cell").filter({ hasText: /^Gurgaon$/ }))).toEqual(["14px"]);
+});
+
+test("a setting's name is as large as its value", async ({ page }) => {
+  await openSettings(page, "/settings/booking");
+  const main = page.getByRole("main");
+  const words = main.getByText("Demo to first fit", { exact: true }).or(main.getByText("0 days", { exact: true }));
+  await expect(words).toHaveCount(2);
+  expect(await sizesOf(words)).toEqual(["14px"]);
+});
 
 test("a form's boxes end at its columns", async ({ page }) => {
   await openTasks(page, TASKS);

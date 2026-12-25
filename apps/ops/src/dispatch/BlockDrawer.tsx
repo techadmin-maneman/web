@@ -13,6 +13,7 @@ import { clockOf } from "@maneman/web-kit/dates";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { OpsLink } from "../frame/Shell.tsx";
 import { CLOSE, dispatch } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./dispatch.module.css";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
@@ -187,7 +188,9 @@ export function BlockDrawer(props: Props) {
       <VisitStory visitId={block.appointment_id} clientId={person?.id ?? null} />
       {block.untold !== null && person !== null && (
         <div className={styles.untold}>
-          <p className={styles.untoldLine}>{copy.untold[block.untold.reason](movedTo, phoneWords(person.mobile))}</p>
+          <p className={typeLook("body", styles.untoldLine)}>
+            {copy.untold[block.untold.reason](movedTo, phoneWords(person.mobile))}
+          </p>
           {onTold !== null && (
             <Button
               icon={ACTION_ICONS.phoneOutgoing}
@@ -204,7 +207,7 @@ export function BlockDrawer(props: Props) {
       )}
       {block.proposal !== null && (
         <div className={styles.untold}>
-          <p className={styles.untoldLine}>
+          <p className={typeLook("body", styles.untoldLine)}>
             {copy.proposal(
               person === null ? nameOf(job) : firstNameOf(person.name),
               `${plainDay(block.proposal.date)}, ${windowWord(block.proposal.window)}`,
@@ -224,7 +227,7 @@ export function BlockDrawer(props: Props) {
           )}
         </div>
       )}
-      {warning !== null && <p className={styles.untoldLine}>{warning}</p>}
+      {warning !== null && <p className={typeLook("body", styles.untoldLine)}>{warning}</p>}
     </Drawer>
   );
 }

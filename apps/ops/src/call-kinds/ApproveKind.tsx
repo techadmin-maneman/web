@@ -1,6 +1,7 @@
 // The approval of a kind of call's draft: what it changes of what calls go by now, read before they go by it. Where
 // somebody changed it meanwhile, nothing is approved: what they changed is marked first, to be read again.
 
+import { typeLook } from "@maneman/ui/type";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -199,10 +200,12 @@ export function ApproveKind(props: Props) {
       )}
       <Blocked kind={read} draft={draft} line={line} isRefusal={isRefused && late === null} />
       {draft.set !== null && before !== null && (
-        <p className={styles.by}>{copy.approve.by(changes.length, whoDid(draft.set), draft.set.at, today)}</p>
+        <p className={typeLook("secondary", styles.by)}>
+          {copy.approve.by(changes.length, whoDid(draft.set), draft.set.at, today)}
+        </p>
       )}
       <section className={form.group}>
-        <h3 className={form.ruleTitle}>{copy.approve.test}</h3>
+        <h3 className={typeLook("card", form.ruleTitle)}>{copy.approve.test}</h3>
         <p className={styles.tested}>
           <Badge tone="attention">{before === null ? copy.approve.neverTested : copy.approve.notTested}</Badge>
         </p>

@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Link } from "./router.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
+import { strong, typeLook } from "./type.ts";
 import styles from "./day-column.module.css";
 
 /** The minutes a row of the column stands for. */
@@ -132,8 +133,10 @@ const LOOKS: Readonly<Record<DayBlock["look"], string | undefined>> = {
 function Label({ block }: { readonly block: DayBlock }) {
   const words = (
     <>
-      <span className={styles.title}>{block.title}</span>
-      {block.meta !== undefined && <span className={styles.meta}>{block.meta}</span>}
+      <span className={typeLook("caption", classes(block.look !== "drive" && strong, styles.title))}>
+        {block.title}
+      </span>
+      {block.meta !== undefined && <span className={typeLook("caption", styles.meta)}>{block.meta}</span>}
     </>
   );
   return block.to === undefined ? (
@@ -209,7 +212,7 @@ export function DayColumn({
           return (
             <tr key={minute} className={styles.step}>
               {minute % 60 === 0 && (
-                <th scope="row" className={styles.hour} rowSpan={60 / DAY_STEP}>
+                <th scope="row" className={typeLook("caption", styles.hour)} rowSpan={60 / DAY_STEP}>
                   <span className={styles.hourWords}>{hour(minute)}</span>
                 </th>
               )}
@@ -235,7 +238,7 @@ export function DayColumn({
         })}
         {/* The last hour's line and time, closing the day. */}
         <tr className={styles.end}>
-          <th scope="row" className={styles.hour}>
+          <th scope="row" className={typeLook("caption", styles.hour)}>
             <span className={styles.hourWords}>{hour(to)}</span>
           </th>
           <td className={classes(styles.cell, styles.onHour)} />

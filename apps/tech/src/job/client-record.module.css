@@ -12,18 +12,16 @@
 .alertList {
   margin: 0;
   padding-left: var(--sp-20);
-  font-size: var(--fs-15);
+  color: inherit;
 }
 
 .handoffNote {
   margin: var(--sp-8) 0 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-145);
+  color: var(--ui-text);
 }
 
 .caption {
   margin: calc(var(--sp-4) + var(--sp-2)) 0 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-soft);
 }
 
@@ -42,14 +40,12 @@
 }
 
 .historyTitle {
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
+  color: var(--ui-text);
 }
 
 .historyEnd {
   display: flex;
   gap: calc(var(--sp-4) + var(--sp-2));
   align-items: center;
-  font-size: var(--fs-14);
   color: var(--ui-text-soft);
 }

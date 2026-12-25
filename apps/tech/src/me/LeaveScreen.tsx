@@ -23,6 +23,7 @@ import { CardFrame } from "../frame/CardFrame.tsx";
 import { Failed, Loading } from "../frame/States.tsx";
 import { leave as copy, reference } from "../content.ts";
 import { useSession } from "../session.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./leave.module.css";
 
 /** Why an ask did not go through; `requestId` is the API's, to quote to ops. */
@@ -116,7 +117,7 @@ function Ask(props: {
       </Field>
       {problem !== null && (
         <div role="alert">
-          <p className={styles.problem}>{problem.words}</p>
+          <p className={typeLook("secondary", styles.problem)}>{problem.words}</p>
           {problem.requestId !== null && <ErrorRef requestId={problem.requestId} words={reference} />}
         </div>
       )}
@@ -175,11 +176,11 @@ export function LeaveScreen() {
         )}
         {asks !== null &&
           (asks.requests.length === 0 ? (
-            <p className={styles.quiet}>{copy.none}</p>
+            <p className={typeLook("secondary", styles.quiet)}>{copy.none}</p>
           ) : (
             <ul className={styles.list}>
               {asks.requests.map((each) => (
-                <li key={each.id} className={styles.row}>
+                <li key={each.id} className={typeLook("secondary", styles.row)}>
                   <span>{daysOf(each.from, each.to)}</span>
                   <span className={TONES[each.state]}>{copy.states[each.state]}</span>
                 </li>

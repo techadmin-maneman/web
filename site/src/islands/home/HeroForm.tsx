@@ -24,6 +24,8 @@ import { booking, hero, numberCode as codeWords, tryOn } from "../../content/sit
 import type { PincodeAnswer } from "../../lib/api.ts";
 import { FailureWords } from "../invite/fields.tsx";
 import { handToBook } from "../invite/history.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import invite from "../invite/Invite.module.css";
 import type { PersonFields } from "../invite/person.ts";
 import { PincodeAnswerBlock, PincodeSearch } from "../invite/PincodePanel.tsx";
@@ -87,7 +89,7 @@ function Problem(props: { id: string; children: ComponentChildren }) {
 /** The one line the first two steps agree under, each document a link that leaves the form where it is. */
 function AgreeLine() {
   return (
-    <p class={styles.line}>
+    <p class={typeLook("caption", styles.line)}>
       {LANDING_LINE.before}
       <TextLink inline newTab tone="ink" href="/terms">
         {LANDING_LINE.terms}
@@ -107,7 +109,7 @@ function NameStep(props: { first: FirstStep; tried: boolean; sending: boolean })
   const bad = (props.tried && !isPersonName(name)) || form.personBad.includes("name");
   return (
     <>
-      <p class={styles.label}>{hero.book}</p>
+      <p class={typeLook("secondary", classes(strong, styles.label))}>{hero.book}</p>
       <div class={styles.row}>
         <TextInput
           id="book-you-name"
@@ -141,7 +143,7 @@ function MobileStep(props: { first: FirstStep; onBack: () => void }) {
   return (
     <>
       <div class={styles.labelRow}>
-        <Label htmlFor="book-you-mobile" className={styles.label}>
+        <Label htmlFor="book-you-mobile" className={typeLook("secondary", classes(strong, styles.label))}>
           {referral.form.mobile}
         </Label>
         <TextButton tone="ink" onClick={props.onBack}>
@@ -187,10 +189,10 @@ function CodeStep(props: { first: FirstStep; onChange: () => void }) {
   return (
     <>
       <div class={styles.labelRow}>
-        <Label htmlFor="book-you-code" className={styles.label}>
+        <Label htmlFor="book-you-code" className={typeLook("secondary", classes(strong, styles.label))}>
           {codeWords.label}
         </Label>
-        <span class={styles.number}>
+        <span class={typeLook("secondary", styles.number)}>
           <span class={NOT_RECORDED}>{`+91 ${form.fields.mobile}`}</span>
           {" · "}
           <TextButton tone="ink" aria-label={booking.changeYouLabel} onClick={props.onChange}>
@@ -232,7 +234,7 @@ function PincodeStep(props: { first: FirstStep; pincode: ReturnType<typeof usePi
   };
   return (
     <form class={styles.step} method="dialog" onSubmit={(event) => void check(event)} noValidate>
-      <Label htmlFor="invite-pincode" className={styles.label}>
+      <Label htmlFor="invite-pincode" className={typeLook("secondary", classes(strong, styles.label))}>
         {referral.pincode.title}
       </Label>
       <div class={styles.row}>

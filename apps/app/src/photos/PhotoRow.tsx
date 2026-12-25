@@ -15,6 +15,7 @@ import { useState } from "react";
 import type { Angle, PhotoSet } from "../api.ts";
 import { photos } from "../content.ts";
 import type { Relink } from "./relink.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./photos.module.css";
 import styles from "./photo-row.module.css";
 
@@ -89,7 +90,7 @@ export function PhotoCell(props: {
       }}
     >
       {failed ? (
-        <span className={styles.reload}>{photos.reload}</span>
+        <span className={typeLook("caption", styles.reload)}>{photos.reload}</span>
       ) : (
         <Thumb
           link={thumbnail}

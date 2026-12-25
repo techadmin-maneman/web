@@ -77,7 +77,7 @@ function StateLine({ conversation }: { conversation: Conversation }) {
   const late = due !== null && due < now;
   if (waiting === null && due === null) return null;
   return (
-    <p className={styles.state}>
+    <p className={typeLook("secondary", styles.state)}>
       {waiting}
       {waiting !== null && due !== null && "\u00a0· "}
       {due !== null && (
@@ -105,7 +105,7 @@ function Head(props: {
         </Button>
       )}
       <div className={styles.headWords}>
-        <h3 className={typeLook("title-4", styles.name)} id={props.nameId}>
+        <h3 className={typeLook("card", styles.name)} id={props.nameId}>
           <span className={conversation.instagram === null ? undefined : styles.marked}>
             {/* A client's name opens their page; a technician's, or a number nobody is known by, is words alone. */}
             {conversation.person !== null && conversation.technician === null ? (

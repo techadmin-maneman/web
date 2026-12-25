@@ -21,6 +21,7 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useId, useState } from "react";
 import type { paths } from "../api-schema.ts";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { counts as copy } from "../content/counts.ts";
 import { stock } from "../content/stock.ts";
@@ -191,7 +192,9 @@ function Counting({ task, onSend, onAnswer }: StepProps) {
           {words.save}
         </Button>
         {items.length > 0 && (
-          <span className={classes(form.set, styles.progress)}>{copy.progress(done, items.length)}</span>
+          <span className={classes(typeLook("secondary", form.set), styles.progress)}>
+            {copy.progress(done, items.length)}
+          </span>
         )}
       </FormActions>
     </div>

@@ -4,6 +4,7 @@
 import { messageLook } from "@maneman/ui/InlineMessage";
 import { TextLink } from "@maneman/ui/TextLink";
 import { Button } from "@maneman/ui/Button";
+import { typeLook } from "@maneman/ui/type";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { Fragment } from "preact";
@@ -91,7 +92,7 @@ export default function StopMessages() {
   if (screen.kind === "done") {
     return (
       <section class={`text-page short ${styles.page}`}>
-        <h1 ref={heading} tabIndex={-1} class="page-title">
+        <h1 ref={heading} tabIndex={-1} class={typeLook("page", "page-title")}>
           {words.done.title}
         </h1>
         <p class="page-lede">{words.done[screen.purpose]}</p>
@@ -105,7 +106,7 @@ export default function StopMessages() {
   if (screen.kind === "expired") {
     return (
       <section class={`text-page short ${styles.page}`}>
-        <h1 ref={heading} tabIndex={-1} class="page-title">
+        <h1 ref={heading} tabIndex={-1} class={typeLook("page", "page-title")}>
           {words.expired.title}
         </h1>
         <p class={styles.expired}>
@@ -117,7 +118,7 @@ export default function StopMessages() {
 
   return (
     <section class={`text-page short ${styles.page}`}>
-      <h1 class="page-title">{words.ask.title}</h1>
+      <h1 class={typeLook("page", "page-title")}>{words.ask.title}</h1>
       <p class="page-lede">{words.ask.body}</p>
       <Button
         variant="primary"

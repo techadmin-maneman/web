@@ -50,14 +50,12 @@
     right: 0;
     bottom: var(--sp-12);
     left: 0;
-    font-size: var(--fs-14);
     color: var(--white);
     text-align: center;
   }
 
   .note {
     margin: 0;
-    font-size: var(--fs-14);
     color: var(--ui-text-muted);
   }
 }

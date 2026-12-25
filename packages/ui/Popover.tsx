@@ -29,6 +29,7 @@ import {
 } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./popover.module.css";
 
 /** The room kept between the page's edge and a panel moved in from it, in pixels. */
@@ -89,7 +90,12 @@ function useDismissed(
   }, [open, root, trigger, setOpen]);
 }
 
-const TRIGGERS = { plain: styles.trigger, field: styles.field, box: styles.box, ink: styles.ink } as const;
+const TRIGGERS = {
+  plain: typeLook("secondary", styles.trigger),
+  field: typeLook("body", styles.field),
+  box: typeLook("body", styles.box),
+  ink: styles.ink,
+} as const;
 
 export function Popover({
   label,
@@ -183,12 +189,12 @@ export function Popover({
 
 /** A line of words in the panel that does nothing: who is signed in. */
 export function PopoverNote({ children }: { readonly children: ReactNode }) {
-  return <p className={styles.note}>{children}</p>;
+  return <p className={typeLook("secondary", styles.note)}>{children}</p>;
 }
 
 /** The name over a run of the panel's items: a picker's places, by kind. */
 export function PopoverHeading({ children }: { readonly children: ReactNode }) {
-  return <p className={styles.heading}>{children}</p>;
+  return <p className={typeLook("secondary", styles.heading)}>{children}</p>;
 }
 
 /**
@@ -211,14 +217,18 @@ export function PopoverChoice({
   return (
     <button
       type="button"
-      className={classes(styles.item, styles.choice)}
+      className={classes(typeLook("body", styles.item), styles.choice)}
       aria-current={chosen ? "true" : undefined}
       onClick={onClick}
     >
       <span className={styles.tick}>{chosen && <Icon d={ICONS.tick} size="xs" />}</span>
       <span className={styles.choiceName}>{children}</span>
       {detail !== undefined && (
-        <span className={classes(styles.detail, detailTone === "warning" && styles.detailWarning)}>{detail}</span>
+        <span
+          className={classes(typeLook("secondary", styles.detail), detailTone === "warning" && styles.detailWarning)}
+        >
+          {detail}
+        </span>
       )}
     </button>
   );
@@ -238,11 +248,11 @@ export function PopoverGroup({
   const id = useId();
   return (
     <div className={styles.group} role="group" aria-labelledby={id}>
-      <span className={styles.groupLabel} id={id}>
+      <span className={typeLook("secondary", styles.groupLabel)} id={id}>
         {label}
       </span>
       <div className={styles.groupControls}>{children}</div>
-      {typeof note === "string" && <p className={styles.groupNote}>{note}</p>}
+      {typeof note === "string" && <p className={typeLook("secondary", styles.groupNote)}>{note}</p>}
     </div>
   );
 }
@@ -258,7 +268,11 @@ export function PopoverItem({
   readonly children: ReactNode;
 }) {
   return (
-    <button type="button" className={classes(styles.item, tone === "danger" && styles.danger)} onClick={onClick}>
+    <button
+      type="button"
+      className={classes(typeLook("body", styles.item), tone === "danger" && styles.danger)}
+      onClick={onClick}
+    >
       {children}
     </button>
   );
@@ -275,7 +289,7 @@ export function PopoverLink({
   readonly children: ReactNode;
 }) {
   return (
-    <a className={styles.item} href={href} onClick={onClick}>
+    <a className={typeLook("body", styles.item)} href={href} onClick={onClick}>
       {children}
     </a>
   );

@@ -41,10 +41,7 @@
 
 .title {
   margin: 0;
-  font-size: var(--fs-app-title);
-  line-height: var(--lh-115);
   color: var(--ui-title);
-  font-weight: var(--weight-semibold);
 }
 
 .mark + .title {
@@ -53,13 +50,10 @@
 
 .lead {
   margin: var(--sp-16) 0 0;
-  font-size: var(--fs-16);
-  line-height: var(--lh-160);
   color: var(--ui-text-muted);
 }
 
 .number {
-  font-variant-numeric: tabular-nums;
   color: var(--ui-text);
 }
 
@@ -80,8 +74,6 @@
 /* Why the login is showing: the session ended while the app was open. */
 .notice {
   margin: var(--sp-16) 0 0;
-  font-size: var(--fs-16);
-  line-height: var(--lh-160);
   color: var(--ui-text-muted);
 }
 
@@ -109,8 +101,6 @@
 
 .countdown {
   margin: 0;
-  font-size: var(--fs-14);
-  font-variant-numeric: tabular-nums;
   color: var(--ui-text-muted);
 }
 

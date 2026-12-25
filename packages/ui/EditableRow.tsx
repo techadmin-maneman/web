@@ -26,6 +26,7 @@ import { InlineMessage } from "./InlineMessage.tsx";
 import { classes } from "./classes.ts";
 import type { FieldControl } from "./Field.tsx";
 import { useOneAtATime } from "./useOneAtATime.ts";
+import { typeLook } from "./type.ts";
 import styles from "./editable-row.module.css";
 
 /** The words a row says, in each app's own. */
@@ -186,6 +187,9 @@ function useEditing<Draft>(
   return { draft, setDraft, refusal, saved, busy, changeButton, reading, form, open, dismiss, keep, mayChange };
 }
 
+/** A row's name is as large as its value; an item's stands small above its words. */
+const nameLook = (item = false) => typeLook(item ? "secondary" : "body", styles.label);
+
 /**
  * The row as it reads: its name, its value, and Change for a person who may change it, "Saved" beside once a change
  * is kept. On a page it is drawn as the redesign draws a setting, the value and Change at the row's end; in a drawer
@@ -193,6 +197,7 @@ function useEditing<Draft>(
  */
 function ReadingRow(props: {
   readonly label: string;
+  readonly item?: boolean;
   readonly note?: ReactNode;
   readonly value: ReactNode;
   readonly words: EditingWords;
@@ -220,15 +225,15 @@ function ReadingRow(props: {
       data-roomed=""
     >
       {props.note === undefined ? (
-        <span className={styles.label}>{props.label}</span>
+        <span className={nameLook(props.item)}>{props.label}</span>
       ) : (
         <span className={styles.naming}>
-          <span className={styles.label}>{props.label}</span>
-          <span className={styles.note}>{props.note}</span>
+          <span className={nameLook(props.item)}>{props.label}</span>
+          <span className={typeLook("secondary", styles.note)}>{props.note}</span>
         </span>
       )}
       <span className={styles.reading}>
-        <span id={valueId} className={styles.shown}>
+        <span id={valueId} className={typeLook("body", styles.shown)}>
           {props.value}
         </span>
         {props.saved && (
@@ -297,7 +302,9 @@ const Save = <Draft,>({ row, words }: { row: Editing<Draft>; words: EditingWords
 );
 
 /** The row opened in place: its box beside its name, Save and Cancel, and why a change was refused beneath. */
-function InlineEditing<Draft>(props: OpenProps<Draft> & { readonly id?: string; readonly className?: string }) {
+function InlineEditing<Draft>(
+  props: OpenProps<Draft> & { readonly id?: string; readonly className?: string; readonly item: boolean },
+) {
   const { row, words, unit } = props;
   const { control, errorId } = useControl(row.refusal !== null);
   if (row.draft === null) return null;
@@ -314,13 +321,13 @@ function InlineEditing<Draft>(props: OpenProps<Draft> & { readonly id?: string; 
         void row.keep();
       }}
     >
-      <label className={styles.label} htmlFor={control.id}>
+      <label className={nameLook(props.item)} htmlFor={control.id}>
         {props.label}
       </label>
       <span className={styles.edit}>
         <span className={styles.boxes}>
           {props.children(control, row.draft, row.setDraft)}
-          {unit !== undefined && <span className={styles.unit}>{unit}</span>}
+          {unit !== undefined && <span className={typeLook("body", styles.unit)}>{unit}</span>}
         </span>
         <span className={styles.actions}>
           <Save row={row} words={words} />
@@ -353,12 +360,12 @@ function ChangeDialog<Draft>({ label, value, words, unit, row, children }: OpenP
           void row.keep();
         }}
       >
-        <h2 id={titleId} className={styles.dialogTitle}>
+        <h2 id={titleId} className={typeLook("section", styles.dialogTitle)}>
           <label htmlFor={control.id}>{label}</label>
         </h2>
         <span className={styles.boxes}>
           {children(control, row.draft, row.setDraft)}
-          {unit !== undefined && <span className={styles.unit}>{unit}</span>}
+          {unit !== undefined && <span className={typeLook("body", styles.unit)}>{unit}</span>}
         </span>
         {row.refusal !== null && (
           <InlineMessage tone="error" id={errorId} className={styles.refusal}>
@@ -366,7 +373,7 @@ function ChangeDialog<Draft>({ label, value, words, unit, row, children }: OpenP
           </InlineMessage>
         )}
         {words.now !== undefined && (
-          <p className={styles.now}>
+          <p className={typeLook("secondary", styles.now)}>
             {words.now}: {value}
           </p>
         )}
@@ -412,6 +419,7 @@ export function EditableRow<Draft>({
     return (
       <ReadingRow
         label={label}
+        item={item}
         note={note}
         value={value}
         words={words}
@@ -433,7 +441,7 @@ export function EditableRow<Draft>({
   }
 
   return (
-    <InlineEditing label={label} value={value} words={words} unit={unit} row={row} id={id} className={look}>
+    <InlineEditing label={label} value={value} words={words} unit={unit} row={row} id={id} className={look} item={item}>
       {children}
     </InlineEditing>
   );

@@ -11,6 +11,7 @@ import { useId, useState } from "react";
 import type { Job } from "../api.ts";
 import { steps } from "../content.ts";
 import { sayKnown, theirs } from "../lang/index.ts";
+import { typeLook } from "@maneman/ui/type";
 import sheet from "./cannot-fit.module.css";
 import styles from "./came-off-early.module.css";
 
@@ -30,7 +31,7 @@ function ReasonSheet(props: {
     <Sheet labelledBy={titleId} rises={false} onClose={props.onCancel}>
       <SheetClose onClose={props.onCancel}>{copy.dismiss}</SheetClose>
       <SheetPanel className={sheet.panel}>
-        <h2 className={sheet.title} id={titleId}>
+        <h2 className={typeLook("section", sheet.title)} id={titleId}>
           {copy.title}
         </h2>
         <div className={sheet.reasons} role="group" aria-labelledby={titleId}>
@@ -85,7 +86,7 @@ export function CameOffEarly({
           {copy.action}
         </TextButton>
       ) : (
-        <p className={styles.said}>
+        <p className={typeLook("secondary", styles.said)}>
           <span>{copy.said(theirs(sayKnown(label)))}</span>
           <TextButton className={sheet.action} onClick={ask}>
             {copy.change}

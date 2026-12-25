@@ -9,6 +9,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { TextButton } from "./TextLink.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./toolbar.module.css";
 import { tables } from "./words.ts";
 
@@ -28,7 +29,7 @@ export function Toolbar({
   return (
     <div className={classes(styles.toolbar, className)} role="search" aria-label={label}>
       {children}
-      {end !== undefined && <div className={styles.end}>{end}</div>}
+      {end !== undefined && <div className={typeLook("secondary", styles.end)}>{end}</div>}
     </div>
   );
 }

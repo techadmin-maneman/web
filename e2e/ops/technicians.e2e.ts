@@ -162,8 +162,9 @@ test("says in the roster when a technician’s next leave begins, or until when 
   const row = page.getByRole("row").filter({ hasText: "Sandeep Yadav" });
   const away = row.getByText("Away until 6 Oct").filter({ visible: true });
   await expect(away).toBeVisible();
-  // In the board's small capitals, not in sans capitals.
-  await expect(away).toHaveCSS("font-variant-caps", "all-small-caps");
+  // In ordinary letters, neither small capitals nor capitals.
+  await expect(away).toHaveCSS("font-variant-caps", "normal");
+  await expect(away).toHaveCSS("text-transform", "none");
 });
 
 // A technician off sick or a lost phone meant finding them in three sections, and the panel had no address.

@@ -11,6 +11,7 @@ import type { Technician } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { dispatch, technicians } from "../content.ts";
 import { dispatchPath } from "../route.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./technicians.module.css";
 import { techniciansApi } from "./technicians-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -30,7 +31,7 @@ function WorkStrip({ technicianId }: { technicianId: string }) {
   // With no visit timed and none run over, there is nothing to say, and no empty line is left.
   if (work === undefined || (work.average_minutes === null && !work.runs_over)) return null;
   return (
-    <p className={styles.strip}>
+    <p className={typeLook("body", styles.strip)}>
       {work.average_minutes !== null && <span>{copy.average(lengthShort(work.average_minutes))}</span>}
       {work.runs_over && <span className={styles.over}>{copy.runsOver}</span>}
     </p>
@@ -67,11 +68,14 @@ function Visits({ technician }: { technician: Technician }) {
               aria-current={date === today ? "date" : undefined}
             >
               {date === today ? copy.today(plainDay(date)) : plainDay(date)}
-              <span className={styles.dayHours}>{hoursOf(technician, date)}</span>
+              <span className={typeLook("secondary", styles.dayHours)}>{hoursOf(technician, date)}</span>
             </dt>
             {blocks.map((block) => (
               <dd key={block.appointment_id}>
-                <OpsLink className={styles.weekVisit} to={dispatchPath({ from: date, visit: block.appointment_id })}>
+                <OpsLink
+                  className={typeLook("secondary", styles.weekVisit)}
+                  to={dispatchPath({ from: date, visit: block.appointment_id })}
+                >
                   {copy.visit(
                     clockOf(block.starts_at),
                     block.client,

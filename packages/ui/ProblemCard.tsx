@@ -5,6 +5,7 @@
 
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
+import { strong, typeLook } from "./type.ts";
 import styles from "./problem-card.module.css";
 
 const HEADINGS = { 2: "h2", 3: "h3" } as const;
@@ -36,14 +37,14 @@ export function ProblemCard({
 }) {
   const body = (
     <>
-      <span className={styles.title}>{title}</span>
-      {children !== undefined && <span className={styles.body}>{children}</span>}
+      <span className={typeLook("secondary", classes(strong, styles.title))}>{title}</span>
+      {children !== undefined && <span className={typeLook("secondary", styles.body)}>{children}</span>}
     </>
   );
   if (onOpen === undefined && runIn) {
     return (
       <div className={classes(styles.card, className)} role={live ? "alert" : undefined}>
-        <p className={styles.runIn}>
+        <p className={typeLook("secondary", styles.runIn)}>
           <span className={styles.runInTitle}>{title}</span> {children}
         </p>
       </div>
@@ -54,8 +55,8 @@ export function ProblemCard({
     const Title = level === undefined ? "div" : HEADINGS[level];
     return (
       <div className={classes(styles.card, className)} role={live ? "alert" : undefined}>
-        <Title className={styles.title}>{title}</Title>
-        {children !== undefined && <div className={styles.body}>{children}</div>}
+        <Title className={typeLook("secondary", classes(strong, styles.title))}>{title}</Title>
+        {children !== undefined && <div className={typeLook("secondary", styles.body)}>{children}</div>}
       </div>
     );
   }

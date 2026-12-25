@@ -14,6 +14,8 @@ import { arrivalHours, booking, home, messages, ONE_VISIT, VISIT_TYPES } from ".
 import { AddToCalendar } from "../../visits/index.ts";
 import { whatsappWith } from "../../lib/whatsapp.ts";
 import { NoteSheet } from "../NoteSheet.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import bookingSheet from "../booking.module.css";
 import styles from "./outcome-steps.module.css";
 import { firstNameOf } from "@rules/lib/names.ts";
@@ -37,7 +39,7 @@ export function ExpiredStep({ onPickAgain, onClose }: { onPickAgain: () => void;
         <h2 className={styles.title} id={TITLE_ID}>
           {copy.title}
         </h2>
-        <p className={styles.line}>{copy.line}</p>
+        <p className={typeLook("secondary", styles.line)}>{copy.line}</p>
       </div>
     </Frame>
   );
@@ -65,7 +67,7 @@ export function WaitStep(props: { title: string; line?: string; waiting?: boolea
         <h2 className={styles.title} id={TITLE_ID}>
           {props.title}
         </h2>
-        {props.line !== undefined && <p className={styles.line}>{props.line}</p>}
+        {props.line !== undefined && <p className={typeLook("secondary", styles.line)}>{props.line}</p>}
       </div>
     </Frame>
   );
@@ -74,7 +76,7 @@ export function WaitStep(props: { title: string; line?: string; waiting?: boolea
 /** A name beside its value on the navy, as the design's booked screen lists them. */
 function Fact({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <div className={styles.fact}>
+    <div className={typeLook("secondary", styles.fact)}>
       <dt>{name}</dt>
       <dd>{children}</dd>
     </div>
@@ -112,7 +114,7 @@ export function ConfirmedStep(props: {
           <Icon d={ICONS.tick} size="lg" />
         </span>
         {/* What was booked names the sheet; the day beneath it is drawn the larger, as the design draws it. */}
-        <h2 className={styles.confirmedLabel} id={TITLE_ID}>
+        <h2 className={typeLook("secondary", classes(strong, styles.confirmedLabel))} id={TITLE_ID}>
           {props.moving === undefined ? label : copy.moved}
         </h2>
         <p className={styles.confirmedDate}>{keptWhole(weekdayDate(hold.date))}</p>

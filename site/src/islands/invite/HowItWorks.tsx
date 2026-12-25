@@ -1,5 +1,7 @@
 import { Disclosure } from "@maneman/ui/Disclosure";
 import { referral } from "../../content/referral.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./Invite.module.css";
 
 interface Step {
@@ -14,11 +16,11 @@ function Steps({ steps }: { steps: readonly Step[] }) {
     <ol class={styles.stepList}>
       {steps.map((step) => (
         <li key={step.n} class={styles.step}>
-          <span class={styles.stepNumber}>{step.n}</span>
+          <span class={typeLook("body", styles.stepNumber)}>{step.n}</span>
           <div>
-            <h3 class={styles.stepTitle}>{step.title}</h3>
-            {step.lead !== undefined && <p class={styles.stepLead}>{step.lead}</p>}
-            <p class={styles.stepBody}>{step.body}</p>
+            <h3 class={typeLook("body", classes(strong, styles.stepTitle))}>{step.title}</h3>
+            {step.lead !== undefined && <p class={typeLook("body", styles.stepLead)}>{step.lead}</p>}
+            <p class={typeLook("secondary", styles.stepBody)}>{step.body}</p>
           </div>
         </li>
       ))}
@@ -37,12 +39,17 @@ export function HowItWorks(props: { on: "both" | "laptop" | "phone"; of?: "servi
     <>
       {props.on !== "phone" && (
         <div class={styles.steps}>
-          <h2 class={styles.stepsTitle}>{title}</h2>
+          <h2 class={typeLook("secondary", classes(strong, styles.stepsTitle))}>{title}</h2>
           <Steps steps={steps} />
         </div>
       )}
       {props.on !== "laptop" && (
-        <Disclosure look="ruled" summary={title} className={styles.howFold} summaryClassName={styles.howSummary ?? ""}>
+        <Disclosure
+          look="ruled"
+          summary={title}
+          className={styles.howFold}
+          summaryClassName={typeLook("secondary", classes(strong, styles.howSummary))}
+        >
           <Steps steps={steps} />
         </Disclosure>
       )}

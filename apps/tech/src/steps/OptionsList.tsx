@@ -13,6 +13,8 @@ import { plainDate } from "@maneman/web-kit/plain-date";
 import { useCallback } from "react";
 import { api, type Job, type Options } from "../api.ts";
 import { options as copy } from "../content.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import shared from "./steps.module.css";
 import styles from "./options-list.module.css";
 
@@ -30,7 +32,7 @@ function Prices({ option }: { option: Package }) {
   return (
     <dl className={styles.prices}>
       {rows.map(([term, value]) => (
-        <div key={term} className={styles.price}>
+        <div key={term} className={typeLook("secondary", styles.price)}>
           <dt>{term}</dt>
           <dd>{value}</dd>
         </div>
@@ -55,14 +57,14 @@ function Product(props: {
     <li className={styles.product}>
       {onPick === undefined ? (
         <>
-          <h3 className={styles.name}>{product.name}</h3>
-          {description !== undefined && <p className={styles.line}>{description}</p>}
+          <h3 className={typeLook("card", styles.name)}>{product.name}</h3>
+          {description !== undefined && <p className={typeLook("secondary", styles.line)}>{description}</p>}
         </>
       ) : (
         <Radio
           name="pick"
           className={styles.pick}
-          label={<span className={styles.name}>{product.name}</span>}
+          label={<span className={typeLook("card", styles.name)}>{product.name}</span>}
           detail={description}
           checked={picked}
           onChange={() => {
@@ -81,7 +83,7 @@ function Product(props: {
 function Looks({ looks }: { looks: Options["looks"] }) {
   return (
     <section className={shared.field} aria-labelledby="looks-title">
-      <h2 className={styles.head} id="looks-title">
+      <h2 className={typeLook("secondary", classes(strong, styles.head))} id="looks-title">
         {copy.looksTitle}
       </h2>
       <div className={styles.looks}>
@@ -111,7 +113,7 @@ export function OptionsList({
     <>
       <section className={styles.products} aria-labelledby="prices-title">
         <SectionHead id="prices-title" ruled={false} title={copy.prices} end={copy.inclGst} />
-        {job.products.length === 0 && <p className={styles.quiet}>{copy.none}</p>}
+        {job.products.length === 0 && <p className={typeLook("secondary", styles.quiet)}>{copy.none}</p>}
         {/* A list of products, which is one choice where the client picks. */}
         <div role={choosing ? "radiogroup" : undefined} aria-labelledby={choosing ? "prices-title" : undefined}>
           <ul className={styles.list}>
@@ -128,7 +130,7 @@ export function OptionsList({
         </div>
         {loaded.state === "failed" && (
           <div className={styles.failed}>
-            <p className={styles.quiet}>{copy.pricesFailed}</p>
+            <p className={typeLook("secondary", styles.quiet)}>{copy.pricesFailed}</p>
             <Button variant="outline" size="control" onClick={retry}>
               {copy.retry}
             </Button>

@@ -13,6 +13,7 @@ import { useSyncWords } from "../frame/SyncLabel.tsx";
 import { queue, replay, type Queued } from "../store/outbox.ts";
 import { AskWaiting } from "./AskWaiting.tsx";
 import { changedAt, ownPatchOf } from "./own-patch-standing.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./own-patch.module.css";
 
 /** How often the card is read again while the client is still to answer. */
@@ -72,9 +73,11 @@ export function OwnPatchAsk(props: {
       <TextButton className={styles.again} disabled={held || busy} onClick={() => void once(askAgain)}>
         {copy.sendAgain}
       </TextButton>
-      <h2 className={styles.title}>{copy.accepts}</h2>
-      <p className={styles.line}>{copy.line}</p>
-      {price !== null && <p className={styles.line}>{price === 0 ? copy.free : copy.price(rupees(price))}</p>}
+      <h2 className={typeLook("card", styles.title)}>{copy.accepts}</h2>
+      <p className={typeLook("body", styles.line)}>{copy.line}</p>
+      {price !== null && (
+        <p className={typeLook("body", styles.line)}>{price === 0 ? copy.free : copy.price(rupees(price))}</p>
+      )}
     </div>
   );
 }

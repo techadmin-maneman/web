@@ -17,6 +17,8 @@ import { careHoursOf } from "../lib/counts.ts";
 import { useSession } from "../session.ts";
 import { IssueState, issueTitle } from "../visits/index.ts";
 import { IssueActions } from "./IssueActions.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./issue.module.css";
 
 /** A line's dot: the client's own ringed, the end of it in green, everything of ours filled. */
@@ -53,20 +55,20 @@ function IssueBody({ issue, onChanged }: { issue: Issue; onChanged: () => void }
   return (
     <div className={styles.page}>
       <IssueState state={issue.state} />
-      <h1 className={styles.title}>{issueTitle(issue)}</h1>
-      <p className={styles.raised}>{issues.raised(issue.reference, dayTime(issue.raised_at))}</p>
+      <h1 className={typeLook("section", styles.title)}>{issueTitle(issue)}</h1>
+      <p className={typeLook("secondary", styles.raised)}>{issues.raised(issue.reference, dayTime(issue.raised_at))}</p>
       {issue.visit_id !== null && (
         <ListRows>
           <ListRow icon={CLIENT_ICONS.calendar} title={issues.page.theVisit} to={`/visits/${issue.visit_id}`} chevron />
         </ListRows>
       )}
       {photosFailed && (
-        <p className={styles.problem} role="alert">
+        <p className={typeLook("secondary", styles.problem)} role="alert">
           {issues.raise.photoFailed}
         </p>
       )}
       <section aria-labelledby="log">
-        <h2 className={styles.section} id="log">
+        <h2 className={typeLook("secondary", classes(strong, styles.section))} id="log">
           {issues.page.log}
         </h2>
         <Timeline items={logOf(issue, waiting)} />
@@ -88,7 +90,7 @@ export function IssueScreen({ id }: { id: string }) {
         loaded: ({ issues: log }) => {
           const issue = found(log);
           return issue === undefined ? (
-            <p className={styles.none}>{issues.page.notFound}</p>
+            <p className={typeLook("secondary", styles.none)}>{issues.page.notFound}</p>
           ) : (
             <IssueBody issue={issue} onChanged={retry} />
           );

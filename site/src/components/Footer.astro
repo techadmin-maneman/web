@@ -3,9 +3,10 @@
 // lockup, its line and the number; the links in groups, each city served among them, side by side on a wide screen and
 // folded on a phone; then the notices, and the company as the law has it named (ADR 0386). It has no Book: a page's own
 // call to book is above it.
-import { capsLook } from "@maneman/ui/Caps";
+import { classes } from "@maneman/ui/classes";
 import { DisclosureSign, ruledDisclosureLook as ruled } from "@maneman/ui/Disclosure";
 import { textLinkLook } from "@maneman/ui/TextLink";
+import { strong, typeLook } from "@maneman/ui/type";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { areasPage, cityPage } from "../content/guides.ts";
@@ -69,7 +70,7 @@ const year = new Date().getFullYear();
           <div class="reach">
             {showWhatsapp && (
               <a
-                class={textLinkLook({ tone: "ink", quiet: true, className: "item number" })}
+                class={textLinkLook({ tone: "ink", quiet: true, className: typeLook("body", "item number") })}
                 href={whatsappChat(whatsapp.number)}
               >
                 <Icon name="whatsapp" size="sm" />
@@ -77,7 +78,10 @@ const year = new Date().getFullYear();
               </a>
             )}
             {showCall && (
-              <a class={textLinkLook({ tone: "ink", quiet: true, className: "item number" })} href={call.href}>
+              <a
+                class={textLinkLook({ tone: "ink", quiet: true, className: typeLook("body", "item number") })}
+                href={call.href}
+              >
                 <Icon name="phone" size="sm" />
                 {keptWhole(call.label)}
               </a>
@@ -88,10 +92,10 @@ const year = new Date().getFullYear();
       <nav class="groups" aria-label={footer.pagesLabel}>
         {groups.map((group) => (
           <div class="group">
-            <span class={capsLook("title")}>{group.title}</span>
+            <span class={typeLook("caption", classes(strong, "title"))}>{group.title}</span>
             {/* A phone's row: the links after it show while it is open, with no script, and once in the page. */}
             <details class={ruled.details}>
-              <summary class={ruled.summary}>
+              <summary class={typeLook("body", ruled.summary)}>
                 <span>{group.title}</span>
                 <DisclosureSign />
               </summary>
@@ -99,7 +103,7 @@ const year = new Date().getFullYear();
             <div class="links">
               {group.links.map((link) => (
                 <a
-                  class={textLinkLook({ tone: "ink", quiet: true, className: "item" })}
+                  class={textLinkLook({ tone: "ink", quiet: true, className: typeLook("body", "item") })}
                   href={link.href}
                   data-city={link.city}
                 >
@@ -113,21 +117,21 @@ const year = new Date().getFullYear();
     </div>
     <nav class="legal" aria-label={legal.title}>
       {legal.links.map((link) => (
-        <a class={textLinkLook({ tone: "ink", quiet: true, className: "item small" })} href={link.href}>
+        <a class={textLinkLook({ tone: "ink", quiet: true, className: typeLook("caption", "item") })} href={link.href}>
           {link.label}
         </a>
       ))}
       {CONSENT_BAR_SHOWN && (
         <button
           type="button"
-          class={textLinkLook({ tone: "ink", quiet: true, className: "item small" })}
+          class={textLinkLook({ tone: "ink", quiet: true, className: typeLook("caption", "item") })}
           data-cookie-choices
         >
           {consentBar.change}
         </button>
       )}
     </nav>
-    <div class="registered">
+    <div class={typeLook("caption", "registered")}>
       <span>{`${footer.copyright} ${String(year)} ${registered.name}`}</span>
       <span>{registered.cin}</span>
       <span>{registered.office}</span>
@@ -195,7 +199,6 @@ const year = new Date().getFullYear();
     margin-top: var(--sp-20);
   }
   .item {
-    font-size: var(--fs-16);
     color: var(--site-on-navy);
     overflow-wrap: anywhere;
   }
@@ -204,7 +207,6 @@ const year = new Date().getFullYear();
     display: inline-flex;
     align-items: center;
     gap: var(--sp-8);
-    font-variant-numeric: tabular-nums;
   }
   .groups {
     border-top: var(--hairline) solid var(--site-navy-rule);
@@ -215,7 +217,6 @@ const year = new Date().getFullYear();
   .title {
     display: none;
     margin-bottom: var(--sp-8);
-    font-size: var(--fs-14);
     color: var(--site-on-navy-muted);
   }
   details {
@@ -224,7 +225,6 @@ const year = new Date().getFullYear();
   summary {
     min-height: var(--btn-client);
     padding-block: var(--sp-12);
-    font-size: var(--fs-16);
     font-weight: var(--weight-medium);
   }
   summary :global(svg) {
@@ -246,18 +246,17 @@ const year = new Date().getFullYear();
     gap: 0 var(--sp-16);
     margin-top: var(--sp-16);
   }
-  .small {
-    font-size: var(--fs-14);
-  }
   .registered {
     display: flex;
     flex-wrap: wrap;
     gap: var(--sp-4) var(--sp-24);
     margin-top: var(--sp-16);
-    font-size: var(--fs-14);
-    line-height: var(--lh-145);
     color: var(--site-on-navy-muted);
     text-wrap: balance;
+  }
+  /* An address longer than the line breaks within it. */
+  .registered > * {
+    min-width: 0;
   }
   .officer {
     white-space: nowrap;

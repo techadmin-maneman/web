@@ -16,7 +16,6 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { CellDetail, FIGURE, givesWay, Table, type GivesWay } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
-import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
 import { addDays, listDate, todayInIndia } from "@maneman/web-kit/dates";
@@ -37,6 +36,7 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { AddTechnician } from "./TechnicianForms.tsx";
 import { SwitchedOff } from "./SwitchedOff.tsx";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./technicians.module.css";
 import styles from "./technicians-screen.module.css";
 import { techniciansApi } from "./technicians-api.ts";
@@ -69,7 +69,7 @@ function Service({ figures }: { figures: TechnicianWork | undefined }) {
       <span className={figures.runs_over ? shared.over : undefined}>{copy.average(average)}</span>
       {/* The average is of the jobs the phone timed, so it says so when that is not all of them. */}
       {figures.timed_jobs < figures.jobs && (
-        <span className={shared.base}>{copy.base(figures.timed_jobs, figures.jobs)}</span>
+        <span className={typeLook("secondary", shared.base)}>{copy.base(figures.timed_jobs, figures.jobs)}</span>
       )}
     </>
   );
@@ -93,7 +93,7 @@ function LeaveCell({ leave, today }: { leave: readonly Leave[]; today: string })
   if (next === undefined) return <NoValue />;
   const year = Number(today.slice(0, 4));
   if (next.from <= today)
-    return <span className={capsLook(shared.away)}>{technicians.away(listDate(next.to, year))}</span>;
+    return <span className={typeLook("body", shared.away)}>{technicians.away(listDate(next.to, year))}</span>;
   return <span>{technicians.from(listDate(next.from, year))}</span>;
 }
 

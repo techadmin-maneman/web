@@ -40,7 +40,6 @@
     align-items: center;
     padding: 0 var(--mobile-pad);
     border-right: var(--hairline) solid;
-    font-size: var(--mobile-text);
   }
 
   .onPaper .prefix {
@@ -59,9 +58,6 @@
     padding: 0 var(--mobile-pad);
     border: 0;
     background: transparent;
-    font: inherit;
-    font-size: var(--mobile-text);
-    font-variant-numeric: tabular-nums;
     letter-spacing: var(--tracking-number);
     color: inherit;
   }

@@ -10,6 +10,8 @@ import { smallJpeg } from "@maneman/web-kit/small-jpeg";
 import { PROBLEM_PHOTOS_MAX } from "@rules/policy/problems.ts";
 import { useEffect, useState } from "react";
 import { issues } from "../content.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./raise.module.css";
 
 /** A page address for each photograph, given back as they go. */
@@ -57,7 +59,7 @@ export function RaisePhotos({
   };
   return (
     <section aria-labelledby="photos">
-      <h2 className={styles.title} id="photos">
+      <h2 className={typeLook("secondary", classes(strong, styles.title))} id="photos">
         {copy.photos} <span className={styles.hint}>{copy.photosHint}</span>
       </h2>
       <div className={styles.photos}>
@@ -82,7 +84,7 @@ export function RaisePhotos({
         )}
       </div>
       {failed && (
-        <p className={styles.problem} role="alert">
+        <p className={typeLook("secondary", styles.problem)} role="alert">
           {copy.photoUnread}
         </p>
       )}

@@ -12,6 +12,7 @@ import { columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useCallback } from "react";
 import type { paths } from "../api-schema.ts";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { supplyPlan } from "../content/supply-plan.ts";
 import { useIsPhone } from "../lib/media.ts";
@@ -159,7 +160,7 @@ export function AccuracyPart({ city }: { city: string }) {
   const [loaded, retry] = useLoad(load);
   return (
     <>
-      <h3 className={classes(form.ruleTitle, styles.accuracy)}>{copy.title}</h3>
+      <h3 className={classes(typeLook("card", form.ruleTitle), styles.accuracy)}>{copy.title}</h3>
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && <Measured accuracy={loaded.value} />}

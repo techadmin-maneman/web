@@ -3,7 +3,6 @@
 // from Care, and the line beneath points to reporting what went wrong. The stars the visit carries are shown, however
 // they were given: here, on another phone, or by a tap whose answer never came back.
 
-import { capsLook } from "@maneman/ui/Caps";
 import { StarRating } from "@maneman/ui/StarRating";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -11,6 +10,7 @@ import { useState } from "react";
 import { api, type VisitDetail } from "../api.ts";
 import { visits } from "../content.ts";
 import { AppLink } from "../frame/Shell.tsx";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./visits.module.css";
 import styles from "./visit-screen.module.css";
 
@@ -35,7 +35,7 @@ export function RateVisit({ visit, onRefused }: { visit: VisitDetail; onRefused:
     });
   return (
     <section aria-labelledby="rating">
-      <h2 className={capsLook(shared.label)} id="rating">
+      <h2 className={typeLook("card", shared.label)} id="rating">
         {copy.title}
       </h2>
       <StarRating
@@ -46,9 +46,9 @@ export function RateVisit({ visit, onRefused }: { visit: VisitDetail; onRefused:
         {...(rated === null ? { onRate: (stars: number) => void rate(stars) } : {})}
       />
       <div role="status">
-        {rated !== null && !rated.low && <p className={styles.invoiceLine}>{copy.thanks}</p>}
+        {rated !== null && !rated.low && <p className={typeLook("body", styles.invoiceLine)}>{copy.thanks}</p>}
         {rated?.low === true && (
-          <p className={styles.invoiceLine}>
+          <p className={typeLook("body", styles.invoiceLine)}>
             {copy.low}{" "}
             <AppLink className={textLinkLook({ inline: true })} to={`/visits/issues/new?visit=${visit.id}`}>
               {copy.report}
@@ -57,7 +57,7 @@ export function RateVisit({ visit, onRefused }: { visit: VisitDetail; onRefused:
         )}
       </div>
       {failed && (
-        <p className={styles.invoiceLine} role="alert">
+        <p className={typeLook("body", styles.invoiceLine)} role="alert">
           {copy.failed}
         </p>
       )}

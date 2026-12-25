@@ -13,6 +13,7 @@ import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { useState, type RefObject } from "react";
 import { type DeletionRequest } from "../api.ts";
 import { deletions } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./deletions-screen.module.css";
 import shared from "./erasure.module.css";
 import { ErasureLists } from "./ErasureLists.tsx";
@@ -43,7 +44,7 @@ export function ConfirmDelete({
 
   return (
     <div className={shared.confirm} ref={panel} tabIndex={-1} role="group" aria-label={copy.confirmLabel(request.name)}>
-      <p className={shared.warning}>{copy.warning}</p>
+      <p className={typeLook("body", shared.warning)}>{copy.warning}</p>
       <ErasureLists />
       <Checkbox
         className={shared.checkLine}

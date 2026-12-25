@@ -10,6 +10,5 @@
 .page {
   order: -1;
   margin-right: auto;
-  font-size: var(--fs-14);
   color: var(--ui-text-muted);
 }

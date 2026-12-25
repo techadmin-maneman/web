@@ -13,6 +13,7 @@ import { marketing as copy } from "../content/marketing.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { whole } from "./figures.ts";
 import type { Marketing } from "./marketing-api.ts";
+import { typeLook } from "@maneman/ui/type";
 import s from "./marketing.module.css";
 
 type SpendDay = Marketing["spend_days"][number];
@@ -162,7 +163,7 @@ export function ByDay({ read }: { read: Marketing }) {
   };
   return (
     <Panel titleId="by-day" title={words.title}>
-      <div className={s.keys}>
+      <div className={typeLook("secondary", s.keys)}>
         <Key look={s.google}>{words.google}</Key>
         <Key look={s.meta}>{words.meta}</Key>
         {before !== null && <Key look={s.before}>{words.before(days.length)}</Key>}

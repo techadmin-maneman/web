@@ -10,9 +10,10 @@ import { ProgressLine, StepProgress, stepStates } from "@maneman/ui/Progress";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { Stepper } from "@maneman/ui/Stepper";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
-import { typeLook } from "@maneman/ui/type";
+import { strong, typeLook } from "@maneman/ui/type";
 import { useState } from "react";
 import { parts as words } from "./words.ts";
+import { classes } from "@maneman/ui/classes";
 import styles from "./parts.module.css";
 
 function Buttons() {
@@ -128,8 +129,8 @@ function Counts() {
       <SectionHead id="parts-stepper" title={words.stepper.head} />
       <div className={styles.counted}>
         <div>
-          <p className={styles.name}>{words.stepper.name}</p>
-          <p className={styles.meta}>{words.stepper.usual}</p>
+          <p className={typeLook("body", classes(strong, styles.name))}>{words.stepper.name}</p>
+          <p className={typeLook("secondary", styles.meta)}>{words.stepper.usual}</p>
         </div>
         <Stepper
           value={count}
@@ -151,18 +152,18 @@ function Progress() {
       <div className={styles.stack}>
         <div>
           <StepProgress steps={stepStates(6, 2)} />
-          <p className={styles.apart}>
+          <p className={typeLook("secondary", styles.apart)}>
             <span>{words.progress.steps(3, 6)}</span>
             <span className={styles.strong}>{words.progress.all}</span>
           </p>
         </div>
         <div className={styles.line}>
           <ProgressLine value={0.5} />
-          <span className={styles.meta}>{words.progress.scanned}</span>
+          <span className={typeLook("secondary", styles.meta)}>{words.progress.scanned}</span>
         </div>
         <div className={styles.line}>
           <ProgressLine value={0.4} tone="accent" />
-          <span className={styles.meta}>{words.progress.wait}</span>
+          <span className={typeLook("secondary", styles.meta)}>{words.progress.wait}</span>
         </div>
       </div>
     </section>
@@ -187,15 +188,15 @@ export function PartsScreen() {
   return (
     <div className={styles.screen} data-look="light">
       <main className={styles.body}>
-        <h1 className={typeLook("title-2", styles.title)}>{words.title}</h1>
-        <p className={styles.meta}>{words.intro}</p>
+        <h1 className={typeLook("page", styles.title)}>{words.title}</h1>
+        <p className={typeLook("secondary", styles.meta)}>{words.intro}</p>
         <section aria-labelledby="parts-type">
           <SectionHead id="parts-type" title={words.type.head} />
-          <p className={typeLook("title-2", styles.title)}>{words.type.screen}</p>
+          <p className={typeLook("page", styles.title)}>{words.type.screen}</p>
           <SectionHead level={3} title={words.type.section} ruled={false} />
           <SectionHead level={3} size="list" title={words.type.list} />
-          <p className={typeLook("body-large")}>{words.type.body}</p>
-          <p className={styles.meta}>{words.type.meta}</p>
+          <p className={typeLook("body")}>{words.type.body}</p>
+          <p className={typeLook("secondary", styles.meta)}>{words.type.meta}</p>
         </section>
         <Buttons />
         <Fields />
@@ -205,7 +206,7 @@ export function PartsScreen() {
         <Problems />
         <section aria-labelledby="parts-hindi" lang="hi">
           <SectionHead id="parts-hindi" title={words.hindi.head} />
-          <p className={typeLook("body-large")}>{words.hindi.body}</p>
+          <p className={typeLook("body")}>{words.hindi.body}</p>
         </section>
       </main>
       <ActionBar helper={words.bar.helper}>

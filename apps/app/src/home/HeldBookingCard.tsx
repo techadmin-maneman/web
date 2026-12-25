@@ -11,6 +11,7 @@ import { plainDay } from "@maneman/web-kit/plain-date";
 import { api, type HeldBooking, type Me } from "../api.ts";
 import { home, VISIT_TYPES } from "../content.ts";
 import { ReadFailed } from "./ReadFailed.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./home.module.css";
 import { usePayableRead } from "./payable-read.ts";
 
@@ -54,7 +55,7 @@ export function HeldLines({
     <>
       {bookings.map((held, at) => (
         <div className={styles.prompt} key={held.pay_url}>
-          <p className={styles.promptLine}>
+          <p className={typeLook("body")}>
             {copy.line(VISIT_TYPES[held.type].toLowerCase(), whenOf(held), untilOf(held))}
           </p>
           <TextLink

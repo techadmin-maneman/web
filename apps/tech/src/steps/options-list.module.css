@@ -7,7 +7,6 @@
 
 .quiet {
   margin: var(--sp-4) 0 var(--sp-8);
-  font-size: var(--fs-14);
   color: var(--ui-text-soft);
 }
 
@@ -25,14 +24,11 @@
 
 .name {
   margin: 0;
-  font-size: var(--fs-17);
-  font-weight: var(--weight-semibold);
   color: var(--ui-text);
 }
 
 .line {
   margin: var(--sp-2) 0 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-soft);
 }
 
@@ -52,7 +48,6 @@
   display: flex;
   justify-content: space-between;
   gap: var(--sp-12);
-  font-size: var(--fs-14);
   color: var(--ui-text-soft);
 }
 
@@ -63,7 +58,6 @@
 
 .price dd {
   color: var(--ui-text);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -81,8 +75,6 @@
 
 .head {
   margin: 0 0 var(--sp-8);
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
   color: var(--ui-text);
 }
 

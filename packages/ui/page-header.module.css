@@ -39,7 +39,6 @@
   /* The day and place above a title that is a sentence on them, on a line of their own. */
   .over {
     flex-basis: 100%;
-    font-size: var(--fs-13);
     color: var(--ui-text-muted);
   }
 
@@ -53,8 +52,8 @@
     white-space: nowrap;
   }
 
-  /* A phone's title keeps its style's own size (./type.module.css), its first line level with the search and the account
-     at its right, and with a record's initials or a way back at its left. */
+  /* On a phone its first line is level with the search and the account at its right, and with a record's initials or a way
+     back at its left. */
   @media (max-width: 600px) {
     .title {
       min-height: var(--tap);
@@ -113,16 +112,12 @@
     flex-basis: 100%;
     flex-wrap: wrap;
     gap: var(--sp-4) var(--sp-16);
-    font-size: var(--fs-14);
-    font-variant-numeric: tabular-nums;
     color: var(--ui-text-muted);
   }
 
   /* The page's figures on a line of their own beneath its title, as the design sets a page's lead. */
   .meta {
     flex-basis: 100%;
-    font-size: var(--fs-14);
-    font-variant-numeric: tabular-nums;
     color: var(--ui-text-muted);
   }
 

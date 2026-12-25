@@ -28,6 +28,7 @@ import { LaunchCheck } from "./ServedParts.tsx";
 import { ChosenForms, type ChosenForm } from "./Launches.tsx";
 import type { Asking } from "./useAreaSaves.ts";
 import { areasApi } from "./areas-api.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./served.module.css";
 
 const copy = areas.served.chosen;
@@ -174,7 +175,7 @@ function ChosenBar(props: ChosenBarProps & { readonly children: ReactNode }) {
   return (
     <Toolbar label={copy.count(count)} className={styles.chosen}>
       <span className={styles.countLine} id={CHOSEN_LINE}>
-        <span className={styles.count}>{copy.count(count)}</span>
+        <span className={typeLook("body", styles.count)}>{copy.count(count)}</span>
         <TextButton icon={ACTION_ICONS.x} tone="muted" compact onClick={props.onClear}>
           {copy.clear}
         </TextButton>

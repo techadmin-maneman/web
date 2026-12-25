@@ -1,4 +1,4 @@
-/* A short list in its order (./NumberedSteps.tsx): each line beside its number, the numbers in the serif. */
+/* A short list in its order (./NumberedSteps.tsx): each line beside its number. */
 
 @layer base, ui;
 
@@ -10,8 +10,6 @@
     margin: var(--sp-16) 0 0;
     padding: 0;
     list-style: none;
-    font-size: var(--fs-16);
-    line-height: var(--lh-160);
   }
 
   .step {
@@ -19,13 +17,11 @@
     gap: var(--sp-16);
   }
 
-  /* In the app's title font (./base.css), its figures lining: the client's Plex, where the serif's sat old-style. */
   .number {
     flex-shrink: 0;
-    width: var(--sp-16);
-    font-family: var(--title-font);
+    width: calc(var(--fs-16) * 1);
     font-variant-numeric: lining-nums tabular-nums;
-    font-weight: var(--steps-number-weight);
+    font-weight: var(--weight-semibold);
     color: var(--steps-number);
   }
 }

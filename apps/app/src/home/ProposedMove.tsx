@@ -8,6 +8,7 @@ import { useState } from "react";
 import { api, type VisitSummary } from "../api.ts";
 import { home, windowHours } from "../content.ts";
 import { useSession } from "../session.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./home.module.css";
 import { firstNameOf } from "@rules/lib/names.ts";
 
@@ -35,11 +36,11 @@ export function ProposedMove({ visitId, proposal }: { visitId: string; proposal:
   }
 
   return (
-    <div className={styles.proposal}>
+    <div className={typeLook("secondary", styles.proposal)}>
       <p>{copy.ask(when, technician)}</p>
       <div aria-live="polite">
-        {answered === "gone" && <p className={styles.proposalNote}>{copy.gone}</p>}
-        {answered === "failed" && <p className={styles.proposalNote}>{copy.failed}</p>}
+        {answered === "gone" && <p className={typeLook("secondary", styles.proposalNote)}>{copy.gone}</p>}
+        {answered === "failed" && <p className={typeLook("secondary", styles.proposalNote)}>{copy.failed}</p>}
       </div>
       {answered !== "gone" && (
         <Button

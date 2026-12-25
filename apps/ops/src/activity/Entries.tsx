@@ -20,6 +20,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { clientPath, dispatchPath, technicianPath } from "../route.ts";
 import { recordNamed, type Named } from "./record-names.ts";
 import { actionWords, routeOf, sentenceOf } from "./sentence.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./activity-screen.module.css";
 
 const copy = activity;
@@ -116,7 +117,7 @@ function Details({ entry, onClose }: { entry: ActivityEntry; onClose: () => void
   const kept = keptOf(entry.detail);
   const path = typeof entry.detail?.path === "string" ? entry.detail.path : null;
   const { subject } = entry;
-  const code = (words: string) => <code className={styles.call}>{words}</code>;
+  const code = (words: string) => <code className={typeLook("secondary", styles.call)}>{words}</code>;
   const items = [
     { term: columns.when, details: dayTime(entry.at) },
     {
@@ -182,7 +183,7 @@ function Thread({ entries, onOpen }: { entries: readonly ActivityEntry[]; onOpen
       text: (
         <TextButton
           tone="muted"
-          className={styles.when}
+          className={typeLook("secondary")}
           aria-label={copy.details(when)}
           onClick={() => {
             onOpen(entry);

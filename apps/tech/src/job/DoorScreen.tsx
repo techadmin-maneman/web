@@ -42,6 +42,8 @@ import {
 import { CardFrame, nameOf } from "../frame/CardFrame.tsx";
 import { takeArrived, useCheckIn } from "./CheckIn.tsx";
 import { whatsAppState } from "./receipt.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./door.module.css";
 
 /** The clock, once a second while the wait runs: whole seconds, nothing else moving. */
@@ -113,13 +115,13 @@ function Timer({ job, wait, who }: { job: Job; wait: Wait; who: string }) {
   const { offline } = useSession();
   return (
     <section className={styles.wait}>
-      <p className={styles.waitingFor}>{copy.door.waitingFor(who)}</p>
+      <p className={typeLook("secondary", classes(strong, styles.waitingFor))}>{copy.door.waitingFor(who)}</p>
       <p className={styles.timer}>
         <span className={styles.elapsed}>{countdown(wait.elapsed)}</span>
-        <span className={styles.of}>{copy.door.of(job.no_show_wait_min)}</span>
+        <span className={typeLook("secondary", styles.of)}>{copy.door.of(job.no_show_wait_min)}</span>
       </p>
       <ProgressLine className={styles.bar} value={wait.elapsed / wait.total} tone="accent" />
-      <p className={styles.line} role="status">
+      <p className={typeLook("secondary", styles.line)} role="status">
         {waitLine(job, wait, offline)}
       </p>
     </section>
@@ -132,8 +134,8 @@ function Needed(props: { done: boolean; title: string; state: string; action?: R
     <li className={styles.needed}>
       <StepMark state={props.done ? "done" : "todo"} />
       <span className={styles.neededWords}>
-        <span className={styles.neededTitle}>{props.title}</span>
-        <span className={styles.neededState}>{props.state}</span>
+        <span className={typeLook("secondary", classes(strong, styles.neededTitle))}>{props.title}</span>
+        <span className={typeLook("secondary", styles.neededState)}>{props.state}</span>
       </span>
       {props.action}
     </li>
@@ -230,7 +232,7 @@ function CloseNoShow({ job, who, ready, helper }: { job: Job; who: string; ready
         )}
       </Field>
       <div className={styles.close}>
-        {helper !== null && <p className={styles.closeHelper}>{helper}</p>}
+        {helper !== null && <p className={typeLook("secondary", styles.closeHelper)}>{helper}</p>}
         <Button
           variant="danger"
           size="control"
@@ -342,7 +344,7 @@ function AtTheDoor({ job, queued }: { job: Job; queued: readonly Queued[] }) {
         />
         <CloseNoShow job={job} who={who} ready={ready} helper={closeHelperOf(wait, called, photographed)} />
         {refusedAsEarly(queued, job.id) && (
-          <p className={styles.early} role="alert">
+          <p className={typeLook("secondary", classes(strong, styles.early))} role="alert">
             {copy.door.early}
           </p>
         )}

@@ -5,7 +5,6 @@ import { InlineMessage, messageLook } from "@maneman/ui/InlineMessage";
 import { Field } from "@maneman/ui/Field";
 import { TextButton } from "@maneman/ui/TextLink";
 import { MobileInput } from "@maneman/ui/MobileInput";
-import { capsLook } from "@maneman/ui/Caps";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
 import { Button } from "@maneman/ui/Button";
 import { CodeField } from "@maneman/ui/CodeField";
@@ -16,6 +15,8 @@ import { plainDay } from "@maneman/web-kit/plain-date";
 import { useState, type ReactNode } from "react";
 import { api, type Answer, type NumberChange, type Profile } from "../api.ts";
 import { login, profile } from "../content.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./profile.module.css";
 
 const copy = profile.change;
@@ -41,12 +42,12 @@ function Decided({ decided }: { decided: NonNullable<Profile["number_change_deci
   const date = plainDay(indiaDate(decided.decided_at));
   return (
     <>
-      <p className={styles.cardBody}>
+      <p className={typeLook("secondary", styles.cardBody)}>
         {decided.state === "confirmed"
           ? copy.confirmed(decided.new_mobile, date)
           : copy.rejected(decided.new_mobile, date)}
       </p>
-      {decided.reason !== null && <p className={styles.cardBody}>{copy.why(decided.reason)}</p>}
+      {decided.reason !== null && <p className={typeLook("secondary", styles.cardBody)}>{copy.why(decided.reason)}</p>}
     </>
   );
 }
@@ -97,11 +98,11 @@ function ProvingCodes({
     >
       {(["old", "new"] as const).map((which) => (
         <div key={which} className={styles.formField}>
-          <p className={styles.formLabel} aria-hidden="true">
+          <p className={typeLook("secondary", styles.formLabel)} aria-hidden="true">
             {which === "old" ? copy.oldCode : copy.newCode(change.new_mobile)}
           </p>
           {proven(which) ? (
-            <span className={styles.muted}>{copy.proven}</span>
+            <span className={typeLook("secondary", styles.muted)}>{copy.proven}</span>
           ) : (
             <CodeField
               label={which === "old" ? copy.oldCode : copy.newCode(change.new_mobile)}
@@ -238,12 +239,12 @@ export function NumberChangeCard({
 
   return (
     <section className={styles.card} aria-labelledby="change">
-      <h2 className={capsLook(styles.cardLabel)} id="change">
+      <h2 className={typeLook("secondary", classes(strong, styles.cardLabel))} id="change">
         {copy.label}
       </h2>
       {change?.state === "awaiting_ops" && (
         <div aria-busy={busy}>
-          <p className={styles.cardBody}>{copy.waiting(change.new_mobile)}</p>
+          <p className={typeLook("secondary", styles.cardBody)}>{copy.waiting(change.new_mobile)}</p>
           {withdrawal}
         </div>
       )}

@@ -15,6 +15,7 @@ import { badges, job as jobCopy, schedule } from "../content.ts";
 import { kindName } from "../lib/kind.ts";
 import { clock } from "../lib/when.ts";
 import { lengthOf } from "./ScheduleScreen.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./schedule.module.css";
 
 const copy = schedule.preview;
@@ -56,7 +57,7 @@ export function PreviewScreen({ date, id }: { readonly date: string; readonly id
             { term: copy.payment, details: badges[job.badge] },
           ]}
         />
-        {!job.unlocked && <p className={styles.note}>{copy.locked(job.unlocks_at)}</p>}
+        {!job.unlocked && <p className={typeLook("secondary", styles.note)}>{copy.locked(job.unlocks_at)}</p>}
       </div>
       {job.type !== null && <HowDone to={`/guides/${job.type}`} steps={screensFor(job.type).length} />}
     </CardFrame>

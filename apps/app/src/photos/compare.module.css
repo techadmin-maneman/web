@@ -45,9 +45,6 @@
   border-radius: var(--radius-inner);
   background: var(--ui-strong);
   color: var(--ui-on-strong);
-  font-size: var(--fs-13);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
 }
 
 .later .date {
@@ -94,5 +91,4 @@
   align-items: center;
   margin: 0;
   color: var(--ui-text-muted);
-  font-size: var(--fs-13);
 }

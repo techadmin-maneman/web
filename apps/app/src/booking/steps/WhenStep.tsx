@@ -20,6 +20,7 @@ import type { ReactNode } from "react";
 import type { Availability, BookingWindow } from "../../api.ts";
 import { arrivalHours, BOOKING_WINDOW_ORDER, booking, missing, WINDOW_NAMES } from "../../content.ts";
 import { earliestOpen, firstOpenIn, isFull, offeredFullLine, type Day } from "../days.ts";
+import { strong, typeLook } from "@maneman/ui/type";
 import styles from "../booking.module.css";
 import { DAY_NAMES, Frame, type StepAt } from "./shared.tsx";
 
@@ -136,13 +137,13 @@ function WhenFooter(props: {
   return (
     <>
       {start !== undefined && props.day !== undefined && (
-        <p className={styles.summary} role="status">
+        <p className={typeLook("secondary", styles.summary)} role="status">
           {copy.chosen(plainDay(props.day.date), arrivalHours(start))}
           {start.change_charged && <span className={styles.late}>{` ${copy.within(props.noticeHours)}`}</span>}
         </p>
       )}
       {props.problem !== null && (
-        <p className={styles.problem} role="alert">
+        <p className={typeLook("secondary", styles.problem)} role="alert">
           {props.problem}
         </p>
       )}
@@ -165,7 +166,7 @@ function WhenFooter(props: {
 /** What moving the visit costs, over the days: in the error's tone where the move is charged. */
 function MoveNotice({ line, charged }: { line: ReactNode; charged: boolean }) {
   return (
-    <div className={classes(styles.notice, charged && styles.noticeError)}>
+    <div className={classes(typeLook("secondary", styles.notice), charged && styles.noticeError)}>
       <Icon className={styles.noticeIcon} d={charged ? CLIENT_ICONS.alert : ICONS.tick} size="md" />
       <p>{line}</p>
     </div>
@@ -189,7 +190,7 @@ function DayAndTimes(props: {
     <>
       <div className={styles.monthRow}>
         {month !== undefined && (
-          <p className={styles.month} id={MONTH_ID}>
+          <p className={typeLook("secondary", classes(strong, styles.month))} id={MONTH_ID}>
             {fullMonth(month.slice(0, 7))}
           </p>
         )}
@@ -209,7 +210,7 @@ function DayAndTimes(props: {
         onChoose={props.onChooseDate}
       />
       {props.later?.failed === true && (
-        <p className={styles.problem} role="alert">
+        <p className={typeLook("secondary", styles.problem)} role="alert">
           {copy.laterFailed}
         </p>
       )}
@@ -275,12 +276,12 @@ export function WhenStep(props: {
     >
       {props.moveNotice !== null && <MoveNotice {...props.moveNotice} />}
       {props.stockNote !== null && (
-        <div className={styles.notice}>
+        <div className={typeLook("secondary", styles.notice)}>
           <Icon className={styles.noticeIcon} d={CLIENT_ICONS.layers} size="md" />
           <p>{props.stockNote}</p>
         </div>
       )}
-      {fullLine !== null && <p className={styles.why}>{fullLine}</p>}
+      {fullLine !== null && <p className={typeLook("body", styles.why)}>{fullLine}</p>}
       <Earliest days={days} offered={props.offered} offeredWindow={props.offeredWindow} onChoose={props.onEarliest} />
       <DayAndTimes
         days={days}
