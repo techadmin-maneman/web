@@ -63,10 +63,6 @@
   padding-left: calc(var(--sp-20) + var(--sp-4) + var(--sp-2));
 }
 
-.sum {
-  font-weight: var(--weight-semibold);
-}
-
 .late {
   color: var(--status-error);
 }
@@ -76,7 +72,6 @@
 .fitsBeneath {
   margin: 0 0 calc(-1 * var(--sp-8));
   padding: var(--sp-4) var(--row-inset, var(--sp-20)) 0;
-  font-size: var(--fs-14);
   list-style: none;
 }
 
@@ -96,7 +91,6 @@
   margin: 0;
   padding: var(--sp-12) var(--row-inset, var(--sp-20));
   color: var(--ui-text-muted);
-  font-size: var(--fs-14);
 }
 
 /* An item's row in line with its cards' edges, and as short as a finger needs. */
@@ -121,7 +115,6 @@ li.beneath {
   gap: var(--sp-8);
   margin: 0;
   padding: 0 var(--sp-16) var(--sp-16);
-  font-size: var(--fs-14);
   list-style: none;
 }
 
@@ -141,7 +134,6 @@ li.beneath {
   justify-content: space-between;
   gap: var(--sp-12);
   margin: 0;
-  font-weight: var(--weight-semibold);
 }
 
 .ends {
@@ -205,15 +197,11 @@ li.beneath {
   justify-content: space-between;
   gap: var(--sp-12);
   margin: 0 0 var(--sp-8);
-  font-size: var(--fs-16);
-  font-weight: var(--weight-semibold);
 }
 
 .parcelDay {
   flex: none;
   color: var(--ui-text-muted);
-  font-size: var(--fs-14);
-  font-weight: var(--weight-regular);
 }
 
 .refused {
@@ -246,7 +234,6 @@ li.beneath {
   display: flex;
   align-items: baseline;
   gap: var(--sp-8);
-  font-size: var(--fs-14);
 }
 
 /* Each of several has the bin a hair patch's label has, at the end; on a phone its amount and bin stand beneath. */

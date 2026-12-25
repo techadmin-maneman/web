@@ -1,7 +1,9 @@
 // Stock's "To send" list short of a desktop's width, where its table has no room: a row an item, which opens to a card
 // for each of its transfers and orders, its buttons in words along the card's foot.
 
+import { strong, typeLook } from "@maneman/ui/type";
 import { Button } from "@maneman/ui/Button";
+import { classes } from "@maneman/ui/classes";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import type { useOpened } from "@maneman/ui/ExpandRows";
 import { stockToSend as copy } from "../content/stock-to-send.ts";
@@ -46,7 +48,7 @@ function Card(props: { readonly list: Listing; readonly move: Move; readonly dat
   const amount = amountIn(stock, [move]);
   return (
     <li className={styles.card}>
-      <p className={styles.cardTop}>
+      <p className={classes(strong, styles.cardTop)}>
         <span>{amount === null ? copy.kinds[move.kind] : copy.asked(move.kind, amount)}</span>
         {dated && <Day day={move.needed_on} today={stock.today} />}
       </p>
@@ -107,7 +109,7 @@ export function ToSendCards(props: {
           />,
           open && (
             <li key={`${code}/moves`} className={styles.beneath}>
-              <ul className={styles.cards} aria-label={name}>
+              <ul className={typeLook("body", styles.cards)} aria-label={name}>
                 {moves.map((move) => (
                   <Card key={move.id} list={list} move={move} dated={moves.length > 1 && move.needed_on !== null} />
                 ))}

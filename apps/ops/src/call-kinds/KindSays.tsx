@@ -1,6 +1,7 @@
 // What a kind of call says: its opening line in both languages and its brief, new ones marked against those calls go by.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { typeLook } from "@maneman/ui/type";
 import { RowButton } from "@maneman/ui/Button";
 import { Panel } from "@maneman/ui/Panel";
 import { Segmented } from "@maneman/ui/Segmented";
@@ -54,13 +55,13 @@ export function KindSays(props: Props) {
           return (
             <div key={part} className={styles.word}>
               <div>
-                <h3>{copy.texts[part]}</h3>
+                <h3 className={typeLook("secondary")}>{copy.texts[part]}</h3>
                 {text === "" ? (
-                  <p>
-                    <span className={styles.quiet}>{copy.notWritten}</span>
+                  <p className={typeLook("body")}>
+                    <span className={typeLook("secondary")}>{copy.notWritten}</span>
                   </p>
                 ) : (
-                  <p lang={part === "opening_hi" ? "hi" : undefined}>
+                  <p className={typeLook("body")} lang={part === "opening_hi" ? "hi" : undefined}>
                     {before === null || version === "now" ? (
                       text
                     ) : (

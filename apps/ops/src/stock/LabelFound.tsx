@@ -4,6 +4,7 @@
 import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Success } from "@maneman/web-kit/api";
 import { plainDate } from "@maneman/web-kit/plain-date";
+import { typeLook } from "@maneman/ui/type";
 import { Note } from "@maneman/ui/Note";
 import { ScanField } from "@maneman/ui/ScanField";
 import { WholeWords } from "@maneman/ui/WholeWords";
@@ -70,7 +71,7 @@ function Found(props: {
       <Note>
         {copy.where(status === null ? copy.states[unit.state] : tools.statuses[status], place(unit.place_id))}
       </Note>
-      <ul className={styles.history} aria-label={copy.history}>
+      <ul className={typeLook("body", styles.history)} aria-label={copy.history}>
         {unit.history.map((line, index) => (
           <li key={`${line.at}-${String(index)}`}>
             {dotted(

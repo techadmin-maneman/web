@@ -1,6 +1,7 @@
 // What changed in a kind of call, a section a part: read before it is approved (./ApproveKind.tsx), and what somebody
 // else put there first, before a change is saved over it (./EditKind.tsx).
 
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { Fragment } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
@@ -34,12 +35,12 @@ export function PartRead({ title, part, ...compared }: PartProps) {
   const lines = linesToRead(part, compared);
   return (
     <section className={form.group}>
-      <h3 className={form.ruleTitle}>{title}</h3>
+      <h3 className={typeLook("card", form.ruleTitle)}>{title}</h3>
       {lines.length === 0 ? (
-        <p className={styles.none}>{noneOf(part)}</p>
+        <p className={typeLook("secondary", styles.none)}>{noneOf(part)}</p>
       ) : (
         lines.map((marks, at) => (
-          <p key={at} className={styles.marked} lang={part === "opening_hi" ? "hi" : undefined}>
+          <p key={at} className={typeLook("body", styles.marked)} lang={part === "opening_hi" ? "hi" : undefined}>
             <Marks marks={marks} />
           </p>
         ))

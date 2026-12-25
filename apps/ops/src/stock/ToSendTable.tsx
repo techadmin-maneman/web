@@ -1,6 +1,7 @@
 // Stock's "To send" list as a desktop's table (./ToSend.tsx): an item with one transfer or order is a row; one with
 // several opens to them. Each that can be sent or ordered has a box, and an item's own box takes all of its.
 
+import { strong } from "@maneman/ui/type";
 import { ChooseHead, ChooseRow, type ChoosingRows } from "@maneman/ui/ChosenActions";
 import { classes } from "@maneman/ui/classes";
 import { ExpandedRow, ExpandRows, type useOpened } from "@maneman/ui/ExpandRows";
@@ -122,10 +123,10 @@ function SeveralRows({ list, choosing, item, opened }: ItemProps) {
               <td>{placesOf(moves.map(reaches))}</td>
             </>
           )}
-          <td className={classes(FIGURE, styles.sum)}>
+          <td className={classes(FIGURE, strong)}>
             <Amount stock={stock} moves={moves} />
           </td>
-          <td className={styles.sum}>
+          <td className={strong}>
             <Day day={first} today={stock.today} />
             {!open && way !== false && <CellDetail once={WAY}>{way}</CellDetail>}
           </td>

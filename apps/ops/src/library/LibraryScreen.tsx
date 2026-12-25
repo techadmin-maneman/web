@@ -2,6 +2,7 @@
 // (docs/decisions/0454-the-call-library.md). An item opens in the right drawer, and a file is added there.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { typeLook } from "@maneman/ui/type";
 import { Apart } from "@maneman/ui/Apart";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
@@ -104,7 +105,7 @@ function Ticks({ item, kinds }: { item: Listed; kinds: LibraryList["kinds"] }) {
   if (kinds.length === 0) return null;
   if (item.used_by.length === 0) {
     return (
-      <td colSpan={kinds.length} className={styles.none}>
+      <td colSpan={kinds.length} className={typeLook("secondary", styles.none)}>
         {copy.uses.none}
       </td>
     );
