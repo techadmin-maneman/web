@@ -13,7 +13,7 @@ test("offers support on WhatsApp, with the design’s line", async ({ page }) =>
     "href",
     "https://wa.me/919034572990",
   );
-  await expect(page.getByText("We reply within an hour, 9:30 am–7 pm daily.")).toBeVisible();
+  await expect(page.getByText("We reply within an hour, 9:30 am–7:00 pm daily.")).toBeVisible();
 });
 
 test("Your data: a download of everything held, and a concern sent to ops", async ({ page }) => {

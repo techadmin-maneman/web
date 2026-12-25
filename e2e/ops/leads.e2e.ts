@@ -63,7 +63,7 @@ const happened = (page: Page, outcome: keyof typeof copy.log.outcomes) =>
 test("lists the next to contact first, narrowed by step and filter, the address keeping both", async ({ page }) => {
   const asked = await open(page);
   await expect(list(page).getByRole("row")).toHaveCount(OPEN_LEADS.length + 1);
-  for (const words of ["Meta Ads", "Gurgaon hair patch", "3 tries", "Call, no answer", "Today, 11 am", "Neha"])
+  for (const words of ["Meta Ads", "Gurgaon hair patch", "3 tries", "Call, no answer", "Today, 11:00 am", "Neha"])
     await expect(row(page, KARAN.name)).toContainText(words);
   await expect(row(page, VIVEK.name)).toContainText(copy.why.patch_ending);
   // One who gave no name goes by the number, and says what is not known yet.

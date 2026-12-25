@@ -114,20 +114,20 @@ test("books a fitted client’s service visit at a start someone is free at, sen
     booking.getByRole("radio", { name: opsCopy.clients.visits.book.kinds.service, exact: true }),
   ).toBeChecked();
   // Thursday's morning is full, so none of its starts is offered; Book waits for a time.
-  for (const time of ["12 pm", "12:30 pm", "4 pm"])
+  for (const time of ["12:00 pm", "12:30 pm", "4:00 pm"])
     await expect(booking.getByRole("radio", { name: time, exact: true })).toBeVisible();
-  await expect(booking.getByRole("radio", { name: "9 am", exact: true })).toHaveCount(0);
+  await expect(booking.getByRole("radio", { name: "9:00 am", exact: true })).toHaveCount(0);
   await expect(booking.getByRole("button", { name: opsCopy.clients.visits.book.chooseTime })).toBeDisabled();
-  await booking.getByRole("radio", { name: "12 pm", exact: true }).check();
+  await booking.getByRole("radio", { name: "12:00 pm", exact: true }).check();
   await booking
     .getByLabel(opsCopy.clients.visits.book.technician, { exact: true })
     .selectOption({ label: "Sandeep Rawat" });
   await expect(booking).toContainText("by payment link");
   expect(await axeViolations(page, (axe) => axe.include("dialog"))).toEqual([]);
 
-  await booking.getByRole("button", { name: opsCopy.clients.visits.book.bookAt("Thu 23 Sep", "12 pm") }).click();
+  await booking.getByRole("button", { name: opsCopy.clients.visits.book.bookAt("Thu 23 Sep", "12:00 pm") }).click();
   const booked = booking.getByRole("status").filter({ hasText: "Payment link sent for Rs. 2,000." });
-  await expect(booked).toContainText("Service visit, Thu 23 Sep, 12 pm, with Sandeep Rawat.");
+  await expect(booked).toContainText("Service visit, Thu 23 Sep, 12:00 pm, with Sandeep Rawat.");
   await expect(booked).toContainText("https://rzp.io/i/stub4417");
   expect(sent).toEqual([
     {
@@ -195,22 +195,22 @@ test("redraws each choice in place, and takes no time from the last kind's windo
   });
   await page.getByRole("button", { name: book.open }).click();
   const booking = panel(page);
-  await expect(booking.getByRole("radio", { name: "12 pm", exact: true })).toBeVisible();
+  await expect(booking.getByRole("radio", { name: "12:00 pm", exact: true })).toBeVisible();
   await mark(booking.locator("form"));
 
-  // A first fit's windows are read: the service visit's 12 pm stays drawn but cannot be taken, nor its services
+  // A first fit's windows are read: the service visit's 12:00 pm stays drawn but cannot be taken, nor its services
   // chosen, and Book waits.
   await inPlace(booking, booking.getByRole("radio", { name: book.kinds.first_fit, exact: true }), async (kind) => {
     await kind.check();
     await reached.passed;
-    const stale = booking.getByRole("radio", { name: "12 pm", exact: true });
+    const stale = booking.getByRole("radio", { name: "12:00 pm", exact: true });
     await expect(stale.locator("xpath=ancestor::*[@inert]")).toHaveCount(1);
     // The services drawn keep the service visit's name, where they stand, until the first fit's come.
     await expect(booking.getByLabel(book.service, { exact: true }).locator("xpath=ancestor::*[@inert]")).toHaveCount(1);
     await expect(booking.getByRole("button", { name: book.chooseTime })).toBeDisabled();
     await expect(booking.getByRole("status").filter({ hasText: book.loading })).toHaveCount(1);
     released.open();
-    await expect(booking.getByRole("radio", { name: "2 pm", exact: true })).toBeVisible();
+    await expect(booking.getByRole("radio", { name: "2:00 pm", exact: true })).toBeVisible();
   });
   await inPlace(booking, booking.getByLabel(book.hairSystem), async (tier) => {
     await tier.selectOption("premium");
@@ -224,7 +224,7 @@ test("redraws each choice in place, and takes no time from the last kind's windo
   await inPlace(booking, booking.getByRole("button", { name: book.later }), (later) => later.click());
   await inPlace(booking, booking.getByRole("button", { name: book.earlier }), (earlier) => earlier.click());
   await inPlace(booking, booking.getByRole("radio", { name: /24 Sep/ }), (day) => day.check());
-  await inPlace(booking, booking.getByRole("radio", { name: "9 am", exact: true }), (time) => time.check());
+  await inPlace(booking, booking.getByRole("radio", { name: "9:00 am", exact: true }), (time) => time.check());
   await inPlace(booking, booking.getByLabel(book.technician), async (who) => {
     await who.selectOption(IMRAN.id);
     await expect(booking.getByRole("button", { name: /^Book Fri 24 Sep, 9/ })).toBeEnabled();
@@ -236,7 +236,7 @@ test("says why a booking was refused, and books nothing", async ({ page }) => {
     [BOOK]: json({ error: { code: "taken", request_id: "r-1" } }, 409),
   });
   await page.getByRole("button", { name: opsCopy.clients.visits.book.open }).click();
-  await panel(page).getByRole("radio", { name: "12 pm", exact: true }).check();
+  await panel(page).getByRole("radio", { name: "12:00 pm", exact: true }).check();
   await mark(panel(page).locator("form"));
   await panel(page)
     .getByRole("button", { name: /^Book Thu/ })
@@ -244,7 +244,7 @@ test("says why a booking was refused, and books nothing", async ({ page }) => {
   await expect(panel(page).getByRole("alert")).toHaveText(opsCopy.clients.visits.book.errors.taken);
   // The start refused is not offered again in the panel, though the days read afresh still list it; the days are
   // read again behind the panel as it stands, not from an empty one.
-  await expect(panel(page).getByRole("radio", { name: "12 pm", exact: true })).toHaveCount(0);
+  await expect(panel(page).getByRole("radio", { name: "12:00 pm", exact: true })).toHaveCount(0);
   expect(await marked(panel(page).locator("form"))).toBe(true);
   // Book, pressed, cannot be pressed again with no time chosen: the focus goes to the panel's heading.
   await expect(panel(page).getByRole("heading", { name: `Book a visit for ${CLIENT.name}` })).toBeFocused();
@@ -419,8 +419,8 @@ test("books a first fit left partly done again, free, from its Tasks row, and th
   await expect(booking.getByLabel(book.code, { exact: true })).toHaveCount(0);
   expect(await axeViolations(page, (axe) => axe.include("dialog"))).toEqual([]);
 
-  await booking.getByRole("radio", { name: "12 pm", exact: true }).check();
-  await booking.getByRole("button", { name: book.bookAt("Thu 23 Sep", "12 pm") }).click();
+  await booking.getByRole("radio", { name: "12:00 pm", exact: true }).check();
+  await booking.getByRole("button", { name: book.bookAt("Thu 23 Sep", "12:00 pm") }).click();
   await expect(booking.getByRole("status")).toContainText(opsCopy.clients.visits.book.outcomes.booked);
   expect(sent).toEqual([
     {
@@ -512,13 +512,13 @@ test("names a demo that refuses a one visit as a demo, and lets no paid booking 
     }),
   });
   await page.getByRole("button", { name: opsCopy.clients.visits.book.open }).click();
-  await panel(page).getByRole("radio", { name: "12 pm", exact: true }).check();
+  await panel(page).getByRole("radio", { name: "12:00 pm", exact: true }).check();
   await panel(page)
     .getByRole("button", { name: /^Book Thu/ })
     .click();
   const inTheWay = opsCopy.clients.visits.book.inTheWay;
-  await expect(panel(page)).toContainText(inTheWay.visit("demo", "Fri 24 Sep, 10 am"));
-  await expect(panel(page)).toContainText(inTheWay.paid("service visit", "Wed 22 Sep, 12 pm"));
+  await expect(panel(page)).toContainText(inTheWay.visit("demo", "Fri 24 Sep, 10:00 am"));
+  await expect(panel(page)).toContainText(inTheWay.paid("service visit", "Wed 22 Sep, 12:00 pm"));
   await expect(panel(page).getByRole("button", { name: inTheWay.letGo })).toHaveCount(0);
   await expect(panel(page).getByRole("button", { name: opsCopy.tasks.link.copy })).toHaveCount(0);
 });
@@ -545,7 +545,7 @@ test("lists a booking that refunded its payment by itself beneath the visits, an
 test("says a link booking's technician is a draft, and still offers its link's buttons", async ({ page }) => {
   await openVisits(page, { [BOOK]: json({ ...LINK_SENT, technician_draft: true }, 201) });
   await page.getByRole("button", { name: opsCopy.clients.visits.book.open }).click();
-  await panel(page).getByRole("radio", { name: "12 pm", exact: true }).check();
+  await panel(page).getByRole("radio", { name: "12:00 pm", exact: true }).check();
   await panel(page)
     .getByRole("button", { name: /^Book Thu/ })
     .click();
@@ -561,7 +561,7 @@ test("says a link that was not texted, and sends it again on asking", async ({ p
     "POST /api/holds/{id}/send-link": json({ outcome: "not_texted" }),
   });
   await page.getByRole("button", { name: opsCopy.clients.visits.book.open }).click();
-  await panel(page).getByRole("radio", { name: "12 pm", exact: true }).check();
+  await panel(page).getByRole("radio", { name: "12:00 pm", exact: true }).check();
   await panel(page)
     .getByRole("button", { name: /^Book Thu/ })
     .click();
@@ -635,21 +635,16 @@ test("names the booking held on its link that refuses another of its kind, and l
     },
   });
   await page.getByRole("button", { name: opsCopy.clients.visits.book.open }).click();
-  await panel(page).getByRole("radio", { name: "12 pm", exact: true }).check();
+  await panel(page).getByRole("radio", { name: "12:00 pm", exact: true }).check();
   await panel(page)
     .getByRole("button", { name: /^Book Thu/ })
     .click();
   await expect(panel(page).getByRole("alert")).toHaveText(opsCopy.clients.visits.book.errors.already_booked);
-  await expect(panel(page)).toContainText(
-    opsCopy.clients.visits.book.inTheWay.held(
-      "service visit",
-      "Wed 22 Sep, 12 pm",
-      opsCopy.clients.visits.book.inTheWay.thatDay("7:30 am"),
-    ),
-  );
   const inTheWay = opsCopy.clients.visits.book.inTheWay;
+  const held = inTheWay.held("service visit", "Wed 22 Sep, 12:00 pm", inTheWay.thatDay("7:30 am"));
+  await expect(panel(page)).toContainText(held);
   await panel(page)
-    .getByRole("button", { name: `${inTheWay.letGo} · service visit, Wed 22 Sep, 12 pm`, exact: true })
+    .getByRole("button", { name: `${inTheWay.letGo} · service visit, Wed 22 Sep, 12:00 pm`, exact: true })
     .click();
   // Asked once more, since its link stops working, on its safe answer; kept, nothing is let go, and the focus is
   // back where it was.
@@ -658,10 +653,10 @@ test("names the booking held on its link that refuses another of its kind, and l
   await asked.getByRole("button", { name: DISMISS.keep, exact: true }).click();
   expect(letGo).toBe(false);
   await expect(
-    panel(page).getByRole("button", { name: `${inTheWay.letGo} · service visit, Wed 22 Sep, 12 pm` }),
+    panel(page).getByRole("button", { name: `${inTheWay.letGo} · service visit, Wed 22 Sep, 12:00 pm` }),
   ).toBeFocused();
   await panel(page)
-    .getByRole("button", { name: `${inTheWay.letGo} · service visit, Wed 22 Sep, 12 pm` })
+    .getByRole("button", { name: `${inTheWay.letGo} · service visit, Wed 22 Sep, 12:00 pm` })
     .click();
   await asked.getByRole("button", { name: inTheWay.letGo, exact: true }).click();
   // While it is let go, keeping it is no longer a choice.
@@ -706,18 +701,19 @@ test("names the day a hold ends before its visit, and says why a let-go was refu
     "POST /api/holds/{id}/send-link": json({ error: { code: "unavailable", request_id: "r-3" } }, 503),
   });
   await page.getByRole("button", { name: opsCopy.clients.visits.book.open }).click();
-  await panel(page).getByRole("radio", { name: "12 pm", exact: true }).check();
+  await panel(page).getByRole("radio", { name: "12:00 pm", exact: true }).check();
   await panel(page)
     .getByRole("button", { name: /^Book Thu/ })
     .click();
   const inTheWay = opsCopy.clients.visits.book.inTheWay;
-  await expect(panel(page)).toContainText(inTheWay.held("service visit", "Fri 24 Sep, 12 pm", "Wed 22 Sep, 7 pm"));
+  const held = inTheWay.held("service visit", "Fri 24 Sep, 12:00 pm", "Wed 22 Sep, 7:00 pm");
+  await expect(panel(page)).toContainText(held);
 
   // Asked at a phone's width: the ask brought into view clear of the Book bar, on its safe answer.
   await page.setViewportSize({ width: 360, height: 800 });
   await recordScrolls(page);
   const letGo = panel(page).getByRole("button", {
-    name: `${inTheWay.letGo} · service visit, Fri 24 Sep, 12 pm`,
+    name: `${inTheWay.letGo} · service visit, Fri 24 Sep, 12:00 pm`,
     exact: true,
   });
   await letGo.click();
@@ -742,7 +738,7 @@ test("names the day a hold ends before its visit, and says why a let-go was refu
     });
   });
   const copyLink = panel(page).getByRole("button", {
-    name: `${opsCopy.tasks.link.copy} · service visit, Fri 24 Sep, 12 pm`,
+    name: `${opsCopy.tasks.link.copy} · service visit, Fri 24 Sep, 12:00 pm`,
     exact: true,
   });
   await copyLink.click();
@@ -766,7 +762,7 @@ test("names the day a hold ends before its visit, and says why a let-go was refu
 
   // Sent again while Razorpay does not answer: why, beneath the buttons, brought into view clear of the bar.
   const sendAgain = panel(page).getByRole("button", {
-    name: `${opsCopy.tasks.link.resend} · service visit, Fri 24 Sep, 12 pm`,
+    name: `${opsCopy.tasks.link.resend} · service visit, Fri 24 Sep, 12:00 pm`,
     exact: true,
   });
   await sendAgain.click();

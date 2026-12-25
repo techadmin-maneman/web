@@ -24,8 +24,8 @@ const priced = (plan: string, addOns: readonly string[]) =>
   }));
 const plans = (page: Page) => page.getByRole("group", { name: consultation.plan.legend });
 const ownPatch = (page: Page) => plans(page).getByRole("radio", { name: "Service my own hair patch" });
-const dye = (page: Page) => page.getByRole("checkbox", { name: /^Dye · 30 min more/ });
-const scalp = (page: Page) => page.getByRole("checkbox", { name: /^Scalp care · 20 min more/ });
+const dye = (page: Page) => page.getByRole("checkbox", { name: /^Dye · 30 minutes more/ });
+const scalp = (page: Page) => page.getByRole("checkbox", { name: /^Scalp care · 20 minutes more/ });
 
 /** /book at the visit, the add-ons given on offer, and Razorpay's page a page of its own. */
 async function atTheVisit(page: Page, offered = [DYE, SCALP]) {

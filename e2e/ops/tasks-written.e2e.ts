@@ -154,10 +154,10 @@ test("shows every working hour without a scroll, beside the box, and the whole d
   const time = page.getByRole("dialog", { name: copy.title }).getByLabel(copy.time, { exact: true });
   await time.click();
   const grid = page.getByRole("grid", { name: TIMES.times });
-  for (const end of ["7 am", "8:45 pm"])
+  for (const end of ["7:00 am", "8:45 pm"])
     await expect(grid.getByRole("gridcell", { name: end, exact: true })).toBeInViewport({ ratio: 1 });
   await page.getByRole("button", { name: TIMES.more }).click();
-  for (const end of ["12 am", "11:45 pm"])
+  for (const end of ["12:00 am", "11:45 pm"])
     await expect(grid.getByRole("gridcell", { name: end, exact: true })).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: TIMES.fewer })).toBeInViewport({ ratio: 1 });
   await expect(time).toBeFocused();
@@ -288,8 +288,8 @@ test("snoozes a task from its panel until tomorrow morning, which leaves the lis
   });
   const panel = await detail(page, "Kunal Mehta");
   await panel.getByRole("button", { name: opsCopy.tasks.snooze.button }).click();
-  // Until the moment the API says, in the console's words: 10 am on Tuesday the 21st, in India.
-  await expect(page.getByText(opsCopy.tasks.snooze.done("Tue 21 Sep, 10 am"))).toBeVisible();
+  // Until the moment the API says, in the console's words: 10:00 am on Tuesday the 21st, in India.
+  await expect(page.getByText(opsCopy.tasks.snooze.done("Tue 21 Sep, 10:00 am"))).toBeVisible();
   await expect(row(page, "Kunal Mehta")).toHaveCount(0);
   expect(snoozed).toHaveLength(1);
 });

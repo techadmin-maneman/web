@@ -253,7 +253,7 @@ test("shows a city’s own rule beside the national one, and gives it back to th
   await expect(radius).toHaveAccessibleDescription(/400 metres/);
   await expect(
     record.getByRole("button", { name: `${EDITING.change} ${copy.rules.names.reminder_hour}` }).locator(".."),
-  ).toContainText(copy.rules.national("6 pm"));
+  ).toContainText(copy.rules.national("6:00 pm"));
 
   await radius.click();
   const box = record.getByRole("textbox", { name: copy.rules.names.checkin_radius_m });

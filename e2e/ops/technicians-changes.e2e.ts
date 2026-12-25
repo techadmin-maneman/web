@@ -312,7 +312,7 @@ test("switches a technician off only once asked, and lists the visits they no lo
   await expect(main).toBeHidden();
   const returned = page.getByRole("main").getByRole("status");
   await expect(returned).toContainText(opsCopy.technicians.switchOff.returned(2));
-  await expect(returned).toContainText("Fri 24 Sep, 10 am · Rohit Malhotra");
+  await expect(returned).toContainText("Fri 24 Sep, 10:00 am · Rohit Malhotra");
   await expect(returned).toContainText(opsCopy.technicians.switchOff.noClient);
   await expect(returned.getByRole("link", { name: opsCopy.technicians.switchOff.move })).toHaveAttribute(
     "href",
@@ -426,13 +426,13 @@ test("gives a phone's sheet of times its Escape, and the hours being changed the
   const starts = page.getByRole("combobox", { name: hours.starts, exact: true });
   await starts.click();
   const times = page.getByRole("grid", { name: TIMES.times });
-  await times.getByRole("gridcell", { name: "10 am", exact: true }).click();
-  await expect(starts).toHaveValue("10 am");
+  await times.getByRole("gridcell", { name: "10:00 am", exact: true }).click();
+  await expect(starts).toHaveValue("10:00 am");
   await starts.click();
   await expect(times).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(times).toHaveCount(0);
-  await expect(starts).toHaveValue("10 am");
+  await expect(starts).toHaveValue("10:00 am");
   await page.keyboard.press("Escape");
   await expect(starts).toHaveCount(0);
 });

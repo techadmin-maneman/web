@@ -18,6 +18,7 @@ import type { Invite, OpenWindows, ReferralConsultation, ReferralReward } from "
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { HAIR_QUESTION_WORDS } from "@maneman/web-kit/hair-questions";
 import { rupees } from "@maneman/web-kit/money";
+import { lengthWords } from "@maneman/web-kit/visit-length";
 import { fill } from "../lib/text.ts";
 import { capitalised, serviceArea, serviceWithAddOns, visitLength } from "./service.ts";
 import { booking, notices, pageTitles, type Notice, type NoticeWords } from "./site.ts";
@@ -289,8 +290,8 @@ export const referral = {
       ownPatchNote: `${capitalised(visitLength.service)} at home.`,
       /** The same with add-ons ticked onto it (docs/decisions/0431-add-ons.md), as much longer as they take. */
       ownPatchNoteWithAddOns: (addedMinutes: number) => `${capitalised(serviceWithAddOns(addedMinutes))} at home.`,
-      /** An add-on, ticked onto the service, its price beside: "Dye · 30 min more". */
-      addOn: (name: string, minutes: number) => `${name} · ${String(minutes)} min more`,
+      /** An add-on, ticked onto the service, its price beside: "Dye · 30 minutes more". */
+      addOn: (name: string, minutes: number) => `${name} · ${lengthWords(minutes)} more`,
       ownPatchPrice: (price: string) => `${price}, paid online when you book.`,
       /** Back from Razorpay without paying, their own time held. */
       ownPatchLink: "Your payment link is on WhatsApp. Pick another time only to change it.",

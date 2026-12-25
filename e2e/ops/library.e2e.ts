@@ -285,7 +285,7 @@ test("shows who replaced a file first, and puts this one in only once theirs is 
   library.replacedByArjun(TONE.id, "Ask one question at a time.");
   await button(drawer, copy.replace.button).click();
   await expect(drawer.getByRole("alert")).toHaveText(
-    `Arjun Rao replaced this file first, at 12 pm. ${copy.first.replaceAgain}`,
+    `Arjun Rao replaced this file first, at 12:00 pm. ${copy.first.replaceAgain}`,
   );
   await expect(drawer.getByText(copy.replace.nowFrom("Arjun Rao"))).toBeVisible();
   await expect(drawer.getByText("Ask one question at a time.")).toBeVisible();

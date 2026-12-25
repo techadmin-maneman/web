@@ -359,7 +359,7 @@ test("lists where visits go, and every visit to come and done", async ({ page })
 
   const coming = visitRow(page, "25 Sep");
   await expect(coming).toContainText("25 Sep");
-  await expect(coming).toContainText("9 am to 10:30 am");
+  await expect(coming).toContainText("9:00 am to 10:30 am");
   await expect(coming).toContainText(opsCopy.clients.visits.types.service);
   await expect(coming).toContainText("Imran Qureshi");
   await expect(coming.getByText(opsCopy.clients.visits.stages.booked, { exact: true })).toBeVisible();
@@ -380,7 +380,7 @@ test("keeps the visits to the page on a narrow screen, their time and technician
   const table = page.getByRole("region", { name: tabName("visits"), exact: true }).getByRole("table");
   await expectTableFits(page, table);
   const coming = visitRow(page, "25 Sep");
-  await expect(coming.getByText("9 am to 10:30 am").filter({ visible: true })).toHaveCount(1);
+  await expect(coming.getByText("9:00 am to 10:30 am").filter({ visible: true })).toHaveCount(1);
   await expect(coming.getByText("Imran Qureshi").filter({ visible: true })).toHaveCount(1);
 });
 
@@ -390,7 +390,7 @@ test("keeps a visit's time whole on a small phone", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/visits`);
   const visits = page.getByRole("region", { name: tabName("visits"), exact: true });
   await expect(visits).toContainText("25 Sep");
-  expect(await visits.textContent()).toContain("9\u00a0am");
+  expect(await visits.textContent()).toContain("9:00\u00a0am");
 });
 
 // Who takes a visit is a draft until the evening before (docs/decisions/0290-allotted-the-evening-before.md).
@@ -656,7 +656,7 @@ test.describe("the client’s custom orders", () => {
       note: null,
     });
     const row = section.getByRole("row").filter({ hasText: "CU-0001" });
-    await expect(row).toContainText("9×7.5 in, 1B, 30% grey, 120% density");
+    await expect(row).toContainText("9 × 7.5 in · #1B · 30% grey · 120% density");
     await expect(row).toContainText(customCopy.statuses.awaiting_payment);
     await expect(row.getByRole("link", { name: customCopy.link })).toHaveAttribute("href", "https://rzp.io/i/abc");
     expect(await axeViolations(page)).toEqual([]);

@@ -66,7 +66,7 @@ test("lists each charge with its client, its amount and the evidence for it", as
   await open(page);
   const charge = page.getByRole("listitem").filter({ hasText: "Vikram Sethi · cancelled late" });
   await expect(charge.getByText("Rs. 2,360")).toBeVisible();
-  await expect(charge.getByText("Cancelled 9:14 am · visit was 10 am")).toBeVisible();
+  await expect(charge.getByText("Cancelled 9:14 am · visit was 10:00 am")).toBeVisible();
 });
 
 // Cancelled the evening before, it read as an hour after the visit.
@@ -76,7 +76,7 @@ test("gives a late change its day, and the visit's, when it came on a day before
   await answer(page, { "GET /api/payments": json({ ...DAY_MONEY, charges }) });
   await page.reload();
   const charge = page.getByRole("listitem").filter({ hasText: "Vikram Sethi · cancelled late" });
-  await expect(charge.getByText("Cancelled Tue 21 Sep, 5 pm · visit was Wed 22 Sep, 10 am")).toBeVisible();
+  await expect(charge.getByText("Cancelled Tue 21 Sep, 5:00 pm · visit was Wed 22 Sep, 10:00 am")).toBeVisible();
 });
 
 test("lists a charged no-show with what its charge kept, and the evidence", async ({ page }) => {

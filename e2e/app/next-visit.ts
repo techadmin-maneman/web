@@ -79,9 +79,9 @@ export async function seedNextVisit(): Promise<void> {
   };
 
   const done = indiaDay(-25);
-  // 10 am in India, a morning; due 30 days on.
+  // 10:00 am in India, a morning; due 30 days on.
   const due = client("service", `${done}T04:30:00.000Z`, `${done}T06:00:00.000Z`);
-  // 5 pm in India, an evening, which a replacement cannot start in; the piece falls due in three days.
+  // 5:00 pm in India, an evening, which a replacement cannot start in; the piece falls due in three days.
   const replacement = client("service", `${done}T11:30:00.000Z`, `${done}T13:00:00.000Z`);
   // On the standard package, whose hair system they wear: no longer sold, so its replacement is theirs alone (ADR 0348).
   sql.push(`UPDATE people SET package = 'standard' WHERE id = ${sqlLiteral(replacement.person)};`);

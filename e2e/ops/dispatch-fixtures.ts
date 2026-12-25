@@ -17,7 +17,7 @@ export const READ_ROOM = "GET /api/dispatch/room" as const satisfies Call;
 export const MOVE_IT = `POST ${MOVE}` as const satisfies Call;
 
 /** The block the design moves. */
-export const ROHIT_BLOCK = "Rohit M., Fri 19 Sep, 9 am";
+export const ROHIT_BLOCK = "Rohit M., Fri 19 Sep, 9:00 am";
 
 export const ROHIT_JOB = BOARD.technicians[0]?.days[0]?.blocks[0];
 

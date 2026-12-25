@@ -537,7 +537,7 @@ test("a keyboard user sees which day, time and agreement has focus", async ({ pa
   ).toBeFocused();
   expect(await outlineOf(page, "label")).toBe("solid 2px");
   await page.keyboard.press("Tab"); // the times
-  await expect(page.getByRole("radio", { name: "9 am" })).toBeFocused();
+  await expect(page.getByRole("radio", { name: "9:00 am" })).toBeFocused();
   expect(await outlineOf(page, "label")).toBe("solid 2px");
   // The address: the building search, flat, the button that unfolds the floor, tower and landmark, building, street,
   // area, city and access notes.
@@ -650,7 +650,7 @@ test("a booking sends the details to WhatsApp, and opens the app with the number
   await mockApi(page);
   await visit(page, `/r/${CODE}`);
   await bookThrough(page);
-  await expect(page.getByRole("heading", { level: 1, name: "Friday 25 September, 9 am–12 noon" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Friday 25 September, 9:00 am–12:00 pm" })).toBeVisible();
   await expect(
     page.getByText("Your technician arrives in those hours. Details are on WhatsApp at +91 98100 00000."),
   ).toBeVisible();

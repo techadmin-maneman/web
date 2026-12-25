@@ -50,7 +50,7 @@ test("Home asks the client to confirm a move ops proposed, beside another time o
   });
   await logIn(page, fittedClient().mobile);
 
-  const when = `${shortDate(PROPOSED)}, 9 am–12 noon`;
+  const when = `${shortDate(PROPOSED)}, 9:00 am–12:00 pm`;
   await expect(page.getByText(`Can we move this visit to ${when} with Sameer?`)).toBeVisible();
   await expect(page.getByRole("button", { name: appCopy.home.proposal.pick })).toBeVisible();
   await expect(page.getByRole("button", { name: appCopy.home.reschedule })).toHaveCount(0);

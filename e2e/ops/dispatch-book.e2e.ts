@@ -71,13 +71,13 @@ test("books a visit for a client found from the head, and reads the board again 
   await chooseRohit(page);
   const booking = panel(page);
   await expect(booking).toBeVisible();
-  await booking.getByRole("radio", { name: "12 pm", exact: true }).check();
+  await booking.getByRole("radio", { name: "12:00 pm", exact: true }).check();
   await booking
     .getByLabel(opsCopy.clients.visits.book.technician, { exact: true })
     .selectOption({ label: "Sandeep Rawat" });
-  await booking.getByRole("button", { name: opsCopy.clients.visits.book.bookAt("Thu 23 Sep", "12 pm") }).click();
+  await booking.getByRole("button", { name: opsCopy.clients.visits.book.bookAt("Thu 23 Sep", "12:00 pm") }).click();
   const booked = booking.getByRole("status").filter({ hasText: "Payment link sent for Rs. 2,000." });
-  await expect(booked).toContainText("Service visit, Thu 23 Sep, 12 pm, with Sandeep Rawat.");
+  await expect(booked).toContainText("Service visit, Thu 23 Sep, 12:00 pm, with Sandeep Rawat.");
   const before = reads.board;
   await booking.getByRole("button", { name: CLOSE }).click();
   await expect.poll(() => reads.board).toBeGreaterThan(before);

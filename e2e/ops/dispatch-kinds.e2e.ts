@@ -9,7 +9,7 @@ import { open, READ_BOARD, ROHIT_BLOCK } from "./dispatch-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 
 const kinds = opsCopy.dispatch.kinds;
-const SANJAY_BLOCK = "Sanjay B., Sat 20 Sep, 9 am";
+const SANJAY_BLOCK = "Sanjay B., Sat 20 Sep, 9:00 am";
 
 const chips = (page: Page) => page.getByRole("radiogroup", { name: kinds.label });
 const choose = (page: Page, kind: string) => chips(page).getByRole("radio", { name: kind, exact: true }).click();

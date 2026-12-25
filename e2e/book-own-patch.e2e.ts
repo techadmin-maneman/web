@@ -89,7 +89,7 @@ test("says where their link is when they come back from Razorpay, while it can b
   const asked = await thereAndBack(page, () => answerOpen(page, withTheirsHeld, false, true));
   await expect(line).toBeVisible();
   expect(asked.map((url) => url.searchParams.get("hold"))).toContain(HOLD_ID);
-  await expect(startTimes(page).getByRole("radio", { name: /^9 am/ })).toBeDisabled();
+  await expect(startTimes(page).getByRole("radio", { name: /^9:00 am/ })).toBeDisabled();
   expect(await axeViolations(page)).toEqual([]);
   // It is of their own patch alone.
   await plans(page)
@@ -103,7 +103,7 @@ test("says where their link is when they come back from Razorpay, while it can b
   await answerOpen(page, priced);
   await page.reload();
   await expect(ownPatch(page)).toBeChecked();
-  await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeEnabled();
+  await expect(startTimes(page).getByRole("radio", { name: "9:00 am" })).toBeEnabled();
   await expect(line).toHaveCount(0);
 });
 
@@ -112,7 +112,7 @@ test("says where their link is when they come back from Razorpay, while it can b
 test("says nothing of a link paid or closed, though their time is taken", async ({ page }) => {
   await atTheVisit(page);
   const asked = await thereAndBack(page, () => answerOpen(page, withTheirsHeld));
-  await expect(startTimes(page).getByRole("radio", { name: /^9 am/ })).toBeDisabled();
+  await expect(startTimes(page).getByRole("radio", { name: /^9:00 am/ })).toBeDisabled();
   await expect(page.getByText(/Rs\.\s1,200, paid online/)).toBeVisible();
   await expect(page.getByText(consultation.plan.ownPatchLink)).toHaveCount(0);
   expect(asked.map((url) => url.searchParams.get("hold"))).toContain(HOLD_ID);
@@ -194,7 +194,7 @@ test("asks afresh when they come back from Razorpay and press again", async ({ p
   await expect(next).toBeVisible();
   await expect(pay).toHaveCount(0);
   await next.click();
-  await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeFocused();
+  await expect(startTimes(page).getByRole("radio", { name: "9:00 am" })).toBeFocused();
   await expect(ownPatch(page)).toBeChecked();
   // A tap as the page settles on the times is taken for the second of two, and let go.
   await expect(() => toAddress(page)).toPass();

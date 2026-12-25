@@ -37,7 +37,7 @@ test("a booked number logs in with its code and lands on its consultation", asyn
   await enter(page, CODE);
 
   await expect(page.getByRole("heading", { level: 2, name: appCopy.home.consultation.label })).toBeVisible();
-  await expect(page.getByText("Morning, 9 am–12 noon")).toBeVisible();
+  await expect(page.getByText("Morning, 9:00 am–12:00 pm")).toBeVisible();
   await expect(page.getByText("Gurgaon", { exact: true })).toBeVisible();
   await expect(page.getByText(appCopy.home.consultation.free, { exact: true })).toBeVisible();
   // The site's first form booked nothing: ops confirm the time.

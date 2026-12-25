@@ -108,7 +108,7 @@ test("a taken time on /book draws no paper", async ({ page }) => {
   await mockApi(page);
   await answerOpen(page, () => openDays({ "2026-10-03": { morning: false, afternoon: true, evening: true } }));
   await openForm(page);
-  await expect(page.getByRole("radio", { name: "9 am" })).toBeDisabled();
+  await expect(page.getByRole("radio", { name: "9:00 am" })).toBeDisabled();
   expect(await paperDrawn(page, page.locator("body *"))).toEqual([]);
 });
 

@@ -178,7 +178,7 @@ test("says what of a client's hair details is blank before their fit, and opens 
   });
   const task = row(page, VIKRAM.name);
   await expect(task).toContainText(opsCopy.tasks.groups.fit_details_missing);
-  await expect(task).toContainText("First fit Sat 25 Sep, 9 am · size, density");
+  await expect(task).toContainText("First fit Sat 25 Sep, 9:00 am · size, density");
   await expect(
     task.getByRole("link", { name: `${opsCopy.tasks.decide.fit_details_missing ?? ""} · ${VIKRAM.name}` }),
   ).toHaveAttribute("href", `/clients/${VIKRAM.id}/pieces`);

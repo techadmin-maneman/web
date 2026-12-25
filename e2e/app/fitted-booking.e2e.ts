@@ -30,7 +30,7 @@ test("Home says a paid visit FSM has not taken yet is being booked, with the pay
 
   const card = page.getByRole("region", { name: appCopy.home.next.label });
   await expect(card).toContainText(shortDate("2027-09-25"));
-  await expect(card).toContainText("Morning, 9 am–12 noon");
+  await expect(card).toContainText("Morning, 9:00 am–12:00 pm");
   await expect(card).toContainText(appCopy.VISIT_TYPES.service);
   await expect(card).toContainText(appCopy.booking.paidIn);
   await expect(card).toContainText(appCopy.home.beingBooked.told);
@@ -77,7 +77,7 @@ test("Visits lists a visit FSM has not taken yet as Home says it, a consultation
   await tab(page, "Visits").click();
   const card = page.getByRole("main").getByRole("listitem").first();
   await expect(card).toContainText(appCopy.ONE_VISIT);
-  await expect(card).toContainText("Saturday · 9 am–12 noon");
+  await expect(card).toContainText("Saturday · 9:00 am–12:00 pm");
   await expect(card).not.toContainText(appCopy.home.beingBooked.free);
   await expect(page.getByText(appCopy.home.next.none)).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);

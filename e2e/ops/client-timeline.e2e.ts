@@ -69,18 +69,18 @@ test("opens on everything that has happened with them, newest first, each line o
       `${HERE}/messages`,
     ],
     ["Task opened: Confirm Saturday’s visit9:15 am", "/tasks"],
-    ["Service visit moved to Sat 25 Sep, 9 am · RohitWas Fri 24 Sep, 4:30 pm6:20 pm", `${HERE}/visits`],
+    ["Service visit moved to Sat 25 Sep, 9:00 am · RohitWas Fri 24 Sep, 4:30 pm6:20 pm", `${HERE}/visits`],
     ["Task closed: Address to confirmOpened Mon 20 Sep, 11:30 am4:05 pm", `${HERE}/visits`],
     ["Note · NehaFront edge lifts after the gym. Asked Imran to carry the stronger tape.4:02 pm", null],
     ["Call, spoke to them · NehaWants a weekend slot from now on.11:31 am", null],
     ["Task opened: Address to confirm11:30 am", `${HERE}/visits`],
     ["Service visit done · Imran Qureshi10:34 am", `${HERE}/visits`],
     ["Rs. 2,360 paid by UPI · RohitService visit · MM-2027-084111:30 am", `${HERE}/payments`],
-    ["Service visit booked for Sun 22 Aug, 9 am · Rohit5:10 pm", `${HERE}/visits`],
-    ["Service visit cancelled · Farah AliWas Fri 20 Aug, 9 am · They are travelling5:10 pm", `${HERE}/visits`],
+    ["Service visit booked for Sun 22 Aug, 9:00 am · Rohit5:10 pm", `${HERE}/visits`],
+    ["Service visit cancelled · Farah AliWas Fri 20 Aug, 9:00 am · They are travelling5:10 pm", `${HERE}/visits`],
     ["Rs. 500 refunded · Farah AliThe technician came late1:15 pm", `${HERE}/payments`],
     ["Rs. 35,400 paid by card · RohitCU-00073:40 pm", `${HERE}/payments`],
-    ["Custom order placed · Farah AliCU-0007 · Mane Man Essential 10×8 in3:40 pm", `${HERE}/pieces`],
+    ["Custom order placed · Farah AliCU-0007 · Mane Man Essential 10 × 8 in3:40 pm", `${HERE}/pieces`],
     ["Photos for the visit record: withdrawn · RohitProfile3:30 pm", `${HERE}/consents`],
     ["Now a client, fitted · Imran Qureshi1:20 pm", `${HERE}/visits`],
     ["Photos in marketing: not given · RohitSite11:37 am", `${HERE}/consents`],
@@ -96,9 +96,9 @@ test("says how each task closed and who cleared it, the system where nobody did"
   await expect(lines(page)).toHaveCount(TASKS_CLOSED_STORY.lines.length);
   expect((await told(page)).map(([words]) => words)).toEqual([
     "Task closed: Recall call · Farah AliCall logged · Opened Mon 20 Sep, 11:30 am9:15 am",
-    "Task closed: Address to confirm · SystemLapsed · Opened Mon 20 Sep, 11:30 am12 pm",
-    "Task closed: Payment owed · RohitPayment recorded · Opened Mon 20 Sep, 11:30 am11 am",
-    "Task closed: Address to confirm · NehaClosed by hand: Wrong number · Opened Mon 20 Sep, 11:30 am10 am",
+    "Task closed: Address to confirm · SystemLapsed · Opened Mon 20 Sep, 11:30 am12:00 pm",
+    "Task closed: Payment owed · RohitPayment recorded · Opened Mon 20 Sep, 11:30 am11:00 am",
+    "Task closed: Address to confirm · NehaClosed by hand: Wrong number · Opened Mon 20 Sep, 11:30 am10:00 am",
     "Task closed: Address to confirmOpened Mon 20 Sep, 11:30 am4:05 pm",
   ]);
 });
@@ -108,8 +108,8 @@ test("leads nowhere from a closed task about a call of our assistant’s, whose 
   await expect(lines(page)).toHaveCount(CALL_TASKS_STORY.lines.length);
   expect(await told(page)).toEqual([
     ["Task opened: Asked for a person9:15 am", "/tasks"],
-    ["Task closed: Call not confirmed · NehaCall logged · Opened Mon 20 Sep, 11:30 am12 pm", null],
-    ["Task closed: Asked for a person · Farah AliCall logged · Opened Mon 20 Sep, 11:30 am11 am", null],
+    ["Task closed: Call not confirmed · NehaCall logged · Opened Mon 20 Sep, 11:30 am12:00 pm", null],
+    ["Task closed: Asked for a person · Farah AliCall logged · Opened Mon 20 Sep, 11:30 am11:00 am", null],
     ["Task opened: Call not confirmed11:30 am", null],
     ["Task opened: Asked for a person11:30 am", null],
   ]);
@@ -120,7 +120,7 @@ test("tells a lead’s calls, follow-ups, losses and how they reached us", async
   await expect(lines(page)).toHaveCount(LEAD_STORY.lines.length);
   expect(await told(page)).toEqual([
     ["Call, no answer · Neha6:10 pm", `${HERE}/follow-up`],
-    ["Follow-up set for today, 1 pm · Neha6:10 pm", `${HERE}/follow-up`],
+    ["Follow-up set for today, 1:00 pm · Neha6:10 pm", `${HERE}/follow-up`],
     ["Tag to Diwali offer taken off · Neha6:20 pm", `${HERE}/referrals`],
     ["Tagged to Diwali offer · Neha6:15 pm", `${HERE}/referrals`],
     ["Reopened · Neha6:11 pm", `${HERE}/referrals`],
@@ -139,7 +139,7 @@ test("tells a late fee, an order given back, crores, and the visits that did not
     `Rs. 35,400 refunded · Farah AliCU-0007 · ${customOrders.reasons.late}1:15 pm`,
     `Rs. 500 paid · Rohit${clients.payments.lateFee}12:15 pm`,
     "Rs. 1,23,45,678 paid · Rohit12:15 pm",
-    "Custom order cancelled · Farah AliCU-0008 · Mane Man Essential 10×8 in11:15 am",
+    "Custom order cancelled · Farah AliCU-0008 · Mane Man Essential 10 × 8 in11:15 am",
     "Service visit partly done · Imran Qureshi12:15 pm",
     "Service visit: not home · Imran Qureshi12:15 pm",
     "Service visit not done · Imran Qureshi12:15 pm",
@@ -188,7 +188,7 @@ test("tells what came of each call to a number nobody had proved, under the cont
   await expect(lines(page)).toHaveCount(CALL_ASKS_STORY.lines.length);
   expect(await told(page)).toEqual([
     ["Call turned down, number not proved · NehaNew lead, Second call10:22 am", null],
-    ["Not called, nobody decided in timeNew lead, First call3 pm", null],
+    ["Not called, nobody decided in timeNew lead, First call3:00 pm", null],
     ["Number proved, so the call went · RohitNew lead, First call10:22 am", null],
     ["Call agreed, number not proved · NehaNew lead, First call10:22 am", null],
   ]);

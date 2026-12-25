@@ -75,8 +75,8 @@ test("offers each add-on under a service visit, asks the times again with those 
   await expect(booking).toContainText(copy.pays.link("Rs. 3,300"));
   expect(await axeViolations(page, (axe) => axe.include("dialog"))).toEqual([]);
 
-  await booking.getByRole("radio", { name: "12 pm", exact: true }).check();
-  await booking.getByRole("button", { name: copy.bookAt("Thu 23 Sep", "12 pm") }).click();
+  await booking.getByRole("radio", { name: "12:00 pm", exact: true }).check();
+  await booking.getByRole("button", { name: copy.bookAt("Thu 23 Sep", "12:00 pm") }).click();
   await expect(booking.getByRole("status").filter({ hasText: "Payment link sent for Rs. 3,300." })).toBeVisible();
   expect(sent).toEqual([
     {
@@ -112,12 +112,12 @@ test("sends no add-on unticked, says each is free on a credit, and offers none w
   await expect(booking).toContainText(copy.pays.credit(1));
 
   await booking.getByRole("radio", { name: copy.kinds.consultation, exact: true }).check();
-  await expect(booking.getByRole("radio", { name: "12 pm", exact: true })).toBeVisible();
+  await expect(booking.getByRole("radio", { name: "12:00 pm", exact: true })).toBeVisible();
   await expect(booking.getByRole("checkbox")).toHaveCount(0);
 
   await booking.getByRole("radio", { name: copy.kinds.service, exact: true }).check();
-  await booking.getByRole("radio", { name: "12 pm", exact: true }).check();
-  await booking.getByRole("button", { name: copy.bookAt("Thu 23 Sep", "12 pm") }).click();
+  await booking.getByRole("radio", { name: "12:00 pm", exact: true }).check();
+  await booking.getByRole("button", { name: copy.bookAt("Thu 23 Sep", "12:00 pm") }).click();
   await expect(booking.getByRole("status")).toContainText(copy.outcomes.booked);
   expect(sent).toHaveLength(1);
   expect(sent[0]).not.toHaveProperty("add_ons");

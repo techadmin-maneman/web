@@ -129,7 +129,7 @@ test.describe("the rules", () => {
     };
     await open(page, "/settings/reminders", { "GET /api/settings": json({ settings: [reminders] }) });
     const rule = page.getByRole("main");
-    await expect(rule.getByText("6 pm", { exact: true })).toBeVisible();
+    await expect(rule.getByText("6:00 pm", { exact: true })).toBeVisible();
     await expect(rule).not.toContainText(".access");
   });
 

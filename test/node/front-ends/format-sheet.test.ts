@@ -22,6 +22,7 @@ import {
   patchSize,
   percent,
   percentChange,
+  percentTyped,
   quantity,
 } from "../../../packages/web-kit/figures.ts";
 import { mobileWords } from "../../../packages/web-kit/mobile.ts";
@@ -29,6 +30,7 @@ import {
   inCurrency,
   paiseFromRupees,
   roundRupees,
+  roundRupeesChange,
   rupees,
   rupeesChange,
   rupeesTyped,
@@ -65,6 +67,7 @@ describe("money", () => {
 
   it("is whole in a total, the same distance either side of nought", () => {
     expect([476_667, 150, -150, -49].map(roundRupees)).toEqual(["Rs. 4,767", "Rs. 2", "−Rs. 2", "Rs. 0"]);
+    expect([264_049, -2_000, 49, -49].map(roundRupeesChange)).toEqual(["+Rs. 2,640", "−Rs. 20", "Rs. 0", "Rs. 0"]);
   });
 
   it("stands in a box as it is typed, with two places where there are paise", () => {
@@ -172,6 +175,10 @@ describe("a share", () => {
 
   it("has one decimal below 10%, left off where it is nought", () => {
     expect([0, 0.8, 1.25, 5, 5.04, 9.94].map(percent)).toEqual(["0%", "0.8%", "1.3%", "5%", "5%", "9.9%"]);
+  });
+
+  it("is as somebody typed it, where it is a rate they set", () => {
+    expect([18, 12.5, 0].map(percentTyped)).toEqual(["18%", "12.5%", "0%"]);
   });
 
   it("says a change's sign, and none for no change", () => {
@@ -301,7 +308,7 @@ describe("any figure", () => {
       const [first, last] = rangeEnds(from, to, 2026);
       const crosses = from.slice(0, 4) !== to.slice(0, 4);
       expect(/ \d{4}$/.test(first)).toBe(crosses);
-      expect(/ \d{4}$/.test(last)).toBe(to.slice(0, 4) !== "2026");
+      expect(/ \d{4}$/.test(last)).toBe(!to.startsWith("2026"));
       expect(/^\d+$/.test(first)).toBe(from.slice(0, 7) === to.slice(0, 7));
       expect([first, last].map((end) => Number(end.split(" ")[0]))).toEqual(
         [from, to].map((day) => Number(day.slice(8))),
