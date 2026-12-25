@@ -134,6 +134,8 @@ function sharedStyles(): { path: string; css: string }[] {
       .map((path) => join("packages/ui", path).replace(/\\/g, "/")),
   );
   const seen = new Set<string>();
+  // By its exact name: a disk that takes ./messages.tsx for Messages.tsx would follow a page's part to another's.
+  const parts = new Set(readdirSync("packages/ui"));
   const queue = [...entries];
   while (queue.length > 0) {
     const path = queue.pop() ?? "";
@@ -142,16 +144,8 @@ function sharedStyles(): { path: string; css: string }[] {
     if (path.endsWith(".css")) continue;
     for (const match of readFileSync(path, "utf8").matchAll(/from "\.\/([\w.-]+)"|import "\.\/([\w.-]+)"/g)) {
       const name = match[1] ?? match[2] ?? "";
-      const local = ["", ".tsx", ".ts"]
-        .map((end) => `packages/ui/${name}${end}`)
-        .find((file) => {
-          try {
-            return statSync(file).isFile();
-          } catch {
-            return false;
-          }
-        });
-      if (local !== undefined) queue.push(local);
+      const local = ["", ".tsx", ".ts"].map((end) => `${name}${end}`).find((file) => parts.has(file));
+      if (local !== undefined) queue.push(`packages/ui/${local}`);
     }
   }
   return [...seen].filter((path) => path.endsWith(".css")).map((path) => ({ path, css: readFileSync(path, "utf8") }));

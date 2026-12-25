@@ -224,8 +224,9 @@
 
   .onNavy {
     --button-pressed: var(--white-016);
+    --button-edge: var(--white-055);
 
-    border-color: var(--button-edge, var(--white-055));
+    border-color: var(--button-edge);
     color: var(--white);
   }
 

@@ -29,7 +29,6 @@ it("draws the shared parts' late marks in the error's red", () => {
 /** What is wrong, taken back or beyond mending: nothing about it waits, and nothing runs low. */
 const WRONG = {
   "clients/consents.module.css": ["withdrawn"],
-  "deletion-requests/erasure.module.css": ["confirm", "warning"],
   "payments/distance.module.css": ["unmeasured", "over"],
   "payments/no-shows.module.css": ["closedEarly"],
 };
@@ -42,6 +41,12 @@ it("draws what is wrong, taken back or beyond mending in the error's red", () =>
       expect(body, `${file} .${name}`).toContain("var(--status-error)");
     }
   }
+});
+
+it("asks before an erasure with the act in the error's red", () => {
+  expect(readFileSync(`${SCREENS}/deletion-requests/EraseQuestion.tsx`, "utf8")).toContain('tone="danger"');
+  const button = readFileSync("packages/ui/button.module.css", "utf8");
+  expect(/\.destructive \{([^}]*)/.exec(button)?.[1]).toContain("--button-fill: var(--red-700)");
 });
 
 it("names no style late, overdue, expired, failed or withdrawn in the tone of what waits", () => {
