@@ -2,6 +2,8 @@
 
 /* One line over the board, as the bar over rows chosen is (@maneman/ui/selection-bar.module.css). */
 .bar {
+  --ui-quiet: var(--ui-tint); /* its buttons a step darker than its white, as on a card */
+
   display: flex;
   flex-wrap: wrap;
   align-items: center;

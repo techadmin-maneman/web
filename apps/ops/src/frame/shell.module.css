@@ -85,6 +85,8 @@
 
 /* A spent Access session, said once under the bar and over whichever page is open. */
 .lapsed {
+  --ui-quiet: var(--ui-tint); /* its buttons a step darker than its white, as on a card */
+
   display: flex;
   flex-shrink: 0;
   align-items: center;

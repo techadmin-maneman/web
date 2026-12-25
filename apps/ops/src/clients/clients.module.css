@@ -421,6 +421,8 @@
 
 /* The tab's width and ground, as every other tab's panel. */
 .photos {
+  --ui-quiet: var(--ui-tint); /* its buttons a step darker than its white, as on a card */
+
   border: var(--hairline) solid var(--ui-line);
   border-radius: var(--radius-card);
   padding: var(--sp-24);
