@@ -20,17 +20,24 @@ describe("the hair profile's table", () => {
     // The audit log names it too, only to write a correction's entry once its row is there; the map of personal data,
     // to say what the export and the erasure do with it; and the row types written from the migrations, which name
     // every table; and the merge of two clients, to pass one's rows to the other. None reads a column of it. When a
-    // visit took one (profile-taken) reads its visit and its time alone, never an answer.
+    // visit took one (profile-taken) reads its visit and its time alone, never an answer. A call is told of one
+    // (profile-to-tell) by columns named one by one, which leave out their skin and allergies.
     expect(naming(/\bhair_profiles\b/).sort()).toEqual(
       [
         "src/domain/platform/audit.ts",
         "src/domain/clients/hair-profiles.ts",
         "src/domain/clients/profile-taken.ts",
+        "src/domain/clients/profile-to-tell.ts",
         "src/domain/merging/merge-records.ts",
         "src/lib/rows.ts",
         "src/policy/personal-data.ts",
       ].sort(),
     );
+  });
+
+  it("is never read for their skin and allergies by what a call is told", () => {
+    const file = readFileSync("src/domain/clients/profile-to-tell.ts", "utf8");
+    expect(file).not.toMatch(/skin_and_allergies|SELECT\s+(?:h\.)?\*/);
   });
 
   it("is reached through it by the routes, the card, the erasure, the export and Home, and by no queue or provider", () => {

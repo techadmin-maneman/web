@@ -3,6 +3,7 @@
 // not at all. Nothing here reads a table: src/domain/calls/ gives it what it found.
 
 import { DETAILS, type Detail } from "./call-kinds.ts";
+import { namesAnother, wordsIn, wordsNaming } from "./names-in-text.ts";
 import { holdsPrice } from "./price-figures.ts";
 
 /** A staff note or a message of a chat. */
@@ -14,7 +15,8 @@ export interface Written {
 }
 type Lists = "staff_notes" | "chats";
 /** What was found of a person; a detail missing, null or blank is not known. */
-export type Theirs = Readonly<Partial<Record<Exclude<Detail, Lists>, string | null>>> & Readonly<Partial<Record<Lists, readonly Written[] | null>>>;
+export type Theirs = Readonly<Partial<Record<Exclude<Detail, Lists>, string | null>>> &
+  Readonly<Partial<Record<Lists, readonly Written[] | null>>>;
 
 /** The most characters all of it may be, and one detail or one note or message of it. */
 export const TOLD_AT_MOST = 8000;
@@ -65,22 +67,6 @@ const evened = (text: string): string => text.normalize("NFC");
 export const tellsOfHealth = (text: string): boolean =>
   HEALTH.test(evened(text)) || HEALTH.test(text.normalize("NFKC").replace(/\s+/g, " "));
 
-const wordsIn = (text: string): string[] =>
-  evened(text)
-    .toLowerCase()
-    .match(/[\p{L}\p{M}]+/gu) ?? [];
-
-/** Whether a text names one of `others`, by any word of their name but those of the person's own. */
-function namesAnother(text: string, others: ReadonlySet<string>): boolean {
-  return wordsIn(text).some((word) => others.has(word));
-}
-
-/** The words that name somebody else, of names of two letters or more, `own` the person's. */
-function wordsNaming(others: readonly string[], own: string): ReadonlySet<string> {
-  const theirs = new Set(wordsIn(own));
-  return new Set(others.flatMap(wordsIn).filter((word) => Array.from(word).length > 1 && !theirs.has(word)));
-}
-
 /** On one line, with no brace or quote of its own: a provider reads braces as places for what a call brings. */
 const plain = (text: string): string =>
   text
@@ -105,10 +91,10 @@ const BY = { client: "They wrote", staff: "We wrote" } as const;
 const lineOf = ({ on, by, text }: Written): string => `  - ${plain(on)}. ${BY[by]}: ${quoted(text)}`;
 
 /** The notes or messages that may go: none that tells of their skin, names somebody else or says a price. */
-const mayGo = (all: readonly Written[], others: ReadonlySet<string>): string[] =>
+const mayGo = (all: readonly Written[], others: ReadonlySet<string>, known: ReadonlySet<string>): string[] =>
   all
     .filter(({ text }) => plain(text) !== "")
-    .filter(({ text }) => !tellsOfHealth(text) && !holdsPrice(text) && !namesAnother(text, others))
+    .filter(({ text }) => !tellsOfHealth(text) && !holdsPrice(text) && !namesAnother(text, others, known))
     .map(lineOf);
 
 const NOT_KNOWN = "not known";
@@ -121,10 +107,13 @@ export function toldOfThem(
   others: readonly string[] = [],
 ): string {
   const picked = DETAILS.filter((detail) => told.includes(detail));
-  const names = wordsNaming(others, `${theirs.full_name ?? ""} ${theirs.first_name ?? ""}`);
+  const own = `${theirs.full_name ?? ""} ${theirs.first_name ?? ""}`;
+  const names = wordsNaming(others, own);
+  const { area, address, patch_range: range, bought } = theirs;
+  const known = new Set([own, area, address, range, bought].flatMap((text) => wordsIn(text ?? "")));
   const lists: Record<Lists, string[]> = {
-    staff_notes: picked.includes("staff_notes") ? mayGo(theirs.staff_notes ?? [], names) : [],
-    chats: picked.includes("chats") ? mayGo(theirs.chats ?? [], names).slice(-CHATS_AT_MOST) : [],
+    staff_notes: picked.includes("staff_notes") ? mayGo(theirs.staff_notes ?? [], names, known) : [],
+    chats: picked.includes("chats") ? mayGo(theirs.chats ?? [], names, known).slice(-CHATS_AT_MOST) : [],
   };
   const inOne = (): string =>
     picked

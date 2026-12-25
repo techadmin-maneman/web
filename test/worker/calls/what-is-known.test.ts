@@ -1,0 +1,205 @@
+// What a call is told of its person, as the agent reads it (src/domain/calls/what-is-known.ts), and what becomes of a call
+// whose person changes while that is read. What may be told at all is test/node/calls/told-of-them.test.ts. Everyone and
+// everything here is made up.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { whatItIsTold } from "../../../src/domain/calls/what-is-known.ts";
+import { AUTO_REPLY } from "../../../src/domain/care/after-hours.ts";
+import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
+import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
+import { createLogger } from "../../../src/log.ts";
+import type { Detail } from "../../../src/policy/call-kinds.ts";
+import {
+  aChat,
+  aChatMessage,
+  aHairProfile,
+  anAddress,
+  aPayment,
+  aPerson,
+  aTechnician,
+  aVisit,
+} from "../fixtures/index.ts";
+import { merge } from "../merging/merged.ts";
+import { aCallOfAKind, kindSays, onceItReads } from "./a-kind-to-call-by.ts";
+import { after, MOBILE, NOW, PERSON, run, someoneToCall } from "./someone-to-call.ts";
+
+const told = (picks: readonly Detail[], db = env.DB) =>
+  whatItIsTold({ db, now: NOW, log: createLogger(), personId: PERSON, name: "Karan Bhatia", callId: "no-call" }, picks);
+const STAFF = "asha.rao@example.com";
+const says = (minutes: number, text: string, row: Partial<Parameters<typeof aChatMessage>[0]> = {}) =>
+  aChatMessage({
+    ...{ conversation_id: "chat", direction: "in", author: MOBILE, text, sent_at: after(minutes).toISOString() },
+    ...row,
+  });
+const chatting = () => aChat({ id: "chat", person_id: PERSON, mobile_e164: MOBILE });
+/** The database, where every statement that names a table fails. */
+const without = (table: string): D1Database => {
+  const prepare = env.DB.prepare.bind(env.DB);
+  return { prepare: (sql: string) => prepare(sql.includes(table) ? "SELECT gone" : sql) } as D1Database;
+};
+
+describe("each detail", () => {
+  beforeEach(someoneToCall);
+
+  it("is in words the agent can say", async () => {
+    const { id: technician } = await aTechnician({ name: "Vikram Sethi" });
+    await anAddress(PERSON, { access_notes: "Gate code 4417" });
+    const start = after(3 * 24 * 60).toISOString();
+    await aVisit({ person_id: PERSON, technician_id: technician ?? "", window_start: start });
+    await aHairProfile(PERSON, { skin_and_allergies: "Reacts to latex", remedies: '["minoxidil","transplant"]' });
+    const paid = after(-9 * 24 * 60).toISOString();
+    await aPayment({ person_id: PERSON, kind: "late_fee", amount: 50_000, captured_at: paid });
+    const all = await told([
+      "address",
+      "visit_day",
+      "visit_time",
+      "technician_first_name",
+      "hair_profile",
+      "last_payment",
+    ]);
+    expect(all.split("\n")).toEqual([
+      '- Address: "House 4417, Tower C, Sector 65, Gurgaon, 122018"',
+      "- Day of their visit: Thu 8 Oct",
+      expect.stringMatching(/^- Time of their visit: the technician arrives 11:30 am–/),
+      "- Technician's first name: Vikram",
+      expect.stringMatching(
+        /^- Hair profile: .*base 8 by 10 inches; colour 1B; 20% grey; density 100%; has tried minoxidil, transplant$/,
+      ),
+      "- Last paid: Sat 26 Sep, for a late fee",
+    ]);
+  });
+
+  it("names no technician who may still change", async () => {
+    const { id: technician } = await aTechnician({ name: "Vikram Sethi" });
+    const start = after(24 * 60).toISOString();
+    await aVisit({ person_id: PERSON, technician_id: technician ?? "", technician_draft: 1, window_start: start });
+    expect(await told(["technician_first_name"])).toBe("- Technician's first name: not known");
+  });
+
+  it("says what there is none of, apart from what is not known", async () => {
+    const all = await told(["visit_day", "service_due", "amount_due", "last_payment", "bought", "address"]);
+    expect(all.split("\n")).toEqual([
+      "- Address: not known",
+      "- Day of their visit: none booked",
+      "- Next service due: not known",
+      "- Amount due: nothing",
+      "- Last paid: never",
+      "- What they bought: nothing",
+    ]);
+  });
+
+  it("goes without one that cannot be read, and with the rest", async () => {
+    await chatting();
+    await says(-30, "When can you come?");
+    expect(await told(["chats", "last_payment"], without("chat_messages"))).toBe(
+      "- Last paid: never\n- Recent chat, oldest first: not known",
+    );
+  });
+});
+
+describe("their chat", () => {
+  beforeEach(someoneToCall);
+  beforeEach(chatting);
+
+  it("goes oldest first, with no message of the machine's and no note", async () => {
+    await says(-20, "We come on Friday", { direction: "out", author: STAFF });
+    await says(-30, "When can you come?");
+    await says(-19, "We are closed now", { direction: "out", author: AUTO_REPLY });
+    await says(-18, "Chat was closed", { direction: "note", author: "system" });
+    await says(-17, "Sounds annoyed", { direction: "note", author: STAFF });
+    expect((await told(["chats"])).split("\n")).toEqual([
+      "- Recent chat, oldest first:",
+      '  - Mon 5 Oct. They wrote: "When can you come?"',
+      '  - Mon 5 Oct. We wrote: "We come on Friday"',
+    ]);
+  });
+
+  it("holds back what names a technician, one of us, or whoever invited them", async () => {
+    await aTechnician({ name: "Vikram Sethi" });
+    await run("INSERT INTO care_names (email, name, set_by, set_at) VALUES (?1, 'Meher', 'ops', 'x')", STAFF);
+    const { id: friend } = await aPerson({ name: "Devraj Pillai" });
+    await run(
+      "INSERT INTO referral_codes (code, person_id, created_at, updated_at) VALUES ('DEV1', ?1, 'x', 'x')",
+      friend ?? "",
+    );
+    await run(
+      `INSERT INTO referral_attributions (id, code, referred_person_id, first_touch_at, via, created_at, updated_at)
+       VALUES ('r', 'DEV1', ?1, 'x', 'consultation', 'x', 'x')`,
+      PERSON,
+    );
+    const all = ["vikram was late", "meher called me", "devraj has one too", "all good"];
+    for (const [at, text] of all.entries()) await says(at - 50, text);
+    const given = await told(["chats"]);
+    expect(all.filter((text) => given.includes(text))).toEqual(["all good"]);
+  });
+
+  it("does not go where the names it may not say cannot be read", async () => {
+    await says(-30, "When can you come?");
+    expect(await told(["chats", "last_payment"], without("care_names"))).toBe(
+      "- Last paid: never\n- Recent chat, oldest first: not known",
+    );
+  });
+});
+
+describe("a call as it is claimed", () => {
+  const stands = () => env.DB.prepare("SELECT state, tries, person_id FROM calls").first();
+  const erased = () => {
+    const files = {} as R2Bucket;
+    const stores = { UPLOADS: files, RESULTS: files, CLIENT_PHOTOS: files, REFERRAL_CARDS: files, BACKUPS: files };
+    return erasePerson({ env: { ...env, ...stores }, personId: PERSON, now: NOW, log: createLogger() });
+  };
+
+  it("is told what its kind picks, by the version its agent carries, and nothing else", async () => {
+    const line = await aCallOfAKind({ told: ["last_payment"] });
+    await anAddress(PERSON);
+    await line.minute(0);
+    await line.minute(1);
+    expect(line.asked.map(({ about }) => about)).toEqual(["- Last paid: never"]);
+  });
+
+  it("is told by the new version on its next try", async () => {
+    const line = await aCallOfAKind({ told: ["last_payment"] });
+    await line.minute(0);
+    await line.minute(1);
+    line.ends({ result: "no_answer", seconds: 0, transcript: [] });
+    await kindSays({ told: ["bought"] });
+    await line.minute(5);
+    await line.minute(130);
+    expect(line.asked.map(({ about }) => about)).toEqual(["- Last paid: never", "- What they bought: nothing"]);
+  });
+
+  it("rings nobody where they are erased while it is briefed", async () => {
+    const line = await aCallOfAKind({ told: ["last_payment"] });
+    await line.minute(0, onceItReads("captured_at", erased));
+    await line.minute(1);
+    expect(line.asked).toEqual([]);
+    expect(await stands()).toBeNull();
+  });
+
+  it("rings nobody where they ask us to stop while it is briefed", async () => {
+    const line = await aCallOfAKind({ told: ["last_payment"] });
+    const stop = { personId: PERSON, source: "on_call", requestId: "stop", now: after(0) } as const;
+    const asks = () => env.DB.batch(toldToStop(env.DB, stop));
+    await line.minute(0, onceItReads("captured_at", asks));
+    await line.minute(1);
+    expect(line.asked).toEqual([]);
+  });
+
+  it("rings nobody where their number changes while it is briefed, and the new one after", async () => {
+    const line = await aCallOfAKind({ told: ["last_payment"] });
+    const changes = () => run("UPDATE people SET mobile_e164 = '+919810000063' WHERE id = ?1", PERSON);
+    await line.minute(0, onceItReads("captured_at", changes));
+    expect(line.asked).toEqual([]);
+    expect(await stands()).toMatchObject({ state: "due", tries: 0 });
+  });
+
+  it("rings nobody where they are merged while it is briefed, and is the kept record's", async () => {
+    const line = await aCallOfAKind({ told: ["full_name", "last_payment"] });
+    const { id: kept = "" } = await aPerson({ name: "Karan B" });
+    const merges = () => merge(kept, PERSON, after(0));
+    await line.minute(0, onceItReads("captured_at", merges));
+    expect(line.asked).toEqual([]);
+    expect(await stands()).toMatchObject({ person_id: kept, tries: 0 });
+  });
+});

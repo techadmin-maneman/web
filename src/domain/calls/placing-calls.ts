@@ -28,6 +28,7 @@ import {
   callsToPlace,
   callsToRead,
   claimCall,
+  isStillTheirs,
   dropCalls,
   endTry,
   endUnanswered,
@@ -43,6 +44,7 @@ import {
   type Served,
   type Try,
 } from "./calls.ts";
+import { whatItIsTold } from "./what-is-known.ts";
 import { kindsHeard } from "./hearing-stops.ts";
 import { neverRung, type FlowHours } from "./calls-never-rung.ts";
 import { endPastTries } from "./ending-calls.ts";
@@ -142,6 +144,14 @@ async function place(
     await end(null);
     return null;
   }
+  const { person_id: personId, name } = call;
+  const about =
+    version === null ? "" : await whatItIsTold({ db, now, log, personId, name, callId: call.id }, version.told);
+  // Erased or merged as that was read: what was read is nobody's any more, and the next minute looks again.
+  if (!(await isStillTheirs(db, call))) {
+    await giveBack(db, call).run();
+    return null;
+  }
   const placed = await provider.place({
     reference: referenceOf(call),
     kind,
@@ -150,7 +160,7 @@ async function place(
     language,
     script: said,
     asks,
-    about: "",
+    about,
   });
   if (placed.state === "placed" && !(await callPlaced(db, { ...call, kind }, placed, now)))
     await provider.stop(placed.id);

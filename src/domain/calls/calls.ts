@@ -392,6 +392,17 @@ export async function claimCall(served: Served, call: Try, provider: string): Pr
   return claim?.meta.changes === 1 ? (read?.results[0] ?? null) : null;
 }
 
+/** Whether a call claimed is still of the person and number it was claimed for, who may still be called. */
+export const isStillTheirs = async (db: D1Database, call: Claimed): Promise<boolean> =>
+  (await db
+    .prepare(
+      `SELECT 1 FROM calls c JOIN people p ON p.id = c.person_id
+       WHERE c.id = ?1 AND c.tries = ?2 AND c.state = 'placing' AND c.person_id = ?3 AND p.mobile_e164 = ?4
+         AND p.name = ?5 AND ${mayCallThemSql("p")} AND ${mayRingSql("p")}`,
+    )
+    .bind(call.id, call.tries, call.person_id, call.mobile_e164, call.name)
+    .first()) !== null;
+
 /**
  * Gives back a call that was claimed and could ring nobody, as its kind has no agent or our key was refused: due still,
  * its try unspent. One tried before was placed last when that try ended, as near as is kept.
