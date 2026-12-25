@@ -55,10 +55,9 @@ function noticeOf(job: Job, to: Target, landsAt: string | null): { readonly line
 }
 
 /** "Move and notify" only where a message will go; "Ask Rohit Malhotra to confirm" where the client is asked instead. */
-function sendLabel(job: Job, sending: boolean, messaged: boolean, asking: boolean): string {
+function sendLabel(job: Job, messaged: boolean, asking: boolean): string {
   const copy = dispatch.move;
-  if (asking) return sending ? copy.asking : copy.askSend(fullNameOf(job));
-  if (sending) return copy.sending;
+  if (asking) return copy.askSend(fullNameOf(job));
   return messaged ? copy.send : copy.sendQuietly;
 }
 
@@ -204,11 +203,12 @@ export function MovePicker({ job, to, starts, blackout, sending, clearingCheckIn
           variant="primary"
           disabled={!ready}
           busy={sending}
+          busyLabel={asking ? copy.asking : copy.sending}
           onClick={() => {
             if (reason !== null) onSend({ reason, blackoutReason: blackout ? typed : null, asking, startsAt: landsAt });
           }}
         >
-          {sendLabel(job, sending, notice.messaged, asking)}
+          {sendLabel(job, notice.messaged, asking)}
         </Button>
       </div>
     </Dialog>
