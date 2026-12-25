@@ -207,6 +207,22 @@ describe("a new message or call", () => {
     expect(nameWords(AFTER.flow, step)).toBe("First call");
   });
 
+  it("finds out what its kind does", () => {
+    const finds = [{ key: "wants", name: "Wants a demo", type: "yes_no" as const }];
+    const call = {
+      id: "ring",
+      name: "First call",
+      tries: 3,
+      hours_apart: 2,
+      longest: { hours: 24 },
+      call_kind: "demo",
+    };
+    const flow = { ...AFTER.flow, call_kinds: [{ id: "demo", name: "Demo booking", finds }] };
+    const now = callAdded(flow, "start", call);
+    expect(now?.steps.find(({ id }) => id === "ring")).toMatchObject({ call_kind: "demo", asks: finds });
+    expect(AFTER.editing.allows(now)).toBe(true);
+  });
+
   it("is a call of its own for each of two people adding at once", () => {
     expect(callId()).not.toBe(callId());
     expect(callId()).toMatch(/^[a-z0-9][a-z0-9_-]{0,63}$/);

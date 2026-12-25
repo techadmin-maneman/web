@@ -312,11 +312,14 @@ export type NewMessage = Pick<Of<"message">, "id" | "template" | "goes" | "late"
 export const messageAdded = (flow: FlowRead, place: string, message: NewMessage) =>
   added(flow, place, (next) => ({ ...message, kind: "message", next }));
 
-export type NewCall = Pick<Of<"call">, "id" | "tries" | "hours_apart" | "longest"> & { readonly name: string };
-/** A call that says nothing yet: its words are put in it as they are approved. Without a result it goes on the same way. */
+export type NewCall = Pick<Of<"call">, "id" | "call_kind" | "tries" | "hours_apart" | "longest"> & {
+  readonly name: string;
+};
+/** A call that says nothing yet, and finds out what its kind does: its words are put in it as they are approved. Without a result it goes on the same way. */
 export const callAdded = (flow: FlowRead, place: string, call: NewCall) =>
   added(flow, place, (next) => ({
-    ...{ ...call, kind: "call", script: { en: "", hi: "" }, asks: [], hours: { ...CALL_HOURS } },
+    ...{ ...call, kind: "call", script: { en: "", hi: "" }, hours: { ...CALL_HOURS } },
+    asks: [...(flow.call_kinds?.find(({ id }) => id === call.call_kind)?.finds ?? [])],
     ...{ if_none: next, next },
   }));
 
