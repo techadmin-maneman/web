@@ -14,7 +14,7 @@ import { useAccess } from "../lib/access.ts";
 import { useCity } from "../lib/city.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { useMinute } from "@maneman/ui/useMinute";
-import { useAddressKeeps } from "./address.ts";
+import { AddressKeeps } from "./address.ts";
 import styles from "./dispatch-screen.module.css";
 import { Grid } from "./Grid.tsx";
 import { dispatchAsked } from "../route.ts";
@@ -354,7 +354,6 @@ export function DispatchScreen() {
   const opener = useRef<HTMLElement | null>(null);
   const area = useRef<HTMLDivElement>(null);
 
-  useAddressKeeps(query, find, opened === null ? null : idOf(opened));
   useAskedVisit({ board, fresh, visit: asked.visit, area, opener, setOpened: set.opened, setNotice: set.notice });
   const { told, withdraw } = useClientCalls(refresh, set.notice);
 
@@ -445,6 +444,7 @@ export function DispatchScreen() {
         </div>
       </div>
 
+      <AddressKeeps query={query} find={find} visit={opened === null ? null : idOf(opened)} />
       <BoardOverlays
         over={over}
         set={set}

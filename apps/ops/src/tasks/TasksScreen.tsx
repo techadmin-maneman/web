@@ -6,6 +6,7 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
+import { keepAddress } from "@maneman/ui/page-address";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useRowSelection } from "@maneman/ui/useRowSelection";
@@ -359,7 +360,7 @@ function keepTab(view: View): void {
   const address = new URL(window.location.href);
   if (NAMED_TABS.includes(view)) address.searchParams.set(TAB, view);
   else address.searchParams.delete(TAB);
-  window.history.replaceState(window.history.state, "", address.pathname + address.search + address.hash);
+  keepAddress(address.pathname + address.search + address.hash);
 }
 
 const tabHere = (): View =>

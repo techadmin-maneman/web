@@ -2,6 +2,7 @@
 // latest settled, each opened in a drawer for its next step; then the returned pieces handed in to settle.
 
 import { Toast } from "@maneman/ui/Toast";
+import { keepAddress } from "@maneman/ui/page-address";
 import { Panel } from "@maneman/ui/Panel";
 import { TextButton, TextLink } from "@maneman/ui/TextLink";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -312,7 +313,7 @@ export function Claims(props: {
     if (!loadedClaims || !target?.startsWith(CLAIM_ROW)) return;
     setOpen(target.slice(CLAIM_ROW.length));
     // Followed once: the page read again, as when the claim has moved on, says so rather than opening it over the words.
-    window.history.replaceState(window.history.state, "", showPath("claims"));
+    keepAddress(showPath("claims"));
   }, [loadedClaims, target, setOpen]);
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={props.onRetry} requestId={loaded.requestId} />;

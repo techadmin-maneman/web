@@ -199,4 +199,59 @@ describe("the dispatch board’s place in the address", () => {
     expect(drawer()).toBeNull();
     expect(page.querySelector("[role=alert]")?.textContent).toBe("That visit isn’t on this board.");
   });
+
+  describe("on a phone, where the drawer has an entry of its own in the history", () => {
+    beforeEach(() => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query.includes("max-width"),
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+    });
+
+    const back = async () => {
+      const landed = new Promise((resolve) => {
+        window.addEventListener("popstate", resolve, { once: true });
+      });
+      await act(async () => {
+        window.history.back();
+        await landed;
+      });
+    };
+
+    it("names the visit still, once Back has left the client opened from its drawer", async () => {
+      await openAt("/dispatch?from=2025-09-19");
+      act(() => {
+        [...page.querySelectorAll("button")].find((each) => each.textContent.includes("Rohit M."))?.click();
+      });
+      const client = drawer()?.querySelector<HTMLAnchorElement>('a[href^="/clients/"]');
+      act(() => {
+        client?.click();
+      });
+      expect(window.location.pathname).toMatch(/^\/clients\//);
+      await back();
+      expect(window.location.pathname).toBe("/dispatch");
+      expect(asked()).toEqual({ from: "2025-09-19", visit: ROHIT });
+    });
+
+    it.each([
+      [
+        "its cross",
+        async () => {
+          press(CLOSE, drawer() ?? page);
+          await settle();
+        },
+      ],
+      ["Back", back],
+    ])("names no visit once the drawer a link opened is closed by %s", async (_, close) => {
+      await openAt(`/dispatch?from=2025-09-19&visit=${ROHIT}`);
+      expect(window.history.state).not.toBeNull();
+      await close();
+      await vi.waitFor(() => {
+        expect(window.history.state).toBeNull();
+      });
+      expect(drawer()).toBeNull();
+      expect(asked()).toEqual({ from: "2025-09-19" });
+    });
+  });
 });
