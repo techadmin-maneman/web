@@ -577,6 +577,7 @@
     "{name} removed": "{name} हटाया",
     "{day} · was {days} days": "{day} · पहले {days} दिन",
     "{day} · package {days} days": "{day} · पैकेज {days} दिन",
+    "{day} · package {days} day": "{day} · पैकेज {days} दिन",
     "{least} to {most} days": "{least} से {most} दिन",
     "{product} in your kit · from {time}": "{product} आपकी किट में · {time}\u00a0से",
     "Payment link for {product}.": "{product} का पेमेंट लिंक।",
@@ -958,6 +959,10 @@
       "hi": "दरवाज़े से $1 मी के अंदर चेक इन करें।"
     },
     {
+      "match": "^Check in within ([^·]+ km) of the door\\.$",
+      "hi": "दरवाज़े से $1 के अंदर चेक इन करें।"
+    },
+    {
       "match": "^Alerts, ([^·]+) new$",
       "hi": "अलर्ट, $1 नए"
     },
@@ -1170,7 +1175,7 @@
       "hi": "पुराना हेयर पैच, $1 को उतारा"
     },
     {
-      "match": "^Open (.+) hours$",
+      "match": "^Open (.+) hours?$",
       "hi": "$1 घंटे खुला"
     },
     {

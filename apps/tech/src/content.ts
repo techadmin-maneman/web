@@ -5,7 +5,7 @@
 
 import type { Moved } from "@maneman/web-kit/api";
 import { clockAt } from "@maneman/web-kit/dates";
-import { amountOf, counted, driveWords, patchSize, percent, percentTyped } from "@maneman/web-kit/figures";
+import { amountOf, counted, distance, driveWords, patchSize, percent, percentTyped } from "@maneman/web-kit/figures";
 import { codeWhole } from "@maneman/web-kit/kept-whole";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { lengthShort } from "@maneman/web-kit/visit-length";
@@ -596,7 +596,7 @@ export const notHome = localised({
   arrived: {
     // The radius is ops' to set, and a card kept by an earlier build has none.
     body: (radiusM: number | null) =>
-      radiusM === null ? "Check in at the door." : `Check in within ${String(radiusM)} m of the door.`,
+      radiusM === null ? "Check in at the door." : `Check in within ${distance(radiusM)} of the door.`,
     action: "Check in",
     opensAt: (time: string) => `Check-in opens at ${time}.`,
     noPosition: "No location. Check location permission.",
@@ -1191,7 +1191,7 @@ export const closeOut = localised({
       /** "Rs. 36,000, by link before the fit" */
       balanceBy: (amount: string) => `${amount}, by link before the fit`,
       link: "Link",
-      openFor: (hours: number) => `Open ${String(hours)} hours`,
+      openFor: (hours: number) => `Open ${counted(hours, "hour", "hours")}`,
       refundable: "Full refund if they cancel before the fit.",
       send: "Send the link",
       close: "Close",

@@ -179,10 +179,10 @@ describe("a job ops moved to another time", () => {
   });
 
   it("names the day of a job that is not today’s, and what it can when the phone holds less", () => {
-    expect(jobLabel(relocked, null, NOW)).toBe("Tomorrow 9:00 am demo · Gurgaon");
+    expect(jobLabel(relocked, null, NOW)).toBe("Tomorrow, 9:00 am demo · Gurgaon");
     expect(jobLabel({ ...relocked, one_visit: true }, FOUR_PM, NOW)).toBe("4:00 pm demo and fit · Gurgaon");
-    expect(jobLabel({ ...relocked, starts_at: "2027-01-18T03:30:00.000Z" }, null, NOW)).toBe(
-      "Mon 18 Jan 9:00 am demo · Gurgaon",
+    expect(plainSpaces(jobLabel({ ...relocked, starts_at: "2027-01-18T03:30:00.000Z" }, null, NOW))).toBe(
+      "Mon 18 Jan, 9:00 am demo · Gurgaon",
     );
     expect(jobLabel(undefined, FOUR_PM, NOW)).toBe("4:00 pm");
     expect(jobLabel(undefined, null, NOW)).toBe("A job");

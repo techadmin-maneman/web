@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import * as content from "../../../apps/tech/src/content.ts";
 import { hasHindi, readsHindi, toHindi } from "../../../apps/tech/src/lang/hindi.ts";
+import { jobLabel } from "../../../apps/tech/src/lib/kind.ts";
 import { speak } from "../../../apps/tech/src/lang/language.ts";
 import { localised, sayKnown, theirs } from "../../../apps/tech/src/lang/words.ts";
 import { taskFor } from "../../../apps/tech/src/visit/tasks.ts";
@@ -108,6 +109,30 @@ describe("a line in Hindi", () => {
     const rules = [catalog, app].flatMap((each) => each.patterns.map((pattern) => pattern.match));
     expect(rules.filter((rule) => rule.includes("(?<"))).toEqual([]);
     expect(readFileSync("apps/tech/src/lang/hindi.ts", "utf8")).not.toContain("(?<");
+  });
+});
+
+describe("a line that holds a figure", () => {
+  // Each at the figure that changes its English: one of a thing, a thousand metres, a job on another day.
+  const NOON = new Date("2026-10-01T06:30:00.000Z");
+  const demo = { type: "consultation", one_visit: false, starts_at: null, sector: "Gurgaon" } as const;
+  const job = (startsAt: string): string =>
+    content.changed.line(jobLabel(demo, startsAt, NOON), content.whatStopped({ note: null, fields: ["time"] }, NOON));
+  const LINES: readonly (readonly [string, () => string])[] = [
+    ["an offer open for an hour", () => content.closeOut.advance.sheet.openFor(1)],
+    ["an offer open for a day", () => content.closeOut.advance.sheet.openFor(24)],
+    ["the door, in metres", () => content.notHome.arrived.body(999)],
+    ["the door, in kilometres", () => content.notHome.arrived.body(1000)],
+    ["a package of one day", () => content.steps.outcome.packageIs("2026-10-05", 1)],
+    ["a package of one day, changed", () => content.steps.outcome.wasDays("2026-10-05", 1)],
+    ["a job today", () => job("2026-10-01T10:30:00.000Z")],
+    ["a job tomorrow", () => job("2026-10-02T03:30:00.000Z")],
+    ["a job on a later day", () => job("2026-10-05T10:30:00.000Z")],
+  ];
+  it.each(LINES)("is wholly in Hindi: %s", (_, line) => {
+    speak("hi");
+    const said = line();
+    expect(readsHindi(said, ["Gurgaon"]), said).toBe(true);
   });
 });
 
