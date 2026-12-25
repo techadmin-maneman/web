@@ -5,7 +5,16 @@ import { firstNameSaid } from "../../../src/policy/said-names.ts";
 
 describe("what is no name", () => {
   it.each([
-    ...["Don't want to", "Won't tell", "Didn’t give", "I'll say later", "Refuses", "Declines", "Unavailable", "Unclear"],
+    ...[
+      "Don't want to",
+      "Won't tell",
+      "Didn’t give",
+      "I'll say later",
+      "Refuses",
+      "Declines",
+      "Unavailable",
+      "Unclear",
+    ],
     ...["Inaudible", "Withheld", "Empty", "Blank", "Sharma Electricals", "Wife", "Papa", "Driver", "Bhaiya", "Brother"],
     ...["Security guard", "Their wife", "पत्नी", "पापा", "ड्राइवर", "Voicemail"],
   ])("%s", (said) => {

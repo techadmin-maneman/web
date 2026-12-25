@@ -15,7 +15,7 @@ export interface KindNow extends z.infer<typeof Shape> {
 }
 
 /** Every one of them, in their list's order. */
-export async function kindsToChoose(db: D1Database): Promise<readonly KindNow[]> {
+async function kindsToChoose(db: D1Database): Promise<readonly KindNow[]> {
   const { results } = await db
     .prepare(
       `SELECT k.id, k.name, v.shape FROM call_kinds k JOIN call_kind_versions v ON v.kind_id = k.id

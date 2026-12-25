@@ -55,7 +55,7 @@ const faults = async () => {
 const ring = async () => (await inFlow(env.DB, "after"))?.newest.steps.find(({ id }) => id === "ring");
 const hasDraft = async () => (await inFlow(env.DB, "after"))?.liveAt === null;
 const NEW_WORDS = { check: "new_words", step: "ring", standing: "draft" };
-const GONE = { check: "answer_gone", step: "asked", call: "ring", answer: "wants" };
+const GONE = { check: "answer_gone", step: "asked", call: "ring", answer: "wants", choice: null };
 
 beforeEach(async () => {
   captureLogs();

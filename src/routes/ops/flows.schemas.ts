@@ -115,7 +115,7 @@ export const DraftStateSchema = z
   .openapi("FlowDraft");
 
 /** A kind a flow's call may be of. */
-export const CallKindNow = z
+const CallKindNow = z
   .object({
     id: z.string(),
     name: z.string(),

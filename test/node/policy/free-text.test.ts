@@ -36,7 +36,7 @@ describe("a text that names somebody else stays", () => {
     "Kapoor's flat is next door",
     "The neighbour is Zyxwort",
     "It was dr zyxwort who told them",
-    "He is Mr K",
+    "This is Mr K",
     "Same lift as O'Zyxwort",
     "Came with N\u200beha",
     "Came with Zy\u0301xwort",

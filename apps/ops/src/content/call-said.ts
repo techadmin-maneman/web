@@ -11,7 +11,7 @@ export interface Lost {
 }
 const quoted = (names: readonly string[]): string => [...new Set(names)].map((name) => `“${name}”`).join(" or ");
 /** What a kind has not of what is asked: an answer, or a choice of one. */
-export function doesntFind(kind: string, lost: readonly Lost[]): string {
+function doesntFind(kind: string, lost: readonly Lost[]): string {
   const answers = lost.flatMap(({ answer, choice }) => (choice === null ? [answer] : []));
   const choices = Map.groupBy(
     lost.filter(({ choice }) => choice !== null),
