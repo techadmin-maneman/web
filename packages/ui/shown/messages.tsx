@@ -1,8 +1,10 @@
 // The library page's messages and questions (./LibraryPage.tsx).
 
+import { ChoiceGroup, Radio } from "../Field.tsx";
+import { useMissing } from "../useMissing.ts";
 import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { GLYPHS } from "@maneman/brand/icons";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Banner } from "../Banner.tsx";
 import { Broken } from "../Broken.tsx";
 import { Button } from "../Button.tsx";
@@ -42,7 +44,7 @@ import {
   type Ground,
   type Sample,
 } from "./sample.tsx";
-import { ACTS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
+import { ACTS, FIELDS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
 const CARD: readonly Ground[] = ["card"];
 /** What a drawer holds. */
@@ -135,6 +137,26 @@ function Copies({ may }: { readonly may: boolean }) {
 /** A write refused, and what its form says of it. */
 const REFUSED = { code: "refused" };
 const REFUSALS = { refused: SAID.wrong };
+
+/** Pressed with nothing chosen, its button marks the group and goes to it. */
+function StillToFill() {
+  const [chosen, setChosen] = useState(false);
+  const missing = useMissing({ refund: chosen ? null : FIELDS.noRefund });
+  const choose = () => {
+    setChosen(true);
+  };
+  return (
+    <form onSubmit={missing.press(nothing)}>
+      <ChoiceGroup ruled legend={FIELDS.refund} error={missing.at("refund")}>
+        <Radio name="library-missing" label={FIELDS.full} onChange={choose} />
+        <Radio name="library-missing" label={FIELDS.part} onChange={choose} />
+      </ChoiceGroup>
+      <Button type="submit" variant="primary">
+        {ACTS.send}
+      </Button>
+    </form>
+  );
+}
 
 export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
   opening("Messages", STATES.rest, "message", () => <Says words={SAID.removed} />),
@@ -382,6 +404,7 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
     ],
     CARD,
   ),
+  ...shown("useMissing", [[STATES.rest, () => <StillToFill />]], CARD),
   ...shown("PanelMissing", [[STATES.empty, () => <PanelMissing line={SAID.missing} />]], CARD),
   ...shown("PanelFailed", [[STATES.wrong, () => <PanelFailed requestId={SAID.reference} onRetry={nothing} />]], CARD),
   ...shown("UpdateReady", [["None waiting", () => <UpdateReady resting={false} copy={SAID.update} />]]),
