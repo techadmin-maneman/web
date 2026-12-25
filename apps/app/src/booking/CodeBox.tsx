@@ -105,6 +105,7 @@ function CodeForm(props: {
           <div className={styles.codeRow}>
             <TextInput
               {...control}
+              autoFocus
               className={styles.codeInput}
               autoCapitalize="characters"
               autoComplete="off"

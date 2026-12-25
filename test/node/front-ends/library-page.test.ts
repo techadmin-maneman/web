@@ -34,6 +34,7 @@ const DRAWS_NOTHING = [
   "cssToken",
   "hold-open",
   "icon-actions",
+  "keyboard-kept",
   "lazyScreen",
   "media",
   "motion",
