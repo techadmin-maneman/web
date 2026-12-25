@@ -349,6 +349,12 @@
   border-top: var(--hairline) solid var(--ui-line);
 }
 
+/* Straight beneath the sheet's head, which has a line of its own once the body scrolls. */
+.sheet .terms:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
 .sheet .terms.charged {
   padding-top: 0;
   padding-left: var(--sp-16);

@@ -102,7 +102,7 @@ export function Account() {
   const { signed_in_as: who, sign_out: signOut } = loaded.value;
   const initials = initialsOf(whoWords(who));
   return (
-    <Popover label={shell.account.label(initials)} button={initials}>
+    <Popover label={shell.account.label(initials)} title={whoWords(who)} button={initials}>
       {() => <Panel who={who} signOut={signOut} />}
     </Popover>
   );
