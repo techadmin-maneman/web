@@ -7360,6 +7360,19 @@
    "added": "2026-12-25",
    "ref": "e2e/tech/shell.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M641",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "an icon that is one of the verbs can still be the wrong verb: each button's act is read against its icon, and the pencil only ever opens something to edit",
+   "source": "PR 67 review round 2: Open again was a pencil",
+   "added": "2026-12-25",
+   "ref": "test/node/architecture/console-action-icons.test.ts",
+   "automate": "test"
   }
  ]
 }

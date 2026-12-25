@@ -157,6 +157,14 @@ describe("the console's buttons", () => {
     expect(wrong).toEqual([]);
   });
 
+  // A pencil opens something to edit. One press that puts a closed place back in use is not that.
+  it("never show the pencil on one that sends as it is pressed", () => {
+    const sends = /<\w*Button\b(?=[^>]*\bVERBS\.change\b)[^>]*\bbusy=/;
+    const files = readdirSync(ROOT, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".tsx"));
+    expect(files.filter((file) => sends.test(readFileSync(`${ROOT}/${file}`, "utf8")))).toEqual([]);
+    expect(sends.test(`<Button icon={VERBS.change} size="small" busy={busy} onClick={reopen}>`)).toBe(true);
+  });
+
   it("name only verbs there are", () => {
     const named = FILES.flatMap(({ file }) =>
       [...readFileSync(`${ROOT}/${file}`, "utf8").matchAll(/\bVERBS\.(\w+)/g)].map((match) => match[1] ?? ""),
