@@ -2,7 +2,7 @@
 // record it on the technician's page, of the kind asked for or another ops choose; Decline only the decision; either
 // way the task leaves the board.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { typeLook } from "@maneman/ui/type";
@@ -50,7 +50,7 @@ export function LeaveDecision(props: { group: TaskGroup["group"]; task: Task; on
           {copy.approve}
         </Button>
         <Button
-          icon={ACTION_ICONS.circleX}
+          icon={VERBS.decline}
           variant="secondary"
           size="small"
           disabled={busy}

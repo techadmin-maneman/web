@@ -2,7 +2,7 @@
 // Razorpay text it to the client again, or make it now where it never did. A link Razorpay refused is sent from its
 // dashboard, so it offers neither.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -65,7 +65,7 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
         {url !== null && (
           <IconButton
             size="small"
-            d={ACTION_ICONS.copy}
+            d={VERBS.copy}
             label={`${copy.copy} · ${subject}`}
             onClick={() => void copyLink(url)}
           />
@@ -73,7 +73,7 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
         {mayResend && (
           <IconButton
             size="small"
-            d={ACTION_ICONS.send}
+            d={VERBS.send}
             label={`${busy ? copy.sending : copy.resend} · ${subject}`}
             busy={busy}
             onClick={() => void resend()}

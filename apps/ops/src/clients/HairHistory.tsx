@@ -2,7 +2,7 @@
 // head in a drawer, each change newest first, when it was made, by whom, and each value from what it was to what it
 // became. The profile itself shows only what is true now (./HairProfile.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Timeline } from "@maneman/ui/Timeline";
@@ -108,7 +108,7 @@ export function HairHistory({ versions }: { versions: readonly HairProfileVersio
     <>
       <IconButton
         size="small"
-        d={ACTION_ICONS.rotateCcwClock}
+        d={VERBS.history}
         label={copy.history.title}
         ref={opener}
         onClick={() => {

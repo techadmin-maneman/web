@@ -3,6 +3,7 @@
 // no-show's evidence. No board draws it.
 
 import { WAITING_FOR } from "../content/common.ts";
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Button } from "@maneman/ui/Button";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
@@ -55,6 +56,7 @@ function LetInForm({ visitId, onLetIn }: { visitId: string; onLetIn: () => void 
         )}
       </Field>
       <FormActions>
+        <CancelButton />
         <Button
           type="submit"
           variant="primary"

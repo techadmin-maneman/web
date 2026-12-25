@@ -2,7 +2,7 @@
 // and last touch, and how many there were; the campaign link ops tagged them to, over their first (./TagToLink.tsx); what
 // they told ops when asked, kept apart; and whether their details still go to Google and Meta, which they may stop.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Panel } from "@maneman/ui/Panel";
 import { ChoiceRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
@@ -82,7 +82,7 @@ const FirstTouchRow = (props: { found: ClientAttribution; mayTag: boolean; onTag
       props.mayTag ? (
         <IconButton
           size="small"
-          d={ACTION_ICONS.tag}
+          d={VERBS.change}
           label={props.found.tag === null ? copy.tagging.open : copy.tagging.again}
           aria-haspopup="dialog"
           onClick={props.onTag}
@@ -155,7 +155,7 @@ function Rows(props: {
       {found.sharing_stopped_at === null && access.mayCall("POST /api/clients/{id}/stop-sharing") && (
         <div className={form.recordFoot}>
           <DeleteAction
-            icon={ACTION_ICONS.ban}
+            icon={VERBS.stop}
             name={props.name}
             words={copy.stopping}
             send={() => clientsApi.stopSharing(clientId)}

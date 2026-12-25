@@ -74,7 +74,6 @@ export function MoveForm(props: {
 
 export function NoteForm(props: {
   readonly words: { readonly note: string; readonly confirm: string };
-  readonly icon: string;
   readonly send: (note: string) => Promise<Answer<Tools>>;
   readonly onSent: (tools: Tools) => void;
   readonly onCancel: () => void;
@@ -108,7 +107,7 @@ export function NoteForm(props: {
         <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button
           type="submit"
-          variant="secondary"
+          variant="secondary" words
           tone="danger"
           busy={busy}
           disabled={waiting}

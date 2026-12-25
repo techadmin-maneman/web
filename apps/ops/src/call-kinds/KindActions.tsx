@@ -157,7 +157,7 @@ export function KindButtons({ kind, acts, phone }: { kind: Kind; acts: KindActs;
   if (kind.retired !== null) {
     return (
       <PageActions>
-        <Button variant="secondary" size="small" busy={acts.busy} onClick={() => void acts.restore()}>
+        <Button variant="secondary" words busy={acts.busy} onClick={() => void acts.restore()}>
           {copy.restore.button}
         </Button>
       </PageActions>
@@ -169,7 +169,6 @@ export function KindButtons({ kind, acts, phone }: { kind: Kind; acts: KindActs;
       {kind.draft !== null && (
         <Button
           variant={APPROVE_LOOK}
-          size="small"
           disabled={acts.busy}
           onClick={() => {
             acts.ask({ what: "approve" });

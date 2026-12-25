@@ -2,7 +2,7 @@
 // newest named actions, each with its recording where there is one, and their person in PostHog. Nothing of it shows
 // for a client who turned measurement off.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { ButtonLink } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
@@ -51,7 +51,7 @@ export function PostHogLink(props: { readonly href: string; readonly icon: strin
 export function RecordingLink({ action }: { readonly action: Action }) {
   if (action.recording_url === null) return null;
   return (
-    <PostHogLink href={action.recording_url} icon={ACTION_ICONS.eye}>
+    <PostHogLink href={action.recording_url} icon={VERBS.newTab}>
       {copy.recording}
       <VisuallyHidden>{copy.recordingOf(action.name, whenOf(action.at))}</VisuallyHidden>
     </PostHogLink>
@@ -77,7 +77,7 @@ function Rows({ usage, onRetry }: { usage: ClientUsage; onRetry: () => void }) {
       {usage.actions === null && <Failed message={copy.unread} retry={states.retry} onRetry={onRetry} />}
       {usage.person_url !== null && (
         <div className={form.recordFoot}>
-          <PostHogLink href={usage.person_url} icon={ACTION_ICONS.externalLink}>
+          <PostHogLink href={usage.person_url} icon={VERBS.newTab}>
             {copy.posthog}
           </PostHogLink>
         </div>

@@ -5,7 +5,7 @@
 //     <Button size="control" onClick={takeAll}>{copy.take(3)}</Button>
 //   </SelectionBar>
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "./Button.tsx";
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
@@ -32,7 +32,7 @@ export function SelectionBar({
         {tables.chosen(count)}
       </span>
       <div className={styles.actions}>{children}</div>
-      <Button variant="secondary" size="small" icon={ACTION_ICONS.x} onClick={onClear}>
+      <Button variant="secondary" size="small" icon={VERBS.close} onClick={onClear}>
         {tables.clearChosen}
       </Button>
     </div>

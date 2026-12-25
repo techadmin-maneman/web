@@ -2,7 +2,7 @@
 // them one; their next and last visit, free service visits, city and who answers them; a link to each part of their page where
 // Care book, move or take payment; and their use of the site and the app (ADR 0366).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { useLoad } from "@maneman/ui/useLoad";
 import { fullDate, indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { useCallback, useId } from "react";
@@ -111,7 +111,7 @@ export function ClientUse({ personId }: { readonly personId: string }) {
         <div className={styles.panelLinks}>
           {latest !== undefined && <RecordingLink action={latest} />}
           {usage.person_url !== null && (
-            <PostHogLink href={usage.person_url} icon={ACTION_ICONS.externalLink}>
+            <PostHogLink href={usage.person_url} icon={VERBS.newTab}>
               {siteUse.posthog}
             </PostHogLink>
           )}

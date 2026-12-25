@@ -2,7 +2,7 @@
 // by side, what needs the person on the left and the home's own list on the right: a time, what and whom, its state.
 // A phone has the figures and what needs the person alone.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -101,7 +101,7 @@ export function AsideList(props: {
           to={sectionOf(props.page).path}
           variant="secondary"
           size="small"
-          icon={ACTION_ICONS.arrowUpRight}
+          icon={VERBS.goTo}
         >
           {copy.openPage(SECTION_NAMES[props.page])}
         </OpsButtonLink>

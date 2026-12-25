@@ -2,7 +2,7 @@
 // somebody else changed that first, the drawer says who and shows what they put there, and saves over it only when
 // pressed again.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { AddForm } from "@maneman/ui/AddForm";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -138,7 +138,7 @@ function Remove({ asks, body, busy, onYes }: Pick<Removing, "asks" | "body"> & {
       <Button
         variant="secondary"
         size="small"
-        icon={ACTION_ICONS.trash}
+        icon={VERBS.delete}
         disabled={busy}
         onClick={() => {
           setAsked(true);

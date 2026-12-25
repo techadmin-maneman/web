@@ -3,7 +3,7 @@
 // (docs/decisions/0089-an-invite-is-not-lost.md).
 
 import { Button } from "@maneman/ui/Button";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -193,7 +193,7 @@ export function Invite({
       actions={
         invite === null &&
         mayAttach && (
-          <DrawerButton icon={ACTION_ICONS.link} label={copy.attach}>
+          <DrawerButton icon={VERBS.attach} label={copy.attach}>
             {(close) => (
               <AttachForm
                 clientId={clientId}

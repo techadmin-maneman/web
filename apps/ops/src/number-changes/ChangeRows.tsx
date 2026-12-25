@@ -1,6 +1,6 @@
 // The number changes waiting, a row each, approved or declined from the row (./NumberChangesScreen.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -98,7 +98,7 @@ function RowDecision({
           {copy.confirm}
         </Button>
         <RowButton
-          icon={ACTION_ICONS.circleX}
+          icon={VERBS.decline}
           aria-label={copy.rejectLabel(change.name)}
           disabled={busy !== null}
           onClick={() => {

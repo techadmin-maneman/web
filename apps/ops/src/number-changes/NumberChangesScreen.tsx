@@ -3,7 +3,7 @@
 // declined from it; a decline needs a reason, asked in the drawer the change opens in, a number someone else holds is
 // refused, and each change says how long it has left, as Tasks counts it.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
@@ -114,7 +114,7 @@ function ReasonStep(props: {
       <div className={styles.actions}>
         <CancelButton disabled={props.sending} onClick={props.onCancel} />
         <Button
-          icon={ACTION_ICONS.circleX}
+          words
           variant="secondary"
           busy={props.sending}
           busyLabel={copy.deciding}
@@ -186,7 +186,7 @@ function Change({ change, now, mayDecide, startAsking, onDecided }: ChangeProps)
               {copy.confirm}
             </Button>
             <Button
-              icon={ACTION_ICONS.circleX}
+              icon={VERBS.decline}
               variant="secondary"
               size="small"
               ref={rejectButton}

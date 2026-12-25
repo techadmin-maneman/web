@@ -3,6 +3,7 @@
 // consultation and fit in one visit, what the client chose (./CloseVisitChoice.tsx; src/routes/ops/visit-changes.ts).
 // No board draws it.
 
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
@@ -221,6 +222,7 @@ function ClosingForm(props: ClosingProps & { asks: CloseAsks }) {
         </Field>
       </div>
       <FormActions>
+        <CancelButton />
         <Button
           type="submit"
           variant="primary"

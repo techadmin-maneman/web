@@ -8,7 +8,7 @@ import { ADDRESS_FIELDS, type AddressField, type AddressPart } from "@maneman/we
 import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { classes } from "./classes.ts";
 import { Label, TextInput } from "./Field.tsx";
-import { TextButton } from "./TextLink.tsx";
+import { Button } from "./Button.tsx";
 import type { ReactNode } from "react";
 import { strong, typeLook } from "./type.ts";
 import styles from "./address-fields.module.css";
@@ -108,9 +108,9 @@ export function AddressFields(props: Props) {
         if (field.part !== "flat" || props.folded === undefined) return [input];
         return [
           input,
-          <TextButton key="more" tone="muted" onClick={props.folded.onUnfold}>
+          <Button variant="secondary" size="small" words inRow key="more" onClick={props.folded.onUnfold}>
             {words.more}
-          </TextButton>,
+          </Button>,
         ];
       })}
     </>

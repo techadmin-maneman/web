@@ -3,7 +3,7 @@
 // its words, its ground and its own class for the spacing its design draws.
 
 import { useActionIcon } from "./icon-actions.ts";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import type { ReactNode } from "react";
 import { Button, type ButtonVariant } from "./Button.tsx";
 import { classes } from "./classes.ts";
@@ -78,7 +78,7 @@ export function Failed({
   /** A second way on, beside the retry: a link to reach us. */
   also?: ReactNode;
 }) {
-  const retryIcon = useActionIcon(ACTION_ICONS.refreshCw);
+  const retryIcon = useActionIcon(VERBS.retry);
   const retryButton = (
     <Button
       variant={button}

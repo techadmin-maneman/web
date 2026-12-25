@@ -3,9 +3,8 @@
 // what its kind carries (docs/decisions/0415-gst-by-what-is-sold.md); from tomorrow where one applies already, today for
 // a first (src/policy/prices.ts).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { FormRefusal } from "@maneman/ui/Refusal";
-import { IconButton } from "@maneman/ui/IconButton";
+import { Button } from "@maneman/ui/Button";
 import { DateInput, Field, Label, NumberInput, type FieldControl } from "@maneman/ui/Field";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -224,10 +223,11 @@ export function PricesToCome(props: {
           {toCome.map((price) => (
             <li key={price.valid_from} className={typeLook("body", styles.line)}>
               <span>{copy.upcoming(priceText(price), shortDate(price.valid_from))}</span>
-              <IconButton
+              <Button
+                variant="secondary"
                 size="small"
-                d={ACTION_ICONS.undo2}
-                label={copy.takeBack(shortDate(price.valid_from))}
+                words
+                aria-label={copy.takeBack(shortDate(price.valid_from))}
                 busy={busy}
                 onClick={() =>
                   void once(async () => {
@@ -242,7 +242,9 @@ export function PricesToCome(props: {
                       await props.onSaved();
                   })
                 }
-              />
+              >
+                {copy.withdraw}
+              </Button>
             </li>
           ))}
         </ul>

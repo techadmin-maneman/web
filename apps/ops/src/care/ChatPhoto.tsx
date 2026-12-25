@@ -2,7 +2,7 @@
 // view, since its viewing is logged as a client photograph's is, and opened whole at a press; and the one picked for a
 // reply, made small in the browser, over the reply's words until it goes.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Note } from "@maneman/ui/Note";
 import { TextButton } from "@maneman/ui/TextLink";
@@ -93,7 +93,7 @@ export function ChatPhoto({ chat, photo }: { readonly chat: string; readonly pho
           <span className={typeLook("secondary", styles.unshown)}>
             <span role="status">{busy ? copy.loadingMore : copy.thread.photoFailed}</span>
             <Button
-              icon={ACTION_ICONS.refreshCw}
+              icon={VERBS.retry}
               variant="secondary"
               size="small"
               busy={busy}
@@ -148,7 +148,7 @@ export function PickedPhoto(props: {
       {photo === null && <Note role="status">{copy.compose.photoComing}</Note>}
       {photo !== null && (
         <Button
-          icon={ACTION_ICONS.x}
+          icon={VERBS.delete}
           variant="secondary"
           size="small"
           disabled={props.disabled}

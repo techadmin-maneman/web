@@ -2,7 +2,7 @@
 // nothing is fetched unless that is written (docs/decisions/0031-access-and-audit.md); beside them is who opened them
 // before. The newest visits come first, earlier ones when asked for, then their try-ons.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -218,7 +218,7 @@ function Earlier({ waiting, fetching, onMore }: { waiting: number; fetching: boo
   if (fetching) return <PanelLoading />;
   return (
     <Button
-      icon={ACTION_ICONS.chevronDown}
+      icon={VERBS.showMore}
       variant="secondary"
       size="small"
       className={styles.secondary}

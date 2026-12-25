@@ -3,7 +3,7 @@
 // came stands, and the share who booked beside that of the days before. A cohort opens beside the list to its people,
 // or at once to the message to book or the list of those to call.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { RowButton } from "@maneman/ui/Button";
 import type { DayRange } from "@maneman/ui/calendar-days";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -186,12 +186,12 @@ function Ways({ group, onOpen }: { readonly group: LeadGroup; readonly onOpen: O
   return (
     <RowActions>
       {isOneOf(MESSAGED_LEAD_GROUPS, group.id) && access.mayCall("POST /api/lead-groups/{id}/sends") && (
-        <RowButton icon={ACTION_ICONS.send} aria-label={cohorts.send.openFor(name)} onClick={open("send")}>
+        <RowButton icon={VERBS.send} aria-label={cohorts.send.openFor(name)} onClick={open("send")}>
           {cohorts.send.open}
         </RowButton>
       )}
       {access.mayCall("GET /api/lead-groups/{id}/calls") && (
-        <RowButton icon={ACTION_ICONS.phone} aria-label={cohorts.calls.openFor(name)} onClick={open("calls")}>
+        <RowButton icon={VERBS.call} aria-label={cohorts.calls.openFor(name)} onClick={open("calls")}>
           {cohorts.calls.open}
         </RowButton>
       )}

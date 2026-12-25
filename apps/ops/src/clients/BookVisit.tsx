@@ -2,7 +2,7 @@
 // fortnight, and a time someone is free at, with the technician ops choose or whoever is free. A paid visit goes out as a payment link and is booked once the client pays, or, while
 // online payment is off, is paid by UPI at the visit; anything else is booked at once (src/routes/ops/visits.ts). No board draws it (docs/fidelity-method.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { IconButton } from "@maneman/ui/IconButton";
@@ -175,7 +175,7 @@ function Unreadable({ onRetry }: { onRetry: () => void }) {
     <div>
       <Refusal className={shared.error} said={copy.unreadable} />
       <FormActions>
-        <Button icon={ACTION_ICONS.refreshCw} variant="secondary" onClick={onRetry}>
+        <Button icon={VERBS.retry} variant="secondary" onClick={onRetry}>
           {copy.retry}
         </Button>
       </FormActions>
@@ -301,7 +301,7 @@ function CodeOrAdd(props: { code: string; given: boolean; busy: boolean; onCode:
   return (
     <IconButton
       size="small"
-      d={ACTION_ICONS.ticketPercent}
+      d={VERBS.enterCode}
       label={copy.addCode}
       className={styles.addCode}
       onClick={() => {

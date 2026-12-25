@@ -2,7 +2,7 @@
 // the Hair patches tab's last column. Marking asks why, from the job sheet's list, and the day, in a drawer beside the
 // page; the client is then owed a replacement as for one the technician recorded. Undo takes it back at once.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DateInput, Field, Select } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -165,17 +165,18 @@ export function PieceFailure(props: {
     <>
       {mayUndo && (
         <RowButton
-          icon={ACTION_ICONS.undo2}
+          icon={VERBS.undo}
           aria-label={copy.undoLabel(piece.piece_code)}
-          disabled={busy}
+          busy={busy}
+          busyLabel={copy.undoing}
           onClick={() => void undo()}
         >
-          {busy ? copy.undoing : copy.undo}
+          {copy.undo}
         </RowButton>
       )}
       {mayMark && (
         <RowButton
-          icon={ACTION_ICONS.flag}
+          icon={VERBS.flag}
           aria-label={copy.markLabel(piece.piece_code)}
           onClick={() => {
             setMarking(true);

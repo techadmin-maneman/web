@@ -1,6 +1,6 @@
 // A task written by hand's one step (docs/decisions/0302-tasks-written-by-hand.md): marked done, it leaves the board.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { Refusal } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -39,7 +39,7 @@ export function StaffTaskDone({
           {copy.done}
         </Button>
       ) : (
-        <RowButton icon={ACTION_ICONS.circleCheck} busy={busy} aria-label={label} onClick={() => void mark()}>
+        <RowButton icon={VERBS.done} busy={busy} aria-label={label} onClick={() => void mark()}>
           {copy.done}
         </RowButton>
       )}

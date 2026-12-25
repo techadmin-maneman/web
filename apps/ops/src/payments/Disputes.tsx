@@ -2,7 +2,6 @@
 // what it took and the client's words, and Refund or Uphold, each with a note
 // (docs/decisions/0096-a-no-shows-charge-and-its-dispute.md). The client is told the ruling, never the note.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -168,7 +167,7 @@ function Dispute({ each, now, may, onRuled }: DisputeProps) {
               </Button>
             )}
             <Button
-              icon={ACTION_ICONS.circleCheck}
+              words
               variant="secondary"
               size="small"
               disabled={sending || noReason}

@@ -3,7 +3,7 @@
 // what Care do for them, the photographs they sent with their reports, and last their use of the site and the app.
 // One of our technicians: their city and their page. A number nobody is known by: said so.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { useLoad } from "@maneman/ui/useLoad";
 import { Note } from "@maneman/ui/Note";
 import { Toast } from "@maneman/ui/Toast";
@@ -43,7 +43,7 @@ function TechnicianSide({ id }: { id: string }) {
         </dl>
       )}
       <div className={care.panelLinks}>
-        <OpsButtonLink variant="secondary" size="small" icon={ACTION_ICONS.arrowUpRight} to={technicianPath(id)}>
+        <OpsButtonLink variant="secondary" size="small" icon={VERBS.goTo} to={technicianPath(id)}>
           {thread.technicianPage}
         </OpsButtonLink>
       </div>

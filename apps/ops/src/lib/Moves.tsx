@@ -1,7 +1,6 @@
 // An item's own buttons in a list ops order, an icon each: up, down, and off the list.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { ICONS } from "@maneman/brand/icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { IconButton } from "@maneman/ui/IconButton";
 import styles from "./moves.module.css";
 
@@ -16,9 +15,9 @@ export function Moves(props: {
   readonly onRemove: Press;
 }) {
   const buttons = [
-    [props.words.up, ACTION_ICONS.chevronUp, props.onUp],
-    [props.words.down, ACTION_ICONS.chevronDown, props.onDown],
-    [props.words.remove, ICONS.cross, props.onRemove],
+    [props.words.up, VERBS.moveUp, props.onUp],
+    [props.words.down, VERBS.moveDown, props.onDown],
+    [props.words.remove, VERBS.close, props.onRemove],
   ] as const;
   return (
     <span className={styles.moves} data-moves="">

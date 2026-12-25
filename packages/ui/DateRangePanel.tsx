@@ -1,7 +1,7 @@
 // What a period's button opens (./DateRange.tsx): presets, the two days to type and a calendar, in the popover's two
 // months or a sheet's one. How a period is chosen in it is ./useChoosingDays.ts's.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -15,7 +15,6 @@ import { DATES } from "./date-words.ts";
 import { realDays } from "./period-words.ts";
 import { Field, TextInput } from "./Field.tsx";
 import { PickerSheet } from "./PickerSheet.tsx";
-import { TextButton } from "./TextLink.tsx";
 import { ToggleButton } from "./ToggleButton.tsx";
 import { useBeside } from "./useBeside.ts";
 import { useChoosingDays, type End, type RangeProps } from "./useChoosingDays.ts";
@@ -146,19 +145,15 @@ function RangePanel({ months, close, ...given }: RangeProps & { months: 1 | 2; c
             onOver={choosing.setOver}
           />
           <div className={styles.foot}>
-            <TextButton
-              tone="muted"
-              disabled={start === null && same(range, cleared)}
-              onClick={() => {
+            <Button variant="secondary" size="small" words inRow disabled={start === null && same(range, cleared)} onClick={() => {
                 choosing.takeAndClose(cleared);
-              }}
-            >
+              }}>
               {say(DATES.clear)}
-            </TextButton>
+            </Button>
             <Button
               variant="primary"
               size="small"
-              icon={ACTION_ICONS.check}
+              icon={VERBS.done}
               onClick={() => {
                 const wrong = choosing.finish();
                 if (wrong !== null) boxes[wrong].current?.focus();

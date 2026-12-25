@@ -5,7 +5,7 @@
 //     <SearchInput label={copy.search} value={find} onChange={setFind} />
 //   </Toolbar>
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import type { ReactNode } from "react";
 import { Button } from "./Button.tsx";
 import { classes } from "./classes.ts";
@@ -39,7 +39,7 @@ export function Toolbar({
             <Button
               variant="secondary"
               size="small"
-              icon={ACTION_ICONS.x}
+              icon={VERBS.close}
               onClick={({ detail: presses, currentTarget }) => {
                 // From the keyboard the focus goes to the row's first box, not the page's top; a finger's press moves
                 // nothing, as a phone's own keyboard would open.

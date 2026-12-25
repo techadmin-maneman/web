@@ -3,7 +3,7 @@
 // shows once Razorpay processes it.
 // Offered beside each payment on a client's Payments tab and on the Ledger, which Finance reach without a client's page.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -87,7 +87,7 @@ export function RefundPayment(props: { entry: Refundable; titleId: string; inFul
   return (
     <>
       <RowButton
-        icon={ACTION_ICONS.banknoteArrowDown}
+        icon={VERBS.refund}
         aria-label={label}
         onClick={() => {
           pressed.current = true;

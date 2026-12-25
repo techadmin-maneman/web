@@ -3,8 +3,8 @@
 // undone, so erasing takes two steps, the second offered only once ops confirm the request with the client on their
 // own number. The API refuses while a visit is booked or a payment held, and says which.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { errorText } from "@maneman/web-kit/refusal";
+import { textLinkLook } from "@maneman/ui/TextLink";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
 import { indiaDate, longDate, shortDate } from "@maneman/web-kit/dates";
@@ -176,7 +176,7 @@ function SettleOn({ personId, code }: { personId: string; code: string }) {
   return (
     <>
       {" "}
-      <OpsLink className={styles.settleOn} to={clientPath(personId, tab)}>
+      <OpsLink className={textLinkLook({ inline: true })} to={clientPath(personId, tab)}>
         {copy.settleOn[tab]}
       </OpsLink>
     </>
@@ -200,7 +200,7 @@ function RowDecision({ request, onOpen }: { request: DeletionRequest; onOpen: (i
           {copy.delete}
         </Button>
         <RowButton
-          icon={ACTION_ICONS.circleX}
+          words
           aria-label={copy.rejectLabel(request.name)}
           onClick={() => {
             onOpen(request.id, "reject");

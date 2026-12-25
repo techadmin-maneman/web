@@ -210,7 +210,6 @@ function Library({ list }: { list: LibraryList }) {
         <PageActions>
           <Button
             variant="primary"
-            size="small"
             onClick={() => {
               setOpen(ADDING);
             }}

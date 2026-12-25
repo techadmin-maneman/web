@@ -3,7 +3,7 @@
 // Theirs has the day we call about it too, and is said in a drawer: marking them, and Change in the card's head
 // (./PatchFields.tsx). Ours is read from its piece.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -189,7 +189,7 @@ export function CurrentPatch({
       title={copy.title}
       actions={
         mayChange &&
-        !marking && <IconButton size="small" d={ACTION_ICONS.pencil} label={copy.change} ref={opener} onClick={open} />
+        !marking && <IconButton size="small" d={VERBS.change} label={copy.change} ref={opener} onClick={open} />
       }
     >
       {changing && (
@@ -213,7 +213,7 @@ export function CurrentPatch({
           <EmptyState look="line" line={copy.none} />
           {mayChange && (
             <div className={styles.patchMark}>
-              <Button variant="secondary" size="control" ref={opener} onClick={open}>
+              <Button variant="secondary" words size="control" ref={opener} onClick={open}>
                 {copy.mark}
               </Button>
             </div>

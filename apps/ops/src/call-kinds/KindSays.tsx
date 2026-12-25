@@ -1,6 +1,6 @@
 // What a kind of call says: its opening line in both languages and its brief, new ones marked against those calls go by.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { typeLook } from "@maneman/ui/type";
 import { RowButton } from "@maneman/ui/Button";
 import { Panel } from "@maneman/ui/Panel";
@@ -72,7 +72,7 @@ export function KindSays(props: Props) {
               </div>
               {onEdit !== null && (
                 <RowButton
-                  icon={ACTION_ICONS.pencil}
+                  icon={VERBS.change}
                   aria-label={copy.changeLabel(copy.texts[part])}
                   onClick={() => {
                     onEdit(part);

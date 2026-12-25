@@ -3,7 +3,6 @@
 // receiving more while the order is sent or part received; and closing it short once part received. Their buttons stand
 // with the order's other steps (./OrderPanel.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Note } from "@maneman/ui/Note";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -79,7 +78,7 @@ export function ReceiveButtons({
         </Button>
       )}
       {order.state === "part_received" && access.mayCall("POST /api/purchase-orders/{id}/close") && (
-        <Button icon={ACTION_ICONS.packageX} variant="secondary" size="small" onClick={() => void close()}>
+        <Button words variant="secondary" size="small" onClick={() => void close()}>
           {copy.receive.close}
         </Button>
       )}

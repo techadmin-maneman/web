@@ -140,8 +140,8 @@ export const packagesCopy = {
     gst: "GST, %",
     from: "From",
     upcoming: (price: string, from: string) => keptWhole(`${price} from ${from}`),
-    takeBack: (from: string) => keptWhole(`Withdraw the price from ${from}`),
     withdraw: "Withdraw",
+    takeBack: (from: string) => keptWhole(`Withdraw the price from ${from}`),
     /** Why one can be withdrawn no more: a colleague did already, or its day has come. */
     notWithdrawn: {
       not_found: "Already withdrawn. Here’s the latest.",

@@ -3,7 +3,7 @@
 // statement sent to the partner, records the month's payment from the payout tool, or deletes one recorded by
 // mistake; the month's file goes to the payout tool.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { useHeaderSub } from "../frame/PageHead.tsx";
 import { Button, RowButton } from "@maneman/ui/Button";
@@ -96,7 +96,7 @@ function StatementActions({
     <td className={ACTIONS}>
       <RowActions>
         <RowButton
-          icon={ACTION_ICONS.download}
+          icon={VERBS.download}
           aria-label={copy.statementLabel(statement.name)}
           onClick={() => {
             saveFile(
@@ -111,10 +111,10 @@ function StatementActions({
         {mayPay &&
           statements.month < statements.this_month &&
           statement.payout === null &&
-          offer("pay", ACTION_ICONS.wallet, copy.record, copy.recordLabel(statement.name))}
+          offer("pay", VERBS.pay, copy.record, copy.recordLabel(statement.name))}
         {mayPay &&
           statement.payout !== null &&
-          offer("delete", ACTION_ICONS.trash, copy.deletePayment, copy.deletePaymentLabel(statement.name))}
+          offer("delete", VERBS.delete, copy.deletePayment, copy.deletePaymentLabel(statement.name))}
       </RowActions>
     </td>
   );
@@ -357,7 +357,7 @@ export function PartnerCommission() {
           <MonthChoice statements={statements} onMonth={choose} />
           {statements.statements.length > 0 && (
             <Button
-              icon={ACTION_ICONS.download}
+              icon={VERBS.download}
               variant="secondary"
               size="control"
               onClick={() => {

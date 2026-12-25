@@ -1,7 +1,7 @@
 // Switching a technician off, which signs them out and hands back their visits still to come, listed once it is done;
 // and switching them back on (./TechnicianForms.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
@@ -47,7 +47,7 @@ export function SwitchOff({
           variant="secondary"
           size="small"
           className={styles.quiet}
-          icon={ACTION_ICONS.powerOff}
+          icon={VERBS.switchOff}
           aria-label={copy.openLabel(technician.name)}
           onClick={() => {
             setAsking(true);
@@ -70,7 +70,7 @@ export function SwitchOff({
           }}
         />
         <Button
-          icon={ACTION_ICONS.check}
+          words
           variant="secondary"
           tone="danger"
           className={styles.revoke}
@@ -116,7 +116,7 @@ export function SwitchOn({
           variant="secondary"
           size="small"
           className={styles.quiet}
-          icon={ACTION_ICONS.power}
+          icon={VERBS.switchOn}
           aria-label={copy.openLabel(technician.name)}
           busy={sending}
           busyLabel={copy.sending}
@@ -151,7 +151,7 @@ export function Returned({ visits }: { visits: readonly ReturnedVisit[] }) {
         variant="secondary"
         size="small"
         className={styles.quiet}
-        icon={ACTION_ICONS.arrowUpRight}
+        icon={VERBS.goTo}
         to="/dispatch"
       >
         {copy.move}

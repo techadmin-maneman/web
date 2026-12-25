@@ -3,8 +3,9 @@
 // It goes only with a reason, which is kept with the cancel (src/routes/ops/visit-changes.ts). No board draws it.
 
 import { WAITING_FOR } from "../content/common.ts";
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -119,10 +120,10 @@ function CancelForm({
         )}
       </Field>
       <FormActions>
+        <CancelButton keep />
         <Button
           type="submit"
-          variant="secondary"
-          tone="danger"
+          variant="destructive"
           busy={busy}
           busyLabel={copy.cancelling}
           disabled={reason.trim() === ""}
@@ -182,7 +183,7 @@ function Body({ visitId, onCancelled }: { visitId: string; onCancelled: (gives: 
         <Refusal className={styles.error} said={unreadable.said} />
         {!unreadable.final && (
           <FormActions>
-            <Button icon={ACTION_ICONS.refreshCw} variant="secondary" onClick={readAgain}>
+            <Button icon={VERBS.retry} variant="secondary" onClick={readAgain}>
               {copy.retry}
             </Button>
           </FormActions>

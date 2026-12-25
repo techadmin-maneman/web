@@ -2,7 +2,7 @@
 // photograph where one is picked (docs/decisions/0410-photos-in-the-chat.md), a note only staff see, or the chat closed
 // with what it was about. Each answers with the chat as it then stands.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Button } from "@maneman/ui/Button";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -292,7 +292,7 @@ export function Composer(props: {
             {mode === "reply" && !props.onInstagram && (
               <PhotoPick
                 look="button"
-                icon={ACTION_ICONS.image}
+                icon={VERBS.addPhoto}
                 label={compose.addPhoto}
                 disabled={busy}
                 onPick={(files) => {
@@ -302,8 +302,15 @@ export function Composer(props: {
                 {compose.addPhoto}
               </PhotoPick>
             )}
-            <Button variant="primary" size="small" disabled={writing.held} onClick={() => void writing.send()}>
-              {busy ? compose.sending : sendWords[mode]}
+            <Button
+              variant="primary"
+              size="small"
+              busy={busy}
+              busyLabel={compose.sending}
+              disabled={writing.held && !busy}
+              onClick={() => void writing.send()}
+            >
+              {sendWords[mode]}
             </Button>
           </div>
         </div>
@@ -327,7 +334,7 @@ export function CloseChat(props: {
   readonly onThread: (thread: ChatThread, said: string) => void;
 }) {
   return (
-    <DrawerButton icon={ACTION_ICONS.circleCheck} label={compose.closeChat}>
+    <DrawerButton icon={VERBS.done} label={compose.closeChat}>
       {(close) => <CloseForm {...props} onClosed={close} />}
     </DrawerButton>
   );

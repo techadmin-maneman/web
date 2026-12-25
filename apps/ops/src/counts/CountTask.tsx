@@ -2,6 +2,7 @@
 // open one; what differed counted again; and a recount that still differs signed off by a manager, who alone sees what
 // the ledger held, and what each difference is worth if they may read costs.
 
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Toast } from "@maneman/ui/Toast";
 import type { Success } from "@maneman/web-kit/api";
@@ -180,6 +181,7 @@ function Counting({ task, onSend, onAnswer }: StepProps) {
         ))}
       </Fieldset>
       <FormActions>
+        <CancelButton />
         <Button variant="primary" busy={busy} disabled={!ready} onClick={() => void once(save)}>
           {words.save}
         </Button>

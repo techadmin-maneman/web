@@ -2,7 +2,7 @@
 // the quantity left in its box, or rejected with why. Someone who may only look, or a line decided since, has the
 // figures alone.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { skusOf } from "@maneman/web-kit/figures";
 import { inCurrency } from "@maneman/web-kit/money";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -99,7 +99,7 @@ function Reject(props: {
       </div>
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onKeep} />
-        <Button type="submit" variant="secondary" tone="danger" busy={busy} disabled={why === ""}>
+        <Button type="submit" variant="secondary" words tone="danger" busy={busy} disabled={why === ""}>
           {copy.confirmReject}
         </Button>
       </FormActions>
@@ -158,7 +158,7 @@ function Approve(props: {
       <FormActions>
         <Button
           ref={props.rejectButton}
-          icon={ACTION_ICONS.circleX}
+          icon={VERBS.decline}
           variant="secondary"
           disabled={busy}
           onClick={props.onReject}

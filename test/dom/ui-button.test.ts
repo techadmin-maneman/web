@@ -1,6 +1,6 @@
 // A busy button (packages/ui/Button.tsx) does nothing on a second tap: it neither acts again nor, as a submit
 // button, sends its form again. In the console a button that names an icon draws it alone, its words still its name
-// (docs/decisions/0316-every-console-action-an-icon.md).
+// (docs/decisions/0460-the-main-act-in-words.md).
 
 import { act, createElement, type SyntheticEvent } from "react";
 import { createRoot, type Root } from "react-dom/client";

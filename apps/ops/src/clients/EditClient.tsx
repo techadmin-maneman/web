@@ -2,7 +2,7 @@
 // numbers, each with Remove, and the way to merge another record of theirs into one (./MergeClients.tsx). One drawer holds each step, so what was typed is there again on the way back
 // (docs/decisions/0397-merging-two-clients.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { Button } from "@maneman/ui/Button";
 import { BackButton, CancelButton } from "@maneman/ui/CancelButton";
@@ -257,9 +257,8 @@ export function EditClient(props: {
     <>
       <Button
         ref={opener}
-        icon={ACTION_ICONS.pencil}
+        icon={VERBS.change}
         variant="secondary"
-        size="small"
         onClick={() => {
           say(null);
           setOpen(true);

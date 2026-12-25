@@ -3,7 +3,7 @@
 // (./PriceRow.tsx); the rest changes from now on. Until it has both a price and a length, no one is offered it. A new
 // one is added from the page's head (./AddAddOn.tsx), a visit that differs from its panel's head, each in a drawer.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { Checkbox, Select } from "@maneman/ui/Field";
@@ -201,7 +201,7 @@ function AddVisitButton(props: {
 }) {
   const { addOn } = props;
   return (
-    <DrawerButton icon={ACTION_ICONS.plus} label={copy.addVisitTo(addOn.name)}>
+    <DrawerButton icon={VERBS.add} label={copy.addVisitTo(addOn.name)}>
       {(close) => (
         <AddVisit
           addOn={addOn}

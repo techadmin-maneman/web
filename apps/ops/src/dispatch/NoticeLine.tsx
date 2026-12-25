@@ -1,5 +1,5 @@
 import { Button } from "@maneman/ui/Button";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { dispatch } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./notice-line.module.css";
@@ -22,7 +22,7 @@ export function NoticeLine({
       <p className={styles.noticeText}>{notice.text}</p>
       {notice.call !== null && (
         <Button
-          icon={ACTION_ICONS.phoneOutgoing}
+          icon={VERBS.logCall}
           variant="secondary"
           size="small"
           onClick={() => {

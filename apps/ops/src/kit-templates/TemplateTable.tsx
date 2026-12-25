@@ -1,7 +1,7 @@
 // The kit templates listed: each a row that opens to what is in a kit, a line an item, beside what the first place a kit
 // is sent from holds of it. Where that is less than the technicians with no kit need, the figure is in the warning's ink.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { RowButton } from "@maneman/ui/Button";
 import { ExpandedRow, ExpandListRow, ExpandRows, useOpened } from "@maneman/ui/ExpandRows";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -46,9 +46,9 @@ interface Drawn extends TemplateTableProps {
 }
 
 const BUTTONS = {
-  issue: { icon: ACTION_ICONS.send, label: words.issue },
-  copy: { icon: ACTION_ICONS.copy, label: words.copy },
-  change: { icon: ACTION_ICONS.pencil, label: words.change },
+  issue: { icon: VERBS.issue, label: words.issue },
+  copy: { icon: VERBS.copy, label: words.copy },
+  change: { icon: VERBS.change, label: words.change },
 } as const;
 
 function RowButtons({ template, acts, onOpen }: Pick<Drawn, "acts" | "onOpen"> & { template: KitTemplate }) {

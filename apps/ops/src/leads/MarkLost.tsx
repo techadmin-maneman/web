@@ -1,5 +1,6 @@
 // A lead marked lost on their own page, without a contact to log, and one reopened, there or from the list.
 
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Refused } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
@@ -46,16 +47,19 @@ export function MarkLost(props: {
       busy={busy}
       onClose={props.onClose}
       foot={
-        <Button
-          type="submit"
-          variant="primary"
-          form={id}
-          busy={busy}
-          busyLabel={copy.saving}
-          disabled={asked.said === null}
-        >
-          {copy.save}
-        </Button>
+        <>
+          <CancelButton />
+          <Button
+            type="submit"
+            variant="primary"
+            form={id}
+            busy={busy}
+            busyLabel={copy.saving}
+            disabled={asked.said === null}
+          >
+            {copy.save}
+          </Button>
+        </>
       }
     >
       <form

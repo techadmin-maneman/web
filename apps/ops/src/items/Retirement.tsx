@@ -2,7 +2,7 @@
 // its record's foot. Retiring asks its day and says what that does before anything is sent: the technician app stops
 // offering it from that day; nothing already recorded moves, and neither does its stock.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DateInput, Field } from "@maneman/ui/Field";
@@ -49,7 +49,7 @@ export function Restoring({ consumable, onSaved }: Props) {
   return (
     <>
       <Button
-        icon={ACTION_ICONS.archiveArrowUp}
+        icon={VERBS.restore}
         variant="secondary"
         size="small"
         busy={busy}
@@ -84,7 +84,7 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
   if (!asking) {
     return (
       <Button
-        icon={ACTION_ICONS.archive}
+        icon={VERBS.retire}
         variant="secondary"
         size="small"
         aria-label={copy.retireLabel(consumable.name)}
@@ -126,7 +126,7 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
             setAsking(false);
           }}
         />
-        <Button type="submit" variant="secondary" tone="danger" busy={busy}>
+        <Button type="submit" variant="secondary" words tone="danger" busy={busy}>
           {copy.retire}
         </Button>
       </FormActions>

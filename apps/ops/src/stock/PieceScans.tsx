@@ -1,7 +1,7 @@
 // The pieces of a hair system a movement names, by their labels (docs/decisions/0162-scanning-labels.md): read by the
 // camera, a USB scanner or typed, each once. Their count is the movement's quantity.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import { Button } from "@maneman/ui/Button";
@@ -24,7 +24,7 @@ export function PieceList({ units, onUnits }: Scanned) {
         <li className={typeLook("body", styles.scan)} key={label}>
           <span>{label}</span>
           <Button
-            icon={ACTION_ICONS.trash}
+            icon={VERBS.delete}
             variant="secondary"
             size="small"
             aria-label={copy.removeLabel(label)}

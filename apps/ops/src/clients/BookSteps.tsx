@@ -2,7 +2,7 @@
 // offered, each with how many starts are free, moved a fortnight at a time; and the time, under its part of the day,
 // with the technician, whoever is free unless ops choose.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { classes } from "@maneman/ui/classes";
@@ -35,7 +35,7 @@ function StripButtons(props: {
   return (
     <div className={styles.days}>
       <Button
-        icon={ACTION_ICONS.chevronLeft}
+        icon={VERBS.previous}
         variant="secondary"
         size="small"
         className={styles.quiet}
@@ -47,7 +47,7 @@ function StripButtons(props: {
         {copy.earlier}
       </Button>
       <Button
-        icon={ACTION_ICONS.chevronRight}
+        icon={VERBS.next}
         variant="secondary"
         size="small"
         className={styles.quiet}

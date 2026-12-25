@@ -2,7 +2,7 @@
 // the file read and checked here, and its movements recorded in order, a few rows a request. A row refused as it is
 // written stops the rest; what landed before it stays, and the stock shown follows.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -121,7 +121,7 @@ function TemplateAndFile(props: {
     <>
       <div>
         <Button
-          icon={ACTION_ICONS.download}
+          icon={VERBS.download}
           variant="secondary"
           size="small"
           onClick={() => {
@@ -253,7 +253,7 @@ export function UploadMovements(props: { stock: Stock; onRecorded: (after: Stock
   if (!access.mayCall("POST /api/stock/movements") || recordablePlaces(props.stock).length === 0) return null;
   return (
     <>
-      <DrawerButton icon={ACTION_ICONS.upload} label={words.title}>
+      <DrawerButton icon={VERBS.upload} label={words.title}>
         {(close) => (
           <MovementsForm
             stock={props.stock}

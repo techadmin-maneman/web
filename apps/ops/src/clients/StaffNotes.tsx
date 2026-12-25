@@ -2,7 +2,7 @@
 // changed or taken off where it stands. Add, in the card's head, opens a drawer to write one. A change made over
 // someone else's reads the page again (src/routes/ops/staff-notes.ts).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { AddForm } from "@maneman/ui/AddForm";
 import { Panel } from "@maneman/ui/Panel";
 import { STAFF_NOTE_MAX_CHARS } from "@rules/policy/staff-notes.ts";
@@ -184,14 +184,14 @@ function NoteList(props: {
               {mayWrite && (
                 <span className={styles.noteActions}>
                   <RowButton
-                    icon={ACTION_ICONS.pencil}
+                    icon={VERBS.change}
                     onClick={() => {
                       setChanging({ note, at });
                     }}
                   >
                     {copy.change}
                   </RowButton>
-                  <RowButton icon={ACTION_ICONS.trash} onClick={() => void takeOff(note.id)}>
+                  <RowButton icon={VERBS.delete} onClick={() => void takeOff(note.id)}>
                     {copy.takeOff}
                   </RowButton>
                 </span>
@@ -248,7 +248,7 @@ function Strip({ clientId }: { clientId: string }) {
         loaded.state === "loaded" && (
           <IconButton
             size="small"
-            d={ACTION_ICONS.plus}
+            d={VERBS.add}
             label={copy.add}
             ref={opener}
             onClick={() => {

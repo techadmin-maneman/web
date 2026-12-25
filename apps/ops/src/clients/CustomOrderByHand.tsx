@@ -2,7 +2,7 @@
 // (docs/decisions/0427-free-and-hand-recorded-custom-orders.md), and the parts its refund by hand shares
 // (./CustomOrderHandRefund.tsx): each is reviewed before it is sent, as a stock movement is.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { CheckPanel } from "@maneman/ui/CheckPanel";
@@ -294,7 +294,7 @@ export function RecordPayment(props: {
   return (
     <>
       <RowButton
-        icon={ACTION_ICONS.handCoins}
+        icon={VERBS.pay}
         aria-label={title}
         onClick={() => {
           setOpen(true);

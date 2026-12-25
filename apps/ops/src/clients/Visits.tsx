@@ -3,7 +3,7 @@
 // visit's discount code (VisitCode.tsx) and cancel one (CancelVisit.tsx) or close one by hand (CloseVisit.tsx).
 // Beneath, any booking that refunded itself, and why (./AutoRefunds.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Badge } from "@maneman/ui/Badge";
@@ -139,7 +139,7 @@ function ChangeButtons({ visit, onOpen }: { visit: ClientVisit; onOpen: OnOpen }
   return changes.map((change) => (
     <RowButton
       key={change}
-      icon={change === "cancel" ? ACTION_ICONS.calendarX : ACTION_ICONS.circleCheck}
+      icon={change === "cancel" ? VERBS.cancelVisit : VERBS.approve}
       aria-label={change === "cancel" ? copy.cancel.openLabel(when) : copy.handClose.openLabel(when)}
       onClick={(event) => {
         onOpen(visit, change, event.currentTarget);
@@ -159,7 +159,7 @@ function ShowOnBoard({ visit }: { visit: ClientVisit }) {
       variant="secondary"
       size="small"
       inRow
-      icon={ACTION_ICONS.arrowUpRight}
+      icon={VERBS.goTo}
       to={dispatchPath({ from: visit.date, visit: visit.id })}
       aria-label={copy.onBoardLabel(plainDate(visit.date))}
     >
@@ -295,7 +295,7 @@ function NothingBooked({ record, booking }: { record: ClientRecord; booking: Boo
       action={
         booking.mayBook && (
           <Button
-            icon={ACTION_ICONS.calendarPlus}
+            icon={VERBS.book}
             variant="secondary"
             size="small"
             onClick={(event) => {

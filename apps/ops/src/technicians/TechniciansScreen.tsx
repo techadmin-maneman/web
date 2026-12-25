@@ -422,7 +422,6 @@ function Roster() {
           <PageActions>
             <Button
               variant="primary"
-              size="small"
               onClick={() => {
                 setAdded(null);
                 setAdding(true);

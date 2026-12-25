@@ -2,7 +2,7 @@
 // that shows the next page (./useTableView.ts). A head sorts on a press and reverses on the next; aria-sort says which
 // way it runs.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { Button } from "./Button.tsx";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { DateRange } from "./DateRange.tsx";
@@ -390,7 +390,7 @@ export function TableEnd<Row>({
   if (view.more === null) return null;
   return (
     <p className={classes(typeLook("secondary", styles.end), className)}>
-      <Button variant="secondary" size="small" icon={ACTION_ICONS.chevronDown} onClick={view.more}>
+      <Button variant="secondary" size="small" icon={VERBS.showMore} onClick={view.more}>
         {copy.more}
       </Button>
     </p>

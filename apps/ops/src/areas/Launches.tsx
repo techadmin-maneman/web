@@ -2,7 +2,7 @@
 // the launches ops have scheduled, each cancelled once asked; the chosen pincodes scheduled for a later day, with what
 // their city still needs; and served ones paused, taking no new clients till a day, or resumed.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { AreaSection } from "./AreaSection.tsx";
 import { Badge } from "@maneman/ui/Badge";
 import { BackButton } from "@maneman/ui/CancelButton";
@@ -65,7 +65,7 @@ function LaunchRow({ launch, onCancel }: { launch: PincodeLaunch; onCancel: (() 
       {launch.held_because !== null && <p className={shared.error}>{heldWhy(launch.held_because)}</p>}
       {onCancel !== null && (
         <Button
-          icon={ACTION_ICONS.calendarX}
+          words
           variant="secondary"
           size="small"
           aria-label={copy.cancelLabel(launch.city, day)}
@@ -261,7 +261,7 @@ function PauseForm(props: {
       <FormActions>
         <BackButton onClick={props.onBack} />
         {props.anyPaused && (
-          <Button icon={ACTION_ICONS.play} variant="secondary" disabled={busy} onClick={() => void send(null)}>
+          <Button icon={VERBS.resume} variant="secondary" disabled={busy} onClick={() => void send(null)}>
             {words.resume}
           </Button>
         )}

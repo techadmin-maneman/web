@@ -4,7 +4,7 @@
 // already narrowed; what is shown can be downloaded as a file.
 
 import { plainRange, plainDate } from "@maneman/web-kit/plain-date";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Chip } from "@maneman/ui/Chip";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -52,9 +52,8 @@ function DownloadCsv({ entries }: { entries: readonly ActivityEntry[] }) {
   return (
     <PageActions>
       <Button
-        icon={ACTION_ICONS.download}
+        icon={VERBS.download}
         variant="secondary"
-        size="small"
         onClick={() => {
           const file = copy.fileName(indiaDate(oldest.at), indiaDate(newest.at));
           saveFile(file, csvText(csvRows(entries)), "text/csv");
@@ -112,7 +111,7 @@ function Log({
       )}
       {next !== null && (
         <Button
-          icon={ACTION_ICONS.chevronDown}
+          icon={VERBS.showMore}
           variant="secondary"
           size="small"
           className={page ? styles.older : styles.olderWithin}

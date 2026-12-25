@@ -4,7 +4,7 @@
 // sent, and each run links to the board to move them. A run is reopened from its line, asked once.
 
 import { plainRange, plainDay } from "@maneman/web-kit/plain-date";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { ChosenActions, ChooseLine, useChoosing, type ChosenAction, type Choosing } from "@maneman/ui/ChosenActions";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { isBlackoutReason } from "@rules/policy/blackouts.ts";
@@ -215,7 +215,7 @@ function useReopening(onReopened: (periods: readonly Period[]) => void): readonl
   if (useIsPhone() || !access.mayCall("POST /api/blackouts/remove")) return [];
   return [
     {
-      icon: ACTION_ICONS.calendarCheck,
+      icon: VERBS.restore,
       tone: "danger",
       ...copy.reopeningSeveral,
       ask: (periods) => copy.reopeningSeveral.ask(periods.map(periodWords)),
@@ -255,7 +255,7 @@ function PeriodRow({ period, choosing, mayRemove, mayShow, onRemoved }: PeriodRo
               <OpsButtonLink
                 variant="secondary"
                 size="small"
-                icon={ACTION_ICONS.arrowUpRight}
+                icon={VERBS.goTo}
                 to={dispatchPath({ from: period.from })}
                 aria-label={copy.showLabel(words)}
               >
@@ -265,7 +265,7 @@ function PeriodRow({ period, choosing, mayRemove, mayShow, onRemoved }: PeriodRo
             {mayRemove && (
               <DeleteAction
                 beside
-                icon={ACTION_ICONS.calendarCheck}
+                icon={VERBS.restore}
                 name={words}
                 tone="danger"
                 words={copy.reopening}

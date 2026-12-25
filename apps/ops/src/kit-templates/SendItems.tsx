@@ -1,7 +1,7 @@
 // Sending a technician items, their kit already theirs (docs/decisions/0378-tools-and-kits.md): what they asked for and
 // what they did not receive, less what is on its way, with anything else added.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -159,7 +159,7 @@ function Lines(props: {
         <FormActions>
           <Button
             ref={add}
-            icon={ACTION_ICONS.plus}
+            icon={VERBS.add}
             variant="secondary"
             onClick={() => {
               setAdded(lines.length);

@@ -3,7 +3,7 @@
 // figure at once, and says so beside it; a rule set by hand can be put back to its standard. A person who may only
 // look sees each value as it reads.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { Button } from "@maneman/ui/Button";
 import { Stack } from "@maneman/ui/Layout";
@@ -70,7 +70,7 @@ function Standard({ rule, onSaved }: { readonly rule: OpsSetting; readonly onSav
         <>
           <span className={typeLook("body", styles.wasReset)}>{copy.wasReset}</span>
           <Button
-            icon={ACTION_ICONS.undo2}
+            icon={VERBS.undo}
             variant="secondary"
             size="small"
             busy={busy}
@@ -82,7 +82,7 @@ function Standard({ rule, onSaved }: { readonly rule: OpsSetting; readonly onSav
       ) : (
         <>
           <Button
-            icon={ACTION_ICONS.rotateCcw}
+            icon={VERBS.reset}
             variant="secondary"
             size="small"
             busy={busy}

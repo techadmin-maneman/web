@@ -6,7 +6,6 @@
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { typeLook } from "@maneman/ui/type";
 import { BackButton } from "@maneman/ui/CancelButton";
 import { Field, DayInput, TextArea } from "@maneman/ui/Field";
@@ -338,7 +337,7 @@ function Case({ each, now, may, onDecided }: CaseProps) {
           <ChargeButton
             caseId={each.id}
             sending={sending}
-            disabled={sending || noReason}
+            disabled={noReason}
             waits={describedBy(waitsId, noReason)}
             buttonRef={chargeButton}
             onClick={() => {
@@ -347,7 +346,7 @@ function Case({ each, now, may, onDecided }: CaseProps) {
           />
           {may.waive && (
             <Button
-              icon={ACTION_ICONS.ban}
+              words
               variant="secondary"
               size="small"
               disabled={sending || noReason}

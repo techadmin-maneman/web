@@ -1,7 +1,7 @@
 // The drawer that sends or orders what "To send" asks for (docs/decisions/0451-what-to-send-or-order.md), filled in: a
 // group a parcel, its items each with how many. One refused stays with why, and what it asks now; the rest go.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { typeLook } from "@maneman/ui/type";
 import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
@@ -157,7 +157,7 @@ function LineBox({ line, city, ...drawn }: Drawn & { readonly line: Line; readon
       )}
       {onRemove !== null && (
         <Button
-          icon={ACTION_ICONS.trash}
+          icon={VERBS.delete}
           variant="secondary"
           size="small"
           className={styles.remove}
@@ -282,12 +282,6 @@ function useFirstRefusal(form: RefObject<HTMLElement | null>, presses: number) {
     if (presses > 0) form.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: "center" });
   }, [form, presses]);
 }
-
-const ICONS = {
-  transfer: ACTION_ICONS.arrowRightLeft,
-  order: ACTION_ICONS.shoppingCart,
-  both: ACTION_ICONS.arrowRightLeft,
-};
 
 function SendForm(props: {
   readonly stock: Stock;

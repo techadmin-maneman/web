@@ -3,7 +3,7 @@
 // sends (src/domain/dispatch/technicians.ts). It also stops them signing in on any phone until ops let them again, as
 // does their number using up its login codes for the day.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Toast } from "@maneman/ui/Toast";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -67,7 +67,7 @@ function RevokeAsked(props: { sending: boolean; onRevoke: () => void; onCancel: 
       <div className={shared.actions}>
         <CancelButton disabled={props.sending} onClick={props.onCancel} />
         <Button
-          icon={ACTION_ICONS.phoneOff}
+          words
           variant="secondary"
           tone="danger"
           className={shared.revoke}
@@ -126,7 +126,7 @@ function Phone(props: { phone: Device; technician: Technician; onTechnician: OnT
       {offered && (
         <div className={shared.actions}>
           <Button
-            icon={ACTION_ICONS.phoneOff}
+            icon={VERBS.blockPhone}
             variant="secondary"
             size="small"
             className={shared.quiet}
@@ -177,14 +177,15 @@ function SignInStopped(props: {
       {mayAllow && (
         <div className={shared.actions}>
           <Button
-            icon={ACTION_ICONS.logIn}
+            icon={VERBS.letIn}
             variant="secondary"
             size="small"
             className={shared.quiet}
-            disabled={allowing.step === "sending"}
+            busy={allowing.step === "sending"}
+            busyLabel={copy.allowing}
             onClick={() => void allow()}
           >
-            {allowing.step === "sending" ? copy.allowing : copy.allow}
+            {copy.allow}
           </Button>
         </div>
       )}

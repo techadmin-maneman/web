@@ -2,7 +2,7 @@
 // or a code, one code, or the days it was made on; each client opening their page; older uses a page at a time. The API
 // keeps them to the reader's cities.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Field, Select } from "@maneman/ui/Field";
@@ -225,7 +225,7 @@ function Uses({ query }: { query: Partial<Asked> }) {
       {next !== null && (
         <div className={form.recordFoot}>
           <Button
-            icon={ACTION_ICONS.chevronDown}
+            icon={VERBS.showMore}
             variant="secondary"
             size="small"
             busy={loadingOlder}

@@ -3,7 +3,7 @@
 // beneath it, their visits to come, their jobs over the roster's period, how often they were on time, and how many items
 // their kit is short of for the visits already allotted to them.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { ButtonLink } from "@maneman/ui/Button";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
@@ -91,7 +91,7 @@ export function TechnicianHead(props: {
   return (
     <PageActions>
       {summary.mobile !== null && (
-        <ButtonLink variant="secondary" size="small" href={`tel:${summary.mobile}`} icon={ACTION_ICONS.phone}>
+        <ButtonLink variant="secondary" href={`tel:${summary.mobile}`} icon={VERBS.call}>
           {copy.call}
         </ButtonLink>
       )}
@@ -99,11 +99,10 @@ export function TechnicianHead(props: {
       {typeof active?.frappe_url === "string" && (
         <ButtonLink
           variant="secondary"
-          size="small"
           href={active.frappe_url}
           target="_blank"
           rel="noopener noreferrer"
-          icon={ACTION_ICONS.externalLink}
+          icon={VERBS.newTab}
         >
           {copy.frappe}
         </ButtonLink>
@@ -112,14 +111,13 @@ export function TechnicianHead(props: {
       {active !== null && (
         <OpsButtonLink
           variant="secondary"
-          size="small"
-          icon={ACTION_ICONS.arrowUpRight}
+          icon={VERBS.goTo}
           to={dispatchPath({ find: summary.name })}
         >
           {technicians.week.open}
         </OpsButtonLink>
       )}
-      <DrawerButton icon={ACTION_ICONS.pencil} label={copy.edit} title={summary.name}>
+      <DrawerButton icon={VERBS.change} label={copy.edit} title={summary.name}>
         {props.details}
       </DrawerButton>
     </PageActions>

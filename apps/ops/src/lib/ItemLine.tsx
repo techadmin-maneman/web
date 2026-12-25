@@ -1,7 +1,7 @@
 // A line of what is ordered or sent: an item, how many of its SKUs, with what to know of it beneath the box, and the
 // line's removal (../purchasing/DraftOrder.tsx, ../kit-templates/SendItems.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { IconButton } from "@maneman/ui/IconButton";
 import { classes } from "@maneman/ui/classes";
@@ -73,7 +73,7 @@ export function ItemLine(props: {
           )}
         </Field>
         <span className={styles.remove}>
-          <IconButton size="small" d={ACTION_ICONS.trash} label={props.removeLabel} onClick={props.onRemove} />
+          <IconButton size="small" d={VERBS.delete} label={props.removeLabel} onClick={props.onRemove} />
         </span>
       </div>
       {props.children}

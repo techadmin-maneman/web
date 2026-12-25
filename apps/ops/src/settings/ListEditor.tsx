@@ -3,7 +3,7 @@
 // still sends what the API understands. A checklist's item also has the words the client's record shows, empty for a
 // step only the technician needs.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { Button } from "@maneman/ui/Button";
 import { EditableRow } from "@maneman/ui/EditableRow";
@@ -222,7 +222,7 @@ function Removed(props: { off: readonly ListItem[]; shut: boolean; onPutBack: (i
           <li className={typeLook("body", styles.retiredItem)} key={item.code}>
             <span>{item.label}</span>
             <Button
-              icon={ACTION_ICONS.undo2}
+              icon={VERBS.restore}
               variant="secondary"
               size="small"
               aria-label={copy.putBack(item.label)}
@@ -272,7 +272,7 @@ function AddButton(props: { editor: Props; adding: boolean; onAdd: () => void; r
   return (
     <Button
       ref={props.ref}
-      icon={ACTION_ICONS.plus}
+      icon={VERBS.add}
       variant="secondary"
       size="small"
       disabled={props.adding || props.editor.list.items.length >= props.editor.most}

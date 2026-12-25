@@ -3,7 +3,7 @@
 // the order cancelled while unpaid, and refunded once paid; and a new one raised, free for a client whose first fit is
 // paid (docs/decisions/0427-free-and-hand-recorded-custom-orders.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Panel } from "@maneman/ui/Panel";
@@ -61,7 +61,7 @@ function Refund(props: { order: Order; supplier: string; onAnswer: (answer: Answ
   return (
     <>
       <RowButton
-        icon={ACTION_ICONS.banknoteArrowDown}
+        icon={VERBS.refund}
         aria-label={copy.refundLabel(number)}
         onClick={() => {
           setOpen(true);
@@ -169,7 +169,7 @@ function Steps(props: {
     <RowActions>
       {order.link_sent_at === null && access.mayCall("POST /api/custom-orders/{id}/send-link") && (
         <RowButton
-          icon={ACTION_ICONS.send}
+          icon={VERBS.send}
           onClick={() =>
             void clientsApi.sendCustomOrderLink(order.id).then((answer) => {
               onAnswer(answer, copy.sent);
@@ -194,7 +194,7 @@ interface Cancel {
 
 function CancelOpen({ cancel }: { cancel: Cancel }) {
   return (
-    <RowButton icon={ACTION_ICONS.fileX} ref={cancel.opener} onClick={cancel.ask}>
+    <RowButton icon={VERBS.cancelOrder} ref={cancel.opener} onClick={cancel.ask}>
       {copy.cancelOrder}
     </RowButton>
   );
@@ -413,7 +413,7 @@ export function CustomOrders({ clientId }: { clientId: string }) {
         access.mayCall("POST /api/clients/{id}/custom-orders") && (
           <FormActions>
             <Button
-              icon={ACTION_ICONS.plus}
+              icon={VERBS.add}
               variant="secondary"
               onClick={() => {
                 setRaising(true);

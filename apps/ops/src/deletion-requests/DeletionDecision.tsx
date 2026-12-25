@@ -4,7 +4,6 @@
 
 import { WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -112,7 +111,7 @@ export function RejectReason(props: {
       <div className={shared.actions}>
         <CancelButton disabled={sending} onClick={props.onCancel} />
         <Button
-          icon={ACTION_ICONS.circleX}
+          words
           variant="secondary"
           busy={sending}
           busyLabel={copy.rejecting}
@@ -146,7 +145,7 @@ export function Choices(props: {
         {copy.delete}
       </Button>
       <Button
-        icon={ACTION_ICONS.circleX}
+        words
         variant="secondary"
         size="small"
         ref={props.openers.reject}

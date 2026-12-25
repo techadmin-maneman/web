@@ -2,7 +2,7 @@
 // then their pincodes, each one not held already ticked, added unserved to one of our cities. Serving them is the
 // table's above; a pincode the directory does not list is still added by hand beneath.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { useSaid } from "../lib/said.ts";
 import { AreaSection } from "./AreaSection.tsx";
 import { Button } from "@maneman/ui/Button";
@@ -101,7 +101,7 @@ function ChooseDistricts({ onShown }: { onShown: (pincodes: readonly DirectoryPi
       {districts !== null && (
         <div className={shared.actions}>
           <Button
-            icon={ACTION_ICONS.eye}
+            icon={VERBS.show}
             variant="secondary"
             size="small"
             busy={busy}

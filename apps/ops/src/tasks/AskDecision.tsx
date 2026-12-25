@@ -1,7 +1,7 @@
 // Call and Don't call (./AskStep.tsx): the first answer stands, so one pressed too late says who was first and what
 // they chose, or why nobody is asked any more, where the two were.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
@@ -97,7 +97,7 @@ export function AskDecision(props: AskStepProps) {
           {copy.call}
         </Button>
         <Button
-          icon={ACTION_ICONS.circleX}
+          icon={VERBS.decline}
           variant="secondary"
           size="small"
           disabled={busy}
@@ -113,7 +113,7 @@ export function AskDecision(props: AskStepProps) {
   return (
     <span key={String(isLate)} className={classes(shared.asked, isLate && shared.askedGone)}>
       <RowButton
-        icon={ACTION_ICONS.circleCheck}
+        icon={VERBS.approve}
         aria-label={copy.callLabel(subject)}
         disabled={busy}
         onClick={decide("call")}
@@ -121,7 +121,7 @@ export function AskDecision(props: AskStepProps) {
         {copy.call}
       </RowButton>
       <RowButton
-        icon={ACTION_ICONS.circleX}
+        icon={VERBS.decline}
         aria-label={copy.dontCallLabel(subject)}
         disabled={busy}
         onClick={decide("dont_call")}

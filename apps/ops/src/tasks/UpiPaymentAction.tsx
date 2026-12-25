@@ -3,7 +3,7 @@
 // task offers it too, for a one visit whose link was never paid.
 
 import { Button } from "@maneman/ui/Button";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Field, TextInput } from "@maneman/ui/Field";
@@ -120,7 +120,7 @@ export function UpiPaymentAction({
       <span className={shared.acts}>
         <IconButton
           size="small"
-          d={ACTION_ICONS.wallet}
+          d={VERBS.pay}
           label={`${copy.open} · ${subject}`}
           onClick={() => {
             setOpen(true);

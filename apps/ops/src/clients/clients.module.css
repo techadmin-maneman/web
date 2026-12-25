@@ -136,12 +136,6 @@
   color: var(--ui-text-muted);
 }
 
-.foundName {
-  color: var(--ui-text);
-  text-decoration: underline;
-  text-underline-offset: var(--sp-4);
-}
-
 /* ---- The clients opened this session: a card each, six to a row, scrolling sideways where six do not fit ---- */
 
 .recent {

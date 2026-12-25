@@ -1,5 +1,4 @@
-// The ops console's action icons: every button is its icon, its words its name read aloud and shown on hover or focus
-// (docs/decisions/0316-every-console-action-an-icon.md). Each is a Lucide icon
+// The icons a button can be (VERBS), and those the console's pages and records are marked with. Each is a Lucide icon
 // in a 24 x 24 box, its shapes joined into one path, drawn with the set's round caps at the set's stroke
 // (./icons.ts).
 // Lucide's licence is ./lucide-licence.txt.
@@ -99,6 +98,9 @@ export const ACTION_ICONS = {
     "M10.1 13.9a14 14 0 0 0 3.732 2.668 1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2 18 18 0 0 1-12.728-5.272M22 2 2 22M4.76 13.582A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 .244.473",
   reply: "M20 18v-2a4 4 0 0 0-4-4H4M9 17l-5-5 5-5",
   rotateCcwClock: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2",
+  packageMinus:
+    "M12 22V12M16 17h6M21 13V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.675-.955M3.29 7 12 12l8.71-5M7.5 4.27l8.997 5.148",
+  arrowRight: "M5 12h14M12 5l7 7-7 7",
   arrowUp: "M5 12l7-7 7 7M12 19V5",
   arrowDown: "M12 5v14M19 12l-7 7-7-7",
   chevronLeft: "M15 18l-6-6 6-6",
@@ -182,3 +184,99 @@ export const ACTION_ICONS = {
 } as const;
 
 export type ActionIcon = keyof typeof ACTION_ICONS;
+
+/**
+ * What a button does, and the one icon that says it: no two verbs share one, so an icon means the same on every screen.
+ * A verb that is not here is drawn in its words, as withdrawing, publishing or releasing is.
+ */
+export const VERBS = {
+  add: ACTION_ICONS.plus,
+  change: ACTION_ICONS.pencil,
+  /** Deleting, removing or taking off: a thing, never a person. */
+  delete: ACTION_ICONS.trash,
+  takeOut: ACTION_ICONS.userX,
+  approve: ACTION_ICONS.circleCheck,
+  decline: ACTION_ICONS.circleX,
+  done: ACTION_ICONS.check,
+  /** Closing a panel, or clearing what is typed or chosen. */
+  close: ACTION_ICONS.x,
+  book: ACTION_ICONS.calendarPlus,
+  moveVisit: ACTION_ICONS.calendarSync,
+  cancelVisit: ACTION_ICONS.calendarX,
+  cancelOrder: ACTION_ICONS.fileX,
+  send: ACTION_ICONS.send,
+  assign: ACTION_ICONS.userCheck,
+  /** Taking a task for oneself, and handing it back. */
+  take: ACTION_ICONS.handGrab,
+  handBack: ACTION_ICONS.userMinus,
+  call: ACTION_ICONS.phone,
+  logCall: ACTION_ICONS.phoneOutgoing,
+  undo: ACTION_ICONS.undo2,
+  restore: ACTION_ICONS.archiveArrowUp,
+  retire: ACTION_ICONS.archive,
+  retry: ACTION_ICONS.refreshCw,
+  /** Back to the values it came with. */
+  reset: ACTION_ICONS.rotateCcw,
+  download: ACTION_ICONS.download,
+  upload: ACTION_ICONS.upload,
+  print: ACTION_ICONS.printer,
+  copy: ACTION_ICONS.copy,
+  refund: ACTION_ICONS.banknoteArrowDown,
+  pay: ACTION_ICONS.handCoins,
+  switchOn: ACTION_ICONS.power,
+  switchOff: ACTION_ICONS.powerOff,
+  pause: ACTION_ICONS.pause,
+  resume: ACTION_ICONS.play,
+  /** A referral code or a campaign's link stopped for good. */
+  stop: ACTION_ICONS.ban,
+  show: ACTION_ICONS.eye,
+  hide: ACTION_ICONS.eyeOff,
+  snooze: ACTION_ICONS.alarmClock,
+  issue: ACTION_ICONS.package,
+  receive: ACTION_ICONS.packageCheck,
+  giveBack: ACTION_ICONS.packageX,
+  /** Written off or lost: out of the stock for good. */
+  writeOff: ACTION_ICONS.packageMinus,
+  transfer: ACTION_ICONS.arrowRightLeft,
+  order: ACTION_ICONS.shoppingCart,
+  count: ACTION_ICONS.clipboardCheck,
+  attach: ACTION_ICONS.link,
+  detach: ACTION_ICONS.unlink,
+  /** Letting someone in: a technician to sign in, or to check in late. */
+  letIn: ACTION_ICONS.logIn,
+  blockPhone: ACTION_ICONS.phoneOff,
+  /** Leave: days off added. */
+  leave: ACTION_ICONS.calendarOff,
+  launch: ACTION_ICONS.rocket,
+  serve: ACTION_ICONS.mapPinPlus,
+  stopServing: ACTION_ICONS.mapPinOff,
+  /** A remedy given for what went wrong. */
+  remedy: ACTION_ICONS.gift,
+  /** A piece marked as failed. */
+  flag: ACTION_ICONS.flag,
+  addPhoto: ACTION_ICONS.image,
+  enterCode: ACTION_ICONS.ticketPercent,
+  scan: ACTION_ICONS.scanBarcode,
+  choose: ACTION_ICONS.squareCheck,
+  chooseColumns: ACTION_ICONS.columns3,
+  filter: ACTION_ICONS.funnel,
+  search: ACTION_ICONS.search,
+  history: ACTION_ICONS.rotateCcwClock,
+  map: ACTION_ICONS.map,
+  home: ACTION_ICONS.house,
+  menu: ACTION_ICONS.menu,
+  more: ACTION_ICONS.ellipsis,
+  /** A list's next rows opened beneath it, and folded away again. */
+  showMore: ACTION_ICONS.chevronDown,
+  showFewer: ACTION_ICONS.chevronUp,
+  previous: ACTION_ICONS.chevronLeft,
+  next: ACTION_ICONS.chevronRight,
+  /** A line's place in a list, one up or one down. */
+  moveUp: ACTION_ICONS.arrowUp,
+  moveDown: ACTION_ICONS.arrowDown,
+  /** A page of the app, and one that opens in a tab of its own. */
+  goTo: ACTION_ICONS.arrowRight,
+  newTab: ACTION_ICONS.arrowUpRight,
+} as const;
+
+export type Verb = keyof typeof VERBS;

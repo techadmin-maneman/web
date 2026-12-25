@@ -8,16 +8,38 @@
 
 import { useContext } from "react";
 import { Button, type ButtonProps } from "./Button.tsx";
-import { Held } from "./hold-open.ts";
+import { CloseDrawer, Held } from "./hold-open.ts";
 import { DISMISS } from "./words.ts";
 
 type DismissProps = Omit<ButtonProps, "variant" | "size" | "words" | "icon" | "className" | "children">;
 
-/** Cancel; `keep` where what is asked is itself a cancelling or a withdrawal, which then reads Keep it. */
-export function CancelButton({ keep = false, disabled, ...rest }: DismissProps & { readonly keep?: boolean }) {
+/** Cancel, which closes the drawer it is in unless told what else to do, and is nothing outside one; `keep` where what is asked is itself a cancelling or a withdrawal, which then reads Keep it. */
+export function CancelButton({
+  keep = false,
+  size,
+  disabled,
+  onClick,
+  ...rest
+}: DismissProps & {
+  readonly keep?: boolean;
+  /** Small in a row that is changed where it reads, as the Save beside it is. */
+  readonly size?: ButtonProps["size"];
+}) {
   const held = useContext(Held);
+  const closeDrawer = useContext(CloseDrawer);
+  const press = onClick ?? closeDrawer;
+  if (press === null) return null;
   return (
-    <Button {...rest} disabled={held || disabled} variant="secondary" words>
+    <Button
+      {...rest}
+      size={size}
+      disabled={held || disabled}
+      variant="secondary"
+      words
+      onClick={(event) => {
+        press(event);
+      }}
+    >
       {keep ? DISMISS.keep : DISMISS.cancel}
     </Button>
   );

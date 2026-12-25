@@ -4,7 +4,7 @@
 import { skusOf } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { classes } from "@maneman/ui/classes";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { Panel } from "@maneman/ui/Panel";
@@ -134,7 +134,7 @@ function Steps({
         {receive}
         {cancellable && (
           <Button
-            icon={ACTION_ICONS.fileX}
+            icon={VERBS.cancelOrder}
             variant="secondary"
             onClick={() => {
               setCancelling(true);
@@ -324,7 +324,7 @@ export function OrderPanel({
         }
       >
         <Button
-          icon={ACTION_ICONS.printer}
+          icon={VERBS.print}
           variant="secondary"
           size="small"
           onClick={() => {

@@ -1,7 +1,7 @@
 // Needs you, on each of Today's homes (ADR 0227): the person's board by kind, as the redesign draws it. Each kind says
 // how many wait and when the first is due; it opens Tasks on that kind, where each task's step is.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -84,7 +84,7 @@ export function Needs({ board }: { readonly board: Tasks }) {
       title={copy.needs}
       count={<span className={typeLook("secondary")}>{taskWords.openCount(count)}</span>}
       actions={
-        <OpsButtonLink to={sectionOf("tasks").path} variant="secondary" size="small" icon={ACTION_ICONS.arrowUpRight}>
+        <OpsButtonLink to={sectionOf("tasks").path} variant="secondary" size="small" icon={VERBS.goTo}>
           {copy.allTasks}
         </OpsButtonLink>
       }

@@ -2,7 +2,7 @@
 // start (docs/decisions/0242-client-record.md), each with who raised it and when, and taken off where it stands. Add,
 // in the card's head, opens a drawer to raise one. A technician's raised at a visit's close shows with theirs.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
 import { ALERT_MAX_CHARS } from "@rules/policy/client-record.ts";
 import { plainDate } from "@maneman/web-kit/plain-date";
@@ -101,7 +101,7 @@ function AlertList(props: {
             </span>
             {mayWrite && (
               <span className={styles.noteActions}>
-                <RowButton icon={ACTION_ICONS.trash} onClick={() => void takeOff(alert.id)}>
+                <RowButton icon={VERBS.delete} onClick={() => void takeOff(alert.id)}>
                   {copy.takeOff}
                 </RowButton>
               </span>
@@ -151,7 +151,7 @@ function Strip({ clientId }: { clientId: string }) {
         loaded.state === "loaded" && (
           <IconButton
             size="small"
-            d={ACTION_ICONS.plus}
+            d={VERBS.add}
             label={copy.add}
             ref={opener}
             onClick={() => {

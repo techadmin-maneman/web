@@ -2,7 +2,7 @@
 // reason (docs/decisions/0048-referrals.md, src/policy/decision-reasons.ts), over every referrer's figures. The
 // partners who refer on their own code are Settings' (./Partners.tsx). Releasing a grant gives its credits.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { useHeaderSub } from "../frame/PageHead.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
@@ -68,11 +68,11 @@ function GrantHead({ grant, now }: { grant: Held; now: Date }) {
   return (
     <div className={styles.grantHead}>
       <span className={styles.pair}>
-        <OpsLink className={styles.person} to={clientPath(grant.referrer.person_id, "visits")}>
+        <OpsLink className={textLinkLook({ inline: true })} to={clientPath(grant.referrer.person_id, "visits")}>
           {grant.referrer.name}
         </OpsLink>{" "}
         {copy.arrow}{" "}
-        <OpsLink className={styles.person} to={clientPath(grant.referred.person_id, "referrals")}>
+        <OpsLink className={textLinkLook({ inline: true })} to={clientPath(grant.referred.person_id, "referrals")}>
           {grant.referred.name}
         </OpsLink>
       </span>
@@ -116,7 +116,7 @@ function RefuseReason(props: {
         <Button
           variant="secondary"
           tone="danger"
-          icon={ACTION_ICONS.circleX}
+          words
           busy={props.sending}
           busyLabel={copy.deciding}
           disabled={props.reason.trim() === ""}
@@ -185,7 +185,7 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
             {copy.release}
           </Button>
           <Button
-            icon={ACTION_ICONS.circleX}
+            words
             variant="secondary"
             size="small"
             ref={refuseButton}
@@ -240,13 +240,14 @@ function More(props: {
       {props.failed !== null && <PanelFailed onRetry={props.onMore} requestId={props.failed.requestId} />}
       <div className={form.recordFoot}>
         <Button
-          icon={ACTION_ICONS.chevronDown}
+          icon={VERBS.showMore}
           variant="secondary"
           size="small"
-          disabled={props.loading}
+          busy={props.loading}
+          busyLabel={referrals.table.loading}
           onClick={props.onMore}
         >
-          {props.loading ? referrals.table.loading : referrals.table.more}
+          {referrals.table.more}
         </Button>
       </div>
     </>

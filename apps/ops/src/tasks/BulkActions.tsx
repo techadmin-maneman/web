@@ -3,7 +3,7 @@
 // those refused stay chosen with why, or, where a task had changed meanwhile, the page is read again and the frame says
 // so (docs/decisions/0282-tasks-chosen-together.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
@@ -108,7 +108,7 @@ function CloseAll({
     <Popover
       look="field"
       align="start"
-      icon={ACTION_ICONS.circleCheck}
+      icon={VERBS.done}
       label={words.open}
       button={words.open}
       busy={busy}
@@ -139,9 +139,7 @@ function CloseAll({
           </Field>
           <Button
             type="submit"
-            icon={ACTION_ICONS.circleCheck}
-            variant="secondary"
-            size="control"
+            variant="primary"
             disabled={waiting}
             aria-describedby={describedBy("close-chosen-why", waiting)}
           >
@@ -165,7 +163,7 @@ function AssignAll(props: {
     <Popover
       look="field"
       align="start"
-      icon={ACTION_ICONS.userCheck}
+      icon={VERBS.assign}
       label={copy.assignTo}
       button={copy.assignTo}
       busy={props.busy}
@@ -247,7 +245,7 @@ export function BulkActions({
         <SelectionBar count={rows.length} onClear={onClear}>
           {takeable.length > 0 && me !== null && (
             <Button
-              icon={ACTION_ICONS.handGrab}
+              icon={VERBS.take}
               variant="secondary"
               size="control"
               busy={busy}

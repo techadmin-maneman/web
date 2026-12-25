@@ -2,7 +2,7 @@
 // technician's leave is (./LeaveDecision.tsx): Approve grants the free visits, Decline grants nothing; either way the
 // task leaves the board. Settings' Remedies lists it too, but a decision is never kept only there.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -34,7 +34,7 @@ export function RemedyDecision(props: { group: TaskGroup["group"]; task: Task; o
         {copy.approve}
       </Button>
       <Button
-        icon={ACTION_ICONS.circleX}
+        icon={VERBS.decline}
         variant="secondary"
         size="small"
         disabled={busy}

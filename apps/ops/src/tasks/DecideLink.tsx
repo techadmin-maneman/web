@@ -1,7 +1,7 @@
 // The way to where a task is decided (./TaskDetail.tsx's drawer and a row's one step, ./RowStep.tsx): a file of its
 // own, so a row on Today links there without loading the drawer.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import type { Task, TaskGroup } from "../api.ts";
 import { tasks } from "../content.ts";
@@ -34,7 +34,7 @@ export function DecideLink({
       variant={primary ? "primary" : "secondary"}
       size="small"
       inRow
-      icon={ACTION_ICONS.arrowUpRight}
+      icon={VERBS.goTo}
       to={where}
     >
       {action}

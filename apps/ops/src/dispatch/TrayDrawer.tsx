@@ -3,7 +3,7 @@
 // details, who is free to take it, the block drawer's two ways to the client, and
 // Assign, which takes the job up for the list of technicians' days to put it on.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { badgeLook } from "@maneman/ui/Caps";
 import { BRAND_MARKS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
@@ -69,7 +69,7 @@ export function TrayDrawer({ each, onAssign, onAssignTo, technicians, onClose }:
       foot={
         <div className={styles.drawerActions}>
           {onAssign !== null && (
-            <Button icon={ACTION_ICONS.userCheck} variant="secondary" size="small" onClick={onAssign}>
+            <Button icon={VERBS.assign} variant="secondary" size="small" onClick={onAssign}>
               {copy.assign}
             </Button>
           )}

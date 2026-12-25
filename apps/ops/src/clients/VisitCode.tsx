@@ -3,7 +3,7 @@
 // code goes on or comes off only while the visit's price is open (`price_open`), and a consultation takes none. A code
 // the client typed on the site shows beneath the visit and starts the box.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { plainDate } from "@maneman/web-kit/plain-date";
@@ -80,7 +80,7 @@ export function CodeLines({ visit, onCode }: OnVisit) {
         {mayRemove && (
           <IconButton
             size="small"
-            d={ACTION_ICONS.x}
+            d={VERBS.delete}
             label={copy.removeLabel(plainDate(visit.date))}
             disabled={removing}
             onClick={() => void remove()}
@@ -98,7 +98,7 @@ export function EnterCodeButton(props: { readonly visit: ClientVisit; readonly o
   if (!mayEnter || props.visit.discount_code !== null || !takesACode(props.visit)) return null;
   return (
     <RowButton
-      icon={ACTION_ICONS.ticketPercent}
+      icon={VERBS.enterCode}
       aria-label={copy.enterLabel(plainDate(props.visit.date))}
       onClick={(event) => {
         props.onOpen(event.currentTarget);

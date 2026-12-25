@@ -2,7 +2,7 @@
 // came from, their city, when they are contacted next and who has them; and the way to log a contact, mark them lost or
 // reopen them. What has passed between us is on their Timeline (../clients/Timeline.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -107,7 +107,7 @@ function Actions(props: {
       {mayLose && (
         <Button
           ref={props.openers.lost}
-          icon={ACTION_ICONS.userX}
+          icon={VERBS.takeOut}
           variant="secondary"
           size="small"
           onClick={() => {

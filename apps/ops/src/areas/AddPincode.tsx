@@ -140,11 +140,13 @@ export function AddPincode({ pincode, cities, onAdded, onCancel }: Props) {
         <Button
           variant="primary"
           size="small"
-          disabled={!ready}
+          busy={busy}
+          busyLabel={copy.adding}
+          disabled={!ready && !busy}
           aria-describedby={describedBy("pincode-waits", !ready && !busy)}
           onClick={() => void add()}
         >
-          {busy ? copy.adding : copy.add}
+          {copy.add}
         </Button>
         {cancel}
       </div>

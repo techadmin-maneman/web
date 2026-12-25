@@ -1,7 +1,7 @@
 // A member of staff's record: their sign-in email, the mobile their tests go to and whether they are let in, then their roles (./StaffRoles.tsx), and
 // the person taken off the list at the foot.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Field, Select } from "@maneman/ui/Field";
 import { mobileDigits } from "@maneman/web-kit/mobile";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -118,7 +118,7 @@ export function StaffRecord(props: {
       {props.mayRemove && (
         <div className={form.recordFoot}>
           <DeleteAction
-            icon={ACTION_ICONS.userX}
+            icon={VERBS.takeOut}
             name={person.email}
             words={copy.removing}
             send={() => staffApi.deleteStaff(person.email)}

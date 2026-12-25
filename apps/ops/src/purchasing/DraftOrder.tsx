@@ -2,7 +2,8 @@
 // at least its minimum, at the price it lists; the total with its GST shown before it is drafted. Drafting sends
 // nothing to the supplier: an order goes out only once approved and marked sent.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
 import { Field, Fieldset, Select, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
@@ -235,7 +236,7 @@ function LinesEditor(props: {
       <FormActions>
         <Button
           ref={add}
-          icon={ACTION_ICONS.plus}
+          icon={VERBS.add}
           variant="secondary"
           onClick={() => {
             const next = supplier.items.find((each) => !lines.some((line) => line.code === each.consumable_code));
@@ -369,6 +370,7 @@ export function DraftOrder({ orders, onDrafted, chosen }: DraftProps) {
       </Fieldset>
       <OrderTotal supplier={supplier} lines={lines} />
       <FormActions>
+        <CancelButton />
         <Button variant="primary" busy={busy} disabled={!ready} onClick={() => void once(draft)}>
           {copy.draft.send}
         </Button>

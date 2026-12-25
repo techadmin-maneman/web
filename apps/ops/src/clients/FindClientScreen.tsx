@@ -4,6 +4,7 @@
 // (./ClientList.tsx). A lead is in none of the three: they are on Leads (../leads/LeadsScreen.tsx) until they are fitted.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { textLinkLook } from "@maneman/ui/TextLink";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { Badge } from "@maneman/ui/Badge";
@@ -73,7 +74,7 @@ function Found({ text, found }: { text: string; found: ClientsFound }) {
         {found.clients.map((client) => (
           <li className={typeLook("body", styles.foundRow)} key={client.id}>
             <span className={styles.foundWho}>
-              <OpsLink className={styles.foundName} to={personPath(client.id)}>
+              <OpsLink className={textLinkLook({ tight: true })} to={personPath(client.id)}>
                 {calledOf(client.name, client.mobile)}
               </OpsLink>
               <span className={typeLook("secondary")}>{standing(client)}</span>

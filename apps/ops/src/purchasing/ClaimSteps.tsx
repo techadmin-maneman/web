@@ -1,7 +1,6 @@
 // One claim's next steps (docs/decisions/0169-supplier-claims.md): a drafted claim marked sent, with a note, or
 // withdrawn with why; a sent claim settled by the supplier's answer, a credit of so much, a replacement or a refusal.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
@@ -89,7 +88,7 @@ function Withdraw({
     return (
       <Button
         ref={opener}
-        icon={ACTION_ICONS.fileX}
+        words
         variant="secondary"
         size="small"
         disabled={held}
@@ -110,7 +109,7 @@ function Withdraw({
         }}
       />
       <Button
-        icon={ACTION_ICONS.fileX}
+        words
         variant="secondary"
         tone="danger"
         busy={step.busy}
@@ -259,7 +258,7 @@ function Sent({ claim, onDone, onClose }: StepProps) {
       <FormActions>
         <CancelButton onClick={onClose} />
         <Button
-          icon={ACTION_ICONS.packageCheck}
+          words
           variant="secondary"
           busy={step.busy && going === "replacement"}
           disabled={step.busy && going !== "replacement"}
@@ -268,7 +267,7 @@ function Sent({ claim, onDone, onClose }: StepProps) {
           {copy.claims.replaced}
         </Button>
         <Button
-          icon={ACTION_ICONS.circleX}
+          words
           variant="secondary"
           busy={step.busy && going === "rejected"}
           disabled={step.busy && going !== "rejected"}

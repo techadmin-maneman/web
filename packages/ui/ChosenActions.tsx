@@ -8,7 +8,7 @@
 //   <tr><ChooseHead choosing={choosing} />…</tr>
 //   <tr><ChooseRow choosing={choosing} row={code} name={code.code} />…</tr>
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "./Button.tsx";
 import { CancelButton } from "./CancelButton.tsx";
@@ -52,7 +52,7 @@ export interface ChosenAction<Row> {
 
 /** Deleting, in the words every list deletes in; `nameOf` is the row as the page names it. */
 export const deletingChosen = <Row,>(nameOf: (row: Row) => string) => ({
-  icon: ACTION_ICONS.trash,
+  icon: VERBS.delete,
   tone: "destructive" as const,
   open: deleting.open,
   sending: deleting.sending,
@@ -274,7 +274,7 @@ export function ChosenButton<Row>(props: {
           <div className={styles.answers}>
             <CancelButton onClick={close} />
             <Button
-              icon={action.icon}
+              words
               variant={action.tone === "danger" ? "secondary" : action.tone}
               tone={action.tone === "danger" ? "danger" : undefined}
               onClick={() => {

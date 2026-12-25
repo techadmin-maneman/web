@@ -2,7 +2,7 @@
 // pieces labelled together and each consumable lot a row, printed from a drawer; and the pieces a place held before
 // labels, labelled here. Any label scanned here finds its piece (docs/decisions/0162-scanning-labels.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { ChosenPlace } from "@maneman/ui/ChosenActions";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -65,7 +65,7 @@ function Unlabelled(props: {
             {access.mayCall("POST /api/stock/units") && (
               <FormActions>
                 <Button
-                  icon={ACTION_ICONS.printer}
+                  icon={VERBS.print}
                   variant="secondary"
                   busy={sending}
                   busyLabel={copy.labelling}

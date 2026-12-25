@@ -3,7 +3,7 @@
 
 import { firstShown, WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Note } from "@maneman/ui/Note";
 import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -159,7 +159,7 @@ export function RemedyForm({ personId }: { readonly personId: string }) {
   return (
     <div className={styles.action}>
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      <DrawerButton icon={ACTION_ICONS.gift} label={copy.open}>
+      <DrawerButton icon={VERBS.remedy} label={copy.open}>
         {(close) => (
           <RemedyFields
             personId={personId}
@@ -241,7 +241,7 @@ function DecideButtons({ remedy, decide }: { remedy: Remedy; decide: Decide }) {
   return (
     <RowActions>
       <RowButton
-        icon={ACTION_ICONS.circleCheck}
+        icon={VERBS.approve}
         busy={busy}
         aria-label={copy.approveLabel(whom(remedy))}
         onClick={() => void once(() => decide(remedy, true))}
@@ -249,7 +249,7 @@ function DecideButtons({ remedy, decide }: { remedy: Remedy; decide: Decide }) {
         {copy.approve}
       </RowButton>
       <RowButton
-        icon={ACTION_ICONS.circleX}
+        icon={VERBS.decline}
         busy={busy}
         aria-label={copy.declineLabel(whom(remedy))}
         onClick={() => void once(() => decide(remedy, false))}

@@ -1,7 +1,7 @@
 // A long list read a page at a time from the API: what it is narrowed to, the pages before the one shown, and the two
 // buttons beneath it, with where it stands between them.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { useState } from "react";
 import { clients } from "../content.ts";
@@ -63,7 +63,7 @@ export function ListPages(props: {
   return (
     <div className={styles.pages}>
       <Button
-        icon={ACTION_ICONS.chevronLeft}
+        icon={VERBS.previous}
         variant="secondary"
         size="small"
         disabled={!pages.later}
@@ -77,7 +77,7 @@ export function ListPages(props: {
         </span>
       )}
       <Button
-        icon={ACTION_ICONS.chevronRight}
+        icon={VERBS.next}
         variant="secondary"
         size="small"
         disabled={nextCursor === null}

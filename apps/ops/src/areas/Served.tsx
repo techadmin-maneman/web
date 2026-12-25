@@ -3,7 +3,7 @@
 // file once its changes are shown. One that would message people waiting opens the launch panel first
 // (docs/decisions/0071-what-ops-see-before-a-setting-changes.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -223,7 +223,7 @@ function rowRefusal(pincodes: readonly ServedPincode[], change: AreaChange, next
 function DownloadCsv({ pincodes }: { pincodes: readonly ServedPincode[] }) {
   return (
     <Button
-      icon={ACTION_ICONS.download}
+      icon={VERBS.download}
       variant="secondary"
       size="small"
       onClick={() => {

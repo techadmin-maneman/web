@@ -1,7 +1,7 @@
 // A technician's request for items, decided from its task's drawer (../tasks/TaskDetail.tsx): what they asked for, with
 // what their kit has left and the warehouse holds, sent or declined in its place.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { FormActions } from "@maneman/ui/FormActions";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -120,7 +120,7 @@ export function RequestDecision(props: {
       <FormActions>
         {access.mayCall("POST /api/technicians/{id}/kit/requests/{request}/decline") && (
           <Button
-            icon={ACTION_ICONS.circleX}
+            icon={VERBS.decline}
             variant="secondary"
             autoFocus={putAway === "decline"}
             onClick={() => {

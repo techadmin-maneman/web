@@ -2,7 +2,7 @@
 // links found by name, city or code, one of them picked, retired ones too; and the tag changed or taken off, which puts
 // back what was recorded.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
@@ -166,7 +166,7 @@ export function TagToLink(props: Tagging) {
       {props.tag !== null && (
         <DeleteAction
           key={tagging.closed}
-          icon={ACTION_ICONS.undo2}
+          icon={VERBS.delete}
           tone="danger"
           name={name}
           disabled={tagging.busy}

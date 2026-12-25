@@ -71,7 +71,6 @@ function Add({ list, onAdded }: { list: KindList; onAdded: () => void }) {
     <PageActions>
       <Button
         variant="primary"
-        size="small"
         ref={button}
         aria-expanded={isOpen}
         onClick={() => {

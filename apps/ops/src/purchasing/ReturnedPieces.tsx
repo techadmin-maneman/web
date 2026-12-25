@@ -2,7 +2,7 @@
 // claimed while inside it, or written off with why.
 
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { ViewRows } from "@maneman/ui/ListRow";
@@ -105,7 +105,7 @@ function WriteOff({
   return (
     <>
       <RowButton
-        icon={ACTION_ICONS.trash}
+        icon={VERBS.writeOff}
         aria-label={copy.returns.writeOffLabel(piece.piece_code)}
         onClick={() => {
           setOpen(true);
@@ -162,7 +162,7 @@ function PieceActs(props: { piece: ReturnedPiece; onAnswer: (answer: ClaimAnswer
     <RowActions>
       {piece.in_warranty && access.mayCall(CLAIMING) && (
         <RowButton
-          icon={ACTION_ICONS.send}
+          words
           aria-label={copy.returns.claimLabel(piece.piece_code)}
           busy={busy}
           onClick={() => void once(claim)}

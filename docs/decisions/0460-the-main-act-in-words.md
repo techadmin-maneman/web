@@ -1,0 +1,36 @@
+# 0460. The main act in words, the rest one icon a verb
+
+- Status: accepted, on the owner's answer of 23 December 2026: "Words on the main button"
+- Date: 2026-12-25
+- Topic: Front ends
+- Supersedes [0316](0316-every-console-action-an-icon.md)
+
+## Context
+
+Every action in the console was its icon alone, Save included. The icons drifted: one act had several (a call logged was a
+clipboard on a client and a phone on a lead), and one icon stood for several acts (a paper plane sent, claimed, issued
+and published). On the two phone apps, words that act were underlined like links.
+
+## Decision
+
+1. **The main act of a page or a drawer is in words on the console**, as is the last press of what cannot be undone:
+   `Button`'s `primary`, `gold` and `destructive`. Cancel, Keep it and Back are always in words. One main button a page,
+   one a drawer.
+2. **Any other act there is the icon of its verb, from `VERBS`** (`packages/brand/action-icons.ts`), its words its name
+   and its tip. No two verbs share an icon. A verb with none, such as withdraw, uphold or release, is in words:
+   `words` on the button.
+3. **Confirming takes the look of the act.** It is in words; red, white on red, only when it cannot be undone.
+4. **Cancel comes first and the main act last**, in the markup too, so the keyboard meets them in that order. A drawer
+   with boxes to fill has its Cancel at the foot; given nothing else to do, it closes the drawer.
+5. **Whatever does something has a box, on every surface.** Underlined words go to another page. A `TextButton` is a
+   record's name in a list, or a piece of content, that opens it, and nothing else. The site's wait for its own redesign.
+6. **One that cannot act yet keeps saying what it waits for.** On the console it is `aria-disabled` rather than
+   `disabled`, so the pointer and the keyboard still reach it, and its tip says what is missing.
+7. The icons stay Lucide's, each joined into one path.
+
+## Consequences
+
+- A new act on the console takes a verb there is, adds one with an icon of its own, or is in words.
+- The flows' screens keep their own icons until they are drawn again.
+- Tests: `test/node/architecture/console-action-icons.test.ts`, `test/node/architecture/bare-words.test.ts`,
+  `test/node/packages/brand-verbs.test.ts`, `test/dom/ui-button.test.ts`, `e2e/ops/action-tips.e2e.ts`.

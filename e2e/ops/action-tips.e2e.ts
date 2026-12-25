@@ -1,5 +1,5 @@
 // Every action in the console is its icon, its words its name and shown above it on a pointer's rest or the
-// keyboard's arrival (docs/decisions/0316-every-console-action-an-icon.md). Growth · Words stands in for every page:
+// keyboard's arrival (docs/decisions/0460-the-main-act-in-words.md). Growth · Words stands in for every page:
 // its head's Publish is one such action. Every name is made up.
 
 import type { Page } from "@playwright/test";

@@ -2,9 +2,10 @@
 // service-visit credits, which ops correct by hand, the server writing the ledger and audit entries together
 // (docs/decisions/0068-a-paid-hold-is-kept.md).
 
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
 import { Button } from "@maneman/ui/Button";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
 import { care } from "../content/care.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -108,7 +109,7 @@ function CreditSection({
       title={creditCopy.title}
       actions={
         mayAdjust && (
-          <DrawerButton icon={ACTION_ICONS.handCoins} label={creditCopy.adjust} title={creditCopy.title}>
+          <DrawerButton icon={VERBS.change} label={creditCopy.adjust} title={creditCopy.title}>
             {(close) => (
               <CreditForm
                 clientId={clientId}
@@ -194,6 +195,7 @@ function CreditForm({
         ))}
       </ChoiceGroup>
       <FormActions>
+        <CancelButton />
         <Button
           type="submit"
           variant="primary"

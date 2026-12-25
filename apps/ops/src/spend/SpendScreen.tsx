@@ -3,7 +3,7 @@
 // from Campaign links. The figures read only these rows. An entry is added whole, and taken off rather than changed.
 
 import { Button } from "@maneman/ui/Button";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { SelectField, TextField } from "@maneman/ui/FieldRows";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -223,7 +223,7 @@ function Spend(props: { onImported: (rows: number, already: number) => void }) {
             )}
           </DrawerButton>
           {access.mayCall("POST /api/spend/import") && (
-            <DrawerButton icon={ACTION_ICONS.upload} label={copy.importOne}>
+            <DrawerButton icon={VERBS.upload} label={copy.importOne}>
               {(close) => (
                 <SpendImport
                   onImported={(rows, already) => {

@@ -2,7 +2,8 @@
 // taken off with a press, and one added with its city, its days and how much it lifts or drops demand.
 
 import { plainRange } from "@maneman/web-kit/plain-date";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { classes } from "@maneman/ui/classes";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Toast } from "@maneman/ui/Toast";
@@ -159,6 +160,7 @@ function AddEvent({ cities, onAnswer }: { cities: readonly string[]; onAnswer: (
         />
       </Fieldset>
       <FormActions>
+        <CancelButton />
         <Button variant="primary" busy={busy} disabled={!ready} onClick={() => void once(add)}>
           {copy.save}
         </Button>
@@ -177,7 +179,7 @@ interface Taken {
 const RemoveEvent = ({ event, mayRemove, onAnswer }: Taken & { readonly event: DemandEvent }) =>
   mayRemove && (
     <Button
-      icon={ACTION_ICONS.trash}
+      icon={VERBS.delete}
       variant="secondary"
       size="small"
       aria-label={copy.remove(event.name)}
@@ -271,7 +273,7 @@ export function EventsPanel(props: {
   const mayRemove = access.mayCall("POST /api/demand-events/{id}/remove");
   // Added in a drawer from the panel's head, as the redesign draws it; it closes once the event is on the list.
   const adding = access.mayCall("POST /api/demand-events") && (
-    <DrawerButton icon={ACTION_ICONS.plus} label={copy.add}>
+    <DrawerButton icon={VERBS.add} label={copy.add}>
       {(close) => (
         <AddEvent
           cities={demand.cities}

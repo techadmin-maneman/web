@@ -46,6 +46,9 @@ export const HoldOpen = createContext<(() => () => void) | null>(null);
 /** Whether the drawer or sheet this is drawn in is held: its Cancel and Back (./CancelButton.tsx) wait, as its Close does. */
 export const Held = createContext(false);
 
+/** Closes the drawer this is drawn in, as its cross does: what a Cancel given nothing else to do does. Null outside one. */
+export const CloseDrawer = createContext<(() => void) | null>(null);
+
 /** Whether a write, or anything in a drawer, holds it, and what HoldOpen gives its contents. */
 export function useHolds(): readonly [boolean, () => () => void] {
   const [holds, setHolds] = useState(0);

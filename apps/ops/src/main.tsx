@@ -22,8 +22,8 @@ const LibraryPage =
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("index.html has no #root");
-// Every action in the console is its icon, its words its name and its hover label
-// (docs/decisions/0316-every-console-action-an-icon.md).
+// A page's main act is in words, any other its verb's icon, its words its name and its tip
+// (docs/decisions/0460-the-main-act-in-words.md).
 createRoot(root).render(
   <StrictMode>
     <IconActions.Provider value>

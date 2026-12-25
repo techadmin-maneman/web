@@ -3,7 +3,7 @@
 // task is a row in a queue the database keeps (src/policy/tasks.ts), so it leaves when that row is decided. A row opens
 // its drawer (./TaskDetail.tsx) and ends with its step (./RowStep.tsx); on a phone the rows are a list.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
@@ -79,7 +79,7 @@ function BoardNotes(props: { truncated: boolean; lapsed: number; shown: boolean;
           {props.shown ? null : <>{tasks.lapsed(props.lapsed)} </>}
           <IconButton
             size="small"
-            d={ACTION_ICONS.eye}
+            d={props.shown ? VERBS.hide : VERBS.show}
             label={props.shown ? tasks.hideLapsed : tasks.showLapsed}
             onClick={props.onToggle}
           />
@@ -138,7 +138,7 @@ function MoreRows({ found, all, onToggle }: { found: number; all: boolean; onTog
     <p className={styles.more}>
       <IconButton
         size="small"
-        d={all ? ACTION_ICONS.chevronUp : ACTION_ICONS.chevronDown}
+        d={all ? VERBS.showFewer : VERBS.showMore}
         label={all ? tasks.fewer : tasks.more(found - SHOWN_FIRST)}
         onClick={() => {
           onToggle(!all);

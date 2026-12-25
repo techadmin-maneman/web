@@ -3,7 +3,7 @@
 // the launch check where it would message people waiting (docs/decisions/0221-launches-scheduled-paused-and-checked.md,
 // docs/decisions/0392-rows-deleted-together-totals-and-periods.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import {
   ChosenButton,
@@ -50,24 +50,24 @@ function ChosenButtons(props: {
     {
       form: "schedule",
       words: areas.launches.schedule,
-      icon: ACTION_ICONS.calendarPlus,
+      icon: undefined,
       shown: props.chosen.some((each) => !each.served),
     },
     {
       form: "pause",
       words: areas.pause.pause,
-      icon: ACTION_ICONS.pause,
+      icon: VERBS.pause,
       shown: props.chosen.some((each) => each.served),
     },
   ] as const;
   const may = { schedule: "POST /api/pincode-launches", pause: "POST /api/service-area/pause" } as const;
   return (
     <span className={styles.chosenButtons}>
-      <Button icon={ACTION_ICONS.mapPinPlus} variant="secondary" size="small" onClick={props.onServe}>
+      <Button icon={VERBS.serve} variant="secondary" size="small" onClick={props.onServe}>
         {copy.serve}
       </Button>
       <Button
-        icon={ACTION_ICONS.mapPinOff}
+        icon={VERBS.stopServing}
         variant="secondary"
         size="small"
         disabled={props.busy}
@@ -81,6 +81,7 @@ function ChosenButtons(props: {
           <Button
             key={each.form}
             icon={each.icon}
+            words={each.icon === undefined}
             variant="secondary"
             size="small"
             onClick={() => {
@@ -174,7 +175,7 @@ function ChosenBar(props: ChosenBarProps & { readonly children: ReactNode }) {
     <Toolbar label={copy.count(count)} className={styles.chosen}>
       <span className={styles.countLine} id={CHOSEN_LINE}>
         <span className={typeLook("body", styles.count)}>{copy.count(count)}</span>
-        <IconButton size="small" d={ACTION_ICONS.x} label={copy.clear} onClick={props.onClear} />
+        <IconButton size="small" d={VERBS.close} label={copy.clear} onClick={props.onClear} />
       </span>
       <ChosenButtons
         chosen={props.chosen}

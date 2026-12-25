@@ -4,7 +4,7 @@
 import { WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Button } from "@maneman/ui/Button";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
@@ -83,7 +83,7 @@ export function CityMatter({ conversationId }: { readonly conversationId: string
   return (
     <div className={styles.action}>
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      <DrawerButton icon={ACTION_ICONS.send} label={copy.open}>
+      <DrawerButton icon={VERBS.send} label={copy.open}>
         {(close) => (
           <MatterFields
             conversationId={conversationId}

@@ -2,6 +2,7 @@
 // contact them next. Once they are spoken to, whether they wear a patch and the city they are in, until each is known;
 // and why they are lost, for one not interested, a wrong number, or one who has not answered as often as ops set.
 
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { ChoiceGroup, DateInput, Checkbox, Field, Radio, TextArea } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Note } from "@maneman/ui/Note";
@@ -296,16 +297,19 @@ export function LogContact(props: {
       busy={busy}
       onClose={props.onClose}
       foot={
-        <Button
-          type="submit"
-          variant="primary"
-          form={id}
-          busy={busy}
-          busyLabel={copy.saving}
-          disabled={contact.body() === null}
-        >
-          {copy.save}
-        </Button>
+        <>
+          <CancelButton />
+          <Button
+            type="submit"
+            variant="primary"
+            form={id}
+            busy={busy}
+            busyLabel={copy.saving}
+            disabled={contact.body() === null}
+          >
+            {copy.save}
+          </Button>
+        </>
       }
     >
       <form

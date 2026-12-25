@@ -4,7 +4,7 @@
 // page's main switch. Anything but the primary tone looks dangerous before it is pressed, and a switch that reaches
 // everyone can ask for a word typed first.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { useAskFocus } from "./useAskFocus.ts";
 import { useOneAtATime } from "./useOneAtATime.ts";
 import { Button } from "./Button.tsx";
@@ -38,7 +38,6 @@ type Answer<Body> =
 function Asking(props: {
   name: string;
   tone: Tone;
-  icon: string;
   words: DeleteWords;
   typed: string | undefined;
   sending: boolean;
@@ -80,7 +79,7 @@ function Asking(props: {
           variant={props.tone === "danger" ? "secondary" : props.tone}
           tone={props.tone === "danger" ? "danger" : undefined}
           className={styles.quiet}
-          icon={props.icon}
+          words
           busy={props.sending}
           busyLabel={props.words.sending}
           disabled={props.disabled || waiting}
@@ -96,7 +95,7 @@ function Asking(props: {
 /** Closed: its button on a line of its own, or in a table row's line of buttons, sized as theirs are. */
 function Opener(props: {
   readonly tone: Tone;
-  readonly icon: string;
+  readonly icon: string | null;
   readonly label: string;
   readonly open: string;
   readonly beside: boolean;
@@ -113,7 +112,8 @@ function Opener(props: {
       size="small"
       inRow={props.beside}
       className={classes(styles.quiet, props.beside && styles.beside)}
-      icon={props.icon}
+      icon={props.icon ?? undefined}
+      words={props.icon === null}
       aria-label={props.label}
       onClick={props.onOpen}
     >
@@ -127,7 +127,7 @@ export function DeleteAction<Body>({
   name,
   tone = "destructive",
   words: copy = deleting,
-  icon = ACTION_ICONS.trash,
+  icon = VERBS.delete,
   beside = false,
   disabled = false,
   typed,
@@ -143,8 +143,8 @@ export function DeleteAction<Body>({
   readonly tone?: Tone;
   /** Its own words, where what goes is not gone for good, as a member of staff taken off the list. */
   readonly words?: DeleteWords;
-  /** Its icon where it is not a deletion: a retirement's archive, a switch's power. */
-  readonly icon?: string;
+  /** Its icon where it is not a deletion: a retirement's archive, a switch's power; null for its words, a withdrawal's. */
+  readonly icon?: string | null;
   /** In a row of buttons, a table row's actions or a record's foot: its button in the row's line, not on its own. */
   readonly beside?: boolean;
   /** Both presses wait, as while the rest of its record is on its way. */
@@ -168,7 +168,7 @@ export function DeleteAction<Body>({
   const [sending, once] = useOneAtATime();
   const [failed, setFailed] = useState<string | null>(null);
   const focus = useAskFocus(asking);
-  const press = { tone, icon, disabled, focus };
+  const press = { tone, disabled, focus };
 
   const remove = () =>
     once(async () => {
@@ -201,6 +201,7 @@ export function DeleteAction<Body>({
       ) : (
         <Opener
           {...press}
+          icon={icon}
           label={copy.label(name)}
           open={copy.open}
           beside={beside}

@@ -2,7 +2,8 @@
 // (src/routes/ops/alerts.ts), a kind's together. Each says what happened, whose visit, and links to where to act; ops
 // mark one done, or send again the message, lead or CRM erasure it gave up on. Each person sees their departments' kinds.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
+import { textLinkLook } from "@maneman/ui/TextLink";
 import { classes } from "@maneman/ui/classes";
 import { Disclosure } from "@maneman/ui/Disclosure";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -72,7 +73,7 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
         <div className={styles.foot}>
           <span className={classes(shared.acts, styles.acts)}>
             {alert.link !== null && (
-              <OpsLink className={shared.decide} to={alert.link}>
+              <OpsLink className={textLinkLook({ tone: "muted", tight: true })} to={alert.link}>
                 {copy.open}
                 <VisuallyHidden>{` · ${title}`}</VisuallyHidden>
               </OpsLink>
@@ -80,7 +81,7 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
             {resend && (
               <IconButton
                 size="small"
-                d={ACTION_ICONS.send}
+                d={VERBS.send}
                 label={`${acting === "send" ? copy.sending : copy.sendAgain} · ${title}`}
                 disabled={busy}
                 onClick={() => void act("send")}
@@ -89,7 +90,7 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
             {mayMarkDone && (
               <IconButton
                 size="small"
-                d={ACTION_ICONS.circleCheck}
+                d={VERBS.done}
                 label={`${acting === "done" ? copy.closing : copy.done} · ${title}`}
                 disabled={busy}
                 onClick={() => void act("done")}

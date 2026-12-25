@@ -3,7 +3,7 @@
 // its title, figures, actions and tabs. On a phone a tab bar at the foot stands in for the navigation, and the page's
 // head carries the search and the person signed in.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { Breadcrumbs, type Crumb } from "@maneman/ui/Breadcrumbs";
 import { Button, ButtonLink } from "@maneman/ui/Button";
@@ -257,7 +257,7 @@ function recordParts(record: string | undefined, head: RecordHead | undefined) {
  */
 function SettingsBack({ tab }: { readonly tab: SettingsTab | null }) {
   const [to, label] = tab === null ? [MORE_PATH, shell.more] : [SETTINGS_GROUPS_PATH, shell.settings];
-  return <IconButton to={to} d={ACTION_ICONS.chevronLeft} label={label} className={styles.back} />;
+  return <IconButton to={to} d={VERBS.previous} label={label} className={styles.back} />;
 }
 
 /** The bar over every page: the menu on a narrow window, where the page sits, the search, the city and Mine. */
@@ -272,7 +272,7 @@ function Bar({ menu, crumbs }: { menu: ReturnType<typeof useMenu>; crumbs: Retur
         variant="secondary"
         size="control"
         className={styles.menu}
-        icon={menu.open ? ACTION_ICONS.x : ACTION_ICONS.menu}
+        icon={menu.open ? VERBS.close : VERBS.menu}
         aria-expanded={menu.open}
         aria-controls={NAV_ID}
         onClick={menu.toggle}

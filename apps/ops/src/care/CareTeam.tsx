@@ -3,7 +3,7 @@
 // beside the table (./TeamTable.tsx), where a Customer Care manager changes the name and the days off where they read,
 // adds or cancels leave, and moves every client to another member (docs/decisions/0212-editing-in-place.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -128,7 +128,7 @@ function LeaveList(props: { leave: readonly Leave[]; mayManage: boolean; onChang
             {periodOf(leave)}
             {props.mayManage && (
               <RowButton
-                icon={ACTION_ICONS.undo2}
+                words
                 beside
                 disabled={busy}
                 aria-label={copy.takeBackLabel(periodOf(leave))}
@@ -155,7 +155,7 @@ function ShiftSwitch(props: { me: CareMember; onDone: () => void }) {
       <Button
         variant={since === null ? "primary" : "secondary"}
         size="small"
-        icon={since === null ? ACTION_ICONS.power : ACTION_ICONS.powerOff}
+        icon={since === null ? VERBS.switchOn : VERBS.switchOff}
         disabled={busy}
         onClick={() => void send(() => careApi.setOnShift(since === null))}
       >
@@ -179,7 +179,7 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
   if (!asking) {
     return (
       <Button
-        icon={ACTION_ICONS.arrowRightLeft}
+        icon={VERBS.transfer}
         variant="secondary"
         size="small"
         aria-label={copy.moveAllLabel(props.member.email)}
@@ -279,7 +279,7 @@ function MemberRecord(props: {
       <div className={form.recordFoot}>
         {mayChange && !adding && (
           <Button
-            icon={ACTION_ICONS.calendarOff}
+            icon={VERBS.leave}
             variant="secondary"
             size="small"
             aria-label={copy.addLeaveLabel(member.email)}

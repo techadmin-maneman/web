@@ -4,7 +4,7 @@
 // in (docs/decisions/0165-suppliers.md).
 
 import { pluralOf, sizedName, skuName } from "@maneman/web-kit/figures";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -325,7 +325,7 @@ export function SupplierItems(props: Props) {
         mayAdd &&
         unlisted.length > 0 && (
           <Button
-            icon={ACTION_ICONS.plus}
+            icon={VERBS.add}
             variant="secondary"
             size="small"
             aria-expanded={adding}

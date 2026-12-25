@@ -1,7 +1,7 @@
 // An Instagram account taken off the client it was linked to by mistake (docs/decisions/0414-instagram-in-the-inbox.md), in
 // a drawer of its own. The form to link it stands in its place then.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -40,7 +40,7 @@ function Unlink({ conversationId, personId, onThread, onCancel }: UnlinkProps & 
       <FormActions>
         <CancelButton disabled={busy} onClick={onCancel} />
         <Button
-          icon={ACTION_ICONS.unlink}
+          words
           variant="secondary"
           tone="danger"
           busy={busy}
@@ -59,7 +59,7 @@ function Unlink({ conversationId, personId, onThread, onCancel }: UnlinkProps & 
 export function UnlinkAccount(props: UnlinkProps) {
   if (!useAccess().mayCall("POST /api/conversations/{id}/client/unlink")) return null;
   return (
-    <DrawerButton icon={ACTION_ICONS.unlink} label={copy.unlink.open(props.name)}>
+    <DrawerButton icon={VERBS.detach} label={copy.unlink.open(props.name)}>
       {(close) => (
         <Unlink
           {...props}

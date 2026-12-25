@@ -1,5 +1,5 @@
-// A no-show case's charge (./NoShowsScreen.tsx), in words and an icon that fit what it would keep: Close as no-show,
-// a ringed check, where it keeps nothing; Charge, coins in hand, where it keeps money or a free visit.
+// A no-show case's charge (./NoShowsScreen.tsx), in the words that fit what it would keep: Close as no-show where
+// it keeps nothing, Charge where it keeps money or a free visit.
 
 import { Button } from "@maneman/ui/Button";
 import { type Loaded, useLoad } from "@maneman/ui/useLoad";
@@ -31,11 +31,13 @@ export function ChargeButton(props: {
       variant="primary"
       size="small"
       ref={props.buttonRef}
+      busy={props.sending}
+      busyLabel={copy.deciding}
       disabled={props.disabled}
       aria-describedby={props.waits}
       onClick={props.onClick}
     >
-      {props.sending ? copy.deciding : words}
+      {words}
     </Button>
   );
 }

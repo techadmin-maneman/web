@@ -3,7 +3,8 @@
 // form says so before it is sent. Leave moves none of the jobs already booked: each waits on the Tasks board until
 // ops move it, and "Show on board" opens the board on that job's week, with their row in view and the job's drawer open.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
+import { textLinkLook } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { plainDate, plainRange } from "@maneman/web-kit/plain-date";
 import { classes } from "@maneman/ui/classes";
@@ -58,7 +59,7 @@ function StrandedJob({ job, technician }: { job: JobOnLeave; technician: Technic
   return (
     <li className={typeLook("secondary", styles.jobRow)}>
       <span>{words.job(when, client)}</span>
-      <OpsLink className={typeLook("secondary", styles.show)} to={onBoard} label={words.showLabel(when, client)}>
+      <OpsLink className={textLinkLook({ className: typeLook("secondary") })} to={onBoard} label={words.showLabel(when, client)}>
         {words.show}
       </OpsLink>
     </li>
@@ -114,7 +115,7 @@ function Period({
         {leave.note !== null && <span className={typeLook("secondary", styles.leaveNote)}>{leave.note}</span>}
         {mayTakeBack && step === "listed" && (
           <Button
-            icon={ACTION_ICONS.undo2}
+            words
             variant="secondary"
             size="small"
             className={shared.quiet}
@@ -351,7 +352,7 @@ export function Leave({ technician }: { technician: TechnicianSummary }) {
   const add =
     !recording && mayRecord ? (
       <Button
-        icon={ACTION_ICONS.calendarOff}
+        icon={VERBS.leave}
         variant="secondary"
         size="small"
         className={shared.quiet}

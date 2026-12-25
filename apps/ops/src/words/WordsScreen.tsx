@@ -127,7 +127,6 @@ function Words() {
           <PageActions>
             <Button
               variant="primary"
-              size="small"
               onClick={() => {
                 say(null);
                 setPublishing(true);
