@@ -16,7 +16,7 @@ import {
 } from "../../packages/ui/ChosenActions.tsx";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
 import { dataChanged, useLoad } from "@maneman/ui/useLoad";
-import { changed, LATEST, tables } from "../../packages/ui/words.ts";
+import { changed, tables } from "../../packages/ui/words.ts";
 import { answered, renderHook, settled } from "./render-hook.ts";
 
 interface Code {
@@ -327,7 +327,7 @@ describe("rows chosen together", () => {
     press(box("Choose TEST1"));
     press(box("Choose TYPO10"));
     await send("Delete 2", "Delete");
-    expect(notes).toEqual([`1 deleted. 1 not deleted. ${GONE} ${LATEST}`]);
+    expect(notes).toEqual([`1 deleted. 1 not deleted. ${GONE}`]);
   });
 });
 

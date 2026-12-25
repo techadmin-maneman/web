@@ -345,7 +345,7 @@ test("says so when someone else has ruled on the case already", async ({ page })
   const first = caseOf(page, FIRST);
   await first.getByLabel(opsCopy.noShows.queue.reason.label).fill("Nobody came down");
   await first.getByRole("button", { name: opsCopy.noShows.queue.waive }).click();
-  await expect(page.getByText("Already decided. Here’s the latest.")).toBeVisible();
+  await expect(page.getByText(opsCopy.noShows.queue.errors.not_found)).toBeVisible();
   await expect(page.getByText(FIRST)).toBeVisible();
 });
 

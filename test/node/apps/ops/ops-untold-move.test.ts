@@ -21,7 +21,7 @@ describe("an untold move on the Tasks board", () => {
 });
 
 describe("the move’s notice", () => {
-  it("says the window is on its way, not that it was sent", () => {
-    expect(dispatch.landing.moved.messaged("Rohit M.")).toBe("Moved. Rohit M. gets the new time on WhatsApp.");
+  it("says the message is on its way, not that it was sent", () => {
+    expect(dispatch.landing.moved.messaged).toBe("Moved. WhatsApp message on its way.");
   });
 });

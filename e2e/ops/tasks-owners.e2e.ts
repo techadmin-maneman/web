@@ -98,7 +98,7 @@ test("gives a task to another member of staff who has signed in, and says so whe
     "PUT /api/tasks/{group}/{id}/owner": fails(404, "not_found"),
   });
   await (await detail(page, "Sanjay Bhatia")).getByRole("button", { name: "Take · Sanjay Bhatia" }).click();
-  await expect(page.getByText("Already handled. Here’s the latest.")).toBeVisible();
+  await expect(page.getByText(opsCopy.tasks.owner.errors.not_found)).toBeVisible();
 });
 
 // Whose a task is was kept as it was last changed here, so a colleague given it since was not shown.
@@ -322,7 +322,7 @@ test("records a call about a move from its drawer, and opens each of the board�
     "href",
     "tel:+919810004418",
   );
-  await call.getByRole("button", { name: "Told by phone · Vikram Sethi" }).click();
+  await call.getByRole("button", { name: `${opsCopy.tasks.call.told} · Vikram Sethi` }).click();
   await expect(rows(page)).toHaveCount(1);
   await expect(list(page).getByRole("heading", { name: opsCopy.tasks.title })).toBeFocused();
   expect(told).toEqual([`/api/dispatch/moves/${MOVE}/told`]);

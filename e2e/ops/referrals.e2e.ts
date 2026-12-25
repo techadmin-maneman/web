@@ -103,7 +103,7 @@ test("says so when someone else has decided the grant already", async ({ page })
   await open(page, fails(404, "not_found"));
   const grant = page.getByRole("listitem").filter({ hasText: FIRST });
   await grant.getByRole("button", { name: opsCopy.referrals.queue.release, exact: true }).click();
-  await expect(page.getByText("Already decided. Here’s the latest.")).toBeVisible();
+  await expect(page.getByText(opsCopy.referrals.queue.errors.not_found)).toBeVisible();
   await expect(page.getByText(FIRST)).toBeVisible();
 });
 

@@ -125,7 +125,7 @@ test("says so when someone has answered it already", async ({ page }) => {
   const drawer = await opened(page, "Rohit Malhotra");
   await drawer.getByRole("textbox", { name: opsCopy.grievances.queue.label }).fill("Answered on WhatsApp.");
   await drawer.getByRole("button", { name: opsCopy.grievances.queue.send }).click();
-  await expect(page.getByText("Already answered. Here’s the latest.")).toBeVisible();
+  await expect(page.getByText(opsCopy.grievances.queue.errors.not_found)).toBeVisible();
 });
 
 test("says when more are open than the list holds", async ({ page }) => {

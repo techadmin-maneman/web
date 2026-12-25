@@ -224,7 +224,7 @@ test("says so when someone else has ruled on the dispute already", async ({ page
   const card = disputeCard(page);
   await card.getByLabel(opsCopy.noShows.dispute.reason.label).fill("The bell was broken");
   await card.getByRole("button", { name: opsCopy.noShows.dispute.uphold }).click();
-  await expect(page.getByText("Already ruled on. Here’s the latest.")).toBeVisible();
+  await expect(page.getByText(opsCopy.noShows.dispute.errors.not_found)).toBeVisible();
 });
 
 test("says so when nothing was charged on the day", async ({ page }) => {

@@ -5,7 +5,7 @@
 
 import { act, createElement } from "react";
 import { clients } from "../../apps/ops/src/content/clients.ts";
-import { CLOSE } from "../../apps/ops/src/content/common.ts";
+import { CLOSE, WAITING_FOR } from "../../apps/ops/src/content/common.ts";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CancelVisit } from "../../apps/ops/src/clients/CancelVisit.tsx";
@@ -403,7 +403,7 @@ describe("closing a visit by hand from the console", () => {
     fill("Started", "09:20");
     expect(waitsFor()).toBe(clients.visits.handClose.waits.times);
     fill("Finished", "11:50");
-    expect(waitsFor()).toBe("Write a reason.");
+    expect(waitsFor()).toBe(WAITING_FOR.reason);
     fill("What happened", "Phone lost after the fit");
     expect(waitsFor()).toBeNull();
     expect(button("Close visit").disabled).toBe(false);

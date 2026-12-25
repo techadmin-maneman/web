@@ -228,7 +228,7 @@ test("says so when someone has decided it already, reads the list again, and the
   );
   await erase(page);
   await reread;
-  await expect(page.getByText("Already decided. Here’s the latest.")).toBeVisible();
+  await expect(page.getByText(words.errors.not_found)).toBeVisible();
   await expect(row(page, "Rohit Malhotra")).toBeVisible();
 });
 

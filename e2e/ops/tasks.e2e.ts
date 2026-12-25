@@ -73,7 +73,7 @@ test("names the one fact each group turns on", async ({ page }) => {
   // The fraud rule, lettered as the referral queue letters it.
   await expect(row(page, "Karan Bose")).toContainText(opsCopy.referrals.queue.signals.monthly_cap);
   await expect(row(page, "Vikram Sethi")).toContainText(opsCopy.tasks.subs.number_change);
-  await expect(row(page, "Ashish Gill")).toContainText(opsCopy.tasks.subs.erasure_request);
+  await expect(row(page, "Ashish Gill")).toContainText(opsCopy.tasks.groups.erasure_request);
 });
 
 test("opens a task's drawer from anywhere on its row, but its client's name, which opens their page", async ({

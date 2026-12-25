@@ -374,7 +374,7 @@ test("a loss needs its words, and a refusal names what was wrong", async ({ page
   await form.getByLabel(stock.record.lossNote).fill("Two burst in the heat");
   await form.getByRole("button", { name: stock.record.check }).click();
   await form.getByRole("button", { name: review.send }).click();
-  await expect(page.getByText("Unknown place. Here’s the latest.")).toBeVisible();
+  await expect(page.getByText(stock.errors.place_id)).toBeVisible();
 });
 
 test("lists the latest movements, a job’s use under the technician who recorded it", async ({ page }) => {

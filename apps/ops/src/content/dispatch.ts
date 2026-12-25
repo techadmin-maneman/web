@@ -172,7 +172,7 @@ export const dispatch = {
     reason: "Reason",
     confirm: "Allow check-in",
     sending: "Allowing…",
-    done: (technician: string) => keptWhole(`${technician} can check in now. Ask them to tap I have arrived again.`),
+    done: (technician: string) => keptWhole(`${technician} can check in now. Ask them to try again.`),
     errors: {
       invalid_request: "Give a reason.",
       not_changeable: changed("Already checked in, or the visit is closed or cancelled."),
@@ -188,7 +188,7 @@ export const dispatch = {
     /** What happened on the visit, a step a line, under its facts. */
     story: {
       title: "What happened",
-      none: "Nothing yet. The technician hasn’t arrived.",
+      none: "The technician hasn’t arrived.",
       steps: {
         check_in: "Arrived",
         start: "Started",
@@ -226,7 +226,7 @@ export const dispatch = {
       },
       /** The client's sign-off of the fit (docs/decisions/0254-client-signs-off-the-fit.md), as the story's last line. */
       signOff: {
-        asked: "Sign-off asked, waiting for the client",
+        asked: "Waiting for the client’s sign-off",
         /** "Flagged by the client: “The left edge lifts”". */
         flagged: (text: string) =>
           keptWhole(text === "" ? "Flagged by the client" : `Flagged by the client: “${text}”`),
@@ -324,9 +324,9 @@ export const dispatch = {
     /** A move the client has not heard of, and why, which ops tell them of by phone (ADR 0069). */
     untold: {
       no_consent: (when: string, mobile: string) =>
-        keptWhole(`Not told of the move to ${when}: not opted in to WhatsApp. Call ${mobile}, then record it.`),
+        keptWhole(`Call ${mobile} about the move to ${when}. Not opted in to WhatsApp.`),
       not_sent: (when: string, mobile: string) =>
-        keptWhole(`Not told of the move to ${when}: WhatsApp failed. Call ${mobile}, then record it.`),
+        keptWhole(`Call ${mobile} about the move to ${when}. WhatsApp failed.`),
     },
     /** The keyboard way to do what the drag does; the board draws the drag alone. */
     move: "Move visit",
@@ -361,12 +361,11 @@ export const dispatch = {
     /** The board's line, for a client who agreed to WhatsApp about their visits. */
     note: (job: string) => keptWhole(`${job} gets the new time on WhatsApp.`),
     /** One who has not; the move goes to the Tasks board until ops say they called. */
-    call: (name: string, mobile: string) =>
-      keptWhole(`${name} isn’t on WhatsApp updates. Call ${mobile} with the new time.`),
+    call: (name: string, mobile: string) => keptWhole(`Not on WhatsApp updates. Call ${name} on ${mobile}.`),
     /** After the line, where the visit was paid for: prepaid, or with the client's credit. */
     carries: "Their payment carries over.",
     /** A change of technician alone leaves the client's time as it was. */
-    sameTime: (job: string) => keptWhole(`${job} keeps the same time. No message sent.`),
+    sameTime: "No message sent.",
     /** A client erased: nobody is left to tell. */
     noClient: "No client to notify.",
     /**
@@ -377,15 +376,14 @@ export const dispatch = {
     /** A move of a visit the technician had checked in at, chosen after the drawer's warning. */
     checkInCleared: "This clears the check-in.",
     /** A move onto a day ops blacked out goes only with a reason, kept with the move. */
-    blackout: (date: string) => keptWhole(`${date} is a closed day. Give a reason.`),
+    blackout: (date: string) => keptWhole(`${date} is a closed day.`),
     blackoutReason: "Reason",
     /**
      * A client's visit to another day, for a reason other than theirs: they are asked, and the visit stays put until
      * they accept (docs/decisions/0115-a-move-to-another-day-waits-for-the-client.md).
      */
-    ask: (job: string) => keptWhole(`We’ll ask ${job} on WhatsApp. It moves when they accept.`),
-    askCall: (name: string, mobile: string) =>
-      keptWhole(`${name} isn’t on WhatsApp updates. Call ${mobile}, and move it once they agree.`),
+    ask: (job: string) => keptWhole(`Moves once ${job} accepts on WhatsApp.`),
+    askCall: (name: string, mobile: string) => keptWhole(`Moves once ${name} agrees. Call them on ${mobile}.`),
     askSend: (job: string) => keptWhole(`Ask ${job} to confirm`),
     asking: "Asking…",
     send: "Move and notify",
@@ -394,7 +392,7 @@ export const dispatch = {
     sending: "Moving…",
   },
   /** Book a visit from the head: the client found first, then their own booking panel. */
-  book: { title: "Book a visit", erased: "This client was erased, so no visit can be booked for them." },
+  book: { title: "Book a visit", erased: "This client was erased." },
   /** A day on the road, opened from a column's head (ADR 0120). */
   routes: {
     open: "Routes",
@@ -433,11 +431,10 @@ export const dispatch = {
     stop: "Stop moving",
     /** What happened, from the move's own answer: a message is claimed only where one was queued. */
     moved: {
-      messaged: (job: string) => keptWhole(`Moved. ${job} gets the new time on WhatsApp.`),
-      call: (name: string, mobile: string) =>
-        keptWhole(`Moved. ${name} isn’t on WhatsApp updates: call ${mobile} with the new time.`),
-      unchanged: (job: string, technician: string) => keptWhole(`${job} is now with ${technician}. Same time.`),
-      noClient: (job: string) => keptWhole(`${job} moved. No client to notify.`),
+      messaged: "Moved. WhatsApp message on its way.",
+      call: (name: string, mobile: string) => keptWhole(`Moved. Call ${name} on ${mobile} with the new time.`),
+      unchanged: (job: string, technician: string) => keptWhole(`${job} is now with ${technician}.`),
+      noClient: (job: string) => keptWhole(`${job} moved.`),
     },
     /** A client asked to confirm a move to another day: on WhatsApp, or by ops' call. */
     asked: {
@@ -456,7 +453,7 @@ export const dispatch = {
     },
     /** The button that closes the call's task, beside the line that asks for the call. */
     told: "Told by phone",
-    toldDone: (name: string) => keptWhole(`Recorded: ${name} told by phone.`),
+    toldDone: (name: string) => keptWhole(`${name} told by phone.`),
     /** A visit ops cancelled, or closed by hand, from its drawer. */
     cancelled: (job: string) => keptWhole(`${job}’s visit cancelled.`),
     closedByHand: (job: string) => keptWhole(`${job}’s visit closed.`),
@@ -499,7 +496,7 @@ export const dispatch = {
       invalid_request: "That move isn’t possible. Choose another technician or time.",
       not_found: "This visit no longer exists.",
       /** The technician began the visit after the board was read. */
-      in_progress: "The technician has started this visit. It can’t be moved.",
+      in_progress: "Already started. It can’t be moved.",
       ask_the_client: "Another day needs the client’s OK. If you have it, choose Client asked.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,

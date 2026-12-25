@@ -10,7 +10,7 @@ import { allBut } from "./fixtures/whoami.ts";
 import { posted } from "./stock-fixtures.ts";
 import { FAIZAN, SANDEEP } from "./technicians-fixtures.ts";
 import { kits } from "../../apps/ops/src/content/kits.ts";
-import { deleting, LATEST } from "../../packages/ui/words.ts";
+import { deleting } from "../../packages/ui/words.ts";
 
 const copy = kits.templates;
 
@@ -364,7 +364,7 @@ test("refused partway by a change since, reads the page again and says who has t
   await form.getByRole("checkbox", { name: "Sandeep Yadav" }).check();
   await form.getByRole("button", { name: kits.send.send }).click();
   const named = kits.issue.partly(["Faizan Ali"], ["Sandeep Yadav"]);
-  await expect(page.getByText(`${named} ${kits.sendErrors.not_changeable} ${LATEST}`)).toBeVisible();
+  await expect(page.getByText(`${named} ${kits.sendErrors.not_changeable}`)).toBeVisible();
   await expect(form).toHaveCount(0);
 });
 
