@@ -20,6 +20,7 @@ import { expectSending, heldBack } from "./form-drawer.ts";
 type Call = OpsReply<"/api/flows/{id}/calls/{step}/words">["call"];
 type Words = NonNullable<Call["going"]>["words"];
 type Flow = OpsReply<"/api/flows/{id}">["flow"];
+type Definition = NonNullable<Flow["versions"][number]["definition"]>;
 
 const SIZES = [
   { width: 1440, height: 900 },
@@ -346,19 +347,18 @@ for (const size of SIZES)
     await page.setViewportSize(size);
     const [version] = OPEN.versions;
     if (!version?.definition) throw new Error("the flow has no version");
+    const { definition } = version;
     const asked = {
       ...{ id: "wants_fit", kind: "branch" as const, otherwise: "two_days" },
       paths: [{ when: [{ step: "ring", answer: "going_ahead", is: true as const }], next: "two_days" }],
     };
-    const steps = (call_kind: string) => [
-      ...version.definition.steps.map((step) =>
-        step.kind === "call" ? { ...step, call_kind, next: "wants_fit" } : step,
-      ),
+    const steps = (call_kind: string): Definition["steps"] => [
+      ...definition.steps.map((step) => (step.kind === "call" ? { ...step, call_kind, next: "wants_fit" } : step)),
       asked,
     ];
     const flowOf = (kind: string): Flow => ({
       ...OPEN,
-      versions: [{ ...version, definition: { ...version.definition, steps: steps(kind) } }],
+      versions: [{ ...version, definition: { ...definition, steps: steps(kind) } }],
     });
     const service = { ...HEARD, call_kind: "service_due", asks: KINDS[1]?.finds ?? [] };
     let [flow, call]: [Flow, Call] = [flowOf("demo_booking"), LIVE];

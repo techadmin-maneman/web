@@ -245,7 +245,7 @@ test("keeps the same words once, though the step they are for is refused and sen
 test("asks for a call's kind and its name together, then shows what the kind finds out and is told", async ({
   page,
 }) => {
-  await open(page);
+  await open(page, {});
   const drawer = await add(page, "call");
   await button(drawer, words.add.call).click();
   await expect(field(drawer, callSaid.kind.label)).toHaveAccessibleDescription(callSaid.errors.kind);
