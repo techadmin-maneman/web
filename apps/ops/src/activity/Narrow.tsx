@@ -7,7 +7,6 @@ import { SelectField } from "@maneman/ui/FieldRows";
 import { SearchMenu } from "@maneman/ui/SearchMenu";
 import { hasName } from "@rules/lib/person-name.ts";
 import { PeriodRange } from "@maneman/ui/TableTools";
-import { ClearButton } from "@maneman/ui/Toolbar";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FAILED } from "../content/common.ts";
 import { shell } from "../content.ts";
@@ -18,7 +17,7 @@ import { useClientsFound } from "../lib/clients-found.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { staffName } from "../lib/who.ts";
 import { activityApi } from "./activity-api.ts";
-import { askedOf, narrows, staffPicked, type Filters } from "./filters.ts";
+import { askedOf, staffPicked, type Filters } from "./filters.ts";
 import styles from "./narrow.module.css";
 
 const copy = activity.filters;
@@ -70,7 +69,7 @@ export function Narrow({
 }: {
   filters: Filters;
   onApply: (filters: Filters) => void;
-  /** What else narrows the log, before the way to clear it all. */
+  /** What else narrows the log. */
   children?: ReactNode;
 }) {
   const first = useRef<HTMLDivElement>(null);
@@ -116,13 +115,6 @@ export function Narrow({
         }}
       />
       {children}
-      {narrows(filters) && (
-        <ClearButton
-          onClear={() => {
-            onApply({ reads: filters.reads });
-          }}
-        />
-      )}
     </>
   );
 }

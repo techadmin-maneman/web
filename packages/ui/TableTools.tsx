@@ -10,7 +10,7 @@ import { TextButton } from "./TextLink.tsx";
 import { Field, Select } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
 import { SearchInput } from "./SearchInput.tsx";
-import { ClearButton, Toolbar } from "./Toolbar.tsx";
+import { Toolbar } from "./Toolbar.tsx";
 import { CellDetail, columnWidth, FIGURE, FOOT, givesWay, NO_SUM, SortButton, SUM, Table } from "./Table.tsx";
 import { classes } from "./classes.ts";
 import type { ReactNode } from "react";
@@ -182,14 +182,8 @@ export function Narrowing<Row, Sorting = Row>({
     <Toolbar
       label={label}
       className={classes(styles.bar, forDesk ? undefined : styles.phoneBar, className)}
-      end={
-        view.narrowed ? (
-          <>
-            {counted && copy.count(view.matching, view.total)}
-            <ClearButton onClear={view.clear} />
-          </>
-        ) : undefined
-      }
+      end={view.narrowed && counted ? copy.count(view.matching, view.total) : undefined}
+      onClear={view.narrowed ? view.clear : undefined}
     >
       {finding}
       {view.searchable && <SearchInput label={search ?? copy.search} value={view.search} onChange={view.setSearch} />}

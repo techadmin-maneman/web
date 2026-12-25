@@ -67,7 +67,7 @@ export function StockPhoto({
               <img className={styles.photo} src={`/api/stock-photos/${photoId}`} alt={copy.photo.alt} />
               <Button
                 icon={ACTION_ICONS.trash}
-                variant="outline"
+                variant="secondary"
                 size="small"
                 onClick={() => {
                   onPhoto(null);

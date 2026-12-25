@@ -7,8 +7,7 @@ import { CLIENT_ICONS, GLYPHS, ICONS } from "@maneman/brand/icons";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { classes } from "@maneman/ui/classes";
 import { Icon } from "@maneman/ui/Icon";
-import { iconButtonLook } from "@maneman/ui/IconButton";
-import { IconLink } from "@maneman/ui/IconLink";
+import { IconButton, iconButtonLook } from "@maneman/ui/IconButton";
 import { Mark } from "@maneman/ui/Mark";
 import { ARRIVE } from "@maneman/ui/motion";
 import { Link } from "@maneman/ui/router";
@@ -61,7 +60,7 @@ function HeadActions() {
   const unread = unreadAlerts(me);
   return (
     <span className={styles.actions}>
-      <IconLink to="/alerts" d={GLYPHS.bell} size="md" count={unread} label={shell.alerts(unread)} />
+      <IconButton to="/alerts" d={GLYPHS.bell} count={unread} label={shell.alerts(unread)} />
       <Link className={styles.initials} to="/profile" label={home.profile(me.initials)}>
         {me.initials}
       </Link>

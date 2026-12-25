@@ -50,7 +50,13 @@ function AskForInvoice({ visit, line }: { visit: VisitDetail; line: string }) {
   return (
     <div className={styles.late}>
       <p className={typeLook("body", styles.invoiceLine)}>{line}</p>
-      <ButtonLink variant="outline" size="small" className={styles.message} href={whatsappWith(message)} rel="noopener">
+      <ButtonLink
+        variant="secondary"
+        size="small"
+        className={styles.message}
+        href={whatsappWith(message)}
+        rel="noopener"
+      >
         {visits.detail.invoice.message}
       </ButtonLink>
     </div>
@@ -140,7 +146,7 @@ function Dispute({ visitId, note, onDisputed }: { visitId: string; note: NoShowN
       )}
       {note.disputable && (
         <Button
-          variant="outline"
+          variant="secondary"
           size="action"
           className={styles.dispute}
           onClick={() => {

@@ -36,7 +36,7 @@ function StripButtons(props: {
     <div className={styles.days}>
       <Button
         icon={ACTION_ICONS.chevronLeft}
-        variant="outline"
+        variant="secondary"
         size="small"
         className={styles.quiet}
         disabled={busy || props.from === undefined}
@@ -48,7 +48,7 @@ function StripButtons(props: {
       </Button>
       <Button
         icon={ACTION_ICONS.chevronRight}
-        variant="outline"
+        variant="secondary"
         size="small"
         className={styles.quiet}
         disabled={busy || firstDay === undefined}

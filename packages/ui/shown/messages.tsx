@@ -31,7 +31,7 @@ function Breaks(): never {
 }
 
 const book = (
-  <Button variant="outline" size="control">
+  <Button variant="secondary" size="control">
     {ACTS.book}
   </Button>
 );
@@ -43,7 +43,7 @@ const failed = (ground: Ground) => (
     message={SAID.failed}
     retry={ACTS.retry}
     onRetry={nothing}
-    button={ground === "ink" ? "outlineOnInk" : "outline"}
+    button={ground === "ink" ? "onNavy" : "secondary"}
   />
 );
 

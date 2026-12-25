@@ -231,7 +231,7 @@ function AddStartRow({ page, flows, editing }: StartsProps & { editing: Editing 
         />
       ) : (
         <Button
-          variant="outline"
+          variant="secondary"
           size="small"
           icon={ACTION_ICONS.plus}
           onClick={() => {
@@ -270,7 +270,7 @@ function Starts({ page, flows }: StartsProps) {
                 <IconButton
                   className={list.move}
                   d={ICONS.cross}
-                  size="sm"
+                  size="small"
                   label={copy.remove(startName(event as StartEvent))}
                   disabled={busy}
                   onClick={() => void remove(at)}
@@ -340,7 +340,7 @@ function OnlyBoxes(props: {
             {draft.length > 1 && (
               <IconButton
                 d={ICONS.cross}
-                size="sm"
+                size="small"
                 label={words.removeAsk}
                 onClick={(event) => {
                   // The first box stays whichever goes, and takes the keyboard.

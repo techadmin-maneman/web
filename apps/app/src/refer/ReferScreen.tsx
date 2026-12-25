@@ -140,7 +140,7 @@ function ShareActions({ link, onShare }: { link: string; onShare: () => void }) 
       </Button>
       <div className={styles.waysRow}>
         <Button
-          variant="outline"
+          variant="secondary"
           size="control"
           className={styles.way}
           onClick={() => {
@@ -154,7 +154,7 @@ function ShareActions({ link, onShare }: { link: string; onShare: () => void }) 
           <Icon d={GLYPHS.copyLink} size="sm" />
           {copied ? refer.preview.copied : refer.preview.copy}
         </Button>
-        <Button variant="outline" size="control" className={styles.way} onClick={onShare}>
+        <Button variant="secondary" size="control" className={styles.way} onClick={onShare}>
           <Icon d={GLYPHS.otherApps} size="sm" />
           {refer.preview.other}
         </Button>

@@ -136,8 +136,8 @@ function AddSheet(props: {
         </dl>
         {offer.late && <ProblemCard title={copy.late(nextOf(offer))} />}
         {problem !== null && <InlineMessage tone="error">{copy.failed[problem]}</InlineMessage>}
-        <Button variant="primary" size="action" busy={busy} onClick={props.onAdd}>
-          {busy ? copy.adding : copy.addOne(offer.name)}
+        <Button variant="primary" size="action" busy={busy} busyLabel={copy.adding} onClick={props.onAdd}>
+          {copy.addOne(offer.name)}
         </Button>
       </SheetPanel>
     </Sheet>

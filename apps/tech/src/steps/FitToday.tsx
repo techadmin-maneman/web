@@ -161,15 +161,16 @@ export function FitToday({ job }: { readonly job: Job }) {
       </p>
       <p className={typeLook("secondary", styles.fitPays)}>{paysLine(offer.pays_by)}</p>
       <Button
-        variant="outline"
+        variant="secondary"
         size="action"
         busy={busy}
+        busyLabel={copy.booking}
         onClick={() => {
           setRetry(null);
           void book();
         }}
       >
-        {busy ? copy.booking : copy.action}
+        {copy.action}
       </Button>
       {retry !== null && (
         <InlineMessage tone="error" className={styles.fitRefused}>

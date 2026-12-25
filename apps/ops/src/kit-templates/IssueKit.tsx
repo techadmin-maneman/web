@@ -11,7 +11,7 @@ import { Note } from "@maneman/ui/Note";
 import { useRefreshPage } from "@maneman/ui/refresh";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -219,14 +219,15 @@ function IssueForm({ kits: first, ...props }: Props & { readonly kits: Kits }) {
       />
       {count > 0 && <Note>{copy.send.toSend(count)}</Note>}
       <FormActions>
-        <SubmitButton
-          icon={ACTION_ICONS.send}
+        <Button
+          type="submit"
+          variant="primary"
           busy={busy}
           disabled={waits !== null}
           aria-describedby={describedBy("issue-waits", waits !== null)}
         >
           {copy.send.send}
-        </SubmitButton>
+        </Button>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="issue-waits" what={waits} />

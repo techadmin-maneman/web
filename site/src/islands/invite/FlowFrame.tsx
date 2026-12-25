@@ -19,7 +19,7 @@ export function FlowTop(props: { onBack: (() => void) | null; title?: string }) 
   return (
     <div class={styles.top}>
       {props.onBack !== null && (
-        <IconButton className={styles.topButton} d={ICONS.back} size="md" label={tryOn.back} onClick={props.onBack} />
+        <IconButton className={styles.topButton} d={ICONS.back} label={tryOn.back} onClick={props.onBack} />
       )}
       <p class={typeLook("card", styles.topTitle)}>{props.title ?? header.bookShort}</p>
       <TextLink quiet className={styles.topLink} href="/" aria-label={tryOn.backToSite}>

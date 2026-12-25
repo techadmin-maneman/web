@@ -237,7 +237,7 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
     <>
       <PageActions>
         {mayAdd && book !== null && (
-          <DrawerButton icon={ACTION_ICONS.userPlus} primary label={copy.add}>
+          <DrawerButton icon={ACTION_ICONS.userPlus} variant="primary" label={copy.add}>
             {(close) => (
               <AddPerson
                 staff={staff}

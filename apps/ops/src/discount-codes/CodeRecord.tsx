@@ -64,7 +64,7 @@ export function CodeRecord(props: {
         {code.deletable && access.mayCall("PATCH /api/discount-codes/{id}") && (
           <Button
             icon={ACTION_ICONS.pencil}
-            variant="outline"
+            variant="secondary"
             size="small"
             onClick={() => {
               setChanging(true);

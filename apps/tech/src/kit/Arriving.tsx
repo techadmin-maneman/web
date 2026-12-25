@@ -101,7 +101,7 @@ function Scanner({ onScan }: { readonly onScan: (label: string) => void }) {
               />
             )}
           </Field>
-          <Button variant="outline" size="action" disabled={labelOf(typed) === ""} onClick={add}>
+          <Button variant="secondary" size="action" disabled={labelOf(typed) === ""} onClick={add}>
             {copy.scan.add}
           </Button>
         </div>
@@ -157,7 +157,7 @@ function PieceActions(props: {
         </Button>
       )}
       <Button
-        variant="outline"
+        variant="secondary"
         size="action"
         className={styles.pair}
         busy={busy}
@@ -281,7 +281,7 @@ function Stock(props: {
           </p>
           {props.dated && <p className={typeLook("secondary", styles.note)}>{copy.coming.sent(sentOn(topUp))}</p>}
         </div>
-        <Button variant="outline" size="small" busy={busy} disabled={offline} onClick={() => void receive()}>
+        <Button variant="secondary" size="small" busy={busy} disabled={offline} onClick={() => void receive()}>
           {offline ? copy.needsSignal : copy.coming.receive}
         </Button>
       </div>

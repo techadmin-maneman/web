@@ -153,7 +153,7 @@ function CancelStep(props: {
         >
           {cancelButton(terms)}
         </Button>
-        <Button variant="outline" size="control" className={styles.secondary} onClick={props.onKeep}>
+        <Button variant="secondary" size="control" className={styles.secondary} onClick={props.onKeep}>
           {change.cancel.keep}
         </Button>
       </div>
@@ -278,7 +278,7 @@ export function ChangeSheet(props: {
               {change.cancel.doneLine(name)}
             </h2>
             <p className={typeLook("body", styles.outcomeLine)}>{cancelledLine(step.terms, me.credits)}</p>
-            <Button variant="outline" size="control" className={styles.secondary} onClick={close}>
+            <Button variant="secondary" size="control" className={styles.secondary} onClick={close}>
               {change.cancel.close}
             </Button>
           </div>
@@ -289,7 +289,7 @@ export function ChangeSheet(props: {
               {change.notChangeable}
             </h2>
             <ButtonLink
-              variant="outline"
+              variant="secondary"
               size="control"
               className={styles.secondary}
               href={whatsappWith(visit.message)}
@@ -304,7 +304,7 @@ export function ChangeSheet(props: {
             <h2 className={styles.outcome} id="change-title">
               {change.failed}
             </h2>
-            <Button variant="outline" size="control" className={styles.secondary} onClick={close}>
+            <Button variant="secondary" size="control" className={styles.secondary} onClick={close}>
               {booking.close}
             </Button>
           </div>

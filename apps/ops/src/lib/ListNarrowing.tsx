@@ -54,7 +54,7 @@ export function ListNarrowing(props: {
             icon={ACTION_ICONS.funnel}
             label={on === 0 ? listFilters.open : listFilters.on(on)}
             title={listFilters.open}
-            primary={on > 0}
+            variant={on > 0 ? "primary" : "secondary"}
           >
             {() => <div className={styles.stacked}>{filters}</div>}
           </DrawerButton>

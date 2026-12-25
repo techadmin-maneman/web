@@ -153,7 +153,7 @@ function ShiftSwitch(props: { me: CareMember; onDone: () => void }) {
     <div className={styles.tools}>
       <Note>{since === null ? copy.you.off : copy.you.on(indiaClock(since))}</Note>
       <Button
-        variant={since === null ? "primary" : "outline"}
+        variant={since === null ? "primary" : "secondary"}
         size="small"
         icon={since === null ? ACTION_ICONS.power : ACTION_ICONS.powerOff}
         disabled={busy}
@@ -180,9 +180,8 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
     return (
       <Button
         icon={ACTION_ICONS.arrowRightLeft}
-        variant="outline"
+        variant="secondary"
         size="small"
-        narrow
         aria-label={copy.moveAllLabel(props.member.email)}
         onClick={() => {
           setAsking(true);
@@ -283,9 +282,8 @@ function MemberRecord(props: {
         {mayChange && !adding && (
           <Button
             icon={ACTION_ICONS.calendarOff}
-            variant="outline"
+            variant="secondary"
             size="small"
-            narrow
             aria-label={copy.addLeaveLabel(member.email)}
             onClick={() => {
               setAdding(true);

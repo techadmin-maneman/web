@@ -132,7 +132,7 @@ function AskCount({ name, onAsk }: { name: string; onAsk: () => Promise<void> })
   const [busy, once] = useOneAtATime();
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       size="small"
       icon={ACTION_ICONS.clipboardCheck}
       busy={busy}

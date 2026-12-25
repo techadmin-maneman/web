@@ -25,7 +25,7 @@ export function PieceList({ units, onUnits }: Scanned) {
           <span>{label}</span>
           <Button
             icon={ACTION_ICONS.trash}
-            variant="outline"
+            variant="secondary"
             size="small"
             aria-label={copy.removeLabel(label)}
             onClick={() => {

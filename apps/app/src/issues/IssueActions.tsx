@@ -62,7 +62,7 @@ function AddPhoto(props: { reference: string; onSent: () => void; onFailed: (cod
 function Resolved({ onReopen }: { onReopen: () => void }) {
   return (
     <div className={styles.actions}>
-      <Button variant="outline" size="action" onClick={onReopen}>
+      <Button variant="secondary" size="action" onClick={onReopen}>
         {issues.page.again}
       </Button>
     </div>
@@ -92,7 +92,7 @@ function Buttons(props: {
           {props.reopening ? copy.reopen : copy.send}
         </Button>
         {!props.reopening && (
-          <Button variant="outline" size="action" disabled={props.busy} onClick={props.onSorted}>
+          <Button variant="secondary" size="action" disabled={props.busy} onClick={props.onSorted}>
             {copy.sorted}
           </Button>
         )}

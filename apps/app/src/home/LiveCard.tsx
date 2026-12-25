@@ -146,7 +146,7 @@ function OnTheWayActions(props: { visit: VisitSummary; noting: NotingVisit; onNo
     <div className={home.actions}>
       <AddNote what={what} date={shortDate(props.visit.date)} noting={props.noting} onNoted={props.onNoted} />
       <ButtonLink
-        variant="outlineOnInk"
+        variant="onNavy"
         size="control"
         className={home.action}
         href={whatsappWith(live.aboutToday(what))}

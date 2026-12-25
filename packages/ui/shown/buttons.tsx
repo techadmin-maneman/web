@@ -3,38 +3,28 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { BRAND_MARKS, GLYPHS, ICONS, ICON_SIZES } from "@maneman/brand/icons";
 import { useLayoutEffect, useRef } from "react";
-import { ActionContent } from "../ActionContent.tsx";
 import { ActionTips } from "../ActionTips.tsx";
 import { BUTTON_VARIANTS, Button, ButtonLink, RowButton, type ButtonVariant } from "../Button.tsx";
 import { BackButton, CancelButton } from "../CancelButton.tsx";
-import { DocumentButton, DocumentLink } from "../DocumentLink.tsx";
+import { DocumentButton } from "../DocumentLink.tsx";
 import { HoldButton } from "../HoldButton.tsx";
 import { Icon } from "../Icon.tsx";
 import { IconActions } from "../icon-actions.ts";
 import { IconButton } from "../IconButton.tsx";
-import { IconLink } from "../IconLink.tsx";
 import { Pressable } from "../Pressable.tsx";
 import { Link } from "../router.tsx";
 import { SearchInput } from "../SearchInput.tsx";
 import { Shutter } from "../Shutter.tsx";
 import { SkipLink } from "../SkipLink.tsx";
 import { Spinner } from "../Spinner.tsx";
-import { SubmitButton } from "../SubmitButton.tsx";
 import { TextButton, TextLink } from "../TextLink.tsx";
-import { ClearButton, Toolbar } from "../Toolbar.tsx";
+import { Toolbar } from "../Toolbar.tsx";
 import styles from "./library-page.module.css";
 import { EVERY_GROUND, Force, Kept, nothing, opening, shown, touched, type Ground, type Sample } from "./sample.tsx";
 import { ACTS, FIELDS, LIBRARY, LONG_LINE, LONG_NAME, STATES } from "./words.ts";
 
 /** The looks made for navy; every other is drawn on the page and on a card. */
-const ON_INK: readonly ButtonVariant[] = [
-  "light",
-  "gold",
-  "outlineOnInk",
-  "goldOnNavy",
-  "outlineOnNavy",
-  "dangerOnInk",
-];
+const ON_INK: readonly ButtonVariant[] = ["gold", "onNavy"];
 const SIZES = ["action", "control", "small"] as const;
 const INK: readonly Ground[] = ["ink"];
 const PAPER: readonly Ground[] = ["page", "card"];
@@ -70,6 +60,9 @@ const look = (variant: ButtonVariant): readonly Sample[] =>
             <Button variant={variant} size="control" busy>
               {ACTS.save}
             </Button>
+            <Button variant={variant} size="control" busy busyLabel={ACTS.saving}>
+              {ACTS.save}
+            </Button>
             <Button variant={variant} size="control" disabled>
               {ACTS.save}
             </Button>
@@ -92,7 +85,7 @@ function TipShown() {
   return (
     <div ref={box}>
       <IconActions.Provider value>
-        <Button variant="outline" size="control" icon={ACTION_ICONS.pencil}>
+        <Button variant="secondary" size="control" icon={ACTION_ICONS.pencil}>
           {ACTS.change}
         </Button>
       </IconActions.Provider>
@@ -125,7 +118,7 @@ export const buttons: readonly Sample[] = [
     [
       STATES.lines,
       () => (
-        <Button variant="outline" size="action">
+        <Button variant="secondary" size="action">
           {LONG_LINE}
         </Button>
       ),
@@ -145,11 +138,6 @@ export const buttons: readonly Sample[] = [
       </ButtonLink>
     )),
   ),
-  ...shown("SubmitButton", [
-    ...touched(() => <SubmitButton>{ACTS.save}</SubmitButton>),
-    [STATES.busy, () => <SubmitButton busy>{ACTS.save}</SubmitButton>],
-    [STATES.off, () => <SubmitButton disabled>{ACTS.save}</SubmitButton>],
-  ]),
   ...shown("CancelButton", [
     ...touched(() => <CancelButton onClick={nothing} />),
     ["Keep", () => <CancelButton keep onClick={nothing} />],
@@ -162,17 +150,16 @@ export const buttons: readonly Sample[] = [
   ...shown(
     "IconButton",
     [
-      ...touched(() => <IconButton d={ICONS.cross} size="md" label={ACTS.close} />),
-      ["Edged", () => <IconButton edged d={GLYPHS.bell} size="md" label={ACTS.more} />],
-      [STATES.off, () => <IconButton disabled d={ICONS.cross} size="md" label={ACTS.close} />],
+      ...touched(() => <IconButton d={ICONS.cross} label={ACTS.close} />),
+      ["Edged", () => <IconButton edged d={GLYPHS.bell} label={ACTS.more} />],
+      [STATES.off, () => <IconButton disabled d={ICONS.cross} label={ACTS.close} />],
+      [STATES.busy, () => <IconButton busy d={ICONS.cross} label={ACTS.close} />],
+      ["Small", () => <IconButton size="small" d={ICONS.cross} label={ACTS.close} />],
+      [STATES.count, () => <IconButton to={here} d={GLYPHS.bell} label={ACTS.all} count={4} />],
+      ["A count past 99", () => <IconButton to={here} d={GLYPHS.bell} label={ACTS.all} count={120} />],
     ],
     EVERY_GROUND,
   ),
-  ...shown("IconLink", [
-    ...touched(() => <IconLink to={here} d={GLYPHS.bell} size="md" label={ACTS.all} />),
-    [STATES.count, () => <IconLink to={here} d={GLYPHS.bell} size="md" label={ACTS.all} count={4} />],
-    ["A count past 99", () => <IconLink to={here} d={GLYPHS.bell} size="md" label={ACTS.all} count={120} />],
-  ]),
   ...shown("TextLink", [
     ...touched(() => <TextLink href={here}>{ACTS.all}</TextLink>),
     ...(["plain", "muted", "ink", "brass", "danger", "strong"] as const).map(
@@ -215,10 +202,6 @@ export const buttons: readonly Sample[] = [
     ],
   ]),
   ...shown(
-    "DocumentLink",
-    touched(() => <DocumentLink href={here}>{ACTS.download}</DocumentLink>),
-  ),
-  ...shown(
     "DocumentButton",
     touched(() => <DocumentButton>{ACTS.download}</DocumentButton>),
   ),
@@ -238,6 +221,7 @@ export const buttons: readonly Sample[] = [
     "Shutter",
     [
       ...touched(() => <Shutter label={ACTS.photo} onTake={nothing} />),
+      [STATES.busy, () => <Shutter saving label={ACTS.photo} onTake={nothing} />],
       [STATES.off, () => <Shutter disabled label={ACTS.photo} onTake={nothing} />],
     ],
     INK,
@@ -258,26 +242,11 @@ export const buttons: readonly Sample[] = [
       () => (
         <Kept start="">
           {(find, keep) => (
-            <Toolbar label={ACTS.search} end={FIELDS.stripsSaid(4)}>
+            <Toolbar label={ACTS.search} end={FIELDS.stripsSaid(4)} onClear={nothing}>
               <SearchInput label={FIELDS.find} value={find} onChange={keep} />
             </Toolbar>
           )}
         </Kept>
-      ),
-    ],
-  ]),
-  ...shown(
-    "ClearButton",
-    touched(() => <ClearButton onClear={nothing} />),
-  ),
-  ...shown("ActionContent", [
-    [STATES.rest, () => <ActionContent icon={ACTION_ICONS.pencil}>{ACTS.change}</ActionContent>],
-    [
-      "As its icon",
-      () => (
-        <IconActions.Provider value>
-          <ActionContent icon={ACTION_ICONS.pencil}>{ACTS.change}</ActionContent>
-        </IconActions.Provider>
       ),
     ],
   ]),
@@ -292,7 +261,6 @@ export const buttons: readonly Sample[] = [
             {(Object.keys(ICON_SIZES) as (keyof typeof ICON_SIZES)[]).map((size) => (
               <Icon key={size} d={GLYPHS.calendar} size={size} />
             ))}
-            <Icon d={GLYPHS.calendar} size="lg" weight="heavy" />
           </div>
         ),
       ],
@@ -309,5 +277,20 @@ export const buttons: readonly Sample[] = [
     ],
     EVERY_GROUND,
   ),
-  ...shown("Spinner", [[STATES.rest, () => <Spinner />]], EVERY_GROUND),
+  ...shown(
+    "Spinner",
+    [
+      [
+        "Sizes",
+        () => (
+          <div className={styles.row}>
+            {(["sm", "md", "lg"] as const).map((size) => (
+              <Spinner key={size} size={size} />
+            ))}
+          </div>
+        ),
+      ],
+    ],
+    EVERY_GROUND,
+  ),
 ];

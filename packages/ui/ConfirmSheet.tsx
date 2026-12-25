@@ -70,17 +70,17 @@ export function ConfirmSheet({
         {onPaper ? (
           <div className={styles.answers}>
             {!safeLast && keep}
-            <Button variant={quietYes ? "dangerQuiet" : "danger"} size="action" className={styles.yes} onClick={onYes}>
+            <Button variant="secondary" tone="danger" size="action" className={styles.yes} onClick={onYes}>
               {yes}
             </Button>
             {safeLast && keep}
           </div>
         ) : (
           <>
-            <Button variant="dangerOnInk" size="action" className={styles.yes} onClick={onYes}>
+            <Button variant="onNavy" size="action" className={styles.yes} onClick={onYes}>
               {yes}
             </Button>
-            <Button ref={safe} variant="outlineOnInk" size="action" className={styles.no} onClick={onNo}>
+            <Button ref={safe} variant="onNavy" size="action" className={styles.no} onClick={onNo}>
               {no}
             </Button>
           </>

@@ -80,7 +80,7 @@ export function MoveBar({ inHand, checking, rows, dates, onLand, onStop, ref }: 
 
   // Held with Go where there is a list, so the pair stays on one line; alone where there is none.
   const stop = (
-    <Button icon={ACTION_ICONS.x} variant="outline" size="control" onClick={onStop}>
+    <Button icon={ACTION_ICONS.x} variant="secondary" size="control" onClick={onStop}>
       {copy.stop}
     </Button>
   );
@@ -116,7 +116,7 @@ export function MoveBar({ inHand, checking, rows, dates, onLand, onStop, ref }: 
           <span className={styles.pair}>
             <Button
               icon={ACTION_ICONS.check}
-              variant="outline"
+              variant="secondary"
               size="control"
               disabled={choice === undefined}
               onClick={() => {

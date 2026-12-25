@@ -79,10 +79,11 @@ function AdvanceForm({
           variant="primary"
           size="small"
           busy={busy}
+          busyLabel={copy.sending}
           disabled={state !== "ready"}
           onClick={() => void send()}
         >
-          {busy ? copy.sending : copy.send}
+          {copy.send}
         </Button>
         <CancelButton disabled={busy} onClick={onCancel} />
       </FormActions>

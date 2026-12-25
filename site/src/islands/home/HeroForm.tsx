@@ -57,7 +57,7 @@ export function Go(props: { label: string; sending: boolean; sendingLabel: strin
   const words = props.sending ? props.sendingLabel : props.label;
   return (
     <Button
-      variant="goldOnNavy"
+      variant="gold"
       size="action"
       type="submit"
       className={props.tall === true ? `${styles.go ?? ""} ${styles.goTall ?? ""}` : styles.go}
@@ -263,7 +263,7 @@ function AnswerStep(props: { first: FirstStep; pincode: ReturnType<typeof usePin
           </TextButton>
         </section>
         <Button
-          variant="goldOnNavy"
+          variant="gold"
           size="action"
           className={styles.answerGo}
           onClick={() => {
@@ -280,7 +280,7 @@ function AnswerStep(props: { first: FirstStep; pincode: ReturnType<typeof usePin
     <form class={styles.step} onSubmit={(event) => void press.book(event)} noValidate>
       <section class={banner}>{block}</section>
       <Button
-        variant="goldOnNavy"
+        variant="gold"
         size="action"
         className={styles.answerGo}
         type="submit"

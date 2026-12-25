@@ -183,14 +183,7 @@ function PlaceFoot(props: { place: Place; name: string; onChanged: (stock: Stock
           onDeleted={props.onChanged}
         />
       ) : (
-        <Button
-          icon={ACTION_ICONS.pencil}
-          variant="outline"
-          size="small"
-          narrow
-          busy={busy}
-          onClick={() => void reopen()}
-        >
+        <Button icon={ACTION_ICONS.pencil} variant="secondary" size="small" busy={busy} onClick={() => void reopen()}>
           {copy.change.open}
         </Button>
       )}

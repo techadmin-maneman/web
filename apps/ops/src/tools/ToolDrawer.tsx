@@ -133,7 +133,7 @@ function Foot(props: { tool: Tool; tools: Tools; onSaved: (tools: Tools, said: s
   const opener = (what: Asking, icon: string) => (
     <Button
       icon={icon}
-      variant="outline"
+      variant="secondary"
       size="small"
       autoFocus={putAway === what}
       onClick={() => {
@@ -148,7 +148,7 @@ function Foot(props: { tool: Tool; tools: Tools; onSaved: (tools: Tools, said: s
       {isFindable(tool, tools) && access.mayCall("POST /api/tools/{id}/found") && (
         <Button
           icon={ACTION_ICONS.packageCheck}
-          variant="outline"
+          variant="secondary"
           size="small"
           busy={found.busy}
           onClick={() => void found.send(() => toolsApi.findTool(tool.id))}

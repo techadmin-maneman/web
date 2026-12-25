@@ -25,7 +25,7 @@ function Broken({ home }: { home: boolean }) {
           {broken.reload}
         </Button>
         {home && (
-          <ButtonLink variant="outline" size="small" href="/" icon={ACTION_ICONS.house}>
+          <ButtonLink variant="secondary" size="small" href="/" icon={ACTION_ICONS.house}>
             {broken.home}
           </ButtonLink>
         )}

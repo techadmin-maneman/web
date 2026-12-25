@@ -254,7 +254,7 @@ function PeriodRow({ period, choosing, mayRemove, mayShow, onRemoved }: PeriodRo
           <FormActions>
             {shows && (
               <OpsLink
-                className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
+                className={buttonLook({ variant: "secondary", size: "small", iconOnly: true })}
                 icon={ACTION_ICONS.arrowUpRight}
                 to={dispatchPath({ from: period.from })}
                 label={copy.showLabel(words)}
@@ -336,7 +336,7 @@ export function Blackouts() {
     <Panel titleId="blackouts" title={copy.title}>
       {mayAdd && (
         <PageActions>
-          <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.formTitle}>
+          <DrawerButton icon={ACTION_ICONS.plus} variant="primary" label={copy.formTitle}>
             {(close) => (
               <CloseDays
                 today={closed.today}

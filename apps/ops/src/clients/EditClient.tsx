@@ -14,7 +14,6 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Refused } from "@maneman/ui/Refusal";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { Toast } from "@maneman/ui/Toast";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -85,9 +84,9 @@ function NameForm(props: {
         />
       </div>
       <FormActions>
-        <SubmitButton busy={busy} disabled={props.taking}>
-          {busy ? copy.name.saving : copy.name.save}
-        </SubmitButton>
+        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.name.saving} disabled={props.taking}>
+          {copy.name.save}
+        </Button>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Refused failed={failed} errors={copy.name.errors} boxes={["name"]} />
@@ -259,7 +258,7 @@ export function EditClient(props: {
       <Button
         ref={opener}
         icon={ACTION_ICONS.pencil}
-        variant="outline"
+        variant="secondary"
         size="small"
         onClick={() => {
           say(null);

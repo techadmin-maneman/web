@@ -35,7 +35,7 @@ export function cohortLines(usage: ClientUsage): ReactNode {
 export function PostHogLink(props: { readonly href: string; readonly icon: string; readonly children: ReactNode }) {
   return (
     <ButtonLink
-      variant="outline"
+      variant="secondary"
       size="small"
       href={props.href}
       target="_blank"

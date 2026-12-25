@@ -63,7 +63,7 @@ function NextActions(props: { readonly job: JobSummary; readonly first: string |
           <>
             {card !== null && takesUpdates(card) && (
               <Button
-                variant="outline"
+                variant="secondary"
                 size="action"
                 className={styles.square}
                 aria-label={copy.message(first)}
@@ -75,7 +75,7 @@ function NextActions(props: { readonly job: JobSummary; readonly first: string |
               </Button>
             )}
             <ButtonLink
-              variant="outline"
+              variant="secondary"
               size="action"
               className={styles.square}
               href={callLink(mobile)}

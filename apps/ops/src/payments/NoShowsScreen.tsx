@@ -354,7 +354,7 @@ function Case({ each, now, may, onDecided }: CaseProps) {
           {may.waive && (
             <Button
               icon={ACTION_ICONS.ban}
-              variant="outline"
+              variant="secondary"
               size="small"
               disabled={sending || noReason}
               aria-describedby={describedBy(waitsId, noReason)}

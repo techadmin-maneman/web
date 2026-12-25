@@ -57,7 +57,7 @@ export function MessageSheet({
     const at = sent[preset]?.at;
     return (
       <Button
-        variant={preset === "on_the_way" ? "primary" : "outline"}
+        variant={preset === "on_the_way" ? "primary" : "secondary"}
         size="action"
         className={styles.word}
         busy={busy}
@@ -113,7 +113,7 @@ export function TellClient({ job }: { job: Job }) {
         {job.address !== null && (
           // A new tab, so a technician who has taken the route back still has the app open behind it.
           <ButtonLink
-            variant="outline"
+            variant="secondary"
             size="action"
             className={styles.tile}
             href={wayTo(job.address)}
@@ -126,7 +126,7 @@ export function TellClient({ job }: { job: Job }) {
         )}
         {client !== null && who !== null && (
           <ButtonLink
-            variant="outline"
+            variant="secondary"
             size="action"
             className={styles.tile}
             href={callLink(client.mobile)}
@@ -138,7 +138,7 @@ export function TellClient({ job }: { job: Job }) {
         )}
         {message && who !== null && (
           <Button
-            variant="outline"
+            variant="secondary"
             size="action"
             className={styles.tile}
             aria-label={copy.message(who)}

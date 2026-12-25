@@ -64,7 +64,7 @@ export function ListPages(props: {
     <div className={styles.pages}>
       <Button
         icon={ACTION_ICONS.chevronLeft}
-        variant="outline"
+        variant="secondary"
         size="small"
         disabled={!pages.later}
         onClick={pages.previous}
@@ -78,7 +78,7 @@ export function ListPages(props: {
       )}
       <Button
         icon={ACTION_ICONS.chevronRight}
-        variant="outline"
+        variant="secondary"
         size="small"
         disabled={nextCursor === null}
         onClick={() => {

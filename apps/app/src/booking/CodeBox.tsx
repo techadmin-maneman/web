@@ -108,7 +108,7 @@ function CodeForm(props: {
             />
             <Button
               type="submit"
-              variant="outline"
+              variant="secondary"
               size="control"
               disabled={props.held || empty}
               aria-describedby={describedBy("discount-code", empty)}

@@ -170,7 +170,7 @@ function Dispute({ each, now, may, onRuled }: DisputeProps) {
             )}
             <Button
               icon={ACTION_ICONS.circleCheck}
-              variant="outline"
+              variant="secondary"
               size="small"
               disabled={sending || noReason}
               onClick={() => void rule("upheld")}

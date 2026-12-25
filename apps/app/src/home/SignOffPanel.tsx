@@ -51,7 +51,7 @@ function NotRight(props: { technician: string; busy: boolean; onSend: (words: st
         {copy.send(props.technician)}
       </Button>
       <Missing id="not-right-words" what={words.trim() === "" ? missing.notRightWords : null} />
-      <Button variant="quiet" size="control" onClick={props.onBack}>
+      <Button variant="secondary" size="control" onClick={props.onBack}>
         {copy.cancel}
       </Button>
     </>
@@ -115,7 +115,7 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
           </Button>
           <Missing id="sign-off-checks" what={allTicked ? null : missing.signOffChecks} />
           <Button
-            variant="quiet"
+            variant="secondary"
             size="control"
             onClick={() => {
               setFlagging(true);

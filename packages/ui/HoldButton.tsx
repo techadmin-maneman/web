@@ -1,11 +1,13 @@
-// A button that acts only once held (docs/prompts/tech-redesign.md, "Safety"): pressed and held for --duration-hold,
-// with a fill crossing it as it is held, and nothing done when let go sooner. A finger, a mouse or Space and Enter hold
-// it alike. The SOS is the one now; its words, and the line saying how to hold it, are the screen's.
+// A button that acts only once held: pressed and held for --duration-hold, with a fill crossing it and the seconds left
+// counted down as it is held, and nothing done when let go sooner. A finger, a mouse or Space and Enter hold it alike.
+// The SOS is the one now; its words, and the line saying how to hold it, are the screen's.
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { cssToken } from "./cssToken.ts";
+import { Spinner } from "./Spinner.tsx";
 import { typeLook } from "./type.ts";
+import { useLate } from "./useLate.ts";
 import styles from "./hold-button.module.css";
 
 /**
@@ -18,13 +20,65 @@ export function holdMs(token: string = cssToken("--duration-hold")): number {
   return token.trim().endsWith("ms") ? held : held * 1000;
 }
 
+const SECOND = 1000;
+
+/** The hold's own clock: the seconds left while it is held, and null while it is not. */
+function useHold({
+  idle,
+  onTick,
+  onHeld,
+}: {
+  /** Holding it does nothing. */
+  readonly idle: boolean;
+  readonly onTick: ((secondsLeft: number) => void) | undefined;
+  readonly onHeld: () => void;
+}) {
+  const [left, setLeft] = useState<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const letGo = () => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+    setLeft(null);
+  };
+  /** One second of the hold after another, until none is left. */
+  const count = (remaining: number) => {
+    if (remaining <= 0) {
+      letGo();
+      onHeld();
+      return;
+    }
+    const seconds = Math.ceil(remaining / SECOND);
+    setLeft(seconds);
+    onTick?.(seconds);
+    const next = remaining - (seconds - 1) * SECOND;
+    timer.current = setTimeout(() => {
+      count(remaining - next);
+    }, next);
+  };
+  const hold = () => {
+    if (timer.current !== null || idle) return;
+    count(holdMs());
+  };
+  useEffect(
+    () => () => {
+      if (timer.current !== null) clearTimeout(timer.current);
+    },
+    [],
+  );
+  return { left, hold, letGo };
+}
+
 export function HoldButton({
   children,
   sub,
   holdingSub,
   holdingLabel,
   describedBy,
+  busy = false,
+  disabled = false,
   className,
+  onTick,
   onHeld,
 }: {
   readonly children: ReactNode;
@@ -36,39 +90,25 @@ export function HoldButton({
   readonly holdingLabel?: ReactNode;
   /** The id of the line saying how to hold it. */
   readonly describedBy?: string | undefined;
+  /** What holding it asked for is under way: holding it again does nothing. */
+  readonly busy?: boolean;
+  readonly disabled?: boolean;
   readonly className?: string | undefined;
+  /** Each second of the hold as it starts, with how many are left: 3, 2, 1. */
+  readonly onTick?: (secondsLeft: number) => void;
   readonly onHeld: () => void;
 }) {
-  const [holding, setHolding] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const letGo = () => {
-    if (timer.current !== null) clearTimeout(timer.current);
-    timer.current = null;
-    setHolding(false);
-  };
-  const hold = () => {
-    if (timer.current !== null) return;
-    setHolding(true);
-    timer.current = setTimeout(() => {
-      timer.current = null;
-      setHolding(false);
-      onHeld();
-    }, holdMs());
-  };
-  useEffect(
-    () => () => {
-      if (timer.current !== null) clearTimeout(timer.current);
-    },
-    [],
-  );
-
+  const late = useLate(busy);
+  const { left, hold, letGo } = useHold({ idle: busy || disabled, onTick, onHeld });
+  const holding = left !== null;
   const line = holding ? (holdingSub ?? sub) : sub;
   return (
     <button
       type="button"
       className={classes(typeLook("card", styles.hold), className)}
       data-holding={holding ? "" : undefined}
+      disabled={disabled}
+      aria-busy={busy ? true : undefined}
       aria-describedby={describedBy}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -96,6 +136,11 @@ export function HoldButton({
         <span>{holding && holdingLabel !== undefined ? holdingLabel : children}</span>
         {line !== undefined && <span className={typeLook("secondary", styles.sub)}>{line}</span>}
       </span>
+      {(holding || late) && (
+        <span className={typeLook("section", styles.count)} aria-hidden="true">
+          {holding ? left : <Spinner size="md" atOnce />}
+        </span>
+      )}
     </button>
   );
 }

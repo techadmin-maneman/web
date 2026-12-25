@@ -62,9 +62,8 @@ function StepLine(props: {
         {props.last && props.mayCall && !asking && (
           <Button
             icon={ACTION_ICONS.undo2}
-            variant="quiet"
+            variant="secondary"
             size="small"
-            narrow
             onClick={() => {
               setAsking(true);
             }}

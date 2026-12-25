@@ -102,8 +102,14 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
           {state}
         </span>
         {!link.paid && !closed && (
-          <Button variant="outline" size="control" busy={busy} onClick={() => void resend()}>
-            {busy ? copy.payment.sending : again}
+          <Button
+            variant="secondary"
+            size="control"
+            busy={busy}
+            busyLabel={copy.payment.sending}
+            onClick={() => void resend()}
+          >
+            {again}
           </Button>
         )}
       </div>

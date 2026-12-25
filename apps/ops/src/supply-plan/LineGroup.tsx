@@ -87,9 +87,8 @@ export function LineGroup(props: {
         <Button
           ref={opener}
           icon={ACTION_ICONS.circleCheck}
-          variant="outline"
+          variant="secondary"
           size="small"
-          narrow
           onClick={() => {
             ask(true);
           }}

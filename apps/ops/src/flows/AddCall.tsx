@@ -130,7 +130,7 @@ function FindsBoxes({ typed, type, listed }: BoxesProps & { readonly listed: str
       ))}
       <div className={form.wide}>
         <Button
-          variant="outline"
+          variant="secondary"
           size="small"
           icon={ACTION_ICONS.plus}
           onClick={() => {

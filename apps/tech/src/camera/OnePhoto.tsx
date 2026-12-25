@@ -99,7 +99,7 @@ export function OnePhoto({
       <Unsaved />
       <div className={styles.screen} data-chrome="camera">
         <header className={styles.head}>
-          <IconButton className={styles.close} d={ICONS.cross} size="lg" label={copy.cancel} onClick={onCancel} />
+          <IconButton className={styles.close} d={ICONS.cross} label={copy.cancel} onClick={onCancel} />
           <h2 className={typeLook("section", styles.title)} id={titleId} ref={heading} tabIndex={-1}>
             {words.title}
           </h2>

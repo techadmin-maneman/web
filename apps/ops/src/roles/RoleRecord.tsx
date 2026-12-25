@@ -41,7 +41,7 @@ function BuiltIn(props: { readonly role: RoleRow; readonly mayShape: boolean; re
       </div>
       {props.mayShape && (
         <div className={form.recordFoot}>
-          <Button variant="outline" size="small" icon={ACTION_ICONS.copy} onClick={props.onCopy}>
+          <Button variant="secondary" size="small" icon={ACTION_ICONS.copy} onClick={props.onCopy}>
             {copy.copy}
           </Button>
         </div>

@@ -8,7 +8,7 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import form from "@maneman/ui/forms.module.css";
 import { Refused } from "@maneman/ui/Refusal";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -81,9 +81,9 @@ export function AssignTask({
           </Field>
         </div>
         <FormActions>
-          <SubmitButton icon={ACTION_ICONS.userCheck} busy={busy}>
-            {busy ? copy.saving : copy.save}
-          </SubmitButton>
+          <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
+            {copy.save}
+          </Button>
           <CancelButton disabled={busy} onClick={onClose} />
         </FormActions>
         <Refused failed={failed} errors={copy.errors} />

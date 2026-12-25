@@ -333,7 +333,7 @@ export function SupplierItems(props: Props) {
         unlisted.length > 0 && (
           <Button
             icon={ACTION_ICONS.plus}
-            variant="outline"
+            variant="secondary"
             size="small"
             aria-expanded={adding}
             onClick={() => {

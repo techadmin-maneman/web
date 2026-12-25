@@ -140,7 +140,7 @@ function CloseAll({
           <Button
             type="submit"
             icon={ACTION_ICONS.circleCheck}
-            variant="outline"
+            variant="secondary"
             size="control"
             disabled={waiting}
             aria-describedby={describedBy("close-chosen-why", waiting)}
@@ -248,7 +248,7 @@ export function BulkActions({
           {takeable.length > 0 && me !== null && (
             <Button
               icon={ACTION_ICONS.handGrab}
-              variant="outline"
+              variant="secondary"
               size="control"
               busy={busy}
               onClick={() => void run(takeable, ownedBy(me))}

@@ -22,7 +22,7 @@ export function Failed(props: { kind: ErrorKind; heading: HeadingRef; onAgain: (
             {tryOn.error.another}
           </Button>
         )}
-        <ButtonLink variant={another ? "outline" : "primary"} size="action" href="/book">
+        <ButtonLink variant={another ? "secondary" : "primary"} size="action" href="/book">
           {tryOn.error.book}
         </ButtonLink>
       </div>

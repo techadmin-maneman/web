@@ -325,7 +325,7 @@ function InlineEditing<Draft>(props: OpenProps<Draft> & { readonly id?: string; 
         </span>
         <span className={styles.actions}>
           <Save row={row} words={words} />
-          <Button variant="quiet" size="small" narrow disabled={row.busy} icon={ACTION_ICONS.x} onClick={row.dismiss}>
+          <Button variant="secondary" size="small" disabled={row.busy} icon={ACTION_ICONS.x} onClick={row.dismiss}>
             {words.cancel}
           </Button>
         </span>
@@ -372,7 +372,7 @@ function ChangeDialog<Draft>({ label, value, words, unit, row, children }: OpenP
           </p>
         )}
         <span className={styles.dialogActions}>
-          <Button variant="quiet" size="small" disabled={row.busy} icon={ACTION_ICONS.x} onClick={row.dismiss}>
+          <Button variant="secondary" size="small" disabled={row.busy} icon={ACTION_ICONS.x} onClick={row.dismiss}>
             {words.cancel}
           </Button>
           <Save row={row} words={words} />

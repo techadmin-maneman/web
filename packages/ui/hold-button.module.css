@@ -1,5 +1,5 @@
-/* A button that acts only once held (./HoldButton.tsx): the error's colour, a fill crossing it as it is held, each a
-   role a look may set (./base.css). */
+/* A button that acts only once held (./HoldButton.tsx): the error's words on its wash; held, a deep red that the
+   error's sweeps across, its words white and the seconds left at its right. */
 
 @layer base, ui;
 
@@ -8,25 +8,41 @@
     position: relative;
     overflow: hidden;
     width: 100%;
-    min-height: var(--control-height);
-    padding: var(--sp-12) var(--sp-16);
+    min-height: var(--sp-72);
+    padding: var(--sp-12) var(--sp-48);
     border: 0;
-    border-radius: var(--radius-control);
-    background: var(--hold-ground);
-    color: var(--white);
+    border-radius: var(--radius-card);
+    background: var(--red-wash);
+    color: var(--red-700);
     cursor: pointer;
     touch-action: none;
     user-select: none;
     -webkit-touch-callout: none;
   }
 
-  /* Empty until held; it crosses in the hold's own time, and goes at once when let go. */
+  .hold[data-holding] {
+    background: var(--sos-900);
+    color: var(--white);
+  }
+
+  .hold[aria-busy="true"] {
+    cursor: progress;
+  }
+
+  .hold:disabled {
+    background: var(--ui-shade);
+    color: var(--ui-text-muted);
+    cursor: default;
+  }
+
+  /* Empty until held; it crosses in the hold's own time, and drains back when let go. */
   .fill {
     position: absolute;
     inset: 0;
-    background: var(--hold-fill);
+    background: var(--red-700);
     transform: scaleX(0);
     transform-origin: left;
+    transition: transform var(--duration-quick) var(--ease-house);
   }
 
   .hold[data-holding] .fill {
@@ -35,7 +51,7 @@
   }
 
   /* With no motion the fill could only jump to full at the first touch, a sign of done that is not: none is drawn, and
-     the line beneath says to keep holding. */
+     the count and the line beneath say to keep holding. */
   @media (prefers-reduced-motion: reduce) {
     .hold[data-holding] .fill {
       transform: scaleX(0);
@@ -51,6 +67,15 @@
   }
 
   .sub {
+    color: inherit;
+  }
+
+  .count {
+    position: absolute;
+    inset-block: 0;
+    right: var(--sp-16);
+    display: flex;
+    align-items: center;
     color: inherit;
   }
 }

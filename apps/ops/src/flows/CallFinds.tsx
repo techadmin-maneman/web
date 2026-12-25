@@ -189,7 +189,7 @@ function AddRow(props: Adding & { readonly isHeld: boolean }) {
         />
       ) : (
         <Button
-          variant="outline"
+          variant="secondary"
           size="small"
           icon={ACTION_ICONS.plus}
           disabled={isHeld}
@@ -277,7 +277,7 @@ export function CallFinds({ asks, used, keep }: Omit<Adding, "keep"> & { readonl
                 <IconButton
                   className={list.move}
                   d={ICONS.cross}
-                  size="sm"
+                  size="small"
                   label={copy.finds.remove(ask.name)}
                   title={copy.finds.remove(ask.name)}
                   disabled={isHeld}

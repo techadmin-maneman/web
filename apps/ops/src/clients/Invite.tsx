@@ -2,7 +2,7 @@
 // client who came with none may have one attached, for a friend who booked away from the invite's page
 // (docs/decisions/0089-an-invite-is-not-lost.md).
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -161,7 +161,9 @@ function AttachForm({
     >
       <InviteFields code={code} reason={reason} disabled={sending} onCode={setCode} onReason={setReason} />
       <FormActions>
-        <SubmitButton disabled={sending || !ready}>{sending ? copy.form.saving : copy.form.save}</SubmitButton>
+        <Button type="submit" variant="primary" disabled={sending || !ready}>
+          {sending ? copy.form.saving : copy.form.save}
+        </Button>
         <CancelButton disabled={sending} onClick={onCancel} />
       </FormActions>
       {attaching.step === "failed" && (

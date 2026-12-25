@@ -97,7 +97,7 @@ function BookFree({ clientId, person, covers }: { clientId: string; person: stri
     <>
       <Button
         icon={ACTION_ICONS.calendarPlus}
-        variant="outline"
+        variant="secondary"
         size="small"
         aria-label={copy.bookFreeLabel(person)}
         onClick={() => {
@@ -205,7 +205,7 @@ function CloseRecall({ id, onClosed }: { id: string; onClosed: OnRecall }) {
       <FormActions>
         <Button
           icon={ACTION_ICONS.circleCheck}
-          variant="outline"
+          variant="secondary"
           size="small"
           busy={busy}
           onClick={() => void once(close)}

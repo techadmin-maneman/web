@@ -39,9 +39,8 @@ export function FindForm({ finding, onFind }: { finding: string | null; onFind: 
       {finding !== null && (
         <Button
           icon={ACTION_ICONS.eye}
-          variant="outline"
+          variant="secondary"
           size="control"
-          narrow
           onClick={() => {
             setText("");
             onFind(null);

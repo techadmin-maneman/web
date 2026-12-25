@@ -91,14 +91,14 @@ export function TechnicianHead(props: {
   return (
     <PageActions>
       {summary.mobile !== null && (
-        <ButtonLink variant="outline" size="small" href={`tel:${summary.mobile}`} icon={ACTION_ICONS.phone}>
+        <ButtonLink variant="secondary" size="small" href={`tel:${summary.mobile}`} icon={ACTION_ICONS.phone}>
           {copy.call}
         </ButtonLink>
       )}
       {/* Their record in Frappe HR, where HR is on and they are linked to an employee. */}
       {typeof active?.frappe_url === "string" && (
         <ButtonLink
-          variant="outline"
+          variant="secondary"
           size="small"
           href={active.frappe_url}
           target="_blank"
@@ -111,7 +111,7 @@ export function TechnicianHead(props: {
       {/* The board lists only those taking visits. */}
       {active !== null && (
         <OpsLink
-          className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
+          className={buttonLook({ variant: "secondary", size: "small", iconOnly: true })}
           icon={ACTION_ICONS.arrowUpRight}
           to={dispatchPath({ find: summary.name })}
         >

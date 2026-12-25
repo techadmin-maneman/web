@@ -110,7 +110,7 @@ export function Drawer(props: {
             {close === null ? (
               <span className={styles.crossRoom} />
             ) : (
-              <IconButton d={ICONS.cross} size="md" label={close} onClick={props.onDismiss} />
+              <IconButton d={ICONS.cross} label={close} onClick={props.onDismiss} />
             )}
           </div>
         </div>

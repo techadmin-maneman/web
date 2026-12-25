@@ -94,7 +94,7 @@ function AddAction({ kits, onAdded }: { kits: Kits; onAdded: (kits: Kits) => voi
     <PageActions>
       <DrawerButton
         icon={ACTION_ICONS.plus}
-        primary
+        variant="primary"
         label={words.add}
         waitsFor={kits.items.some((item) => item.offered) ? null : words.noItems}
       >

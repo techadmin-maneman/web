@@ -152,7 +152,7 @@ function Matches({ typed, onClear }: { typed: string; onClear: () => void }) {
       titleId="settings-matches"
       title={copy.matches}
       actions={
-        <Button icon={ACTION_ICONS.x} variant="outline" size="small" onClick={onClear}>
+        <Button icon={ACTION_ICONS.x} variant="secondary" size="small" onClick={onClear}>
           {copy.clear}
         </Button>
       }

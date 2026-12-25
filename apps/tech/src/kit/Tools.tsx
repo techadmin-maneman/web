@@ -114,7 +114,7 @@ function Check(props: {
         >
           {offline ? kitCopy.needsSignal : copy.confirm(labels.length, gone.length)}
         </Button>
-        <Button variant="outline" size="action" className={styles.pair} disabled={busy} onClick={props.onCancel}>
+        <Button variant="secondary" size="action" className={styles.pair} disabled={busy} onClick={props.onCancel}>
           {copy.cancel}
         </Button>
       </div>
@@ -166,7 +166,7 @@ export function Tools(props: { readonly kit: Kit; readonly offline: boolean; rea
             <div className={styles.buttons}>
               <Button
                 autoFocus={closed}
-                variant="outline"
+                variant="secondary"
                 size="action"
                 onClick={() => {
                   setChecking(true);

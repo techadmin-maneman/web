@@ -44,7 +44,7 @@ export function SwitchOff({
     return (
       <div className={styles.actions}>
         <Button
-          variant="outline"
+          variant="secondary"
           size="small"
           className={styles.quiet}
           icon={ACTION_ICONS.powerOff}
@@ -65,7 +65,8 @@ export function SwitchOff({
       <div className={styles.actions}>
         <Button
           icon={ACTION_ICONS.check}
-          variant="danger"
+          variant="secondary"
+          tone="danger"
           size="small"
           className={styles.revoke}
           disabled={sending}
@@ -112,7 +113,7 @@ export function SwitchOn({
     <>
       <div className={styles.actions}>
         <Button
-          variant="outline"
+          variant="secondary"
           size="small"
           className={styles.quiet}
           icon={ACTION_ICONS.power}
@@ -147,7 +148,7 @@ export function Returned({ visits }: { visits: readonly ReturnedVisit[] }) {
             ))}
           </ul>
           <OpsLink
-            className={buttonLook({ variant: "outline", size: "small", iconOnly: true, className: styles.quiet })}
+            className={buttonLook({ variant: "secondary", size: "small", iconOnly: true, className: styles.quiet })}
             icon={ACTION_ICONS.arrowUpRight}
             to="/dispatch"
           >

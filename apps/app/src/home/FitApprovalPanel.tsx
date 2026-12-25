@@ -220,7 +220,7 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
       )}
       {price !== null && price.amount > 0 && <p className={typeLook("caption", styles.panelNote)}>{copy.refund}</p>}
       <Button
-        variant="quiet"
+        variant="secondary"
         size="control"
         disabled={held && !working("not_this_one")}
         busy={working("not_this_one")}

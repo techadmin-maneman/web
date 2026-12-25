@@ -23,7 +23,7 @@ export function NoticeLine({
       {notice.call !== null && (
         <Button
           icon={ACTION_ICONS.phoneOutgoing}
-          variant="outline"
+          variant="secondary"
           size="small"
           onClick={() => {
             if (notice.call !== null) void onTold(notice.call.moveId, notice.call.name);

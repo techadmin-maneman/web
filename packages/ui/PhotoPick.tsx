@@ -36,7 +36,7 @@ export function PhotoPick({
   const tip = useTipOf(icon, label, children);
   const drawn = classes(
     styles[look],
-    look === "button" && buttonLook({ variant: "outline", size: "small", iconOnly: tip !== undefined }),
+    look === "button" && buttonLook({ variant: "secondary", size: "small", iconOnly: tip !== undefined }),
     className,
   );
   return (

@@ -17,7 +17,7 @@ export function StepMark({ state, n }: { readonly state: MarkState; readonly n?:
       className={numbered ? typeLook("caption", classes(strong, styles.numbered)) : styles[state]}
       aria-hidden="true"
     >
-      {state === "done" && <Icon d={ICONS.tick} size="xs" weight="heavy" />}
+      {state === "done" && <Icon d={ICONS.tick} size="xs" />}
       {state === "now" && <span className={styles.dot} />}
       {numbered && String(n)}
     </span>

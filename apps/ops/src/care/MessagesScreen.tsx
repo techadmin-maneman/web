@@ -83,9 +83,8 @@ function Search({ search, onSearch }: { search: string; onSearch: (search: strin
       {search !== "" && (
         <Button
           icon={ACTION_ICONS.x}
-          variant="outline"
+          variant="secondary"
           size="small"
-          narrow
           onClick={() => {
             setTyped("");
             onSearch("");
@@ -127,8 +126,15 @@ function More({ shown, loading, onMore }: { shown: number; loading: boolean; onM
   return (
     <div className={styles.more}>
       <Note>{copy.latest(shown)}</Note>
-      <Button icon={ACTION_ICONS.chevronDown} variant="outline" size="small" busy={loading} onClick={onMore}>
-        {loading ? copy.loadingMore : copy.more}
+      <Button
+        icon={ACTION_ICONS.chevronDown}
+        variant="secondary"
+        size="small"
+        busy={loading}
+        busyLabel={copy.loadingMore}
+        onClick={onMore}
+      >
+        {copy.more}
       </Button>
     </div>
   );

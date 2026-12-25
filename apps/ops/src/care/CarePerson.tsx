@@ -72,9 +72,8 @@ function MoveTo(props: {
       <FormActions>
         <Button
           icon={ACTION_ICONS.arrowRightLeft}
-          variant="outline"
+          variant="secondary"
           size="small"
-          narrow
           disabled={busy || email === "" || email === props.now}
           onClick={() => void move()}
         >

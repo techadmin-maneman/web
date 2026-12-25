@@ -121,3 +121,11 @@ export function appliedOf(filters: Filters): Applied[] {
     applied.push({ name: "actor", words: `${words.who} · ${short(filters.actor)}` });
   return applied;
 }
+
+/** What the bar's Clear does, all of it taken off at once; nothing where nothing narrows. */
+export const clearing = (filters: Filters, onApply: (filters: Filters) => void): (() => void) | undefined =>
+  narrows(filters)
+    ? () => {
+        onApply({ reads: filters.reads });
+      }
+    : undefined;

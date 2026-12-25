@@ -48,7 +48,7 @@ export function NotReady({
       <FormActions>
         <Button
           icon={ACTION_ICONS.rocket}
-          variant="outline"
+          variant="secondary"
           size="small"
           disabled={reason.trim() === ""}
           aria-describedby={describedBy("launch-waits", reason.trim() === "")}

@@ -301,7 +301,7 @@ export function Suppliers() {
     <>
       <PageActions>
         {mayAdd && (
-          <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.form.addTitle}>
+          <DrawerButton icon={ACTION_ICONS.plus} variant="primary" label={copy.form.addTitle}>
             {(close) => (
               <AddSupplier
                 onAdded={(next) => {

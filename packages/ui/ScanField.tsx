@@ -133,7 +133,7 @@ export function ScanField({
   className?: string;
   onInk?: boolean;
 }) {
-  const variant = onInk ? "outlineOnInk" : "outline";
+  const variant = onInk ? "onNavy" : "secondary";
   const [typed, setTyped] = useState("");
   const [reading, setReading] = useState(false);
   const addIcon = useActionIcon(ACTION_ICONS.plus);

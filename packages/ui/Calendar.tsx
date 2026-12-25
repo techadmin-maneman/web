@@ -196,7 +196,6 @@ export function Calendar(props: CalendarProps) {
   const step = (by: -1 | 1) => (
     <IconButton
       d={by === -1 ? ACTION_ICONS.chevronLeft : ACTION_ICONS.chevronRight}
-      size="md"
       className={by === -1 ? styles.previous : styles.next}
       label={say(by === -1 ? DATES.previousMonth : DATES.nextMonth)}
       disabled={

@@ -54,7 +54,7 @@ function Figure({ days, most, onChange }: { days: number; most: number; onChange
   if (typing === null) {
     return (
       <Button
-        variant="outline"
+        variant="secondary"
         size="control"
         className={shared.number}
         aria-label={copy.outcome.typeDays}
@@ -127,8 +127,6 @@ function NextServiceIn({
               edged
               className={consumables.step}
               d={ICONS.minus}
-              size="md"
-              weight="heavy"
               label={copy.outcome.dayFewer}
               aria-describedby={said}
               onClick={() => {
@@ -140,8 +138,6 @@ function NextServiceIn({
               edged
               className={consumables.step}
               d={ICONS.plus}
-              size="md"
-              weight="heavy"
               label={copy.outcome.dayMore}
               aria-describedby={said}
               onClick={() => {

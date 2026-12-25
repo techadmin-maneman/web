@@ -3,7 +3,7 @@
 // (docs/decisions/0068-a-paid-hold-is-kept.md).
 
 import { FormActions } from "@maneman/ui/FormActions";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
 import { care } from "../content/care.ts";
@@ -194,9 +194,9 @@ function CreditForm({
         ))}
       </ChoiceGroup>
       <FormActions>
-        <SubmitButton disabled={sending || visits === null || reason === ""}>
+        <Button type="submit" variant="primary" disabled={sending || visits === null || reason === ""}>
           {sending ? creditCopy.saving : creditCopy.save}
-        </SubmitButton>
+        </Button>
       </FormActions>
       {adjusting.step === "failed" && (
         <Refusal className={styles.error} said={creditRefusal(adjusting.code, credits?.visits ?? 0)} />

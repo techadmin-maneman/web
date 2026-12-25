@@ -329,7 +329,7 @@ function OpenLink(props: { link: CampaignLink; onClose: () => void; onDone: (sai
 function Making({ list, onMade }: { list: CampaignLinks; onMade: () => void }) {
   return (
     <PageActions>
-      <DrawerButton icon={ACTION_ICONS.building} primary label={copy.newSociety}>
+      <DrawerButton icon={ACTION_ICONS.building} variant="primary" label={copy.newSociety}>
         {(close) => (
           <SocietyForm
             list={list}

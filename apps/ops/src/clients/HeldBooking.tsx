@@ -185,9 +185,10 @@ function HeldRow({ held, onLetGo }: { held: HeldBooking; onLetGo: () => void }) 
               variant="destructive"
               size="small"
               busy={busy}
+              busyLabel={copy.lettingGo}
               onClick={() => void letGo()}
             >
-              {busy ? copy.lettingGo : copy.letGo}
+              {copy.letGo}
             </Button>
             <CancelButton
               ref={safe}

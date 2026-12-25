@@ -92,7 +92,7 @@ export function WhatsApp({ record }: { record: ClientRecord }) {
   if (!hasNumber(record.mobile)) return null;
   return (
     <ButtonLink
-      variant="outline"
+      variant="secondary"
       size="small"
       href={whatsappChat(record.mobile)}
       target="_blank"
@@ -123,7 +123,7 @@ export function ClientHead(props: {
       {edit}
       {hasNumber(record.mobile) && (
         <ButtonLink
-          variant="outline"
+          variant="secondary"
           size="small"
           href={`tel:${record.mobile}`}
           aria-label={clients.callLabel(record.name, mobile)}

@@ -210,7 +210,7 @@ export function Scanner(props: {
       {typed && <TypedCode code={props.code} onCode={props.onCode} />}
       {/* A label read or typed with no signal is checked again from here, whether it was scanned or typed. */}
       {props.looked.state === "offline" && (
-        <Button variant="outline" size="control" busy={props.looking} onClick={props.onLook}>
+        <Button variant="secondary" size="control" busy={props.looking} onClick={props.onLook}>
           {copy.checkAgain}
         </Button>
       )}

@@ -21,7 +21,7 @@ export function LogOut({ className }: { className?: string }) {
   return (
     <>
       <Button
-        variant="quiet"
+        variant="secondary"
         size="control"
         className={classes(styles.row, className)}
         disabled={offline || busy}

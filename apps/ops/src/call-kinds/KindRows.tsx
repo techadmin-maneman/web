@@ -84,7 +84,7 @@ function Add({ label, edit, onEdit }: { label: string; edit: Editing; onEdit: On
   if (onEdit === null) return null;
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       size="small"
       icon={ACTION_ICONS.plus}
       onClick={() => {

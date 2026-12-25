@@ -93,7 +93,7 @@ function PrintOneAgain({ batch, onMade }: { batch: LabelRow; onMade: (labels: re
             <span>{label.code}</span>
             <Button
               icon={ACTION_ICONS.printer}
-              variant="outline"
+              variant="secondary"
               size="small"
               aria-label={copy.printPieceOf(label.code)}
               onClick={() => {
@@ -180,10 +180,11 @@ function PrintForm(props: {
           variant="primary"
           size="small"
           busy={busy}
+          busyLabel={copy.printing}
           disabled={counts.includes(null)}
           onClick={() => void print()}
         >
-          {busy ? copy.printing : copy.print(sumOf(counts, (count) => count ?? 0))}
+          {copy.print(sumOf(counts, (count) => count ?? 0))}
         </Button>
         <CancelButton onClick={props.onCancel} />
       </FormActions>

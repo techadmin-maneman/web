@@ -184,7 +184,7 @@ export function AddressForm({
           {saveLabel}
         </Button>
         {onCancel !== undefined && (
-          <Button variant="quiet" size="control" className={styles.secondary} onClick={onCancel}>
+          <Button variant="secondary" size="control" className={styles.secondary} onClick={onCancel}>
             {copy.form.cancel}
           </Button>
         )}

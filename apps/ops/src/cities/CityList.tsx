@@ -177,7 +177,7 @@ export function CityList({ cities, reread }: { cities: Cities; reread: () => Pro
     <>
       <PageActions>
         {mayAdd && (
-          <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add}>
+          <DrawerButton icon={ACTION_ICONS.plus} variant="primary" label={copy.add}>
             {(close) => (
               <AddCity
                 zones={cities.zones}

@@ -73,9 +73,9 @@
      already hold the colour. Only the site draws these, through its roles (site/src/styles/tokens-site.css). */
   --cool-100: #f1f3f6; /* the cool ground every other section takes, between white ones */
   --cool-200: #dde2ea; /* a quiet thing pressed, a step down from the cool ground */
-  --gilt-hover: #d4b47a; /* a gold button under the pointer */
   --gilt-pressed: #b08b4b; /* a gold button pressed */
   --white-055: rgba(253, 253, 251, 0.55); /* an outlined button's edge on navy */
+  --white-016: rgba(253, 253, 251, 0.16); /* the same button pressed */
 
   /* ---- Colour: the hero's scrims, from --ink-night ----------------------- */
   --hero-scrim: rgba(11, 18, 32, 0.3);
@@ -125,6 +125,7 @@
 
   /* The fixed sizes, each named for its px at a browser's own text size and written as that over 16, so words grow with
      the text size a person sets. The named text styles (packages/ui/type.module.css) are made of them. */
+  --fs-11: 0.6875rem;
   --fs-12: 0.75rem;
   --fs-13: 0.8125rem;
   --fs-14: 0.875rem;
@@ -191,6 +192,8 @@
   --reach: min(0%, calc((100% - var(--press)) / 2));
   --reach-y: var(--reach);
   --reach-x: var(--reach);
+  --icon-sm: 18px; /* an icon or a spinner beside words (./icons.ts) */
+  --icon-md: 22px; /* one that is a button of its own */
   --btn-lg: var(--sp-56);
   --btn-md: var(--sp-48);
   --btn-client: 52px; /* the client app's and the site's main button, and their fields */
@@ -198,6 +201,8 @@
   --tracking-number: 0.04em; /* a mobile number, spaced for reading */
   --note-h: 80px; /* a short note's box, as a no-show's reason is drawn */
   --busy-opacity: 0.6; /* a button working on what was asked */
+  --off-half: 0.5; /* a button on navy that cannot be used */
+  --off-shutter: 0.35; /* a camera's shutter before its first frame */
   --off-opacity: 0.4; /* one of many choices that cannot be had, among muted ones that can */
 
   /* ---- Corners: by what has them, on every surface; a circle is 50% --------- */
@@ -216,10 +221,10 @@
   --ease-house: cubic-bezier(0.22, 0.61, 0.36, 1);
   /* A spinner's one turn, round and round while a payment is confirmed (packages/ui/Spinner.tsx). */
   --duration-spin: 800ms;
+  --duration-wait: 150ms; /* how long a wait lasts before its spinner shows, as packages/ui/useLate.ts has it */
   --duration-dim: 1200ms; /* a spinner's one fade and back, for someone who asked for less motion */
 
   /* ---- Layers: what sits over what, from low to high ---------------------- */
-  --press-scale: 0.92; /* a round control pressed: a camera's shutter */
   --z-raised: 1; /* a part over its neighbour: a radio over its card, the hero's words over its film */
   --z-sticky: 2; /* a table's head or first column, held as it scrolls */
   --z-sticky-corner: 3; /* where a held head and a held column meet */
@@ -311,7 +316,6 @@
      and its pressed shade, a chosen card's words; a choice card's edge, and one that cannot be chosen; the focus ring
      over a photograph or the camera's view. */
   --on-ink: var(--white);
-  --on-ink-pressed: var(--cool-200);
   --choice-edge: var(--stone);
   --choice-off: var(--disabled);
   --focus-over-photo: var(--white);

@@ -142,7 +142,7 @@ function Steps({
         {cancellable && (
           <Button
             icon={ACTION_ICONS.fileX}
-            variant="outline"
+            variant="secondary"
             size="small"
             onClick={() => {
               setCancelling(true);
@@ -333,7 +333,7 @@ export function OrderPanel({
       >
         <Button
           icon={ACTION_ICONS.printer}
-          variant="outline"
+          variant="secondary"
           size="small"
           onClick={() => {
             setPrinting(true);

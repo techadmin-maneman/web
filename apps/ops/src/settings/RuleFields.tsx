@@ -223,7 +223,7 @@ function AddKey({ rule, onSaved }: { readonly rule: NumberRule; readonly onSaved
           setText(event.target.value);
         }}
       />
-      <Button type="submit" variant="outline" size="control" icon={ACTION_ICONS.plus} busy={busy}>
+      <Button type="submit" variant="secondary" size="control" icon={ACTION_ICONS.plus} busy={busy}>
         {copy.add}
       </Button>
       {refused !== null && <Refusal className={styles.refusal} said={refused} />}

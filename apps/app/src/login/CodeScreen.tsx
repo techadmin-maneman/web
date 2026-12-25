@@ -157,7 +157,7 @@ export function CodeScreen(props: Props) {
   return (
     <main className={styles.screen}>
       <div className={styles.top}>
-        <IconButton className={styles.back} d={ICONS.back} size="md" label={copy.back} onClick={props.onBack} />
+        <IconButton className={styles.back} d={ICONS.back} label={copy.back} onClick={props.onBack} />
       </div>
       <form
         className={classes(styles.body, styles.form)}

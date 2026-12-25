@@ -2,7 +2,7 @@
 
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Refused } from "@maneman/ui/Refusal";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import form from "@maneman/ui/forms.module.css";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -46,9 +46,16 @@ export function MarkLost(props: {
       busy={busy}
       onClose={props.onClose}
       foot={
-        <SubmitButton form={id} busy={busy} disabled={asked.said === null}>
-          {busy ? copy.saving : copy.save}
-        </SubmitButton>
+        <Button
+          type="submit"
+          variant="primary"
+          form={id}
+          busy={busy}
+          busyLabel={copy.saving}
+          disabled={asked.said === null}
+        >
+          {copy.save}
+        </Button>
       }
     >
       <form

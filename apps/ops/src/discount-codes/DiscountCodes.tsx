@@ -115,7 +115,7 @@ function OpenCode(props: {
 function MakeCodes({ codes, onMade }: { codes: DiscountCodeList; onMade: () => void }) {
   if (!useAccess().mayCall("POST /api/discount-codes")) return null;
   return (
-    <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.make}>
+    <DrawerButton icon={ACTION_ICONS.plus} variant="primary" label={copy.make}>
       {(close) => <DiscountCodeForm today={codes.today} most={codes.batch_most} onMade={onMade} onClose={close} />}
     </DrawerButton>
   );

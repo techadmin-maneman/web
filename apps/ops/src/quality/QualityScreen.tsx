@@ -231,7 +231,7 @@ function StartRecall(props: {
   return (
     <PageActions>
       <Button
-        variant="outline"
+        variant="secondary"
         size="small"
         icon={ACTION_ICONS.triangleExclamationPoint}
         ref={button}

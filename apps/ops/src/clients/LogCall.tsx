@@ -8,7 +8,6 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import form from "@maneman/ui/forms.module.css";
 import { Refused } from "@maneman/ui/Refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -125,9 +124,16 @@ function CallDrawer(props: { clientId: string; name: string; onSaved: () => void
       busy={busy}
       onClose={props.onClose}
       foot={
-        <SubmitButton form={id} busy={busy} disabled={outcome === null || (spoke && tasks.reading)}>
-          {busy ? copy.saving : copy.save}
-        </SubmitButton>
+        <Button
+          type="submit"
+          variant="primary"
+          form={id}
+          busy={busy}
+          busyLabel={copy.saving}
+          disabled={outcome === null || (spoke && tasks.reading)}
+        >
+          {copy.save}
+        </Button>
       }
     >
       <form
@@ -172,7 +178,7 @@ export function LogCall({ clientId, name, onLogged }: { clientId: string; name: 
     <>
       <Button
         icon={ACTION_ICONS.clipboardList}
-        variant="outline"
+        variant="secondary"
         size="small"
         onClick={() => {
           setOpen(true);

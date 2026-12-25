@@ -126,7 +126,7 @@ function DownloadCsv({ figures }: { figures: Acquisition }) {
     <PageActions>
       <Button
         icon={ACTION_ICONS.download}
-        variant="outline"
+        variant="secondary"
         size="small"
         onClick={() => {
           saveFile(copy.csv.fileName(figures.period, figures.from), csvText(funnelCsvRows(figures)), "text/csv");

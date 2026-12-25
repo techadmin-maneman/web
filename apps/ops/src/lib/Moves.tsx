@@ -27,7 +27,7 @@ export function Moves(props: {
           key={d}
           className={styles.move}
           d={d}
-          size="sm"
+          size="small"
           label={label}
           title={label}
           disabled={onPress === null || props.busy}

@@ -318,7 +318,7 @@ export function StaffRoles(props: {
         {mayGive && !giving && (
           <div className={form.recordFoot}>
             <Button
-              variant="outline"
+              variant="secondary"
               size="small"
               icon={ACTION_ICONS.plus}
               onClick={() => {

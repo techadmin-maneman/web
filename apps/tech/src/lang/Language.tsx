@@ -74,7 +74,7 @@ export function LanguageToggle() {
   const other: Language = useLanguage() === "hi" ? "en" : "hi";
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       size="small"
       lang={other}
       onClick={() => {

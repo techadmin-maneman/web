@@ -45,7 +45,7 @@ function TechnicianSide({ id }: { id: string }) {
       )}
       <div className={care.panelLinks}>
         <OpsLink
-          className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
+          className={buttonLook({ variant: "secondary", size: "small", iconOnly: true })}
           icon={ACTION_ICONS.arrowUpRight}
           to={technicianPath(id)}
         >

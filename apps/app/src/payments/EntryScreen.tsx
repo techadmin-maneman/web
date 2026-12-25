@@ -71,7 +71,7 @@ function Document(props: { name: string; href: string | null; missing: Missing; 
         <div className={styles.unavailable} role="status">
           <p>{payments.unavailable[props.missing]}</p>
           <ButtonLink
-            variant="outline"
+            variant="secondary"
             size="small"
             className={styles.notify}
             href={whatsappWith(messages.document(props.name, props.entry))}
@@ -163,7 +163,7 @@ function Detail({ entry }: { entry: EntryDetail }) {
       </dl>
       {late && (
         <ButtonLink
-          variant="outline"
+          variant="secondary"
           size="small"
           className={styles.notify}
           href={whatsappWith(messages.lateRefund(entryWhat(entry), fullDate(entry.date)))}

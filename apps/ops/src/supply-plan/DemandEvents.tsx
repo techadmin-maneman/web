@@ -185,7 +185,7 @@ const RemoveEvent = ({ event, mayRemove, onAnswer }: Taken & { readonly event: D
   mayRemove && (
     <Button
       icon={ACTION_ICONS.trash}
-      variant="outline"
+      variant="secondary"
       size="small"
       aria-label={copy.remove(event.name)}
       onClick={() => void supplyPlanApi.removeDemandEvent(event.id).then(onAnswer)}

@@ -9,7 +9,6 @@ import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Note } from "@maneman/ui/Note";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { inSkus, skusFor } from "@maneman/web-kit/figures";
@@ -161,7 +160,7 @@ function Lines(props: {
           <Button
             ref={add}
             icon={ACTION_ICONS.plus}
-            variant="outline"
+            variant="secondary"
             size="small"
             onClick={() => {
               setAdded(lines.length);
@@ -219,14 +218,15 @@ function SendForm({ kits, kit, ...props }: Props & { readonly kits: Kits; readon
       <Lines kits={kits} kit={kit} from={from} lines={lines} onLines={setLines} />
       {count > 0 && <Note>{words.toSend(count)}</Note>}
       <FormActions>
-        <SubmitButton
-          icon={ACTION_ICONS.send}
+        <Button
+          type="submit"
+          variant="primary"
           busy={busy}
           disabled={waits !== null}
           aria-describedby={describedBy("send-waits", waits !== null)}
         >
           {words.send}
-        </SubmitButton>
+        </Button>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="send-waits" what={waits} />

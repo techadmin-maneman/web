@@ -33,7 +33,7 @@ export function RecordMovement(props: {
   const here = props.at === undefined ? recordablePlaces(props.stock).length > 0 : mayRecordAt(props.stock, props.at);
   if (firstKind === undefined || props.stock.consumables.length === 0 || !here) return null;
   return (
-    <DrawerButton icon={ACTION_ICONS.arrowRightLeft} primary label={copy.record.title}>
+    <DrawerButton icon={ACTION_ICONS.arrowRightLeft} variant="primary" label={copy.record.title}>
       {(close) => (
         <StockForm
           stock={props.stock}

@@ -57,9 +57,8 @@ function PartnerFoot({ partner, site, onSaved }: Omit<Props, "list">) {
     <div className={form.recordFoot}>
       <Button
         icon={ACTION_ICONS.download}
-        variant="outline"
+        variant="secondary"
         size="small"
-        narrow
         aria-label={copy.qrLabel(partner.name)}
         onClick={() => {
           saveFile(copy.qrName(partner.code), partnerQr(`${site.origin}/r/${partner.code}`), "image/svg+xml");
@@ -82,9 +81,8 @@ function PartnerFoot({ partner, site, onSaved }: Omit<Props, "list">) {
       {mayPause && partner.paused_at !== null && (
         <Button
           icon={ACTION_ICONS.play}
-          variant="outline"
+          variant="secondary"
           size="small"
-          narrow
           busy={busy}
           aria-label={copy.resumeLabel(partner.name)}
           onClick={() => void resume()}

@@ -229,13 +229,14 @@ function CancelAsk(props: {
           variant="destructive"
           size="small"
           busy={busy}
+          busyLabel={copy.cancelling}
           onClick={() =>
             void once(async () => {
               onAnswer(await clientsApi.cancelCustomOrder(order.id), copy.cancelled);
             })
           }
         >
-          {busy ? copy.cancelling : copy.cancelYes}
+          {copy.cancelYes}
         </Button>
         <CancelButton ref={focus.safe} keep disabled={busy} onClick={props.onKeep} />
       </FormActions>
@@ -421,7 +422,7 @@ export function CustomOrders({ clientId }: { clientId: string }) {
           <FormActions>
             <Button
               icon={ACTION_ICONS.plus}
-              variant="outline"
+              variant="secondary"
               size="small"
               onClick={() => {
                 setRaising(true);

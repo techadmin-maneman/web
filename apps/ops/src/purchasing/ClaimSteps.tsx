@@ -90,7 +90,7 @@ function Withdraw({
       <Button
         ref={opener}
         icon={ACTION_ICONS.fileX}
-        variant="outline"
+        variant="secondary"
         size="small"
         disabled={held}
         onClick={() => {
@@ -105,7 +105,8 @@ function Withdraw({
     <>
       <Button
         icon={ACTION_ICONS.fileX}
-        variant="danger"
+        variant="secondary"
+        tone="danger"
         size="small"
         busy={step.busy}
         disabled={note === ""}
@@ -271,7 +272,7 @@ function Sent({ claim, onDone, onClose }: StepProps) {
         </Button>
         <Button
           icon={ACTION_ICONS.packageCheck}
-          variant="outline"
+          variant="secondary"
           size="small"
           busy={step.busy && going === "replacement"}
           disabled={step.busy && going !== "replacement"}
@@ -281,7 +282,7 @@ function Sent({ claim, onDone, onClose }: StepProps) {
         </Button>
         <Button
           icon={ACTION_ICONS.circleX}
-          variant="outline"
+          variant="secondary"
           size="small"
           busy={step.busy && going === "rejected"}
           disabled={step.busy && going !== "rejected"}

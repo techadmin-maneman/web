@@ -99,7 +99,7 @@ function Head(props: {
   return (
     <header className={styles.head}>
       {onBack !== undefined && (
-        <Button icon={ACTION_ICONS.chevronLeft} variant="outline" size="small" onClick={onBack}>
+        <Button icon={ACTION_ICONS.chevronLeft} variant="secondary" size="small" onClick={onBack}>
           {copy.chats}
         </Button>
       )}
@@ -217,7 +217,7 @@ function CallInstead({ conversation }: { readonly conversation: Conversation }) 
     <div className={styles.never}>
       <Note>{reachable ? why : thread.unreachable}</Note>
       {reachable && !never && (
-        <ButtonLink icon={ACTION_ICONS.phone} variant="outline" size="small" href={`tel:${mobile}`}>
+        <ButtonLink icon={ACTION_ICONS.phone} variant="secondary" size="small" href={`tel:${mobile}`}>
           {clients.callLabel(whoOf(conversation), phoneWords(mobile))}
         </ButtonLink>
       )}

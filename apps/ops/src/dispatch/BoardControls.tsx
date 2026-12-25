@@ -46,14 +46,13 @@ export function BoardControls({ view, onView, day, dates, today, onDay, onWeek }
       <div className={styles.stepper}>
         <IconButton
           d={ACTION_ICONS.chevronLeft}
-          size="md"
           label={view === "day" ? copy.previousDay : copy.previous}
           onClick={() => {
             step(-1);
           }}
         />
         <Button
-          variant="quiet"
+          variant="secondary"
           size="control"
           onClick={() => {
             onWeek(null);
@@ -64,7 +63,6 @@ export function BoardControls({ view, onView, day, dates, today, onDay, onWeek }
         </Button>
         <IconButton
           d={ACTION_ICONS.chevronRight}
-          size="md"
           label={view === "day" ? copy.nextDay : copy.next}
           onClick={() => {
             step(1);

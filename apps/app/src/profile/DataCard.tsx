@@ -74,7 +74,7 @@ function ConcernButtons({ busy, empty, onCancel }: { busy: boolean; empty: boole
         >
           {profile.data.send}
         </Button>
-        <Button variant="quiet" size="control" className={styles.secondary} onClick={onCancel}>
+        <Button variant="secondary" size="control" className={styles.secondary} onClick={onCancel}>
           {profile.data.cancel}
         </Button>
       </div>

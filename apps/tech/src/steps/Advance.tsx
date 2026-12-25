@@ -68,8 +68,14 @@ function AdvanceSheet(props: { offer: Offer; busy: boolean; onSend: () => void; 
           <Fact term={copy.sheet.link} details={copy.sheet.openFor(offer.hours)} />
         </dl>
         <p className={classes(typeLook("secondary", sheetLook.body), sheetLook.accepts)}>{copy.sheet.refundable}</p>
-        <Button variant="primary" size="action" busy={props.busy} onClick={props.onSend}>
-          {props.busy ? closeOut.payment.sending : copy.sheet.send}
+        <Button
+          variant="primary"
+          size="action"
+          busy={props.busy}
+          busyLabel={closeOut.payment.sending}
+          onClick={props.onSend}
+        >
+          {copy.sheet.send}
         </Button>
       </SheetPanel>
     </Sheet>
@@ -223,15 +229,16 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
         <span className={typeLook("secondary", classes(strong, paid ? styles.paid : styles.notPaid))}>{state}</span>
         {button !== undefined && !blocked && (
           <Button
-            variant="outline"
+            variant="secondary"
             size="control"
             busy={busy && step === null}
+            busyLabel={closeOut.payment.sending}
             onClick={() => {
               if (standing === "sent") void resend();
               else setStep("offer");
             }}
           >
-            {busy && step === null ? closeOut.payment.sending : button}
+            {button}
           </Button>
         )}
       </div>

@@ -181,7 +181,7 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
       <div className={styles.buttons}>
         {kit.returned.length > 0 && (
           <Button
-            variant="outline"
+            variant="secondary"
             size="action"
             className={styles.pair}
             busy={busy}
@@ -193,7 +193,7 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
         )}
         {expired.length > 0 && (
           <Button
-            variant="outline"
+            variant="secondary"
             size="action"
             className={styles.pair}
             busy={busy}

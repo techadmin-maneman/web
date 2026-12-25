@@ -223,7 +223,7 @@ function Removed(props: { off: readonly ListItem[]; shut: boolean; onPutBack: (i
             <span>{item.label}</span>
             <Button
               icon={ACTION_ICONS.undo2}
-              variant="outline"
+              variant="secondary"
               size="small"
               aria-label={copy.putBack(item.label)}
               disabled={props.shut}
@@ -273,9 +273,8 @@ function AddButton(props: { editor: Props; adding: boolean; onAdd: () => void; r
     <Button
       ref={props.ref}
       icon={ACTION_ICONS.plus}
-      variant="outline"
+      variant="secondary"
       size="small"
-      narrow
       disabled={props.adding || props.editor.list.items.length >= props.editor.most}
       onClick={props.onAdd}
     >

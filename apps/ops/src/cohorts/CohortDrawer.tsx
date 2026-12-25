@@ -70,7 +70,7 @@ function PeopleFoot(props: {
       key={opens}
       ref={opens === props.from ? cameFrom : null}
       icon={icon}
-      variant="outline"
+      variant="secondary"
       size="small"
       onClick={() => {
         props.onOpen(opens);

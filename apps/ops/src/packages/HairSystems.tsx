@@ -98,7 +98,7 @@ function HairSystemFoot(props: {
       {!piece.offered && access.mayCall("POST /api/consumables/{code}/restore") && (
         <Button
           icon={ACTION_ICONS.archiveArrowUp}
-          variant="outline"
+          variant="secondary"
           size="small"
           busy={busy}
           onClick={() => void restore()}
@@ -235,7 +235,7 @@ export function HairSystems(props: {
       )}
       {access.mayCall("POST /api/hair-systems") && (
         <div className={styles.addRow}>
-          <Button icon={ACTION_ICONS.plus} variant="outline" size="small" onClick={props.onAdd}>
+          <Button icon={ACTION_ICONS.plus} variant="secondary" size="small" onClick={props.onAdd}>
             {copy.add}
           </Button>
         </div>

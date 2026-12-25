@@ -170,7 +170,7 @@ export function PurchasingScreen() {
           )}
           {access.mayCall("POST /api/purchase-orders") && (
             <PageActions>
-              <DrawerButton icon={ACTION_ICONS.shoppingCart} primary label={copy.draft.title}>
+              <DrawerButton icon={ACTION_ICONS.shoppingCart} variant="primary" label={copy.draft.title}>
                 {(close) => (
                   <DraftOrder
                     orders={current}

@@ -26,7 +26,7 @@ export function WriteTask({ me, staff }: { readonly me: string | null; readonly 
     <>
       <PageActions>
         <Button
-          variant="outline"
+          variant="secondary"
           size="small"
           icon={ICONS.plus}
           onClick={() => {

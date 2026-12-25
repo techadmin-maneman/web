@@ -41,7 +41,7 @@ export function RemedyDecision(props: { group: TaskGroup["group"]; task: Task; o
       </Button>
       <Button
         icon={ACTION_ICONS.circleX}
-        variant="outline"
+        variant="secondary"
         size="small"
         disabled={busy}
         onClick={() => void decide(false)}

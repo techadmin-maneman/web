@@ -248,7 +248,6 @@ function Weeks({ from, today, jobs }: { readonly from: string; readonly today: s
       <IconButton
         className={classes(styles.week, styles.earlier)}
         d={GLYPHS.chevron}
-        size="md"
         label={copy.earlier}
         onClick={() => {
           redirect(`/week/${addDays(from, -SCHEDULE_DAYS)}`);
@@ -260,7 +259,6 @@ function Weeks({ from, today, jobs }: { readonly from: string; readonly today: s
       <IconButton
         className={styles.week}
         d={GLYPHS.chevron}
-        size="md"
         label={copy.later}
         disabled={from === today}
         onClick={() => {

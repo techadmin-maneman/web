@@ -136,7 +136,7 @@ function Remove({ asks, body, busy, onYes }: Pick<Removing, "asks" | "body"> & {
   return (
     <>
       <Button
-        variant="outline"
+        variant="secondary"
         size="small"
         icon={ACTION_ICONS.trash}
         disabled={busy}

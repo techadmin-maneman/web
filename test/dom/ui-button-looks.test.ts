@@ -11,7 +11,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { Button, ButtonLink, BUTTON_VARIANTS } from "../../packages/ui/Button.tsx";
+import { Button, ButtonLink, BUTTON_VARIANTS, type ButtonVariant } from "../../packages/ui/Button.tsx";
 
 const withoutComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -23,7 +23,7 @@ interface Rule {
 /** Each rule of a stylesheet; a rule inside a layer or a query counts too. */
 function rulesOf(css: string): Rule[] {
   return [...withoutComments(css).matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map(([, selectors = "", body = ""]) => ({
-    selectors: selectors.split(",").map((selector) => selector.trim()),
+    selectors: selectors.split(/,(?![^(]*\))/).map((selector) => selector.trim()),
     declarations: body
       .split(";")
       .map((declaration) => declaration.trim())
@@ -42,29 +42,59 @@ function declarationsOf(selector: string): string[] {
   return buttonRules.find((rule) => rule.selectors.includes(selector))?.declarations ?? [];
 }
 
-describe.each(BUTTON_VARIANTS)("the %s button", (variant) => {
-  it("shows it is pressed", () => {
-    expect(selectors.some((selector) => selector.includes(`.${variant}:active`))).toBe(true);
-  });
+/** A look's own fill and pressed fill, and its words' colour. */
+const LOOKS: Readonly<Record<ButtonVariant, readonly [fill: string | undefined, pressed: string, words: string]>> = {
+  primary: ["var(--ui-strong)", "var(--ui-strong-pressed)", "var(--ui-on-strong)"],
+  secondary: ["var(--ui-quiet)", "var(--ui-pressed)", "var(--ui-text)"],
+  gold: ["var(--gilt)", "var(--gilt-pressed)", "var(--ink)"],
+  onNavy: [undefined, "var(--white-016)", "var(--white)"],
+  destructive: ["var(--red-700)", "var(--sos-900)", "var(--white)"],
+};
 
-  it("shows a pointer resting on it, where there is a pointer to rest", () => {
-    expect(css).toMatch(/@media \(hover: hover\)/);
-    expect(selectors.some((selector) => selector.includes(`.${variant}:hover`))).toBe(true);
+const valueIn = (selector: string, property: string) =>
+  declarationsOf(selector)
+    .find((declaration) => declaration.startsWith(`${property}:`))
+    ?.slice(property.length + 1)
+    .trim();
+
+const USABLE = ':not(:disabled, [aria-disabled="true"], [aria-busy="true"])';
+
+describe.each(BUTTON_VARIANTS)("the %s button", (variant) => {
+  it("has a fill, a pressed fill and its words' colour", () => {
+    const own = ["--button-fill", "--button-pressed", "color"].map((name) => valueIn(`.${variant}`, name));
+    expect(own).toEqual(LOOKS[variant]);
   });
 
   it("looks unusable when it is", () => {
     expect(selectors.some((selector) => selector.includes(`.${variant}:disabled`))).toBe(true);
+    expect(selectors.some((selector) => selector.includes(`.${variant}[aria-disabled="true"]`))).toBe(true);
   });
+
+  it.each(["action", "control", "small"] as const)(
+    "is drawn %s in every state by classes the stylesheet has",
+    (size) => {
+      for (const state of [{}, { disabled: true }, { busy: true }, { settling: true }]) {
+        const markup = renderToStaticMarkup(createElement(Button, { variant, size, ...state }, "Save"));
+        const own = /class="([^"]*)"/.exec(markup)?.[1]?.split(" ") ?? [];
+        expect(own).toHaveLength(3);
+        expect(markup).toContain("Save");
+      }
+    },
+  );
 });
 
-describe("an unusable button on ink", () => {
-  it("looks one way, whichever look it has", () => {
-    const looks = [".light", ".gold", ".outlineOnInk"].map((look) =>
-      declarationsOf(`${look}:disabled`).filter((declaration) => /^(background|color)\s*:/.test(declaration)),
-    );
-    expect(looks[0]).toEqual(["background: var(--ink-disabled)", "color: var(--ink-tag)"]);
-    expect(looks[1]).toEqual(looks[0]);
-    expect(looks[2]).toEqual(looks[0]);
+describe("a press", () => {
+  it("fills the button at once, with nothing eased but the way back", () => {
+    expect(css).toContain(`.button:active${USABLE}`);
+    const at = css.indexOf(`.button:active${USABLE}`);
+    const rule = css.slice(at, css.indexOf("}", at));
+    expect(rule).toContain("background: var(--button-pressed)");
+    expect(rule).toContain("transition: none");
+  });
+
+  it("is half shown by a pointer resting on it, where there is a pointer to rest", () => {
+    expect(css).toMatch(/@media \(hover: hover\)/);
+    expect(css).toContain("color-mix(in srgb, var(--button-pressed), var(--button-fill))");
   });
 });
 
@@ -76,12 +106,6 @@ describe("a busy button", () => {
     expect(markup).toContain('aria-busy="true"');
   });
 
-  it("looks busy on a phone, which shows no cursor", () => {
-    expect(declarationsOf('.button[aria-busy="true"]:not(:disabled):not([aria-disabled="true"])')).toContain(
-      "opacity: var(--busy-opacity)",
-    );
-  });
-
   it("says nothing of it when it is not", () => {
     const markup = renderToStaticMarkup(createElement(Button, { variant: "primary", size: "action" }, "Pay"));
     expect(markup).not.toContain("aria-busy");
@@ -90,13 +114,15 @@ describe("a busy button", () => {
 
 describe("a button", () => {
   it("submits nothing unless asked to", () => {
-    const markup = renderToStaticMarkup(createElement(Button, { variant: "outline", size: "small" }, "Try again"));
+    const markup = renderToStaticMarkup(createElement(Button, { variant: "secondary", size: "small" }, "Try again"));
     expect(markup).toContain('type="button"');
   });
 
   it("can be a link drawn as a button, with the same look", () => {
-    const button = renderToStaticMarkup(createElement(Button, { variant: "outline", size: "small" }, "x"));
-    const link = renderToStaticMarkup(createElement(ButtonLink, { variant: "outline", size: "small", href: "/" }, "x"));
+    const button = renderToStaticMarkup(createElement(Button, { variant: "secondary", size: "small" }, "x"));
+    const link = renderToStaticMarkup(
+      createElement(ButtonLink, { variant: "secondary", size: "small", href: "/" }, "x"),
+    );
     const classOf = (markup: string) => /class="([^"]*)"/.exec(markup)?.[1];
     expect(classOf(link)).toBe(classOf(button));
     expect(link).toContain('href="/"');
@@ -110,8 +136,7 @@ const HANDS_ITS_CLASS_TO_A_BUTTON = new Set(["Button", "ButtonLink", "BookButton
 const LOOK_PROPERTIES = new Set(["background", "background-color", "color", "border", "border-color"]);
 
 /**
- * The classes that do, each for a look its board draws. None: a look a board draws that Button had not is one of
- * Button's variants now (quiet, dangerOnInk), and an unusable button on ink looks as every other does.
+ * The classes that do, each for a look its board draws. None: every look a board draws is a variant of the button.
  */
 const DRAWN_BY_A_BOARD = new Set<string>([]);
 

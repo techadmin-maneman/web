@@ -2,13 +2,12 @@
 // the Hair patches tab's last column. Marking asks why, from the job sheet's list, and the day, in a drawer beside the
 // page; the client is then owed a replacement as for one the technician recorded. Undo takes it back at once.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DateInput, Field, Select } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Refused } from "@maneman/ui/Refusal";
-import { RowButton } from "@maneman/ui/Button";
+import { Button, RowButton } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
@@ -112,9 +111,9 @@ function MarkForm(props: {
           </Field>
         </div>
         <FormActions>
-          <SubmitButton icon={ACTION_ICONS.triangleExclamationPoint} disabled={busy || reason === "" || on === ""}>
+          <Button type="submit" variant="primary" disabled={busy || reason === "" || on === ""}>
             {busy ? copy.marking : copy.mark}
-          </SubmitButton>
+          </Button>
           <CancelButton disabled={busy} onClick={props.onCancel} />
         </FormActions>
         <Refused failed={failure} errors={copy.errors} boxes={BOXES} />

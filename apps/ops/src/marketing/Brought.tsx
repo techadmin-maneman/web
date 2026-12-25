@@ -186,7 +186,7 @@ function ColumnsPanel({ b, then }: { b: Brought; then: string | null }) {
         <IconButton
           edged
           d={ACTION_ICONS.columns3}
-          size="sm"
+          size="small"
           label={copy.brought.columns}
           onClick={() => {
             setSheet(true);

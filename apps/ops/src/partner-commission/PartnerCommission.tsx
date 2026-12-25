@@ -358,7 +358,7 @@ export function PartnerCommission() {
           {statements.statements.length > 0 && (
             <Button
               icon={ACTION_ICONS.download}
-              variant="outline"
+              variant="secondary"
               size="control"
               onClick={() => {
                 saveFile(copy.downloadName(statements.month), monthCsv(statements.statements), "text/csv");

@@ -77,12 +77,12 @@ function SupplierHead(props: { supplier: Supplier; orders: Loaded<Orders>; retry
   return (
     <PageActions>
       {supplier.contact_phone !== null && (
-        <ButtonLink variant="outline" size="small" href={`tel:${supplier.contact_phone}`} icon={ACTION_ICONS.phone}>
+        <ButtonLink variant="secondary" size="small" href={`tel:${supplier.contact_phone}`} icon={ACTION_ICONS.phone}>
           {clients.head.call}
         </ButtonLink>
       )}
       {mayDraft && supplier.retired_at === null && (
-        <DrawerButton icon={ACTION_ICONS.shoppingCart} primary label={po.draft.title}>
+        <DrawerButton icon={ACTION_ICONS.shoppingCart} variant="primary" label={po.draft.title}>
           {(close) => (
             <Read loaded={props.orders} retry={props.retry}>
               {(orders) => (

@@ -100,7 +100,7 @@ export function AsideList(props: {
       actions={
         <OpsLink
           to={sectionOf(props.page).path}
-          className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
+          className={buttonLook({ variant: "secondary", size: "small", iconOnly: true })}
           icon={ACTION_ICONS.arrowUpRight}
         >
           {copy.openPage(SECTION_NAMES[props.page])}

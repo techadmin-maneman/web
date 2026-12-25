@@ -69,14 +69,14 @@ export function TrayDrawer({ each, onAssign, onAssignTo, technicians, onClose }:
       foot={
         <div className={styles.drawerActions}>
           {onAssign !== null && (
-            <Button icon={ACTION_ICONS.userCheck} variant="outline" size="small" onClick={onAssign}>
+            <Button icon={ACTION_ICONS.userCheck} variant="secondary" size="small" onClick={onAssign}>
               {copy.assign}
             </Button>
           )}
           {person !== null && (
             <>
               <ButtonLink
-                variant="outline"
+                variant="secondary"
                 size="small"
                 href={whatsappChat(person.mobile)}
                 target="_blank"

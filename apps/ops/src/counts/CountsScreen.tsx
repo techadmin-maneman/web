@@ -72,7 +72,7 @@ function Loaded(props: {
     <div className={form.screen}>
       {access.mayCall("POST /api/count-tasks") && (
         <PageActions>
-          <DrawerButton icon={ACTION_ICONS.clipboardCheck} label={copy.startTitle} primary>
+          <DrawerButton icon={ACTION_ICONS.clipboardCheck} label={copy.startTitle} variant="primary">
             {(done) => (
               <StartCount
                 countTasks={countTasks}

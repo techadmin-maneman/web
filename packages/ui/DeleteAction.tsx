@@ -71,7 +71,8 @@ function Asking(props: {
       )}
       <div className={styles.actions}>
         <Button
-          variant={props.tone}
+          variant={props.tone === "danger" ? "secondary" : props.tone}
+          tone={props.tone === "danger" ? "danger" : undefined}
           size="small"
           className={styles.quiet}
           icon={props.icon}
@@ -106,7 +107,8 @@ function Opener(props: {
     <Button
       ref={props.focus.opener}
       disabled={props.disabled}
-      variant={props.tone === "primary" ? "outline" : "danger"}
+      variant="secondary"
+      tone={props.tone === "primary" ? undefined : "danger"}
       size="small"
       inRow={props.beside}
       className={classes(styles.quiet, props.beside && styles.beside)}

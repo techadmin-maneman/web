@@ -68,7 +68,7 @@ function Stopped(props: {
           )}
           {toCorrect !== null && (
             <Button
-              variant="outline"
+              variant="secondary"
               size="small"
               className={styles.button}
               onClick={() => {
@@ -78,7 +78,7 @@ function Stopped(props: {
               {PHOTO_STEPS.has(toCorrect) ? copy.retake : copy.correct}
             </Button>
           )}
-          <Button variant="outline" size="small" className={styles.button} onClick={props.onForget}>
+          <Button variant="secondary" size="small" className={styles.button} onClick={props.onForget}>
             {copy.forget.open}
           </Button>
         </div>
@@ -169,7 +169,7 @@ function WaitingJob(props: {
       )}
       {state === "uploading" && (
         <Button
-          variant="outline"
+          variant="secondary"
           size="small"
           className={styles.button}
           busy={trying}

@@ -296,7 +296,7 @@ export function AddOnPanels(props: {
     <>
       {mayAdd && (
         <PageActions>
-          <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add}>
+          <DrawerButton icon={ACTION_ICONS.plus} variant="primary" label={copy.add}>
             {(close) => (
               <AddAddOn
                 catalogue={props.catalogue}

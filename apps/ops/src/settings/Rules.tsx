@@ -71,9 +71,8 @@ function Standard({ rule, onSaved }: { readonly rule: OpsSetting; readonly onSav
           <span className={typeLook("body", styles.wasReset)}>{copy.wasReset}</span>
           <Button
             icon={ACTION_ICONS.undo2}
-            variant="quiet"
+            variant="secondary"
             size="small"
-            narrow
             busy={busy}
             onClick={() => void send(undo)}
           >
@@ -84,9 +83,8 @@ function Standard({ rule, onSaved }: { readonly rule: OpsSetting; readonly onSav
         <>
           <Button
             icon={ACTION_ICONS.rotateCcw}
-            variant="quiet"
+            variant="secondary"
             size="small"
-            narrow
             busy={busy}
             aria-label={copy.resetLabel(rule.title)}
             onClick={() => void send(null)}

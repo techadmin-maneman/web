@@ -236,7 +236,7 @@ function LinesEditor(props: {
         <Button
           ref={add}
           icon={ACTION_ICONS.plus}
-          variant="outline"
+          variant="secondary"
           size="small"
           onClick={() => {
             const next = supplier.items.find((each) => !lines.some((line) => line.code === each.consumable_code));

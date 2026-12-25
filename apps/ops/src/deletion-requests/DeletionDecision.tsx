@@ -112,7 +112,7 @@ export function RejectReason(props: {
       <div className={shared.actions}>
         <Button
           icon={ACTION_ICONS.circleX}
-          variant="outline"
+          variant="secondary"
           size="small"
           disabled={sending || reason.trim() === ""}
           onClick={props.onReject}
@@ -147,7 +147,7 @@ export function Choices(props: {
       </Button>
       <Button
         icon={ACTION_ICONS.circleX}
-        variant="outline"
+        variant="secondary"
         size="small"
         ref={props.openers.reject}
         aria-label={copy.rejectLabel(props.name)}

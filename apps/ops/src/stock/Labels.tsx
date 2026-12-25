@@ -66,14 +66,15 @@ function Unlabelled(props: {
               <FormActions>
                 <Button
                   icon={ACTION_ICONS.printer}
-                  variant="outline"
+                  variant="secondary"
                   size="small"
                   busy={sending}
+                  busyLabel={copy.labelling}
                   disabled={busy}
                   aria-label={sending ? undefined : copy.labelThemOf(name, toLabel)}
                   onClick={() => void label(code, toLabel)}
                 >
-                  {sending ? copy.labelling : copy.labelThem(toLabel)}
+                  {copy.labelThem(toLabel)}
                 </Button>
               </FormActions>
             )}

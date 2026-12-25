@@ -77,11 +77,11 @@ function Contacts({ person }: { readonly person: NonNullable<Props["job"]["block
   const copy = dispatch.drawer;
   return (
     <div className={styles.contacts}>
-      <ButtonLink variant="outline" size="small" href={`tel:${person.mobile}`} icon={ACTION_ICONS.phone}>
+      <ButtonLink variant="secondary" size="small" href={`tel:${person.mobile}`} icon={ACTION_ICONS.phone}>
         {copy.call(firstNameOf(person.name))}
       </ButtonLink>
       <ButtonLink
-        variant="outline"
+        variant="secondary"
         size="small"
         href={whatsappChat(person.mobile)}
         target="_blank"
@@ -107,7 +107,8 @@ function Foot(props: Props) {
       {change === "cancel" && (
         <Button
           icon={ACTION_ICONS.calendarX}
-          variant="danger"
+          variant="secondary"
+          tone="danger"
           size="small"
           onClick={() => {
             onChange(change);
@@ -120,7 +121,7 @@ function Foot(props: Props) {
         {change === "close" && (
           <Button
             icon={ACTION_ICONS.circleCheck}
-            variant="outline"
+            variant="secondary"
             size="small"
             onClick={() => {
               onChange(change);
@@ -130,12 +131,12 @@ function Foot(props: Props) {
           </Button>
         )}
         {onLetIn !== null && (
-          <Button icon={ACTION_ICONS.logIn} variant="outline" size="small" onClick={onLetIn}>
+          <Button icon={ACTION_ICONS.logIn} variant="secondary" size="small" onClick={onLetIn}>
             {copy.letIn}
           </Button>
         )}
         {movesIfCheckInCleared(block) && onMoveAnyway !== null && (
-          <Button icon={ACTION_ICONS.calendarSync} variant="outline" size="small" onClick={onMoveAnyway}>
+          <Button icon={ACTION_ICONS.calendarSync} variant="secondary" size="small" onClick={onMoveAnyway}>
             {copy.moveAnyway}
           </Button>
         )}
@@ -192,7 +193,7 @@ export function BlockDrawer(props: Props) {
           {onTold !== null && (
             <Button
               icon={ACTION_ICONS.phoneOutgoing}
-              variant="outline"
+              variant="secondary"
               size="small"
               onClick={() => {
                 if (block.untold !== null) onTold(block.untold.move_id);
@@ -214,7 +215,7 @@ export function BlockDrawer(props: Props) {
           {onWithdraw !== null && (
             <Button
               icon={ACTION_ICONS.calendarX}
-              variant="outline"
+              variant="secondary"
               size="small"
               onClick={() => {
                 if (block.proposal !== null) onWithdraw(block.proposal.id);

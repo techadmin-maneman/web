@@ -214,7 +214,6 @@ export function PhoneSearch({ edged = false }: { readonly edged?: boolean }) {
     <>
       <IconButton
         d={ACTION_ICONS.search}
-        size="md"
         edged={edged}
         className={edged ? styles.field : undefined}
         label={shell.search}

@@ -219,7 +219,7 @@ function Earlier({ waiting, fetching, onMore }: { waiting: number; fetching: boo
   return (
     <Button
       icon={ACTION_ICONS.chevronDown}
-      variant="outline"
+      variant="secondary"
       size="small"
       className={styles.secondary}
       onClick={onMore}

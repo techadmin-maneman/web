@@ -174,7 +174,7 @@ function StartChange({
           />
         )}
       </Field>
-      <Button variant="outline" size="action" className={styles.primary} type="submit" disabled={busy}>
+      <Button variant="secondary" size="action" className={styles.primary} type="submit" disabled={busy}>
         {copy.start}
       </Button>
     </form>

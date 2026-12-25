@@ -174,7 +174,7 @@ function ItemPanel(props: {
 function AddAction({ current, onAdded }: { current: ConsumableList; onAdded: (next: ConsumableList) => void }) {
   return (
     <PageActions>
-      <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add}>
+      <DrawerButton icon={ACTION_ICONS.plus} variant="primary" label={copy.add}>
         {(done) => (
           <AddConsumable
             maxUnitCost={current.max_unit_cost}

@@ -69,7 +69,7 @@ export function RaisePhotos({
             <IconButton
               className={styles.remove}
               d={ICONS.cross}
-              size="sm"
+              size="small"
               label={copy.removePhoto(index + 1)}
               onClick={() => {
                 onChange(photos.filter((_, at) => at !== index));

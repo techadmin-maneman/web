@@ -79,7 +79,7 @@ function footFor(stage: Stage, job: Job, queued: readonly Queued[]): ReactNode {
   if (stage === "closed") {
     return (
       <Button
-        variant="outline"
+        variant="secondary"
         size="action"
         onClick={() => {
           go(`/jobs/${job.id}/done`);

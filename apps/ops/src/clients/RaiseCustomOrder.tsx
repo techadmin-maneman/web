@@ -205,10 +205,11 @@ export function RaiseCustomOrder({
           variant="primary"
           size="small"
           busy={busy}
+          busyLabel={copy.raise.raising}
           disabled={!ready}
           onClick={() => void raise()}
         >
-          {busy ? copy.raise.raising : sendWords}
+          {sendWords}
         </Button>
         <CancelButton disabled={busy} onClick={onClose} />
       </FormActions>

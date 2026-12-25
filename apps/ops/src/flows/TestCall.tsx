@@ -69,7 +69,7 @@ export function TestCall({ at, name, call, onMoved, onClose }: Props) {
   if (ended !== null) {
     const again = (
       <Button
-        variant="outline"
+        variant="secondary"
         size="small"
         icon={ACTION_ICONS.send}
         onClick={() => {

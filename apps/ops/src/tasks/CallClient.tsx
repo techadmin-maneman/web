@@ -29,7 +29,7 @@ export function CallClient({ task, subject, primary = false }: { task: Task; sub
   return (
     <ButtonLink
       icon={ACTION_ICONS.phone}
-      variant={primary ? "primary" : "outline"}
+      variant={primary ? "primary" : "secondary"}
       size="small"
       inRow
       href={`tel:${mobile}`}

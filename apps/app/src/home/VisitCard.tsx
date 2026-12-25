@@ -72,7 +72,7 @@ function Reschedule(props: {
   const { me, offline } = useSession();
   if (offline) {
     return (
-      <Button variant="outlineOnInk" size="control" className={styles.action} disabled>
+      <Button variant="onNavy" size="control" className={styles.action} disabled>
         {props.label}
       </Button>
     );
@@ -80,7 +80,7 @@ function Reschedule(props: {
   if (props.changing === null || !me.booking.self_serve_kinds.includes(props.changing.type)) {
     return (
       <ButtonLink
-        variant="outlineOnInk"
+        variant="onNavy"
         size="control"
         className={styles.action}
         href={whatsappWith(messages.reschedule(props.what, props.date))}
@@ -91,7 +91,7 @@ function Reschedule(props: {
     );
   }
   return (
-    <Button variant="outlineOnInk" size="control" className={styles.action} onClick={props.onOpen}>
+    <Button variant="onNavy" size="control" className={styles.action} onClick={props.onOpen}>
       {props.label}
     </Button>
   );
@@ -108,13 +108,7 @@ export interface NotingVisit {
 
 function NoteOnWhatsApp({ message }: { message: string }) {
   return (
-    <ButtonLink
-      variant="outlineOnInk"
-      size="control"
-      className={styles.action}
-      href={whatsappWith(message)}
-      rel="noopener"
-    >
+    <ButtonLink variant="onNavy" size="control" className={styles.action} href={whatsappWith(message)} rel="noopener">
       {home.note}
     </ButtonLink>
   );
@@ -142,7 +136,7 @@ export function AddNote(props: {
         <NoteOnWhatsApp message={message} />
       ) : (
         <Button
-          variant="outlineOnInk"
+          variant="onNavy"
           size="control"
           className={styles.action}
           onClick={() => {

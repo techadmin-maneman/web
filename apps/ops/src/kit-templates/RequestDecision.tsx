@@ -134,7 +134,7 @@ export function RequestDecision(props: {
         {access.mayCall("POST /api/technicians/{id}/kit/requests/{request}/decline") && (
           <Button
             icon={ACTION_ICONS.circleX}
-            variant="outline"
+            variant="secondary"
             size="small"
             autoFocus={putAway === "decline"}
             onClick={() => {

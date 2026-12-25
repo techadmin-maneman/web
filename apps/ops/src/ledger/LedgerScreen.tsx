@@ -411,7 +411,7 @@ export function LedgerScreen() {
         <PageActions>
           <Button
             icon={ACTION_ICONS.download}
-            variant="outline"
+            variant="secondary"
             size="small"
             onClick={() => {
               exportCsv(loaded.value);

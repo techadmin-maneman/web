@@ -44,8 +44,8 @@ function Offer(props: {
         {offer.price > 0 && <Fact term={copy.payment} details={copy.byLink} />}
       </dl>
       {problem !== null && <InlineMessage tone="error">{copy.failed[problem]}</InlineMessage>}
-      <Button variant="primary" size="action" busy={busy} onClick={onChange}>
-        {busy ? copy.changing : copy.change}
+      <Button variant="primary" size="action" busy={busy} busyLabel={copy.changing} onClick={onChange}>
+        {copy.change}
       </Button>
     </>
   );

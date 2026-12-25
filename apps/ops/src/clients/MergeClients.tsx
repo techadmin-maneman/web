@@ -193,10 +193,11 @@ export function MergeFoot({ merge, onBack }: { merge: Merge; onBack: () => void 
         variant="primary"
         size="small"
         busy={merge.busy}
+        busyLabel={copy.sending}
         disabled={merge.records.state !== "loaded" || !merge.spoke}
         onClick={() => void merge.send()}
       >
-        {merge.busy ? copy.sending : copy.send}
+        {copy.send}
       </Button>
       <BackButton disabled={merge.busy} onClick={onBack} />
     </>

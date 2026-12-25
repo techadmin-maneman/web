@@ -28,7 +28,7 @@ function AddAction({ tools, onAdded }: { tools: Tools; onAdded: (tools: Tools, c
     <PageActions>
       <DrawerButton
         icon={ACTION_ICONS.plus}
-        primary
+        variant="primary"
         label={copy.add.title}
         waitsFor={tools.items.length === 0 ? copy.add.noItems : null}
       >

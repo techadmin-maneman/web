@@ -82,7 +82,7 @@ function CannotServiceSheet(props: {
             </span>
           </span>
           {!taken && (
-            <Button variant="outline" size="control" onClick={props.onTake}>
+            <Button variant="secondary" size="control" onClick={props.onTake}>
               {copy.take}
             </Button>
           )}

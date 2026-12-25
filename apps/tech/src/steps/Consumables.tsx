@@ -60,7 +60,7 @@ function Figure({ name, count, onChange }: { name: string; count: number; onChan
   if (typing === null) {
     return (
       <Button
-        variant="outline"
+        variant="secondary"
         size="control"
         className={shared.number}
         aria-label={copy.consumables.type(theirs(name))}
@@ -145,8 +145,6 @@ function Stepper({
           edged
           className={styles.step}
           d={ICONS.minus}
-          size="md"
-          weight="heavy"
           label={copy.consumables.less(theirs(name), step, unit)}
           aria-describedby={said}
           onClick={() => {
@@ -158,8 +156,6 @@ function Stepper({
           edged
           className={styles.step}
           d={ICONS.plus}
-          size="md"
-          weight="heavy"
           label={copy.consumables.more(theirs(name), step, unit)}
           aria-describedby={said}
           onClick={() => {
@@ -187,7 +183,7 @@ function Picks({
       {others.map((each) => (
         <li key={each.code}>
           <Button
-            variant="outline"
+            variant="secondary"
             size="control"
             className={shared.pick}
             aria-label={copy.consumables.addOne(theirs(sayKnown(each.name)))}

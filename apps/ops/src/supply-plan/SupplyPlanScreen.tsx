@@ -165,7 +165,7 @@ function SupplyPlanLoaded(props: {
     <div className={form.screen}>
       {mayDraft && plan !== null && (
         <PageActions>
-          <Button icon={ACTION_ICONS.shoppingCart} variant="outline" size="small" busy={busy} onClick={draft}>
+          <Button icon={ACTION_ICONS.shoppingCart} variant="secondary" size="small" busy={busy} onClick={draft}>
             {copy.draft}
           </Button>
         </PageActions>

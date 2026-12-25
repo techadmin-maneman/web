@@ -157,7 +157,7 @@ export function KindButtons({ kind, acts, phone }: { kind: Kind; acts: KindActs;
   if (kind.retired !== null) {
     return (
       <PageActions>
-        <Button variant="outline" size="small" busy={acts.busy} onClick={() => void acts.restore()}>
+        <Button variant="secondary" size="small" busy={acts.busy} onClick={() => void acts.restore()}>
           {copy.restore.button}
         </Button>
       </PageActions>

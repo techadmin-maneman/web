@@ -87,7 +87,7 @@ export function Needs({ board }: { readonly board: Tasks }) {
       actions={
         <OpsLink
           to={sectionOf("tasks").path}
-          className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
+          className={buttonLook({ variant: "secondary", size: "small", iconOnly: true })}
           icon={ACTION_ICONS.arrowUpRight}
         >
           {copy.allTasks}

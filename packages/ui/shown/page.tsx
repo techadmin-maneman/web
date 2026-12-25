@@ -118,7 +118,7 @@ const settingsMenu = (
 
 const changes = (
   <ChangeBar count={FACTS.changes}>
-    <Button variant="outline" size="small">
+    <Button variant="secondary" size="small">
       {ACTS.cancel}
     </Button>
     <Button variant="primary" size="small">

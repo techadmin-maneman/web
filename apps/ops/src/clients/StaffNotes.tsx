@@ -71,8 +71,15 @@ function NoteForm({
         )}
       </Field>
       <div className={styles.noteActions}>
-        <Button icon={ACTION_ICONS.check} variant="primary" size="small" busy={busy} onClick={() => void save()}>
-          {busy ? copy.saving : copy.save}
+        <Button
+          icon={ACTION_ICONS.check}
+          variant="primary"
+          size="small"
+          busy={busy}
+          busyLabel={copy.saving}
+          onClick={() => void save()}
+        >
+          {copy.save}
         </Button>
         <CancelButton disabled={busy} onClick={onCancel} />
       </div>

@@ -44,7 +44,7 @@ export function ProposedMove({ visitId, proposal }: { visitId: string; proposal:
       </div>
       {answered !== "gone" && (
         <Button
-          variant="light"
+          variant="gold"
           size="control"
           className={styles.accept}
           busy={answered === "accepting"}

@@ -203,7 +203,7 @@ export function Partners() {
     <>
       <PageActions>
         {mayAdd && (
-          <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add} title={copy.form.addTitle}>
+          <DrawerButton icon={ACTION_ICONS.plus} variant="primary" label={copy.add} title={copy.form.addTitle}>
             {(close) => (
               <AddPartner
                 limits={list.limits}

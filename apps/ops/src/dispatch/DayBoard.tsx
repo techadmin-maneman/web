@@ -122,7 +122,7 @@ function rowCells(props: Props, row: BoardRow, steps: readonly number[], visits:
         look: "free",
         children: (
           <Button
-            variant="outline"
+            variant="secondary"
             size="small"
             inRow
             icon={ACTION_ICONS.plus}

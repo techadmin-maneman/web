@@ -85,7 +85,7 @@ const drawer = (wide: boolean) => (
     onDismiss={nothing}
     foot={
       <>
-        <Button variant="outline" size="control">
+        <Button variant="secondary" size="control">
           {ACTS.cancel}
         </Button>
         <Button variant="primary" size="control">
@@ -184,7 +184,7 @@ export const sheets: readonly Sample[] = [
     [
       "The page’s main one",
       () => (
-        <DrawerButton primary label={FACTS.service}>
+        <DrawerButton variant="primary" label={FACTS.service}>
           {() => <p>{LONG_LINE}</p>}
         </DrawerButton>
       ),
@@ -203,7 +203,7 @@ export const sheets: readonly Sample[] = [
       STATES.rest,
       () => (
         <FormActions>
-          <Button variant="outline" size="control">
+          <Button variant="secondary" size="control">
             {ACTS.cancel}
           </Button>
           <Button variant="primary" size="control">

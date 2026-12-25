@@ -113,7 +113,8 @@ function RefuseReason(props: {
       </Field>
       <div className={styles.actions}>
         <Button
-          variant="danger"
+          variant="secondary"
+          tone="danger"
           size="small"
           icon={ACTION_ICONS.circleX}
           disabled={props.sending || props.reason.trim() === ""}
@@ -178,13 +179,14 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
             variant="primary"
             size="small"
             busy={sending}
+            busyLabel={copy.deciding}
             onClick={() => void decide("approve")}
           >
-            {sending ? copy.deciding : copy.release}
+            {copy.release}
           </Button>
           <Button
             icon={ACTION_ICONS.circleX}
-            variant="outline"
+            variant="secondary"
             size="small"
             ref={refuseButton}
             disabled={sending}
@@ -239,7 +241,7 @@ function More(props: {
       <div className={form.recordFoot}>
         <Button
           icon={ACTION_ICONS.chevronDown}
-          variant="outline"
+          variant="secondary"
           size="small"
           disabled={props.loading}
           onClick={props.onMore}

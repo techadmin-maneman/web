@@ -48,7 +48,7 @@ function Chosen(props: { client: Found; busy: boolean; failure: Failure | null; 
             id={CHANGE_ID}
             aria-describedby={control["aria-describedby"]}
             aria-invalid={control["aria-invalid"]}
-            variant="outline"
+            variant="secondary"
             size="small"
             disabled={props.busy}
             onClick={props.onChange}

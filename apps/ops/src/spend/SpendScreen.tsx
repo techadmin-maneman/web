@@ -2,7 +2,7 @@
 // Google's and Meta's included, typed or imported from an ad account's CSV; a society activation's costs come with it
 // from Campaign links. The figures read only these rows. An entry is added whole, and taken off rather than changed.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { SelectField, TextField } from "@maneman/ui/FieldRows";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -178,9 +178,9 @@ function SpendForm({
         refused={(box) => boxError(copy.errors, failure, box)}
       />
       <FormActions>
-        <SubmitButton icon={ACTION_ICONS.plus} busy={busy} disabled={!isRupees(draft.amount)}>
-          {busy ? copy.adding : copy.add}
-        </SubmitButton>
+        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.adding} disabled={!isRupees(draft.amount)}>
+          {copy.add}
+        </Button>
         <CancelButton disabled={busy} onClick={onCancel} />
       </FormActions>
       <Refused failed={failure} errors={copy.errors} boxes={SPEND_BOXES} />
@@ -210,7 +210,7 @@ function Spend(props: { onImported: (rows: number, already: number) => void }) {
     <>
       {access.mayCall("POST /api/spend") && (
         <PageActions>
-          <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.addOne}>
+          <DrawerButton icon={ACTION_ICONS.plus} variant="primary" label={copy.addOne}>
             {(close) => (
               <SpendForm
                 list={list}

@@ -66,9 +66,8 @@ function Unreached({ reach, onChoose }: { reach: CityReach; onChoose: (pincodes:
       <div className={shared.actions}>
         <Button
           icon={ACTION_ICONS.squareCheck}
-          variant="outline"
+          variant="secondary"
           size="small"
-          narrow
           onClick={() => {
             onChoose(new Set(unreached.map((each) => each.pincode)));
           }}
@@ -95,9 +94,8 @@ function Within({ reach, onChoose }: { reach: CityReach; onChoose: (pincodes: Re
             </p>
             <Button
               icon={ACTION_ICONS.squareCheck}
-              variant="outline"
+              variant="secondary"
               size="small"
-              narrow
               disabled={theirs.length === 0}
               onClick={() => {
                 onChoose(new Set(theirs.map((each) => each.pincode)));

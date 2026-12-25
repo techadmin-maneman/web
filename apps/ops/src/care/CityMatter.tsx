@@ -3,7 +3,7 @@
 
 import { WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -61,14 +61,15 @@ function MatterFields(props: { conversationId: string; onSent: (city: string) =>
         </Field>
       </div>
       <FormActions>
-        <SubmitButton
-          icon={ACTION_ICONS.send}
+        <Button
+          type="submit"
+          variant="primary"
           busy={busy}
           disabled={note.trim() === ""}
           aria-describedby={describedBy("city-matter-waits", note.trim() === "")}
         >
           {copy.send}
-        </SubmitButton>
+        </Button>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="city-matter-waits" what={note.trim() === "" ? WAITING_FOR.note : null} />

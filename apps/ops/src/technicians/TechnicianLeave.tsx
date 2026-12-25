@@ -3,7 +3,6 @@
 // form says so before it is sent. Leave moves none of the jobs already booked: each waits on the Tasks board until
 // ops move it, and "Show on board" opens the board on that job's week, with their row in view and the job's drawer open.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { plainDate, plainRange } from "@maneman/web-kit/plain-date";
@@ -116,7 +115,7 @@ function Period({
         {mayTakeBack && step === "listed" && (
           <Button
             icon={ACTION_ICONS.undo2}
-            variant="outline"
+            variant="secondary"
             size="small"
             className={shared.quiet}
             aria-label={copy.takeLabel(period, technician.name)}
@@ -241,13 +240,15 @@ function LeaveActions(props: { sending: boolean; waitsFor: string | null; onCanc
   return (
     <>
       <div className={shared.actions}>
-        <SubmitButton
+        <Button
+          type="submit"
+          variant="primary"
           className={shared.save}
           disabled={sending || waitsFor !== null}
           aria-describedby={describedBy(waits, waitsFor !== null)}
         >
           {sending ? copy.saving : copy.save}
-        </SubmitButton>
+        </Button>
         <CancelButton disabled={sending} onClick={onCancel} />
       </div>
       <Missing id={waits} what={waitsFor} />
@@ -349,7 +350,7 @@ export function Leave({ technician }: { technician: TechnicianSummary }) {
     !recording && mayRecord ? (
       <Button
         icon={ACTION_ICONS.calendarOff}
-        variant="outline"
+        variant="secondary"
         size="small"
         className={shared.quiet}
         aria-label={copy.addLabel(technician.name)}

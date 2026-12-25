@@ -67,7 +67,8 @@ function RevokeAsked(props: { sending: boolean; onRevoke: () => void; onCancel: 
       <div className={shared.actions}>
         <Button
           icon={ACTION_ICONS.phoneOff}
-          variant="danger"
+          variant="secondary"
+          tone="danger"
           size="small"
           className={shared.revoke}
           disabled={props.sending}
@@ -126,7 +127,7 @@ function Phone(props: { phone: Device; technician: Technician; onTechnician: OnT
         <div className={shared.actions}>
           <Button
             icon={ACTION_ICONS.phoneOff}
-            variant="outline"
+            variant="secondary"
             size="small"
             className={shared.quiet}
             ref={opener}
@@ -177,7 +178,7 @@ function SignInStopped(props: {
         <div className={shared.actions}>
           <Button
             icon={ACTION_ICONS.logIn}
-            variant="outline"
+            variant="secondary"
             size="small"
             className={shared.quiet}
             disabled={allowing.step === "sending"}

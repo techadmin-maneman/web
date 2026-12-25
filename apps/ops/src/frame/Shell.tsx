@@ -9,7 +9,7 @@ import { Breadcrumbs, type Crumb } from "@maneman/ui/Breadcrumbs";
 import { Button } from "@maneman/ui/Button";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Badge } from "@maneman/ui/Badge";
-import { IconLink } from "@maneman/ui/IconLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { IconMark, Initials } from "@maneman/ui/Initials";
 import { PageHeader, PageTitle } from "@maneman/ui/PageHeader";
 import { ActionContent, useTipOf } from "@maneman/ui/ActionContent";
@@ -260,7 +260,7 @@ function recordParts(record: string | undefined, head: RecordHead | undefined) {
  */
 function SettingsBack({ tab }: { readonly tab: SettingsTab | null }) {
   const [to, label] = tab === null ? [MORE_PATH, shell.more] : [SETTINGS_GROUPS_PATH, shell.settings];
-  return <IconLink to={to} d={ACTION_ICONS.chevronLeft} size="md" label={label} className={styles.back} />;
+  return <IconButton to={to} d={ACTION_ICONS.chevronLeft} label={label} className={styles.back} />;
 }
 
 /** The bar over every page: the menu on a narrow window, where the page sits, the search, the city and Mine. */
@@ -272,7 +272,7 @@ function Bar({ menu, crumbs }: { menu: ReturnType<typeof useMenu>; crumbs: Retur
   return (
     <header className={styles.bar}>
       <Button
-        variant="quiet"
+        variant="secondary"
         size="control"
         className={styles.menu}
         icon={menu.open ? ACTION_ICONS.x : ACTION_ICONS.menu}

@@ -51,7 +51,7 @@ export function LeaveDecision(props: { group: TaskGroup["group"]; task: Task; on
         </Button>
         <Button
           icon={ACTION_ICONS.circleX}
-          variant="outline"
+          variant="secondary"
           size="small"
           disabled={busy}
           onClick={() => void decide("declined")}

@@ -94,7 +94,7 @@ export function ChatPhoto({ chat, photo }: { readonly chat: string; readonly pho
             <span role="status">{busy ? copy.loadingMore : copy.thread.photoFailed}</span>
             <Button
               icon={ACTION_ICONS.refreshCw}
-              variant="outline"
+              variant="secondary"
               size="small"
               busy={busy}
               onClick={() => {
@@ -147,7 +147,13 @@ export function PickedPhoto(props: {
       <span className={styles.pickedRoom}>{photo !== null && url !== null && <img src={url} alt="" />}</span>
       {photo === null && <Note role="status">{copy.compose.photoComing}</Note>}
       {photo !== null && (
-        <Button icon={ACTION_ICONS.x} variant="outline" size="small" disabled={props.disabled} onClick={props.onRemove}>
+        <Button
+          icon={ACTION_ICONS.x}
+          variant="secondary"
+          size="small"
+          disabled={props.disabled}
+          onClick={props.onRemove}
+        >
           {copy.compose.removePhoto}
         </Button>
       )}

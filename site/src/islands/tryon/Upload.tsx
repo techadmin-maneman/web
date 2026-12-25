@@ -191,7 +191,7 @@ function Ways(props: { hasCamera: boolean | null; blocked: boolean; onCamera: ()
             {tryOn.upload.camera}
           </Button>
         )}
-        <Button variant={offersCamera ? "outline" : "primary"} size="action" onClick={props.onFiles}>
+        <Button variant={offersCamera ? "secondary" : "primary"} size="action" onClick={props.onFiles}>
           {tryOn.upload.choose}
         </Button>
       </div>

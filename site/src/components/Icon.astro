@@ -11,7 +11,6 @@ import {
   ICONS,
   isBrandMark,
   type IconSize,
-  type IconWeight,
 } from "@maneman/brand/icons";
 
 const PATHS = {
@@ -26,11 +25,10 @@ const PATHS = {
 interface Props {
   name: keyof typeof PATHS;
   size: IconSize;
-  weight?: IconWeight;
   class?: string;
 }
 
-const { name, size, weight = "regular", class: className } = Astro.props;
+const { name, size, class: className } = Astro.props;
 const px = ICON_SIZES[size];
 const mark = isBrandMark(PATHS[name]);
 ---
@@ -42,7 +40,7 @@ const mark = isBrandMark(PATHS[name]);
   height={px}
   fill={mark ? "currentColor" : "none"}
   stroke={mark ? "none" : "currentColor"}
-  stroke-width={ICON_STROKES[weight]}
+  stroke-width={ICON_STROKES[size]}
   stroke-linecap="round"
   stroke-linejoin="round"
   aria-hidden="true"

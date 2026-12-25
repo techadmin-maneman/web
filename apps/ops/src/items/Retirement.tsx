@@ -2,7 +2,6 @@
 // its record's foot. Retiring asks its day and says what that does before anything is sent: the technician app stops
 // offering it from that day; nothing already recorded moves, and neither does its stock.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -51,9 +50,8 @@ export function Restoring({ consumable, onSaved }: Props) {
     <>
       <Button
         icon={ACTION_ICONS.archiveArrowUp}
-        variant="outline"
+        variant="secondary"
         size="small"
-        narrow
         busy={busy}
         aria-label={copy.restoreLabel(consumable.name)}
         onClick={() => void restore()}
@@ -87,9 +85,8 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
     return (
       <Button
         icon={ACTION_ICONS.archive}
-        variant="outline"
+        variant="secondary"
         size="small"
-        narrow
         aria-label={copy.retireLabel(consumable.name)}
         onClick={() => {
           setAsking(true);
@@ -124,9 +121,9 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
       </Field>
       <p className={styles.question}>{question(consumable.name, from === "" ? "" : longDate(from))}</p>
       <FormActions>
-        <SubmitButton icon={ACTION_ICONS.archive} variant="danger" busy={busy}>
+        <Button type="submit" variant="secondary" tone="danger" busy={busy}>
           {copy.retire}
-        </SubmitButton>
+        </Button>
         <CancelButton
           onClick={() => {
             setAsking(false);

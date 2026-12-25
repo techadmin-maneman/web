@@ -52,7 +52,7 @@ function Order(props: {
     <div className={styles.order}>
       <Button
         icon={ACTION_ICONS.arrowUp}
-        variant="quiet"
+        variant="secondary"
         size="small"
         busy={busy}
         disabled={at <= 0}
@@ -62,7 +62,7 @@ function Order(props: {
       </Button>
       <Button
         icon={ACTION_ICONS.arrowDown}
-        variant="quiet"
+        variant="secondary"
         size="small"
         busy={busy}
         disabled={at >= codes.length - 1}
@@ -82,7 +82,7 @@ function SellAgain(props: { readonly chosen: Package; readonly onChanged: (body:
     <>
       <Button
         icon={ACTION_ICONS.archiveArrowUp}
-        variant="outline"
+        variant="secondary"
         size="small"
         busy={busy}
         onClick={() => void send(() => packagesApi.restore(props.chosen.code))}

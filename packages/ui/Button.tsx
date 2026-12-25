@@ -1,98 +1,131 @@
-// The apps' buttons, and links drawn as buttons. A look is a variant, which is
-// the colours the boards draw it in, and a size, which each app sets for
-// itself (./base.css): the client app's primary action is 56 px, the
-// technician app's 64. A screen's own class places the button -- its margin,
-// its width -- and wins over everything here but an icon's square, so it never
-// colours one: that would erase the button's states (./README.md).
+// The one button on every surface, and a link drawn as it. A look is a variant, which is its colours, and a size, which
+// each app sets for itself (./base.css). A screen's own class places the button -- its margin, its width -- and never
+// colours it: that would erase the button's states (./README.md).
+//
+// In the console a button that names an icon is that icon, its words its name and its tip (./ActionTips.tsx). The main
+// button, the gold one, one that cannot be undone and any given `words` are drawn in their words, with no icon.
+// Elsewhere every button shows its words, its icon before them.
 
 import type { IconSize } from "@maneman/brand/icons";
-import { useContext, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type MouseEvent, type Ref } from "react";
+import {
+  useContext,
+  type AnchorHTMLAttributes,
+  type ButtonHTMLAttributes,
+  type MouseEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { IconActions, textOf } from "./icon-actions.ts";
+import { followLink } from "./router.tsx";
+import { Spinner } from "./Spinner.tsx";
+import { useLate } from "./useLate.ts";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import styles from "./button.module.css";
 
 export const BUTTON_VARIANTS = [
-  /** The one action on paper: ink, with paper words. */
+  /** The one main act of a page or a drawer: navy, with white words. */
   "primary",
-  /** The client app's one action on ink: paper, with ink words. */
-  "light",
-  /** The technician app's one action: gold, with ink words. */
+  /** Any other act: a quiet fill, or, with the danger tone, the same in red words. */
+  "secondary",
+  /** The main act on navy: gold, with navy words. */
   "gold",
-  /** Any other action on paper: an ink edge. */
-  "outline",
-  /** Any other action on ink: a lighter ink edge, with paper words. */
-  "outlineOnInk",
-  /** The public site's one action on its navy: gold with navy words, a lighter gold under a pointer. */
-  "goldOnNavy",
-  /** Any other action on the public site's navy: white words, a white edge at 55%, all white under a pointer. */
-  "outlineOnNavy",
-  /** A quieter action on paper beside the others: edged in the paper's own line, as the profile's and a sheet's Close. */
-  "quiet",
-  /** An answer on ink that can cost the client: the error's line, with paper words, never the gold. */
-  "dangerOnInk",
-  /** An action that takes something away that can be put back or made again, on a card: red words on a quiet fill. */
-  "danger",
-  /** The same said quietly, as the technician's Sign out; drawn as `danger` is while neither has an edge. */
-  "dangerQuiet",
-  /** One that cannot be undone, as deleting, erasing or refunding: red, with white words. */
+  /** Any other act on navy: clear, with a white edge and white words. */
+  "onNavy",
+  /** The last press of what cannot be undone, as deleting, erasing or refunding: red, with white words. */
   "destructive",
 ] as const;
 
 export type ButtonVariant = (typeof BUTTON_VARIANTS)[number];
 
-/**
- * The screen's primary action, any other action, and a small one in a row or a card, such as "Try again".
- */
+/** The page's main button, any other, and a small one in a row or a card, such as "Try again". */
 export type ButtonSize = "action" | "control" | "small";
+
+/** Drawn in their words in the console too, where every other button is its icon. */
+const IN_WORDS: ReadonlySet<ButtonVariant> = new Set(["primary", "gold", "destructive"]);
 
 interface Look {
   readonly variant: ButtonVariant;
-  readonly size: ButtonSize;
-  /** A little narrower than the action beside it, as Cancel beside Save. */
-  readonly narrow?: boolean;
-  /** Its icon alone, a square of its size's height: an action in the console (./icon-actions.ts). */
+  readonly size?: ButtonSize;
+  /** What it does takes something away: red words, on a secondary button alone. */
+  readonly tone?: "danger" | undefined;
+  /** Its icon alone, a square of its size's height: an act in the console. */
   readonly iconOnly?: boolean;
   /** Among a row's words, sitting in their line rather than on one of its own. */
   readonly inRow?: boolean;
   readonly className?: string | undefined;
 }
 
-/**
- * An icon before the words, from @maneman/brand/icons: the site's sending mark, say. Given as a path rather than as a
- * child, so the site, which compiles with Preact's own types, can draw one.
- */
-interface Leading {
+interface Content {
+  /**
+   * An icon before the words, from @maneman/brand/icons: the site's sending mark, say. Given as a path rather than as a
+   * child, so the site, which compiles with Preact's own types, can draw one.
+   */
   readonly icon?: string | undefined;
   readonly iconSize?: IconSize;
+  /** Drawn in its words in the console too, for an act no icon says. */
+  readonly words?: boolean;
 }
 
 /** A button's classes, for a link the app draws with its own link component, as an in-app link drawn as a button. */
-export function buttonLook({
-  variant,
-  size,
-  narrow = false,
-  iconOnly = false,
-  inRow = false,
-  className,
-}: Look): string {
+export function buttonLook({ variant, size = "control", tone, iconOnly = false, inRow = false, className }: Look) {
   return classes(
     styles.button,
     styles[variant],
     styles[size],
-    narrow && styles.narrow,
+    tone === "danger" && styles.danger,
     iconOnly && styles.iconOnly,
     inRow && styles.inRow,
     className,
   );
 }
 
+/** Whether a button is drawn as its icon, and whether its icon is drawn at all. */
+function useDrawn(variant: ButtonVariant, icon: string | undefined, words: boolean) {
+  const inConsole = useContext(IconActions);
+  const inWords = words || IN_WORDS.has(variant);
+  return {
+    inConsole,
+    iconOnly: inConsole && icon !== undefined && !inWords,
+    icon: inConsole && inWords ? undefined : icon,
+  };
+}
+
+/**
+ * A button that can be busy: its spinner before its busy words, or before its own. The words not showing hold their
+ * room in the same cell, so the button is as wide as the longer of the two from the start and never moves.
+ */
+function BusyWords(props: {
+  readonly late: boolean;
+  readonly icon: ReactNode;
+  readonly busyLabel: ReactNode;
+  readonly children: ReactNode;
+}) {
+  const { late, icon, busyLabel = props.children, children } = props;
+  const other = late ? children : busyLabel;
+  return (
+    <span className={styles.cell}>
+      <span className={styles.shown}>
+        {late ? <Spinner size="sm" atOnce /> : icon}
+        <span>{late ? busyLabel : children}</span>
+      </span>
+      <span
+        className={classes(styles.room, (late ? icon !== undefined : true) && styles.marked)}
+        data-words={textOf(other)}
+        aria-hidden="true"
+      />
+    </span>
+  );
+}
+
 export type ButtonProps = Look &
-  Leading &
+  Content &
   Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className"> & {
-    /** Working on what the tap asked for: drawn dimmed, said to a screen reader, and a second tap does nothing. */
+    /** Working on what the press asked for: said to a screen reader at once, and a second press does nothing. */
     readonly busy?: boolean;
+    /** Its words while it is busy, "Saving"; its own words where none are given. */
+    readonly busyLabel?: ReactNode;
     /**
      * Its screen still arriving: a tap meant for the screen before is ignored, and a screen reader hears it
      * unavailable, but it is not drawn dim, since it is about to be ready.
@@ -104,11 +137,13 @@ export type ButtonProps = Look &
 export function Button({
   variant,
   size,
-  narrow,
+  tone,
   inRow,
   className,
-  busy = false,
+  busy,
+  busyLabel,
   settling = false,
+  words = false,
   type = "button",
   icon,
   iconSize,
@@ -116,33 +151,58 @@ export function Button({
   children,
   ...rest
 }: ButtonProps) {
-  // In the console every action is its icon: its words its name, and shown on hover or focus (./ActionTips.tsx).
-  const iconOnly = useContext(IconActions) && icon !== undefined;
-  // One that cannot act yet stays where the pointer and the keyboard reach it, so its name, and what it waits for,
-  // can be read: unavailable to a screen reader, and doing nothing on a tap.
-  const waiting = iconOnly && rest.disabled === true;
+  const drawn = useDrawn(variant, icon, words);
+  const late = useLate(busy === true);
+  // In the console one that cannot act yet stays where the pointer and the keyboard reach it, so its name, and what it
+  // waits for, can be read: unavailable to a screen reader, and doing nothing on a tap.
+  const waiting = drawn.inConsole && icon !== undefined && rest.disabled === true;
   const click = (event: MouseEvent<HTMLButtonElement>) => {
     // Cancelled, a busy submit button does not send its form again.
-    if (busy || settling || waiting) {
+    if (busy === true || settling || waiting) {
       event.preventDefault();
       return;
     }
     onClick?.(event);
   };
+  const said = late ? (busyLabel ?? children) : children;
+  // One in its words has no tip of its own, but for what it waits for.
+  const waitsFor = waiting ? "" : undefined;
+  const tip = drawn.iconOnly ? (rest["aria-label"] ?? textOf(said)) : waitsFor;
+  const mark = drawn.icon === undefined ? undefined : <Icon d={drawn.icon} size={iconSize ?? "sm"} />;
+  const own = (
+    <>
+      {mark}
+      {children}
+    </>
+  );
+  const inWords =
+    busy === undefined ? (
+      own
+    ) : (
+      <BusyWords late={late} icon={mark} busyLabel={busyLabel}>
+        {children}
+      </BusyWords>
+    );
   return (
     <button
       {...rest}
       type={type}
       disabled={waiting ? undefined : rest.disabled}
-      className={buttonLook({ variant, size, narrow, iconOnly, inRow, className })}
-      aria-busy={busy ? true : undefined}
-      data-tip={iconOnly ? (rest["aria-label"] ?? textOf(children)) : undefined}
+      className={buttonLook({ variant, size, tone, iconOnly: drawn.iconOnly, inRow, className })}
+      aria-busy={busy === true ? true : undefined}
+      data-tip={tip}
       {...(waiting ? { "aria-disabled": true } : {})}
       {...(settling ? { "aria-disabled": true, "data-settling": true } : {})}
       onClick={click}
     >
-      {icon !== undefined && <Icon d={icon} size={iconSize ?? (iconOnly ? "sm" : "xs")} />}
-      {iconOnly ? <VisuallyHidden>{children}</VisuallyHidden> : children}
+      {drawn.iconOnly ? (
+        <>
+          {late ? <Spinner size="sm" atOnce /> : mark}
+          <VisuallyHidden>{said}</VisuallyHidden>
+        </>
+      ) : (
+        inWords
+      )}
     </button>
   );
 }
@@ -157,25 +217,51 @@ export function RowButton({
   ...props
 }: Omit<ButtonProps, "variant" | "size"> & { readonly beside?: boolean }) {
   return (
-    <Button {...props} variant="outline" size="small" inRow className={classes(beside && styles.beside, className)} />
+    <Button {...props} variant="secondary" size="small" inRow className={classes(beside && styles.beside, className)} />
   );
 }
 
 type ButtonLinkProps = Look &
-  Leading &
-  Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "className"> & { readonly ref?: Ref<HTMLAnchorElement> };
+  Content &
+  Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "className"> & {
+    /** A page of the app, gone to in place; `href` for anywhere else. */
+    readonly to?: string;
+    readonly ref?: Ref<HTMLAnchorElement>;
+  };
 
 /** A link that looks like a button: somewhere to go, such as WhatsApp or a document, rather than something to do. */
-export function ButtonLink({ variant, size, narrow, className, icon, iconSize, children, ...rest }: ButtonLinkProps) {
-  const iconOnly = useContext(IconActions) && icon !== undefined;
+export function ButtonLink({
+  variant,
+  size,
+  tone,
+  inRow,
+  className,
+  words = false,
+  icon,
+  iconSize,
+  to,
+  children,
+  ...rest
+}: ButtonLinkProps) {
+  const drawn = useDrawn(variant, icon, words);
+  const inApp =
+    to === undefined
+      ? {}
+      : {
+          href: to,
+          onClick: (event: MouseEvent) => {
+            followLink(event, to);
+          },
+        };
   return (
     <a
       {...rest}
-      className={buttonLook({ variant, size, narrow, iconOnly, className })}
-      data-tip={iconOnly ? (rest["aria-label"] ?? textOf(children)) : undefined}
+      {...inApp}
+      className={buttonLook({ variant, size, tone, iconOnly: drawn.iconOnly, inRow, className })}
+      data-tip={drawn.iconOnly ? (rest["aria-label"] ?? textOf(children)) : undefined}
     >
-      {icon !== undefined && <Icon d={icon} size={iconSize ?? (iconOnly ? "sm" : "xs")} />}
-      {iconOnly ? <VisuallyHidden>{children}</VisuallyHidden> : children}
+      {drawn.icon !== undefined && <Icon d={drawn.icon} size={iconSize ?? "sm"} />}
+      {drawn.iconOnly ? <VisuallyHidden>{children}</VisuallyHidden> : children}
     </a>
   );
 }

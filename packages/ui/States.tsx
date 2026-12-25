@@ -55,7 +55,7 @@ export function Failed({
   message,
   retry,
   onRetry,
-  button = "outline",
+  button = "secondary",
   polite = false,
   className,
   messageClassName,
@@ -66,7 +66,7 @@ export function Failed({
   message: string;
   retry: string;
   onRetry: () => void;
-  /** The retry's look: outlined by default, on the ground the app draws. */
+  /** The retry's look: secondary unless it stands on navy. */
   button?: ButtonVariant;
   /** Said when the reader is next free rather than at once: a page waiting for the connection, which is no fault. */
   polite?: boolean;

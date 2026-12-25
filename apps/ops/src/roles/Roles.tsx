@@ -127,7 +127,7 @@ const without = (book: RolesBook, id: string): RolesBook => ({
 function AddRole({ onAdded }: { onAdded: (book: RolesBook) => void }) {
   return (
     <PageActions>
-      <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add}>
+      <DrawerButton icon={ACTION_ICONS.plus} variant="primary" label={copy.add}>
         {(close) => (
           <RoleForm
             onAdded={(next) => {

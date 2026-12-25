@@ -53,7 +53,7 @@ function Act({
   return (
     <Button
       ref={actRef}
-      variant="outline"
+      variant="secondary"
       size="small"
       icon={icon}
       aria-haspopup={opens ? "dialog" : undefined}

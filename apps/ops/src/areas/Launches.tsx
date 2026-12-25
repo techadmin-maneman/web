@@ -66,9 +66,8 @@ function LaunchRow({ launch, onCancel }: { launch: PincodeLaunch; onCancel: (() 
       {onCancel !== null && (
         <Button
           icon={ACTION_ICONS.calendarX}
-          variant="outline"
+          variant="secondary"
           size="small"
-          narrow
           aria-label={copy.cancelLabel(launch.city, day)}
           onClick={onCancel}
         >
@@ -272,9 +271,8 @@ function PauseForm(props: {
         {props.anyPaused && (
           <Button
             icon={ACTION_ICONS.play}
-            variant="outline"
+            variant="secondary"
             size="small"
-            narrow
             disabled={busy}
             onClick={() => void send(null)}
           >

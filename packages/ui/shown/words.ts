@@ -58,6 +58,7 @@ export const PEOPLE = {
 
 export const ACTS = {
   save: "Save",
+  saving: "Saving",
   cancel: "Cancel",
   next: "Next",
   add: "Add",

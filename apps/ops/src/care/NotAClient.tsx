@@ -34,7 +34,7 @@ export function NotAClient(props: {
   return (
     <Button
       icon={ACTION_ICONS.userX}
-      variant={marked ? "primary" : "outline"}
+      variant={marked ? "primary" : "secondary"}
       size="small"
       aria-pressed={marked}
       busy={busy}

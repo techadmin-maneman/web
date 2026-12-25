@@ -2,7 +2,7 @@
 // it under its UTR, which closes the task and sends the client their receipt (docs/decisions/0209). A "Payment owed"
 // task offers it too, for a one visit whose link was never paid.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Drawer } from "@maneman/ui/Drawer";
@@ -68,9 +68,9 @@ function UpiDrawer(props: {
           )}
         </Field>
         <FormActions>
-          <SubmitButton icon={ACTION_ICONS.wallet} disabled={props.busy || props.utr.trim() === ""}>
+          <Button type="submit" variant="primary" disabled={props.busy || props.utr.trim() === ""}>
             {props.busy ? copy.recording : copy.record}
-          </SubmitButton>
+          </Button>
           <CancelButton disabled={props.busy} onClick={props.onClose} />
         </FormActions>
       </form>

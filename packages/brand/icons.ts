@@ -1,18 +1,14 @@
-// Every glyph a surface draws, as path data in a 24 × 24 box, drawn in currentColor with round caps at one of two strokes
-// and one of five sizes. The glyphs are Lucide's, each joined into one path (docs/decisions/0382-every-icon-lucides.md;
+// Every glyph a surface draws, as path data in a 24 × 24 box, drawn in currentColor with round caps at one of
+// five sizes. The glyphs are Lucide's, each joined into one path (docs/decisions/0382-every-icon-lucides.md;
 // its licence is ./lucide-licence.txt), all but the slider's handles and WhatsApp's mark. The ops console's
 // actions are in ./action-icons.ts.
 
 /** The sizes an icon is drawn at, in pixels: a surface names one, and never a number of its own. */
-export const ICON_SIZES = { xs: 14, sm: 18, md: 21, lg: 24, xl: 28 } as const;
+export const ICON_SIZES = { xs: 16, sm: 18, md: 22, lg: 24, xl: 28 } as const;
 export type IconSize = keyof typeof ICON_SIZES;
 
-/** The set's stroke, and the heavier one the technician app draws for reading in the sun. */
-export const ICON_STROKES = { regular: 1.6, heavy: 2 } as const;
-export type IconWeight = keyof typeof ICON_STROKES;
-
-/** The stroke the icon set is drawn at. */
-export const ICON_STROKE = ICON_STROKES.regular;
+/** The line's weight in the 24 px box at each size: heavier the smaller it is drawn, so it is one weight to the eye. */
+export const ICON_STROKES = { xs: 2, sm: 2, md: 1.8, lg: 1.6, xl: 1.4 } as const satisfies Record<IconSize, number>;
 
 /** The site's first icons, which every surface draws. Frozen: the site's island bundles carry exactly these. */
 export const ICONS = {

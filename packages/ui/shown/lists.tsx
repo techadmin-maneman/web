@@ -348,7 +348,7 @@ export const lists: readonly Sample[] = [
       STATES.chosen,
       () => (
         <SelectionBar count={2} onClear={nothing}>
-          <Button variant="outline" size="small">
+          <Button variant="secondary" size="small">
             {ACTS.send}
           </Button>
         </SelectionBar>

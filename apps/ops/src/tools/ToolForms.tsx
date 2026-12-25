@@ -6,7 +6,7 @@ import { Field, Select, TextArea } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { FormRefusal } from "@maneman/ui/Refusal";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import form from "@maneman/ui/forms.module.css";
 import { boxError } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -63,9 +63,9 @@ export function MoveForm(props: {
         )}
       </Field>
       <FormActions>
-        <SubmitButton icon={ACTION_ICONS.arrowRightLeft} busy={busy}>
+        <Button type="submit" variant="primary" busy={busy}>
           {copy.move.confirm}
-        </SubmitButton>
+        </Button>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <FormRefusal className={form.error} errors={errors} failure={failure} boxes={["to"]} />
@@ -106,15 +106,16 @@ export function NoteForm(props: {
         )}
       </Field>
       <FormActions>
-        <SubmitButton
-          icon={props.icon}
-          variant="danger"
+        <Button
+          type="submit"
+          variant="secondary"
+          tone="danger"
           busy={busy}
           disabled={waiting}
           aria-describedby={describedBy("tool-note-waits", waiting)}
         >
           {props.words.confirm}
-        </SubmitButton>
+        </Button>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="tool-note-waits" what={waiting ? WAITING_FOR.note : null} />

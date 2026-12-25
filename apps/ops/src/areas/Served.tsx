@@ -177,7 +177,7 @@ function AddInHead(props: { cities: readonly string[]; onAdded: (rows: readonly 
   return (
     <>
       <PageActions>
-        <DrawerButton icon={ACTION_ICONS.mapPinPlus} primary label={areas.add.title}>
+        <DrawerButton icon={ACTION_ICONS.mapPinPlus} variant="primary" label={areas.add.title}>
           {(close) => (
             <AddPincode
               pincode={null}
@@ -224,9 +224,8 @@ function DownloadCsv({ pincodes }: { pincodes: readonly ServedPincode[] }) {
   return (
     <Button
       icon={ACTION_ICONS.download}
-      variant="outline"
+      variant="secondary"
       size="small"
-      narrow
       onClick={() => {
         saveFile(copy.downloadName, serviceAreaCsv(pincodes), "text/csv");
       }}

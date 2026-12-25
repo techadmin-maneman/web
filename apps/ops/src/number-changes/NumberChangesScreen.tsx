@@ -114,7 +114,7 @@ function ReasonStep(props: {
       <div className={styles.actions}>
         <Button
           icon={ACTION_ICONS.circleX}
-          variant="outline"
+          variant="secondary"
           size="small"
           disabled={props.sending || props.reason.trim() === ""}
           onClick={props.onDecline}
@@ -185,7 +185,7 @@ function Change({ change, now, mayDecide, startAsking, onDecided }: ChangeProps)
             </Button>
             <Button
               icon={ACTION_ICONS.circleX}
-              variant="outline"
+              variant="secondary"
               size="small"
               ref={rejectButton}
               disabled={sending}

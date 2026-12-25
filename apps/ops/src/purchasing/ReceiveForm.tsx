@@ -383,10 +383,11 @@ export function ReceiveForm(props: ReceiveProps) {
           variant="primary"
           size="small"
           busy={busy}
+          busyLabel={copy.receive.sending}
           disabled={!sendsAs(checks)}
           onClick={() => void send(receiptBody(order, lines, extras, checks), sendsAs)}
         >
-          {busy ? copy.receive.sending : copy.receive.send}
+          {copy.receive.send}
         </Button>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>

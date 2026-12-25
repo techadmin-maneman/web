@@ -220,7 +220,7 @@ function Question({ asked, item, acts, onAnswer }: { asked: Asked; item: Item; a
 function Foot({ item, acts, onReplace, onRetire }: Record<"onReplace" | "onRetire", () => void> & OpenItem) {
   if (item.retired !== null) {
     return (
-      <Button variant="outline" size="small" busy={acts.busy} onClick={() => void acts.restore()}>
+      <Button variant="secondary" size="small" busy={acts.busy} onClick={() => void acts.restore()}>
         {copy.restore.button}
       </Button>
     );
@@ -228,17 +228,17 @@ function Foot({ item, acts, onReplace, onRetire }: Record<"onReplace" | "onRetir
   return (
     <>
       <Button
-        variant={item.due ? "primary" : "outline"}
+        variant={item.due ? "primary" : "secondary"}
         size="small"
         busy={acts.busy}
         onClick={() => void acts.check()}
       >
         {copy.stillRight.button}
       </Button>
-      <Button variant="outline" size="small" disabled={acts.busy} onClick={onReplace}>
+      <Button variant="secondary" size="small" disabled={acts.busy} onClick={onReplace}>
         {copy.replace.button}
       </Button>
-      <Button variant="outline" size="small" disabled={acts.busy} onClick={onRetire}>
+      <Button variant="secondary" size="small" disabled={acts.busy} onClick={onRetire}>
         {copy.retire.button}
       </Button>
       {acts.came?.why === "used" && (

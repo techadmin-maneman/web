@@ -150,7 +150,7 @@ interface HeadProps {
 function HeadButtons({ flow, acts: { ask, turn, busy }, isPublishable }: HeadProps) {
   const isNew = flow.version === null;
   const hasDraft = flow.versions.some((version) => version.published_at === null);
-  const quiet = { variant: "outline", size: "small", busy } as const;
+  const quiet = { variant: "secondary", size: "small", busy } as const;
   return (
     <PageActions>
       <Button {...quiet} icon={ACTION_ICONS.pencil} onClick={ask("rename")}>

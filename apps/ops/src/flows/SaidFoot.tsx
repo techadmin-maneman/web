@@ -22,7 +22,7 @@ function Discard({ busy, body, onYes }: Discarding & { readonly busy: boolean })
   return (
     <>
       <Button
-        variant="outline"
+        variant="secondary"
         size="small"
         icon={ACTION_ICONS.undo2}
         busy={busy}
@@ -88,7 +88,14 @@ export function SaidFoot({ words, discard, sentTo = null, remove, onApprove, onT
         </Button>
       )}
       {mayTest && (
-        <Button ref={tester} variant="outline" size="small" icon={ACTION_ICONS.send} disabled={isHeld} onClick={onTest}>
+        <Button
+          ref={tester}
+          variant="secondary"
+          size="small"
+          icon={ACTION_ICONS.send}
+          disabled={isHeld}
+          onClick={onTest}
+        >
           {copy.test.title}
         </Button>
       )}

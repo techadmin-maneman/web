@@ -158,7 +158,7 @@ function LineBox({ line, city, ...drawn }: Drawn & { readonly line: Line; readon
       {onRemove !== null && (
         <Button
           icon={ACTION_ICONS.trash}
-          variant="outline"
+          variant="secondary"
           size="small"
           className={styles.remove}
           aria-label={stockLabels.removeLabel(named)}

@@ -33,7 +33,7 @@ export function SnoozeButton(props: {
     });
   return (
     <>
-      <Button icon={ACTION_ICONS.alarmClock} variant="outline" size="small" busy={busy} onClick={() => void snooze()}>
+      <Button icon={ACTION_ICONS.alarmClock} variant="secondary" size="small" busy={busy} onClick={() => void snooze()}>
         {copy.button}
       </Button>
       {failed !== null && <Refusal inline said={errorText(copy.errors, { code: failed })} />}

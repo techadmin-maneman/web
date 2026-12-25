@@ -72,9 +72,8 @@ function SupplierFoot({ supplier, onSaved }: Props) {
       ) : (
         <Button
           icon={ACTION_ICONS.archiveArrowUp}
-          variant="outline"
+          variant="secondary"
           size="small"
-          narrow
           busy={busy}
           aria-label={copy.restoreLabel(supplier.name)}
           onClick={() => void restore()}

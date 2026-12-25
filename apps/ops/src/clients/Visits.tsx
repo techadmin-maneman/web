@@ -156,7 +156,7 @@ function ShowOnBoard({ visit }: { visit: ClientVisit }) {
   if (!mayOpen) return null;
   return (
     <OpsLink
-      className={buttonLook({ variant: "outline", size: "small", inRow: true, iconOnly: true })}
+      className={buttonLook({ variant: "secondary", size: "small", inRow: true, iconOnly: true })}
       icon={ACTION_ICONS.arrowUpRight}
       to={dispatchPath({ from: visit.date, visit: visit.id })}
       label={copy.onBoardLabel(plainDate(visit.date))}
@@ -294,7 +294,7 @@ function NothingBooked({ record, booking }: { record: ClientRecord; booking: Boo
         booking.mayBook && (
           <Button
             icon={ACTION_ICONS.calendarPlus}
-            variant="outline"
+            variant="secondary"
             size="small"
             onClick={(event) => {
               booking.open(event.currentTarget);

@@ -56,7 +56,7 @@ export function WaitStep(props: { title: string; line?: string; waiting?: boolea
       onClose={waiting ? props.onClose : undefined}
       footer={
         waiting ? undefined : (
-          <Button variant="outline" size="action" className={bookingSheet.primary} onClick={props.onClose}>
+          <Button variant="secondary" size="action" className={bookingSheet.primary} onClick={props.onClose}>
             {booking.close}
           </Button>
         )

@@ -3,9 +3,8 @@
 // code goes on or comes off only while the visit's price is open (`price_open`), and a consultation takes none. A code
 // the client typed on the site shows beneath the visit and starts the box.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { RowButton } from "@maneman/ui/Button";
+import { Button, RowButton } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -149,7 +148,9 @@ export function EnterCode({ visit, onCode, onClose }: OnVisit & { readonly onClo
           )}
         </Field>
         <FormActions>
-          <SubmitButton disabled={typed.trim() === "" || busy}>{busy ? copy.applying : copy.apply}</SubmitButton>
+          <Button type="submit" variant="primary" disabled={typed.trim() === "" || busy}>
+            {busy ? copy.applying : copy.apply}
+          </Button>
           <CancelButton disabled={busy} onClick={onClose} />
         </FormActions>
       </form>

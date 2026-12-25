@@ -200,7 +200,7 @@ function NewPackage(props: {
 }) {
   return (
     <PageActions>
-      <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add}>
+      <DrawerButton icon={ACTION_ICONS.plus} variant="primary" label={copy.add}>
         {(close) => (
           <AddPackage
             today={props.today}

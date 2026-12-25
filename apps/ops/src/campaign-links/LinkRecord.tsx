@@ -33,7 +33,7 @@ function CopyLink({ link, onCopied }: { link: CampaignLink; onCopied: (done: boo
   return (
     <Button
       icon={ACTION_ICONS.copy}
-      variant="outline"
+      variant="secondary"
       size="small"
       aria-label={copy.copyLabel(link.name)}
       onClick={() => {
@@ -90,7 +90,7 @@ function ShareButtons({ link, onCopied }: { link: CampaignLink; onCopied: (done:
       <CopyLink link={link} onCopied={onCopied} />
       <Button
         icon={ACTION_ICONS.fileDown}
-        variant="outline"
+        variant="secondary"
         size="small"
         aria-label={copy.qrLabel(link.name, "SVG")}
         onClick={() => {
@@ -101,7 +101,7 @@ function ShareButtons({ link, onCopied }: { link: CampaignLink; onCopied: (done:
       </Button>
       <Button
         icon={ACTION_ICONS.image}
-        variant="outline"
+        variant="secondary"
         size="small"
         aria-label={copy.qrLabel(link.name, "PNG")}
         onClick={() => {

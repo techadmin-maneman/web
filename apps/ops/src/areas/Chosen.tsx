@@ -63,14 +63,13 @@ function ChosenButtons(props: {
   const may = { schedule: "POST /api/pincode-launches", pause: "POST /api/service-area/pause" } as const;
   return (
     <span className={styles.chosenButtons}>
-      <Button icon={ACTION_ICONS.mapPinPlus} variant="outline" size="small" narrow onClick={props.onServe}>
+      <Button icon={ACTION_ICONS.mapPinPlus} variant="secondary" size="small" onClick={props.onServe}>
         {copy.serve}
       </Button>
       <Button
         icon={ACTION_ICONS.mapPinOff}
-        variant="outline"
+        variant="secondary"
         size="small"
-        narrow
         disabled={props.busy}
         onClick={props.onStop}
       >
@@ -82,9 +81,8 @@ function ChosenButtons(props: {
           <Button
             key={each.form}
             icon={each.icon}
-            variant="outline"
+            variant="secondary"
             size="small"
-            narrow
             onClick={() => {
               props.onOpen(each.form);
             }}

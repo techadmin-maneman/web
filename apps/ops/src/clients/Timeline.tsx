@@ -84,7 +84,7 @@ function Story({ about }: { readonly about: About }) {
           shown.length < asked.length && (
             <Button
               icon={ACTION_ICONS.chevronDown}
-              variant="outline"
+              variant="secondary"
               size="small"
               onClick={() => {
                 setParts(parts + 1);

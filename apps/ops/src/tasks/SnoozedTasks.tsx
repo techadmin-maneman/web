@@ -87,7 +87,7 @@ function Unsnooze(props: {
   return (
     <Button
       icon={ACTION_ICONS.undo2}
-      variant={props.primary === true ? "primary" : "outline"}
+      variant={props.primary === true ? "primary" : "secondary"}
       size="small"
       busy={props.waking.busy}
       aria-label={copy.backLabel(tasks.groups[group], subjectOf(group, task))}

@@ -10,7 +10,6 @@ import { describedBy, Missing } from "@maneman/ui/Missing";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { Note } from "@maneman/ui/Note";
 import { Refused } from "@maneman/ui/Refusal";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import form from "@maneman/ui/forms.module.css";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -61,9 +60,10 @@ function LinkTo({ conversationId, onThread }: LinkProps) {
             variant="primary"
             size="small"
             busy={busy}
+            busyLabel={copy.linking}
             onClick={() => void link(client.id)}
           >
-            {busy ? copy.linking : copy.linkTo}
+            {copy.linkTo}
           </Button>
         </FormActions>
       )}
@@ -139,13 +139,16 @@ function SaveNew({ conversationId, onThread }: LinkProps) {
         />
       </div>
       <FormActions>
-        <SubmitButton
+        <Button
+          type="submit"
+          variant="primary"
           busy={busy}
+          busyLabel={copy.saving}
           disabled={missing !== null}
           aria-describedby={describedBy("save-account-missing", missing !== null)}
         >
-          {busy ? copy.saving : copy.save}
-        </SubmitButton>
+          {copy.save}
+        </Button>
       </FormActions>
       <Missing id="save-account-missing" what={missing} />
       <Refused failed={failure} errors={copy.errors} boxes={["name", "mobile"]} />

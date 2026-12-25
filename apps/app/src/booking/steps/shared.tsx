@@ -60,13 +60,7 @@ export function Frame(props: {
     <>
       <div className={classes(styles.top, props.onBack !== undefined && styles.topBack)}>
         {props.onBack !== undefined && (
-          <IconButton
-            className={styles.topButton}
-            d={ICONS.back}
-            size="md"
-            label={booking.back}
-            onClick={props.onBack}
-          />
+          <IconButton className={styles.topButton} d={ICONS.back} label={booking.back} onClick={props.onBack} />
         )}
         {props.title === undefined ? (
           <span className={typeLook("section", styles.topTitle)} />
@@ -76,13 +70,7 @@ export function Frame(props: {
           </h2>
         )}
         {props.onClose !== undefined && (
-          <IconButton
-            className={styles.topButton}
-            d={ICONS.cross}
-            size="md"
-            label={booking.close}
-            onClick={props.onClose}
-          />
+          <IconButton className={styles.topButton} d={ICONS.cross} label={booking.close} onClick={props.onClose} />
         )}
       </div>
       {step !== undefined && (

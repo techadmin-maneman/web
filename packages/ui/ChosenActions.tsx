@@ -274,7 +274,8 @@ export function ChosenButton<Row>(props: {
           <div className={styles.answers}>
             <Button
               icon={action.icon}
-              variant={action.tone}
+              variant={action.tone === "danger" ? "secondary" : action.tone}
+              tone={action.tone === "danger" ? "danger" : undefined}
               size="small"
               onClick={() => {
                 close();

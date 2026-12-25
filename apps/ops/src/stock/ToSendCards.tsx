@@ -29,7 +29,7 @@ function CardAct({ act }: { readonly act: Act }) {
   if ("to" in act) return <OpsLink to={act.to}>{act.words}</OpsLink>;
   return (
     <Button
-      variant={act.main === true ? "primary" : "outline"}
+      variant={act.main === true ? "primary" : "secondary"}
       size="control"
       className={styles.full}
       aria-label={act.label}

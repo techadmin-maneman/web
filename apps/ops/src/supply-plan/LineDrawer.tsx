@@ -15,7 +15,6 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { NoValue } from "@maneman/ui/NoValue";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { FormRefusal } from "@maneman/ui/Refusal";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { WholeWords } from "@maneman/ui/WholeWords";
@@ -99,9 +98,9 @@ function Reject(props: {
         </Field>
       </div>
       <FormActions>
-        <SubmitButton icon={ACTION_ICONS.circleX} variant="danger" busy={busy} disabled={why === ""}>
+        <Button type="submit" variant="secondary" tone="danger" busy={busy} disabled={why === ""}>
           {copy.confirmReject}
-        </SubmitButton>
+        </Button>
         <CancelButton disabled={busy} onClick={props.onKeep} />
       </FormActions>
       <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={[]} />
@@ -157,13 +156,13 @@ function Approve(props: {
         </Field>
       </div>
       <FormActions>
-        <SubmitButton icon={ACTION_ICONS.circleCheck} busy={busy} disabled={!sound}>
+        <Button type="submit" variant="primary" busy={busy} disabled={!sound}>
           {copy.approve}
-        </SubmitButton>
+        </Button>
         <Button
           ref={props.rejectButton}
           icon={ACTION_ICONS.circleX}
-          variant="outline"
+          variant="secondary"
           size="small"
           disabled={busy}
           onClick={props.onReject}

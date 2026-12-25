@@ -176,7 +176,7 @@ export function LogCell({ lead, onLog }: { readonly lead: Lead; readonly onLog: 
       <RowActions>
         <Button
           icon={ACTION_ICONS.phoneOutgoing}
-          variant="outline"
+          variant="secondary"
           size="small"
           aria-label={copy.log.title(calledFor(lead))}
           onClick={() => {
@@ -255,13 +255,14 @@ export function Reopen({ lead, onReopened }: { readonly lead: Lead; readonly onR
       {failed !== null && <Refusal inline said={errorText(copy.lost.errors, { code: failed })} />}
       <Button
         icon={ACTION_ICONS.rotateCcw}
-        variant="outline"
+        variant="secondary"
         size="small"
         busy={busy}
+        busyLabel={copy.lost.reopening}
         aria-label={copy.lost.reopenLabel(calledFor(lead))}
         onClick={() => void reopen()}
       >
-        {busy ? copy.lost.reopening : copy.lost.reopen}
+        {copy.lost.reopen}
       </Button>
     </>
   );

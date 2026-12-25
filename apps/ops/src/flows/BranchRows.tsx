@@ -65,7 +65,7 @@ function AskBoxes(props: {
           {draft.length > 1 && (
             <IconButton
               d={ICONS.cross}
-              size="sm"
+              size="small"
               label={words.removeAsk}
               onClick={(event) => {
                 // The first box stays whichever goes, and takes the keyboard.
@@ -213,7 +213,7 @@ function AddRow({ page, step }: Omit<RowProps, "at">) {
         />
       ) : (
         <Button
-          variant="outline"
+          variant="secondary"
           size="small"
           icon={ACTION_ICONS.plus}
           onClick={() => {

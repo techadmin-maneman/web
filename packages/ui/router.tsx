@@ -96,6 +96,13 @@ export interface Click {
 export const followsHere = (click: Click): boolean =>
   click.button === 0 && !click.metaKey && !click.ctrlKey && !click.shiftKey && !click.altKey;
 
+/** Takes a click on a link within the app to its page in place, or leaves it to the browser. */
+export function followLink(event: Click & { preventDefault: () => void }, to: string): void {
+  if (!followsHere(event)) return;
+  event.preventDefault();
+  go(to);
+}
+
 /**
  * Said to a screen reader of a link that is current: "page" for the page shown; "true" for one that holds it, as a
  * navigation entry whose pages are listed beneath it.
@@ -138,9 +145,7 @@ export function Link({
       aria-label={label}
       data-tip={useTipOf(icon, label, children)}
       onClick={(event) => {
-        if (!followsHere(event)) return;
-        event.preventDefault();
-        go(to);
+        followLink(event, to);
       }}
     >
       <ActionContent icon={icon}>{children}</ActionContent>

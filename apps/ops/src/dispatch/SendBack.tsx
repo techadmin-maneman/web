@@ -3,7 +3,7 @@
 // draws it.
 
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, TextArea } from "@maneman/ui/Field";
@@ -64,13 +64,16 @@ export function SendBackForm({
         )}
       </Field>
       <FormActions>
-        <SubmitButton
+        <Button
+          type="submit"
+          variant="primary"
           busy={busy}
+          busyLabel={copy.sending}
           disabled={reason.trim() === ""}
           aria-describedby={describedBy("send-back-waits", reason.trim() === "")}
         >
-          {busy ? copy.sending : copy.confirm}
-        </SubmitButton>
+          {copy.confirm}
+        </Button>
         <CancelButton disabled={busy} onClick={onCancel} />
       </FormActions>
       <Missing id="send-back-waits" what={reason.trim() === "" ? copy.needsReason : null} />

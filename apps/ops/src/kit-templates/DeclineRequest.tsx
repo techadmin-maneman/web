@@ -6,7 +6,7 @@ import { Field, TextArea } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { FormRefusal } from "@maneman/ui/Refusal";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import form from "@maneman/ui/forms.module.css";
 import { boxError } from "@maneman/web-kit/refusal";
 import { MAX_REQUEST_NOTE } from "@rules/config/kit-requests.ts";
@@ -52,14 +52,15 @@ export function DeclineRequest(props: {
         </Field>
       </div>
       <FormActions>
-        <SubmitButton
-          icon={ACTION_ICONS.circleX}
+        <Button
+          type="submit"
+          variant="primary"
           busy={busy}
           disabled={waiting}
           aria-describedby={describedBy("decline-waits", waiting)}
         >
           {copy.confirm}
-        </SubmitButton>
+        </Button>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="decline-waits" what={waiting ? WAITING_FOR.reason : null} />

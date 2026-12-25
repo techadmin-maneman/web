@@ -109,7 +109,7 @@ function Actions(props: {
         <Button
           ref={props.openers.lost}
           icon={ACTION_ICONS.userX}
-          variant="outline"
+          variant="secondary"
           size="small"
           onClick={() => {
             onOpen("lost");

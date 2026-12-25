@@ -98,7 +98,7 @@ export function WordsBox(props: {
         {missing.length > 0 && (
           <span className={styles.adds}>
             {missing.map(({ mark, name }) => (
-              <Button key={mark} variant="outline" size="small" onClick={put(name)}>
+              <Button key={mark} variant="secondary" size="small" onClick={put(name)}>
                 {copy.add(name)}
               </Button>
             ))}

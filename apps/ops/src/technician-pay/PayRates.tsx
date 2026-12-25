@@ -108,7 +108,7 @@ export function PayRates(props: { pay: TechnicianPay; mayAdd: boolean; onChanged
     <>
       <PageActions>
         {props.mayAdd && (
-          <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.addGrade}>
+          <DrawerButton icon={ACTION_ICONS.plus} variant="primary" label={copy.addGrade}>
             {(close) => (
               <AddGrade
                 onAdded={(next) => {

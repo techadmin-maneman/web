@@ -347,7 +347,7 @@ export function PayStatement({ pay }: { pay: Pay }) {
           {downloads && (
             <Button
               icon={ACTION_ICONS.download}
-              variant="outline"
+              variant="secondary"
               size="control"
               disabled={lines.length === 0}
               onClick={() => {

@@ -61,7 +61,8 @@ export function DeletionCard({ deletion, rejected, law, onRequested }: DeletionC
     if (!confirming) {
       return (
         <Button
-          variant="danger"
+          variant="secondary"
+          tone="danger"
           size="action"
           className={styles.request}
           onClick={() => {
@@ -82,7 +83,8 @@ export function DeletionCard({ deletion, rejected, law, onRequested }: DeletionC
         )}
         <div className={styles.row}>
           <Button
-            variant="danger"
+            variant="secondary"
+            tone="danger"
             size="control"
             className={styles.danger}
             disabled={busy}
@@ -91,7 +93,7 @@ export function DeletionCard({ deletion, rejected, law, onRequested }: DeletionC
             {copy.yes}
           </Button>
           <Button
-            variant="quiet"
+            variant="secondary"
             size="control"
             className={styles.secondary}
             disabled={busy}

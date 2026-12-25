@@ -98,7 +98,7 @@ export function AskDecision(props: AskStepProps) {
         </Button>
         <Button
           icon={ACTION_ICONS.circleX}
-          variant="outline"
+          variant="secondary"
           size="small"
           disabled={busy}
           onClick={decide("dont_call")}

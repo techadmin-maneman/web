@@ -102,7 +102,7 @@ function ChooseDistricts({ onShown }: { onShown: (pincodes: readonly DirectoryPi
         <div className={shared.actions}>
           <Button
             icon={ACTION_ICONS.eye}
-            variant="outline"
+            variant="secondary"
             size="small"
             disabled={picked.size === 0 || busy}
             onClick={() => void show()}

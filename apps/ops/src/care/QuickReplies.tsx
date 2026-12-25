@@ -58,7 +58,7 @@ export function QuickReplyPick(props: {
       {loaded.value.replies.map((reply) => (
         <Button
           key={reply.id}
-          variant="outline"
+          variant="secondary"
           size="small"
           onClick={() => {
             void filled(reply.text, props).then(props.onPick);
@@ -143,7 +143,7 @@ function ReplyForm({ reply, onAdded, onCancel }: { reply?: Reply; onAdded: () =>
         {HOLES.map(([hole, label]) => (
           <Button
             key={hole}
-            variant="outline"
+            variant="secondary"
             size="small"
             onClick={() => {
               insert(hole);
@@ -243,7 +243,7 @@ export function QuickRepliesPanel() {
       <Replies replies={loaded.value.replies} mayKeep={mayKeep} onChanged={reread} />
       {mayKeep && (
         <PageActions>
-          <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.addOne}>
+          <DrawerButton icon={ACTION_ICONS.plus} variant="primary" label={copy.addOne}>
             {(close) => (
               <ReplyForm
                 onAdded={() => {

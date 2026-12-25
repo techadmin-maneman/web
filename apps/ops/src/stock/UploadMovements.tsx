@@ -12,7 +12,6 @@ import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Note } from "@maneman/ui/Note";
 import { Notice } from "@maneman/ui/Notice";
 import { Refused } from "@maneman/ui/Refusal";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { Toast } from "@maneman/ui/Toast";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { type Failure } from "@maneman/web-kit/refusal";
@@ -123,7 +122,7 @@ function TemplateAndFile(props: {
       <div>
         <Button
           icon={ACTION_ICONS.download}
-          variant="outline"
+          variant="secondary"
           size="small"
           onClick={() => {
             saveFile(words.templateName, movementsTemplate(props.stock), "text/csv");
@@ -229,14 +228,16 @@ function MovementsForm(props: {
         )}
       </div>
       <FormActions>
-        <SubmitButton
-          icon={ACTION_ICONS.upload}
+        <Button
+          type="submit"
+          variant="primary"
           busy={busy}
+          busyLabel={words.recording}
           disabled={rows === null}
           aria-describedby={describedBy("movements-missing", rows === null && failure === null)}
         >
-          {busy ? words.recording : words.submit(rows?.length ?? 0)}
-        </SubmitButton>
+          {words.submit(rows?.length ?? 0)}
+        </Button>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="movements-missing" what={failure === null ? waitsFor(read) : null} />

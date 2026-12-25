@@ -6,7 +6,7 @@ import { Field, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { FormRefusal } from "@maneman/ui/Refusal";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import form from "@maneman/ui/forms.module.css";
 import { boxError } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -89,13 +89,15 @@ export function TemplateForm(props: {
         }}
       />
       <FormActions>
-        <SubmitButton
+        <Button
+          type="submit"
+          variant="primary"
           busy={busy}
           disabled={waits !== null}
           aria-describedby={describedBy("template-waits", waits !== null)}
         >
           {words.save}
-        </SubmitButton>
+        </Button>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="template-waits" what={waits} />

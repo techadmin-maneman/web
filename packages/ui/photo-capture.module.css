@@ -172,28 +172,4 @@
   .balance {
     width: var(--tap);
   }
-
-  /* The shutter: a square within a ring, the brand's square corners, the size of a row. */
-  .shutter {
-    width: var(--tap-row);
-    height: var(--tap-row);
-    padding: 0;
-    border: var(--sp-4) solid var(--on-ink);
-    border-radius: 50%;
-    background: var(--on-ink);
-    box-shadow:
-      var(--focus-ring, var(--no-ring)),
-      inset 0 0 0 var(--sp-4) var(--ink-night);
-    cursor: pointer;
-    transition: transform var(--duration-quick) var(--ease-house);
-  }
-
-  .shutter:active {
-    transform: scale(var(--press-scale));
-  }
-
-  .shutter:disabled {
-    opacity: var(--busy-opacity);
-    cursor: default;
-  }
 }

@@ -84,7 +84,6 @@ export default function ResultsGallery(props: { title: string; pairs: readonly S
         <div class={styles.arrows}>
           <IconButton
             d={ICONS.back}
-            size="md"
             edged
             label={results.previous}
             className={styles.arrow}
@@ -94,7 +93,6 @@ export default function ResultsGallery(props: { title: string; pairs: readonly S
           />
           <IconButton
             d={GLYPHS.chevron}
-            size="md"
             edged
             label={results.next}
             className={styles.arrow}

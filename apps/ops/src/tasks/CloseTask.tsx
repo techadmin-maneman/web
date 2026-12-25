@@ -9,7 +9,7 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import form from "@maneman/ui/forms.module.css";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { Refused } from "@maneman/ui/Refusal";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
@@ -149,9 +149,9 @@ export function CloseTask({
           )}
         </div>
         <FormActions>
-          <SubmitButton icon={ACTION_ICONS.circleCheck} busy={busy} disabled={reason.trim() === ""}>
-            {busy ? copy.closing : copy.confirm}
-          </SubmitButton>
+          <Button type="submit" variant="primary" busy={busy} busyLabel={copy.closing} disabled={reason.trim() === ""}>
+            {copy.confirm}
+          </Button>
           <CancelButton disabled={busy} onClick={onClose} />
         </FormActions>
         <Refused failed={failed} errors={as === "payment_to_refund" ? copy.refundLeft.errors : copy.errors} />

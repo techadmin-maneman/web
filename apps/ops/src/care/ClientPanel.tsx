@@ -38,7 +38,7 @@ export function ClientLinks({ personId }: { readonly personId: string }) {
   return LINKS.map(([tab, label, icon]) => (
     <OpsLink
       key={tab}
-      className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
+      className={buttonLook({ variant: "secondary", size: "small", iconOnly: true })}
       icon={icon}
       to={clientPath(personId, tab)}
     >

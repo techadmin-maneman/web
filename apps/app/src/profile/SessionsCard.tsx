@@ -107,7 +107,7 @@ function Others(props: { asking: boolean; busy: boolean; onAsk: (asking: boolean
   if (!props.asking) {
     return (
       <Button
-        variant="quiet"
+        variant="secondary"
         size="control"
         className={styles.secondary}
         disabled={props.busy}
@@ -123,11 +123,18 @@ function Others(props: { asking: boolean; busy: boolean; onAsk: (asking: boolean
     <div className={styles.confirm}>
       <p className={typeLook("secondary", styles.cardBody)}>{copy.confirmOthers}</p>
       <div className={styles.row}>
-        <Button variant="danger" size="control" className={styles.danger} disabled={props.busy} onClick={props.onYes}>
+        <Button
+          variant="secondary"
+          tone="danger"
+          size="control"
+          className={styles.danger}
+          disabled={props.busy}
+          onClick={props.onYes}
+        >
           {copy.yes}
         </Button>
         <Button
-          variant="quiet"
+          variant="secondary"
           size="control"
           className={styles.secondary}
           disabled={props.busy}

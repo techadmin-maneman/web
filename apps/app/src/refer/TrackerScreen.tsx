@@ -80,7 +80,7 @@ function RevokeCard({ onRevoked }: { onRevoked: () => void }) {
           {copy.yes}
         </Button>
         <Button
-          variant="outline"
+          variant="secondary"
           size="control"
           className={styles.outline}
           disabled={busy}

@@ -14,7 +14,7 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { classes } from "@maneman/ui/classes";
 import { CellDetail, columnWidth, type ColumnWidth, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { PeriodRange } from "@maneman/ui/TableTools";
-import { ClearButton, Toolbar } from "@maneman/ui/Toolbar";
+import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
@@ -156,14 +156,12 @@ function Filters(props: {
   return (
     <Toolbar
       label={copy.narrow}
-      end={
-        Object.keys(setOf(asked)).length > 0 && (
-          <ClearButton
-            onClear={() => {
+      onClear={
+        Object.keys(setOf(asked)).length === 0
+          ? undefined
+          : () => {
               onAsk(ANY);
-            }}
-          />
-        )
+            }
       }
     >
       <SearchInput
@@ -228,7 +226,7 @@ function Uses({ query }: { query: Partial<Asked> }) {
         <div className={form.recordFoot}>
           <Button
             icon={ACTION_ICONS.chevronDown}
-            variant="outline"
+            variant="secondary"
             size="small"
             busy={loadingOlder}
             onClick={() => void showOlder()}

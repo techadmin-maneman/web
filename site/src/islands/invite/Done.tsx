@@ -74,7 +74,7 @@ function OpenApp(props: { app: string; mobile: string }) {
   const [busy, once] = useOneAtATime();
   return (
     <ButtonLink
-      variant="goldOnNavy"
+      variant="gold"
       size="action"
       href={props.app}
       aria-busy={busy}
@@ -133,16 +133,10 @@ function AddToCalendar(props: { result: Answered; ready: string }) {
     <div class={styles.calendar}>
       <p class={typeLook("caption", classes(strong, styles.calendarLabel))}>{calendar.label}</p>
       <div class={styles.calendarLinks}>
-        <ButtonLink
-          variant="outlineOnNavy"
-          size="small"
-          href={googleCalendarLink(entry)}
-          target="_blank"
-          rel="noopener"
-        >
+        <ButtonLink variant="onNavy" size="small" href={googleCalendarLink(entry)} target="_blank" rel="noopener">
           {calendar.google}
         </ButtonLink>
-        <ButtonLink variant="outlineOnNavy" size="small" href={icsHref(entry, new Date())} download={calendar.fileName}>
+        <ButtonLink variant="onNavy" size="small" href={icsHref(entry, new Date())} download={calendar.fileName}>
           {calendar.file}
         </ButtonLink>
       </div>
@@ -186,7 +180,7 @@ function Known(props: { booking: Booking; known: NotBooked; heading: HeadingRef 
         <div class={styles.actions}>
           {toWhatsapp && (
             <ButtonLink
-              variant="goldOnNavy"
+              variant="gold"
               size="action"
               href={whatsappChat(WHATSAPP_NUMBER)}
               target="_blank"
@@ -196,12 +190,12 @@ function Known(props: { booking: Booking; known: NotBooked; heading: HeadingRef 
             </ButtonLink>
           )}
           {toWhatsapp && (
-            <ButtonLink variant="outlineOnNavy" size="action" narrow className={styles.call} href={call.href}>
+            <ButtonLink variant="onNavy" size="action" className={styles.call} href={call.href}>
               {referral.known.call}
             </ButtonLink>
           )}
           {!toWhatsapp && app !== null && <OpenApp app={app} mobile={mobile} />}
-          <ButtonLink variant="outlineOnNavy" size="action" className={styles.backWide} href="/">
+          <ButtonLink variant="onNavy" size="action" className={styles.backWide} href="/">
             {referral.booked.back}
           </ButtonLink>
           {(toWhatsapp || app !== null) && (
@@ -308,7 +302,7 @@ export function Booked(props: {
         </div>
         <div class={styles.actions}>
           {app !== null && <OpenApp app={app} mobile={mobile} />}
-          <ButtonLink variant="outlineOnNavy" size="action" className={styles.backWide} href="/">
+          <ButtonLink variant="onNavy" size="action" className={styles.backWide} href="/">
             {referral.booked.back}
           </ButtonLink>
           {/* A phone's way back beneath the gold, in words, as the board draws it. */}
@@ -356,7 +350,7 @@ export function Listed(props: {
         <ButtonLink variant="primary" size="action" href="/try">
           {listed.tryOn}
         </ButtonLink>
-        <ButtonLink variant="outline" size="action" href="/">
+        <ButtonLink variant="secondary" size="action" href="/">
           {listed.back}
         </ButtonLink>
       </div>

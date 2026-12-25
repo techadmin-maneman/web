@@ -29,7 +29,7 @@ function Broken() {
           {broken.reload}
         </Button>
         {/* A whole page load, so a failure round App itself is left behind too. */}
-        <ButtonLink variant="outline" size="small" className={styles.message} href="/">
+        <ButtonLink variant="secondary" size="small" className={styles.message} href="/">
           {broken.home}
         </ButtonLink>
       </div>

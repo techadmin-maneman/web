@@ -40,7 +40,7 @@ function OneSos({ sos, mayHandle, onHandled }: { sos: OpenSos; mayHandle: boolea
           <span className={styles.line}>{copy.noMap}</span>
         ) : (
           <ButtonLink
-            variant="outline"
+            variant="secondary"
             size="small"
             href={mapLink(sos.position)}
             icon={ACTION_ICONS.map}

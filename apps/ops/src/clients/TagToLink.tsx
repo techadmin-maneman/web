@@ -12,7 +12,7 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Refused } from "@maneman/ui/Refusal";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { LIST_TOOLS } from "@maneman/ui/words";
@@ -153,9 +153,16 @@ export function TagToLink(props: Tagging) {
   };
   const foot = (
     <div className={styles.foot}>
-      <SubmitButton form={form} busy={tagging.busy} disabled={!tagging.ready || removing}>
-        {tagging.busy ? copy.saving : copy.save}
-      </SubmitButton>
+      <Button
+        type="submit"
+        variant="primary"
+        form={form}
+        busy={tagging.busy}
+        busyLabel={copy.saving}
+        disabled={!tagging.ready || removing}
+      >
+        {copy.save}
+      </Button>
       {props.tag !== null && (
         <DeleteAction
           key={tagging.closed}

@@ -3,7 +3,7 @@
 // (apps/app/src/profile/AddressForm.tsx), its building search one session token for every keystroke and the save
 // (docs/decisions/0054-address-capture.md); an address typed without the search saves with no pin.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { errorText } from "@maneman/web-kit/refusal";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { hiddenLook } from "@maneman/ui/VisuallyHidden";
@@ -236,7 +236,9 @@ export function GivenAddressForm({ clientId, address, onSaved, onCancel }: Given
       />
       {ADDRESS_FIELDS.filter(({ part }) => part !== "line1").map(field)}
       <div className={styles.actions}>
-        <SubmitButton busy={busy}>{busy ? copy.saving : copy.save}</SubmitButton>
+        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
+          {copy.save}
+        </Button>
         <CancelButton disabled={busy} onClick={onCancel} />
       </div>
       {problem !== null && <Refusal className={styles.error} said={problem} />}
