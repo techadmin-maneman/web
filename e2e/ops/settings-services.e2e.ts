@@ -16,6 +16,7 @@ import { ITEM_KEPT, RETIRED_ITEM_KEPT } from "../../apps/ops/src/content/item-ke
 import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { technicianPay } from "../../apps/ops/src/content/technician-pay.ts";
+import { DISMISS } from "../../packages/ui/words.ts";
 
 const change = (scope: Locator, label: string) =>
   scope.getByRole("button", { name: `${EDITING.change} ${label}`, exact: true });
@@ -25,6 +26,10 @@ const shown = (scope: Locator, label: string) => change(scope, label).locator(".
 
 /** A box in the dialog a setting's Change opened. */
 const dialogBox = (page: Page, label: string) => page.getByRole("dialog").getByLabel(label, { exact: true });
+
+/** One of a question's two answers, at the foot of the drawer it is asked in. */
+const answerTo = (drawer: Locator, question: string, name: string) =>
+  drawer.getByRole("group", { name: question }).getByRole("button", { name, exact: true });
 
 const panel = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 
@@ -98,14 +103,15 @@ test.describe("the consultation and the late fees", () => {
     const consultation = panel(page, settingsCopy.services.consultation);
     const withdraw = consultation.getByRole("button", { name: packagesCopy.price.takeBack("Fri 1 Oct") });
     await withdraw.click();
-    await expect(consultation.getByRole("alert")).toHaveText(packagesCopy.errors.unknown);
+    const refused = page.getByRole("alert").filter({ hasText: packagesCopy.errors.unknown });
+    await expect(refused).toBeVisible();
     await expect(withdraw).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
 
     refuses = false;
     await withdraw.click();
     await expect(withdraw).toHaveCount(0);
-    await expect(consultation.getByRole("alert")).toHaveCount(0);
+    await expect(refused).toHaveCount(0);
     await expect(consultation.locator(":is(h2, h3):focus")).toHaveCount(1);
   });
 
@@ -532,9 +538,8 @@ test.describe("the packages", () => {
       const name = PACKAGES.packages[0]?.hair_systems[0]?.name ?? "";
       const piece = record.getByRole("group", { name });
       await piece.getByRole("button", { name: `${packagesCopy.hairSystems.delete} ${name}` }).click();
-      await expect(piece).toContainText(packagesCopy.hairSystems.deleteAsk);
-      await piece.getByRole("button", { name: packagesCopy.hairSystems.delete, exact: true }).click();
-      await expect(piece.getByRole("alert")).toHaveText((offered ? ITEM_KEPT : RETIRED_ITEM_KEPT).supplier_lists);
+      await answerTo(record, packagesCopy.hairSystems.deleteAsk, packagesCopy.hairSystems.delete).click();
+      await expect(record.getByRole("alert")).toHaveText((offered ? ITEM_KEPT : RETIRED_ITEM_KEPT).supplier_lists);
     });
   }
 
@@ -560,12 +565,13 @@ test.describe("the packages", () => {
       .click();
     const piece = record.getByRole("group", { name });
     await piece.getByRole("button", { name: `${words.delete} ${name}` }).click();
-    await piece.getByRole("button", { name: words.delete, exact: true }).click();
-    await expect(piece.getByRole("alert")).toHaveText(ITEM_KEPT.has_orders);
+    await answerTo(record, words.deleteAsk, words.delete).click();
+    await expect(record.getByRole("alert")).toHaveText(ITEM_KEPT.has_orders);
+    await answerTo(record, words.deleteAsk, DISMISS.cancel).click();
     await piece.getByRole("button", { name: `${words.retire} ${name}` }).click();
-    await piece.getByRole("button", { name: words.retire, exact: true }).click();
+    await answerTo(record, words.retireAsk, words.retire).click();
     await expect(piece.getByRole("button", { name: words.restore })).toBeVisible();
-    await expect(piece.getByRole("alert")).toHaveCount(0);
+    await expect(record.getByRole("alert")).toHaveCount(0);
   });
 
   test("lists a package's hair systems, and opens one's price and cost", async ({ page }) => {

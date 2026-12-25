@@ -103,6 +103,26 @@ describe("one press refused, outside a form", () => {
     expect(again).toHaveBeenCalledTimes(1);
   });
 
+  it("goes as its row is pressed again, and outlives the page it was said on", () => {
+    const failed = () => {
+      act(() => {
+        root.render(createElement(RefusedPress, { said: "That didn’t save.", again: vi.fn() }));
+      });
+    };
+    const cleared = () => {
+      act(() => {
+        root.render(null);
+      });
+      return document.querySelector("[data-messages] [role=alert]") === null;
+    };
+    failed();
+    expect(cleared()).toBe(true);
+    failed();
+    window.history.pushState(null, "", "/elsewhere");
+    expect(cleared()).toBe(false);
+    window.history.back();
+  });
+
   it("names the row pressed, and offers no second try at a record that had changed", () => {
     act(() => {
       const press = createElement(RefusedPress, { said: "Unknown place.", row: "Store room", again: vi.fn() });

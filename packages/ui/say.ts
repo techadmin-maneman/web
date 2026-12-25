@@ -41,10 +41,12 @@ function made(saying: Saying, stays: boolean): Said {
   return { ...saying, nth: count, key: saying.key ?? String(count), stays };
 }
 
-/** Says it, in place of whatever was said before. */
-export function say(saying: Saying): void {
-  last = made(saying, false);
+/** Says it, in place of whatever was said before, and gives back what `hush` takes down. */
+export function say(saying: Saying): Said {
+  const said = made(saying, false);
+  last = said;
   tell();
+  return said;
 }
 
 /** Stands a message until what this gives back takes it down. It gives way to whatever is said, and comes back after. */
