@@ -91,6 +91,7 @@ const IN_PANELS = [
   "ChooseHead",
   "ChooseRow",
   "ChosenActions",
+  "RowGroupTitle",
 ];
 
 export const lists: readonly Sample[] = onCards(IN_PANELS, [

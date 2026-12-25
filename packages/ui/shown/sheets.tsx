@@ -203,21 +203,25 @@ export const sheets: readonly Sample[] = [
       ),
     ],
   ]),
-  ...shown("FormActions", [
+  ...shown(
+    "FormActions",
     [
-      STATES.rest,
-      () => (
-        <FormActions>
-          <Button variant="outline" size="control">
-            {ACTS.cancel}
-          </Button>
-          <Button variant="primary" size="control">
-            {ACTS.save}
-          </Button>
-        </FormActions>
-      ),
+      [
+        STATES.rest,
+        () => (
+          <FormActions>
+            <Button variant="outline" size="control">
+              {ACTS.cancel}
+            </Button>
+            <Button variant="primary" size="control">
+              {ACTS.save}
+            </Button>
+          </FormActions>
+        ),
+      ],
     ],
-  ]),
+    ["card"],
+  ),
   ...shown("Popover", [
     ...touched(() => actsMenu),
     ["As a field", () => cityMenu("field")],

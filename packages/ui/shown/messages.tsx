@@ -21,9 +21,12 @@ import { Toast } from "../Toast.tsx";
 import { UpdateReady } from "../UpdateReady.tsx";
 import { VisuallyHidden } from "../VisuallyHidden.tsx";
 import { FRAME } from "./page-words.ts";
-import { nothing, opening, PressedOpen, shown, taken, touched, type Ground, type Sample } from "./sample.tsx";
+import { nothing, onCards, opening, PressedOpen, shown, taken, touched, type Ground, type Sample } from "./sample.tsx";
 import { ACTS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
+const CARD: readonly Ground[] = ["card"];
+/** What a drawer holds. */
+const IN_DRAWERS = ["CheckPanel", "CheckLine", "CheckWarning"];
 const CARD_AND_INK: readonly Ground[] = ["card", "ink"];
 
 function Breaks(): never {
@@ -51,7 +54,7 @@ const failed = (ground: Ground) => (
 const REFUSED = { code: "refused" };
 const REFUSALS = { refused: SAID.wrong };
 
-export const messages: readonly Sample[] = [
+export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
   opening("Toast", STATES.rest, "message", () => <Toast>{SAID.removed}</Toast>),
   opening("Toast", STATES.icon, "message-icon", () => (
     <Toast fullWidth icon={GLYPHS.cloudOff}>
@@ -185,20 +188,26 @@ export const messages: readonly Sample[] = [
   ...shown("EmptyState", [
     ["On a page", () => <EmptyState look="page" lines={[SAID.none, SAID.noneDetail]} action={book} />],
     ["On a page, with an icon", () => <EmptyState look="page" icon={ACTION_ICONS.calendar} lines={[SAID.none]} />],
-    ["In a panel", () => <EmptyState look="panel" line={SAID.answered} />],
-    ["What to do next", () => <EmptyState look="next" line={SAID.none} detail={SAID.noneDetail} action={book} />],
-    ["One line", () => <EmptyState look="line" line={SAID.none} />],
   ]),
+  ...shown(
+    "EmptyState",
+    [
+      ["In a panel", () => <EmptyState look="panel" line={SAID.answered} />],
+      ["What to do next", () => <EmptyState look="next" line={SAID.none} detail={SAID.noneDetail} action={book} />],
+      ["One line", () => <EmptyState look="line" line={SAID.none} />],
+    ],
+    CARD,
+  ),
   ...shown(
     "Loading",
     [[STATES.busy, (ground) => <Loading label={SAID.loading} ground={ground === "ink" ? "ink" : "paper"} />]],
     CARD_AND_INK,
   ),
   ...shown("Failed", [[STATES.wrong, failed]], CARD_AND_INK),
-  ...shown("PanelLoading", [[STATES.busy, () => <PanelLoading />]]),
-  ...shown("PanelMissing", [[STATES.empty, () => <PanelMissing line={SAID.missing} />]]),
-  ...shown("PanelFailed", [[STATES.wrong, () => <PanelFailed requestId={SAID.reference} onRetry={nothing} />]]),
+  ...shown("PanelLoading", [[STATES.busy, () => <PanelLoading />]], CARD),
+  ...shown("PanelMissing", [[STATES.empty, () => <PanelMissing line={SAID.missing} />]], CARD),
+  ...shown("PanelFailed", [[STATES.wrong, () => <PanelFailed requestId={SAID.reference} onRetry={nothing} />]], CARD),
   ...shown("UpdateReady", [["None waiting", () => <UpdateReady resting={false} copy={SAID.update} />]]),
   ...shown("MessagePreview", [[STATES.rest, () => <MessagePreview>{SAID.preview}</MessagePreview>]]),
   ...shown("VisuallyHidden", [["Heard, not seen", () => <VisuallyHidden>{SAID.saved}</VisuallyHidden>]]),
-];
+]);
