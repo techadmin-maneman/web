@@ -4,7 +4,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { VERBS, type Verb } from "../../../packages/brand/action-icons.ts";
+import { ACTION_ICONS, VERBS, type Verb } from "../../../packages/brand/action-icons.ts";
 import { CLIENT_ICONS, GLYPHS, ICONS } from "../../../packages/brand/icons.ts";
 
 /** What a button outside the console does that none of the console's does. */
@@ -77,6 +77,47 @@ function iconsOnButtons(source: string): string[] {
 }
 
 describe("one icon a verb", () => {
+  it("the one chosen for it", () => {
+    expect(VERBS).toMatchObject({
+      add: ACTION_ICONS.plus,
+      change: ACTION_ICONS.pencil,
+      delete: ACTION_ICONS.trash,
+      takeOut: ACTION_ICONS.userX,
+      approve: ACTION_ICONS.circleCheck,
+      decline: ACTION_ICONS.circleX,
+      done: ACTION_ICONS.check,
+      close: ACTION_ICONS.x,
+      book: ACTION_ICONS.calendarPlus,
+      moveVisit: ACTION_ICONS.calendarSync,
+      cancelVisit: ACTION_ICONS.calendarX,
+      cancelOrder: ACTION_ICONS.fileX,
+      send: ACTION_ICONS.send,
+      assign: ACTION_ICONS.userCheck,
+      call: ACTION_ICONS.phone,
+      logCall: ACTION_ICONS.phoneOutgoing,
+      undo: ACTION_ICONS.undo2,
+      restore: ACTION_ICONS.archiveArrowUp,
+      retire: ACTION_ICONS.archive,
+      retry: ACTION_ICONS.refreshCw,
+      download: ACTION_ICONS.download,
+      upload: ACTION_ICONS.upload,
+      print: ACTION_ICONS.printer,
+      copy: ACTION_ICONS.copy,
+      refund: ACTION_ICONS.banknoteArrowDown,
+      pay: ACTION_ICONS.handCoins,
+      switchOn: ACTION_ICONS.power,
+      switchOff: ACTION_ICONS.powerOff,
+      show: ACTION_ICONS.eye,
+      hide: ACTION_ICONS.eyeOff,
+      snooze: ACTION_ICONS.alarmClock,
+      issue: ACTION_ICONS.package,
+      receive: ACTION_ICONS.packageCheck,
+      giveBack: ACTION_ICONS.packageX,
+      newTab: ACTION_ICONS.arrowUpRight,
+      more: ACTION_ICONS.ellipsis,
+    });
+  });
+
   it("no icon serves two of the console's verbs", () => {
     expect(shared(Object.entries(VERBS))).toEqual([]);
   });

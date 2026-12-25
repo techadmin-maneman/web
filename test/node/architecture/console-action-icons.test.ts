@@ -70,6 +70,70 @@ const FLOWS: Readonly<Record<string, number>> = {
   "flows/WayRows.tsx": 2,
 };
 
+/** Each act that once had several icons, by its verb: the files it is in, and its words there. */
+const DRAWN: Readonly<Partial<Record<keyof typeof VERBS, Readonly<Record<string, string>>>>> = {
+  delete: {
+    "care/ChatPhoto.tsx": "copy.compose.removePhoto",
+    "clients/StaffNotes.tsx": "copy.takeOff",
+    "clients/TagToLink.tsx": "copy.removing",
+    "clients/VisitCode.tsx": "copy.removeLabel",
+    "spend/SpendTable.tsx": "copy.remove",
+    "staff/Staff.tsx": "words.removing",
+    "supply-plan/DemandEvents.tsx": "copy.removeShort",
+  },
+  restore: {
+    "items/Retirement.tsx": "copy.restore",
+    "leads/LeadRows.tsx": "copy.lost.reopen",
+    "packages/PackageFoot.tsx": "copy.foot.restore",
+    "settings/ListEditor.tsx": "copy.putBackButton",
+    "stock/PlacesPanel.tsx": "copy.change.open",
+    "suppliers/SupplierRecord.tsx": "copy.restore",
+    "tasks/SnoozedTasks.tsx": "copy.unsnooze",
+  },
+  done: {
+    "care/Composer.tsx": "compose.closeChat",
+    "dispatch/BlockDrawer.tsx": "copy.closeByHand",
+    "tasks/BulkActions.tsx": "words.open",
+    "tasks/TaskActions.tsx": 'setOpen("close")',
+  },
+  assign: {
+    "dispatch/TrayDrawer.tsx": "copy.assign",
+    "tasks/BulkActions.tsx": "copy.assignTo",
+    "tasks/TaskActions.tsx": 'setOpen("give")',
+  },
+  change: {
+    "clients/FoundUs.tsx": "copy.tagging.open",
+    "clients/Payments.tsx": "creditCopy.adjust",
+  },
+  issue: {
+    "kit-templates/TemplateTable.tsx": "words.issue",
+    "technicians/KitPanels.tsx": "kits.issue.title",
+  },
+  logCall: {
+    "clients/LogCall.tsx": "words.open",
+    "leads/LeadRows.tsx": "copy.log.open",
+  },
+  switchOff: {
+    "care/CareTeam.tsx": "copy.goOff",
+    "discount-codes/CodeRecord.tsx": "copy.switching",
+    "technicians/TechnicianSwitch.tsx": "copy.openLabel",
+  },
+  switchOn: { "staff/Staff.tsx": "words.starting" },
+  undo: {
+    "clients/PieceFailure.tsx": "copy.undo",
+    "settings/Rules.tsx": "copy.undo",
+  },
+};
+
+/** The verb whose icon stands last before an act's words, where it stands in the same element. */
+const verbBefore = (source: string, words: string) =>
+  [...source.matchAll(/VERBS\.(\w+)/g)]
+    .filter(({ index }) => {
+      const at = source.indexOf(words, index);
+      return at !== -1 && at - index < 400 && !source.slice(index + 1, at).includes("VERBS.");
+    })
+    .map((match) => match[1]);
+
 interface Tag {
   readonly name: string;
   readonly text: string;
@@ -163,6 +227,15 @@ describe("the console's buttons", () => {
     const files = readdirSync(ROOT, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".tsx"));
     expect(files.filter((file) => sends.test(readFileSync(`${ROOT}/${file}`, "utf8")))).toEqual([]);
     expect(sends.test(`<Button icon={VERBS.change} size="small" busy={busy} onClick={reopen}>`)).toBe(true);
+  });
+
+  it("draw one act with one icon, wherever it is", () => {
+    const other = Object.entries(DRAWN).flatMap(([verb, places]) =>
+      Object.entries(places)
+        .filter(([file, words]) => !verbBefore(readFileSync(`${ROOT}/${file}`, "utf8"), words).includes(verb))
+        .map(([file, words]) => `${file}: ${words} is not drawn as ${verb}`),
+    );
+    expect(other).toEqual([]);
   });
 
   it("name only verbs there are", () => {
