@@ -7246,6 +7246,47 @@
    "added": "2026-12-25",
    "ref": "test/dom/library-samples.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M633",
+   "class": "ui",
+   "triggers": [
+    "style",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a copy of a panel shown in its place: every style that asks what stands around it (in a dialog, in a popover) still holds for the copy",
+   "source": "PR 68 round 1, ui FAIL",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/leaving-layout.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M634",
+   "class": "ui",
+   "triggers": [
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a drag begun with a mouse and let go where nothing hears it: the next move with no button down, and the next press, put it back",
+   "source": "PR 68 round 1, logic FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-sheet-drag.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M635",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a sheet newly held while it sends: what stands behind it that a person may need meanwhile, the SOS first",
+   "source": "PR 68 round 1, security FAIL",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/held-sheets.test.ts",
+   "automate": "test"
   }
  ]
 }
