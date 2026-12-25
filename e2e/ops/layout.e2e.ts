@@ -4,12 +4,12 @@
 import type { Locator } from "@playwright/test";
 import { focusRing } from "../focus-ring.ts";
 import { expect, test } from "../support.ts";
-import { openClient } from "./clients-fixtures.ts";
-import { answer, CLIENT, json, signedInLocally, TASKS, TASKS_READ_ON } from "./fixtures.ts";
+import { openClient, READ_RECORD } from "./clients-fixtures.ts";
+import { answer, CLIENT, json, RECORD, signedInLocally, TASKS, TASKS_READ_ON } from "./fixtures.ts";
 import { leadsFound, LEADS_READ_AT, OPEN_LEADS } from "./fixtures/leads.ts";
 import { open } from "./settings-fixtures.ts";
 import { open as openTechnicians } from "./technicians-fixtures.ts";
-import { tasks, shell } from "../../apps/ops/src/content.ts";
+import { clients, tasks, shell } from "../../apps/ops/src/content.ts";
 import { callKinds } from "../../apps/ops/src/content/call-kinds.ts";
 import { cities } from "../../apps/ops/src/content/cities.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
@@ -144,6 +144,23 @@ for (const [path, act, size] of [
     }
   });
 }
+
+test("keeps a client's long name whole on a phone, and Book a visit out to the line's end", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 844 });
+  await openClient(page, `/clients/${CLIENT.id}`, { [READ_RECORD]: json({ ...RECORD, name: "Ramachandran Iyer" }) });
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toHaveText("Ramachandran Iyer");
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [390, 375, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await linesOf(title), `at ${String(width)} px`).toBeLessThanOrEqual(2);
+    const ends = await page.getByRole("button", { name: clients.visits.book.open }).evaluate((button) => {
+      const line = button.parentElement?.getBoundingClientRect().right ?? 0;
+      return Math.abs(line - button.getBoundingClientRect().right);
+    });
+    expect(ends, `at ${String(width)} px`).toBeLessThanOrEqual(1);
+  }
+});
 
 test("draws a row's Change at the middle of its value, inside its card", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}`);

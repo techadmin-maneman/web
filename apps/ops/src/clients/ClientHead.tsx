@@ -138,6 +138,7 @@ export function ClientHead(props: {
       {booking.mayBook && (
         <Button
           variant="primary"
+          className={styles.book}
           onClick={(event) => {
             booking.open(event.currentTarget);
           }}
