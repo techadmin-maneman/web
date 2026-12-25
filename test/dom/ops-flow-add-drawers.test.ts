@@ -75,6 +75,16 @@ beforeEach(() => {
     const body = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as Record<string, unknown>;
     said.push({ path, body });
     if (isCut) throw new TypeError("Failed to fetch");
+    if (path === "/api/whoami") {
+      const staff = { enforced: false, listed: true, roles: [], may_call: ["GET /api/call-kinds"] };
+      return Response.json({
+        signed_in_as: "asha.nair@maneman.test",
+        sign_out: null,
+        cities: [],
+        every_city: true,
+        staff,
+      });
+    }
     return reply(path, body);
   };
   vi.stubGlobal("fetch", contractChecked("ops", answers));
@@ -434,6 +444,22 @@ describe("the kind of a new call", () => {
       "true",
     ]);
     expect([said, steps]).toEqual([[], []]);
+  });
+
+  it("is read out with every other box that is missing, in the order they stand", async () => {
+    open(AddCall, "");
+    await add();
+    const { missing } = copy;
+    expect(page.querySelector('[role="alert"]')?.textContent).toMatch(
+      new RegExp(`^${[callSaid.errors.kind, missing.place, missing.name].join(".*")}`),
+    );
+  });
+
+  it("is said to be approved nowhere yet, and no box is shown, where there is none", () => {
+    kinds = [];
+    open(AddCall);
+    expect(page.textContent).toContain(callSaid.kind.unapproved);
+    expect(page.querySelectorAll("input, select, textarea, form")).toHaveLength(0);
   });
 
   it("brings what it finds out, which nobody types", () => {
