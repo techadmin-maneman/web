@@ -5,6 +5,8 @@
 
 @layer ui {
   .root {
+    --row-pad: calc(var(--sp-8) + var(--sp-2));
+
     position: relative;
   }
 
@@ -26,14 +28,8 @@
   }
 
   .panel {
-    position: absolute;
-    top: calc(100% + var(--sp-4));
-    right: 0;
-    left: 0;
-    z-index: var(--z-header);
-    max-height: calc(100dvh - var(--header-h) - var(--sp-32));
-    overflow-y: auto;
-    padding: var(--sp-4) 0;
+    padding: calc(var(--sp-4) + var(--sp-2));
+    border: 0;
     border-radius: var(--radius-card);
     background: var(--ui-raised);
     box-shadow: var(--shadow-float);
@@ -41,16 +37,53 @@
     container: search-panel / inline-size;
   }
 
+  /* Beneath its box and as wide, over everything (./useBeside.ts), and no taller than the room there. */
+  .over {
+    --beside-x: 0;
+    --beside-y: 0;
+    --beside-room: 100%;
+    --beside-width: 100%;
+
+    position: fixed;
+    inset: var(--beside-y) auto auto var(--beside-x);
+    width: var(--beside-width);
+    height: auto;
+    max-height: var(--beside-room);
+    margin: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transition:
+      scale var(--duration-quick) var(--ease-house),
+      opacity var(--duration-quick) var(--ease-house);
+  }
+
+  /* It grows from its box, and goes back to it (./overlay-leave.ts). */
+  @starting-style {
+    .over:popover-open {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+
+  .over[data-leaving] {
+    animation: shrink var(--duration-quick) var(--ease-house) forwards;
+  }
+
+  @keyframes shrink {
+    to {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+
   /* Open beneath the box where the results are the page, as on a phone's search sheet. */
   .inPlace {
-    position: static;
-    max-height: none;
     margin-top: var(--sp-12);
   }
 
   .heading {
     margin: 0;
-    padding: var(--sp-8) var(--sp-12) var(--sp-4);
+    padding: var(--sp-8) var(--row-pad) var(--sp-4);
     color: var(--ui-text-muted);
   }
 
@@ -60,9 +93,10 @@
     align-items: center;
     column-gap: var(--sp-12);
     width: 100%;
-    min-height: var(--small-height);
-    padding: var(--sp-4) var(--sp-12);
+    min-height: var(--sp-48);
+    padding: var(--sp-4) var(--row-pad);
     border: 0;
+    border-radius: var(--radius-control);
     background: none;
     color: inherit;
     text-align: left;
@@ -70,7 +104,11 @@
   }
 
   .option[aria-selected="true"] {
-    background: var(--ui-shade);
+    background: var(--ui-tint);
+  }
+
+  .option:active {
+    background: var(--ui-pressed);
   }
 
   /* A name too long for its line takes a second: cut short, two who share its start would read alike. What stands
@@ -94,15 +132,17 @@
     }
   }
 
+  /* As tall while it is still asked, so the panel keeps its size. */
   .none {
+    min-height: var(--sp-36);
     margin: 0;
-    padding: var(--sp-8) var(--sp-12);
+    padding: var(--sp-8) var(--row-pad);
     color: var(--ui-text-muted);
   }
 
   @media (hover: hover) {
     .option:hover {
-      background: var(--ui-ground);
+      background: var(--ui-tint);
     }
   }
 }

@@ -1,0 +1,178 @@
+// The panel for choosing one of a long list: someone to give a task to, a city. It stands in a menu's panel
+// (./Popover.tsx), which draws its frame, places it, and is a sheet on a phone. Over ten, a search box stands at its top
+// and takes the keyboard, and the list narrows to what is typed. The arrows mark a row, Enter takes the one marked, and
+// Escape closes it (WAI-ARIA's combobox with a listbox).
+//
+//   <Popover look="field" label={copy.assignTo} button={copy.assignTo}>
+//     {(close) => <PickList label={copy.assignTo} items={people} onChoose={assign} onClose={close} />}
+//   </Popover>
+
+import { ICONS } from "@maneman/brand/icons";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { TextInput } from "./Field.tsx";
+import { Icon } from "./Icon.tsx";
+import { Initials } from "./Initials.tsx";
+import { Matched } from "./Matched.tsx";
+import { typeLook } from "./type.ts";
+import { tables } from "./words.ts";
+import styles from "./pick-list.module.css";
+
+/** The longest list that is read at a glance, with no box to narrow it. */
+const GLANCE = 10;
+
+export interface PickItem {
+  readonly key: string;
+  readonly label: string;
+  /** A few words about it, at the right. */
+  readonly detail?: string | undefined;
+  /** Where it is a person, their name, for their initials before it. */
+  readonly person?: string | undefined;
+  /** Given for one, each row keeps a tick's room, and the one chosen is ticked. */
+  readonly chosen?: boolean | undefined;
+}
+
+const has = (label: string, words: string): boolean => label.toLowerCase().includes(words.trim().toLowerCase());
+
+const firstMarked = (items: readonly PickItem[]): number =>
+  Math.max(
+    0,
+    items.findIndex((item) => item.chosen === true),
+  );
+
+/** The row marked, the words typed, and the keys that move it. */
+function usePicking(
+  items: readonly PickItem[],
+  list: RefObject<HTMLElement | null>,
+  take: (item: PickItem) => void,
+  onClose: () => void,
+) {
+  const [typed, setTyped] = useState("");
+  const [marked, setMarked] = useState(() => firstMarked(items));
+  const shown = items.filter((item) => has(item.label, typed));
+  // The list may be read again, shorter, while it is open.
+  const at = Math.min(marked, shown.length - 1);
+  // A row under the pointer is in sight already: only the keys and the words bring theirs into it.
+  const show = (to: number) => {
+    setMarked(to);
+    list.current?.querySelectorAll('[role="option"]').item(to).scrollIntoView({ block: "nearest" });
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      if (shown.length > 0) show((at + step + shown.length) % shown.length);
+    } else if (event.key === "Enter") {
+      const item = shown[at];
+      if (item !== undefined) take(item);
+    } else if (event.key === "Escape") onClose();
+    else return;
+    // The panel alone, not the drawer or the form it may stand in.
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  const type = (words: string) => {
+    setTyped(words);
+    setMarked(words.trim() === "" ? firstMarked(items) : 0);
+  };
+  return { typed, type, shown, at, setMarked, onKeyDown };
+}
+
+/** The keyboard goes to it as it opens, and it keeps the width it opened at as it narrows. */
+function useOpened(root: RefObject<HTMLElement | null>, taker: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const { current } = root;
+    if (current === null) return;
+    current.style.setProperty("--pick-width", `${String(current.offsetWidth)}px`);
+    current.querySelector('[data-marked="true"]')?.scrollIntoView({ block: "nearest" });
+    taker.current?.focus({ preventScroll: true });
+  }, [root, taker]);
+}
+
+export function PickList(props: {
+  /** What it chooses, read out as the list's name. */
+  readonly label: string;
+  readonly items: readonly PickItem[];
+  readonly onChoose: (key: string) => void;
+  readonly onClose: () => void;
+}) {
+  const { label, items } = props;
+  const id = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLInputElement>(null);
+  const long = items.length > GLANCE;
+  const take = ({ key }: PickItem) => {
+    props.onClose();
+    props.onChoose(key);
+  };
+  const { typed, type, shown, at, setMarked, onKeyDown } = usePicking(items, list, take, props.onClose);
+  useOpened(root, long ? box : list);
+  const optionId = (index: number) => `${id}-option-${String(index)}`;
+  const marked = shown.length === 0 ? undefined : optionId(at);
+  const ticks = items.some((item) => item.chosen !== undefined);
+  return (
+    <div className={styles.root} ref={root}>
+      {long && (
+        <div className={styles.search}>
+          <TextInput
+            ref={box}
+            type="search"
+            className={styles.box}
+            role="combobox"
+            aria-label={tables.search}
+            aria-expanded
+            aria-controls={`${id}-list`}
+            aria-autocomplete="list"
+            aria-activedescendant={marked}
+            autoComplete="off"
+            value={typed}
+            onKeyDown={onKeyDown}
+            onChange={(event) => {
+              type(event.currentTarget.value);
+            }}
+          />
+        </div>
+      )}
+      <div
+        ref={list}
+        id={`${id}-list`}
+        className={styles.list}
+        role="listbox"
+        aria-label={label}
+        {...(long ? {} : { tabIndex: 0, "aria-activedescendant": marked, onKeyDown })}
+      >
+        {shown.map((item, index) => (
+          <button
+            key={item.key}
+            type="button"
+            id={optionId(index)}
+            role="option"
+            tabIndex={-1}
+            aria-selected={item.chosen === true}
+            data-marked={index === at}
+            className={typeLook("body", styles.option)}
+            onPointerMove={(event) => {
+              if (event.pointerType === "mouse") setMarked(index);
+            }}
+            onPointerDown={(event) => {
+              // The keyboard stays where it is until the choice is made.
+              event.preventDefault();
+            }}
+            onClick={() => {
+              take(item);
+            }}
+          >
+            {ticks && <span className={styles.tick}>{item.chosen === true && <Icon d={ICONS.tick} size="xs" />}</span>}
+            {item.person !== undefined && <Initials name={item.person} small />}
+            <span className={styles.label}>
+              <Matched name={item.label} typed={typed} />
+            </span>
+            {item.detail !== undefined && <span className={typeLook("caption", styles.detail)}>{item.detail}</span>}
+          </button>
+        ))}
+      </div>
+      <p className={typeLook("secondary", styles.none)} role="status">
+        {shown.length === 0 && tables.none}
+      </p>
+    </div>
+  );
+}

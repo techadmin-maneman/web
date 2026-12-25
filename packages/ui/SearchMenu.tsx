@@ -1,17 +1,33 @@
 // A search box whose results open in a panel beneath it, under their groups' names (WAI-ARIA's combobox with a
 // listbox): the console's search, in its header and on a phone's search sheet, and a form's box with a long list. The
-// arrow keys move through the results. Enter chooses the one moved to, or the first once something is typed. Escape
-// closes the panel, and so does a press outside it; `inPlace`, it stays open until the form is sent.
+// arrow keys move through the results, and once something is typed the first is marked from the start. Enter chooses the
+// one marked. Escape closes the panel, and so does a press outside it; `inPlace`, it stays open until the form is sent.
 //
-//   <SearchMenu label={copy.search} value={text} onChange={setText} none={copy.none}
+//   <SearchMenu label={copy.search} value={text} onChange={setText} none={copy.none} state={found.state}
 //     groups={[{ key: "clients", name: copy.clients, results: [{ key, label, detail, onChoose }] }]} />
 
 import { GLYPHS } from "@maneman/brand/icons";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from "react";
 import { classes } from "./classes.ts";
 import { Field, TextInput, type FieldControl } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
+import { Matched } from "./Matched.tsx";
+import { leave } from "./overlay-leave.ts";
+import { Spinner } from "./Spinner.tsx";
 import { typeLook } from "./type.ts";
+import { useBeside } from "./useBeside.ts";
+import { VisuallyHidden } from "./VisuallyHidden.tsx";
+import { states } from "./words.ts";
 import styles from "./search-menu.module.css";
 import boxStyles from "./search-input.module.css";
 
@@ -34,11 +50,13 @@ export interface SearchGroup {
 function useMenu(value: string, results: readonly SearchResult[], stands?: boolean, inPlace?: boolean) {
   const root = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState(false);
-  const [active, setActive] = useState(-1);
-  // Open where it has something to show: a result, or the line that says none matches.
+  const [moved, setMoved] = useState(-1);
+  // With nothing typed, only one moved to: the first of a whole list is nobody's choice.
+  const active = Math.min(moved === -1 && value.trim() !== "" ? 0 : moved, results.length - 1);
+  // Open where it has something to show: a result, or the line that says none matches or that it is still asking.
   const open = (stands ?? opened) && (value.trim() !== "" || results.length > 0);
   useEffect(() => {
-    setActive(-1);
+    setMoved(-1);
   }, [value]);
   useEffect(() => {
     if (!opened || stands !== undefined) return;
@@ -82,11 +100,12 @@ function useMenu(value: string, results: readonly SearchResult[], stands?: boole
       setOpened(true);
       if (results.length === 0) return;
       const step = event.key === "ArrowDown" ? 1 : -1;
-      setActive((now) => (now + step + results.length) % results.length);
+      setMoved((active + step + results.length) % results.length);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      // With nothing typed, only one moved to: the first of a whole list is nobody's choice.
-      choose(results[active] ?? (value.trim() === "" ? undefined : results[0]));
+      // Shut, no result is seen to be marked: Enter shows them again.
+      if (open) choose(results[active]);
+      else setOpened(true);
     }
   };
   return {
@@ -112,12 +131,14 @@ function Results({
   label,
   groups,
   active,
+  typed,
   onChoose,
 }: {
   readonly id: string;
   readonly label: string;
   readonly groups: readonly SearchGroup[];
   readonly active: number;
+  readonly typed: string;
   readonly onChoose: (result: SearchResult) => void;
 }) {
   let at = -1;
@@ -150,9 +171,11 @@ function Results({
                   onChoose(result);
                 }}
               >
-                <span className={styles.label}>{result.label}</span>
+                <span className={styles.label}>
+                  {typeof result.label === "string" ? <Matched name={result.label} typed={typed} /> : result.label}
+                </span>
                 {result.detail !== undefined && (
-                  <span className={typeLook("secondary", styles.detail)}>{result.detail}</span>
+                  <span className={typeLook("caption", styles.detail)}>{result.detail}</span>
                 )}
               </button>
             );
@@ -165,12 +188,52 @@ function Results({
 
 const optionId = (id: string, at: number) => `${id}-option-${String(at)}`;
 
+/** How the asking stands: answered, still asked, or not answered at all. */
+export type SearchState = "settled" | "finding" | "failed";
+
+/** The line beneath the results: that none matches, only once it is answered, or that they could not be had. */
+function Said(props: { readonly state: SearchState; readonly nothing: boolean; readonly none: string }) {
+  if (props.state !== "failed" && !props.nothing) return null;
+  const said = {
+    settled: props.none,
+    finding: <VisuallyHidden>{states.loading}</VisuallyHidden>,
+    failed: states.failed,
+  }[props.state];
+  return (
+    <p className={typeLook("secondary", styles.none)} role="status">
+      {said}
+    </p>
+  );
+}
+
+/** Over the page beneath its box, inside the window; a copy of it is seen going as it shuts (./overlay-leave.ts). */
+function Over(props: { readonly at: RefObject<HTMLElement | null>; readonly children: ReactNode }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const takeBack = useRef<(() => void) | null>(null);
+  useBeside(true, props.at, panel, { room: "side" });
+  useLayoutEffect(() => {
+    const shown = panel.current;
+    if (shown === null) return undefined;
+    // As it is developed, React takes each part off the page and puts it back at once: that one was never leaving.
+    takeBack.current?.();
+    return () => {
+      takeBack.current = leave(shown);
+    };
+  }, []);
+  return (
+    <div ref={panel} popover="manual" className={classes(styles.panel, styles.over)} data-ground="card">
+      {props.children}
+    </div>
+  );
+}
+
 export function SearchMenu({
   label,
   value,
   onChange,
   groups,
   none,
+  state = "settled",
   keyHint,
   open: stands,
   inPlace,
@@ -186,6 +249,8 @@ export function SearchMenu({
   readonly groups: readonly SearchGroup[];
   /** Said in the panel when the words find nothing. */
   readonly none: string;
+  /** Whether the results are all in: while they are asked for, a spinner stands in the magnifier's place. */
+  readonly state?: SearchState;
   /** The key that takes the keyboard to the box, shown at its end while it is empty. */
   readonly keyHint?: string;
   /**
@@ -206,7 +271,9 @@ export function SearchMenu({
   const menu = useMenu(value, results, stands, inPlace);
   const box = (own: FieldControl) => (
     <div className={boxStyles.box}>
-      <Icon className={boxStyles.icon} d={GLYPHS.search} size="xs" />
+      <span className={boxStyles.icon}>
+        {state === "finding" ? <Spinner size="sm" atOnce /> : <Icon d={GLYPHS.search} size="xs" />}
+      </span>
       <TextInput
         {...own}
         ref={inputRef}
@@ -214,9 +281,9 @@ export function SearchMenu({
         className={classes(boxStyles.input, keyHint !== undefined && styles.hinted)}
         role="combobox"
         aria-expanded={menu.open}
-        aria-controls={`${id}-list`}
+        aria-controls={menu.open ? `${id}-list` : undefined}
         aria-autocomplete="list"
-        aria-activedescendant={menu.active >= 0 ? optionId(id, menu.active) : undefined}
+        aria-activedescendant={menu.open && menu.active >= 0 ? optionId(id, menu.active) : undefined}
         autoComplete="off"
         value={value}
         placeholder={label}
@@ -234,6 +301,12 @@ export function SearchMenu({
       )}
     </div>
   );
+  const found = (
+    <>
+      <Results id={id} label={label} groups={shown} active={menu.active} typed={value} onChoose={menu.choose} />
+      <Said state={state} nothing={results.length === 0} none={none} />
+    </>
+  );
   return (
     <div className={classes(styles.root, className)} ref={menu.root}>
       {control === undefined ? (
@@ -243,14 +316,14 @@ export function SearchMenu({
       ) : (
         <div className={boxStyles.search}>{box(control)}</div>
       )}
-      <div
-        className={classes(styles.panel, (inPlace ?? stands) === true && styles.inPlace)}
-        data-ground="card"
-        hidden={!menu.open}
-      >
-        <Results id={id} label={label} groups={shown} active={menu.active} onChoose={menu.choose} />
-        {value.trim() !== "" && results.length === 0 && <p className={typeLook("secondary", styles.none)}>{none}</p>}
-      </div>
+      {menu.open &&
+        ((inPlace ?? stands) === true ? (
+          <div className={classes(styles.panel, styles.inPlace)} data-ground="card">
+            {found}
+          </div>
+        ) : (
+          <Over at={menu.root}>{found}</Over>
+        ))}
     </div>
   );
 }

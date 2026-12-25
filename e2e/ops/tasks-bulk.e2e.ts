@@ -262,7 +262,7 @@ test("shows it is assigning, takes no second press, and keeps the keyboard there
   await box(page, PEOPLE[0]).check();
   const assign = page.getByRole("button", { name: opsCopy.tasks.bulk.assignTo });
   await assign.click();
-  await page.getByRole("button", { name: "Anil", exact: true }).click();
+  await page.getByRole("option", { name: "Anil", exact: true }).click();
   for (const name of [opsCopy.tasks.bulk.assignTo, opsCopy.tasks.close.open])
     await expect(page.getByRole("button", { name })).toHaveAttribute("aria-busy", "true");
   await assign.press("Enter");
@@ -300,7 +300,7 @@ test("assigns every row shown to one person, and closes them all with one reason
   await page.getByRole("checkbox", { name: tables.chooseAll }).check();
   await page.getByRole("button", { name: opsCopy.tasks.bulk.assignTo }).click();
   expect(await axeViolations(page)).toEqual([]);
-  await page.getByRole("button", { name: "Anil", exact: true }).click();
+  await page.getByRole("option", { name: "Anil", exact: true }).click();
   await expect(page.getByText(opsCopy.tasks.bulk.done(3))).toBeVisible();
   expect(owners).toEqual(["anil@maneman.in", "anil@maneman.in", "anil@maneman.in"]);
   // A new choice lets the words go; clearing it does not bring them back.

@@ -1,0 +1,99 @@
+/* A long list to choose one from (./PickList.tsx), in a menu's panel or, on a phone, its sheet (./popover.module.css). */
+
+@layer base, ui;
+
+@layer ui {
+  .root {
+    --pick-width: 0;
+    --pick-height: calc(var(--sp-40) + var(--sp-4));
+    --pick-pad: calc(var(--sp-8) + var(--sp-2));
+    --pick-edge: calc(var(--sp-4) + var(--sp-2));
+    --initials-small-size: var(--sp-28);
+    --initials-small-type: var(--fs-11);
+
+    flex-shrink: 0;
+    min-width: var(--pick-width);
+    color: var(--ui-text);
+  }
+
+  /* In sight while the list scrolls under it, over the panel's own edge. */
+  .search {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin-top: calc(-1 * var(--pick-edge));
+    padding: calc(var(--pick-edge) + var(--sp-4)) 0 var(--sp-8);
+    background: var(--ui-raised);
+  }
+
+  .search .box {
+    margin: 0;
+  }
+
+  .list {
+    outline: none;
+  }
+
+  .option {
+    display: flex;
+    gap: var(--pick-pad);
+    align-items: center;
+    width: 100%;
+    min-height: var(--pick-height);
+    padding: var(--sp-4) var(--pick-pad);
+    border: 0;
+    border-radius: var(--radius-inner);
+    background: none;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .option[data-marked="true"] {
+    background: var(--ui-tint);
+  }
+
+  .option:active {
+    background: var(--ui-pressed);
+  }
+
+  .tick {
+    display: flex;
+    flex-shrink: 0;
+    width: var(--sp-16);
+  }
+
+  .label {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .detail {
+    flex-shrink: 0;
+    max-width: 50%;
+    text-align: end;
+  }
+
+  .none {
+    margin: 0;
+    padding: var(--sp-12) var(--pick-pad);
+  }
+
+  .none:empty {
+    padding: 0;
+  }
+
+  @media (max-width: 600px) {
+    .root {
+      --pick-height: calc(var(--sp-48) + var(--sp-4));
+      --pick-pad: var(--sp-12);
+      --pick-edge: 0px;
+    }
+
+    /* The rows' fill stands out past their words, and the box keeps the sheet's line. */
+    .search {
+      margin-inline: var(--sp-12);
+    }
+  }
+}

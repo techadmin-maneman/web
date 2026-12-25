@@ -5,7 +5,8 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ChoiceOptions, Field, Select } from "@maneman/ui/Field";
-import { Popover, PopoverChoice } from "@maneman/ui/Popover";
+import { PickList } from "@maneman/ui/PickList";
+import { Popover } from "@maneman/ui/Popover";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { classes } from "@maneman/ui/classes";
 import { shell, tables } from "../content.ts";
@@ -30,20 +31,20 @@ export function CityPicker({ className }: { readonly className?: string }) {
       title={shell.city.name}
       button={shown}
     >
-      {(close) =>
-        choicesOf(cities, everyCity).map((each) => (
-          <PopoverChoice
-            key={each ?? ""}
-            chosen={each === city}
-            onClick={() => {
-              choose(each);
-              close();
-            }}
-          >
-            {each ?? tables.allCities}
-          </PopoverChoice>
-        ))
-      }
+      {(close) => (
+        <PickList
+          label={shell.city.name}
+          items={choicesOf(cities, everyCity).map((each) => ({
+            key: each ?? "",
+            label: each ?? tables.allCities,
+            chosen: each === city,
+          }))}
+          onChoose={(key) => {
+            choose(key === "" ? null : key);
+          }}
+          onClose={close}
+        />
+      )}
     </Popover>
   );
 }

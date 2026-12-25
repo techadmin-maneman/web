@@ -67,7 +67,7 @@ export function holding(role: BuiltInRole, city: string | null = null): Answer {
 export async function chooseCity(page: Page, city: string): Promise<void> {
   const header = page.getByRole("banner");
   await header.getByRole("button", { name: new RegExp(`^${shell.city.name}: `) }).click();
-  await header.getByRole("button", { name: city, exact: true }).click();
+  await header.getByRole("option", { name: city, exact: true }).click();
 }
 
 type Roles = OpsReply<"/api/whoami">["staff"]["roles"];

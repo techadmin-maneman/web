@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { Initials } from "../../packages/ui/Initials.tsx";
+import { PickList } from "../../packages/ui/PickList.tsx";
 import { ListRow, ListRows } from "../../packages/ui/ListRow.tsx";
 import { Popover, PopoverChoice, PopoverHeading } from "../../packages/ui/Popover.tsx";
 import { SearchMenu } from "../../packages/ui/SearchMenu.tsx";
@@ -17,6 +18,7 @@ import { NavGroup, NavItem, SideNav } from "../../packages/ui/SideNav.tsx";
 import { TabBar, TabBarItem } from "../../packages/ui/TabBar.tsx";
 import { CellDetail, RowOpener, rowRule } from "../../packages/ui/Table.tsx";
 import { ToggleButton } from "../../packages/ui/ToggleButton.tsx";
+import { states, tables } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 const css = (name: string) => readFileSync(`packages/ui/${name}`, "utf8");
@@ -281,7 +283,7 @@ describe("the keyboard in a menu", () => {
   };
 
   beforeEach(() => {
-    Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+    openDialogsAsJsdomCan();
     // jsdom hides what has the attribute and cannot show it: a part shown is one without it.
     Reflect.set(HTMLElement.prototype, "showPopover", function (this: HTMLElement) {
       this.removeAttribute("popover");
@@ -327,6 +329,29 @@ describe("the keyboard in a menu", () => {
     expect(page.querySelectorAll("button:not([data-leaving] *)")).toHaveLength(1);
   });
 
+  it("closes on Tab from a long list's box too, though it is a control", () => {
+    act(() => {
+      root.render(
+        createElement(Popover, {
+          label: "City",
+          button: "City",
+          children: (close: () => void) =>
+            createElement(PickList, {
+              label: "City",
+              items: Array.from({ length: 11 }, (_, at) => ({ key: String(at), label: `City ${String(at)}` })),
+              onChoose: () => undefined,
+              onClose: close,
+            }),
+        }),
+      );
+    });
+    open();
+    expect(document.activeElement?.getAttribute("role")).toBe("combobox");
+    key("Tab");
+    expect(on()).toBe("City");
+    expect(page.querySelector('[role="combobox"]:not([data-leaving] *)')).toBeNull();
+  });
+
   it("keeps Tab going round one that holds controls of its own, and leaves the arrows to them", () => {
     menu(createElement("button", { type: "button" }, "Dark"));
     open();
@@ -335,6 +360,112 @@ describe("the keyboard in a menu", () => {
     [...page.querySelectorAll("button")].at(-1)?.focus();
     key("Tab");
     expect(on()).toBe("Delhi");
+  });
+});
+
+describe("a long list to choose one from", () => {
+  let page: HTMLElement;
+  let root: Root;
+  let went: string[] = [];
+
+  const FEW = ["Arif Khan", "Bharat Sen", "Arjun Pillai"];
+  const MANY = [...FEW, ...Array.from({ length: 9 }, (_, at) => `Someone ${String(at)}`)];
+
+  const list = (names: readonly string[], chosen?: string) => {
+    act(() => {
+      root.render(
+        createElement(PickList, {
+          label: "Assign to",
+          items: names.map((name) => ({
+            key: name,
+            label: name,
+            person: name,
+            ...(chosen === undefined ? {} : { chosen: name === chosen }),
+          })),
+          onChoose: (key) => went.push(key),
+          onClose: () => went.push("closed"),
+        }),
+      );
+    });
+  };
+  const box = () => page.querySelector<HTMLInputElement>('[role="combobox"]');
+  const rows = () => [...page.querySelectorAll<HTMLElement>('[role="option"]')];
+  const names = () => rows().map((row) => row.lastElementChild?.textContent);
+  /** The row the box or the list names as the one marked. */
+  const marked = () => {
+    const id = document.activeElement?.getAttribute("aria-activedescendant") ?? "";
+    return document.getElementById(id)?.lastElementChild?.textContent;
+  };
+  const key = (name: string) => {
+    act(() => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }),
+      );
+    });
+  };
+  const type = (words: string) => {
+    act(() => {
+      const at = box();
+      if (at === null) throw new Error("no box to type in");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(at, words);
+      at.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+
+  beforeEach(() => {
+    openDialogsAsJsdomCan();
+    went = [];
+    page = document.createElement("div");
+    document.body.append(page);
+    root = createRoot(page);
+  });
+  afterEach(() => {
+    act(() => {
+      root.unmount();
+    });
+    page.remove();
+  });
+
+  it("narrows as it is typed in, the letters that match heavier, and says when nothing does", () => {
+    list(MANY);
+    expect(document.activeElement).toBe(box());
+    expect(box()?.getAttribute("aria-label")).toBe(tables.search);
+    type("AR");
+    expect(names()).toEqual(["Arif Khan", "Bharat Sen", "Arjun Pillai"]);
+    expect(rows().map((row) => row.lastElementChild?.querySelector("span")?.textContent)).toEqual(["Ar", "ar", "Ar"]);
+    expect(marked()).toBe("Arif Khan");
+    type("zz");
+    expect(names()).toEqual([]);
+    expect(page.querySelector('[role="status"]')?.textContent).toBe(tables.none);
+    key("Enter");
+    expect(went).toEqual([]);
+  });
+
+  it("marks a row by the arrows and takes the one marked, closing first", () => {
+    list(MANY);
+    key("ArrowDown");
+    key("ArrowDown");
+    key("ArrowUp");
+    expect(marked()).toBe("Bharat Sen");
+    key("Enter");
+    expect(went).toEqual(["closed", "Bharat Sen"]);
+  });
+
+  it("closes on Escape and takes nothing", () => {
+    list(MANY);
+    key("Escape");
+    expect(went).toEqual(["closed"]);
+  });
+
+  it("draws no box for ten or fewer: the list has the keyboard, on the one chosen", () => {
+    list(FEW, "Bharat Sen");
+    expect(box()).toBeNull();
+    expect(document.activeElement?.getAttribute("role")).toBe("listbox");
+    expect(marked()).toBe("Bharat Sen");
+    expect(rows().map((row) => row.getAttribute("aria-selected"))).toEqual(["false", "true", "false"]);
+    key("ArrowDown");
+    key("ArrowDown");
+    expect(marked()).toBe("Arif Khan");
   });
 });
 
@@ -385,7 +516,12 @@ describe("a search with its results beneath", () => {
   let root: Root;
   let opened: string[] = [];
 
-  const draw = (value: string, groups: Parameters<typeof SearchMenu>[0]["groups"], open?: boolean) => {
+  const draw = (
+    value: string,
+    groups: Parameters<typeof SearchMenu>[0]["groups"],
+    open?: boolean,
+    state?: "settled" | "finding" | "failed",
+  ) => {
     act(() => {
       root.render(
         createElement(SearchMenu, {
@@ -396,6 +532,7 @@ describe("a search with its results beneath", () => {
           none: "Nothing matches.",
           keyHint: "/",
           open,
+          ...(state === undefined ? {} : { state }),
         }),
       );
     });
@@ -441,6 +578,37 @@ describe("a search with its results beneath", () => {
     expect(page.querySelector('[role="listbox"]')?.textContent).toBe("ClientsRohit");
   });
 
+  const marked = () => document.getElementById(box()?.getAttribute("aria-activedescendant") ?? "")?.textContent;
+  const said = () => page.querySelector('[role="status"]')?.textContent;
+
+  it("marks none of a list nobody has typed at, and Enter opens none of it", () => {
+    draw("", [{ key: "clients", name: "Clients", results: [result("Rohit")] }]);
+    act(() => {
+      box()?.focus();
+    });
+    expect(marked()).toBeUndefined();
+    key("Enter");
+    expect(opened).toEqual([]);
+  });
+
+  it("says nothing was found only once it is answered, and says when it could not ask", () => {
+    const magnifier = () => page.querySelectorAll("svg").length;
+    draw("zz", [], true, "finding");
+    expect(said()).toBe(states.loading);
+    expect(magnifier()).toBe(0);
+    draw("zz", [], true, "settled");
+    expect(said()).toBe("Nothing matches.");
+    expect(magnifier()).toBe(1);
+    draw("re", [{ key: "pages", results: [result("Reports")] }], true, "failed");
+    expect(said()).toBe(states.failed);
+    expect(page.querySelectorAll('[role="option"]')).toHaveLength(1);
+  });
+
+  it("draws the letters that match heavier in a result's name", () => {
+    draw("po", [{ key: "pages", results: [result("Reports")] }], true);
+    expect(page.querySelector('[role="option"] span span')?.textContent).toBe("po");
+  });
+
   it("moves through the results with the arrow keys and opens the one moved to with Enter", () => {
     draw("r", [
       { key: "clients", name: "Clients", results: [result("Rohit"), result("Ravi")] },
@@ -449,21 +617,24 @@ describe("a search with its results beneath", () => {
     act(() => {
       box()?.focus();
     });
+    expect(marked()).toBe("Rohit");
     key("ArrowDown");
-    key("ArrowDown");
-    const active = box()?.getAttribute("aria-activedescendant") ?? "";
-    expect(page.querySelector(`[id="${active}"]`)?.textContent).toBe("Ravi");
+    expect(marked()).toBe("Ravi");
     key("Enter");
     expect(opened).toEqual(["Ravi"]);
   });
 
-  it("opens the first with Enter when none is moved to, and shuts on Escape", () => {
+  it("opens the first with Enter when none is moved to, and once shut by Escape shows it again first", () => {
     draw("r", [{ key: "clients", name: "Clients", results: [result("Rohit")] }]);
     act(() => {
       box()?.focus();
     });
     key("Escape");
     expect(box()?.getAttribute("aria-expanded")).toBe("false");
+    expect(marked()).toBeUndefined();
+    key("Enter");
+    expect(opened).toEqual([]);
+    expect(marked()).toBe("Rohit");
     key("Enter");
     expect(opened).toEqual(["Rohit"]);
   });
@@ -480,10 +651,9 @@ describe("a search with its results beneath", () => {
 
   // A phone's search sheet drew an empty bordered panel under the box before anything was typed.
   it("on a phone's sheet, draws no panel until there are words in the box", () => {
-    const panel = () => page.firstElementChild?.lastElementChild as HTMLElement | null | undefined;
     draw("", [{ key: "pages", results: [] }], true);
     expect(box()?.getAttribute("aria-expanded")).toBe("false");
-    expect(panel()?.hidden).toBe(true);
+    expect(page.querySelector('[role="listbox"]')).toBeNull();
     draw("zz", [{ key: "pages", results: [] }], true);
     expect(box()?.getAttribute("aria-expanded")).toBe("true");
     expect(page.textContent).toContain("Nothing matches.");

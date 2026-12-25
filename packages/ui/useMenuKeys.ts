@@ -1,6 +1,6 @@
 // The keyboard in a menu's panel (./Popover.tsx): the arrows, Home and End move along its items, a letter goes to the
 // next item that starts with it, and Tab closes it and goes on. One that holds controls of its own, a form or a theme's
-// choice, keeps Tab going round inside it, and leaves the arrows to them.
+// choice, keeps Tab going round inside it, and leaves the arrows to them; a long list (./PickList.tsx) has its own.
 
 import type { KeyboardEvent, RefObject } from "react";
 
@@ -42,6 +42,10 @@ export function useMenuKeys(panel: RefObject<HTMLElement | null>, close: () => v
   return (event: KeyboardEvent) => {
     const shown = panel.current;
     if (shown === null || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (shown.querySelector('[role="listbox"]') !== null) {
+      if (event.key === "Tab") close();
+      return;
+    }
     const controls = all(shown, CONTROLS);
     const holdsMore = controls.some((each) => !each.matches(ITEMS));
     if (event.key === "Tab") {

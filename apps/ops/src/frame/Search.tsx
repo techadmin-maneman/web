@@ -7,7 +7,7 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Drawer } from "@maneman/ui/Drawer";
 import { IconButton } from "@maneman/ui/IconButton";
 import { go, usePath } from "@maneman/ui/router";
-import { SearchMenu, type SearchGroup } from "@maneman/ui/SearchMenu";
+import { SearchMenu, type SearchGroup, type SearchState } from "@maneman/ui/SearchMenu";
 import { hasName } from "@rules/lib/person-name.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
@@ -71,7 +71,7 @@ function listOf(inClients: boolean, notAClient: boolean): (typeof LISTS)[number]
 }
 
 /** What the words find, in the order the panel lists them: clients, leads, technicians, then pages. */
-function useResults(text: string, onGo: () => void): SearchGroup[] {
+function useResults(text: string, onGo: () => void): { readonly groups: SearchGroup[]; readonly state: SearchState } {
   const mayCall = useMayCall();
   const access = useAccess();
   const asked = text.trim().toLowerCase();
@@ -79,7 +79,7 @@ function useResults(text: string, onGo: () => void): SearchGroup[] {
     onGo();
     go(to);
   };
-  const { clients: found } = useClientsFound(text, access.mayCall("POST /api/clients/find"));
+  const { clients: found, state } = useClientsFound(text, access.mayCall("POST /api/clients/find"));
   const people =
     asked === ""
       ? recentClients().map((each) => ({
@@ -113,7 +113,7 @@ function useResults(text: string, onGo: () => void): SearchGroup[] {
       onChoose: open(settingsPath(each.tab)),
     })),
   ].filter((page) => asked !== "" && page.name.toLowerCase().includes(asked));
-  return [
+  const groups = [
     ...LISTS.map((list) => ({
       key: list,
       name: words[list],
@@ -122,6 +122,7 @@ function useResults(text: string, onGo: () => void): SearchGroup[] {
     { key: "technicians", name: words.technicians, results: technicians },
     { key: "pages", name: words.pages, results: pages },
   ];
+  return { groups, state };
 }
 
 /** Whether the keyboard is in a box, where "/" is a character typed rather than the way to the search. */
@@ -148,7 +149,7 @@ function useSlash(go: () => void) {
 export function HeaderSearch({ className }: { readonly className?: string }) {
   const [text, setText] = useState("");
   const box = useRef<HTMLInputElement>(null);
-  const groups = useResults(text, () => {
+  const { groups, state } = useResults(text, () => {
     setText("");
     box.current?.blur();
   });
@@ -165,6 +166,7 @@ export function HeaderSearch({ className }: { readonly className?: string }) {
       onChange={setText}
       groups={groups}
       none={words.none}
+      state={state}
       keyHint={shell.searchKey}
       inputRef={box}
     />
@@ -175,7 +177,7 @@ export function HeaderSearch({ className }: { readonly className?: string }) {
 function SearchSheet({ onClose }: { readonly onClose: () => void }) {
   const [text, setText] = useState("");
   const box = useRef<HTMLInputElement>(null);
-  const groups = useResults(text, onClose);
+  const { groups, state } = useResults(text, onClose);
   useEffect(() => {
     box.current?.focus();
   }, []);
@@ -188,6 +190,7 @@ function SearchSheet({ onClose }: { readonly onClose: () => void }) {
         onChange={setText}
         groups={groups}
         none={words.none}
+        state={state}
         inputRef={box}
         open
       />

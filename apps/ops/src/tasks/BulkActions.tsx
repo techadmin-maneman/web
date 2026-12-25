@@ -8,7 +8,8 @@ import { Button } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { describedBy } from "@maneman/ui/Missing";
-import { Popover, PopoverItem } from "@maneman/ui/Popover";
+import { PickList } from "@maneman/ui/PickList";
+import { Popover } from "@maneman/ui/Popover";
 import { useRefreshPage } from "@maneman/ui/refresh";
 import { SelectionBar } from "@maneman/ui/SelectionBar";
 import { useHeldReads } from "@maneman/ui/useLoad";
@@ -161,19 +162,18 @@ function AssignAll(props: {
       button={copy.assignTo}
       busy={props.busy}
     >
-      {(close) =>
-        props.staff.map((email) => (
-          <PopoverItem
-            key={email}
-            onClick={() => {
-              close();
-              props.onAssign(email);
-            }}
-          >
-            {email === props.me ? tasks.owner.you(staffName(email)) : staffName(email)}
-          </PopoverItem>
-        ))
-      }
+      {(close) => (
+        <PickList
+          label={copy.assignTo}
+          items={props.staff.map((email) => ({
+            key: email,
+            label: email === props.me ? tasks.owner.you(staffName(email)) : staffName(email),
+            person: staffName(email),
+          }))}
+          onChoose={props.onAssign}
+          onClose={close}
+        />
+      )}
     </Popover>
   );
 }

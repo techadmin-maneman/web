@@ -1,7 +1,8 @@
 // A panel kept beside what opened it, over everything: it stands in the browser's top layer, so a drawer's edge or a
 // table's scroll never cuts it. Beneath, or above where only that has the room, inside the window's edges and clear of a
 // phone's keyboard; it follows as the page scrolls under it. Its own class places it at --beside-x and --beside-y, no
-// taller than --beside-room. The panel is drawn with popover="manual" and only while open.
+// taller than --beside-room, and at --beside-width where it is to be as wide as what opened it. The panel is drawn with
+// popover="manual" and only while open.
 
 import { useLayoutEffect, type RefObject } from "react";
 
@@ -24,6 +25,7 @@ function place(panel: HTMLElement, at: HTMLElement, align: "start" | "end", room
   // Measured from the window's left edge, with the whole width to grow into, not where it last stood.
   panel.style.setProperty("--beside-x", "0px");
   const box = at.getBoundingClientRect();
+  panel.style.setProperty("--beside-width", `${String(Math.round(box.width))}px`);
   let own = sizeOf(panel);
   if (room === "side") {
     const under = foot - EDGE - box.bottom - GAP;

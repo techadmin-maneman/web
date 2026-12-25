@@ -111,7 +111,8 @@ async function openAt(path: string) {
 }
 
 const asked = () => Object.fromEntries(new URLSearchParams(window.location.search));
-const drawer = () => page.querySelector("dialog[open]");
+/** The drawer stands in the page's body, over the board. */
+const drawer = () => document.querySelector<HTMLElement>("dialog[open]");
 
 function press(name: string, within: ParentNode = page) {
   const found = [...within.querySelectorAll("button")].find(

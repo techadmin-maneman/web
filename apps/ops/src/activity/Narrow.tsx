@@ -8,7 +8,6 @@ import { SearchMenu } from "@maneman/ui/SearchMenu";
 import { hasName } from "@rules/lib/person-name.ts";
 import { PeriodRange } from "@maneman/ui/TableTools";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { FAILED } from "../content/common.ts";
 import { shell } from "../content.ts";
 import { activity } from "../content/activity.ts";
 import { useAccess } from "../lib/access.ts";
@@ -125,13 +124,13 @@ export function FindClient({ onPick }: { onPick: (client: { readonly id: string;
   const [text, setText] = useState("");
   const { clients, state } = useClientsFound(text, mayFind);
   if (!mayFind) return null;
-  const none = { settled: shell.palette.none, finding: copy.finding, failed: FAILED }[state];
   return (
     <SearchMenu
       label={copy.findClient}
       value={text}
       onChange={setText}
-      none={none}
+      none={shell.palette.none}
+      state={state}
       groups={[
         {
           key: "clients",

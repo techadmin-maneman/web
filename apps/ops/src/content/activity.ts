@@ -366,7 +366,6 @@ export const activity = {
       refused: "Refused",
     } satisfies Readonly<Record<NonNullable<Asked["kind"]>, string>>,
     findClient: "Search by client",
-    finding: "Looking…",
     // Each page opened is logged as a call; the log shows what changed unless asked.
     reads: "Include views and searches",
     /** A client or a visit narrowed to, as its chip says it, with its own way off. */

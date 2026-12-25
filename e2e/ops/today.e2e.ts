@@ -327,7 +327,7 @@ test("offers a city head their one city in the header, and reads the board for i
   await page.goto("/today");
   const picker = page.getByRole("banner").getByRole("button", { name: shell.city.label("Gurgaon") });
   await picker.click();
-  await expect(page.getByRole("banner").getByRole("button", { name: tables.allCities })).toHaveCount(0);
+  await expect(page.getByRole("banner").getByRole("option")).toHaveText(["Gurgaon"]);
   await expect(page.getByText("Friday 19 September · Gurgaon", { exact: true })).toBeVisible();
   await expect.poll(() => asked.at(-1)).toBe("?city=Gurgaon");
 });

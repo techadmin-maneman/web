@@ -89,6 +89,7 @@
     "./Timeline": "./Timeline.tsx",
     "./TimelineDays": "./TimelineDays.tsx",
     "./PhotoPick": "./PhotoPick.tsx",
+    "./PickList": "./PickList.tsx",
     "./Missing": "./Missing.tsx",
     "./StarRating": "./StarRating.tsx",
     "./SelectCard": "./SelectCard.tsx",

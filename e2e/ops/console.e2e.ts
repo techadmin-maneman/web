@@ -469,7 +469,7 @@ test("finds a technician by name, and moves through what it found with the arrow
   await search.fill("imran");
   const found = page.getByRole("group", { name: opsCopy.shell.palette.technicians });
   await expect(found.getByRole("option", { name: "Imran Qureshi", exact: true })).toBeVisible();
-  await page.keyboard.press("ArrowDown");
+  // The first is marked from the start, so what Enter opens is always seen.
   await expect(found.getByRole("option", { name: "Imran Qureshi", exact: true })).toHaveAttribute(
     "aria-selected",
     "true",
