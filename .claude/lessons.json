@@ -7368,7 +7368,7 @@
     "shared"
    ],
    "check": "automated",
-   "text": "a failure told by the screen that asked: the person may be on another screen, or the app closed, and the answer lost though the server has it; ask the server first, tell it from the app's frame, keep a mark, clear it at sign-out",
+   "text": "a failure told by the screen that asked: the person may be on another screen, or the app closed, and the answer lost though the server has it; ask the server first, tell it from the app's frame, keep a mark over a sign-out, for whoever raised it alone; and nothing of the browser's (a question nobody answers) may hold back what must go",
    "source": "PR 68 round 1, logic and security FAIL",
    "added": "2026-12-25",
    "ref": "test/dom/tech-unsent-sos.test.ts",

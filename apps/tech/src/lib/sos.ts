@@ -197,10 +197,14 @@ export function sheetDrawn(): () => void {
   };
 }
 
-/** The session has ended: nothing of it is said to whoever has the phone next, but the mark says whose an unsent one is. */
+/**
+ * The session has ended: one that did not go stays said, over the sign-in, until its sheet is closed or another
+ * technician signs in. Nothing else of it is.
+ */
 export function signedOutSos(): void {
   who = null;
   ownId = null;
   turn += 1;
-  set({ ...NOTHING, sheets: account.sheets });
+  const { sos, jobId, by, sheets } = account;
+  set({ ...NOTHING, sheets, ...(sos.state === "failed" ? { sos, jobId, by } : {}) });
 }
