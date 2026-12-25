@@ -113,6 +113,8 @@ const PAIRS = [
   ["--time-name-colour", "--ui-raised"] as const,
   // A person's initials on their circle (packages/ui/initials.module.css).
   ["--initials-text", "--initials-ground"] as const,
+  // The words a kind of call loses, marked (apps/ops/src/call-kinds/kind-changes.module.css).
+  ["--ui-error", "--status-error-wash"] as const,
   // A view to choose, and the chosen one (packages/ui/segmented.module.css).
   ["--segmented-text", "--segmented-track"] as const,
   ["--segmented-on-text", "--segmented-on"] as const,
@@ -167,6 +169,14 @@ describe("the dark theme", () => {
         /data-theme|prefers-color-scheme/.test(readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")),
       );
     expect(naming).toEqual(["apps/ops/src/styles/theme.css"]);
+  });
+
+  // A wash by its light name stays light in the dark, under words that have turned light too.
+  it("reaches every wash: only the tokens name a light one", () => {
+    const naming = stylesheets("apps/ops/src").filter((file) =>
+      /var\(--console-(blue|red|amber|green)-wash/.test(readFileSync(file, "utf8")),
+    );
+    expect(naming).toEqual(["apps/ops/src/styles/tokens.css"]);
   });
 
   // White blocks would be the brightest thing on the dark week; the day's board and its key draw them light.

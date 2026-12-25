@@ -17,6 +17,7 @@ import { callKinds as copy } from "../content/call-kinds.ts";
 import { PageActions } from "../frame/PageHead.tsx";
 import { focusHead } from "../lib/focus-head.ts";
 import { mayBeIn } from "../lib/may-be-in.ts";
+import { isOnCalls } from "./agent-state.ts";
 import { ApproveKind } from "./ApproveKind.tsx";
 import { APPROVE_LOOK } from "./approve-look.ts";
 import { newestShape } from "./came-first.ts";
@@ -110,6 +111,14 @@ export function useKindActs(kind: Kind, onKind: (kind: Kind) => void) {
       send({ write: () => kindsApi.retire(id), isIn: (now) => now.retired !== null, done: copy.retire.done }),
     restore: () =>
       send({ write: () => kindsApi.restore(id), isIn: (now) => now.retired === null, done: copy.restore.done }),
+    tryAgain: () =>
+      send({
+        write: () => kindsApi.tryAgain(id),
+        // On its way, or refused once more by now.
+        isIn: ({ agent }) =>
+          agent !== null && (agent.state !== "not_updated" || agent.fault?.since !== kind.agent?.fault?.since),
+        done: null,
+      }),
   };
 }
 export type KindActs = ReturnType<typeof useKindActs>;
@@ -216,7 +225,7 @@ export function KindAsked({ kind, acts, onKind }: { kind: Kind; acts: KindActs; 
           onClose={no}
           onApproved={() => {
             no();
-            say(copy.approve.done);
+            say(kind.agent?.fault?.why === "unreachable" ? copy.approve.doneAlone : copy.approve.done);
           }}
           onGone={(words) => {
             no();
@@ -226,11 +235,11 @@ export function KindAsked({ kind, acts, onKind }: { kind: Kind; acts: KindActs; 
       );
     case "discard": {
       const many = kind.live === null ? 0 : changesBetween(kind.live.shape, newestShape(kind)).length;
-      const { asks, body, button, no: keep } = copy.discard;
+      const { asks, body, stays, button, no: keep } = copy.discard;
       return (
         <ConfirmSheet
           title={asks(many)}
-          body={body}
+          body={isOnCalls(kind) ? body : stays}
           yes={button}
           no={keep(many)}
           onYes={() => void discard()}

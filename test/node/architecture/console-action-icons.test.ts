@@ -73,6 +73,9 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "flows/WayRows.tsx": 2,
   // A kind of call approved, saved and brought back in words, and a row's name that opens it, as approved.
   "call-kinds/ApproveKind.tsx": 1,
+  // What a notice about its agent leads to, and their words made a draft, each in words beside what it is about.
+  "call-kinds/AgentSays.tsx": 2,
+  "call-kinds/ChangedOutside.tsx": 1,
   "call-kinds/EditKind.tsx": 1,
   "call-kinds/KindActions.tsx": 2,
   "call-kinds/KindRows.tsx": 1,

@@ -114,6 +114,10 @@ const PAYMENT_PATH = [
 const SMALL_TABLES = new Set([
   // What changed about clients in a flow, each gone a minute or two after it was looked at (src/domain/flows/moving.ts).
   "flow_events",
+  // The kinds of call, a version of one each time it is approved, and one agent each at the provider.
+  "call_kinds",
+  "call_kind_versions",
+  "call_agents",
   // The PostHog cohorts Growth marks for the console: a few dozen at most.
   "usage_cohorts",
   "technicians",
@@ -319,6 +323,8 @@ const UNPLANNED = [
   { file: "src/domain/ops/tasks.ts", source: "read(arms, kept)" },
   // One reason list's row, by its code (docs/decisions/0149-lost-reasons.md).
   { file: "src/domain/field/job-sheet-settings.ts", source: "INSERT INTO ${REASON_LISTS[which.list].table}" },
+  // One kind's agent, by its key, while the job has it: the columns a step came to.
+  { file: "src/domain/calls/keeping-agents.ts", source: "UPDATE call_agents SET ${sets} WHERE kind_id = ?1" },
   // A person written once for their number, by its key, or left as they are.
   { file: "src/domain/clients/people.ts", source: "ON CONFLICT (mobile_e164) ${held}" },
   // Two records merged, and what came late to one: each statement handed to one prepare, and planned as it is built below.
@@ -648,10 +654,13 @@ describe("a pass of the timed flows", () => {
       const read = () => built.filter((sql) => sql.includes("FROM flow_runs r JOIN people p"));
       expect(read()).not.toEqual([]);
       const passes = read().length;
-      // A run read again as a message of its is sent (src/domain/flows/still-goes.ts).
+      // A run read again as a message of its is sent, one a call held included (src/domain/flows/still-goes.ts).
+      const again = { ...pass, db: recording(db, built), valueOf: figuresOf(figures), kinds: {} };
       const sent = { sending: "none", writtenAt: "2026-09-21T14:00:00.000Z" };
-      await openRuns({ ...pass, db: recording(db, built), valueOf: figuresOf(figures), kinds: {} }, source, sent);
-      expect(read()).toHaveLength(passes + 1);
+      await openRuns(again, source, { ...sent, wasHeld: false });
+      await openRuns(again, source, { ...sent, wasHeld: true });
+      expect(read()).toHaveLength(passes + 2);
+      expect(read().at(-1)).toContain("AS last_left");
       expect(built.flatMap((sql) => fullReads(db, sql))).toEqual([]);
     },
   );

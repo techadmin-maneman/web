@@ -34,6 +34,7 @@ import {
   ended,
   LIMITS,
   limits,
+  logged,
   someoneToCall,
   SOURCE,
 } from "./someone-to-call.ts";
@@ -196,7 +197,8 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
 
   it("takes no result that is another call's", async () => {
     await minute(0);
-    const other = { reference: "other.1", mobileE164: MOBILE, language: "en", script: "Hello", asks: [] } as const;
+    const words = { language: "en", script: "Hello", asks: [] } as const;
+    const other = { reference: "other.1", kind: null, firstName: null, mobileE164: MOBILE, ...words };
     await line.provider.place(other);
     line.ends("other.1", { result: "asked_not_to_be_called", seconds: 30 });
     await run("UPDATE calls SET provider_call_id = ?1", line.idOf("other.1"));
@@ -276,9 +278,9 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     await minute(0);
     line.ends(await reference(), { result: "asked_not_to_be_called", seconds: 9 });
     const read = line.provider.read.bind(line.provider);
-    const merged = vi.spyOn(line.provider, "read").mockImplementationOnce(async (id) => {
+    const merged = vi.spyOn(line.provider, "read").mockImplementationOnce(async (id, asked) => {
       expect(await merge(kept, PERSON, after(2))).toBe("merged");
-      return read(id);
+      return read(id, asked);
     });
     await minute(3);
     expect(merged).toHaveBeenCalledOnce();
@@ -528,6 +530,9 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
         await at(0, 1);
         await at(70, 1);
         expect(line.asked).toHaveLength(1);
+        await logged("l1", "spoke", 71);
+        await at(130, 1);
+        expect(line.asked).toHaveLength(1);
         await at(130, 2);
         expect(line.asked).toHaveLength(2);
       });
@@ -560,12 +565,6 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     });
 
     it("waits, where they answered one and nobody can tell what they said, until Care have reached them", async () => {
-      const logged = (id: string, outcome: string, at: number) =>
-        run(
-          `INSERT INTO lead_contacts (id, person_id, way, outcome, logged_by, at)
-           VALUES (?1, ?2, 'call', ?3, 'ops@maneman.in', ?4)`,
-          ...[id, PERSON, outcome, after(at).toISOString()],
-        );
       await minute(0);
       line.ends(line.asked[0]?.reference ?? "", { result: "failed", seconds: 20 });
       await minute(3);
@@ -626,9 +625,12 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
       });
     });
 
-    it("waits an hour at most for one nobody can tell of", async () => {
+    it("waits for one nobody can tell of until Care have reached them, and an hour at least", async () => {
       line.answers = "lost";
       await minute(0);
+      await minute(240);
+      expect(line.asked).toHaveLength(1);
+      await logged("l1", "spoke", 30);
       await minute(59);
       expect(line.asked).toHaveLength(1);
       await minute(60);

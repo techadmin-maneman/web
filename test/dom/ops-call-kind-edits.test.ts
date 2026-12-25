@@ -51,7 +51,7 @@ const version = (number: number, shape: Shape, set: string, approved: string | n
 function kindOf(changes: Partial<Kind> = {}): Kind {
   return {
     ...{ id: "demo_booking", name: "Demo booking", team: "growth", mine: true, retired: null, keeps: false },
-    ...{ used_by: [], held_by: [], history: [], files: [], too_long: null, revision: revision() },
+    ...{ used_by: [], held_by: [], history: [], files: [], too_long: null, agent: null, revision: revision() },
     ...{ live: version(1, LIVE, ASHA, ASHA), draft: version(2, DRAFT, ASHA, null) },
     ...changes,
   };
@@ -548,7 +548,7 @@ describe("two people at one kind of call", () => {
     await press(copy.save);
     // The draft is gone, so there is nothing for theirs to be in place of, and nothing on calls is new.
     expect(alerts()).toEqual([`${copy.first.discarded} ${addYours}`]);
-    expect(top().querySelector("section h3")?.textContent).toBe(copy.first.onCalls(at.part));
+    expect(top().querySelector("section h3")?.textContent).toBe(copy.first.stands(at.part, true));
     expect(top().textContent).toContain(at.reads);
     expect(top().querySelector("ins, del")).toBeNull();
   });

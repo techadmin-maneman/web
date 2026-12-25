@@ -137,4 +137,11 @@ export const MORE_GROUPS: readonly RestoreGroup[] = [
       "A file added or replaced since is as it was, and its original waits in the bucket under a name we no longer hold; our own item is made again by itself",
     putBackBy: "Adding or replacing the file again",
   },
+  {
+    what: "The agents of the kinds of call at the calling provider",
+    tables: ["call_agents", "call_agent_edits"],
+    leftAtT:
+      "One made since is still at the provider, where it is found by its name; one updated since is looked at the next morning, and what was changed there since is not kept to read",
+    putBackBy: "Nothing: the job brings each in step by itself",
+  },
 ];

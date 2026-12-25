@@ -119,6 +119,7 @@
     "MESSAGING_PROVIDER": "stub",
     // Nobody is called by a flow until the owner switches it on (docs/runbook/calls.md).
     "CALLING_PROVIDER": "none",
+    "CALL_AGENTS_PROVIDER": "none",
     "ACCESS_PROVIDER": "stub",
     // The stub needs no audience.
     "ACCESS_OPS_AUD": "",
@@ -303,6 +304,7 @@
         "MESSAGING_PROVIDER": "msg91",
         // Nobody is called by a flow until the owner switches it on (docs/runbook/calls.md).
         "CALLING_PROVIDER": "none",
+        "CALL_AGENTS_PROVIDER": "none",
         "ACCESS_PROVIDER": "cloudflare",
         // The ops-staging Access application's audience tag.
         "ACCESS_OPS_AUD": "c291b99aae607b12ae256176566169e7a50dcfa839ef0834ad807563353dcee4",
@@ -495,6 +497,7 @@
         "MESSAGING_PROVIDER": "msg91",
         // Nobody is called by a flow until the owner switches it on (docs/runbook/calls.md).
         "CALLING_PROVIDER": "none",
+        "CALL_AGENTS_PROVIDER": "none",
         "ACCESS_PROVIDER": "cloudflare",
         // The ops Access application's audience tag.
         "ACCESS_OPS_AUD": "aeb0323bfcacdaac2935265df92982ac031e2175fa6b111878d11dabd6de3773",

@@ -95,8 +95,9 @@ const FIT = {
     sent: orOnceAClient("review_request"),
     facts: {
       replacement: "a.type = 'replacement'",
-      review_asked:
-        "EXISTS (SELECT 1 FROM outbound_messages m WHERE m.person_id = r.person_id AND m.kind = 'review_request')",
+      // But for the run's own, which is asked again as it is sent.
+      review_asked: `EXISTS (SELECT 1 FROM outbound_messages m WHERE m.person_id = r.person_id
+        AND m.kind = 'review_request' AND m.flow_run_id IS NOT r.id)`,
     },
   }),
   gone: "ever",

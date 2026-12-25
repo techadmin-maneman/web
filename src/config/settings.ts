@@ -263,7 +263,7 @@ export interface Settings {
   readonly razorpay: RazorpaySettings | null;
   /** Present when HR_PROVIDER is "frappe" (./hr-settings.ts). */
   readonly frappe: FrappeSettings | null;
-  /** Present when CALLING_PROVIDER names who places the calls of a flow (./calling-settings.ts). */
+  /** Present when a provider is set up for the calls of a flow, whether or not any is placed (./calling-settings.ts). */
   readonly calling: CallingSettings | null;
   /** Present when ACCESS_PROVIDER is "cloudflare". */
   readonly access: AccessSettings | null;

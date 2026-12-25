@@ -8,7 +8,9 @@ import { firstNameOf } from "../../lib/names.ts";
 import { standingRecord } from "../../lib/second-numbers.ts";
 import { scriptFor } from "../../policy/call-words.ts";
 import { answersOf, isTriedAgain, keptNote, type CallResult } from "../../policy/calls.ts";
+import { saysName } from "../../policy/call-agents.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
+import type { CallKindShape } from "../../policy/call-kinds.ts";
 import type { FlowStep } from "../../policy/flows.ts";
 import type { CallingProvider } from "../../providers/calling/index.ts";
 import { goOn, letGo, type Pass, type Source } from "../flows/pass.ts";
@@ -16,10 +18,13 @@ import { loadFlows, type TimedDone } from "../flows/timed.ts";
 import { leadStopStatements } from "../leads/stopped.ts";
 import { readsHindi } from "../messages/message-language.ts";
 import { toldToStop } from "../messages/stop-messages.ts";
+import { agentMissing, filesSayName } from "./call-agents.ts";
 import { passAsks, settleAsks } from "./call-asks.ts";
+import { versionShapes } from "./call-kinds.ts";
 import {
   askAgain,
   callPlaced,
+  callsToFind,
   callsToLookAt,
   callsToPlace,
   callsToRead,
@@ -27,8 +32,11 @@ import {
   dropCalls,
   endTry,
   endUnanswered,
+  giveBack,
   giveResults,
+  kindsDue,
   makeCalls,
+  newsOfCall,
   referenceOf,
   toldOf,
   type CallLimits,
@@ -37,6 +45,7 @@ import {
   type Served,
   type Try,
 } from "./calls.ts";
+import { kindsHeard } from "./hearing-stops.ts";
 import { neverRung, type FlowHours } from "./calls-never-rung.ts";
 import { endPastTries } from "./ending-calls.ts";
 
@@ -51,7 +60,46 @@ export interface Calling {
   readonly budget: CallBudget;
 }
 
-type CallStep = Extract<FlowStep, { kind: "call" }>;
+/** A step names its kind of call beside the rest of its shape, as src/domain/calls/kind-uses.ts reads it. */
+type CallStep = Extract<FlowStep, { kind: "call" }> & { readonly call_kind?: string };
+
+/** Whether what its agent carries says a first name, which somebody with none is never rung on. */
+const carriesName = async (db: D1Database, call: Claimed, provider: string, version: CallKindShape): Promise<boolean> =>
+  saysName(version) ||
+  (call.kind_id !== null && (await filesSayName(db, { provider, kind: call.kind_id, library: version.library })));
+
+/** The version of its kind a call went on; null where it named none. */
+async function versionOfCall(
+  db: D1Database,
+  { kind_id: kind, kind_version: version }: Pick<PlacedCallRow, "kind_id" | "kind_version">,
+): Promise<CallKindShape | null> {
+  if (kind === null || version === null) return null;
+  const [found] = await versionShapes(db, [{ kind, version }]);
+  return found?.shape ?? null;
+}
+
+/**
+ * Finds one whose placing was never answered among the calls the provider has, to be read with the others: they may have
+ * said on it not to be called again. One of several it may be is not guessed at: Care are asked to call.
+ */
+async function findLost(
+  { db, now }: Pass,
+  { provider, budget }: Calling & { readonly provider: CallingProvider },
+  call: Awaited<ReturnType<typeof callsToFind>>[number],
+): Promise<void> {
+  if (!budget.spend(1)) return;
+  const reference = referenceOf(call);
+  const found = await provider.find({
+    reference,
+    agent: call.agent_id,
+    mobileE164: call.mobile_e164,
+    placedAt: new Date(call.placed_at),
+  });
+  const [id, ...others] = found ?? [];
+  const isFound =
+    id !== undefined && others.length === 0 && (await newsOfCall(db, provider.name, { id, reference }, now));
+  if (!isFound) await askAgain(db, call, now);
+}
 
 async function readBack(
   pass: Pass,
@@ -60,7 +108,7 @@ async function readBack(
 ): Promise<void> {
   const { db, now, log } = pass;
   if (!budget.spend(1)) return;
-  const found = await provider.read(call.provider_call_id);
+  const found = await provider.read(call.provider_call_id, await versionOfCall(db, call));
   const isOurs = found.state === "ended" && (found.reference === null || found.reference === referenceOf(call));
   if (!isOurs) {
     if (found.state === "ended") log.error("call_not_ours", { call: call.id });
@@ -93,47 +141,79 @@ async function readBack(
 
 const REACHED_NOBODY = { result: "failed" as CallResult, seconds: 0, transcript: [], note: null, answers: {} };
 
-async function place(served: Served, calling: Calling & { readonly provider: CallingProvider }, due: Try) {
+/** Places one, and answers whether the provider took our key; null where it was not asked, or did not say. */
+async function place(
+  served: Served,
+  calling: Calling & { readonly provider: CallingProvider },
+  due: Try,
+): Promise<boolean | null> {
   const { db, now, log } = served.pass;
   const { provider, settings, budget } = calling;
-  if (!budget.spend(1)) return;
+  if (!budget.spend(1)) return null;
   const call: Claimed | null = await claimCall(served, due, provider.name);
-  if (call === null) return;
-  const { script, asks, hours_apart: hoursApart } = JSON.parse(call.step) as CallStep;
+  if (call === null) return null;
+  const { script, asks, hours_apart: hoursApart, call_kind: kind = null } = JSON.parse(call.step) as CallStep;
   const theirs = (await readsHindi(db, call.person_id)) ? "hi" : "en";
   const other = theirs === "hi" ? "en" : "hi";
   const language = script[theirs].trim() === "" ? other : theirs;
   const end = (again: number | null) =>
     endTry(db, { ...call, from: "placing" }, { ...REACHED_NOBODY, again }, now).run();
-  const said = scriptFor(script[language], firstNameOf(call.name));
-  if (said === null || said.trim() === "" || !mayCallNumber(settings, call.mobile_e164)) {
+  const firstName = firstNameOf(call.name);
+  const said = scriptFor(script[language], firstName);
+  const version = await versionOfCall(db, call);
+  const isNameless =
+    firstName.trim() === "" && version !== null && (await carriesName(db, call, provider.name, version));
+  if (said === null || said.trim() === "" || isNameless || !mayCallNumber(settings, call.mobile_e164)) {
     await end(null);
-    return;
+    return null;
   }
   const placed = await provider.place({
     reference: referenceOf(call),
+    kind,
+    firstName,
     mobileE164: call.mobile_e164,
     language,
     script: said,
     asks,
   });
-  if (placed.state === "placed" && !(await callPlaced(db, call, placed.id, now))) await provider.stop(placed.id);
+  if (placed.state === "placed" && !(await callPlaced(db, { ...call, kind }, placed, now)))
+    await provider.stop(placed.id);
   if (placed.state === "unknown") log.error("call_not_known", { call: call.id });
+  if (placed.state === "no_agent") {
+    log.warn("call_agent_missing", { call: call.id, kind });
+    await db.batch([
+      giveBack(db, call),
+      ...(placed.missing === null ? [] : [agentMissing(db, provider.name, placed.missing)]),
+    ]);
+  }
+  if (placed.state === "key_refused") {
+    log.error("call_key_refused", { call: call.id });
+    await giveBack(db, call).run();
+    return false;
+  }
   if (placed.state === "refused") {
     log.error("call_refused", { call: call.id, code: placed.code });
     await end(isTriedAgain(REACHED_NOBODY, { made: call.tries, most: call.tries_most }) ? hoursApart : null);
   }
+  return placed.state === "placed" ? true : null;
 }
 
-/** Does one thing for each, side by side: one that fails is logged, and holds up no other. */
-async function each<Item>({ log }: Pass, items: readonly Item[], work: (item: Item) => Promise<void>): Promise<void> {
-  for (const done of await Promise.allSettled(items.map(work)))
-    if (done.status === "rejected") log.error("call_failed", { error: done.reason });
+/** Does one thing for each, side by side, for what each came to: one that fails is logged, and holds up no other. */
+async function each<Item, Came>(
+  { log }: Pass,
+  items: readonly Item[],
+  work: (item: Item) => Promise<Came>,
+): Promise<readonly Came[]> {
+  const all = await Promise.allSettled(items.map(work));
+  for (const done of all) if (done.status === "rejected") log.error("call_failed", { error: done.reason });
+  return all.flatMap((done) => (done.status === "fulfilled" ? [done.value] : []));
 }
 
 interface CallsDone extends TimedDone {
   /** Each flow with a call, and whether the hours ops set leave it no time for one. */
   readonly hours: readonly FlowHours[];
+  /** Whether the provider took our key for the calls placed; null where none was, or it did not say. */
+  readonly isKeyTaken: boolean | null;
 }
 
 /**
@@ -148,7 +228,7 @@ export async function serveCalls(
 ): Promise<CallsDone> {
   const { provider } = calling;
   const { flows: ids, open } = await callsToLookAt(db);
-  if (ids.length === 0 && !open) return { messages: [], flows: [], hours: [] };
+  if (ids.length === 0 && !open) return { messages: [], flows: [], hours: [], isKeyTaken: null };
   const pass = await makePass();
   const { now } = pass;
   const served = { pass, sources, limits: await calling.limits() };
@@ -159,10 +239,14 @@ export async function serveCalls(
   // What a call asked about came to in the minute before stands, though its step's time is over by now.
   await giveResults(db, "asked");
   await letGo(pass);
-  if (provider !== null)
+  if (provider !== null) {
+    await each(pass, await callsToFind(served, provider.name), (call) =>
+      findLost(pass, { ...calling, provider }, call),
+    );
     await each(pass, await callsToRead(served, provider.name), (call) =>
       readBack(pass, { ...calling, provider }, call),
     );
+  }
   await endPastTries(served);
   await giveResults(db, "all");
   const messages: string[] = [];
@@ -174,13 +258,20 @@ export async function serveCalls(
   if (provider !== null) await makeCalls(db, now);
   await dropCalls(pass);
   await settleAsks(pass, provider !== null);
+  let taken: readonly (boolean | null)[] = [];
   if (provider !== null) {
-    const due = await callsToPlace(served);
-    await each(pass, due, (call) => place(served, { ...calling, provider }, call));
+    const ready = await provider.kindsReady();
+    // Asked before the calls are picked, so that a kind whose calls wait takes no other's place.
+    const heard =
+      ready && (await kindsHeard({ ...calling, db, provider, now, log: pass.log }, await kindsDue(served, ready)));
+    const due = await callsToPlace(served, heard?.kinds ?? null);
+    taken = await each(pass, due, (call) => place(served, { ...calling, provider }, call));
+    if (heard?.isKeyRefused === true) taken = [...taken, false];
   }
   return {
     messages,
     flows: flows.map(({ id, name, problems }) => ({ id, name, problems })),
     hours: await neverRung(db, flows, { times: served.limits, valueOf: pass.valueOf }),
+    isKeyTaken: taken.includes(false) ? false : (taken.find((is) => is !== null) ?? null),
   };
 }
