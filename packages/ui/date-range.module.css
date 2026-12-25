@@ -95,7 +95,8 @@
   }
 
   /* In a form the popover takes the cell its box fills. */
-  .whole {
+  /* Twice the class, so it outranks the popover's own display, whichever file the build sets first. */
+  .whole.whole {
     display: flex;
   }
 

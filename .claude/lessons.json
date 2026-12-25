@@ -6576,6 +6576,19 @@
    "added": "2026-12-24",
    "ref": "test/dom/ops-call-kinds.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M581",
+   "class": "layout",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "two stylesheets of packages/ui set one property on one element at one weight: which wins is the order the build puts the files in, and a new page can change it. The one that must win says so by its weight (its class twice, or the other's in :where()); a mend is checked against the part's heavier rules too, as an icon-only button's",
+   "source": "PR 49: a phone's page title grew from 24 px to 28, found by PR 64",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/css-file-order.test.ts",
+   "automate": "test"
   }
  ]
 }
