@@ -3,6 +3,7 @@
 import { AddressFields } from "../AddressFields.tsx";
 import { AddressSearch, SuggestionList } from "../AddressSearch.tsx";
 import { TextInput } from "../Field.tsx";
+import { useId } from "react";
 import styles from "./library-page.module.css";
 import { Kept, named, nothing, over, pressed, shown, TypedIn, type Sample } from "./sample.tsx";
 import { FIELDS, STATES } from "./words.ts";
@@ -65,21 +66,24 @@ const found = () => Promise.resolve({ ok: true as const, suggestions: FIELDS.pla
 const looking = () => new Promise<never>(nothing);
 
 /** The list hangs from the box it answers, which a form gives it. */
-const places = (active: number) => (
-  <div className={styles.listed}>
-    <div className={styles.listBox}>
-      <TextInput aria-label={FIELDS.building.label} value={FIELDS.typedPlace} onChange={nothing} />
-      <SuggestionList
-        listId="library-places"
-        optionId="library-place"
-        label={FIELDS.building.label}
-        suggestions={FIELDS.places}
-        active={active}
-        onChoose={nothing}
-      />
+function Places({ active }: { readonly active: number }) {
+  const id = useId();
+  return (
+    <div className={styles.listed}>
+      <div className={styles.listBox}>
+        <TextInput aria-label={FIELDS.building.label} value={FIELDS.typedPlace} onChange={nothing} />
+        <SuggestionList
+          listId={id}
+          optionId={`${id}-option`}
+          label={FIELDS.building.label}
+          suggestions={FIELDS.places}
+          active={active}
+          onChoose={nothing}
+        />
+      </div>
     </div>
-  </div>
-);
+  );
+}
 
 export const addresses: readonly Sample[] = [
   ...shown("AddressSearch", [
@@ -114,8 +118,8 @@ export const addresses: readonly Sample[] = [
     ],
   ]),
   ...shown("SuggestionList", [
-    [STATES.open, () => places(0)],
-    ...named(STATES.open, [over(() => places(-1), 1), pressed(() => places(-1), 1)]),
+    [STATES.open, () => <Places active={0} />],
+    ...named(STATES.open, [over(() => <Places active={-1} />, 1), pressed(() => <Places active={-1} />, 1)]),
   ]),
   ...shown("AddressFields", [
     [STATES.folded, folded],

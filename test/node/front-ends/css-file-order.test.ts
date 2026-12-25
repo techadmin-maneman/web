@@ -357,11 +357,24 @@ const said = ({ sheet, name }: Worn): Said[] => readSheet(sheet).get(name) ?? []
 const apart = (one: Worn, other: Worn): boolean =>
   one.when.some(([prop, value]) => other.when.some(([asked, wanted]) => asked === prop && wanted !== value));
 
-/** Two that no element is at once: a search's box draws no icon of its own, and a photograph's label is never busy. */
-const NEVER_BOTH = [
-  ["search-input.module.css", ".withIcon .box"],
+/** What a box is given only by a caller that asks for it: an icon at its start, a lock or a cross at its end. */
+const ENDS = [".iconFirst > .box", ".iconLast > .box", ".clearLast > .box"];
+/**
+ * Two that no element is at once: the search with a menu and the time's box ask for no icon, lock, cross or ink, a
+ * count's typed figure for none of those, no width and no unit, and a photograph's label is never busy.
+ */
+const NEVER_BOTH: readonly (readonly [string, string])[] = [
   ["photo-pick.module.css", '.button[aria-busy="true"]'],
-] as const;
+  ...["search-input.module.css", "search-menu.module.css", "time-picker.module.css", "stepper.module.css"].flatMap(
+    (sheet) => ENDS.map((end) => [sheet, end] as const),
+  ),
+  ["time-picker.module.css", ".choiceCard.onInk:hover"],
+  ["time-picker.module.css", '.onInk:hover:not(:disabled, [aria-invalid="true"])'],
+  ["stepper.module.css", ".onInk"],
+  ["stepper.module.css", ".widthChoice"],
+  ["stepper.module.css", ".holder.holdsUnit"],
+  ["stepper.module.css", ".holder.locked"],
+];
 const neverBoth = (one: Worn, clash: string): boolean =>
   NEVER_BOTH.some(([sheet, selector]) => one.sheet === `${UI}/${sheet}` && clash.includes(` / ${selector} {`));
 

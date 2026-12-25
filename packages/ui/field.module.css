@@ -134,7 +134,7 @@
     padding-right: calc(var(--field-inset) + var(--icon-sm) + var(--field-icon-gap));
   }
 
-  .clear {
+  .clear.clear {
     position: absolute;
     inset-block: 0;
     right: 0;

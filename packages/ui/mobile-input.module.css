@@ -9,7 +9,7 @@
     margin-block: var(--sp-8);
   }
 
-  .onInk {
+  .prefix.onInk {
     border-right-color: var(--ink-line);
     color: var(--ink-muted);
   }

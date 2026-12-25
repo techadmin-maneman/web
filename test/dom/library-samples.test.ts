@@ -20,12 +20,19 @@ class Watching {
   readonly disconnect = nothing;
 }
 
+/** What a file is dropped in, which here lets go of it: jsdom lets nobody make a list of files. */
+class Carrying {
+  readonly items = { add: nothing };
+  readonly files = document.createElement("input").files;
+}
+
 /** What the browser has and jsdom does not. */
 const WINDOW = {
   matchMedia: () => ({ matches: false, addEventListener: nothing, removeEventListener: nothing }),
   scrollTo: nothing,
   ResizeObserver: Watching,
   IntersectionObserver: Watching,
+  DataTransfer: Carrying,
 };
 
 /** What React says of an element standing where HTML does not allow it, or of two rows that share a key. */
