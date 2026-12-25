@@ -53,6 +53,18 @@ describe("the registry signatures step", () => {
   });
 });
 
+describe("what a pull request changed", () => {
+  it("runs the browser's checks for a change to the library page's pictures alone, and not for other reading", () => {
+    const filter = stepOf(jobOf(CI, "changes"), FILTER);
+    const code = (files: readonly string[]) =>
+      runStep(filter, { git: `printf '%s\\n' ${files.map((file) => `'${file}'`).join(" ")}` }, { BASE: "origin/main" })
+        .outputs.code;
+    expect(code(["docs/fidelity/kit/app-buttons.png"])).toBe("true");
+    expect(code(["docs/runbook.md", "docs/fidelity/kit/app-buttons.png"])).toBe("true");
+    expect(code(["docs/runbook.md", "docs/fidelity/README.md"])).toBe("false");
+  });
+});
+
 describe("the migrated local D1, kept between runs", () => {
   const ACTION = "./.github/actions/local-d1";
   const action = parse(readFileSync(`${ACTION}/action.yml`, "utf8")) as { runs: Job };

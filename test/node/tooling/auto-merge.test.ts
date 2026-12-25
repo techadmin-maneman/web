@@ -76,8 +76,13 @@ describe("a pull request touching money or personal data", () => {
     });
   });
 
-  it("waits for the label where a shared part's kept picture changes", () => {
-    const pictures = { ...PULL, files: ["docs/fidelity/kit/app-buttons.png"] };
+  it.each([
+    "docs/fidelity/kit/app-buttons.png",
+    "e2e/kit/pictures.kit.ts",
+    "playwright.kit.config.ts",
+    "scripts/ci/kit-pictures.ts",
+  ])("waits for the label where %s changes: a shared part's kept picture, or what judges it", (file) => {
+    const pictures = { ...PULL, files: [file] };
     expect(mergeVerdict(pictures, FULL).merge).toBe(false);
     expect(mergeVerdict({ ...pictures, labels: [REVIEWED_LABEL] }, FULL)).toEqual({ merge: true });
   });
