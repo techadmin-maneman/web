@@ -229,6 +229,15 @@ export async function replaceLibraryFile(
   return same === null ? { outcome: "conflict" } : { outcome: "twice", item: same };
 }
 
+/** Whether these words are in use by their own hand: they were put back, and the answer lost. */
+const backAlready = async (db: D1Database, id: string, hash: string, by: string): Promise<boolean> =>
+  (await db
+    .prepare(
+      "SELECT 1 FROM library_versions WHERE item_id = ?1 AND text_hash = ?2 AND set_by = ?3 AND replaced_at IS NULL",
+    )
+    .bind(id, hash, by)
+    .first()) !== null;
+
 /** Uses an older version again, as the next one. One replaced as a price file is only for whoever may see prices. */
 export async function useVersionAgain(
   db: D1Database,
@@ -257,6 +266,9 @@ export async function useVersionAgain(
   ]);
   if (back?.meta.changes === 1) return { outcome: "done", id: move.id };
   const why = await whyNot(db, move);
+  if (why?.outcome === "conflict" && (await backAlready(db, move.id, older.text_hash, written.actor.id))) {
+    return { outcome: "done", id: move.id };
+  }
   if (why !== null) return why;
   const same = await itemWith(db, older.text_hash);
   // In use already: nothing is left to do.

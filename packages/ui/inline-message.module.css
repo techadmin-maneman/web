@@ -4,20 +4,27 @@
 @layer base, ui;
 
 @layer ui {
-  .message {
+  /* Its margins weigh nothing, so the class that places it wins, whichever file the build sets first. */
+  :where(.message) {
     margin: var(--sp-8) 0 0;
+  }
+
+  .message {
     font-size: var(--message-size);
     line-height: var(--lh-160);
   }
 
   /* Inside a row, beside its actions. */
-  .inline {
+  :where(.inline) {
     margin: 0;
   }
 
   /* In place of a row's own line, at its size. */
-  .ofRow {
+  :where(.ofRow) {
     margin: 0;
+  }
+
+  .ofRow {
     font-size: inherit;
     line-height: inherit;
   }

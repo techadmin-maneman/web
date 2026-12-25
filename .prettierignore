@@ -26,6 +26,7 @@ design/
 docs/prompts/
 # Built and generated.
 site/src/lib/api-schema.ts
+src/config/library.json
 site/.astro/
 docs/fidelity/
 test-results/

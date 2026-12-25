@@ -4,6 +4,7 @@
 
 import type { Locator, Page } from "@playwright/test";
 import sharp from "sharp";
+import { library } from "../../apps/ops/src/content/library.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { states, tables } from "../../packages/ui/words.ts";
@@ -11,6 +12,7 @@ import { expect, test } from "../support.ts";
 import { openClient, openTasks as clientTasks, READ_RECORD } from "./clients-fixtures.ts";
 import { answer, CLIENT, fails, json, RECORD, TASKS, TASKS_READ_ON } from "./fixtures.ts";
 import { KITS } from "./fixtures/kits.ts";
+import { openLibrary } from "./fixtures/library.ts";
 import { onHand, open as openStock, showView, withLot } from "./stock-fixtures.ts";
 import { open as openTasks } from "./tasks-fixtures.ts";
 
@@ -118,6 +120,20 @@ test("the bar of chosen rows runs straight from edge to edge of its panel", asyn
   await expect(bar).toBeVisible();
   expect(await cornersOf(bar)).toEqual(SQUARE);
 });
+
+for (const width of [390, 1440]) {
+  test(`what a folded panel opens to stays inside its round corners, at ${String(width)}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await openLibrary(page);
+    await page.getByRole("heading", { name: library.retiredTitle, exact: true }).click();
+    const panel = page.getByRole("region", { name: library.retiredTitle, exact: true });
+    const last = panel.locator("li, tbody > tr").last();
+    await expect(last).toBeVisible();
+    const [, , lowerRight, lowerLeft] = await cornersOf(panel);
+    expect(lowerRight).not.toBe("0px");
+    expect(await cornersOf(last)).toEqual(["0px", "0px", lowerRight, lowerLeft]);
+  });
+}
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`the rule under a table's heads is whole across its columns, ${colorScheme}`, async ({ page }) => {

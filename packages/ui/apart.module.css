@@ -11,6 +11,17 @@
     background: var(--ui-raised);
   }
 
+  /* What it opens to turns its lower corners with it: named, as a fold's own box stands between and hands none on. */
+  :where(.apart > details > :last-child) {
+    border-bottom-right-radius: var(--radius-card);
+    border-bottom-left-radius: var(--radius-card);
+  }
+
+  :where(.apart > details > :last-child > :last-child) {
+    border-bottom-right-radius: inherit;
+    border-bottom-left-radius: inherit;
+  }
+
   /* Its title over its line, then the count and the sign across both: a heading sits in a summary only as its own. */
   .head {
     display: grid;

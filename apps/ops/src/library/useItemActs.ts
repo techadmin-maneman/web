@@ -99,7 +99,8 @@ export function useItemActs(props: {
         const answer = await libraryApi.original(id, version);
         if (answer.ok) saveBlob(name, answer.body);
         else {
-          const words = answer.code === "not_found" ? copy.fileMissing : errorText(copy.errors, answer);
+          const words =
+            answer.code === "not_found" ? copy.fileMissing(item.used_by.length > 0) : errorText(copy.errors, answer);
           setCame({ tone: "bad", words });
         }
       }),
