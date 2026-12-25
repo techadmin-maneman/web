@@ -109,8 +109,8 @@ function Framed(props: {
 /** How long after a sheet becomes `crossOnly` a press on its cross is taken as meant for what was there before. */
 const UNREAD_MS = 500;
 
-/** Whether a press on the cross was made too soon to have read what the sheet says. A press counts from its start. */
-function useUnread(crossOnly: boolean) {
+/** What the cross does: nothing, where it was pressed too soon to have read what the sheet says. A press counts from its start. */
+function useCross(crossOnly: boolean, way: () => void, onClose: (() => void) | undefined) {
   const readable = useRef(false);
   const pressedEarly = useRef(false);
   const unread = useRef(false);
@@ -133,7 +133,11 @@ function useUnread(crossOnly: boolean) {
       pressedEarly.current = false;
     },
   };
-  return [unread, listens] as const;
+  const cross = () => {
+    if (!crossOnly) way();
+    else if (!unread.current) onClose?.();
+  };
+  return [cross, listens] as const;
 }
 
 export function Sheet({
@@ -185,7 +189,7 @@ export function Sheet({
   const titleId = useId();
   const close = () => dialog.current?.close();
   const way = onCancel ?? close;
-  const [unread, reads] = useUnread(crossOnly);
+  const [cross, crossed] = useCross(crossOnly, way, onClose);
   const stays = held || crossOnly;
   const listens = useWaysOut(dialog, {
     held: stays,
@@ -197,12 +201,7 @@ export function Sheet({
     keepsEscape: true,
     onClosed: () => onClose?.(),
   });
-  const mayDrag = outsideTapCloses && !stays;
-  const drag = useDragShut(dialog, mayDrag ? way : null);
-  const cross = () => {
-    if (!crossOnly) way();
-    else if (!unread.current) onClose?.();
-  };
+  const drag = useDragShut(dialog, outsideTapCloses && !stays ? way : null);
 
   return (
     <dialog
@@ -212,7 +211,7 @@ export function Sheet({
       aria-labelledby={labelledBy ?? titleId}
       aria-busy={busy ? true : undefined}
       {...listens}
-      {...reads}
+      {...crossed}
     >
       <Held value={held}>
         {title === undefined ? (
