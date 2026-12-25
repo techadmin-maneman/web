@@ -1,0 +1,57 @@
+// A panel beside what opened it (packages/ui/useBeside.ts) keeps inside the window, and inside the drawer it is opened from.
+
+import { act, createElement, useRef } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { useBeside } from "../../packages/ui/useBeside.ts";
+
+/** A window 1000 px wide, a drawer 484 px wide standing 12 px in from its right edge, and a box at the drawer's right. */
+const WINDOW = 1000;
+const DRAWER = new DOMRect(504, 12, 484, 700);
+const BOX = new DOMRect(740, 100, 228, 40);
+
+let page: HTMLElement;
+let root: Root;
+
+beforeEach(() => {
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  page = document.createElement("div");
+  document.body.append(page);
+  root = createRoot(page);
+  vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(WINDOW);
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    return this.tagName === "DIALOG" ? DRAWER : BOX;
+  });
+});
+
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  page.remove();
+  vi.restoreAllMocks();
+});
+
+function Beside() {
+  const at = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useBeside(true, at, panel);
+  return createElement("div", null, createElement("button", { ref: at }), createElement("div", { ref: panel }));
+}
+
+/** Where a panel of that width starts, opened from the box in a drawer or on the page. */
+function startOf(width: number, inside: "dialog" | "div"): string | undefined {
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(width);
+  act(() => {
+    root.render(createElement(inside, null, createElement(Beside)));
+  });
+  return page.querySelector<HTMLElement>("button + div")?.style.getPropertyValue("--beside-x");
+}
+
+it.each([
+  ["the drawer it is opened from", 400, "dialog", "580px"],
+  ["the window, on the page", 400, "div", "592px"],
+  ["the window, where it is wider than the drawer", 600, "dialog", "392px"],
+] as const)("keeps 8 px inside %s", (_, width, inside, start) => {
+  expect(startOf(width, inside)).toBe(start);
+});

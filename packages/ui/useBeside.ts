@@ -16,11 +16,18 @@ type BesideRoom = "window" | "side";
 /** As it is laid out, not as it is seen while it still grows. */
 const sizeOf = (panel: HTMLElement) => ({ width: panel.offsetWidth, height: panel.offsetHeight });
 
+/** The sides a panel keeps inside: those of the dialog it is opened from, where that has the room, else the window's. */
+function sidesOf(at: HTMLElement, wide: number): { readonly left: number; readonly right: number } {
+  const right = document.documentElement.clientWidth;
+  const dialog = at.closest("dialog")?.getBoundingClientRect();
+  if (dialog === undefined || dialog.width < wide + 2 * EDGE) return { left: 0, right };
+  return { left: Math.max(0, dialog.left), right: Math.min(right, dialog.right) };
+}
+
 function place(panel: HTMLElement, at: HTMLElement, align: "start" | "end", room: BesideRoom): void {
   const view = window.visualViewport;
   const top = view?.offsetTop ?? 0;
   const foot = top + (view?.height ?? window.innerHeight);
-  const width = document.documentElement.clientWidth;
   panel.style.setProperty("--beside-room", `${String(Math.round(foot - top - 2 * EDGE))}px`);
   // Measured from the window's left edge, with the whole width to grow into, not where it last stood.
   panel.style.setProperty("--beside-x", "0px");
@@ -39,10 +46,9 @@ function place(panel: HTMLElement, at: HTMLElement, align: "start" | "end", room
   const fits = beneath + own.height + EDGE <= foot;
   const y = fits || above < top + EDGE ? Math.min(beneath, foot - EDGE - own.height) : above;
   const x = align === "start" ? box.left : box.right - own.width;
-  panel.style.setProperty(
-    "--beside-x",
-    `${String(Math.round(Math.max(EDGE, Math.min(x, width - EDGE - own.width))))}px`,
-  );
+  const { left, right } = sidesOf(at, own.width);
+  const start = Math.max(left + EDGE, Math.min(x, right - EDGE - own.width));
+  panel.style.setProperty("--beside-x", `${String(Math.round(start))}px`);
   // The corner it grows from, by the button.
   panel.style.transformOrigin = `${y < box.top ? "bottom" : "top"} ${align === "start" ? "left" : "right"}`;
   panel.style.setProperty("--beside-y", `${String(Math.round(Math.max(top + EDGE, y)))}px`);
