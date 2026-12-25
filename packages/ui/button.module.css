@@ -231,12 +231,16 @@
 
   .primary:disabled,
   .primary[aria-disabled="true"]:not([data-settling]),
-  .secondary:disabled,
-  .secondary[aria-disabled="true"]:not([data-settling]),
   .destructive:disabled,
   .destructive[aria-disabled="true"]:not([data-settling]) {
+    background: var(--ui-shade);
+    color: var(--ui-text-muted);
+  }
+
+  .secondary:disabled,
+  .secondary[aria-disabled="true"]:not([data-settling]) {
     border-color: var(--outline-off-edge);
-    background: var(--outline-off-ground);
+    background: var(--outline-off-ground, var(--ui-shade));
     color: var(--ui-text-muted);
   }
 
