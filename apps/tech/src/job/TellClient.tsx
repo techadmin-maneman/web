@@ -8,6 +8,7 @@ import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { usePressed } from "@maneman/ui/usePressed";
 import { useId, useState } from "react";
 import { firstNameOf } from "@rules/lib/names.ts";
 import type { Job } from "../api.ts";
@@ -53,6 +54,7 @@ export function MessageSheet({
       void replay();
       onSent(preset, words);
     });
+  const pressed = usePressed(busy);
   const word = (preset: Preset, words: string) => {
     const at = sent[preset]?.at;
     return (
@@ -60,9 +62,7 @@ export function MessageSheet({
         variant={preset === "on_the_way" ? "primary" : "secondary"}
         size="action"
         className={styles.word}
-        busy={busy}
-        disabled={at !== undefined}
-        onClick={() => void tell(preset, words)}
+        {...pressed(preset, () => void tell(preset, words), at !== undefined)}
       >
         {at === undefined ? words : copy.tell.sentAt(clock(at))}
       </Button>

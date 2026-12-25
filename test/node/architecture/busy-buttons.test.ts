@@ -48,7 +48,6 @@ const ONLY_WAITS: Readonly<Record<string, readonly string[]>> = {
   "apps/app/src/profile/DeletionCard.tsx": ["props.onNo"],
   "apps/app/src/profile/SessionsCard.tsx": ["() => { props.onAsk(true); }", "() => { props.onAsk(false); }"],
   "apps/app/src/refer/TrackerScreen.tsx": ["() => { setAsking(false); setFailed(false); }"],
-  "apps/ops/src/call-kinds/EditKind.tsx": ["() => { setAsked(true); }"],
   "apps/ops/src/call-kinds/KindActions.tsx": ['() => { acts.ask({ what: "approve" }); }'],
   "apps/ops/src/clients/BookSteps.tsx": [
     "() => { onFrom(firstDay === undefined ? undefined : addDays(firstDay, -STRIP_DAYS)); }",
@@ -86,6 +85,9 @@ const FLOWS_LEFT = 8;
 
 /** In a list, but drawn on one row of it alone. */
 const ON_ONE_ROW = ["apps/ops/src/flows/SaidHistory.tsx RowButton () => { setAsked(true); }"];
+
+/** Two handed one state, and never drawn together: a claim's Send has gone while its withdrawing is asked for. */
+const NEVER_TOGETHER = "apps/ops/src/purchasing/ClaimSteps.tsx Button () => void step.send(";
 
 const FILES = execFileSync("git", ["ls-files", "--", "packages/ui/*.tsx", "apps/*.tsx", "site/src/*.tsx"], {
   encoding: "utf8",
@@ -168,12 +170,27 @@ function isDenied(name: ts.Node, within: ts.Node): boolean {
 
 type Drawn = ts.JsxOpeningElement | ts.JsxSelfClosingElement;
 
+/** What an object spread into a part gives it by a name: `{...quiet}`, where `const quiet = { busy } as const`. */
+function spread(expression: ts.Expression, name: string): ts.Expression | undefined {
+  const meant = standsFor(expression) ?? expression;
+  const object = ts.isAsExpression(meant) || ts.isParenthesizedExpression(meant) ? meant.expression : meant;
+  if (!ts.isObjectLiteralExpression(object)) return undefined;
+  const gives = object.properties.find((each) => each.name?.getText() === name);
+  if (gives === undefined) return undefined;
+  if (ts.isShorthandPropertyAssignment(gives)) return gives.name;
+  return ts.isPropertyAssignment(gives) ? gives.initializer : undefined;
+}
+
 /** What a drawn part is given by a name, where it is an expression. */
 function given(node: Drawn, name: string): ts.Expression | undefined {
-  const attribute = node.attributes.properties
-    .filter(ts.isJsxAttribute)
-    .find((each) => each.name.getText() === name)?.initializer;
-  return attribute !== undefined && ts.isJsxExpression(attribute) ? attribute.expression : undefined;
+  return node.attributes.properties
+    .map((each) => {
+      if (ts.isJsxSpreadAttribute(each)) return spread(each.expression, name);
+      const { initializer } = each;
+      const says = each.name.getText() === name && initializer !== undefined && ts.isJsxExpression(initializer);
+      return says ? initializer.expression : undefined;
+    })
+    .find((each) => each !== undefined);
 }
 
 const parsed = (file: string, source: string) =>
@@ -250,9 +267,49 @@ function everyRows(node: ts.Node, busy: ts.Expression): boolean {
   return !nodesIn(busy).some((each) => ts.isIdentifier(each) && own.includes(each.text));
 }
 
+/** Whether a button is drawn by a function its screen calls more than once, its busy state naming nothing of the call's. */
+function everyCall(node: ts.Node, busy: ts.Expression): boolean {
+  const drawer = around(node).find(
+    (each): each is ts.ArrowFunction => ts.isArrowFunction(each) && ts.isVariableDeclaration(each.parent),
+  );
+  if (drawer === undefined || !ts.isVariableDeclaration(drawer.parent)) return false;
+  const name = drawer.parent.name.getText();
+  const calls = nodesIn(node.getSourceFile()).filter(
+    (each) => ts.isCallExpression(each) && each.expression.getText() === name,
+  );
+  const own = drawer.parameters.map((each) => each.name.getText());
+  return calls.length > 1 && !nodesIn(busy).some((each) => ts.isIdentifier(each) && own.includes(each.text));
+}
+
+/** Whether a part beside a button, that sends something of its own, is told of the same send: `<AssignAll busy={busy}>`. */
+const sentBeside = (node: Drawn, busy: ts.Expression, drawn: readonly Drawn[]): boolean =>
+  drawn.some((each) => {
+    const told = given(each, "busy");
+    const sends = each.attributes.properties.some(
+      (one) => ts.isJsxAttribute(one) && nodesIn(one).some(ts.isVoidExpression),
+    );
+    const holds = around(node).includes(ts.isJsxOpeningElement(each) ? each.parent : each);
+    return (
+      each !== node &&
+      !BUTTONS.has(each.tagName.getText()) &&
+      sends &&
+      told !== undefined &&
+      textOf(told) === textOf(busy) &&
+      !holds &&
+      partOf(each) === partOf(node) &&
+      !drawnApart(each, node)
+    );
+  });
+
+/** One state many parts of a file are handed, as `acts.busy`: said by its own name there, and never `props.busy`. */
+const isHandedOn = (busy: ts.Expression): boolean =>
+  ts.isPropertyAccessExpression(busy) && ts.isIdentifier(busy.expression) && busy.expression.text !== "props";
+
 /** Every button that turns busy for a press of another: of two drawn together, or of every row of a list. */
 function busyTogether(file: string, source: string): string[] {
-  const buttons = parsed(file, source).flatMap((node) => {
+  const nodes = parsed(file, source);
+  const drawn = nodes.filter(isDrawn);
+  const buttons = nodes.flatMap((node) => {
     if (!isDrawn(node) || !(BUTTONS.has(node.tagName.getText()) || node.tagName.getText() === "ActionWithMissing"))
       return [];
     const busy = given(node, "busy") ?? given(node, "saving");
@@ -264,10 +321,10 @@ function busyTogether(file: string, source: string): string[] {
         (each) =>
           each.node !== node &&
           textOf(each.busy) === textOf(busy) &&
-          partOf(each.node) === partOf(node) &&
+          (partOf(each.node) === partOf(node) || isHandedOn(busy)) &&
           !drawnApart(each.node, node),
       );
-      return beside || everyRows(node, busy);
+      return beside || everyRows(node, busy) || everyCall(node, busy) || sentBeside(node, busy, drawn);
     })
     .map(({ node }) => `${file} ${textOf(node.tagName)} ${textOf(given(node, "onClick") ?? node.tagName)}`);
 }
@@ -356,13 +413,36 @@ describe("a button of the site's whose press is being sent", () => {
 
 describe("a button beside one whose press is being sent", () => {
   it("is not busy with it", () => {
-    expect(FILES.flatMap((file) => busyTogether(file, readFileSync(file, "utf8")))).toEqual(ON_ONE_ROW);
+    const found = FILES.flatMap((file) => busyTogether(file, readFileSync(file, "utf8")));
+    expect(found.filter((each) => !each.startsWith(NEVER_TOGETHER))).toEqual(ON_ONE_ROW);
+    expect(found.filter((each) => each.startsWith(NEVER_TOGETHER))).toHaveLength(2);
   });
 
   it.each([
     ["of two in one row", `<><Button busy={busy} onClick={yes} /><Button busy={busy} onClick={no} /></>`, 2],
     ["of a list", `rows.map((row) => <RowButton busy={busy} onClick={() => remove(row.id)} />)`, 1],
     ["beside a form's own", `<><Button busy={busy} onClick={again} /><ActionWithMissing busy={busy} /></>`, 2],
+    [
+      "drawn twice by one function",
+      `const word = (one: Word) => <Button busy={busy} onClick={() => tell(one)} />; const all = <>{word("a")}{word("b")}</>`,
+      1,
+    ],
+    [
+      "told by what is spread into it",
+      `const quiet = { size: "small", busy } as const; const all = <><Button {...quiet} onClick={a} /><Button {...quiet} onClick={b} /></>`,
+      2,
+    ],
+    [
+      "in two parts handed one state",
+      `function Row({ acts }) { return <RowButton busy={acts.busy} onClick={acts.download} />; }
+       function Foot({ acts }) { return <Button busy={acts.busy} onClick={acts.check} />; }`,
+      2,
+    ],
+    [
+      "beside a part that sends its own",
+      `<><Button busy={busy} onClick={take} /><AssignAll busy={busy} onAssign={(to) => void give(to)} /></>`,
+      1,
+    ],
   ])("is found busy with it, %s", (_how, source, found) => {
     expect(busyTogether("example.tsx", source)).toHaveLength(found);
   });
@@ -373,6 +453,14 @@ describe("a button beside one whose press is being sent", () => {
     [
       "has a send of its own",
       `<><Button busy={saving} onClick={save} /><Button busy={removing} onClick={remove} /></>`,
+    ],
+    [
+      "stands by fields held as it sends",
+      `<><Dates busy={busy} onDates={setDates} /><Button busy={busy} onClick={send} /></>`,
+    ],
+    [
+      "is drawn twice, each by its own name",
+      `const word = (one: Word) => <Button busy={busy === one} />; const all = <>{word("a")}{word("b")}</>`,
     ],
   ])("is let be where it %s", (_how, source) => {
     expect(busyTogether("example.tsx", source)).toEqual([]);

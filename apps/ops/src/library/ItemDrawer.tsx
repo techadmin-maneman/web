@@ -121,8 +121,7 @@ function Rows(props: {
                   beside
                   icon={VERBS.download}
                   aria-label={copy.downloadLabel(file.name)}
-                  busy={acts.busy}
-                  onClick={() => void acts.download(current.version, file.name)}
+                  {...acts.pressed("download", () => void acts.download(current.version, file.name))}
                 >
                   {copy.download}
                 </RowButton>
@@ -220,7 +219,7 @@ function Question({ asked, item, acts, onAnswer }: { asked: Asked; item: Item; a
 function Foot({ item, acts, onReplace, onRetire }: Record<"onReplace" | "onRetire", () => void> & OpenItem) {
   if (item.retired !== null) {
     return (
-      <Button variant="secondary" words size="small" busy={acts.busy} onClick={() => void acts.restore()}>
+      <Button variant="secondary" words size="small" {...acts.pressed("restore", () => void acts.restore())}>
         {copy.restore.button}
       </Button>
     );
@@ -231,8 +230,7 @@ function Foot({ item, acts, onReplace, onRetire }: Record<"onReplace" | "onRetir
         variant={item.due ? "primary" : "secondary"}
         words
         size="small"
-        busy={acts.busy}
-        onClick={() => void acts.check()}
+        {...acts.pressed("check", () => void acts.check())}
       >
         {copy.stillRight.button}
       </Button>

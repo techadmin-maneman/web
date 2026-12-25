@@ -174,7 +174,13 @@ function Top() {
 }
 
 /** The one action at the foot, and while it waits, the line that says what it waits for. */
-function Foot(props: { asked: boolean; ready: boolean; working: boolean }) {
+function Foot(props: {
+  asked: boolean;
+  ready: boolean;
+  /** Something of the screen's is on its way: another code asked for, or the number or the code typed. */
+  working: boolean;
+  resend: Pressed;
+}) {
   const waiting = props.asked ? copy.codeHelper : copy.numberHelper;
   return (
     <ActionBar className={styles.foot} helper={!props.ready && !props.working && waiting}>
@@ -184,7 +190,8 @@ function Foot(props: { asked: boolean; ready: boolean; working: boolean }) {
           size="action"
           type="submit"
           disabled={!props.ready}
-          busy={props.working}
+          busy={props.working && !props.resend.busy}
+          settling={props.resend.busy && props.ready}
           aria-describedby={helperId}
         >
           {props.asked ? copy.submit : copy.sendCode}
@@ -355,7 +362,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
 
       {challenge === null && <NewNumber />}
 
-      <Foot asked={challenge !== null} ready={ready} working={(working && !resend.busy) || through} />
+      <Foot asked={challenge !== null} ready={ready} resend={resend} working={working || through} />
     </form>
   );
 }
