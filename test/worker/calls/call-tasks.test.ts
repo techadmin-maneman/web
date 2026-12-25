@@ -112,7 +112,16 @@ describe("nobody is held whom Care are not asked to call", () => {
       [
         `INSERT INTO current_patches (id, person_id, kind, recorded_at, calls_stopped_at) VALUES ('c', ?1, 'mono', ?2, ?2)`,
       ],
-      false,
+      true,
+    ],
+    [
+      "another call that found the number somebody else's",
+      [
+        `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at, provider,
+           placed_at, ended_at, result, seconds, created_at)
+         VALUES ('c-2', ?1, 'waitlist', 'first', 1, 'ended', 1, 2, ?2, 'bolna', ?2, ?2, 'wrong_number', 9, ?2)`,
+      ],
+      true,
     ],
     [
       "the task closed",
