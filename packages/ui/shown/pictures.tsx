@@ -74,7 +74,6 @@ const talk = () => (
             key: "note",
             icon: ACTION_ICONS.stickyNote,
             what: PICTURES.note,
-            onOpen: nothing,
             text: PICTURES.noteText,
             time: PICTURES.talk[0].when,
             tone: "ours",
@@ -89,6 +88,8 @@ const talk = () => (
             key: "booked",
             icon: ACTION_ICONS.calendar,
             what: PICTURES.booked,
+            to: "#library",
+            by: PEOPLE.rohan,
             time: PICTURES.talk[1].when,
             tone: "theirs",
           },
@@ -126,22 +127,32 @@ const board = (
       now={2}
       rows={[
         {
+          key: "nobody",
+          head: PICTURES.nobody,
+          meta: PICTURES.oneJob,
+          tone: "warning",
+          cells: [
+            { key: "before", span: 3, look: "idle" },
+            { key: "waits", span: 1, look: "unassigned", kind: "service", children: PICTURES.clients[3] },
+            { key: "after", span: 1, look: "idle" },
+          ],
+        },
+        {
           key: "karan",
           head: PEOPLE.karan,
           meta: PICTURES.jobs,
           load: 0.8,
           cells: [
-            { key: "fit", span: 1, look: "done", kind: "fit", children: PEOPLE.rohan },
-            { key: "late", span: 1, look: "late", kind: "service", children: PEOPLE.rohan },
+            { key: "fit", span: 1, look: "done", kind: "fit", children: PICTURES.clients[0] },
+            { key: "late", span: 1, look: "late", kind: "service", children: PICTURES.clients[1] },
             { key: "idle", span: 1, look: "idle" },
-            { key: "next", span: 2, look: "busy", kind: "replacement", drive: 0.3, children: PEOPLE.rohan },
+            { key: "next", span: 2, look: "busy", kind: "replacement", drive: 0.3, children: PICTURES.clients[2] },
           ],
         },
         {
-          key: "rohan",
-          head: PEOPLE.rohan,
-          meta: PICTURES.leave,
-          tone: "warning",
+          key: "leave",
+          head: PICTURES.onLeave,
+          meta: PICTURES.noJobs,
           cells: [{ key: "leave", span: 5, look: "leave", children: PICTURES.leave }],
         },
       ]}
@@ -168,8 +179,9 @@ const column = () => (
           look: "done",
           title: PEOPLE.karan,
           meta: PICTURES.kindNames.fit,
+          to: "#library",
         },
-        { key: "drive", start: 10 * HOUR + 8, minutes: 20, look: "drive", title: PICTURES.drive },
+        { key: "drive", start: 10 * HOUR + 10, minutes: 20, look: "drive", title: PICTURES.drive },
         {
           key: "visit",
           start: 10.5 * HOUR,
@@ -238,6 +250,7 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
   )),
   ...shown("Timeline", [
     [STATES.rest, () => <Timeline items={PICTURES.talk} />],
+    ["Still waiting", () => <Timeline items={[...PICTURES.talk.slice(0, 3), PICTURES.waiting]} />],
     [STATES.lines, () => <Timeline items={[{ key: "long", who: PEOPLE.rohan, text: LONG_LINE, tone: "theirs" }]} />],
   ]),
   ...shown("TimelineDays", [[STATES.rest, talk], over(talk), reached(talk)]),
