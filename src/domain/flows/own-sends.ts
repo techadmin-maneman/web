@@ -187,15 +187,14 @@ interface Composed {
 
 /**
  * Why its words would be untrue now, by the day of a visit that stands: those of a message before one name its day, and
- * after it "today" is the visit's own, but in one written before the visit began. "Soon" and a count of hours are nobody's
- * day, and may be of something else.
+ * after it "today" is the visit's own, and "tomorrow" may be of anything. One written before the visit began means the
+ * visit by both. "Soon" and a count of hours are nobody's day, and may be of something else.
  */
 function untrueOfVisit(start: Date, { written, now }: { readonly written: string; readonly now: Date }): UntrueNow {
   const [day, today] = [indiaDate(start), indiaDate(now)];
   if (start <= now) {
-    const begun = { tomorrow: "the visit has begun" };
-    if (day !== today) return { ...begun, today: "the visit was on an earlier day" };
-    return new Date(written) < start ? { ...begun, today: "the visit has begun" } : begun;
+    const begun = new Date(written) < start ? { tomorrow: "the visit has begun", today: "the visit has begun" } : {};
+    return day === today ? begun : { ...begun, today: "the visit was on an earlier day" };
   }
   return {
     ...(day === today ? {} : { today: "the visit is not today" }),

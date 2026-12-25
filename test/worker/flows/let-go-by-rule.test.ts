@@ -8,7 +8,7 @@ import { ENGINE } from "../../../src/policy/flows.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { captureLogs, fakeDependencies, markDatabase } from "../basics.ts";
 import { aCallTo, run } from "../calls/someone-to-call.ts";
-import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aChat, aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { swept } from "../messages/messaging-fixtures.ts";
 import { added, passAll } from "../messages/own-message-fixtures.ts";
 import { config, log, PERSON, VISIT } from "../messages/visit-messages-fixtures.ts";
@@ -352,21 +352,42 @@ it("of two let go in one sweep, the one that names the other is stopped once tha
 
 describe("the day its words name, once the visit has begun", () => {
   const BEGUN = { state: "skipped", why: "the visit has begun" };
-  const saying = (day: string) =>
-    run("UPDATE message_wording_texts SET body = ?1 WHERE language = 'en'", `See you ${day}, {{1}}.`);
+  const saying = (words: string, language = "en") =>
+    run("UPDATE message_wording_texts SET body = ?1 WHERE language = ?2", words, language);
 
   it.each(["today", "tomorrow"])("is untrue in one written before it did: %s", async (day) => {
     await written({ until: beforeVisit({ hours: 3 }), visit: 150, step: { late: "any" } });
-    await saying(day);
+    await saying(`See you ${day}, {{1}}.`);
     expect(await sentAt(3 * HOUR)).toEqual(BEGUN);
   });
 
-  it.each([
-    ["today", SENT],
-    ["tomorrow", BEGUN],
-  ])("in one written after it did, %s", async (day, comesTo) => {
+  /** One written after it, in a flow a visit done starts; no call holds it. */
+  const afterOneDone = async () => {
     await written({ until: afterVisit({ hours: 1 }), visit: -90, step: { late: "any" } });
-    await saying(day);
-    expect(await sentAt(HOUR)).toEqual(comesTo);
+    await run("UPDATE appointments SET status = 'completed'");
+    await run("UPDATE flow_versions SET definition = replace(definition, 'visit_booked', 'service_done')");
+    await run("UPDATE flow_runs SET event = 'service_done'");
+  };
+
+  it.each([
+    ["Thank you for today, {{1}}.", HOUR],
+    ["Thank you, {{1}}. We will call you tomorrow.", HOUR],
+    ["Thank you, {{1}}. We will call you tomorrow.", DAY],
+  ])("is as it says in one written after it did: %s, %d minutes on", async (words, minutes) => {
+    await afterOneDone();
+    await saying(words);
+    expect(await sentAt(minutes)).toEqual(SENT);
   });
+
+  it.each(["{{1}}, हम आपको कल कॉल करेंगे।", "{{1}}, कल की विज़िट के लिए धन्यवाद।"])(
+    "is as it says in Hindi, where one word is tomorrow and yesterday: %s",
+    async (words) => {
+      await aChat({ mobile_e164: "+919810000001", language: "hi", last_inbound_at: LONG_AGO });
+      await afterOneDone();
+      await saying(words, "hi");
+      expect(await sentAt(DAY)).toEqual(SENT);
+      const sent = await env.DB.prepare("SELECT text FROM outbound_messages WHERE id = 'm1'").first("text");
+      expect(sent).toContain("कल");
+    },
+  );
 });

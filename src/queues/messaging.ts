@@ -149,7 +149,7 @@ interface MessageRow {
   flow_run_id: string | null;
   flow_step: string | null;
   flow_id: string | null;
-  /** When the hours opened after a call first held it; null for one no call held. */
+  /** When the hours next opened after a call last held it; null for one no call held. */
   late_from: string | null;
   /** What it went as, where it was sent before; null for one never sent. */
   template_version: string | null;

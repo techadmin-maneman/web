@@ -7431,6 +7431,19 @@
    "added": "2026-12-25",
    "ref": "test/worker/flows/let-go-by-rule.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M646",
+   "class": "words-true",
+   "triggers": [
+    "person"
+   ],
+   "check": "automated",
+   "text": "a word denied as untrue is tried in a message written before the event it speaks of and in one written after it, held by nothing, in both languages: after a visit, tomorrow is another day's, and one Hindi word is tomorrow and yesterday",
+   "source": "PR 50, ninth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/flows/let-go-by-rule.test.ts",
+   "automate": "test"
   }
  ]
 }
