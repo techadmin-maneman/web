@@ -228,7 +228,17 @@ describe("a button", () => {
 });
 
 /** The components that hand the class they are given to a button: the shared two, and the client app's own. */
-const HANDS_ITS_CLASS_TO_A_BUTTON = new Set(["Button", "ButtonLink", "BookButton", "BookNext", "LogOut", "Agree"]);
+const HANDS_ITS_CLASS_TO_A_BUTTON = new Set([
+  "ActionWithMissing",
+  "Agree",
+  "BookButton",
+  "BookNext",
+  "Button",
+  "ButtonLink",
+  "DrawerButton",
+  "LogOut",
+  "RowButton",
+]);
 
 /** What a class handed to a button may not set: each draws one of its looks. */
 const LOOK_PROPERTIES = new Set(["background", "background-color", "color", "border", "border-color"]);
@@ -266,10 +276,9 @@ function stylesheetsOf(source: ts.SourceFile): Map<string, string> {
   return stylesheets;
 }
 
-/** The value an element gives its className, unless it is drawn quietly, as a link rather than a button. */
+/** The value an element gives its className. */
 function classNameGiven(element: ts.JsxOpeningElement | ts.JsxSelfClosingElement): ts.Expression | undefined {
   const attributes = element.attributes.properties.filter(ts.isJsxAttribute);
-  if (attributes.some((attribute) => attribute.name.getText() === "quiet")) return undefined;
   const className = attributes.find((attribute) => attribute.name.getText() === "className")?.initializer;
   return className !== undefined && ts.isJsxExpression(className) ? className.expression : undefined;
 }
@@ -347,6 +356,33 @@ describe("a class an app hands a button", () => {
 
   it.each(handed.filter((each) => !DRAWN_BY_A_BOARD.has(each)))("%s places it and never colours it", (each) => {
     expect(looksSet(each)).toEqual([]);
+  });
+
+  // An icon button may stand on a ground of a screen's own, as over a photograph. A screen's rule wins over the shared
+  // part's, so one that paints it at rest paints its press too.
+  it("shows an icon button's press wherever it paints the ground beneath it", () => {
+    const painted = COMPONENTS.filter(({ fileName }) => fileName.startsWith("apps/"))
+      .flatMap((source) => {
+        const stylesheets = stylesheetsOf(source);
+        return everyNode(source).flatMap((node) => {
+          const isDrawn = ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node);
+          if (!isDrawn || node.tagName.getText() !== "IconButton") return [];
+          const given = classNameGiven(node);
+          return given === undefined
+            ? []
+            : everyNode(given).flatMap((part) =>
+                ts.isPropertyAccessExpression(part) && stylesheets.has(part.expression.getText())
+                  ? [`${stylesheets.get(part.expression.getText()) ?? ""} .${part.name.text}`]
+                  : [],
+              );
+        });
+      })
+      .filter((each) => looksSet(each).some((declaration) => declaration.startsWith("background")));
+    expect(painted.length).toBeGreaterThan(0);
+    for (const each of painted) {
+      const [stylesheet = "", name = ""] = each.split(" .");
+      expect(readFileSync(stylesheet, "utf8"), each).toContain(`.${name}:active {`);
+    }
   });
 
   it("is read through every component that passes its class on to a button", () => {
