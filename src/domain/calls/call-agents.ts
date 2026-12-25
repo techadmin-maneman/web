@@ -48,6 +48,17 @@ export const stopHeard = (db: D1Database, provider: string, kind: string): D1Pre
     )
     .bind(kind, provider);
 
+/** The version of a kind its agent carries at a provider; null where it has none. */
+export async function versionInUse(db: D1Database, provider: string, kind: string): Promise<CallKindShape | null> {
+  const version = await db
+    .prepare("SELECT kind_version FROM call_agents WHERE provider = ?1 AND kind_id = ?2")
+    .bind(provider, kind)
+    .first<number | null>("kind_version");
+  if (version === null) return null;
+  const [found] = await versionShapes(db, [{ kind, version }]);
+  return found?.shape ?? null;
+}
+
 /** What the calls still open at a provider went on, each kind's versions: those to be read for what they were asked. */
 export async function versionsInCalls(
   db: D1Database,

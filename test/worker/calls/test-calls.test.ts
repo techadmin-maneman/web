@@ -4,6 +4,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { newsOfCall } from "../../../src/domain/calls/calls.ts";
+import { DETAILS } from "../../../src/policy/call-kinds.ts";
+import { approve as approveKind } from "./made-up-agents.ts";
 import { placeTestCall, readTestCall, staffFirstName } from "../../../src/domain/calls/test-calls.ts";
 import { callWordings, setCallWords } from "../../../src/domain/flows/call-wordings.ts";
 import { approveCallWords } from "../../../src/domain/flows/call-words-in-flow.ts";
@@ -102,6 +104,21 @@ beforeEach(async () => {
 });
 
 describe("a test of a call", () => {
+  it("is told every detail its kind picks, of somebody made up and nobody's client", async () => {
+    await approveKind("service_due", { told: DETAILS });
+    await env.DB.prepare(
+      `INSERT INTO call_agents (kind_id, provider, agent_id, live_version, kind_version)
+       SELECT kind_id, 'bolna', 'an-agent', 'live', MAX(version) FROM call_kind_versions WHERE kind_id = 'service_due'`,
+    ).run();
+    await write({ ...WORDS, call_kind: "service_due" });
+    await approve();
+    await ring();
+    const about = rung[0]?.about ?? "";
+    expect(about.match(/^- /gm)).toHaveLength(DETAILS.length);
+    expect(about).not.toContain("not known");
+    expect(about).toContain('- First name: "Neha"');
+  });
+
   it("rings the mobile on the staff record with the approved words, in the language chosen", async () => {
     expect(await ring()).toEqual({ state: "calling", id: "call-1" });
     expect(await ring({ language: "hi" })).toEqual({ state: "calling", id: "call-1" });

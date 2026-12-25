@@ -7,16 +7,18 @@ import { mayCallNumber, type CallingSettings } from "../../config/calling-settin
 import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Logger } from "../../log.ts";
+import { toldOfThem } from "../../policy/call-told.ts";
 import { scriptFor } from "../../policy/call-words.ts";
 import { answersOf, keptNote, type Answer, type CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import { CallWords } from "../../policy/flows.ts";
+import { MADE_UP } from "../../policy/made-up-person.ts";
 import type { CallingProvider, Turn } from "../../providers/calling/index.ts";
 import { callStanding } from "../flows/call-standing.ts";
 import type { CallAt } from "../flows/call-wordings.ts";
 import { testMobileOf } from "../ops/staff-mobiles.ts";
 import { opsEntry, recordAudit, type Written } from "../platform/audit.ts";
-import { kindOfStep } from "./kind-uses.ts";
+import { versionInUse } from "./call-agents.ts";
 
 interface Context {
   readonly db: D1Database;
@@ -59,7 +61,7 @@ export async function placeTestCall(
   // While new words wait for a yes, a test would go in the old ones.
   const ready = next?.isDraft === true ? null : (next ?? going);
   if (ready?.revision !== test.revision) return refused("conflict");
-  const { script, asks } = ready.words;
+  const { script, asks, call_kind: kind = null } = ready.words;
   const firstName = staffFirstName(test.to);
   const said = scriptFor(script[test.language], firstName);
   // Words are approved in both languages at once, so one with none was never approved.
@@ -68,15 +70,18 @@ export async function placeTestCall(
   const { flow, step, to, language } = test;
   const entry = opsEntry(written, "call_words.test", { kind: "call_words", id: flow }, { step, to, language });
   await recordAudit(db, entry, written.now);
+  const version = kind === null ? null : await versionInUse(db, provider.name, kind);
+  // Told of nobody real: only the name is theirs whom it rings.
+  const theirs = { ...MADE_UP, first_name: firstName, full_name: firstName };
   const placed = await provider.place({
     reference: referenceFor(test.revision),
-    kind: await kindOfStep(db, test),
+    kind,
     firstName,
     mobileE164: found.mobileE164,
     language,
     script: said,
     asks,
-    about: "",
+    about: version === null ? "" : toldOfThem(version.told, theirs),
   });
   if (placed.state === "placed") return { state: "calling", id: placed.id };
   log.warn("test_call_failed", placed);
