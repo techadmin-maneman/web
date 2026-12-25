@@ -188,7 +188,7 @@ function actionOf(
 ) {
   return {
     action: ask.action ?? (fit.nothingToday ? visit.next(copy.checklistTitles.consultation) : undefined),
-    ready: ask.sends ? !ask.busy : fit.missing === null && fit.paid,
+    ready: ask.sends || (fit.missing === null && fit.paid),
     unfinished: fit.paid ? (fit.missing ?? undefined) : ask.unfinished,
   };
 }

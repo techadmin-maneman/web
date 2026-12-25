@@ -172,7 +172,7 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
           <Button
             variant="primary"
             busy={step.busy}
-            disabled={held && !step.busy}
+            settling={held && !step.busy}
             onClick={() =>
               void step.send(
                 () => purchasingApi.sendClaim(claim.id, { note: said === "" ? null : said, photo_id: photoId }),

@@ -21,7 +21,22 @@ const BUTTONS = new Set([
 ]);
 
 /** What a send under way is called, with whatever a file names its own (useOneAtATime). */
-const UNDER_WAY = ["busy", "checking", "isPending", "loading", "pending", "removing", "saving", "sending", "working"];
+const UNDER_WAY = [
+  "acting",
+  "busy",
+  "charging",
+  "checking",
+  "codeSending",
+  "isPending",
+  "held",
+  "isHeld",
+  "loading",
+  "pending",
+  "removing",
+  "saving",
+  "sending",
+  "working",
+];
 
 /**
  * Buttons that wait for a send and send nothing themselves: each opens something, turns a page, or steps back. By file,
@@ -41,6 +56,9 @@ const ONLY_WAITS: Readonly<Record<string, readonly string[]>> = {
   ],
   "apps/ops/src/library/ItemDrawer.tsx": ["onReplace", "onRetire"],
   "apps/ops/src/number-changes/ChangeRows.tsx": ["() => { onOpen(change.id, true); }"],
+  "apps/ops/src/partner-commission/PartnerCommission.tsx": ["() => { act(kind); }"],
+  "apps/ops/src/purchasing/ClaimSteps.tsx": ["() => { onWithdrawing(true); }"],
+  "packages/ui/EditableRow.tsx": ["props.onOpen"],
   "apps/ops/src/number-changes/NumberChangesScreen.tsx": ['() => { setDeciding({ step: "asking" }); }'],
   "apps/ops/src/referrals/ReferralsScreen.tsx": ['() => { setDecision({ step: "asking" }); }'],
   "apps/ops/src/supply-plan/LineDrawer.tsx": ["props.onReject"],
@@ -51,9 +69,20 @@ const ONLY_WAITS: Readonly<Record<string, readonly string[]>> = {
   "apps/tech/src/kit/Tools.tsx": ["props.onCancel"],
 };
 
+/** Those whose `held` is a reason of their own, and never another's send: offline, nothing written, a time run out. */
+const HELD_FOR_ITS_OWN: Readonly<Record<string, readonly string[]>> = {
+  "apps/app/src/frame/ActionWithMissing.tsx": ["props.onClick"],
+  "apps/ops/src/care/Composer.tsx": ["() => void writing.send()"],
+  "apps/tech/src/steps/OwnPatchAsk.tsx": ["() => void once(askAgain)"],
+};
+
+const LET_BE = [ONLY_WAITS, HELD_FOR_ITS_OWN].flatMap((list) =>
+  Object.entries(list).flatMap(([file, runs]) => runs.map((run) => `${file} ${run}`)),
+);
+
 /** The flow builder's, which wait to be drawn again. It only falls. */
 const FLOWS = "apps/ops/src/flows/";
-const FLOWS_LEFT = 5;
+const FLOWS_LEFT = 8;
 
 /** In a list, but drawn on one row of it alone. */
 const ON_ONE_ROW = ["apps/ops/src/flows/SaidHistory.tsx RowButton () => { setAsked(true); }"];
@@ -62,7 +91,8 @@ const FILES = execFileSync("git", ["ls-files", "--", "packages/ui/*.tsx", "apps/
   encoding: "utf8",
 })
   .split("\n")
-  .filter((file) => file !== "" && !file.includes("/shown/"));
+  // Cancel and Back themselves only wait, wherever they are drawn.
+  .filter((file) => !["", "packages/ui/CancelButton.tsx"].includes(file) && !file.includes("/shown/"));
 
 const textOf = (node: ts.Node) => node.getText().replace(/\s+/g, " ");
 
@@ -119,19 +149,21 @@ function holdsWhileSending(condition: ts.Expression, busy: string | undefined, n
         (ts.isIdentifier(node) && names.has(node.text)) || (ts.isStringLiteral(node) && UNDER_WAY.includes(node.text)),
     );
     const same = busy !== undefined && textOf(part) === busy;
-    // `busy && !removing` beside a busy of `removing`, or `busy !== id` beside `busy === id`.
-    const others = [`!${busy ?? ""}`, busy?.replace(" === ", " !== ") ?? ""].some(
-      (other) => busy !== undefined && other !== busy && textOf(part).includes(other),
-    );
-    // `!ready && !busy`: off for a reason of its own, and never while it sends.
-    const never = nodesIn(part).some(
-      (node) =>
-        ts.isPrefixUnaryExpression(node) &&
-        node.operator === ts.SyntaxKind.ExclamationToken &&
-        names.has(textOf(node.operand).split(".").at(-1) ?? ""),
-    );
-    return same || (says && !others && !never);
+    // `!ready && !busy`: off for a reason of its own, and never while anything sends. `busy && !removing` is off while
+    // another sends, which leaves a button its look (`settling`), so only every name denied is let be.
+    const sending = nodesIn(part).filter((node) => ts.isIdentifier(node) && names.has(node.text));
+    const never = sending.length > 0 && sending.every((node) => isDenied(node, part));
+    return same || (says && !never);
   });
+}
+
+/** Whether a name is denied within a condition: `busy` of `!busy`, `!props.busy` and `!working("approve")`. */
+function isDenied(name: ts.Node, within: ts.Node): boolean {
+  if (name === within) return false;
+  const { parent } = name;
+  if (ts.isPrefixUnaryExpression(parent) && parent.operator === ts.SyntaxKind.ExclamationToken) return true;
+  const goesOn = ts.isPropertyAccessExpression(parent) || (ts.isCallExpression(parent) && parent.expression === name);
+  return goesOn && isDenied(parent, within);
 }
 
 type Drawn = ts.JsxOpeningElement | ts.JsxSelfClosingElement;
@@ -159,7 +191,17 @@ function offWhileSending(file: string, source: string): Found[] {
   const nodes = parsed(file, source);
   const names = namesIn(nodes);
   return nodes.flatMap((node) => {
-    if (!isDrawn(node) || !BUTTONS.has(node.tagName.getText())) return [];
+    if (!isDrawn(node)) return [];
+    // A part that draws the button for it, told to hold it: `<PayFooter held={codeSending || late} />`.
+    const told = /^ActionWithMissing$|Foot(er)?$/.test(node.tagName.getText()) ? given(node, "held") : undefined;
+    const sends = new Set([...names].filter((name) => !["held", "isHeld"].includes(name)));
+    if (told !== undefined && holdsWhileSending(told, undefined, sends)) return [{ file, runs: textOf(node.tagName) }];
+    // A step of the technician app's, whose frame draws its action: ready again only once it is sent.
+    const ready = node.tagName.getText() === "StepFrame" ? given(node, "ready") : undefined;
+    const waits =
+      ready !== undefined && nodesIn(ready).some((each) => names.has(each.getText()) && isDenied(each, ready));
+    if (waits) return [{ file, runs: "StepFrame" }];
+    if (!BUTTONS.has(node.tagName.getText())) return [];
     const [disabled, busy] = [
       given(node, "disabled") ?? given(node, "aria-disabled"),
       given(node, "busy") ?? given(node, "saving"),
@@ -234,16 +276,13 @@ const FOUND = FILES.flatMap((file) => offWhileSending(file, readFileSync(file, "
 
 describe("a button whose press is being sent", () => {
   it("is busy, never disabled", () => {
-    const wrong = FOUND.filter(
-      ({ file, runs }) => !file.startsWith(FLOWS) && ONLY_WAITS[file]?.includes(runs) !== true,
-    );
+    const wrong = FOUND.filter(({ file, runs }) => !file.startsWith(FLOWS) && !LET_BE.includes(`${file} ${runs}`));
     expect(wrong).toEqual([]);
   });
 
   it("is told from one that only waits by a list with nothing stale in it", () => {
-    const listed = Object.entries(ONLY_WAITS).flatMap(([file, runs]) => runs.map((run) => ({ file, runs: run })));
     const found = new Set(FOUND.map(({ file, runs }) => `${file} ${runs}`));
-    expect(listed.filter(({ file, runs }) => !found.has(`${file} ${runs}`))).toEqual([]);
+    expect(LET_BE.filter((each) => !found.has(each))).toEqual([]);
   });
 
   it("is left disabled by the flow builder no oftener than it was", () => {
@@ -257,6 +296,10 @@ describe("a button whose press is being sent", () => {
     ["beside a reason of its own", `<Button disabled={reason === "" || props.saving} onClick={send} />`],
     ["by a name of the file's own", `const [ruling, once] = useOneAtATime(); <Button disabled={ruling} />`],
     ["by a name standing for it", `const off = late || checking; <Button disabled={off} onClick={send} />`],
+    ["while another sends", `<Button disabled={busy && !removing} busy={removing} onClick={send} />`],
+    ["while another row sends", `<Button disabled={busy !== null && busy !== id} busy={busy === id} onClick={send} />`],
+    ["by the part that draws it", `<PayFooter held={codeSending || left === 0} onPay={pay} />`],
+    ["by the step that draws it", `<StepFrame ready={!busy && standing !== "asked"} onAction={ask} />`],
     ["by the step it is at", `<Button disabled={step === "sending"} onClick={send} />`],
   ])("is found disabled %s", (_how, source) => {
     expect(offWhileSending("example.tsx", source)).toHaveLength(1);
@@ -264,10 +307,50 @@ describe("a button whose press is being sent", () => {
 
   it.each([
     ["busy, and off for a reason of its own", `<Button disabled={reason === ""} busy={busy} onClick={send} />`],
-    ["off while another sends", `<Button disabled={busy && !removing} busy={removing} onClick={send} />`],
+    ["in its own look while another sends", `<Button settling={busy && !removing} busy={removing} onClick={send} />`],
+    ["off for its own reason, and never as it sends", `<Button disabled={!ready && !props.busy} onClick={send} />`],
     ["Cancel, which sends nothing", `<CancelButton disabled={busy} onClick={close} />`],
   ])("is let be when it is %s", (_how, source) => {
     expect(offWhileSending("example.tsx", source)).toEqual([]);
+  });
+});
+
+/** Every sending button of the site's that neither draws a sending mark nor changes its words while it sends. */
+function saysNothing(file: string, source: string): string[] {
+  return parsed(file, source).flatMap((node) => {
+    if (!isDrawn(node) || !BUTTONS.has(node.tagName.getText())) return [];
+    const sending = given(node, "settling");
+    if (sending === undefined) return [];
+    // What it is given and what it holds; its own name for a screen reader alone is not seen.
+    const seen = ts.isJsxOpeningElement(node) ? node.parent.children : [];
+    const icon = given(node, "icon");
+    const changes = [...seen, ...(icon === undefined ? [] : [icon])]
+      .flatMap(nodesIn)
+      .some((each) => ts.isConditionalExpression(each) && textOf(each.condition) === textOf(sending));
+    return changes ? [] : [`${file} ${textOf(given(node, "onClick") ?? node.tagName)}`];
+  });
+}
+
+describe("a button of the site's whose press is being sent", () => {
+  const site = FILES.filter((file) => file.startsWith("site/"));
+
+  it("says so to the eye, by its mark or its words", () => {
+    expect(site.flatMap((file) => saysNothing(file, readFileSync(file, "utf8")))).toEqual([]);
+  });
+
+  it.each([
+    ["the same words throughout", `<Button settling={busy} onClick={send}>{words.stop}</Button>`],
+    ["a name for a screen reader alone", `<Button settling={busy} aria-label={busy ? going : go}>{words.go}</Button>`],
+  ])("is found saying nothing with %s", (_how, source) => {
+    expect(saysNothing("example.tsx", source)).toHaveLength(1);
+  });
+
+  it.each([
+    ["its mark", `<Button settling={busy} icon={busy ? ICONS.sending : undefined}>{words.go}</Button>`],
+    ["its words", `<Button settling={props.checking}>{props.checking ? words.checking : words.check}</Button>`],
+    ["the library's own spinner", `<Button busy={busy} onClick={send}>{words.stop}</Button>`],
+  ])("is let be with %s", (_how, source) => {
+    expect(saysNothing("example.tsx", source)).toEqual([]);
   });
 });
 

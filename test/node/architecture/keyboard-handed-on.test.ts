@@ -13,6 +13,7 @@ const ASKS_AGAIN = [
   "apps/ops/src/lib/go-on-from.ts",
   "packages/ui/Dialog.tsx",
   "packages/ui/States.tsx",
+  "packages/ui/keyboard-kept.ts",
 ];
 
 const LATER = new Set(["requestAnimationFrame", "setTimeout", "queueMicrotask", "then", "finally"]);
@@ -81,6 +82,10 @@ describe("the keyboard, once a pressed button has gone", () => {
       return /focusIfLost|activeElement/.test(source) && asksLater(source);
     });
     expect(later).toEqual(ASKS_AGAIN);
+  });
+
+  it.each(["app", "ops", "tech"])("is kept on every screen of %s, whatever its press takes away", (app) => {
+    expect(readFileSync(`apps/${app}/src/main.tsx`, "utf8")).toMatch(/^keepTheKeyboard\(\);$/m);
   });
 
   it.each([

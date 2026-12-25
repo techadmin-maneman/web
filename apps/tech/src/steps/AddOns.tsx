@@ -216,7 +216,7 @@ function AddedRow(props: {
             aria-label={removing ? copy.removingOne(addOn.name) : copy.removeOne(addOn.name)}
             busy={removing}
             busyLabel={copy.removing}
-            disabled={busy && !removing}
+            settling={busy && !removing}
             onClick={props.onRemove}
           >
             {copy.remove}

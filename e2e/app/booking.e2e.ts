@@ -144,6 +144,8 @@ test("takes a discount code off the price at the pay step, says only that a wron
   await toPayment(page);
   const pay = page.getByRole("dialog", { name: appCopy.booking.pay.title });
   await pay.getByRole("button", { name: appCopy.booking.pay.code.open }).click();
+  // The box opens in the button's place, and the keyboard stays in the sheet, at its heading.
+  await expect(pay.locator(":is(h1, h2, h3):focus")).toHaveCount(1);
   await pay.getByLabel(appCopy.booking.pay.code.label).fill("wrong1");
   await pay.getByRole("button", { name: appCopy.booking.pay.code.apply }).click();
   await expect(pay.getByRole("alert")).toHaveText("That code doesn’t apply to this visit.");
@@ -157,6 +159,7 @@ test("takes a discount code off the price at the pay step, says only that a wron
 
   await pay.getByRole("button", { name: appCopy.booking.pay.code.remove }).click();
   await expect(pay.getByRole("button", { name: PAY_SERVICE })).toBeVisible();
+  await expect(pay.locator(":is(h1, h2, h3):focus")).toHaveCount(1);
 });
 
 test("asks whether to remind the client on WhatsApp, and records it when they say yes", async ({ page }) => {

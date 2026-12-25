@@ -294,10 +294,19 @@ export async function keepPhotographsThatWillNotGoUp(
   return () => page.unroute(uploads);
 }
 
-/** Run in the page: from here until the page is loaded again, every ask of the store goes unanswered. */
+/** Run in the page: from here until the page is loaded again, every ask of the store goes unanswered, its writes counted. */
 export function silence(): void {
   const unanswered = () => new EventTarget() as unknown as IDBRequest<IDBValidKey>;
   const asks = { get: unanswered, getAll: unanswered, getKey: unanswered };
-  Object.assign(IDBObjectStore.prototype, asks, { put: unanswered, add: unanswered, delete: unanswered });
+  const { dataset } = document.documentElement;
+  const counted = () => {
+    dataset.keepsAsked = String(Number(dataset.keepsAsked ?? 0) + 1);
+    return unanswered();
+  };
+  Object.assign(IDBObjectStore.prototype, asks, { put: counted, add: counted, delete: unanswered });
   Object.assign(IDBIndex.prototype, asks);
 }
+
+/** How many writes a store silenced has been asked to keep. */
+export const keepsAsked = (page: Page): Promise<number> =>
+  page.evaluate(() => Number(document.documentElement.dataset.keepsAsked ?? 0));
