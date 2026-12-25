@@ -353,7 +353,9 @@ test("says what an order costs as its quantity is typed, and what was refused in
   await expect(line).toContainText(copy.line.costs("Rs. 4,500", "Rs. 450", "bottle"));
   await quantity.fill("");
   await expect(line).toContainText(copy.line.costs(null, "Rs. 450", "bottle"));
-  await expect(line.getByRole("button", { name: copy.approve })).toBeDisabled();
+  await line.getByRole("button", { name: copy.approve }).click();
+  await expect(quantity).toBeFocused();
+  await expect(quantity).toHaveAttribute("aria-invalid", "true");
   await quantity.fill("10");
   await line.getByRole("button", { name: copy.approve }).click();
   await expect(line.getByRole("alert")).toHaveText(copy.errors.supplier_id);

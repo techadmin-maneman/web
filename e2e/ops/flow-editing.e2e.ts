@@ -313,10 +313,7 @@ test("gives the keyboard to the heading once a step is removed", async ({ page }
   await open(page, OPEN, (on) => ({ "POST /api/flows/{id}/draft": takes(on, without) }));
   await at(page, "follow_up").click();
   await button(page, words.remove.step).click();
-  await button(
-    page.getByRole("alertdialog").or(page.getByRole("dialog", { name: words.remove.asks })),
-    words.remove.step,
-  ).click();
+  await button(page.getByRole("group", { name: words.remove.asks }), words.remove.step).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 });

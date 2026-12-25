@@ -4,7 +4,7 @@
 // it is sent (docs/decisions/0071-what-ops-see-before-a-setting-changes.md).
 
 import type { Page } from "@playwright/test";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { askedIn, DISMISS } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { CONSUMABLES, fails, IMRAN, json, keeping, STOCK, type OpsReply } from "./fixtures.ts";
@@ -222,11 +222,11 @@ test("records a delivery into the store, showing what it holds before and after"
   await form.getByLabel(stock.record.note).fill("Supplier’s note 4418");
   await form.getByRole("button", { name: stock.record.check }).click();
 
-  const check = form.getByRole("group", { name: review.title });
-  await expect(check).toBeFocused();
+  const check = form.locator("[data-question]");
+  await expect(form.getByRole("button", { name: DISMISS.back })).toBeFocused();
   await expect(check).toContainText(`${WAREHOUSE}: 120 strips → 220 strips`);
   const sent = posted(page, "/api/stock/deliveries");
-  await check.getByRole("button", { name: review.send }).click();
+  await form.getByRole("button", { name: review.send }).click();
   expect((await sent).postDataJSON()).toEqual({
     consumable_code: "tape_strips",
     quantity: 100,
@@ -278,9 +278,9 @@ test("a transfer shows both places, and says when the store would hold less than
   await form.getByLabel(stock.record.inUnit(stock.record.quantity, "bottles")).fill("1");
   await form.getByLabel(stock.record.inUnit(stock.record.loose, "ml")).fill("20");
   await form.getByRole("button", { name: stock.record.check }).click();
-  const check = form.getByRole("group", { name: review.title });
+  const check = form.locator("[data-question]");
   await expect(check).toContainText(stock.confirm.onItsWay("Imran Qureshi"));
-  await check.getByRole("button", { name: DISMISS.back }).click();
+  await form.getByRole("button", { name: DISMISS.back }).click();
 
   // Handed over in person, it arrives at once.
   await form.getByLabel(stock.record.waitForScan).uncheck();
@@ -289,7 +289,7 @@ test("a transfer shows both places, and says when the store would hold less than
   await expect(check).toContainText("Imran Qureshi: 1 bottle + 50 ml → 2 bottles + 70 ml");
   await expect(check).toContainText(`${WAREHOUSE} would go below zero`);
   const sent = posted(page, "/api/stock/transfers");
-  await check.getByRole("button", { name: review.send }).click();
+  await form.getByRole("button", { name: review.send }).click();
   expect((await sent).postDataJSON()).toEqual({
     consumable_code: "solvent",
     quantity: 120,
@@ -306,7 +306,9 @@ test("will not move stock to the place it is in", async ({ page }) => {
   await form.getByLabel(stock.record.from, { exact: true }).selectOption({ label: "Imran Qureshi" });
   await form.getByLabel(stock.record.to, { exact: true }).selectOption({ label: "Imran Qureshi" });
   await form.getByLabel(stock.record.quantity).fill("2");
-  await expect(form.getByRole("button", { name: stock.record.check })).toBeDisabled();
+  await form.getByRole("button", { name: stock.record.check }).click();
+  await expect(form.getByLabel(stock.record.to, { exact: true })).toBeFocused();
+  await expect(form.getByRole("group", { name: review.title })).toHaveCount(0);
 });
 
 test("a count shows the figure it finds, and one that agrees says it records only the count", async ({ page }) => {
@@ -317,12 +319,12 @@ test("a count shows the figure it finds, and one that agrees says it records onl
   await form.getByLabel(stock.record.place).selectOption({ label: "Imran Qureshi" });
   await form.getByLabel(stock.record.counted).fill("3");
   await form.getByRole("button", { name: stock.record.check }).click();
-  await expect(form.getByRole("group", { name: review.title })).toContainText(stock.confirm.same);
+  await expect(form.locator("[data-question]")).toContainText(stock.confirm.same);
 
   await form.getByRole("button", { name: DISMISS.back }).click();
   await form.getByLabel(stock.record.counted).fill("2");
   await form.getByRole("button", { name: stock.record.check }).click();
-  await expect(form.getByRole("group", { name: review.title })).toContainText("Imran Qureshi: 3 strips → 2 strips");
+  await expect(form.locator("[data-question]")).toContainText("Imran Qureshi: 3 strips → 2 strips");
   const sent = posted(page, "/api/stock/counts");
   await form.getByRole("button", { name: review.send }).click();
   expect((await sent).postDataJSON()).toEqual({
@@ -344,21 +346,22 @@ test("counts whole bottles and what is loose in an open one, either alone", asyn
   const bottles = form.getByLabel(stock.record.inUnit(stock.record.counted, "bottles"));
   const loose = form.getByLabel(stock.record.inUnit(stock.record.loose, "ml"));
   const check = form.getByRole("button", { name: stock.record.check });
-  await expect(check).toBeDisabled();
+  await check.click();
+  await expect(bottles).toBeFocused();
   await bottles.fill("1");
   await loose.fill("50");
   await check.click();
-  await expect(form.getByRole("group", { name: review.title })).toContainText(stock.confirm.same);
+  await expect(form.locator("[data-question]")).toContainText(stock.confirm.same);
 
   await form.getByRole("button", { name: DISMISS.back }).click();
   await loose.fill("2.5");
-  await expect(check).toBeDisabled();
+  await check.click();
+  await expect(loose).toBeFocused();
+  await expect(form.getByRole("group", { name: review.title })).toHaveCount(0);
   await bottles.fill("");
   await loose.fill("30");
   await check.click();
-  await expect(form.getByRole("group", { name: review.title })).toContainText(
-    "Imran Qureshi: 1 bottle + 50 ml → 30 ml",
-  );
+  await expect(form.locator("[data-question]")).toContainText("Imran Qureshi: 1 bottle + 50 ml → 30 ml");
   const sent = posted(page, "/api/stock/counts");
   await form.getByRole("button", { name: review.send }).click();
   expect((await sent).postDataJSON()).toMatchObject({ consumable_code: "solvent", place_id: IMRAN, counted: 30 });
@@ -369,7 +372,9 @@ test("a loss needs its words, and a refusal names what was wrong", async ({ page
   const form = await recording(page);
   await form.getByLabel(stock.record.kinds.write_off).check();
   await form.getByLabel(stock.record.quantity).fill("2");
-  await expect(form.getByRole("button", { name: stock.record.check })).toBeDisabled();
+  await form.getByRole("button", { name: stock.record.check }).click();
+  await expect(form.getByLabel(stock.record.lossNote)).toBeFocused();
+  await expect(form.getByLabel(stock.record.lossNote)).toHaveAttribute("aria-invalid", "true");
 
   await form.getByLabel(stock.record.lossNote).fill("Two burst in the heat");
   await form.getByRole("button", { name: stock.record.check }).click();
@@ -466,7 +471,8 @@ test("adds a stockroom under the warehouse, and closes it again", async ({ page 
   await places.getByRole("button", { name: stockPlaces.open("Gurgaon stockroom") }).click();
   const record = page.getByRole("dialog", { name: "Gurgaon stockroom" });
   await record.getByRole("button", { name: stockPlaces.closing.label("Gurgaon stockroom") }).click();
-  await expect(record.getByText(stockPlaces.closing.warning("Gurgaon stockroom"))).toBeVisible();
+  for (const said of askedIn(stockPlaces.closing.warning("Gurgaon stockroom")))
+    await expect(record.locator("[data-question]")).toContainText(said ?? "");
   const closed = posted(page, `/api/stock/places/${ROOM}`);
   await record.getByRole("button", { name: stockPlaces.closing.confirm, exact: true }).click();
   expect((await closed).postDataJSON()).toEqual({ active: false });

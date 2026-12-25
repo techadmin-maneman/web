@@ -249,21 +249,20 @@ test("says why a transfer could not be sent back", async ({ page }) => {
 });
 
 for (const width of [390, 1440]) {
-  test(`brings why one could not be sent back into view from a lower row, at ${String(width)} px`, async ({ page }) => {
+  test(`says in view why one could not be sent back from a lower row, at ${String(width)} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await openToSend(page, { [`POST /api/stock/transfers/${TODAYS_TRANSFER}/send-back`]: (route) => route.abort() });
     const item = panel(page).getByRole("button", { name: /^Shampoo sachet/ });
     if ((await item.getAttribute("aria-expanded")) === "false") await item.click();
-    const why = panel(page).getByRole("alert");
-    // A second press that fails alike brings it back too.
+    const why = page.getByRole("alert");
+    // A second press that fails alike says it again.
     for (let press = 0; press < 2; press += 1) {
       const back = panel(page).getByRole("button", { name: stockTransit.sendBackLabel("Shampoo sachet", WAREHOUSE) });
       await back.evaluate((button) => {
         button.scrollIntoView({ block: "end" });
       });
-      if (press === 1) await expect(why).not.toBeInViewport();
       await back.click();
-      await expect(why).toHaveText(stockTransit.errors.unconfirmed);
+      await expect(why).toContainText(stockTransit.errors.unconfirmed);
       await expect(why).toBeInViewport({ ratio: 1 });
       expect(await why.evaluate(isUncovered)).toBe(true);
     }

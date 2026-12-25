@@ -75,7 +75,7 @@ test("sends a lot from its row, that lot and no other, from the place it is at",
   await drawer.getByLabel(bottles).fill("1");
   await drawer.getByLabel(loose).fill("50");
   await drawer.getByRole("button", { name: stock.record.check }).click();
-  const check = drawer.getByRole("group", { name: review.title });
+  const check = drawer.locator("[data-question]");
   await expect(check.getByText(stock.confirm.lot("SV-0930", "1 bottle + 50 ml", "0 bottles"))).toBeVisible();
   const sent = posted(page, "/api/stock/transfers");
   await drawer.getByRole("button", { name: review.send }).click();
@@ -101,10 +101,10 @@ test("moves the lot chosen in the drawer, from a place that holds one, and names
   await lot.selectOption("lot-3");
   await drawer.getByLabel(stock.record.inUnit(stock.record.quantity, "strips")).fill("10");
   await drawer.getByRole("button", { name: stock.record.check }).click();
-  const check = drawer.getByRole("group", { name: review.title });
+  const check = drawer.locator("[data-question]");
   await expect(check.getByText(stock.confirm.lot("TS-0910", "40 strips", "30 strips"))).toBeVisible();
   const sent = posted(page, "/api/stock/transfers");
-  await check.getByRole("button", { name: review.send }).click();
+  await drawer.getByRole("button", { name: review.send }).click();
   expect((await sent).postDataJSON()).toMatchObject({ from: "central", quantity: 10, lot_id: "lot-3" });
   // Refused, it keeps the lot, and says why beneath the amount.
   await expect(drawer.getByLabel(stock.record.inUnit(stock.record.quantity, "strips"))).toHaveAccessibleDescription(
@@ -138,10 +138,15 @@ test("stops more than is left of the lot, by its name, before it is sent", async
   const over = drawer.getByText(stock.record.overLot("SV-0930", "1 bottle + 50 ml"));
   await drawer.getByLabel(bottles).fill("2");
   await expect(over).toBeVisible();
-  await expect(drawer.getByRole("button", { name: stock.record.check })).toBeDisabled();
+  const check = drawer.getByRole("button", { name: stock.record.check });
+  const review_ = drawer.getByRole("group", { name: review.title });
+  await check.click();
+  await expect(drawer.getByLabel(bottles)).toBeFocused();
+  await expect(review_).toHaveCount(0);
   await drawer.getByLabel(bottles).fill("1");
   await expect(over).toHaveCount(0);
-  await expect(drawer.getByRole("button", { name: stock.record.check })).toBeEnabled();
+  await check.click();
+  await expect(review_).toBeVisible();
 });
 
 test("offers only what the person may do, and nothing where they may not record", async ({ page }) => {

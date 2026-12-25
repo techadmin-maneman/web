@@ -111,7 +111,9 @@ test("closes the tasks ticked with the call, and reads Open tasks and the Timeli
     },
   });
   const save = drawer.getByRole("button", { name: copy.save, exact: true });
-  await expect(save).toBeDisabled();
+  await save.click();
+  await expect(drawer.getByRole("radio").first()).toBeFocused();
+  expect(sent).toEqual([]);
   await expect(drawer.getByRole("checkbox")).toHaveCount(0);
 
   await drawer.getByRole("radio", { name: copy.outcomes.spoke }).check();

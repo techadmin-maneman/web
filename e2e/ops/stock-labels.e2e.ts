@@ -225,11 +225,15 @@ test("prints a batch and a lot chosen together, the lot’s label once a box", a
   for (const wrong of ["0", "201", "1.5"]) {
     await copies.fill(wrong);
     await expect(whole).toBeVisible();
-    await expect(drawer.getByRole("button", { name: /^Print/ })).toBeDisabled();
+    await drawer.getByRole("button", { name: /^Print/ }).click();
+    await expect(copies).toBeFocused();
   }
   await copies.fill("");
   await expect(whole).toHaveCount(0);
-  await expect(drawer.getByRole("button", { name: /^Print/ })).toBeDisabled();
+  await drawer.getByRole("button", { name: /^Print/ }).click();
+  await expect(copies).toBeFocused();
+  await expect(copies).toHaveAttribute("aria-invalid", "true");
+  expect(tries).toBe(0);
   await copies.fill("3");
   await drawer.getByRole("button", { name: stockLabels.print(5) }).click();
   await expectSending(drawer);
