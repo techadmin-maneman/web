@@ -11,7 +11,7 @@ const GENERATED_FILES = [
   /^docs\/openapi(-(client|ops|tech))?\.json$/,
   /^docs\/schema\.md$/,
   /^docs\/settings\.md$/,
-  /^src\/config\/words\.json$/,
+  /^src\/config\/(words|library)\.json$/,
   /^src\/lib\/rows\.ts$/,
   /^docs\/decisions\/README\.md$/,
   /(^|\/)api-schema\.ts$/,

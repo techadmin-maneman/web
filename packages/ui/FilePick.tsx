@@ -26,6 +26,10 @@ export function FilePick({
         {...rest}
         type="file"
         className={styles.filePickInput}
+        onClick={(event) => {
+          // A browser says nothing of the same file chosen again, as one mended since it was refused is.
+          event.currentTarget.value = "";
+        }}
         onChange={(event) => {
           setChosen(event.target.files?.[0]?.name ?? null);
           onChange?.(event);

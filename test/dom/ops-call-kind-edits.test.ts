@@ -17,6 +17,8 @@ import { answered } from "./render-hook.ts";
 const ASHA = "asha@team.test";
 const ROHIT = "rohit@team.test";
 const NOW = "2026-12-20T11:02:00.000Z";
+/** Said of one part, or of one answer or line of several. */
+const replacesIt = copy.first.replace(["brief"]);
 const did = (by: string) => ({ by, at: NOW });
 const WHOAMI = {
   signed_in_as: ASHA,
@@ -49,7 +51,7 @@ const version = (number: number, shape: Shape, set: string, approved: string | n
 function kindOf(changes: Partial<Kind> = {}): Kind {
   return {
     ...{ id: "demo_booking", name: "Demo booking", team: "growth", mine: true, retired: null, keeps: false },
-    ...{ used_by: [], held_by: [], history: [], revision: revision() },
+    ...{ used_by: [], held_by: [], history: [], files: [], too_long: null, revision: revision() },
     ...{ live: version(1, LIVE, ASHA, ASHA), draft: version(2, DRAFT, ASHA, null) },
     ...changes,
   };
@@ -74,9 +76,7 @@ const STATUS = new Map([
 const refused = (code: string, fields?: string[]) =>
   Response.json(
     { error: { code, request_id: "r-1", ...(fields === undefined ? {} : { fields }) } },
-    {
-      status: STATUS.get(code) ?? 409,
-    },
+    { status: STATUS.get(code) ?? 409 },
   );
 
 /** The key an answer is kept by: a new one is given none. */
@@ -256,7 +256,7 @@ describe("a kind of call's change", () => {
     type("Mine.");
     first = rohitChanges({ brief: "Rohit wrote this." });
     await press(copy.save);
-    expect(alerts()).toEqual([`${copy.first.changed("Rohit", ["brief"], NOW, "2026-12-20")} ${copy.first.replace}`]);
+    expect(alerts()).toEqual([`${copy.first.changed("Rohit", ["brief"], NOW, "2026-12-20")} ${replacesIt}`]);
     expect(top().textContent).toContain(`${copy.first.theirs("Rohit", "brief")}Rohit wrote this.`);
     expect(top().querySelector("textarea")?.value).toBe("Mine.");
     expect(kind.draft?.shape.brief).toBe("Rohit wrote this.");
@@ -271,9 +271,7 @@ describe("a kind of call's change", () => {
     type("Mine.");
     first = rohitChangesAndApproves({ brief: "Rohit wrote this." });
     await press(copy.save);
-    expect(alerts()).toEqual([
-      `${copy.first.approvedChanged("Rohit", ["brief"], NOW, "2026-12-20")} ${copy.first.replace}`,
-    ]);
+    expect(alerts()).toEqual([`${copy.first.approvedChanged("Rohit", ["brief"], NOW, "2026-12-20")} ${replacesIt}`]);
     expect(top().textContent).toContain(`${copy.first.theirs("Rohit", "brief")}Rohit wrote this.`);
     await press(copy.save);
     expect(kind.draft?.shape.brief).toBe("Mine.");
@@ -493,22 +491,22 @@ if (LINE === undefined) throw new Error("a kind begins with no line in its score
 const mine = () => {
   type("Mine.");
 };
-const { replace, addYours } = copy.first;
+const { addYours } = copy.first;
 const AT_ONCE: AtOnce[] = [
   {
-    ...{ part: "brief", opener: copy.changeLabel(copy.texts.brief), mine, reads: "Theirs.", again: replace },
+    ...{ part: "brief", opener: copy.changeLabel(copy.texts.brief), mine, reads: "Theirs.", again: replacesIt },
     theirs: { brief: "Theirs." },
   },
   {
-    ...{ part: "finds", opener: "Wants a demo", mine, reads: `Theirs: ${copy.types.yes_no}`, again: replace },
+    ...{ part: "finds", opener: "Wants a demo", mine, reads: `Theirs: ${copy.types.yes_no}`, again: replacesIt },
     theirs: { finds: [{ key: "wants_demo", name: "Theirs", type: "yes_no" }, ...DRAFT.finds.slice(1)] },
   },
   {
-    ...{ part: "scorecard", opener: LINE.question, mine, reads: `Theirs ${LINE.yes_when}`, again: replace },
+    ...{ part: "scorecard", opener: LINE.question, mine, reads: `Theirs ${LINE.yes_when}`, again: replacesIt },
     theirs: { scorecard: [{ ...LINE, question: "Theirs" }, ...LINES] },
   },
   {
-    ...{ part: "told", opener: copy.told.person, reads: copy.details.amount_due, again: replace },
+    ...{ part: "told", opener: copy.told.person, reads: copy.details.amount_due, again: copy.first.replace(["told"]) },
     mine: () => top().querySelector<HTMLElement>("input")?.click(),
     theirs: { told: ["amount_due"] },
   },
@@ -548,8 +546,11 @@ describe("two people at one kind of call", () => {
     act(at.mine);
     first = discarded;
     await press(copy.save);
-    expect(alerts()).toEqual([`${copy.first.discarded} ${at.again}`]);
-    for (const words of [copy.first.onCalls(at.part), at.reads]) expect(top().textContent).toContain(words);
+    // The draft is gone, so there is nothing for theirs to be in place of, and nothing on calls is new.
+    expect(alerts()).toEqual([`${copy.first.discarded} ${addYours}`]);
+    expect(top().querySelector("section h3")?.textContent).toBe(copy.first.onCalls(at.part));
+    expect(top().textContent).toContain(at.reads);
+    expect(top().querySelector("ins, del")).toBeNull();
   });
 
   it.each(AT_ONCE)("approve only what they read of its $part", async (at) => {

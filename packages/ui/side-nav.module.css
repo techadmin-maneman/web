@@ -73,8 +73,9 @@
     border-top: var(--hairline) solid var(--nav-rule);
   }
 
-  /* The person signed in: the foot's whole width, their initials in a square, their name over their e-mail. */
-  .account {
+  /* The person signed in: the foot's whole width, their initials in a square, their name over their e-mail.
+     Twice the class, so it outranks the popover's own display, whichever file the build sets first. */
+  .account.account {
     display: flex;
     width: 100%;
   }

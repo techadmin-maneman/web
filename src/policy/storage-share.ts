@@ -42,5 +42,8 @@ export const STOCK_PHOTO_UPLOADS_DAILY = 300;
 /** The photographs staff may send in chats in an India day, all of them together. */
 export const CHAT_PHOTO_UPLOADS_DAILY = 500;
 
+/** The files ops may upload to the call library in an India day, all of them together. */
+export const LIBRARY_UPLOADS_DAILY = 100;
+
 /** A day in which the photographs and cards grow by more than this is told to ops: a hundred visits' at their largest. */
 export const UNUSUAL_DAILY_GROWTH_BYTES = 2e9;

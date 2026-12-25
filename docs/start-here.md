@@ -413,6 +413,17 @@ A flow's step that calls someone, whoever places it (docs/decisions/0441-calls-i
 - **Routes** (`src/routes/`): `hooks/calls`, `ops/call-words`, `ops/call-words.tests`
 - **Tests:** `test/worker/calls/`, `test/node/policy/calls.test.ts`
 
+### The call library
+
+What the AI calls answer from: our own item, and the files ops add (docs/decisions/0454-the-call-library.md).
+
+- **Database work** (`src/domain/calls/`): `library` (what it holds), `library-changes` (added, replaced, retired), `library-files` (the originals), `library-own` (our own item, made again), `library-site` (what that item says), `kind-library` (the files a kind of call uses)
+- **Rules** (`src/policy/`): `library`, `library-rules` (Settings, in words), `price-figures`
+- **Data** (`src/config/`): `library.json`, which npm run words writes from the site's copy
+- **Routes** (`src/routes/`): `ops/library`
+- **Jobs** (`src/scheduled/`): `record-jobs`
+- **Tests:** `test/worker/calls/library.test.ts`, `test/worker/calls/library-routes.test.ts`, `test/node/words/library-catalogue.test.ts`
+
 ### Ops' own work
 
 - **Database work** (`src/domain/ops/`): `needs-a-hand`, `alert-names`, `tasks`, `task-queues` (the board's queues), `custom-order-tasks` (a paid custom order's order to send and piece to fit), `patch-tasks` (a patch we did not supply, near its end), `fit-details-tasks` (a fit booked with their size, colour or density blank), `task-facts` (what each task turns on),

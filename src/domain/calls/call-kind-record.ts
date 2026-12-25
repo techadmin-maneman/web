@@ -6,6 +6,7 @@ import { kindNameRefusal } from "../../policy/call-kind-words.ts";
 import { ITS_OWN } from "../flows/drafts.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
 import { listCallKinds, newestOf } from "./call-kinds.ts";
+import { liveFilesStand, liveFilesStandSql } from "./kind-library.ts";
 import { flowsUsing, usesSql, type FlowNamed } from "./kind-uses.ts";
 
 const subjectOf = (id: string) => ({ kind: "call_kind", id });
@@ -87,20 +88,21 @@ export async function retireCallKind(db: D1Database, { id, team }: Theirs, writt
   return flows.length > 0 ? { outcome: "in_use", flows } : { outcome: "conflict" };
 }
 
-/** Brings a retired kind back as it was. */
+/** Brings a retired kind back as it was: not while calls would go by a library file since retired, which is `files`. */
 export async function restoreCallKind(
   db: D1Database,
   { id, team }: Theirs,
   written: Written,
-): Promise<{ readonly outcome: "done" | "conflict" }> {
+): Promise<{ readonly outcome: "done" | "conflict" | "files" }> {
   const [back] = await db.batch([
     db
       .prepare(
         `UPDATE call_kinds SET retired_by = NULL, retired_at = NULL
-         WHERE id = ?1 AND team = ?2 AND retired_at IS NOT NULL`,
+         WHERE id = ?1 AND team = ?2 AND retired_at IS NOT NULL AND ${liveFilesStandSql(1)}`,
       )
       .bind(id, team),
     auditStatementWhen(db, opsEntry(written, "call_kind.restore", subjectOf(id)), written.now, ITS_OWN),
   ]);
-  return { outcome: back?.meta.changes === 1 ? "done" : "conflict" };
+  if (back?.meta.changes === 1) return { outcome: "done" };
+  return { outcome: (await liveFilesStand(db, id)) ? "conflict" : "files" };
 }

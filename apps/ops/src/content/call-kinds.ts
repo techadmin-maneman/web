@@ -5,6 +5,7 @@ import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import type { components } from "../api-schema.ts";
 import { callSaid } from "./call-said.ts";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { atTime } from "./when.ts";
 
 type Listed = components["schemas"]["CallKindList"]["kinds"][number];
 
@@ -23,16 +24,18 @@ const nouns = {
   never: "never list",
   low_below: "low score",
   told: "details it is told",
+  library: "library files",
   books: "booking choice",
   model: "model",
   voice: "voice",
   team: "reviewing team",
 } satisfies Record<KindChange["part"], string>;
+/** Whether what was changed is spoken of as many: several parts, or one said in the plural. */
+const PLURAL: ReadonlySet<KindChange["part"]> = new Set(["finds", "told", "library"]);
+const areMany = (parts: readonly KindChange["part"][]): boolean =>
+  new Set(parts).size > 1 || parts.some((part) => PLURAL.has(part));
 const theParts = (parts: readonly KindChange["part"][]): string =>
   parts.length === 0 ? "this kind" : listed([...new Set(parts)].map((part) => `the ${nouns[part]}`));
-/** "at 4:32 pm", or "on 18 Dec, 4:32 pm" for another day. */
-const atTime = (at: string, today: string): string =>
-  isToday(at, today) ? `at ${indiaClock(at)}` : `on ${shortDate(indiaDate(at))}, ${indiaClock(at)}`;
 
 export const callKinds = {
   title: "Kinds of call",
@@ -106,6 +109,7 @@ export const callKinds = {
     staff_notes: "Staff notes",
     chats: "Last 50 chat messages",
   } satisfies Record<Detail, string>,
+  library: { title: "Library", retired: (name: string) => `${name}, retired` },
   setUp: { title: "Set up", columns: ["Setting", "Now"] },
   setUpRows: { voice: "Voice", model: "Model", books: "May book", team: "Reviewed by" },
   notChosen: "Not chosen",
@@ -135,6 +139,7 @@ export const callKinds = {
     never: "Never",
     low_below: "Low below",
     told: "What it is told",
+    library: "Library",
     books: "May book",
     model: "Model",
     voice: "Voice",
@@ -185,7 +190,13 @@ export const callKinds = {
     /** After the names of the flows that use it. */
     used: (many: number) => (many === 1 ? " uses this kind. Change it first." : " use this kind. Change them first."),
   },
-  restore: { button: "Bring back", done: "Brought back." },
+  restore: {
+    button: "Bring back",
+    done: "Brought back.",
+    /** After the names of the library files its calls would go by. */
+    files: (many: number) =>
+      many === 1 ? " is retired. Bring it back first." : " are retired. Bring them back first.",
+  },
   approve: {
     button: "Approve",
     title: "Approve changes",
@@ -215,6 +226,14 @@ export const callKinds = {
       ` ${flows === 1 ? "has" : "have"} a branch on ${answer === null ? "answers these changes take out" : `“${answer}”`}. Change the ${
         flows === 1 ? "flow" : "flows"
       } first.`,
+    /** After the names of the library files it uses that are retired. */
+    files: (many: number) =>
+      many === 1
+        ? " is retired. Bring it back, or take it out of this kind."
+        : " are retired. Bring them back, or take them out of this kind.",
+    /** Before the name of the longest. */
+    tooLong: (pages: number) =>
+      `The library items are too long together, by about ${String(pages)} ${pages === 1 ? "page" : "pages"}. The longest is `,
     /** A part somebody changed as it was read. */
     changedBy: (part: string, who: string, at: string, today: string) =>
       `${part}, changed by ${who} ${atTime(at, today)}`,
@@ -227,7 +246,7 @@ export const callKinds = {
     whileReading: (who: string, parts: readonly KindChange["part"][], at: string | null, today: string) =>
       `${who} changed ${theParts(parts)}${at === null ? "" : ` ${atTime(at, today)}`}, while you were reading.${
         // Changed and put back as it was: there is nothing to mark.
-        parts.length === 0 ? "" : ` ${new Set(parts).size === 1 ? "It is" : "They are"} marked below.`
+        parts.length === 0 ? "" : ` ${areMany(parts) ? "They are" : "It is"} marked below.`
       }`,
     approved: (who: string) => `${who} approved these changes first.`,
     /** They changed it since it was read, and approved that. */
@@ -236,7 +255,8 @@ export const callKinds = {
     discarded: "Someone discarded these changes first.",
     retired: (who: string) => `${who} retired this kind first.`,
     team: (team: string) => `${team} has this kind now, so only they can change it.`,
-    replace: "Save again to put yours in its place.",
+    replace: (parts: readonly KindChange["part"][]) =>
+      `Save again to put yours in ${areMany(parts) ? "their" : "its"} place.`,
     addYours: "Save again to add yours.",
     putBack: "Save again to put it back.",
     addAgain: "Add it again to put it with theirs.",
@@ -278,6 +298,7 @@ export const callKinds = {
     never_too_many: "That’s more than one call can keep to.",
     scorecard_too_many: "That’s more lines than one scorecard can have.",
     low_below: "A whole number from 1 to 100.",
+    library: "One of these files was just retired. Close this and open it again.",
     superseded: FAILED,
     in_use: FAILED,
     not_changeable: "This kind can’t be changed.",

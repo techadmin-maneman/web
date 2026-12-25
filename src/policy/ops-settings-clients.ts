@@ -1,6 +1,7 @@
 // The settings of payment links, a visit's messages and moves, free visits, referrals, the try-on and the WhatsApp menu,
 // in the Rules table of ./ops-settings.ts.
 
+import { LIBRARY_CHECK_DAYS } from "./library.ts";
 import { MINUTE_OF_DAY } from "../config/setting-units.ts";
 import { AD_LIMIT_KEYS, AD_LIMITS } from "./ad-limits.ts";
 import { CALL_TIMES, CALL_TIMES_KEYS, callTimesConflicts } from "./calls.ts";
@@ -217,6 +218,17 @@ export const CLIENT_SETTINGS = [
     max: 365,
     keys: null,
     fallback: COHORT_MESSAGE_DAYS,
+  },
+  {
+    // docs/decisions/0454-the-call-library.md.
+    name: "library_check_days",
+    title: "Library files checked every",
+    note: "Days after a file in the call library was last checked that it is marked as due a check.",
+    unit: "days",
+    min: 7,
+    max: 365,
+    keys: null,
+    fallback: LIBRARY_CHECK_DAYS,
   },
   {
     // docs/decisions/0413-leads-for-growth.md.

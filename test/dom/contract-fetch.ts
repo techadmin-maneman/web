@@ -13,6 +13,14 @@ interface FakeOf {
 }
 type Fake = FakeOf["fake"];
 
+const NOT_THE_API = new WeakSet<Response>();
+/** What something between the console and the API answers in its place: a page of its own, with no code of ours. */
+export function notTheApi(): Response {
+  const reply = new Response("", { status: 502 });
+  NOT_THE_API.add(reply);
+  return reply;
+}
+
 /**
  * The fake, its every reply checked; the test fails once it ends, naming each reply the API could not have given. A
  * test of two apps' screens names each call's surface by its path.
@@ -33,6 +41,7 @@ export function contractChecked(
       problems.push(`${method} ${pathname}: no reply was given for it`);
       return Response.json({ error: { code: "not_found", message: "no fake" } }, { status: 404 });
     }
+    if (NOT_THE_API.has(reply)) return reply;
     const json = reply.headers.get("Content-Type")?.includes("json") === true;
     const body: unknown = json ? ((await reply.clone().json()) as unknown) : undefined;
     const of = typeof surface === "function" ? surface(pathname) : surface;

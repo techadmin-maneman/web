@@ -204,6 +204,7 @@ export function EditSetUp(props: EditProps) {
       {...props}
       title={copy.setUp.title}
       parts={parts}
+      holds={SET_UP}
       boxes={[]}
       change={{ given: () => Object.fromEntries(parts.map((part) => [part, chosen[part]])) }}
     >

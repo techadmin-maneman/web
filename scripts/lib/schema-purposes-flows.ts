@@ -22,6 +22,12 @@ export const FLOW_PURPOSES = {
     "Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).",
   call_stops:
     "Each time someone asked us not to call them, which stands until they agree anew to be contacted, inside WhatsApp (ADR 0441).",
+  library_items:
+    "Each item of the call library: its name, its role, who last checked it and whether it is retired; one is our own, made by itself (ADR 0454).",
+  library_versions:
+    "Each version of a library item: its text, the file it was read from, and whether it is the one in use (ADR 0454).",
+  library_files:
+    "Each file uploaded to the call library, kept in the LIBRARY bucket under its ID, and when its original was deleted (ADR 0454).",
   call_asks:
     "Each time a call waited for Growth to say whether a number nobody has proved may be rung, how that ended and who decided (ADR 0446).",
   call_kinds: "Each kind of AI call: its name, the team that reviews its calls, and whether it is retired (ADR 0453).",

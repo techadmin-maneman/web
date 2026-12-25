@@ -34,6 +34,7 @@ import {
   request,
 } from "../helpers.ts";
 import { aFlowThatCalls, DAY_MS, AGO, IN_TWO_MONTHS, over, rowsReadBy } from "./cron-reads-fixtures.ts";
+import { moreHistory } from "./more-history.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 
 const AGO_PLUS_HOUR = new Date(NOW.getTime() - 60 * DAY_MS + 60 * 60 * 1000).toISOString();
@@ -254,10 +255,7 @@ const HISTORY = [
   // Our Instagram account, linked and last read.
   `INSERT OR IGNORE INTO instagram_reads (account_id, linked_at, read_at)
    SELECT 'ours', '${AGO}', '${AGO}' FROM n LIMIT 1`,
-  // A photograph kept with each (docs/decisions/0410-photos-in-the-chat.md).
-  `INSERT INTO chat_photos (id, conversation_id, message_id, state, object_key, content_type, created_at)
-   SELECT 'cph-' || i, 'cv-' || i, 'cm-' || i, 'kept', 'chats/cv-' || i || '/cph-' || i || '.jpg', 'image/jpeg',
-     '${AGO}' FROM n`,
+  ...moreHistory(AGO),
   // Care on shift with a phone that rings, so the minute's look at the chats waiting on us is measured too.
   `INSERT OR IGNORE INTO staff (email, active, added_by, added_at, on_shift_since)
    SELECT 'care-0@maneman.in', 1, 'history', '${AGO}', '${AGO}' FROM n LIMIT 1`,
