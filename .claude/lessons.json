@@ -7954,7 +7954,7 @@
    "text": "a fault mended in a shared part: each caller opened and tried, one by one; a file's box takes no other file while its rows are being added or saved, on every screen that has one",
    "source": "PR 69 round 2, logic and security FAIL",
    "added": "2026-12-25",
-   "ref": "e2e/ops/settings-areas.e2e.ts",
+   "ref": "e2e/ops/areas-file.e2e.ts",
    "automate": "test"
   },
   {
@@ -7971,6 +7971,35 @@
    "added": "2026-12-25",
    "ref": "e2e/ops/stock-labels.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M685",
+   "class": "form",
+   "triggers": [
+    "form",
+    "async"
+   ],
+   "check": "automated",
+   "text": "something given up (a file, a choice, a draft): list every state that still holds its changes, a question, a refusal with a button to send again, an earlier press's, a save still out, and clear each with it",
+   "source": "PR 69 round 3, logic and security FAIL",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/areas-file.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M686",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "shared",
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "a panel placed beside a box: tried taller than the window too, its box past the window's top and past its foot, and all of it kept inside",
+   "source": "PR 69 round 3, logic should-fix",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-beside.test.ts",
+   "automate": "test"
   }
  ]
 }
