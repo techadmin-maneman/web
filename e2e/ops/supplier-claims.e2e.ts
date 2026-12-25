@@ -521,15 +521,19 @@ test("settles a sent claim as the credit the supplier gave", async ({ page }) =>
   };
   const settling = changedBy({ ...CLAIMS, claims: [sentClaim] }, credited);
   const held = heldBack(settling.write);
+  let settled = 0;
   await open(page, {
     "GET /api/supplier-claims": settling.read,
-    "POST /api/supplier-claims/{id}/decide": held.reply,
+    "POST /api/supplier-claims/{id}/decide": (route) => {
+      settled += 1;
+      return held.reply(route);
+    },
   });
   const claims = page.getByRole("region", { name: copy.claims.title });
   await claims.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
   const credit = claimDrawer(page, 1).getByLabel(copy.claims.credit("USD"));
   await expect(credit).toHaveValue("5");
-  // Out of range, the box says so and nothing can be recorded; empty, it asks for itself.
+  // Out of range, the box says so, and empty, Credited marks it: neither is sent.
   const record = claimDrawer(page, 1).getByRole("button", { name: copy.claims.credited });
   const upTo = claimDrawer(page, 1).getByText(copy.claims.creditUpTo(inCurrency(SUPPLIER_BOUNDS.claimCredit, "USD")), {
     exact: true,
@@ -537,11 +541,15 @@ test("settles a sent claim as the credit the supplier gave", async ({ page }) =>
   for (const wrong of ["0", "100000000.01", "four"]) {
     await credit.fill(wrong);
     await expect(upTo).toBeVisible();
-    await expect(record).toBeDisabled();
+    await record.click();
+    await expect(credit).toBeFocused();
   }
   await credit.fill("");
   await expect(upTo).toHaveCount(0);
-  await expect(record).toBeDisabled();
+  await record.click();
+  await expect(credit).toHaveAttribute("aria-invalid", "true");
+  await expect(credit).toBeFocused();
+  expect(settled).toBe(0);
   await credit.fill("4");
   const request = posted(page, "/api/supplier-claims/cl-1/decide");
   await claimDrawer(page, 1).getByRole("button", { name: copy.claims.credited }).click();

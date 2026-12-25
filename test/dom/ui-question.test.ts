@@ -2,7 +2,7 @@
 // goes once and is waited for, a refusal keeps it open, and in the console it stands in the drawer already open, its two
 // answers in the foot's place.
 
-import { act, createElement, Fragment, lazy, Suspense, useState, type ReactNode } from "react";
+import { act, createElement, Fragment, lazy, Suspense, useState, type ReactNode, type SyntheticEvent } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CheckPanel } from "../../packages/ui/CheckPanel.tsx";
@@ -367,6 +367,49 @@ describe("a question in the console", () => {
     });
     expect(said).toEqual([]);
     expect(asked()).not.toBeNull();
+  });
+
+  // A record's own rows and acts are forms in its body: pressed, they are what is meant, not the question left standing.
+  it("is No to a form of the body's own that is sent, which goes, and is held while its act is on its way", async () => {
+    const answer = answered<string | null>();
+    const Row = () =>
+      createElement(
+        "form",
+        {
+          id: "row",
+          onSubmit: (event: SyntheticEvent) => {
+            event.preventDefault();
+            said.push("row");
+          },
+        },
+        createElement("button", null, "Retire"),
+      );
+    function Plain() {
+      const [asking, setAsking] = useState(true);
+      return createElement(
+        Drawer,
+        { title: "Rohan", children: null, onClose: () => undefined, foot: createElement("button", null, "Save") },
+        createElement(Row),
+        asking &&
+          question({
+            onYes: () => answer.promise,
+            onNo: () => {
+              said.push("no");
+              setAsking(false);
+            },
+          }),
+      );
+    }
+    draw(inConsole(createElement(Plain)));
+    press(YES);
+    press("Retire");
+    expect(said).toEqual([]);
+    await answer.give(REFUSED);
+    press("Retire");
+    await frame();
+    expect(said).toEqual(["no", "row"]);
+    expect(asked()).toBeNull();
+    expect(button("Save")).toBeDefined();
   });
 
   it("holds the drawer while its act is on its way", async () => {

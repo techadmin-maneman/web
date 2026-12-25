@@ -303,7 +303,7 @@ for (const kind of ["message", "call"] as const)
     const drawer = await add(page, kind);
     await field(drawer, copy.words).fill("Hello, is now a good time?");
     await page.goBack();
-    await button(page.getByRole("dialog", { name: said.unsaved.asks }), said.unsaved.yes).click();
+    await button(page.getByRole("group", { name: said.unsaved.asks }), said.unsaved.yes).click();
     await expect(page).toHaveURL(/\/settings\/flows$/);
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });

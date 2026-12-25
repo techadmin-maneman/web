@@ -315,6 +315,9 @@ test.describe("a tool", () => {
     await kept.getByRole("button", { name: deleting.label(CLIPPER.name) }).click();
     await kept.getByRole("button", { name: deleting.confirm, exact: true }).click();
     await expect(kept.getByRole("alert")).toHaveText(ITEM_KEPT.has_pieces);
+    // The first is No to the question, the next closes the record.
+    await page.keyboard.press("Escape");
+    await expect(kept.locator("[data-question]")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(kept).toBeHidden();
 

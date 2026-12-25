@@ -300,6 +300,7 @@ test("keeps a flow someone published as it was being deleted, and says it change
     },
   });
   await button(page, making.remove.button).click();
+  await expect(page.getByText(making.remove.asks("Second look"))).toBeVisible();
   await button(page, making.remove.button).last().click();
   await expect(page.getByText(words.publish.gone)).toBeVisible();
   await expect(button(page, words.turn.off)).toBeVisible();
