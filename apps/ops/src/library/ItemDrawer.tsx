@@ -229,6 +229,7 @@ function Foot({ item, acts, onReplace, onRetire }: Record<"onReplace" | "onRetir
     <>
       <Button
         variant={item.due ? "primary" : "secondary"}
+        words
         size="small"
         busy={acts.busy}
         onClick={() => void acts.check()}

@@ -43,11 +43,20 @@ describe("the keyboard's ring", () => {
       expect(body, `${path} ${selector}`).toContain("--focus-ring: var(--no-ring);");
   });
 
-  it("takes no shared part's own paint, which a dark theme could not turn", () => {
-    const painted = sheets
+  // A role for the ring that a theme turns with its ground, or that stands on a ground no theme turns.
+  it("takes one of these in a shared part, never a paint of its own, which a dark theme could not turn", () => {
+    const taken = sheets
       .filter((path) => path.startsWith("packages/ui/"))
-      .filter((path) => /--focus-colour: var\(--(ink|white|on-ink|gilt)\)/.test(readFileSync(path, "utf8")));
-    expect(painted).toEqual([]);
+      .flatMap((path) =>
+        [...readFileSync(path, "utf8").matchAll(/--focus-colour:\s*([^;]+);/g)].map(
+          ([, colour = ""]) => `${path} ${colour.trim()}`,
+        ),
+      );
+    expect(taken).toEqual([
+      "packages/ui/day-timeline.module.css var(--visit-fit-text)",
+      "packages/ui/photo-capture.module.css var(--focus-over-photo)",
+      "packages/ui/sheet.module.css var(--sheet-ring)",
+    ]);
   });
 
   it("is an outline too on a plain button, whose caller may give it a shadow at rest", () => {

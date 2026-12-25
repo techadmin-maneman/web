@@ -113,7 +113,11 @@ function propOf(tag: string, prop: string): string | undefined {
   return tag.slice(from, end - 1);
 }
 
-const isMain = (tag: string) => /primary|destructive|gold|APPROVE_LOOK/.test(propOf(tag, "variant") ?? "");
+/** A main act, or the last press of what cannot be undone, in every look it may take. */
+const isMain = (tag: string) => {
+  const look = propOf(tag, "variant") ?? "";
+  return /primary|destructive|gold|APPROVE_LOOK/.test(look) && !/secondary|onNavy/.test(look);
+};
 /** WhatsApp's own mark stands for WhatsApp; a name such as `each.icon` is what a list above it gave. */
 const fromVerbs = (icon: string) => !/ICONS\.|GLYPHS\./.test(icon);
 
@@ -121,7 +125,7 @@ const fromVerbs = (icon: string) => !/ICONS\.|GLYPHS\./.test(icon);
 function wrongWith({ name, text }: Tag): string | null {
   const icon = propOf(text, name === "IconButton" ? "d" : "icon");
   if (icon !== undefined) return fromVerbs(icon) ? null : "an icon that is not a verb's";
-  if (isMain(text) || /\swords(?=[\s=/>])/.test(text) || text.includes("{...")) return null;
+  if (isMain(text) || /\swords(?=[\s=/>])/.test(text) || /\{\.\.\.(rest|props)\}/.test(text)) return null;
   return "neither a verb's icon nor words";
 }
 
@@ -177,15 +181,17 @@ describe("the console's buttons", () => {
   });
 
   it("would each be caught", () => {
-    const [drawn, bare, main, asked] = tagsIn(
+    const [drawn, bare, main, asked, either] = tagsIn(
       `<Button variant="secondary" icon={ACTION_ICONS.pencil} onClick={() => { go(); }}><Button variant="secondary">` +
-        `<Button variant="primary" busy={busy}><RowButton words onClick={go}>`,
+        `<Button variant="primary" busy={busy}><RowButton words onClick={go}>` +
+        `<Button variant={due ? "primary" : "secondary"} onClick={go}>`,
     ).map(wrongWith);
-    expect([drawn, bare, main, asked]).toEqual([
+    expect([drawn, bare, main, asked, either]).toEqual([
       "an icon that is not a verb's",
       "neither a verb's icon nor words",
       null,
       null,
+      "neither a verb's icon nor words",
     ]);
   });
 });

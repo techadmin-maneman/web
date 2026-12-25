@@ -30,6 +30,7 @@ function CardAct({ act }: { readonly act: Act }) {
   return (
     <Button
       variant={act.main === true ? "primary" : "secondary"}
+      words
       size="control"
       className={styles.full}
       aria-label={act.label}
