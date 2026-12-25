@@ -583,7 +583,6 @@
     "Ends as a demo. Ops book {product}, paid at the fit.": "विज़िट डेमो मानी जाएगी। ऑप्स {product} बुक करेंगे, पेमेंट फ़िट पर।",
     "Code {code} applied at booking": "कोड {code} बुकिंग पर लगा",
     "Code {code} applied": "कोड {code} लगा",
-    "{minutes} min before": "{minutes} मिनट पहले",
     "At {hour}:00 {pm}": "{hour}:00 {pm} पर",
     "Paid for {product}. Ops must refund it first.": "{product} का पेमेंट हो चुका है। पहले ऑप्स रिफ़ंड करेंगे।",
     "Received out of {sent}": "{sent} में से मिले",
@@ -895,28 +894,28 @@
       "hi": "$2 तक $1 ड्राइव"
     },
     {
-      "match": "^([^·]+ min|\\d+ h) drive$",
+      "match": "^([^·]+ min|[^·]+ h) drive$",
       "hi": "$1 ड्राइव"
     },
     {
-      "match": "^Leave in ([^·]+) min for ([^·]+)$",
-      "hi": "$2 के लिए $1 मिनट में निकलें"
+      "match": "^Leave in ([^·]+ min|\\d+ h) for ([^·]+)$",
+      "hi": "$2 के लिए $1 में निकलें"
     },
     {
-      "match": "^On my way, ([^·]+) min$",
-      "hi": "रास्ते में हूँ, $1 मिनट"
+      "match": "^On my way, ([^·]+ min|\\d+ h)$",
+      "hi": "रास्ते में हूँ, $1"
     },
     {
-      "match": "^leave in ([^·]+) min$",
-      "hi": "$1 मिनट में निकलें"
+      "match": "^leave in ([^·]+ min|\\d+ h)$",
+      "hi": "$1 में निकलें"
     },
     {
-      "match": "^Running ([^·]+) min late$",
-      "hi": "$1 मिनट देर से पहुँचूँगा"
+      "match": "^Running ([^·]+ min|\\d+ h) late$",
+      "hi": "$1 देर से पहुँचूँगा"
     },
     {
-      "match": "^of ([^·]+) min$",
-      "hi": "$1 मिनट में से"
+      "match": "^of ([^·]+ min|\\d+ h)$",
+      "hi": "$1 में से"
     },
     {
       "match": "^New code in ([^·]+) s$",
@@ -965,6 +964,14 @@
     {
       "match": "^([^·]+)% of visits$",
       "hi": "$1% विज़िट"
+    },
+    {
+      "match": "^([^·]+ min|\\d+ h) before$",
+      "hi": "$1 पहले"
+    },
+    {
+      "match": "^([^·]+ km, \\d+) h$",
+      "hi": "$1 घंटे"
     },
     {
       "match": "^([^·]+) h ([^·]+) min$",

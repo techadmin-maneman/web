@@ -111,6 +111,31 @@ describe("a line in Hindi", () => {
   });
 });
 
+describe("a line that holds a length", () => {
+  const LINES: readonly (readonly [string, (minutes: number) => string])[] = [
+    ["Today, the next job", (minutes) => content.today.next.leaveIn(minutes)],
+    ["Today, a drive", (minutes) => content.today.driveTo(minutes)],
+    ["Today, a drive and when to leave", (minutes) => content.today.driveAndLeave(minutes, "9:00 am")],
+    ["Tell the client, a choice", (minutes) => content.job.tell.minute(minutes)],
+    ["Tell the client, on the way", (minutes) => content.job.tell.onTheWay(minutes)],
+    ["Tell the client, late", (minutes) => content.job.tell.late(minutes)],
+    ["the job's map", (minutes) => content.job.map.line(minutes, 32)],
+    ["no answer, the wait at the door", (minutes) => content.notHome.door.of(minutes)],
+    ["Alerts, its setting", (minutes) => content.alerts.leaveSub(minutes)],
+    ["Alerts, time to leave", (minutes) => content.alerts.leave(minutes, SAMPLE_NAME)],
+    ["Alerts, a drive", (minutes) => content.alerts.drive(minutes, "Sector 65")],
+  ];
+  it.each(LINES.flatMap(([where, line]) => [1, 45, 60, 90, 120].map((minutes) => [where, minutes, line] as const)))(
+    "is wholly in Hindi: %s, %i minutes",
+    (_, minutes, line) => {
+      speak("hi");
+      const said = line(minutes);
+      expect(readsHindi(said, [SAMPLE_NAME]), said).toBe(true);
+      expect(plain(said)).toMatch(minutes < 60 ? /\d मिनट/ : /\d घंटे/);
+    },
+  );
+});
+
 describe("a line ops wrote in the console", () => {
   it("is in Hindi where a catalog holds the whole of it, and as written otherwise, never in part", () => {
     speak("hi");
