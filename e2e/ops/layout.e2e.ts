@@ -155,8 +155,10 @@ test("keeps a client's long name whole on a phone, and Book a visit out to the l
     await page.setViewportSize({ width, height: 844 });
     expect(await linesOf(title), `at ${String(width)} px`).toBeLessThanOrEqual(2);
     const ends = await page.getByRole("button", { name: clients.visits.book.open }).evaluate((button) => {
-      const line = button.parentElement?.getBoundingClientRect().right ?? 0;
-      return Math.abs(line - button.getBoundingClientRect().right);
+      let line = button.parentElement;
+      // What holds the acts draws no box of its own.
+      while (line !== null && getComputedStyle(line).display === "contents") line = line.parentElement;
+      return Math.abs((line?.getBoundingClientRect().right ?? 0) - button.getBoundingClientRect().right);
     });
     expect(ends, `at ${String(width)} px`).toBeLessThanOrEqual(1);
   }
