@@ -345,6 +345,12 @@ describe("what is kept of a change at the provider", () => {
         says((all) => all.replace("Ask how it is.", "Ask. Swiss lace is 31400."));
       },
     ],
+    ...["45000", "45 000", "450"].map((sum): readonly [string, () => void] => [
+      `a bare figure in none of its files is, ${sum}`,
+      () => {
+        says((all) => all.replace("Ask how it is.", `Ask. The first is ${sum}.`));
+      },
+    ]),
     [
       "a line of it is",
       () => {
