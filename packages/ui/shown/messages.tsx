@@ -19,6 +19,7 @@ import { FormRefusal, Refusal, Refused } from "../Refusal.tsx";
 import { Failed, Loading, PanelFailed, PanelLoading, PanelMissing } from "../States.tsx";
 import { IconActions } from "../icon-actions.ts";
 import { Toast } from "../Toast.tsx";
+import { typeLook } from "../type.ts";
 import { UpdateReady } from "../UpdateReady.tsx";
 import { VisuallyHidden } from "../VisuallyHidden.tsx";
 import { FRAME } from "./page-words.ts";
@@ -101,8 +102,22 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
   ),
   ...shown("Note", [[STATES.rest, () => <Note>{SAID.gst}</Note>]]),
   ...shown("NoticeLine", [
-    [STATES.rest, () => <NoticeLine line={SAID.linkLine} href="#library" more={SAID.more} />],
-    ["No words to link", () => <NoticeLine line={{ ...SAID.linkLine, link: null }} href="#library" more={SAID.more} />],
+    [
+      STATES.rest,
+      () => (
+        <p className={typeLook("caption")}>
+          <NoticeLine line={SAID.linkLine} href="#library" more={SAID.more} />
+        </p>
+      ),
+    ],
+    [
+      "No words to link",
+      () => (
+        <p className={typeLook("caption")}>
+          <NoticeLine line={{ ...SAID.linkLine, link: null }} href="#library" more={SAID.more} />
+        </p>
+      ),
+    ],
   ]),
   ...shown("Refusal", [
     [STATES.wrong, () => <Refusal said={SAID.wrong} />],
@@ -170,7 +185,7 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
           busy={false}
           ready={false}
           question={SAID.refund}
-          lines={SAID.refundLines}
+          lines={[SAID.noneToRefund]}
           onSend={nothing}
           onBack={nothing}
         />
@@ -185,14 +200,7 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
       STATES.icon,
       () => (
         <IconActions.Provider value>
-          <DeleteAction
-            name={PEOPLE.rohan}
-            icon={ACTION_ICONS.trash}
-            tone="danger"
-            send={taken}
-            refusal={() => SAID.wrong}
-            onDeleted={nothing}
-          />
+          <DeleteAction name={PEOPLE.rohan} send={taken} refusal={() => SAID.wrong} onDeleted={nothing} />
         </IconActions.Provider>
       ),
     ],

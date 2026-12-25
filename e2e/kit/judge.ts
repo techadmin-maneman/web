@@ -26,11 +26,8 @@ const AROUND = 3;
 /** A control that cannot be used, by the browser or by its word alone; one at work says that it is busy. */
 const CANNOT = ':is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])';
 
-/** So many pixels, each this far off in one colour. */
-interface Change {
-  readonly pixels: number;
-  readonly colour: number;
-}
+/** So many pixels, each this far off in one colour, or at this contrast with what stood there. */
+type Change = Readonly<{ pixels: number; colour: number } | { pixels: number; contrast: number }>;
 
 /**
  * What makes a box differ from another, or from itself without its state. The browser smooths a round edge or an icon a
@@ -42,8 +39,8 @@ const DIFFERS: readonly Change[] = [
   { pixels: 100, colour: 3 },
 ];
 
-/** A ring is thin, so a pale one is not made up for by its length: it is seen strongly or not at all. */
-const RING_DIFFERS: readonly Change[] = [{ pixels: 40, colour: 32 }];
+/** A ring is thin, so a pale one is not made up for by its length: WCAG asks 3 to 1 of it against the same place without. */
+const RING_DIFFERS: readonly Change[] = [{ pixels: 40, contrast: 3 }];
 
 /** Each sample's box on each ground, moved to begin on a whole pixel. */
 function boxes(page: Page): Promise<Box[]> {
@@ -116,14 +113,24 @@ function alike(page: Page, pictures: readonly Buffer[], pairs: readonly Pair[]):
         if (!pen) throw new Error("the browser gives no canvas to read the picture with");
         return pen.getImageData(...place).data;
       };
+      const light = (level = 0) => (level <= 10 ? level / 3294.6 : ((level / 255 + 0.055) / 1.055) ** 2.4);
+      const luminance = (of: Uint8ClampedArray, at: number) =>
+        0.2126 * light(of[at]) + 0.7152 * light(of[at + 1]) + 0.0722 * light(of[at + 2]) + 0.05;
       return asked.map((pair) => {
         const [one, other] = [read(pair.one), read(pair.other)];
-        return pair.changes.every(({ pixels, colour }) => {
+        const off = (at: number) => [0, 1, 2].map((c) => Math.abs((one[at + c] ?? 0) - (other[at + c] ?? 0)));
+        return pair.changes.every((change) => {
           let differ = 0;
-          for (let at = 0; at < one.length && differ < pixels; at += 4) {
-            if ([0, 1, 2].some((c) => Math.abs((one[at + c] ?? 0) - (other[at + c] ?? 0)) >= colour)) differ += 1;
+          for (let at = 0; at < one.length && differ < change.pixels; at += 4) {
+            const most = Math.max(...off(at));
+            if (most === 0) continue;
+            if ("colour" in change) differ += most >= change.colour ? 1 : 0;
+            else {
+              const [dark = 1, pale = 1] = [luminance(one, at), luminance(other, at)].sort((a, b) => a - b);
+              differ += pale / dark >= change.contrast ? 1 : 0;
+            }
           }
-          return differ < pixels;
+          return differ < change.pixels;
         });
       });
     },
@@ -176,20 +183,33 @@ export async function unshown(page: Page, still: () => Promise<void>): Promise<s
 
 /** Whether what has opened puts the keyboard on a button and draws no ring there that can be seen. */
 export async function ringUnseen(page: Page): Promise<boolean> {
-  const place = await page.evaluate((around): Place | null => {
-    const on = document.activeElement;
-    if (!on?.matches(":is(button, a):focus-visible")) return null;
-    const { left, top, width, height } = on.getBoundingClientRect();
-    on.setAttribute("data-ringed", "");
+  const on = await page.evaluate((around) => {
+    const control = document.activeElement;
+    if (!(control instanceof HTMLElement) || !control.matches(":is(button, a):focus-visible")) return null;
+    // Its shadow at rest is no ring. Nothing is told that the keyboard leaves it for a moment, or it might close.
+    const moves = ["blur", "focusout", "focus", "focusin"];
+    const hush = (event: Event) => {
+      event.stopImmediatePropagation();
+    };
+    for (const move of moves) window.addEventListener(move, hush, true);
+    control.blur();
+    const shadow = getComputedStyle(control).boxShadow;
+    control.focus({ preventScroll: true });
+    for (const move of moves) window.removeEventListener(move, hush, true);
+    const { left, top, width, height } = control.getBoundingClientRect();
+    control.setAttribute("data-ringed", "");
     const at = [left, top].map((edge) => Math.max(0, Math.floor(edge) - around));
-    return [at[0] ?? 0, at[1] ?? 0, Math.ceil(width) + around * 2, Math.ceil(height) + around * 2];
+    const place = [at[0] ?? 0, at[1] ?? 0, Math.ceil(width) + around * 2, Math.ceil(height) + around * 2] as const;
+    return { place, shadow, back: control.matches(":focus-visible") };
   }, AROUND);
-  if (place === null) return false;
+  if (on === null) return false;
+  if (!on.back) throw new Error("the keyboard did not come back to what opened");
+  const { place, shadow } = on;
   const shot = () => page.screenshot({ animations: "disabled", caret: "hide", scale: "css" });
   const ringed = await shot();
   const bare = await page.addStyleTag({
-    content:
-      "[data-ringed], [data-ringed]::before, [data-ringed]::after { outline: none !important; box-shadow: none !important; }",
+    content: `[data-ringed] { outline: none !important; box-shadow: ${shadow} !important; }
+      [data-ringed]::before, [data-ringed]::after { outline: none !important; box-shadow: none !important; }`,
   });
   const without = await shot();
   await bare.evaluate((style) => {

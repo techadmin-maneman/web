@@ -2,6 +2,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "../Button.tsx";
+import { CancelButton } from "../CancelButton.tsx";
 import { ConfirmSheet } from "../ConfirmSheet.tsx";
 import { DescriptionList } from "../DescriptionList.tsx";
 import { Dialog } from "../Dialog.tsx";
@@ -24,6 +25,7 @@ import { Sheet, SheetClose, SheetPanel } from "../Sheet.tsx";
 import { ToggleButton } from "../ToggleButton.tsx";
 import { typeLook } from "../type.ts";
 import { FACTS, LISTS } from "./page-words.ts";
+import { paymentsTable, WithView } from "./tables.tsx";
 import styles from "./library-page.module.css";
 import {
   focused,
@@ -46,16 +48,16 @@ const people = [
 ];
 
 /** A search as the console's head holds it: a box of its own width, its results no wider. */
-const searched = (groups: Parameters<typeof SearchMenu>[0]["groups"]) => (
+const searched = (typed: string, groups: Parameters<typeof SearchMenu>[0]["groups"]) => (
   <div className={styles.searched}>
-    <SearchMenu open label={FIELDS.find} value={PEOPLE.rohan} onChange={nothing} groups={groups} none={SAID.none} />
+    <SearchMenu open label={FIELDS.find} value={typed} onChange={nothing} groups={groups} none={SAID.none} />
   </div>
 );
 
-const cityMenu = (look: "field" | "box") => (
+const cityMenu = () => (
   <Kept<string> start={FIELDS.cities[0]}>
     {(city, keep) => (
-      <Popover look={look} align="start" icon={ACTION_ICONS.mapPin} label={FIELDS.city} button={city}>
+      <Popover look="field" align="start" icon={ACTION_ICONS.mapPin} label={`${FIELDS.city}: ${city}`} button={city}>
         {(close) => (
           <>
             {FIELDS.cities.map((each, at) => (
@@ -79,20 +81,27 @@ const cityMenu = (look: "field" | "box") => (
   </Kept>
 );
 
-const actsMenu = (
-  <Popover label={ACTS.more} button={ACTS.more} look="box" align="start">
+const actsMenu = (look?: "box") => (
+  <Popover label={ACTS.more} button={ACTS.more} align="start" {...(look === undefined ? {} : { look })}>
     {(close) => (
       <>
         <PopoverHeading>{PEOPLE.rohan}</PopoverHeading>
         <PopoverNote>{PEOPLE.area}</PopoverNote>
         <PopoverItem onClick={close}>{ACTS.book}</PopoverItem>
-        <PopoverLink href="#library">{ACTS.all}</PopoverLink>
         <PopoverItem tone="danger" onClick={close}>
           {ACTS.remove}
         </PopoverItem>
+        <PopoverLink href="#library">{ACTS.signOut}</PopoverLink>
       </>
     )}
   </Popover>
+);
+
+const saveOrCancel = (
+  <>
+    <CancelButton onClick={nothing} />
+    <Button variant="primary">{ACTS.save}</Button>
+  </>
 );
 
 const drawer = (wide: boolean) => (
@@ -103,18 +112,9 @@ const drawer = (wide: boolean) => (
     wide={wide}
     close={ACTS.close}
     onDismiss={nothing}
-    foot={
-      <>
-        <Button variant="secondary" size="control">
-          {ACTS.cancel}
-        </Button>
-        <Button variant="primary" size="control">
-          {ACTS.save}
-        </Button>
-      </>
-    }
+    foot={saveOrCancel}
   >
-    <DescriptionList layout="ends" items={FACTS.items} />
+    {wide ? <WithView>{paymentsTable}</WithView> : <DescriptionList layout="ends" items={FACTS.items} />}
   </Drawer>
 );
 
@@ -136,7 +136,17 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
       </SheetPanel>
     </Sheet>
   )),
-  ...shown("SheetPanel", [[STATES.rest, () => <SheetPanel>{LONG_LINE}</SheetPanel>]]),
+  ...shown("SheetPanel", [
+    [
+      STATES.rest,
+      () => (
+        <SheetPanel>
+          <h2 className={typeLook("card")}>{DAYS.service}</h2>
+          <p>{LONG_LINE}</p>
+        </SheetPanel>
+      ),
+    ],
+  ]),
   ...shown(
     "SheetClose",
     [
@@ -155,9 +165,13 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
   opening("PickerSheet", STATES.open, "picker-sheet", () => (
     <PickerSheet title={DAYS.start} onClose={nothing}>
       {(close) => (
-        <Button variant="primary" size="action" onClick={close}>
-          {ACTS.next}
-        </Button>
+        <div className={styles.row}>
+          {[...DAYS.times, ...DAYS.laterTimes].map(({ id, label, open }) => (
+            <ToggleButton key={id} pressed={id === "1000"} disabled={!open} onClick={close}>
+              {label}
+            </ToggleButton>
+          ))}
+        </div>
       )}
     </PickerSheet>
   )),
@@ -188,6 +202,12 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
         {SAID.refund}
       </h2>
       <p>{SAID.refundBody}</p>
+      <div className={styles.row}>
+        <Button variant="primary" size="small">
+          {ACTS.yes}
+        </Button>
+        <CancelButton onClick={nothing} />
+      </div>
     </Dialog>
   )),
   opening("Drawer", STATES.open, "drawer", () => drawer(false)),
@@ -198,7 +218,7 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
       sub={PEOPLE.rohan}
       onClose={nothing}
       foot={
-        <Button variant="primary" size="control">
+        <Button variant="primary" size="small">
           {ACTS.add}
         </Button>
       }
@@ -207,7 +227,11 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
     </FormDrawer>
   )),
   ...shown("DrawerButton", [
-    ...touched(() => <DrawerButton label={FACTS.service}>{() => <p>{LONG_LINE}</p>}</DrawerButton>),
+    ...touched(() => (
+      <DrawerButton icon={ACTION_ICONS.plus} label={FACTS.service}>
+        {() => <p>{LONG_LINE}</p>}
+      </DrawerButton>
+    )),
     [
       "The page’s main one",
       () => (
@@ -219,37 +243,19 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
     [
       STATES.off,
       () => (
-        <DrawerButton label={FACTS.service} waitsFor={SAID.waits}>
+        <DrawerButton icon={ACTION_ICONS.plus} label={FACTS.service} waitsFor={SAID.waits}>
           {() => <p>{LONG_LINE}</p>}
         </DrawerButton>
       ),
     ],
   ]),
-  ...shown(
-    "FormActions",
-    [
-      [
-        STATES.rest,
-        () => (
-          <FormActions>
-            <Button variant="secondary" size="control">
-              {ACTS.cancel}
-            </Button>
-            <Button variant="primary" size="control">
-              {ACTS.save}
-            </Button>
-          </FormActions>
-        ),
-      ],
-    ],
-    ["card"],
-  ),
+  ...shown("FormActions", [[STATES.rest, () => <FormActions>{saveOrCancel}</FormActions>]], ["card"]),
   ...shown("Popover", [
-    ...touched(() => actsMenu),
-    ["As a field", () => cityMenu("field")],
-    ["As a box", () => cityMenu("box")],
-    ...named("As a field", [over(() => cityMenu("field"))]),
-    ...named("As a box", [over(() => cityMenu("box"))]),
+    ...touched(() => actsMenu()),
+    ["As a field", cityMenu],
+    ["As a box", () => actsMenu("box")],
+    ...named("As a field", [over(cityMenu)]),
+    ...named("As a box", [over(() => actsMenu("box"))]),
     [
       STATES.count,
       () => (
@@ -259,8 +265,8 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
       ),
     ],
   ]),
-  opening("Popover", STATES.open, "menu", () => <PressedOpen>{actsMenu}</PressedOpen>),
-  opening("PopoverChoice", STATES.open, "menu-choices", () => <PressedOpen>{cityMenu("field")}</PressedOpen>),
+  opening("Popover", STATES.open, "menu", () => <PressedOpen>{actsMenu()}</PressedOpen>),
+  opening("PopoverChoice", STATES.open, "menu-choices", () => <PressedOpen>{cityMenu()}</PressedOpen>),
   ...shown("PopoverGroup", [
     [
       STATES.rest,
@@ -290,7 +296,7 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
   ]),
   ...shown(
     "PopoverLink",
-    touched(() => <PopoverLink href="#library">{ACTS.all}</PopoverLink>),
+    touched(() => <PopoverLink href="#library">{ACTS.signOut}</PopoverLink>),
   ),
   ...shown("SearchMenu", [
     [
@@ -299,15 +305,7 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
         <div className={styles.searched}>
           <Kept start="">
             {(text, keep) => (
-              <SearchMenu
-                label={FIELDS.find}
-                value={text}
-                onChange={keep}
-                groups={[]}
-                none={SAID.none}
-                keyHint="/"
-                open={false}
-              />
+              <SearchMenu label={FIELDS.find} value={text} onChange={keep} groups={[]} none={SAID.none} keyHint="/" />
             )}
           </Kept>
         </div>
@@ -315,7 +313,7 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
     ],
   ]),
   opening("SearchMenu", STATES.open, "search", () =>
-    searched([{ key: "clients", name: LISTS.client, results: people }]),
+    searched(FIELDS.cities[0], [{ key: "clients", name: LISTS.client, results: people }]),
   ),
-  opening("SearchMenu", STATES.empty, "search-empty", () => searched([])),
+  opening("SearchMenu", STATES.empty, "search-empty", () => searched(PEOPLE.rohan, [])),
 ]);
