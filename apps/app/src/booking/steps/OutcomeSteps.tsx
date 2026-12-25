@@ -160,7 +160,7 @@ function ConfirmedNote({ hold, technician }: { hold: Hold; technician: string | 
   const message = messages.note(hold.one_visit ? ONE_VISIT : VISIT_TYPES[hold.type], shortDate(hold.date));
   if (hold.visit_id === null) {
     return (
-      <TextLink tone="ink" className={styles.note} href={whatsappWith(message)}>
+      <TextLink tone="onNavy" className={styles.note} href={whatsappWith(message)}>
         {booking.confirmed.note(technician)}
       </TextLink>
     );
@@ -168,7 +168,7 @@ function ConfirmedNote({ hold, technician }: { hold: Hold; technician: string | 
   return (
     <>
       <TextButton
-        tone="ink"
+        tone="onNavy"
         className={styles.note}
         onClick={() => {
           setOpen(true);

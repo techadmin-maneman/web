@@ -23,11 +23,11 @@ export function LegalLinks(props: { alone?: string | undefined; onInk?: boolean 
         .join(" ")}
     >
       {words.before}
-      <TextLink inline tone={props.onInk === true ? "ink" : "plain"} href="/terms" newTab>
+      <TextLink inline tone={props.onInk === true ? "onNavy" : "plain"} href="/terms" newTab>
         {words.terms}
       </TextLink>
       {words.between}
-      <TextLink inline tone={props.onInk === true ? "ink" : "plain"} href="/privacy" newTab>
+      <TextLink inline tone={props.onInk === true ? "onNavy" : "plain"} href="/privacy" newTab>
         {words.privacy}
       </TextLink>
       {words.after}

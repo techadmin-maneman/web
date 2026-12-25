@@ -61,11 +61,6 @@
   border-top: var(--hairline) solid var(--ui-line);
 }
 
-.documentIcon {
-  flex-shrink: 0;
-  color: var(--ui-title);
-}
-
 /* The document is not ready, and Notify me. */
 .unavailable {
   display: flex;

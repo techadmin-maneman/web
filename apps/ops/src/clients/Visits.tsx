@@ -9,7 +9,7 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { Badge } from "@maneman/ui/Badge";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { plainDate, plainDay } from "@maneman/web-kit/plain-date";
-import { Button, buttonLook, RowButton } from "@maneman/ui/Button";
+import { Button, RowButton } from "@maneman/ui/Button";
 import {
   ACTIONS,
   CellDetail,
@@ -29,7 +29,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { indiaClock, longDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { useRef, useState } from "react";
 import type { ClientRecord, ClientVisit } from "../api.ts";
-import { OpsLink } from "../frame/Shell.tsx";
+import { OpsButtonLink } from "../frame/Shell.tsx";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
@@ -155,14 +155,16 @@ function ShowOnBoard({ visit }: { visit: ClientVisit }) {
   const mayOpen = useAccess().mayCall("GET /api/dispatch");
   if (!mayOpen) return null;
   return (
-    <OpsLink
-      className={buttonLook({ variant: "secondary", size: "small", inRow: true, iconOnly: true })}
+    <OpsButtonLink
+      variant="secondary"
+      size="small"
+      inRow
       icon={ACTION_ICONS.arrowUpRight}
       to={dispatchPath({ from: visit.date, visit: visit.id })}
-      label={copy.onBoardLabel(plainDate(visit.date))}
+      aria-label={copy.onBoardLabel(plainDate(visit.date))}
     >
       {copy.onBoard}
-    </OpsLink>
+    </OpsButtonLink>
   );
 }
 

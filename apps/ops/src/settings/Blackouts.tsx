@@ -12,13 +12,12 @@ import { CheckWarning } from "@maneman/ui/CheckPanel";
 import { DateRangeField } from "@maneman/ui/DateRange";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
-import { buttonLook } from "@maneman/ui/Button";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { addDays, longDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useEffect, useState } from "react";
 import { type Blackout } from "../api.ts";
-import { OpsLink } from "../frame/Shell.tsx";
+import { OpsButtonLink } from "../frame/Shell.tsx";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
@@ -253,14 +252,15 @@ function PeriodRow({ period, choosing, mayRemove, mayShow, onRemoved }: PeriodRo
         {(shows || mayRemove) && (
           <FormActions>
             {shows && (
-              <OpsLink
-                className={buttonLook({ variant: "secondary", size: "small", iconOnly: true })}
+              <OpsButtonLink
+                variant="secondary"
+                size="small"
                 icon={ACTION_ICONS.arrowUpRight}
                 to={dispatchPath({ from: period.from })}
-                label={copy.showLabel(words)}
+                aria-label={copy.showLabel(words)}
               >
                 {copy.show}
-              </OpsLink>
+              </OpsButtonLink>
             )}
             {mayRemove && (
               <DeleteAction

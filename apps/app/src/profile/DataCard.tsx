@@ -157,7 +157,7 @@ export function DataCard({ grievances, answerDays, onRaised }: DataCardProps) {
         <ListRow icon={ICONS.download} title={copy.download} href={EXPORT_URL} download chevron />
         {state !== "sent" && !writing && (
           <ListRow
-            icon={CLIENT_ICONS.alert}
+            icon={CLIENT_ICONS.concern}
             title={copy.raise}
             onClick={() => {
               setWriting(true);

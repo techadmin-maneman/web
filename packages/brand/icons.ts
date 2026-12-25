@@ -40,6 +40,9 @@ export const BRAND_MARK_INSET = "translate(1.2 1.2) scale(0.9)";
 /** Whether a path is one of BRAND_MARKS, which an icon draws filled rather than as a line. */
 export const isBrandMark = (d: string): boolean => (Object.values(BRAND_MARKS) as readonly string[]).includes(d);
 
+/** The arrow out of a page: a link that opens a new tab. On its own, so a page that draws a link carries no set. */
+export const ARROW_OUT = "M7 7h10v10M7 17 17 7";
+
 /** The three glyphs that both sets below draw. */
 const CALENDAR = "M8 2v3M16 2v3M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2zM3 9h18";
 const USER = "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0";
@@ -106,7 +109,7 @@ export const CLIENT_ICONS = {
   calendar: CALENDAR,
   camera:
     "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4zM9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
-  /** Rewards' tab, and Home's invite row. */
+  /** Rewards' tab, free visits and an invite. */
   gift: "M12 7v14M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5M4 7h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z",
   /** The four hair systems compared. */
   layers:
@@ -131,8 +134,10 @@ export const CLIENT_ICONS = {
     "M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M5 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
   /** The client's account. */
   user: USER,
-  /** A conversation with Care. */
-  chat: BUBBLE,
+  /** A concern, raised or answered. */
+  concern: BUBBLE,
+  /** The questions before a visit. */
+  questions: "M13 5h8M13 12h8M13 19h8M3 17l2 2 4-4M3 7l2 2 4-4",
   /** Sharing a referral card. */
   share: "M12 3v12M17 8l-5-5-5 5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
   /** No signal. */

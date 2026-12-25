@@ -27,7 +27,7 @@ function WithChatLink(props: { text: string }) {
       <WithNumber text={before} />
       {after !== undefined && (
         <>
-          <TextLink href={call.href} tone="strong" inline>
+          <TextLink href={call.href} inline className="own-underline">
             {words.call}
           </TextLink>
           <WithNumber text={after} />
@@ -45,7 +45,7 @@ function WithNumber(props: { text: string }) {
       {parts.map((part, index) => (
         <Fragment key={index}>
           {index > 0 && (
-            <TextLink href={whatsappChat(whatsapp.number)} tone="strong" inline>
+            <TextLink href={whatsappChat(whatsapp.number)} inline className="own-underline">
               {keptWhole(whatsapp.display)}
             </TextLink>
           )}

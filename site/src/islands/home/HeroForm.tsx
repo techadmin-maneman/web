@@ -91,11 +91,11 @@ function AgreeLine() {
   return (
     <p class={typeLook("caption", styles.line)}>
       {LANDING_LINE.before}
-      <TextLink inline newTab tone="ink" href="/terms">
+      <TextLink inline newTab tone="onNavy" href="/terms">
         {LANDING_LINE.terms}
       </TextLink>
       {LANDING_LINE.between}
-      <TextLink inline newTab tone="ink" href="/privacy">
+      <TextLink inline newTab tone="onNavy" href="/privacy">
         {LANDING_LINE.privacy}
       </TextLink>
       {LANDING_LINE.after}
@@ -146,7 +146,7 @@ function MobileStep(props: { first: FirstStep; onBack: () => void }) {
         <Label htmlFor="book-you-mobile" className={typeLook("secondary", classes(strong, styles.label))}>
           {referral.form.mobile}
         </Label>
-        <TextButton tone="ink" onClick={props.onBack}>
+        <TextButton tone="onNavy" onClick={props.onBack}>
           {tryOn.back}
         </TextButton>
       </div>
@@ -195,7 +195,7 @@ function CodeStep(props: { first: FirstStep; onChange: () => void }) {
         <span class={typeLook("secondary", styles.number)}>
           <span class={NOT_RECORDED}>{`+91 ${form.fields.mobile}`}</span>
           {" · "}
-          <TextButton tone="ink" aria-label={booking.changeYouLabel} onClick={props.onChange}>
+          <TextButton tone="onNavy" aria-label={booking.changeYouLabel} onClick={props.onChange}>
             {booking.changeYou}
           </TextButton>
         </span>
@@ -218,7 +218,7 @@ function CodeStep(props: { first: FirstStep; onChange: () => void }) {
         </InlineMessage>
       )}
       <Problem id="book-you-code-error">{failure === null ? null : <FailureWords line={failure} onInk />}</Problem>
-      <TextButton tone="ink" className={styles.again} onClick={props.first.askCode}>
+      <TextButton tone="onNavy" className={styles.again} onClick={props.first.askCode}>
         {codeWords.again}
       </TextButton>
     </>
@@ -258,7 +258,7 @@ function AnswerStep(props: { first: FirstStep; pincode: ReturnType<typeof usePin
       <div class={styles.step}>
         <section class={banner}>
           <div class={styles.answerWords}>{block}</div>
-          <TextButton tone="ink" aria-label={referral.pincode.changeLabel} onClick={pincode.change}>
+          <TextButton tone="onNavy" aria-label={referral.pincode.changeLabel} onClick={pincode.change}>
             {referral.pincode.change}
           </TextButton>
         </section>

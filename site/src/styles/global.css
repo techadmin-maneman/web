@@ -97,6 +97,17 @@
   --action-pad: var(--sp-32);
   --control-pad: var(--sp-24);
   --small-pad: var(--sp-20);
+  /* A text link in the words' own colour and weight over the line's colour, with no arrow where it opens a new tab
+     (packages/ui/text-link.module.css). */
+  --link-text: currentcolor;
+  --link-weight: var(--weight-regular);
+  --link-underline: var(--ui-line);
+  --link-mark: none;
+}
+
+/* A link in a page of text, underlined in its own colour. */
+.own-underline {
+  --link-underline: currentcolor;
 }
 
 /* ---- Layout ------------------------------------------------------------- */

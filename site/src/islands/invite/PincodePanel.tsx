@@ -43,7 +43,7 @@ export function PincodeAnswerBlock(props: {
           </span>
         </h2>
         <TextButton
-          tone="ink"
+          tone="onNavy"
           className={styles.answerChange}
           aria-label={referral.pincode.changeLabel}
           onClick={props.onChange}

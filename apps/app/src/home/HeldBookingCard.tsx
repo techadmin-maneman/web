@@ -57,15 +57,8 @@ export function HeldLines({
           <p className={typeLook("body")}>
             {copy.line(VISIT_TYPES[held.type].toLowerCase(), whenOf(held), untilOf(held))}
           </p>
-          <TextLink
-            ref={at === 0 ? firstPay : undefined}
-            tone="brass"
-            className={styles.promptLink}
-            href={held.pay_url}
-            newTab
-          >
+          <TextLink ref={at === 0 ? firstPay : undefined} className={styles.promptLink} href={held.pay_url} newTab>
             <span>{(held.advance === null ? copy.pay : copy.payBalance)(rupees(held.amount))}</span>
-            <VisuallyHidden>{`, ${copy.newTab}`}</VisuallyHidden>
           </TextLink>
         </div>
       ))}

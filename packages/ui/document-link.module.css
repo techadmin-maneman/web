@@ -18,11 +18,30 @@
     text-align: left;
     text-decoration: none;
     cursor: pointer;
+    transition: background-color var(--duration-quick) var(--ease-house);
+  }
+
+  .document > svg {
+    flex-shrink: 0;
+  }
+
+  .icon {
+    color: var(--ui-title);
+  }
+
+  .document[aria-busy="true"] {
+    cursor: progress;
   }
 
   @media (hover: hover) {
-    .document:hover {
+    .document:hover:not([aria-busy="true"]) {
       background: var(--document-hover);
     }
+  }
+
+  /* Pressed, in the frame it is touched. */
+  .document:active:not([aria-busy="true"]) {
+    background: var(--ui-pressed);
+    transition: none;
   }
 }

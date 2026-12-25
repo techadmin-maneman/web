@@ -4,7 +4,7 @@
 // banner's shape but the attention colour.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { Button, buttonLook } from "@maneman/ui/Button";
+import { Button } from "@maneman/ui/Button";
 import { Toast } from "@maneman/ui/Toast";
 import { rowPath } from "@maneman/ui/target";
 import { indiaClock, indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { shell } from "../content/shell.ts";
 import { useMessageAlerts } from "../lib/message-alerts.tsx";
 import { calledOf } from "../lib/called.ts";
-import { OpsLink } from "./Shell.tsx";
+import { OpsButtonLink } from "./Shell.tsx";
 import styles from "./sos-banner.module.css";
 
 const copy = shell.messages;
@@ -60,13 +60,14 @@ function PriorityWaiting() {
       title={copy.title(waiting.length, sinceWords(first.since))}
       line={copy.line(calledOf(first.name ?? "", first.mobile), copy.why[first.reason])}
       action={
-        <OpsLink
+        <OpsButtonLink
           to={rowPath("/messages", "chat", first.conversation_id)}
-          className={buttonLook({ variant: "primary", size: "small", iconOnly: true })}
+          variant="primary"
+          size="small"
           icon={ACTION_ICONS.arrowUpRight}
         >
           {copy.openChat}
-        </OpsLink>
+        </OpsButtonLink>
       }
     />
   );

@@ -7,6 +7,7 @@ import { StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { keptLanguage } from "./lang/kept.ts";
+import { ActionTips } from "@maneman/ui/ActionTips";
 import { ErrorBoundary } from "./frame/ErrorBoundary.tsx";
 import "./styles/global.css";
 
@@ -35,6 +36,7 @@ function draw(): void {
         ) : (
           <App />
         )}
+        <ActionTips held={false} />
       </ErrorBoundary>
     </StrictMode>,
   );

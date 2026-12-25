@@ -42,9 +42,8 @@ export function PaymentOwed({ owed }: { owed: NonNullable<Me["payment_owed"]> })
       {owed.url === null ? (
         <p className={typeLook("secondary", styles.owedWait)}>{copy.onItsWay}</p>
       ) : (
-        <TextLink tone="brass" className={styles.promptLink} href={owed.url} newTab>
+        <TextLink className={styles.promptLink} href={owed.url} newTab>
           <span>{copy.pay}</span>
-          <VisuallyHidden>{`, ${copy.newTab}`}</VisuallyHidden>
         </TextLink>
       )}
     </section>

@@ -1,14 +1,3 @@
-/* The free service visits' count in a wash square, where a row's icon stands (./HomeRows.tsx). */
-.count {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--sp-40);
-  height: var(--sp-40);
-  background: var(--ui-tint);
-  color: var(--ui-title);
-}
-
 /* The last visit's head: its title, and All visits beside it. */
 .head {
   display: flex;

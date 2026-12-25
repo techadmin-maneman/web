@@ -2,7 +2,7 @@
 // and invoices, issues, address, privacy, help with their Care person by name, the account) and signing out
 // (design/client-redesign, the profile screen). Each row opens its own page; help opens WhatsApp.
 
-import { CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
+import { BRAND_MARKS, CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { TextLink } from "@maneman/ui/TextLink";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
@@ -79,7 +79,7 @@ function ProfileRows({ now }: { now: Profile | null }) {
       />
       <ListRow icon={GLYPHS.shield} title={profileMenu.privacy} to="/profile/privacy" chevron />
       <ListRow
-        icon={CLIENT_ICONS.chat}
+        icon={BRAND_MARKS.whatsapp}
         title={profileMenu.help}
         meta={now === null ? undefined : <span className={styles.help}>{helpLine(now)}</span>}
         href={whatsappChat(whatsapp.number)}

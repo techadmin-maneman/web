@@ -9,8 +9,8 @@
 // often they have been served, what they have bought, what they have paid, and
 // the month their piece falls due.
 
-import { ICONS } from "@maneman/brand/icons";
-import { buttonLook } from "@maneman/ui/Button";
+import { CLIENT_ICONS } from "@maneman/brand/icons";
+import { ButtonLink } from "@maneman/ui/Button";
 import { Badge } from "@maneman/ui/Badge";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Segmented } from "@maneman/ui/Segmented";
@@ -25,7 +25,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { rupees } from "@maneman/web-kit/money";
 import { api, type Me, type VisitSummary, type Visits } from "../api.ts";
 import { arrivalHours, home, issues, ONE_VISIT, VISIT_TYPES, visits, windowHours } from "../content.ts";
-import { AppLink, Shell } from "../frame/Shell.tsx";
+import { Shell } from "../frame/Shell.tsx";
 import { bookingName, oneVisitOf, technicianOf, visitTitle } from "../lib/visit.ts";
 import { openIssues } from "../lib/counts.ts";
 import { useSession } from "../session.ts";
@@ -271,13 +271,15 @@ type Show = "upcoming" | "past" | "issues";
 function footerOf(shown: Show, me: Me) {
   if (shown === "issues") {
     return me.state === "fitted" ? (
-      <AppLink
-        className={buttonLook({ variant: "primary", size: "action", className: styles.book })}
+      <ButtonLink
+        variant="primary"
+        size="action"
+        icon={CLIENT_ICONS.flag}
+        className={styles.book}
         to="/visits/issues/new"
       >
-        <Icon d={ICONS.plus} size="md" />
         {issues.report}
-      </AppLink>
+      </ButtonLink>
     ) : undefined;
   }
   const firstFit = me.booking.types.includes("first_fit");

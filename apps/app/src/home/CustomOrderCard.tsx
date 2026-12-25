@@ -34,9 +34,8 @@ function Line({
         <>
           <p className={typeLook("body")}>{copy.awaitingPayment}</p>
           {order.pay_url !== null && (
-            <TextLink ref={pay} tone="brass" className={styles.promptLink} href={order.pay_url} newTab>
+            <TextLink ref={pay} className={styles.promptLink} href={order.pay_url} newTab>
               <span>{copy.pay(rupees(order.amount))}</span>
-              <VisuallyHidden>{`, ${copy.newTab}`}</VisuallyHidden>
             </TextLink>
           )}
         </>

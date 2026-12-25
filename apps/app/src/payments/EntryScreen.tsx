@@ -9,7 +9,7 @@
 import { ButtonLink } from "@maneman/ui/Button";
 import { DocumentButton } from "@maneman/ui/DocumentLink";
 import { OpenDocument } from "./OpenDocument.tsx";
-import { ICONS } from "@maneman/brand/icons";
+import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { Icon } from "@maneman/ui/Icon";
 import { useLoad } from "@maneman/ui/useLoad";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -46,26 +46,24 @@ type Missing = "invoice" | "invoiceAfterVisit" | "invoiceLate" | "receipt";
 
 function Document(props: { name: string; href: string | null; missing: Missing; entry: string }) {
   const [asked, setAsked] = useState(false);
-  const icon = <Icon className={styles.documentIcon} d={ICONS.download} size="sm" />;
   if (props.href !== null) {
     return (
       <OpenDocument url={props.href} notReady={payments.unavailable[props.missing]}>
         <span>{props.name}</span>
         <VisuallyHidden>{payments.newTab}</VisuallyHidden>
-        {icon}
       </OpenDocument>
     );
   }
   return (
     <>
       <DocumentButton
+        icon={CLIENT_ICONS.receipt}
         aria-expanded={asked}
         onClick={() => {
           setAsked(true);
         }}
       >
         <span>{props.name}</span>
-        {icon}
       </DocumentButton>
       {asked && (
         <div className={styles.unavailable} role="status">

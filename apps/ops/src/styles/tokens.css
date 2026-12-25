@@ -194,7 +194,6 @@
   --nav-count-text: var(--white);
   --nav-urgent-ground: var(--red-700);
   --nav-urgent-text: var(--white);
-  --link-underline: var(--ui-line-control); /* a text link's rule, at a control edge's 3:1 */
   /* The flows' own names for the shared corners (../flows/). */
   --ui-radius-button: var(--radius-control);
   --ui-radius-box: var(--radius-control);

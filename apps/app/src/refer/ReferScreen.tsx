@@ -12,7 +12,7 @@ import { BRAND_MARKS, CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
 import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import { TextButton, TextLink, textLinkLook } from "@maneman/ui/TextLink";
+import { TextButton, TextLink } from "@maneman/ui/TextLink";
 import { Icon } from "@maneman/ui/Icon";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -20,7 +20,7 @@ import { indiaDate, listDate, listMonth, yearInIndia } from "@maneman/web-kit/da
 import { useCallback, useState } from "react";
 import { api, type Refer } from "../api.ts";
 import { empty, LEGAL_URLS, refer } from "../content.ts";
-import { AppLink, Shell } from "../frame/Shell.tsx";
+import { Shell } from "../frame/Shell.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { useSession } from "../session.ts";
 import { Loading } from "@maneman/ui/States";
@@ -217,9 +217,9 @@ function Invite({ state, onChanged }: { state: Refer; onChanged: () => void }) {
       <ShareActions link={state.link} onShare={share} />
       <FriendSees state={state} onChange={share} />
       <Fitted state={state} />
-      <AppLink className={textLinkLook({ className: styles.tracker })} to="/rewards/invited">
+      <TextLink className={styles.tracker} to="/rewards/invited">
         {refer.tracker}
-      </AppLink>
+      </TextLink>
       <HowItWorks />
       {sharing && (
         <ShareSheet

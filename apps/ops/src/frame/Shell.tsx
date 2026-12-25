@@ -6,13 +6,12 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { Breadcrumbs, type Crumb } from "@maneman/ui/Breadcrumbs";
-import { Button } from "@maneman/ui/Button";
+import { Button, ButtonLink } from "@maneman/ui/Button";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Badge } from "@maneman/ui/Badge";
 import { IconButton } from "@maneman/ui/IconButton";
 import { IconMark, Initials } from "@maneman/ui/Initials";
 import { PageHeader, PageTitle } from "@maneman/ui/PageHeader";
-import { ActionContent, useTipOf } from "@maneman/ui/ActionContent";
 import { Link, usePath, wasRedirected } from "@maneman/ui/router";
 import { SkipLink } from "@maneman/ui/SkipLink";
 import { textLinkLook } from "@maneman/ui/TextLink";
@@ -62,15 +61,14 @@ import styles from "./shell.module.css";
  */
 export function OpsLink(props: ComponentProps<typeof Link>) {
   const mayCall = useMayCall();
-  const tip = useTipOf(props.icon, props.label, props.children);
-  if (!mayFollow(mayCall, props.to)) {
-    return (
-      <span className={props.className} data-tip={tip}>
-        <ActionContent icon={props.icon}>{props.children}</ActionContent>
-      </span>
-    );
-  }
+  if (!mayFollow(mayCall, props.to)) return <span className={props.className}>{props.children}</span>;
   return <Link {...props} className={props.className ?? textLinkLook()} />;
+}
+
+/** The same, drawn as a button: a link to nowhere, for the eye alone, where the person may not open its page. */
+export function OpsButtonLink({ to, ...props }: ComponentProps<typeof ButtonLink> & { readonly to: string }) {
+  const mayCall = useMayCall();
+  return mayFollow(mayCall, to) ? <ButtonLink {...props} to={to} /> : <ButtonLink {...props} />;
 }
 
 /** Said once, over whichever screen is open, when Access stops letting the console's calls through. */

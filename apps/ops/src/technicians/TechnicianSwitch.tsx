@@ -4,11 +4,11 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { Button, buttonLook } from "@maneman/ui/Button";
+import { Button } from "@maneman/ui/Button";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { useState } from "react";
 import { type ReturnedVisit, type TechnicianSummary } from "../api.ts";
-import { OpsLink } from "../frame/Shell.tsx";
+import { OpsButtonLink } from "../frame/Shell.tsx";
 import { technicians } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./technicians.module.css";
@@ -146,13 +146,15 @@ export function Returned({ visits }: { visits: readonly ReturnedVisit[] }) {
           </li>
         ))}
       </ul>
-      <OpsLink
-        className={buttonLook({ variant: "secondary", size: "small", iconOnly: true, className: styles.quiet })}
+      <OpsButtonLink
+        variant="secondary"
+        size="small"
+        className={styles.quiet}
         icon={ACTION_ICONS.arrowUpRight}
         to="/dispatch"
       >
         {copy.move}
-      </OpsLink>
+      </OpsButtonLink>
     </div>
   );
 }

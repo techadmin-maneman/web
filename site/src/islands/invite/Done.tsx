@@ -199,7 +199,7 @@ function Known(props: { booking: Booking; known: NotBooked; heading: HeadingRef 
             {referral.booked.back}
           </ButtonLink>
           {(toWhatsapp || app !== null) && (
-            <TextLink tone="ink" quiet className={typeLook("secondary", classes(strong, styles.backPhone))} href="/">
+            <TextLink tone="onNavy" quiet className={typeLook("secondary", classes(strong, styles.backPhone))} href="/">
               {referral.booked.back}
             </TextLink>
           )}
@@ -307,7 +307,7 @@ export function Booked(props: {
           </ButtonLink>
           {/* A phone's way back beneath the gold, in words, as the board draws it. */}
           {app !== null && (
-            <TextLink tone="ink" quiet className={typeLook("secondary", classes(strong, styles.backPhone))} href="/">
+            <TextLink tone="onNavy" quiet className={typeLook("secondary", classes(strong, styles.backPhone))} href="/">
               {referral.booked.back}
             </TextLink>
           )}

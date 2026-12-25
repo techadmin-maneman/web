@@ -111,6 +111,10 @@ function SafetySheet({
               sub={copy.sosSub}
               holdingLabel={copy.keepHolding}
               describedBy={holdId}
+              busy={sending}
+              onTick={() => {
+                buzz();
+              }}
               onHeld={onSos}
             >
               {copy.sos}

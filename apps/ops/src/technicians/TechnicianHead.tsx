@@ -4,7 +4,7 @@
 // their kit is short of for the visits already allotted to them.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { buttonLook, ButtonLink } from "@maneman/ui/Button";
+import { ButtonLink } from "@maneman/ui/Button";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -16,7 +16,7 @@ import { api, type Technician, type TechnicianSummary } from "../api.ts";
 import { technicians } from "../content.ts";
 import { stock } from "../content/stock.ts";
 import { PageActions, useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
-import { OpsLink } from "../frame/Shell.tsx";
+import { OpsButtonLink } from "../frame/Shell.tsx";
 import { dispatchPath, technicianPath } from "../route.ts";
 import { useGrades, useKitShortfalls } from "./roster-status.tsx";
 import { phoneWords } from "../lib/phone.ts";
@@ -110,13 +110,14 @@ export function TechnicianHead(props: {
       )}
       {/* The board lists only those taking visits. */}
       {active !== null && (
-        <OpsLink
-          className={buttonLook({ variant: "secondary", size: "small", iconOnly: true })}
+        <OpsButtonLink
+          variant="secondary"
+          size="small"
           icon={ACTION_ICONS.arrowUpRight}
           to={dispatchPath({ find: summary.name })}
         >
           {technicians.week.open}
-        </OpsLink>
+        </OpsButtonLink>
       )}
       <DrawerButton icon={ACTION_ICONS.pencil} label={copy.edit} title={summary.name}>
         {props.details}

@@ -7,11 +7,10 @@ import { Badge, type BadgeTone } from "@maneman/ui/Badge";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
-import { buttonLook } from "@maneman/ui/Button";
 import { StatTile, StatTiles, type StatTone } from "@maneman/ui/StatTile";
 import type { ReactElement, ReactNode } from "react";
 import { today as copy } from "../content/today.ts";
-import { OpsLink } from "../frame/Shell.tsx";
+import { OpsButtonLink } from "../frame/Shell.tsx";
 import { useMayCall } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { mayOpen, type Page, SECTION_NAMES, sectionOf } from "../route.ts";
@@ -98,13 +97,14 @@ export function AsideList(props: {
       titleId={props.id}
       title={props.title}
       actions={
-        <OpsLink
+        <OpsButtonLink
           to={sectionOf(props.page).path}
-          className={buttonLook({ variant: "secondary", size: "small", iconOnly: true })}
+          variant="secondary"
+          size="small"
           icon={ACTION_ICONS.arrowUpRight}
         >
           {copy.openPage(SECTION_NAMES[props.page])}
-        </OpsLink>
+        </OpsButtonLink>
       }
     >
       {props.rows.length === 0 ? (

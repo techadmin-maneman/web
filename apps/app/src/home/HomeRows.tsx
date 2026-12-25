@@ -5,7 +5,7 @@
 
 import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
 import { dayMonth } from "@maneman/web-kit/dates";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
@@ -13,7 +13,6 @@ import { firstNameOf } from "@rules/lib/names.ts";
 import { NotificationsRow } from "../alerts/index.ts";
 import { api, type Me } from "../api.ts";
 import { hairSystems, home, profile, promiseOf, TRY_ON_URL, whatsapp } from "../content.ts";
-import { AppLink } from "../frame/Shell.tsx";
 import { careHoursOf, openIssues } from "../lib/counts.ts";
 import { visitTitle } from "../lib/visit.ts";
 import { rewardOf } from "../refer/index.ts";
@@ -25,11 +24,7 @@ import styles from "./home-rows.module.css";
 function Credits({ credits }: { credits: NonNullable<Me["credits"]> }) {
   return (
     <ListRow
-      lead={
-        <span className={typeLook("secondary", classes(strong, styles.count))} aria-hidden="true">
-          {credits.visits}
-        </span>
-      }
+      icon={CLIENT_ICONS.gift}
       title={home.credits.count(credits.visits)}
       meta={credits.earliest_expiry === null ? undefined : expiryLine(credits, credits.earliest_expiry)}
       to="/rewards"
@@ -96,9 +91,9 @@ function LastVisit() {
         <h2 className={typeLook("card", styles.title)} id="last-visit">
           {home.lastVisit.title}
         </h2>
-        <AppLink className={textLinkLook({ className: styles.all })} to="/visits">
+        <TextLink className={styles.all} to="/visits">
           {home.lastVisit.all}
-        </AppLink>
+        </TextLink>
       </div>
       <ListRows>
         <ListRow
