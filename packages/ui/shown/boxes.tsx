@@ -176,10 +176,9 @@ export const boxes: readonly Sample[] = [
     [
       ...focused((ground) => text(ground)),
       [STATES.empty, (ground) => text(ground, { value: "" })],
-      [
-        STATES.wrong,
-        (ground) => text(ground, { label: FIELDS.price, value: "0", width: "amount", error: FIELDS.zero }),
-      ],
+      ...named(STATES.wrong, [
+        reached((ground) => text(ground, { label: FIELDS.price, value: "0", width: "amount", error: FIELDS.zero })),
+      ]),
       [STATES.off, (ground) => text(ground, { off: true })],
       [STATES.long, (ground) => text(ground, { value: LONG_NAME })],
     ],
@@ -293,11 +292,7 @@ export const boxes: readonly Sample[] = [
   ]),
   ...shown(
     "MobileInput",
-    [
-      ...focused((ground) => mobile(ground)),
-      [STATES.wrong, (ground) => mobile(ground, FIELDS.noMobile)],
-      ...named(STATES.wrong, [reached((ground) => mobile(ground, FIELDS.noMobile))]),
-    ],
+    [...focused((ground) => mobile(ground)), [STATES.wrong, (ground) => mobile(ground, FIELDS.noMobile)]],
     EVERY_GROUND,
   ),
   ...shown(

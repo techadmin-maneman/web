@@ -48,7 +48,6 @@
   }
 
   .action {
-    max-width: 100%;
     margin-top: calc(var(--sp-12) + var(--sp-2));
   }
 }
