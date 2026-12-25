@@ -8,8 +8,9 @@
 
 @layer ui {
   .region {
-    /* Above the app's bars, and clear of the buttons at the foot of the panel it stands in (./Messages.tsx). */
-    --message-lift: max(var(--toast-lift), var(--local-foot, 0px) + var(--sp-12));
+    /* Above the app's bars, and clear of the buttons at the foot of the panel it stands in (./Messages.tsx), if any. */
+    --local-foot: calc(-1 * var(--sp-12));
+    --message-lift: max(var(--toast-lift), var(--local-foot) + var(--sp-12));
 
     position: fixed;
     inset: auto 0 var(--message-lift);
@@ -26,6 +27,10 @@
   }
 
   .message {
+    /* How far a finger has taken it (./useSwipeAway.ts). */
+    --local-aside: 0;
+    --local-down: 0;
+
     border: var(--hairline) solid var(--ink-line); /* seen on a navy screen, where the shadow is not */
     border-radius: var(--radius-card);
     background: var(--ink);
@@ -34,7 +39,7 @@
     pointer-events: auto;
     user-select: none;
     touch-action: none;
-    transform: translate(var(--local-aside, 0), var(--local-down, 0));
+    transform: translate(var(--local-aside), var(--local-down));
     transition: transform var(--duration-quick) var(--ease-house);
     animation: rise var(--duration-quick) var(--ease-house);
 

@@ -247,8 +247,8 @@
     --tab-count-text: var(--nav-count-text);
     /* A block standing for what is still loading (./States.tsx). */
     --loading-ground: var(--ui-shade);
-    /* How long a wait lasts before its shape shows, as ./States.tsx has it. */
-    --loading-wait: 200ms;
+    /* The tick or cross before a line beside its own row (./InlineMessage.tsx): none in a column with no room for it. */
+    --message-mark: flex;
     /* A choice of views (./Segmented.tsx): a quiet track as wide as its words, the chosen one raised on the paper,
        unless the app's look edges the track and fills the chosen one. */
     --segmented-display: inline-flex;

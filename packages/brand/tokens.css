@@ -219,6 +219,7 @@
   /* A spinner's one turn, round and round while a payment is confirmed (packages/ui/Spinner.tsx). */
   --duration-spin: 800ms;
   --duration-wait: 150ms; /* how long a wait lasts before its spinner shows, as packages/ui/useLate.ts has it */
+  --duration-shape: 200ms; /* how long a wait lasts before its shape shows, as packages/ui/States.tsx has it */
   --duration-dim: 1200ms; /* a spinner's one fade and back, for someone who asked for less motion */
 
   /* ---- Layers: what sits over what, from low to high ---------------------- */

@@ -3,3 +3,12 @@
   container: about-them / inline-size;
   padding-bottom: var(--sp-12);
 }
+
+/* In a desk's side column a city's words, "Saved" and Change fill the line, so "Saved" stands there without its tick. */
+.rows > * {
+  @media (min-width: 761px) {
+    @container about-them (width < 21rem) {
+      --message-mark: none;
+    }
+  }
+}

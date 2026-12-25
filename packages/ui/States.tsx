@@ -18,7 +18,7 @@ import styles from "./states.module.css";
 /** What is coming: a list's rows, a line of figures, a few lines of words, a card, or a page's title and its card. */
 export type LoadingShape = "rows" | "figures" | "text" | "card" | "page";
 
-/** How long a wait lasts before its shape shows (--loading-wait), so a quick answer flashes nothing. */
+/** How long a wait lasts before its shape shows (--duration-shape), so a quick answer flashes nothing. */
 const SHOWS_AFTER_MS = 200;
 /** As long as every fade (--duration-quick). */
 const FADES_MS = 160;
