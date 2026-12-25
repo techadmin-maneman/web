@@ -13,11 +13,12 @@ import { timeRange } from "../../lib/time-range.ts";
 import type { Logger } from "../../log.ts";
 import type { Detail } from "../../policy/call-kinds.ts";
 import { toldOfThem, type Theirs, type Written } from "../../policy/call-told.ts";
+import { saysOnlyWhere } from "../../policy/free-text.ts";
 import { servedSql } from "../clients/fitted.ts";
 import { leadSql } from "../clients/leads.ts";
 import { clientCityOf, clientPincodeOf } from "../clients/places.ts";
 import { profileToTell } from "../clients/profile-to-tell.ts";
-import { currentAddress } from "../clients/profile.ts";
+import { currentAddress, streetOf } from "../clients/profile.ts";
 import { pincodeOf, takesNewClientsOn } from "../clients/service-area.ts";
 import { notesOf } from "../clients/staff-notes.ts";
 import { wornHairSystem } from "../clients/worn-hair-system.ts";
@@ -92,8 +93,11 @@ interface Place {
   readonly city: string | null;
 }
 
-/** Where they are by what we hold of their pincode, and nothing they typed: its area, else its city, and the city. */
-async function theirPlace({ db, now, personId }: ToTell): Promise<Known> {
+/**
+ * The area they are in, by what we hold and nothing they typed: by the city the console has them in, and their pincode where it
+ * is one of that city's. Staff may have set another city since, and the pincode says nothing of that one.
+ */
+async function theirArea({ db, now, personId }: ToTell): Promise<Known> {
   const [address, place] = await Promise.all([
     currentAddress(db, personId),
     db
@@ -107,11 +111,27 @@ async function theirPlace({ db, now, personId }: ToTell): Promise<Known> {
   ]);
   const pin = address?.pincode ?? place?.ours ?? place?.given ?? null;
   const held = pin === null ? null : await pincodeOf(db, pin);
-  const city = held?.city ?? place?.city ?? null;
+  const city = place?.city ?? null;
+  if (held?.city !== city) {
+    const isNowhereOfOurs = pin !== null && held === null && city === null;
+    return { area: city, area_served: isNowhereOfOurs ? "not yet" : null };
+  }
   const served = takesNewClientsOn(held, indiaDate(now)) ? "yes" : "not for new clients just now";
-  const known = { area: held?.area ?? city, address: city };
-  if (pin === null) return { ...known, area_served: null };
-  return { ...known, area_served: held?.served === 1 ? served : "not yet" };
+  return { area: held.area ?? city, area_served: held.served === 1 ? served : "not yet" };
+}
+
+/** Their address as they gave it, but for any part that holds a way in; how to get in, kept apart, is never read here. */
+async function theirAddress({ db, personId }: ToTell): Promise<Known> {
+  const address = await currentAddress(db, personId);
+  if (address === null) return { address: null };
+  const { pincode } = address;
+  const typed = (part: string | null): string => (part !== null && saysOnlyWhere(part, pincode) ? part : "");
+  const { street1, street2 } = streetOf({
+    ...{ flat: typed(address.flat), floor: typed(address.floor), tower: typed(address.tower) },
+    ...{ line1: typed(address.line1), line2: typed(address.line2) },
+    ...{ locality: typed(address.locality), landmark: typed(address.landmark) },
+  });
+  return { address: [street1, street2 ?? "", typed(address.city), pincode].filter((part) => part !== "").join(", ") };
 }
 
 const isRange = (kind: PatchKind): boolean => kind !== "other" && kind !== "not_known" && kind !== "none";
@@ -210,7 +230,8 @@ const READS: readonly (readonly [readonly Detail[], Read])[] = [
   [["full_name"], ({ name }) => Promise.resolve({ full_name: name })],
   [["language"], async ({ db, personId }) => ({ language: (await readsHindi(db, personId)) ? "Hindi" : "English" })],
   [["lead_or_client"], whetherClient],
-  [["area", "area_served", "address"], theirPlace],
+  [["area", "area_served"], theirArea],
+  [["address"], theirAddress],
   [["visit_day", "visit_time", "technician_first_name"], theirVisit],
   [["fit_date", "patch_range", "service_due"], theirPatch],
   [["hair_profile"], theirHair],

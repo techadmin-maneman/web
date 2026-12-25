@@ -27,10 +27,26 @@ export const NOT_NAMES: ReadonlySet<string> = new Set([
     "madamji sirji sahab sahib saab boliye haanji hanji hmm hm uh um uhh umm er ah oh hold say says tell told good goodbye",
     "sir madam maam mr mrs ms dr doctor smt shri security company pvt ltd limited llp inc corp corporation enterprises",
     "enterprise services solutions traders stores electricals electronics hospital clinic motors agency associates sons team",
-    "industries group bank garage rehne koi nahin next no",
+    "industries group bank garage rehne koi nahin next no han sahi meri jaana kahan shaam",
+    // Ordinary words that are somebody's name too, so not among the everyday ones.
+    "acha along bag bata bathe beard bed beti bhai bhaiya bola bole box bunch call case cat chance coffee complaint",
+    "complaints crown curly cut dance dark darker date didi diwali down dried dry dye early edge fall fallen fast fell",
+    "felt fine fit fits friday friend gaye gone greying hai hairline hanji hate head ho hoon issue issues ive kal kam",
+    "karke keen kitchen late light link low mahina manager many means mein mera mom nai nice papa patch patches pati patni",
+    "place post process quick sample save saw sessions shedding small smell still stock straight subah sure tak take tape",
+    "than thin thinner thinning tight tighter till trouble uncomfortable waits way weeks wig word",
+    // Not heard, or not willing.
+    "pardon repeat listen kyu kyoon matlab suno suniye sunai awaaz awaz ruko rukiye stop leave fraud scam spam fake bakwas nothing",
+    "samjha samjhe phirse dobara chhodo chodo mat bolna batana pata later nope nah yep yup alright fine correct exactly bye",
+    // What somebody is, or where, after "I am".
+    "unwell sick ill fine tired asleep awake outside inside bahar andar out office travelling abroad retired married single bald",
+    "indian punjabi gujarati marathi bengali tamil telugu malayali kannada rajasthani bihari hindu muslim sikh christian jain",
+    "engineer teacher lawyer plumber electrician carpenter mechanic student businessman accountant banker nurse chef painter farmer",
+    "shopkeeper salesman builder contractor broker dealer agent barber stylist tailor officer soldier pilot journalist designer",
     "नहीं नही ना हाँ हां हांजी जी क्या क्यों कौन कब कहाँ कहां नाम मेरा मेरी मैं हूँ हूं बस बाद में कोई रहने दो है हैं था थी",
     "कंपनी लिमिटेड सर मैडम हेलो हैलो हलो हाय नमस्ते नमस्कार बोलिए बोलो बोल कहिए ठीक अच्छा माफ़ माफ सॉरी थैंक्स धन्यवाद शुक्रिया",
     "कल आज अभी सुबह शाम दोपहर हिंदी हिन्दी अंग्रेज़ी अंग्रेजी गलत नंबर फ़ोन फोन कॉल रुकिए रुको जल्दी व्यस्त मीटिंग घर ऑफिस डॉक्टर",
+    "सुनो सुनिए आवाज़ आवाज मतलब दोबारा फिर रुकिये छोड़ो मत बाहर अंदर बीमार पंजाबी गुजराती मराठी बंगाली तमिल छात्र वकील टीचर इंजीनियर",
     "यह वह ये वो आप हम तुम और या पर से को का की के अगर लेकिन प्लीज़ प्लीज ओके यस नो",
   ),
 ]);
@@ -77,28 +93,34 @@ interface Turn {
   readonly said: string;
 }
 
-/** Our asking them for their own name, in either language and script. */
+/** Our asking them for their own name, in either language and script: a line that only speaks of it asks nothing. */
+const YOUR_NAME = String.raw`your (?:(?:good|full|first|own) )*name\b`;
+const AAPKA_NAAM = String.raw`\b(?:aap ?ka|apna) (?:(?:shubh|pura|poora|pehla) )*(?:naam|name)`;
+const AAPKA_NAAM_HI = "(?:आपका|अपना) (?:(?:शुभ|पूरा|पहला) )*नाम";
 const ASKS_NAME = new RegExp(
   [
-    String.raw`\byour (?:(?:good|full|first|own) )*name\b`,
-    String.raw`\bwho am i (?:speaking|talking)\b`,
-    String.raw`\b(?:aap ?ka|aapke|apna) (?:(?:shubh|pura|poora|pehla) )*(?:naam|name)\b`,
-    String.raw`\bshubh naam\b`,
+    String.raw`\bwhat(?:['’]s| is) ${YOUR_NAME}`,
+    String.raw`\b(?:may|can|could|might) i (?:please |just |also )*(?:know|have|get|ask|take|ask for) ${YOUR_NAME}`,
+    String.raw`\b(?:tell|give) (?:me|us) ${YOUR_NAME}`,
+    String.raw`(?:^|[.?!,] |\band )${YOUR_NAME},?(?: please)?\?`,
+    String.raw`\bwhom? am i (?:speaking|talking)\b`,
+    String.raw`${AAPKA_NAAM}(?: (?:kya|bata\w*|jaan)\b|,?\?)`,
+    String.raw`\bshubh naam(?: kya\b|,?\?)`,
     String.raw`\bkaun (?:bol|baat kar) rah[aei]\b`,
-    "(?:आपका|आपके|अपना) (?:(?:शुभ|पूरा|पहला) )*नाम",
-    "शुभ नाम",
-    "कौन (?:बोल|बात कर) रहे",
+    `${AAPKA_NAAM_HI}(?: (?:क्या|बता|जान)|,?\\?)`,
+    "शुभ नाम(?: क्या|,?\\?)",
+    "कौन (?:बोल|बात कर) रह",
   ]
     .join("|")
     .normalize("NFC"),
-  "iu",
+  "giu",
 );
 /** Whether we ended on asking for their name: not where we went on to ask something else. */
 function isAsking(said: string): boolean {
-  const asked = ASKS_NAME.exec(said.normalize("NFC"));
-  if (asked === null) return false;
+  const asked = [...said.normalize("NFC").matchAll(ASKS_NAME)].at(-1);
+  if (asked === undefined) return false;
   const after = asked.input.slice(asked.index + asked[0].length);
-  return !after.replace(/^[^.?!।]*[.?!।]?/u, "").includes("?");
+  return !(asked[0].endsWith("?") ? after : after.replace(/^[^.?!।]*[.?!।]?/u, "")).includes("?");
 }
 
 const BEFORE = "(?:(?:yes|yeah|haan|ji|sure|okay|ok|hello|hi|हाँ|हां|जी|हैलो|हेलो) )*";
@@ -138,8 +160,7 @@ function gaveIt(name: readonly string[], turns: readonly Turn[]): boolean {
   let answersLeft = 0;
   return turns.some(({ who, said }) => {
     if (who === "assistant") {
-      if (isAsking(said)) answersLeft = ANSWERED_WITHIN;
-      else if (said.includes("?")) answersLeft = 0;
+      answersLeft = isAsking(said) ? ANSWERED_WITHIN : 0;
       return false;
     }
     answersLeft -= 1;

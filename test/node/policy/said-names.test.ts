@@ -111,11 +111,16 @@ describe("a turn that is the answer to our asking for their name", () => {
     ["May I know your name? It helps us greet you."],
     ["Aapka shubh naam?"],
     ["Aap kaun bol rahe hain?"],
+    ["Aapka naam bata dijiye"],
+    ["Could you tell me your name please"],
+    ["And your name?"],
+    ["Thank you. What's your name?"],
+    ["क्या मैं आपका नाम जान सकती हूँ?"],
     ["आपका नाम क्या है?"],
     ["आप कौन बोल रहे हैं?"],
   ])("is kept as an answer to %s", (asks) => {
     expect(firstNameSaid("कबीर", [assistant(asks), person("Kabir")])).toBe("कबीर");
-    const later = [assistant(asks), person("Sorry?"), assistant("I said"), person("कबीर")];
+    const later = [assistant(asks), person("Sorry?"), assistant(asks), person("कबीर")];
     expect(firstNameSaid("Kabir", later)).toBe("Kabir");
   });
 });
@@ -168,6 +173,39 @@ describe("a turn with anything else in it gives no name", () => {
   });
 });
 
+describe("a reply that is no name is none, though it was read as one", () => {
+  it.each([
+    ...[
+      "Pardon",
+      "Kyu",
+      "Matlab",
+      "Repeat",
+      "Listen",
+      "Suno",
+      "Ruko",
+      "Stop",
+      "Fraud",
+      "Kahan",
+      "Han",
+      "Sahi",
+      "Later",
+    ],
+    ...["मतलब", "सुनो", "दोबारा"],
+  ])("%s", (said) => {
+    expect(answered(said)).toBeNull();
+  });
+  it.each([
+    ["Unwell", "I am unwell"],
+    ["Bahar", "Main bahar hoon"],
+    ["Punjabi", "I am Punjabi"],
+    ["Plumber", "Main plumber hoon"],
+    ["Asleep", "I'm asleep"],
+    ["बाहर", "मैं बाहर हूँ"],
+  ])("%s, of %s", (given, said) => {
+    expect(answered(given, said)).toBeNull();
+  });
+});
+
 describe("a name nobody asked for is not kept", () => {
   it.each([
     ["we asked for none", [assistant("Hi, this is Asha."), person("I am Kabir")]],
@@ -179,6 +217,13 @@ describe("a name nobody asked for is not kept", () => {
     [
       "we asked something else since",
       [assistant(ASKED), person("Why?"), assistant("Never mind. Who will be home?"), person("Kabir")],
+    ],
+    ["we have it already", [assistant("I have your name already."), person("Kabir")]],
+    ["we have it already, in Hindi", [assistant("Aapka naam mere paas hai."), person("Kabir")]],
+    ["we thanked them for it", [assistant("Thank you for your name."), person("Kabir")]],
+    [
+      "we went on to say something",
+      [assistant(ASKED), person("Why?"), assistant("We greet you by it."), person("Kabir")],
     ],
     ["it came long after we asked", [assistant(ASKED), ...["Why", "Fine", "Kabir"].map(person)]],
     ["only we said it", [assistant("Is your name Kabir?"), person("Yes")]],

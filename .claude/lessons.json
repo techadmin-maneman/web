@@ -7643,7 +7643,7 @@
     "data"
    ],
    "check": "automated",
-   "text": "what somebody typed as free words (a street, an area) never reaches an outside service, cleaned or not: it is told what we hold ourselves, by the key they gave (a pincode)",
+   "text": "each part somebody typed of an address is checked by itself before it reaches an outside service (a code, a key, an account, a number, an e-mail): one that fails is left out and the rest goes, and how to get in is never read",
    "source": "PR 51, the audit of its third head",
    "added": "2026-12-25",
    "ref": "test/node/calls/told-of-them.test.ts",
@@ -7661,6 +7661,34 @@
    "source": "PR 51, the audit of its third head",
    "added": "2026-12-25",
    "ref": "test/node/policy/said-names.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M658",
+   "class": "state",
+   "triggers": [
+    "data",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "where somebody is, wherever it is told or acted on: by the one rule the console goes by, a city staff set among it, never by a pincode read apart",
+   "source": "PR 51, third review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/what-is-known.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M659",
+   "class": "privacy",
+   "triggers": [
+    "messaging",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a list of words that may go out is read whole, word by word, by two readers apart, for any that is also a name or a complaint: a guard made of names thought of first holds only those",
+   "source": "PR 51, third review: failed by security",
+   "added": "2026-12-25",
+   "ref": "test/node/policy/everyday-words.test.ts",
    "automate": "test"
   }
  ]

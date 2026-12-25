@@ -3,6 +3,12 @@
 
 /** Given and family names, many of them words of English or Hindi too. */
 export const NAMES: readonly string[] = [
+  "abhi han jaana kahan karna meri sahi shaam",
+  "able acha along bag bata bathe beard bed beti bhai bhaiya bola bole box bunch call case cat chance coffee crown curly",
+  "dance date didi diwali down dye early edge fall fast fell felt fine friday friend gaye gone hai hanji hate head ho",
+  "hoon ive kal kam karke karti keen kitchen late light link low mahina manager many marry means mein mera mom nai nice",
+  "papa pati patni place post process quick rainy sample save saw sessions simple small still stock straight subah sure",
+  "tak take tape than till tiny waits way weeks word yoga",
   "aadi aakash aana aarav aarti aashna aastha abbas abdul abdullah abha abhay abhijeet abhijit abhilash abhimanyu",
   "abhinav abhishek achari acharya ada adam adarsh adhikari adi adil aditi aditya advait adwait afreen agarwal",
   "agastya aggarwal agrawal ahluwalia ahmed ahuja aisha aishwarya ajay ajaz ajit akanksha akash akbar akhil",
@@ -129,6 +135,8 @@ export const MONEY: readonly string[] = [
 
 /** Skin, illness and what is taken for it. */
 export const HEALTH: readonly string[] = [
+  "complaint complaints cut dark darker dried dry fallen fit fits greying hairline issue issues patch patches shedding",
+  "smell thin thinner thinning tight tighter trouble uncomfortable wig",
   "acne aids alcohol allergic allergies allergy alopecia anxiety anxious asthma bald balding bimaar bimar bimari",
   "bleed bleeding bleeds blind blister blisters blood boil boils bp burn burning burns burnt cancer chemo chest",
   "clinic cold condition conditions cough daane dandruff dard dawa dawai deaf depressed depression dermatitis",

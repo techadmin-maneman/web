@@ -109,7 +109,7 @@ export const callKinds = {
     lead_or_client: "Lead or client",
     area: "Area",
     area_served: "Whether we serve it",
-    address: "City",
+    address: "Full address",
     visit_day: "Day",
     visit_time: "Time",
     technician_first_name: "Technician’s first name",

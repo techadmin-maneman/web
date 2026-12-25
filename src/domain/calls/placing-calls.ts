@@ -178,7 +178,9 @@ async function place(
   const told = await whatItIsTold(to, picks);
   const about = withTheirName(told, { isHeld: held !== "", isGiven: firstName !== null });
   // Erased or merged as that was read, or their visit moved: it is true of nobody any more, and the next minute looks again.
-  if (!(await isStillTheirs(db, call)) || !(await isStillSo(to, picks, told))) {
+  // Whether it is still theirs is asked last again, as the reads between take time.
+  const isTheirs = () => isStillTheirs(db, call);
+  if (!(await isTheirs()) || !(await isStillSo(to, picks, told)) || !(await isTheirs())) {
     await giveBack(db, call).run();
     return null;
   }

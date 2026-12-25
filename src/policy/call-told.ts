@@ -33,7 +33,7 @@ const NAMED: Readonly<Record<Detail, string>> = {
   lead_or_client: "Lead or client",
   area: "Area",
   area_served: "Whether we serve their area",
-  address: "City",
+  address: "Address",
   visit_day: "Day of their visit",
   visit_time: "Time of their visit",
   technician_first_name: "Technician's first name",
@@ -48,7 +48,7 @@ const NAMED: Readonly<Record<Detail, string>> = {
   chats: "Recent chat, oldest first",
 };
 /** The details somebody typed, which a stranger may have. */
-const TYPED: ReadonlySet<Detail> = new Set<Detail>(["first_name", "full_name"]);
+const TYPED: ReadonlySet<Detail> = new Set<Detail>(["first_name", "full_name", "address"]);
 /** Whom we call, when we come and what is due: never cut, however long. */
 const WHOLE: ReadonlySet<Detail> = new Set<Detail>([
   ...(["first_name", "full_name", "visit_day", "visit_time", "technician_first_name"] as const),

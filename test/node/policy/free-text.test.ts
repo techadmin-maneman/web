@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { EVERYDAY } from "../../../src/policy/everyday-words.ts";
-import { mayBeTold } from "../../../src/policy/free-text.ts";
+import { mayBeTold, saysOnlyWhere } from "../../../src/policy/free-text.ts";
 import { namesOf } from "../../../src/policy/names-in-text.ts";
 import { ORDINARY_NOTES } from "./ordinary-notes.ts";
 import { HEALTH, MONEY, NAMES, NUMBERS, ORDERS, WAYS_IN } from "./words-kept-back.ts";
@@ -23,6 +23,10 @@ const goes = (text: string, held: readonly string[] = []) => mayBeTold(text, nam
 describe("a text that names somebody else stays", () => {
   it.each([
     "Came with their brother Kabir last time",
+    "His brother Abhi asked about fitting",
+    "spoke to karna",
+    "Sahi will be home",
+    "Met Pati and Simple at home",
     "Ask for Meenal, who books for them",
     "Same tower as our client, Devraj",
     "Speak to their wife (Neha) first",
@@ -230,6 +234,8 @@ describe("a text that tells of their skin, or of any illness, stays", () => {
     "red patches near the front",
     "peeling scalp",
     "flaky scalp",
+    "Hair is dry and thinning",
+    "There are patches at the back",
     "khujlee",
     "has eczma",
     "They have cancer",
@@ -253,12 +259,12 @@ describe("a text of everyday words goes", () => {
   it.each([
     ["their own first name", "Rohit likes mornings"],
     ["it in capitals, and as whose something is", "ROHIT came. It is Rohit's helmet"],
-    ["a day of the week and no figure", "Please call on Saturday, not on WhatsApp"],
+    ["a day of the week and no figure", "Please come on Saturday, not on Sunday"],
     ["a day and a time", "Come on 3 March 2026 at 4:30 pm. Mornings are better"],
     ["a day as we write it", "Moved from Thu 8 Oct to Fri 9 Oct 2026"],
-    ["what a mark cuts short", "It\u2019s late, don't come. They're home"],
+    ["what a mark cuts short", "It\u2019s better, don't come. They're home"],
     ["lines and quotes", 'Please wait.\n(they wrote "wait")'],
-    ["Hindi as it is typed", "Haan theek hai, kal nahi"],
+    ["Hindi as it is typed", "Haan theek, aaj nahi"],
   ])("%s", (_, text) => {
     expect(goes(text)).toBe(true);
   });
@@ -266,7 +272,7 @@ describe("a text of everyday words goes", () => {
   it("is a good part of what is ordinarily written", () => {
     const kept = ORDINARY_NOTES.filter((text) => !goes(text));
     expect(new Set(ORDINARY_NOTES).size).toBe(200);
-    expect(200 - kept.length, kept.join("\n")).toBeGreaterThanOrEqual(110);
+    expect(200 - kept.length, kept.join("\n")).toBeGreaterThanOrEqual(70);
   });
 });
 
@@ -292,5 +298,51 @@ describe("one word that is no everyday one keeps back whatever it stands in (see
       const text = words.toSpliced(at, 0, stray).join(mark);
       expect(goes(text), text).toBe(false);
     }
+  });
+});
+
+describe("a part somebody typed of their address", () => {
+  const PINCODE = "122018";
+  it.each([
+    ...[
+      "4 Lotus Court",
+      "Flat 1204",
+      "C-14/2, Second Lane",
+      "लोटस कोर्ट",
+      "H.No. 118-A",
+      "8-2-293/82/A",
+      "Opposite the bank",
+    ],
+    ...[
+      "Gate 2, next to the guard room",
+      "Sector 65, 122018",
+      "Pin 122018",
+      "Pin code: 122018",
+      "Monkey Hill",
+      "Lockwood Lane",
+    ],
+  ])("%s goes", (typed) => {
+    expect(saysOnlyWhere(typed, PINCODE)).toBe(true);
+  });
+  it.each([
+    ...["call 98100 00062", "९८१०००००६२", "9-8-1-0-0-0-0-0-6-2", "98 10 00 00 62", "house 44170", "Sector 65, 1220181"],
+    ...[
+      "gate code 44",
+      "PIN 4417",
+      "key under the mat",
+      "KEYS with neighbour",
+      "side lock 12",
+      "the k\u200bey is there",
+    ],
+    ...[
+      "wifi password lotus",
+      "account 4417",
+      "someone@example.com",
+      "चाबी गार्ड के पास",
+      "chaabi neeche",
+      "ताला खुला है",
+    ],
+  ])("%s does not", (typed) => {
+    expect(saysOnlyWhere(typed, PINCODE)).toBe(false);
   });
 });

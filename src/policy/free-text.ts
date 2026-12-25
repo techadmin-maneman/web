@@ -32,3 +32,19 @@ export function mayBeTold(text: string, others: Names, own: Names): boolean {
     return !isNamed(others, word) && (isNamed(own, word) || EVERYDAY.has(word));
   });
 }
+
+/** A code, a key, a lock, a password or an account, in English and in Hindi in either script. */
+const WAY_IN =
+  /(?<![\p{L}\p{M}])(?:codes?|passcodes?|passwords?|otp|pin|keys?|keypad|keycard|locks?|locked|unlocked|lockbox|accounts?|acct|taa?la|taa?le|chaa?bh?i|khaa?ta|कोड|पासवर्ड|पिन|ओटीपी|चाबी|चाभी|ताला|ताले|खाता|अकाउंट)(?![\p{L}\p{M}])/iu;
+/** More than four figures together, or as many as a phone number has with no more than marks and spaces between. */
+const LONG_NUMBER = /\p{Nd}{5}|\p{Nd}(?:[^\p{L}\p{Nd}]{0,3}\p{Nd}){9}/u;
+
+/** Whether a part somebody typed of their address says where it is, and holds no way in, no number to ring or to write to. */
+export function saysOnlyWhere(typed: string, pincode: string): boolean {
+  const text = typed
+    .normalize("NFKC")
+    .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
+    .normalize("NFC")
+    .replace(new RegExp(`(?:\\bpin(?: ?code)?[ :.-]*)?(?<!\\d)${pincode}(?!\\d)`, "giu"), " ");
+  return !text.includes("@") && !LONG_NUMBER.test(text) && !WAY_IN.test(text);
+}

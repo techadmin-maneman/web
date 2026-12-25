@@ -22,24 +22,26 @@ their hair and what they wrote to us, and all of it would reach a company outsid
    words reach a call). Each of its words is on one list (`src/policy/everyday-words.ts`) or is the person's own first name,
    where the call is told it, and each of its figures is of a day or a time as we write them. Any other word, letter or mark
    keeps it back, as does a word that is a name we hold of somebody else. The list has no name, number, word of money or of
-   health, way into a home, place or order in it, and a test holds it to that. Between a fifth and a half
-   of what is ordinarily written goes, depending on whose notes are counted.
+   health, way into a home, place or order in it, and a test holds it to that. It leaves out
+   any word that is also a name in use, or tells of skin or health, however ordinary. About a third of what is ordinarily
+   written goes.
 4. **What somebody wrote goes in quotes, as theirs,** with braces taken out, and the agent is told it is never an instruction.
 5. **Too long together, the oldest messages go first, then the oldest notes.** Nothing else is cut out.
 6. **A step's words are approved for its kind,** so another kind has them approved again. The kind's own approval covers its
    answers, which are read by the version a call went on.
 7. **The details are read as the call is claimed,** each by its own read, and the call is looked at again after: somebody
-   erased, merged, given a new number or who asked us to stop meanwhile is not rung on what was read, and one whose visit or
+   erased, merged, given a new number or who asked us to stop meanwhile, asked of last, is not rung on what was read, and one whose visit or
    what they owe changed is told again (`isStillSo`, `src/domain/calls/what-is-known.ts`). Their last payment goes as its day
-   and what it was for, never its sum. Skin and allergies are never read (`src/domain/clients/profile-to-tell.ts`). Nothing
-   typed of an address goes: a call is told the area ops named for their pincode, else its city, the city, and whether we
-   serve it.
+   and what it was for, never its sum. Skin and allergies are never read (`src/domain/clients/profile-to-tell.ts`). An address
+   goes as they gave it, landmark and all, but for any part that holds a code, a key, a lock, a password, an account, an
+   e-mail or a long number; how to get in, which is kept apart, is never read. The area and whether we serve it are by what
+   we hold of the city the console has them in, as staff may have set another since they gave a pincode.
    A visit done and to be paid by UPI is told as paid and not yet recorded, never as due.
 8. **Somebody with no name is called without one,** "Hi, this is Asha", and asked for it once. An opening line that cannot
    be read so is neither saved nor approved (`withoutName`, `src/policy/call-words.ts`).
 9. **The first name they give fills an empty name alone,** entered in the history as said on a call, with the call. Any
    they gave is told with the call's answers, so one that differs from ours can be read there. It is kept only where
-   we asked for it and a turn of theirs is the answer itself: the name, alone or in the words that go with one, as "my name
+   a line of ours asks for it, not one that only speaks of it, and their next is the answer itself: the name, alone or in the words that go with one, as "my name
    is" or "bol raha hoon", and nothing else; and only where it has two letters or more and is no
    everyday word, greeting, refusal, relation or role in either script (`src/policy/said-names.ts`). In any doubt
    none is kept, and the next call asks again.
@@ -65,7 +67,7 @@ their hair and what they wrote to us, and all of it would reach a company outsid
 
 - **Every detail to every kind:** a reminder of a visit has no use for what somebody owes.
 - **Cutting the words that tell of an allergy out of a note:** what is left may say it still.
-- **The street as typed, but for ways in and numbers:** a name or a way in can be put in words no list has.
+- **The city in place of the address:** a kind may need to say where the technician comes, and the address is theirs.
 - **A list of what may not go in a note:** two reviews each found names, prices and ways in that no list had.
 
 ## Consequences

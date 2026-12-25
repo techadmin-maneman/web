@@ -161,6 +161,11 @@ it.each<readonly [string, State, Partial<typeof WELL> | object]>([
   ["was never chosen", { kinds: [demo, READY] }, NONE],
   ["is retired", { kind: "demo", kinds: [READY] }, NONE],
   [
+    "was never chosen, its branch asking what its words from before do not find out",
+    { kinds: [demo, READY], had: 0 },
+    { ...NONE, branch: [copy.answerGone, ...NONE.drawer], goes: ["else"] },
+  ],
+  [
     "was never chosen, with none approved yet",
     { kinds: [] },
     {

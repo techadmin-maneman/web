@@ -71,7 +71,7 @@ describe("each detail", () => {
       "last_payment",
     ]);
     expect(all.split("\n")).toEqual([
-      "- City: Gurgaon",
+      '- Address: "House 4417, Tower C, Sector 65, Gurgaon, 122018"',
       "- Day of their visit: Thu 8 Oct",
       expect.stringMatching(/^- Time of their visit: the technician arrives 11:30 am–/),
       "- Technician's first name: Vikram",
@@ -125,31 +125,73 @@ describe("each detail", () => {
     expect(all).toContain("Day of their visit: Wed 13 Jan 2027");
   });
 
-  it("says where they live by what we hold of their pincode, and nothing they typed", async () => {
+  it("gives their address as they gave it, and the area as we hold it", async () => {
     await ourPincode("Lake Side", STAFF);
-    const typed = { flat: "Flat zq", floor: "zq", tower: "Tower zq", line1: "zq Court", line2: "Ask zq for the key" };
-    await anAddress(PERSON, { ...typed, locality: "zq Nagar", city: "zq City", landmark: "Next to zq Bank" });
+    const typed = { line2: "Second Lane", locality: "Sector 65", landmark: "Next to the bank" };
+    await anAddress(PERSON, { ...typed, access_notes: "Ask Zyxwort at the gate" });
     expect((await told(["area", "area_served", "address"])).split("\n")).toEqual([
       "- Area: Lake Side",
       "- Whether we serve their area: yes",
-      "- City: Gurgaon",
+      '- Address: "House 4417, Tower C, Second Lane, Sector 65, Landmark: Next to the bank, Gurgaon, 122018"',
     ]);
+  });
+
+  it.each([
+    ["flat", "Flat 12, code 4417"],
+    ["floor", "2, key with guard"],
+    ["tower", "Tower D, 98100 00062"],
+    ["line1", "4 Lotus Court, side lock 12"],
+    ["line2", "someone@example.com"],
+    ["locality", "Sector 65, account 4417"],
+    ["landmark", "Password lotus"],
+    ["city", "Gurgaon, call 98100 00062"],
+  ])("leaves out the %s that holds a way in, and gives the rest", async (part, typed) => {
+    const all = { flat: "zq-flat", floor: "zq-floor", tower: "zq-tower", line1: "zq-line1", line2: "zq-line2" };
+    await anAddress(PERSON, {
+      ...all,
+      locality: "zq-locality",
+      landmark: "zq-landmark",
+      city: "zq-city",
+      [part]: typed,
+    });
+    const said = await told(["address"]);
+    const parts = ["flat", "floor", "tower", "line1", "line2", "locality", "landmark", "city"];
+    const kept = parts.filter((each) => each !== part).map((each) => `zq-${each}`);
+    expect(said.match(/zq-\w+/g)).toEqual(kept);
+    expect(said).not.toMatch(/4417|98100|lock|key|@|assword/);
+    expect(said).toContain("122018");
   });
 
   it("gives the city where we have not named the area", async () => {
     await ourPincode("Post Office 18");
     await anAddress(PERSON, { locality: "zq Nagar" });
-    expect(await told(["area", "address"])).toBe("- Area: Gurgaon\n- City: Gurgaon");
+    expect(await told(["area"])).toBe("- Area: Gurgaon");
   });
 
-  it("knows no area or city of a pincode we do not hold, whatever they typed", async () => {
+  it("knows no area of a pincode we do not hold, whatever they typed", async () => {
     await anAddress(PERSON, { pincode: "999999", locality: "zq Nagar", city: "zq City" });
     await run("UPDATE people SET said_city = 'zq Town' WHERE id = ?1", PERSON);
-    expect((await told(["area", "area_served", "address"])).split("\n")).toEqual([
-      "- Area: not known",
-      "- Whether we serve their area: not yet",
-      "- City: not known",
-    ]);
+    expect(await told(["area", "area_served"])).toBe("- Area: not known\n- Whether we serve their area: not yet");
+  });
+
+  it.each([
+    ["another city of ours", "Delhi", "- Area: Delhi\n- Whether we serve their area: not known"],
+    ["elsewhere", "elsewhere", "- Area: not known\n- Whether we serve their area: not known"],
+    ["the pincode's own", "Gurgaon", "- Area: Lake Side\n- Whether we serve their area: yes"],
+  ])("goes by the city staff set, whatever pincode they gave: %s", async (_which, city, said) => {
+    await ourPincode("Lake Side", STAFF);
+    await run("INSERT INTO serviceable_pincodes (pincode, area, city, served) VALUES ('110001', 'x', 'Delhi', 1)");
+    await run("UPDATE people SET pincode = '122018', said_city = ?2 WHERE id = ?1", PERSON, city);
+    expect(await told(["area", "area_served"])).toBe(said);
+  });
+
+  it("says no more than the city of an old visit where the pincode they have now is none of ours", async () => {
+    await ourPincode("Lake Side", STAFF);
+    const { id: technician } = await aTechnician({ name: "Vikram Sethi" });
+    const visit = { person_id: PERSON, technician_id: technician ?? "", status: "completed" } as const;
+    await aVisit({ ...visit, service_pincode: "122018", window_start: after(-9 * 24 * 60).toISOString() });
+    await anAddress(PERSON, { pincode: "999999" });
+    expect(await told(["area", "area_served"])).toBe("- Area: Gurgaon\n- Whether we serve their area: not known");
   });
 
   it("names no technician who may still change", async () => {
@@ -162,7 +204,7 @@ describe("each detail", () => {
   it("says what there is none of, apart from what is not known", async () => {
     const all = await told(["visit_day", "service_due", "amount_due", "last_payment", "bought", "address"]);
     expect(all.split("\n")).toEqual([
-      "- City: not known",
+      "- Address: not known",
       "- Day of their visit: none booked",
       "- Next service due: not known",
       "- Amount due: nothing",
@@ -211,7 +253,7 @@ describe("their chat", () => {
   beforeEach(chatting);
 
   it("goes oldest first, with no message of the machine's and no note", async () => {
-    await says(-20, "We come on Friday", { direction: "out", author: STAFF });
+    await says(-20, "We come on Sunday", { direction: "out", author: STAFF });
     await says(-30, "When can you come?");
     await says(-19, "We are closed now", { direction: "out", author: AUTO_REPLY });
     await says(-18, "Chat was closed", { direction: "note", author: "system" });
@@ -219,7 +261,7 @@ describe("their chat", () => {
     expect((await told(["chats"])).split("\n")).toEqual([
       "- Recent chat, oldest first:",
       '  - Mon 5 Oct. They wrote: "When can you come?"',
-      '  - Mon 5 Oct. We wrote: "We come on Friday"',
+      '  - Mon 5 Oct. We wrote: "We come on Sunday"',
     ]);
   });
 
@@ -236,10 +278,10 @@ describe("their chat", () => {
        VALUES ('r', 'DEV1', ?1, 'x', 'consultation', 'x', 'x')`,
       PERSON,
     );
-    const all = ["vikram was late", "meher called me", "devraj has one too", "all fine"];
+    const all = ["vikram was here", "meher called me", "devraj has one too", "all ok"];
     for (const [at, text] of all.entries()) await says(at - 50, text);
     const given = await told(["chats"]);
-    expect(all.filter((text) => given.includes(text))).toEqual(["all fine"]);
+    expect(all.filter((text) => given.includes(text))).toEqual(["all ok"]);
   });
 
   it("does not go where the names it may not say cannot be read", async () => {
@@ -286,6 +328,21 @@ describe("a call as it is claimed", () => {
     await line.minute(1);
     expect(line.asked).toEqual([]);
     expect(await stands()).toBeNull();
+  });
+
+  it("rings nobody where they are erased as their visit is looked at again", async () => {
+    const line = await aCallOfAKind({ told: ["visit_day"] });
+    const looksAgain = onceItReads("c.kind_version IS (SELECT a.kind_version", () => {
+      again.db = onceItReads("AS under_way", erased);
+      return Promise.resolve();
+    });
+    const again = { db: looksAgain };
+    await line.minute(0, {
+      prepare: (sql: string) => again.db.prepare(sql),
+      batch: env.DB.batch.bind(env.DB),
+    } as D1Database);
+    expect(line.asked).toEqual([]);
+    expect(await env.DB.prepare("SELECT erased_at IS NOT NULL AS gone FROM people").first("gone")).toBe(1);
   });
 
   it("rings nobody where they ask us to stop while it is briefed", async () => {

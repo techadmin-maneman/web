@@ -28,6 +28,10 @@ const lostNamed = (flow: FlowView, { answer, choice }: FlowView["lost"][number])
   choice,
 });
 
+/** That a call has no kind, or that there is none to give it. */
+const saysNoKind = ({ call_kinds: kinds }: FlowView): string =>
+  kinds.length > 0 ? notes.none : `${callSaid.kind.unapproved}.`;
+
 /** What is said over a call's kind: what holds the flow back, for whoever may put it right, then whether calls wait. */
 export function kindNotes(
   flow: FlowView,
@@ -37,8 +41,7 @@ export function kindNotes(
   const kind = kindOf(flow.call_kinds, step.call_kind);
   if (kind === undefined) {
     if (!mayChange) return [];
-    if (flow.call_kinds.length > 0) return [{ tone: "warning", words: notes.none }];
-    return [{ tone: "warning", words: `${callSaid.kind.unapproved}.`, leads: true }];
+    return [{ tone: "warning", words: saysNoKind(flow), ...(flow.call_kinds.length === 0 && { leads: true }) }];
   }
   const gone = flow.lost.filter(({ call: asked }) => asked === step.id);
   const had = kindOf(flow.call_kinds, call?.going?.words.call_kind);
@@ -65,7 +68,8 @@ export function lostNote(flow: FlowView, branch: string): string | null {
   const gone = flow.lost.filter(({ step }) => step === branch);
   const says = [...new Set(gone.map(({ call }) => call))].map((call) => {
     const names = gone.filter((each) => each.call === call).map((each) => lostNamed(flow, each));
-    return notes.lostHere(kindName(flow, call) ?? "", names);
+    const kind = kindName(flow, call);
+    return kind === null ? saysNoKind(flow) : notes.lostHere(kind, names);
   });
   return says.length === 0 ? null : says.join(" ");
 }

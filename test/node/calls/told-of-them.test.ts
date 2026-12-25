@@ -133,7 +133,10 @@ const MAY_GO: Readonly<Record<Detail, readonly string[]>> = {
   lead_or_client: [],
   area: ["serviceable_pincodes.area"],
   area_served: [],
-  address: ["serviceable_pincodes.city"],
+  // As they gave it; never how to get in. Its pincode is held the same as ours, so it has no mark.
+  address: ["city", "flat", "floor", "landmark", "line1", "line2", "locality", "tower"].map(
+    (column) => `addresses.${column}`,
+  ),
   visit_day: [],
   visit_time: [],
   technician_first_name: ["technicians.name"],
