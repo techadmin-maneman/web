@@ -46,7 +46,7 @@
 }
 
 .state {
-  color: var(--muted);
+  color: var(--ui-text-muted);
 }
 
 .page > .group > .part {
@@ -65,9 +65,11 @@
   background: var(--surface);
 }
 
+/* No dots: a menu's item is a list's, shown out of its list. */
 .ink {
   background: var(--surface);
   color: var(--on-surface);
+  list-style: none;
 }
 
 /* A box around a sample that changes nothing about how the part lies in it. */
@@ -99,4 +101,26 @@
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* A dialog's frame is its caller's. */
+.dialog {
+  padding: var(--sp-24);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--ui-ground);
+  color: var(--ui-text);
+}
+
+/* The before layer, laid over the after one. */
+.over {
+  position: absolute;
+  inset: 0;
+}
+
+/* The brand's marks take the size and the colour of where they stand. */
+.mark {
+  width: auto;
+  height: var(--sp-24);
+  fill: currentcolor;
 }

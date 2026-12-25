@@ -16,7 +16,7 @@ import { TimeChoice } from "../TimeChoice.tsx";
 import { TimePicker } from "../TimePicker.tsx";
 import { ToggleButton } from "../ToggleButton.tsx";
 import { typeLook } from "../type.ts";
-import styles from "./library-page.module.css";
+import { FacesDrawn } from "./faces.tsx";
 import { EVERY_GROUND, Force, Kept, nothing, opening, PressedOpen, shown, touched, type Sample } from "./sample.tsx";
 import { DAYS, FIELDS, LONG_LINE, LONG_NAME, STATES } from "./words.ts";
 
@@ -43,20 +43,12 @@ const periodField = (props: { start: DayRange; error?: string; off?: boolean }) 
   </Kept>
 );
 
-const time = (props: { start: string; error?: string; off?: boolean; quarters?: boolean }) => (
+const time = (props: { start: string; error?: string; off?: boolean }) => (
   <Kept start={props.start}>
     {(value, keep) => (
       <Field label={DAYS.start} error={props.error}>
         {(control) => (
-          <TimePicker
-            {...control}
-            now
-            label={DAYS.start}
-            quarters={props.quarters ?? false}
-            disabled={props.off ?? false}
-            value={value}
-            onTime={keep}
-          />
+          <TimePicker {...control} now label={DAYS.start} disabled={props.off ?? false} value={value} onTime={keep} />
         )}
       </Field>
     )}
@@ -94,13 +86,15 @@ const ASKED = { stage: true, remedies: true, skin: true };
 const questions = (start: HairAnswers, missed: string | null) => (
   <Kept start={start}>
     {(answers, keep) => (
-      <HairQuestions
-        asked={ASKED}
-        answers={answers}
-        words={HAIR_QUESTION_WORDS}
-        missed={{ stage: missed, remedies: null }}
-        onAnswers={keep}
-      />
+      <FacesDrawn>
+        <HairQuestions
+          asked={ASKED}
+          answers={answers}
+          words={HAIR_QUESTION_WORDS}
+          missed={{ stage: missed, remedies: null }}
+          onAnswers={keep}
+        />
+      </FacesDrawn>
     )}
   </Kept>
 );
@@ -155,9 +149,6 @@ export const days: readonly Sample[] = [
     [STATES.off, () => time({ start: "10:30", off: true })],
   ]),
   opening("TimePicker", STATES.open, "time", () => <PressedOpen>{time({ start: "10:30" })}</PressedOpen>),
-  opening("TimePicker", "Open, quarter hours", "time-quarters", () => (
-    <PressedOpen>{time({ start: "10:30", quarters: true })}</PressedOpen>
-  )),
   ...shown("Segmented", [
     ...touched(() => (
       <Kept<"day" | "week" | "month" | null> start="day">
@@ -259,8 +250,15 @@ export const days: readonly Sample[] = [
   ),
   ...shown("StarRating", [
     [STATES.empty, () => <StarRating label={DAYS.stars} starLabel={DAYS.star} value={null} onRate={nothing} />],
-    [STATES.chosen, () => <StarRating label={DAYS.stars} starLabel={DAYS.star} value={4} onRate={nothing} />],
-    [STATES.viewOnly, () => <StarRating label={DAYS.stars} starLabel={DAYS.star} value={5} />],
+    [
+      STATES.hover,
+      () => (
+        <Force as="hover" at={3}>
+          <StarRating label={DAYS.stars} starLabel={DAYS.star} value={null} onRate={nothing} />
+        </Force>
+      ),
+    ],
+    [STATES.viewOnly, () => <StarRating label={DAYS.stars} starLabel={DAYS.star} value={4} />],
     [STATES.off, () => <StarRating disabled label={DAYS.stars} starLabel={DAYS.star} value={null} onRate={nothing} />],
   ]),
   ...shown("HairQuestions", [

@@ -219,7 +219,7 @@ export const SAID = {
   refundBody: "It reaches their card in 5 to 7 working days.",
   refundLines: ["Service visit, Sat 26 Dec", "Rs. 2,000 back to the card"],
   refundWarning: "This can’t be undone.",
-  loading: "Loading payments",
+  loading: "Loading payments…",
   failed: "Payments didn’t load.",
   none: "No visits booked",
   noneDetail: "Book the next one and it shows here.",

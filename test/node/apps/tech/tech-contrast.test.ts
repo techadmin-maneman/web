@@ -148,7 +148,6 @@ const REDRAWN = [
   // Its "Signing out…" alone: the ink ground while it asks whether there is a session is its stylesheet's still.
   "apps/tech/src/App.tsx",
   "apps/tech/src/frame/safety.module.css",
-  "apps/tech/src/parts/",
   "apps/tech/src/styles/look.css",
   "apps/tech/src/today/",
   "apps/tech/src/me/",

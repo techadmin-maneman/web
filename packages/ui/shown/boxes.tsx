@@ -27,25 +27,14 @@ import { SelectField, TextField } from "../FieldRows.tsx";
 import { FilePick } from "../FilePick.tsx";
 import { MobileInput } from "../MobileInput.tsx";
 import { PhotoPick } from "../PhotoPick.tsx";
-import { QrCamera, ScanField } from "../ScanField.tsx";
+import { ScanField } from "../ScanField.tsx";
 import { SearchInput } from "../SearchInput.tsx";
 import { Stepper } from "../Stepper.tsx";
 import { Switch } from "../Switch.tsx";
 import { WordsField } from "../WordsField.tsx";
 import styles from "./library-page.module.css";
-import {
-  EVERY_GROUND,
-  Force,
-  Kept,
-  nothing,
-  opening,
-  shown,
-  Stage,
-  touched,
-  type Ground,
-  type Sample,
-} from "./sample.tsx";
-import { ACTS, FIELDS, LONG_LINE, LONG_NAME, PEOPLE, STATES } from "./words.ts";
+import { EVERY_GROUND, Force, Kept, nothing, shown, Stage, touched, type Ground, type Sample } from "./sample.tsx";
+import { FIELDS, LONG_LINE, LONG_NAME, PEOPLE, STATES } from "./words.ts";
 
 /** A box in its field, with what it says beneath or what is wrong with it. */
 const boxed = (box: (control: FieldControl) => React.ReactNode, said: { hint?: string; error?: string } = {}) => (
@@ -408,5 +397,4 @@ export const boxes: readonly Sample[] = [
       ),
     ],
   ]),
-  opening("QrCamera", "No camera", "qr-camera", () => <QrCamera words={FIELDS.scan} onRead={nothing} />),
 ];

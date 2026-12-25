@@ -18,8 +18,8 @@ export const LISTS = {
   payments: "Payments",
   nothing: "No payments yet",
   orders: [
-    { name: "Order PO-118", meta: keptWhole("20 pieces"), amount: 84_000 },
-    { name: "Order PO-117", meta: keptWhole("12 pieces"), amount: 62_000 },
+    { name: "Order PO-118", meta: keptWhole("20 strips"), amount: 84_000 },
+    { name: "Order PO-117", meta: keptWhole("12 strips"), amount: 62_000 },
   ],
   pieces: [
     { name: "Natural, 8 x 10 in", count: 12 },

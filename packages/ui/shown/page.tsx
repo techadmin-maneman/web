@@ -137,6 +137,16 @@ const texts = (
   </>
 );
 
+/** The menu's own parts stand on its navy. */
+const ON_INK = ["ink"] as const;
+
+const twoTiles = (
+  <>
+    <StatTile label={FRAME.tiles[0].label} value={14} />
+    <StatTile label={FRAME.tiles[1].label} value={3} />
+  </>
+);
+
 export const page: readonly Sample[] = [
   ...shown("PageHeader", [
     [
@@ -208,9 +218,16 @@ export const page: readonly Sample[] = [
       ),
     ],
   ]),
-  ...shown("TabBarItem", [
-    [STATES.rest, () => <TabBarItem to={here} icon={ACTION_ICONS.house} name={FRAME.items[0].name} current={false} />],
-  ]),
+  ...shown(
+    "TabBarItem",
+    [
+      [
+        STATES.rest,
+        () => <TabBarItem to={here} icon={ACTION_ICONS.house} name={FRAME.items[0].name} current={false} />,
+      ],
+    ],
+    ["page", "ink"],
+  ),
   ...shown("ActionBar", [
     [
       STATES.rest,
@@ -239,39 +256,63 @@ export const page: readonly Sample[] = [
     [STATES.open, () => nav(false)],
     [STATES.folded, () => nav(true)],
   ]),
-  ...shown("NavGroup", [[STATES.rest, () => <NavGroup label={FRAME.groups[0]}>{navItems.slice(0, 2)}</NavGroup>]]),
-  ...shown("NavItem", [
-    ...touched(() => <NavItem to={here} icon={ACTION_ICONS.house} name={FRAME.items[0].name} current={false} />),
-    [STATES.chosen, () => <NavItem current to={here} icon={ACTION_ICONS.house} name={FRAME.items[0].name} count={4} />],
-  ]),
-  ...shown("NavSubItems", [
+  ...shown(
+    "NavGroup",
+    [[STATES.rest, () => <NavGroup label={FRAME.groups[0]}>{navItems.slice(0, 2)}</NavGroup>]],
+    ON_INK,
+  ),
+  ...shown(
+    "NavItem",
     [
-      STATES.rest,
-      () => (
-        <NavSubItems label={FRAME.groups[1]}>
-          <NavSubItem to={here} name={FRAME.people[0]} current={false} />
-        </NavSubItems>
-      ),
+      ...touched(() => <NavItem to={here} icon={ACTION_ICONS.house} name={FRAME.items[0].name} current={false} />),
+      [
+        STATES.chosen,
+        () => <NavItem current to={here} icon={ACTION_ICONS.house} name={FRAME.items[0].name} count={4} />,
+      ],
     ],
-  ]),
-  ...shown("NavSubItem", [
-    [STATES.rest, () => <NavSubItem to={here} name={FRAME.people[0]} current={false} />],
-    [STATES.chosen, () => <NavSubItem current to={here} name={FRAME.people[0]} />],
-  ]),
+    ON_INK,
+  ),
+  ...shown(
+    "NavSubItems",
+    [
+      [
+        STATES.rest,
+        () => (
+          <NavSubItems label={FRAME.groups[1]}>
+            <NavSubItem to={here} name={FRAME.people[0]} current={false} />
+          </NavSubItems>
+        ),
+      ],
+    ],
+    ON_INK,
+  ),
+  ...shown(
+    "NavSubItem",
+    [
+      [STATES.rest, () => <NavSubItem to={here} name={FRAME.people[0]} current={false} />],
+      [STATES.chosen, () => <NavSubItem current to={here} name={FRAME.people[0]} />],
+    ],
+    ON_INK,
+  ),
   ...shown(
     "NavButton",
     touched(() => <NavButton icon={ACTION_ICONS.panelLeft} name={FRAME.fold} onClick={nothing} />),
+    ON_INK,
   ),
-  ...shown("NavAccount", [
+  ...shown(
+    "NavAccount",
     [
-      STATES.rest,
-      () => (
-        <NavAccount label={FRAME.account} initials="KB" name={PEOPLE.karan} detail={FRAME.signedIn}>
-          {(close) => <PopoverItem onClick={close}>{FRAME.signOut}</PopoverItem>}
-        </NavAccount>
-      ),
+      [
+        STATES.rest,
+        () => (
+          <NavAccount label={FRAME.account} initials="KB" name={PEOPLE.karan} detail={FRAME.signedIn}>
+            {(close) => <PopoverItem onClick={close}>{FRAME.signOut}</PopoverItem>}
+          </NavAccount>
+        ),
+      ],
     ],
-  ]),
+    ON_INK,
+  ),
   ...shown("SettingsLayout", [
     [
       STATES.rest,
@@ -391,30 +432,12 @@ export const page: readonly Sample[] = [
       ),
     ],
   ]),
-  ...shown("Columns", [
-    [
-      STATES.rest,
-      () => (
-        <Columns>
-          <StatTile label={FRAME.tiles[0].label} value={14} />
-          <StatTile label={FRAME.tiles[1].label} value={3} />
-        </Columns>
-      ),
-    ],
-  ]),
+  ...shown("Columns", [[STATES.rest, () => <Columns>{twoTiles}</Columns>]]),
   ...shown(
     "Split",
-    (["side", "wide", "even"] as const).map((look) => [
-      `Look: ${look}`,
-      () => (
-        <Split look={look}>
-          <StatTile label={FRAME.tiles[0].label} value={14} />
-          <StatTile label={FRAME.tiles[1].label} value={3} />
-        </Split>
-      ),
-    ]),
+    (["side", "wide", "even"] as const).map((look) => [`Look: ${look}`, () => <Split look={look}>{twoTiles}</Split>]),
   ),
-  ...shown("Mark", [[STATES.rest, () => <Mark />]], EVERY_GROUND),
-  ...shown("Wordmark", [[STATES.rest, () => <Wordmark />]], EVERY_GROUND),
+  ...shown("Mark", [[STATES.rest, () => <Mark className={styles.mark} />]], EVERY_GROUND),
+  ...shown("Wordmark", [[STATES.rest, () => <Wordmark className={styles.mark} />]], EVERY_GROUND),
   ...shown("Lockup", [[STATES.rest, () => <Lockup label={FRAME.brand} />]], EVERY_GROUND),
 ];

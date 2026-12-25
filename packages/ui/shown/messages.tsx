@@ -1,7 +1,7 @@
 // The library page's messages and questions (./LibraryPage.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { ICONS } from "@maneman/brand/icons";
+import { GLYPHS } from "@maneman/brand/icons";
 import { Button } from "../Button.tsx";
 import { CheckLine, CheckPanel, CheckWarning } from "../CheckPanel.tsx";
 import { DeleteAction } from "../DeleteAction.tsx";
@@ -27,7 +27,7 @@ import { ACTS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 const CARD_AND_INK: readonly Ground[] = ["card", "ink"];
 
 function Breaks(): never {
-  throw new Error("The library page's own, to show what is drawn in a broken part's place.");
+  throw new Error("The library page’s own, to show what is drawn in a broken part’s place.");
 }
 
 const book = (
@@ -47,10 +47,18 @@ const failed = (ground: Ground) => (
   />
 );
 
+/** A write refused, and what its form says of it. */
+const REFUSED = { code: "refused" };
+const REFUSALS = { refused: SAID.wrong };
+
 export const messages: readonly Sample[] = [
   opening("Toast", STATES.rest, "message", () => <Toast>{SAID.removed}</Toast>),
-  opening("Toast", STATES.icon, "message-icon", () => <Toast icon={ICONS.tick}>{SAID.saved}</Toast>),
-  opening("Toast", "Across the window", "message-wide", () => <Toast fullWidth>{SAID.noSignal}</Toast>),
+  opening("Toast", STATES.icon, "message-icon", () => (
+    <Toast fullWidth icon={GLYPHS.cloudOff}>
+      {SAID.noSignal}
+    </Toast>
+  )),
+  opening("Toast", "Across the window", "message-wide", () => <Toast fullWidth>{SAID.saved}</Toast>),
   opening("Toast", STATES.lines, "message-lines", () => <Toast>{LONG_LINE}</Toast>),
   ...shown("Notice", [
     ["For information", () => <Notice>{SAID.gst}</Notice>],
@@ -83,10 +91,8 @@ export const messages: readonly Sample[] = [
     ["In a line", () => <Refusal inline said={SAID.wrong} />],
     [STATES.lines, () => <Refusal said={LONG_LINE} />],
   ]),
-  ...shown("FormRefusal", [
-    [STATES.wrong, () => <FormRefusal errors={{ price: SAID.wrong }} failure={null} boxes={[]} />],
-  ]),
-  ...shown("Refused", [[STATES.wrong, () => <Refused failed={null} errors={{ price: SAID.wrong }} />]]),
+  ...shown("FormRefusal", [[STATES.wrong, () => <FormRefusal errors={REFUSALS} failure={REFUSED} boxes={[]} />]]),
+  ...shown("Refused", [[STATES.wrong, () => <Refused failed={REFUSED} errors={REFUSALS} />]]),
   ...shown("Missing", [
     [STATES.wrong, () => <Missing id="library-missing" what={SAID.waits} />],
     [STATES.empty, () => <Missing id="library-not-missing" what={null} />],
