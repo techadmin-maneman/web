@@ -278,6 +278,13 @@ export function spilt(page: Page, within: string): Promise<string[]> {
           const edge = box.getBoundingClientRect();
           // Words for a screen reader alone stand in a box of a pixel; dots say that there is more.
           if (edge.width <= 2 || edge.height <= 2) break;
+          // What is scrolled to is not cut: a long body, in its sheet or its drawer.
+          if (
+            ["auto", "scroll"].includes(overflowY) &&
+            lines.every(({ top, bottom }) => bottom > edge.bottom || top < edge.top)
+          ) {
+            break;
+          }
           const over = lines.some(
             ({ left, right, top, bottom }) =>
               (overflowX !== "visible" &&

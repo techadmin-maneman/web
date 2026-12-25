@@ -88,13 +88,13 @@ const pick = (names: readonly string[], typed?: string) => {
   return (close: () => void) => (typed === undefined ? list(close) : <TypedIn words={typed}>{list(close)}</TypedIn>);
 };
 
-const pickMenu = (names: readonly string[], typed?: string) => (
-  <PressedOpen>
-    <Popover look="field" align="start" label={ACTS.assign} button={ACTS.assign}>
-      {pick(names, typed)}
-    </Popover>
-  </PressedOpen>
+const pickButton = (names: readonly string[], typed?: string) => (
+  <Popover look="field" align="start" label={ACTS.assign} button={ACTS.assign}>
+    {pick(names, typed)}
+  </Popover>
 );
+
+const pickMenu = (names: readonly string[], typed?: string) => <PressedOpen>{pickButton(names, typed)}</PressedOpen>;
 
 const cityMenu = () => (
   <Kept<string> start={FIELDS.cities[0]}>
@@ -349,8 +349,9 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
         </div>
       ),
     ],
-    over(() => searched(FIELDS.cities[0], clientsFound), 1),
-    pressed(() => searched(FIELDS.cities[0], clientsFound), 1),
+    // The first is marked already, as the pointer would mark it.
+    over(() => searched(FIELDS.cities[0], clientsFound), 2),
+    pressed(() => searched(FIELDS.cities[0], clientsFound), 2),
   ]),
   opening("SearchMenu", STATES.open, "search", () => searched(FIELDS.cities[0], clientsFound)),
   opening("SearchMenu", STATES.empty, "search-empty", () => searched(PEOPLE.rohan, [])),
@@ -360,6 +361,7 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
     [STATES.rest, () => pick(PEOPLE.many.slice(0, 3))(nothing)],
     pressed(() => pick(PEOPLE.many.slice(0, 3))(nothing), 1),
     reached(() => pick(PEOPLE.many.slice(0, 3))(nothing)),
+    ["Closed", () => pickButton(PEOPLE.many)],
   ]),
   opening("PickList", STATES.open, "pick", () => pickMenu(PEOPLE.many.slice(0, 3))),
   opening("PickList", "Over ten", "pick-long", () => pickMenu(PEOPLE.many)),
