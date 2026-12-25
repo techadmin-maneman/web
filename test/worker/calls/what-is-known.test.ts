@@ -70,6 +70,49 @@ describe("each detail", () => {
     ]);
   });
 
+  it.each([
+    ["starts in ten minutes", 10, "scheduled", "the technician arrives 11:40 am–12:10 pm"],
+    ["started ten minutes ago, and is not begun", -10, "dispatched", "the technician arrives 11:20–11:50 am"],
+    ["is an hour late", -60, "scheduled", "the technician was to arrive 10:30–11 am, and is late"],
+    ["is under way", -60, "in_progress", "under way now"],
+  ] as const)("tells of a visit today that %s", async (_when, minutes, status, time) => {
+    const { id: technician } = await aTechnician({ name: "Vikram Sethi" });
+    const window_start = after(minutes).toISOString();
+    await aVisit({ person_id: PERSON, technician_id: technician ?? "", status, window_start });
+    expect((await told(["visit_day", "visit_time"])).split("\n")).toEqual([
+      "- Day of their visit: today, Mon 5 Oct",
+      `- Time of their visit: ${time}`,
+    ]);
+  });
+
+  it.each([
+    ["is over", { status: "completed", window_start: after(-60).toISOString() }],
+    ["was yesterday's, and never closed", { status: "scheduled", window_start: after(-24 * 60).toISOString() }],
+  ] as const)("says none is booked where their visit %s", async (_when, visit) => {
+    const { id: technician } = await aTechnician({ name: "Vikram Sethi" });
+    await aVisit({ person_id: PERSON, technician_id: technician ?? "", ...visit });
+    expect(await told(["visit_day"])).toBe("- Day of their visit: none booked");
+  });
+
+  it("gives a day of another year with its year", async () => {
+    const lastYear = after(-400 * 24 * 60).toISOString();
+    await aPayment({ person_id: PERSON, kind: "late_fee", amount: 50_000, captured_at: lastYear });
+    await chatting();
+    await says(-400 * 24 * 60, "When can you come?");
+    await run(
+      "INSERT INTO staff_notes (id, person_id, body, written_by, written_at) VALUES ('n', ?1, 'Prefers mornings', ?2, ?3)",
+      PERSON,
+      STAFF,
+      lastYear,
+    );
+    const { id: technician } = await aTechnician({ name: "Vikram Sethi" });
+    const window_start = after(100 * 24 * 60).toISOString();
+    await aVisit({ person_id: PERSON, technician_id: technician ?? "", window_start });
+    const all = await told(["last_payment", "chats", "staff_notes", "visit_day"]);
+    expect(all.match(/Sun 31 Aug 2025/g)).toHaveLength(3);
+    expect(all).toContain("Day of their visit: Wed 13 Jan 2027");
+  });
+
   it("names no technician who may still change", async () => {
     const { id: technician } = await aTechnician({ name: "Vikram Sethi" });
     const start = after(24 * 60).toISOString();
@@ -195,6 +238,37 @@ describe("a call as it is claimed", () => {
     await line.minute(0, onceItReads("captured_at", changes));
     expect(line.asked).toEqual([]);
     expect(await stands()).toMatchObject({ state: "due", tries: 0 });
+  });
+
+  it("rings nobody where their visit moves while it is briefed", async () => {
+    const line = await aCallOfAKind({ told: ["visit_day", "last_payment"] });
+    const { id: technician } = await aTechnician({ name: "Vikram Sethi" });
+    const window_start = after(24 * 60).toISOString();
+    await aVisit({ id: "the-visit", person_id: PERSON, technician_id: technician ?? "", window_start });
+    await run("UPDATE flow_runs SET subject_kind = 'appointment', subject_id = 'the-visit'");
+    const moves = async () => {
+      await run("UPDATE flow_steps_done SET ahead_of = ?1 WHERE step = 'first'", window_start);
+      await run("UPDATE appointments SET window_start = ?1 WHERE id = 'the-visit'", after(48 * 60).toISOString());
+    };
+    await line.minute(0, onceItReads("captured_at", moves));
+    expect(line.asked).toEqual([]);
+    expect(await stands()).toMatchObject({ state: "due", tries: 0 });
+  });
+
+  it("is briefed again where its kind's agent changes while it is briefed, and keeps the version it was told by", async () => {
+    const line = await aCallOfAKind({ told: ["last_payment"] });
+    await line.minute(
+      0,
+      onceItReads("captured_at", () => kindSays({ told: ["bought"] })),
+    );
+    expect(line.asked).toEqual([]);
+    await line.minute(1);
+    expect(line.asked.map(({ about }) => about.split("\n")[0])).toEqual(["- What they bought: nothing"]);
+    const [kept, newest] = await Promise.all([
+      env.DB.prepare("SELECT kind_version FROM calls").first("kind_version"),
+      env.DB.prepare("SELECT kind_version FROM call_agents").first("kind_version"),
+    ]);
+    expect(kept).toBe(newest);
   });
 
   it("rings nobody where they are merged while it is briefed, and is the kept record's", async () => {

@@ -2,11 +2,11 @@
 // its kind picks, each by a read of its own, so one that fails leaves the others. How they are said, and what is held
 // back, is src/policy/call-told.ts.
 
-import { shortDate } from "@maneman/web-kit/dates";
 import { PATCH_NAMES, type PatchKind } from "../../config/patch-kinds.ts";
 import { QUESTIONS_WORDS } from "../../config/questions-form.ts";
-import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
-import { indiaDate } from "../../lib/india-time.ts";
+import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
+import { MINUTE_MS } from "../../lib/durations.ts";
+import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { numbersOfSql } from "../../lib/second-numbers.ts";
 import { timeRange } from "../../lib/time-range.ts";
@@ -25,6 +25,7 @@ import { ourPatchOf, theirPatchNow } from "../clients/worn-patches.ts";
 import { readsHindi } from "../messages/message-language.ts";
 import { arrivalHours } from "../messages/visit-message-text.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
+import { daySaid } from "./day-said.ts";
 import { amountDue, lastPayment, whatTheyBought } from "./known-money.ts";
 
 /** Whom a call is to. */
@@ -40,34 +41,47 @@ export interface ToTell {
 
 type Known = Partial<{ -readonly [Each in keyof Theirs]: Theirs[Each] }>;
 
-const dayOf = (instant: string): string => shortDate(indiaDate(new Date(instant)));
+const dayOf = (instant: string, now: Date): string => daySaid(indiaDate(new Date(instant)), now);
 
 interface NextVisit {
   readonly window_start: string;
+  readonly under_way: number;
   readonly technician: string | null;
 }
 
-/** The visit still to come that the call is of, else their next. A technician who may still change is not named. */
+/**
+ * The visit the call is of, else their next: one still to come, or of today and not over, be it late or under way. A
+ * technician who may still change is not named.
+ */
 const nextVisit = ({ db, now, personId, callId }: ToTell): Promise<NextVisit | null> =>
   db
     .prepare(
-      `SELECT a.window_start, IIF(a.technician_draft = 1, NULL, t.name) AS technician
+      `SELECT a.window_start, a.status = 'in_progress' AS under_way, IIF(a.technician_draft = 1, NULL, t.name) AS technician
        FROM appointments a LEFT JOIN technicians t ON t.id = a.technician_id
-       WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND a.window_start >= ?2 AND ${statusIn("a.status", VISIT_NOT_BEGUN)}
+       WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND a.window_start >= ?2 AND ${statusIn("a.status", VISIT_LIVE)}
        ORDER BY a.id IS (SELECT r.subject_id FROM calls c JOIN flow_runs r ON r.id = c.flow_run_id WHERE c.id = ?3) DESC,
          a.window_start LIMIT 1`,
     )
-    .bind(personId, now.toISOString(), callId)
+    .bind(personId, indiaInstant(indiaDate(now), "00:00").toISOString(), callId)
     .first<NextVisit>();
+
+/** When the technician comes, in the `arrival` minutes from the visit's start; past those, it is late. */
+function arrivalSaid({ window_start: from, under_way: isUnderWay }: NextVisit, arrival: number, now: Date): string {
+  if (isUnderWay === 1) return "under way now";
+  const { start, end } = arrivalHours(new Date(from), arrival);
+  const between = timeRange(start, end);
+  return now.getTime() > Date.parse(from) + arrival * MINUTE_MS
+    ? `the technician was to arrive ${between}, and is late`
+    : `the technician arrives ${between}`;
+}
 
 async function theirVisit(to: ToTell): Promise<Known> {
   const visit = await nextVisit(to);
   if (visit === null) return { visit_day: "none booked", visit_time: "none booked", technician_first_name: null };
   const { bookingRules } = await readOpsInputs(to.db, to.now);
-  const { start, end } = arrivalHours(new Date(visit.window_start), bookingRules.arrival);
   return {
-    visit_day: dayOf(visit.window_start),
-    visit_time: `the technician arrives ${timeRange(start, end)}`,
+    visit_day: `${indiaDate(new Date(visit.window_start)) === indiaDate(to.now) ? "today, " : ""}${dayOf(visit.window_start, to.now)}`,
+    visit_time: arrivalSaid(visit, bookingRules.arrival, to.now),
     technician_first_name: visit.technician === null ? null : firstNameOf(visit.technician),
   };
 }
@@ -120,9 +134,9 @@ async function theirPatch({ db, now, personId }: ToTell): Promise<Known> {
   const like = theirs !== null && isRange(theirs.kind) ? `, like our ${PATCH_NAMES[theirs.kind]}` : "";
   const elsewhere = theirs === null ? null : `one of another brand's${like}`;
   return {
-    fit_date: fitted === null ? null : shortDate(fitted),
+    fit_date: fitted === null ? null : daySaid(fitted, now),
     patch_range: worn?.name ?? elsewhere,
-    service_due: due === null ? null : `${shortDate(due)}${due < indiaDate(now) ? ", which has passed" : ""}`,
+    service_due: due === null ? null : `${daySaid(due, now)}${due < indiaDate(now) ? ", which has passed" : ""}`,
   };
 }
 
@@ -163,9 +177,9 @@ async function whetherClient({ db, personId }: ToTell): Promise<Known> {
   return { lead_or_client: is === null ? null : STAGE[is] };
 }
 
-const staffNotes = async ({ db, personId }: ToTell): Promise<Known> => ({
+const staffNotes = async ({ db, personId, now }: ToTell): Promise<Known> => ({
   staff_notes: (await notesOf(db, personId))
-    .map(({ body, written_at }): Written => ({ on: dayOf(written_at), by: "staff", text: body }))
+    .map(({ body, written_at }): Written => ({ on: dayOf(written_at, now), by: "staff", text: body }))
     .toReversed(),
 });
 
@@ -179,7 +193,7 @@ interface ChatRow {
 }
 
 /** The newest messages of their chats, one from a number of theirs not linked to them yet included; none automatic. */
-async function theirChats({ db, personId }: ToTell): Promise<Known> {
+async function theirChats({ db, personId, now }: ToTell): Promise<Known> {
   const { results } = await db
     .prepare(
       `SELECT m.sent_at, m.direction, m.text FROM conversations c JOIN chat_messages m ON m.conversation_id = c.id
@@ -191,7 +205,7 @@ async function theirChats({ db, personId }: ToTell): Promise<Known> {
     .bind(personId, CHATS_READ)
     .all<ChatRow>();
   const chats = results.map(({ sent_at, direction, text }): Written => {
-    return { on: dayOf(sent_at), by: direction === "in" ? "client" : "staff", text };
+    return { on: dayOf(sent_at, now), by: direction === "in" ? "client" : "staff", text };
   });
   return { chats: chats.toReversed() };
 }
@@ -209,8 +223,8 @@ const READS: readonly (readonly [readonly Detail[], Read])[] = [
   [["fit_date", "patch_range", "service_due"], theirPatch],
   [["hair_profile"], theirHair],
   [["amount_due"], async ({ db, personId, now }) => ({ amount_due: await amountDue(db, personId, now) })],
-  [["last_payment"], async ({ db, personId }) => ({ last_payment: await lastPayment(db, personId) })],
-  [["bought"], async ({ db, personId }) => ({ bought: await whatTheyBought(db, personId) })],
+  [["last_payment"], async ({ db, personId, now }) => ({ last_payment: await lastPayment(db, personId, now) })],
+  [["bought"], async ({ db, personId, now }) => ({ bought: await whatTheyBought(db, personId, now) })],
   [["staff_notes"], staffNotes],
   [["chats"], theirChats],
 ];

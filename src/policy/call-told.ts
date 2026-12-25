@@ -50,6 +50,11 @@ const NAMED: Readonly<Record<Detail, string>> = {
 const TYPED: ReadonlySet<Detail> = new Set<Detail>(["first_name", "full_name", "area", "address"]);
 /** The details whose own words may stand in a note or a message, a name's capital with them. */
 const EXPLAINS = ["first_name", "full_name", "area", "address", "patch_range", "bought"] as const;
+/** Whom we call, when we come and what is due: never cut, however long. */
+const WHOLE: ReadonlySet<Detail> = new Set<Detail>([
+  ...(["first_name", "full_name", "visit_day", "visit_time", "technician_first_name"] as const),
+  ...(["amount_due", "last_payment"] as const),
+]);
 const isList = (detail: Detail): detail is Lists => detail === "staff_notes" || detail === "chats";
 
 /** On one line, with no brace or quote of its own: a provider reads braces as places for what a call brings. */
@@ -70,10 +75,10 @@ function cut(text: string): string {
         .join("")
         .trimEnd()}…`;
 }
-const quoted = (text: string): string => `"${cut(plain(text))}"`;
+const quoted = (text: string): string => `"${text}"`;
 
 const BY = { client: "They wrote", staff: "We wrote" } as const;
-const lineOf = ({ on, by, text }: Written): string => `  - ${plain(on)}. ${BY[by]}: ${quoted(text)}`;
+const lineOf = ({ on, by, text }: Written): string => `  - ${plain(on)}. ${BY[by]}: ${quoted(cut(plain(text)))}`;
 
 /** The notes or messages that may go, each whole. */
 const mayGo = (all: readonly Written[] | null | undefined, others: Names, known: Names): string[] =>
@@ -112,7 +117,8 @@ export function toldOfThem(
           return lines.length === 0 ? `- ${NAMED[detail]}: ${NOT_KNOWN}` : [`- ${NAMED[detail]}:`, ...lines].join("\n");
         }
         const given = plain(theirs[detail] ?? "");
-        const said = TYPED.has(detail) ? quoted(given) : cut(given);
+        const all = WHOLE.has(detail) ? given : cut(given);
+        const said = TYPED.has(detail) ? quoted(all) : all;
         return `- ${NAMED[detail]}: ${given === "" ? NOT_KNOWN : said}`;
       })
       .join("\n");

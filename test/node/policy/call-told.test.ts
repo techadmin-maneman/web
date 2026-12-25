@@ -13,6 +13,11 @@ import {
 } from "../../../src/policy/call-told.ts";
 
 const LISTS: readonly Detail[] = ["staff_notes", "chats"];
+/** What is never cut, as the approved table has it: a name, a visit and money. */
+const WHOLE: readonly Detail[] = [
+  ...(["first_name", "full_name", "visit_day", "visit_time", "technician_first_name"] as const),
+  ...(["amount_due", "last_payment"] as const),
+];
 const wrote = (text: string, by: Written["by"] = "client", on = "3 March"): Written => ({ on, by, text });
 /** A person with a mark of its own in every detail, so that one let through is seen. */
 const ALL = Object.fromEntries(
@@ -62,10 +67,10 @@ describe.each(DETAILS.map((detail) => [detail] as const))("%s", (detail) => {
     expect(told.match(/"/g)?.length ?? 0).toBeLessThanOrEqual(2);
   });
 
-  it("is cut where it is too long, by whole letters", () => {
+  it("is cut where it is too long, by whole letters, unless it is their name, visit or money", () => {
     const told = toldOfThem([detail], only("😀".repeat(DETAIL_AT_MOST * 3)));
-    expect(Array.from(told).length).toBeLessThan(DETAIL_AT_MOST + 80);
-    expect(told).toContain("…");
+    expect(told.includes("…")).toBe(!WHOLE.includes(detail));
+    if (!WHOLE.includes(detail)) expect(Array.from(told).length).toBeLessThan(DETAIL_AT_MOST + 80);
     expect(told).not.toMatch(/[\ud800-\udbff](?![\udc00-\udfff])/);
   });
 });
@@ -125,7 +130,7 @@ describe("details too long together", () => {
 
   it("have room for every other detail at its longest", () => {
     const longest = Object.fromEntries(
-      DETAILS.map((detail) => [detail, LISTS.includes(detail) ? [] : "x".repeat(9999)]),
+      DETAILS.map((detail) => [detail, LISTS.includes(detail) ? [] : "x".repeat(WHOLE.includes(detail) ? 400 : 9999)]),
     );
     expect(toldOfThem(DETAILS, longest as Theirs).length).toBeLessThanOrEqual(TOLD_AT_MOST);
   });

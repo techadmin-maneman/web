@@ -2,12 +2,12 @@
 // paid and what for, and what they bought. What was paid is never said: a fit's payment is its price.
 
 import { rupees } from "@maneman/web-kit/money";
-import { shortDate } from "@maneman/web-kit/dates";
 import { PAYMENT_HELD, statusIn, visitOwnPayment, VISIT_LIVE } from "../../config/statuses.ts";
 import { VISIT_TYPE_NAMES, type VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { heldToPayOf } from "../booking/held-bookings.ts";
 import { owedPayments } from "../money/one-visit-money.ts";
+import { daySaid } from "./day-said.ts";
 
 const NOTHING = "nothing";
 
@@ -43,10 +43,12 @@ export async function amountDue(db: D1Database, personId: string, now: Date): Pr
     ...owed.map(({ purpose, amount, date }) =>
       purpose === "advance"
         ? `${rupees(amount)}, an advance on their fit`
-        : `${rupees(amount)} for their visit of ${shortDate(date)}`,
+        : `${rupees(amount)} for their visit of ${daySaid(date, now)}`,
     ),
-    ...held.map(({ amount, type, date }) => `${rupees(amount)} to book their ${visitName(type)} of ${shortDate(date)}`),
-    ...then.map(({ amount, date }) => `${rupees(amount)} to be paid at their visit on ${shortDate(date)}`),
+    ...held.map(
+      ({ amount, type, date }) => `${rupees(amount)} to book their ${visitName(type)} of ${daySaid(date, now)}`,
+    ),
+    ...then.map(({ amount, date }) => `${rupees(amount)} to be paid at their visit on ${daySaid(date, now)}`),
   ];
   return all.length === 0 ? NOTHING : all.join("; ");
 }
@@ -64,7 +66,7 @@ interface Paid {
 const OTHER_PAYMENTS: Readonly<Record<string, string>> = { late_fee: "a late fee", advance: "an advance on their fit" };
 
 /** The day of their last payment that we hold, and what it was for. */
-export async function lastPayment(db: D1Database, personId: string): Promise<string> {
+export async function lastPayment(db: D1Database, personId: string, now: Date): Promise<string> {
   const paid = await db
     .prepare(
       `SELECT p.kind, COALESCE(p.captured_at, p.created_at) AS at, a.type, (${visitOwnPayment("p")}) AS own
@@ -78,7 +80,7 @@ export async function lastPayment(db: D1Database, personId: string): Promise<str
   const { kind, type, own } = paid;
   const forVisit = type === null ? "a visit" : `their ${visitName(type)}`;
   const what = OTHER_PAYMENTS[kind] ?? (own === 1 ? forVisit : "an add-on");
-  return `${shortDate(indiaDate(new Date(paid.at)))}, for ${what}`;
+  return `${daySaid(indiaDate(new Date(paid.at)), now)}, for ${what}`;
 }
 
 interface Bought {
@@ -87,7 +89,7 @@ interface Bought {
 }
 
 /** The names of what they bought, the newest first: fits and services done, patches made to order, and add-ons. */
-export async function whatTheyBought(db: D1Database, personId: string): Promise<string> {
+export async function whatTheyBought(db: D1Database, personId: string, now: Date): Promise<string> {
   const [visits, orders, extras] = await db.batch<Bought>([
     db
       .prepare(
@@ -116,5 +118,5 @@ export async function whatTheyBought(db: D1Database, personId: string): Promise<
   const byDay = all.toSorted((one, other) => other.at.localeCompare(one.at));
   return byDay.length === 0
     ? NOTHING
-    : byDay.map(({ name, at }) => `${name} (${shortDate(indiaDate(new Date(at)))})`).join("; ");
+    : byDay.map(({ name, at }) => `${name} (${daySaid(indiaDate(new Date(at)), now)})`).join("; ");
 }
