@@ -144,9 +144,40 @@ const short = (page: Page) =>
     });
   });
 
+/** Each box with words of its own, by its place: its size in px, and whether that is a role's most, a share of the screen. */
+const sized = (page: Page) =>
+  page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement("i"));
+    const most = ["title", "tab", "weekday", "day", "drive"].map((role) => {
+      probe.style.fontSize = `var(--type-${role}-max)`;
+      return parseFloat(getComputedStyle(probe).fontSize);
+    });
+    probe.remove();
+    /** In the head every console page shares, which its container names. */
+    const inHead = (node: Element | null): boolean =>
+      node !== null && (getComputedStyle(node).containerName === "page-heading" || inHead(node.parentElement));
+    const place = (node: Element): string =>
+      node.parentElement === null
+        ? ""
+        : `${place(node.parentElement)}/${String([...node.parentElement.children].indexOf(node))}`;
+    return [...document.querySelectorAll<HTMLElement>("body *")].flatMap((box) => {
+      const words = [...box.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.nodeValue);
+      if (words.join("").trim() === "" || box.clientHeight === 0 || box.closest("svg, script, style") !== null)
+        return [];
+      const px = parseFloat(getComputedStyle(box).fontSize);
+      const says = `${box.tagName.toLowerCase()} "${words.join("").trim().slice(0, 40)}"`;
+      const full = most.some((each) => Math.abs(each - px) < 0.1);
+      return [{ at: place(box), says, px, full, title: box.closest("h1") !== null && inHead(box) }];
+    });
+  });
+
 /**
- * The screen with a browser's text size set to `size.text`: nothing spills, nothing scrolls sideways, and no box cuts or
- * lets fall words it holds at the ordinary size. A line cut short on purpose is cut at both.
+ * The screen with a browser's text size set to `size.text`: every word is bigger, but one already at its role's most, and
+ * a console page's title on a short line, whose smaller step may leave it as it was, give or take 1 px
+ * (packages/ui/page-header.module.css); nothing spills, nothing scrolls sideways, and no box cuts or lets fall words it
+ * holds at the ordinary size. A line cut short on purpose is cut at both.
  */
 export async function growsWith(page: Page, size: TextSize, what: string) {
   // Two frames, so what the page draws again for its new size is what is measured.
@@ -160,8 +191,17 @@ export async function growsWith(page: Page, size: TextSize, what: string) {
   await page.setViewportSize({ width: size.width, height: 760 });
   await text(1);
   const before = new Set((await short(page)).map(({ at }) => at));
+  const was = new Map((await sized(page)).map(({ at, px }) => [at, px]));
   await text(size.text);
+  const still = (await sized(page))
+    .filter(({ at, px, full, title }) => !full && px <= (was.get(at) ?? 0) - (title ? 1 : 0))
+    .map(({ says }) => says);
   const cut = (await short(page)).filter(({ at }) => !before.has(at)).map(({ says }) => says);
-  expect({ ...(await spills(page, "body")), cut }, what).toEqual({ spilled: [], sideways: false, cut: [] });
+  expect({ ...(await spills(page, "body")), cut, still }, what).toEqual({
+    spilled: [],
+    sideways: false,
+    cut: [],
+    still: [],
+  });
   await text(1);
 }

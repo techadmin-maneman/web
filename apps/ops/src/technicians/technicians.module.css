@@ -43,7 +43,7 @@ td:has(.base) {
   padding-block: var(--sp-4);
 }
 
-/* Away today, in the small capitals the board letters its own labels in. */
+/* Away today, muted. */
 .away {
   color: var(--ui-text-muted);
 }

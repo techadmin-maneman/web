@@ -10,7 +10,7 @@ export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/app/src/home": 103,
   "apps/app/src/issues": 21,
   "apps/app/src/login": 35,
-  "apps/app/src/payments": 30,
+  "apps/app/src/payments": 32,
   "apps/app/src/photos": 24,
   "apps/app/src/profile": 45,
   "apps/app/src/questions": 6,
@@ -73,7 +73,7 @@ export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/tech/src/waiting": 24,
   "site/src/components": 277,
   "site/src/islands": 248,
-  "site/src/layouts": 4,
+  "site/src/layouts": 5,
   "site/src/pages": 19,
 };
 
@@ -87,7 +87,7 @@ export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/app/src/home": 17,
   "apps/app/src/issues": 1,
   "apps/app/src/login": 2,
-  "apps/app/src/payments": 6,
+  "apps/app/src/payments": 8,
   "apps/app/src/photos": 1,
   "apps/app/src/profile": 6,
   "apps/app/src/refer": 34,
@@ -143,8 +143,9 @@ export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
 
 /** Every size of the apps, the console and the library that no text style has, by file: a new one takes a style instead. */
 export const OWN_SIZES: Readonly<Record<string, readonly string[]>> = {
-  // A count being typed or paid, a clock running, a time to be there by, a count earned.
+  // A count being typed, an amount paid or still owed, a clock running, a time to be there by, a count earned.
   "apps/app/src/payments/entry-screen.module.css": ["--fs-40"],
+  "apps/app/src/payments/payments-screen.module.css": ["--fs-22"],
   "apps/app/src/refer/refer-screen.module.css": ["--fs-24", "--fs-24"],
   "apps/tech/src/job/door.module.css": ["--fs-40"],
   "apps/tech/src/steps/steps.module.css": ["--fs-18", "--fs-22", "--fs-28"],

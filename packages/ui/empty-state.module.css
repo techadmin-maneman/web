@@ -1,4 +1,4 @@
-/* Nothing to show yet (./EmptyState.tsx): on a page, a line in the serif and one beneath it, as the client app's
+/* Nothing to show yet (./EmptyState.tsx): on a page, a large line and one beneath it, as the client app's
    design draws them; in a console panel, a glyph in a ring and the words beneath; in a side card, one muted line. */
 
 @layer base, ui;
@@ -23,7 +23,6 @@
     color: var(--on-surface-muted);
   }
 
-  /* In the app's title font and weight (./base.css): the serif's one weight, or the client's Plex semibold. */
   .first {
     font-weight: var(--weight-semibold);
     font-size: var(--fs-24);

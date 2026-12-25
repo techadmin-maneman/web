@@ -83,6 +83,12 @@
   font-weight: var(--weight-semibold);
 }
 
+/* What is still to pay is the figure its row is read for, larger than a payment made. */
+.money .amount {
+  font-size: var(--fs-22);
+  line-height: var(--lh-100);
+}
+
 /* A payment owed, above the payments made. */
 .owedLabel {
   margin: var(--sp-24) var(--sp-20) 0;

@@ -1,4 +1,4 @@
-/* Figures two to a row inside a panel (./FigureGrid.tsx): each in the serif, its name beneath, or as the app's look
+/* Figures two to a row inside a panel (./FigureGrid.tsx): each large, its name beneath, or as the app's look
    draws them (./base.css). */
 
 @layer base, ui;

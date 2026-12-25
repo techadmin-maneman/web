@@ -1,4 +1,4 @@
-// Nothing to show yet. On a page, the client app's design: one line in the serif and any more beneath it, a glyph above
+// Nothing to show yet. On a page, the client app's design: one large line and any more beneath it, a glyph above
 // where Photos draws one, and a way on beneath. In a console panel, a table or a record's tab, the console redesign's
 // one look (docs/decisions/0328-a-notice-in-its-own-wash.md): a glyph in a ring, a tick unless the caller names
 // another, what there is none of, why beneath where it says, and the way to add the first beneath that, all at the

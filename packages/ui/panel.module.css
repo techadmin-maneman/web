@@ -83,7 +83,7 @@
   /* Over controls that take lines of their own, as far under the panel's edge as a title alone. */
   .titleLine:has(> .title) {
     /* Its controls go beneath it, as larger text has them, before it is broken inside a word. */
-    --local-title: 5rem;
+    --local-title: calc(var(--fs-16) * 5);
     min-width: min(var(--local-title), 100%);
     min-height: calc(var(--sp-48) + var(--sp-4) - 2 * var(--sp-8) - var(--hairline));
   }
