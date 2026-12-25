@@ -64,6 +64,8 @@ function draw(sample: Sample, ground: Ground): Drawn {
     root.unmount();
   });
   box.remove();
+  // The copy of a panel seen leaving, which would stand under the next sample.
+  for (const copy of document.querySelectorAll("[data-leaving]")) copy.remove();
   heard.mockRestore();
   return { name, html, said: said.filter((words) => MISPLACED.test(words)), ids };
 }

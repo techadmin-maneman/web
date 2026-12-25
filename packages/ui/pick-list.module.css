@@ -20,13 +20,12 @@
   .search {
     position: sticky;
     top: calc(-1 * var(--pick-edge));
-    z-index: 1;
     margin-top: calc(-1 * var(--pick-edge));
     padding: calc(var(--pick-edge) + var(--sp-4)) 0 var(--sp-8);
     background: var(--ui-raised);
   }
 
-  .search .box {
+  .search .box.box {
     margin: 0;
     padding-inline: var(--sp-12);
   }
@@ -39,6 +38,8 @@
   }
 
   .list:focus-visible .option[data-marked="true"] {
+    --focus-ring: var(--no-ring);
+
     outline: var(--focus-width) solid var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
@@ -97,12 +98,13 @@
     .root {
       --pick-height: calc(var(--sp-48) + var(--sp-4));
       --pick-pad: var(--sp-12);
-      --pick-edge: 0px;
     }
 
     /* The rows' fill stands out past their words, and the box keeps the sheet's line. */
     .search {
-      margin-inline: var(--sp-12);
+      top: 0;
+      margin: 0 var(--sp-12);
+      padding-top: var(--sp-4);
     }
   }
 }

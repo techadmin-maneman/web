@@ -76,13 +76,13 @@ function usePicking(
   return { typed, type, shown, at, setMarked, onKeyDown };
 }
 
-/** The keyboard goes to it as it opens, and it keeps the width it opened at as it narrows. */
+/** The keyboard goes to it as it opens, on the one chosen, and it keeps the width it opened at as it narrows. */
 function useOpened(root: RefObject<HTMLElement | null>, taker: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     const { current } = root;
     if (current === null) return;
     current.style.setProperty("--pick-width", `${String(current.offsetWidth)}px`);
-    current.querySelector('[data-marked="true"]')?.scrollIntoView({ block: "nearest" });
+    current.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
     taker.current?.focus({ preventScroll: true });
   }, [root, taker]);
 }

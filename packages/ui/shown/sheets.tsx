@@ -35,6 +35,7 @@ import {
   over,
   pressed,
   PressedOpen,
+  reached,
   shown,
   touched,
   TypedIn,
@@ -369,6 +370,7 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
   ...shown("PickList", [
     [STATES.rest, () => pick(PEOPLE.many.slice(0, 3))(nothing)],
     pressed(() => pick(PEOPLE.many.slice(0, 3))(nothing), 1),
+    reached(() => pick(PEOPLE.many.slice(0, 3))(nothing)),
   ]),
   opening("PickList", STATES.open, "pick", () => pickMenu(PEOPLE.many.slice(0, 3))),
   opening("PickList", "Over ten", "pick-long", () => pickMenu(PEOPLE.many)),

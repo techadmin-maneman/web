@@ -54,7 +54,6 @@ describe("how tall a control stands", () => {
       "disclosure",
       "icon-button",
       "popover",
-      "sheet",
       "star-rating",
       "stepper",
       "tabs",
