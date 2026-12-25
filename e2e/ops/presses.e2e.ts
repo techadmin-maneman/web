@@ -68,7 +68,9 @@ const SCREENS: readonly (readonly [name: string, width: number, open: (page: Pag
       await openToSend(page);
       const item = page.getByRole("button", { name: /^Shampoo sachet/ });
       if ((await item.getAttribute("aria-expanded")) === "false") await item.click();
-      const receive = page.getByRole("button", { name: stockTransit.receiveLabel("Shampoo sachet", "Delhi stockroom") });
+      const receive = page.getByRole("button", {
+        name: stockTransit.receiveLabel("Shampoo sachet", "Delhi stockroom"),
+      });
       await receive.scrollIntoViewIfNeeded();
     },
   ],
