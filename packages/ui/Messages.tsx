@@ -245,6 +245,20 @@ function Message(props: {
     };
   }, [said, stays, waits]);
 
+  // A panel's own button pressed: what was said before gives way, or it would lie over the box that press marks, or why
+  // it was refused. One with Undo stays, its only way back.
+  const gives = !said.stays && said.undo === undefined;
+  useEffect(() => {
+    if (!gives) return undefined;
+    const give = ({ target }: Event) => {
+      if (target instanceof Element && target.closest(`${FOOT} button`) !== null) hush(said);
+    };
+    window.addEventListener("click", give, { capture: true });
+    return () => {
+      window.removeEventListener("click", give, { capture: true });
+    };
+  }, [said, gives]);
+
   // Read out once: again where it lands only if it moved before it can have been heard.
   const [first] = useState(() => ({ moved, at: Date.now() }));
   const [heard, setHeard] = useState(false);

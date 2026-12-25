@@ -304,6 +304,39 @@ describe("where it stands", () => {
     vi.restoreAllMocks();
   });
 
+  it("gives way as a panel's own button is pressed, but for one with Undo, and not to what that press says", () => {
+    const press = () => {
+      say({ words: "Not added", tone: "failed" });
+    };
+    const foot = createElement(
+      "div",
+      { "data-panel-foot": "" },
+      createElement("button", { id: "add", onClick: press }),
+    );
+    const quiet = createElement("div", { "data-panel-foot": "" }, createElement("button", { id: "add" }));
+    const pressed = () => {
+      act(() => {
+        document.querySelector<HTMLElement>("#add")?.click();
+      });
+    };
+    const panel = (children: ReactNode) =>
+      createElement(Sheet, { title: "Order", closeLabel: "Close", onClose: () => undefined, children });
+    draw(panel(quiet));
+    tell(() => {
+      say({ words: "Not removed", tone: "failed", again: () => undefined });
+    });
+    pressed();
+    expect(saidNow()).toBeNull();
+    tell(() => {
+      say({ words: "Removed", undo: () => Promise.resolve(null) });
+    });
+    pressed();
+    expect(saidNow()?.words).toBe("Removed");
+    draw(panel(foot));
+    pressed();
+    expect(saidNow()?.words).toBe("Not added");
+  });
+
   // The panel hands the keyboard back to what had it as it opened, which must not stand inside the panel itself.
   it("lets a panel open and close while the keyboard is on its button", () => {
     tell(() => {
