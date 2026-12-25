@@ -54,8 +54,9 @@ export function leave(shown: HTMLElement): () => void {
   for (const each of copy.querySelectorAll("*")) {
     for (const name of ["id", "name", "autofocus"]) each.removeAttribute(name);
   }
-  // A page of its own, or a film, would only start again.
-  for (const each of copy.querySelectorAll("iframe, video, audio")) each.remove();
+  // A page of its own, or a film, would only start again. A dialog open in it, a question asked over it, is no part of
+  // its picture: out of the browser's top layer it would be drawn among its words.
+  for (const each of copy.querySelectorAll("iframe, video, audio, dialog, [data-leaving]")) each.remove();
 
   // Beside the dialog, so it is drawn in the same look; where the page around it goes too, so does the copy.
   shown.after(copy);

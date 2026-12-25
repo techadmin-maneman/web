@@ -120,8 +120,19 @@ for (const leave of [DISMISS.cancel, "Escape"]) {
     await drawer.getByLabel(copy.name).fill("Days and times");
     await goes();
     await expect(page.getByText(unsaved.body([unsaved.of.name]))).toBeVisible();
-    await button(page, unsaved.yes).click();
+    // Both go at once: no question is left among the words of the drawer seen going.
+    const goingWith = await button(page, unsaved.yes).evaluate((yes: HTMLElement) => {
+      yes.click();
+      return new Promise<[number, number]>((resolve) => {
+        requestAnimationFrame(() => {
+          const count = (what: string) => document.querySelectorAll(what).length;
+          resolve([count("[data-leaving]"), count("[data-leaving] :is(dialog, [data-leaving])")]);
+        });
+      });
+    });
+    expect(goingWith).toEqual([1, 0]);
     await expect(drawer).toBeHidden();
+    await expect(button(page, copy.add)).toBeFocused();
     await expect(page).toHaveURL(/\/settings\/library$/);
   });
 }

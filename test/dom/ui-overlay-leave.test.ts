@@ -1,12 +1,13 @@
 // How a panel over the page leaves (packages/ui/overlay-leave.ts, useModal.ts): the dialog is shut at once and the focus
 // back on what opened it, while a copy nothing can press, focus, read out or send is seen going, and gone in time.
 
-import { act, createElement, useState } from "react";
+import { act, createElement, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { leave } from "../../packages/ui/overlay-leave.ts";
+import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
-import { onTopmost } from "../../packages/ui/useModal.ts";
+import { onTopmost, topmost } from "../../packages/ui/useModal.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 openDialogsAsJsdomCan();
@@ -155,6 +156,146 @@ describe("a panel its caller takes away", () => {
     press("opener");
     expect(heard).toHaveBeenCalledTimes(2);
   });
+});
+
+/** As a browser has it: a dialog opened keeps what had the keyboard, and gives it back as it closes. */
+function dialogsGiveFocusBack(): () => void {
+  const was = ["showModal", "close"].map((name) => [name, Reflect.get(HTMLDialogElement.prototype, name)] as const);
+  const before = new WeakMap<HTMLDialogElement, Element | null>();
+  Reflect.set(HTMLDialogElement.prototype, "showModal", function (this: HTMLDialogElement) {
+    before.set(this, document.activeElement);
+    this.setAttribute("open", "");
+  });
+  Reflect.set(HTMLDialogElement.prototype, "close", function (this: HTMLDialogElement) {
+    if (!this.open) return;
+    this.removeAttribute("open");
+    const to = before.get(this);
+    // Nothing in a closed dialog can take the keyboard.
+    if (to instanceof HTMLElement && to.closest("dialog:not([open])") === null) to.focus();
+  });
+  return () => {
+    for (const [name, method] of was) Reflect.set(HTMLDialogElement.prototype, name, method);
+  };
+}
+
+/** A page's button, and as many panels as are open, each opened from a button in the one before. */
+function Stack({ drawers }: { readonly drawers: boolean }) {
+  const [open, setOpen] = useState(0);
+  const panel = (at: number): ReactNode => {
+    if (at > open) return null;
+    const holds = [
+      createElement(
+        "button",
+        {
+          key: "next",
+          id: `to-${String(at + 1)}`,
+          onClick: () => {
+            setOpen(at + 1);
+          },
+        },
+        "Next",
+      ),
+      createElement(
+        "button",
+        {
+          key: "all",
+          id: `all-${String(at)}`,
+          onClick: () => {
+            setOpen(0);
+          },
+        },
+        "Close all",
+      ),
+      createElement(
+        "button",
+        {
+          key: "one",
+          id: `one-${String(at)}`,
+          onClick: () => {
+            setOpen(at - 1);
+          },
+        },
+        "Close",
+      ),
+      createElement("div", { key: "over" }, panel(at + 1)),
+    ];
+    const title = `Panel ${String(at)}`;
+    return drawers
+      ? createElement(Drawer, { title, onClose: () => undefined, children: holds })
+      : createElement(Sheet, { title, closeLabel: "Close", children: holds });
+  };
+  return createElement(
+    "div",
+    null,
+    createElement(
+      "button",
+      {
+        id: "to-1",
+        onClick: () => {
+          setOpen(1);
+        },
+      },
+      "Open",
+    ),
+    panel(1),
+  );
+}
+
+describe.each([
+  ["sheets, each in the one before", false],
+  ["drawers, each drawn at the page's end", true],
+])("panels over one another: %s", (_, drawers) => {
+  let undo: () => void;
+  beforeEach(() => {
+    undo = dialogsGiveFocusBack();
+    shutter();
+    act(() => {
+      root.render(createElement(Stack, { drawers }));
+    });
+  });
+  afterEach(() => {
+    act(() => {
+      root.render(null);
+    });
+    vi.advanceTimersByTime(300);
+    undo();
+  });
+
+  it.each([2, 3])(
+    "closed together, %i of them, hold no dialog in a copy and give the focus to the first one's opener",
+    (many) => {
+      for (let at = 1; at <= many; at += 1) press(`to-${String(at)}`);
+      expect(topmost()?.querySelector("h2")?.textContent).toBe(`Panel ${String(many)}`);
+      press(`all-${String(many)}`);
+      expect(document.querySelectorAll("dialog")).toHaveLength(0);
+      expect(copies().length).toBeGreaterThan(0);
+      expect(document.querySelectorAll("[data-leaving] [data-leaving]")).toHaveLength(0);
+      expect(topmost()).toBeUndefined();
+      expect(document.activeElement?.id).toBe("to-1");
+      vi.advanceTimersByTime(300);
+      expect(copies()).toHaveLength(0);
+      expect(document.activeElement?.id).toBe("to-1");
+    },
+  );
+
+  it("closed one by one, each gives the focus to its own opener, the panel beneath on top at once", () => {
+    for (const id of ["to-1", "to-2", "to-3"]) press(id);
+    press("one-3");
+    expect(document.activeElement?.id).toBe("to-3");
+    expect(topmost()?.querySelector("h2")?.textContent).toBe("Panel 2");
+    press("one-2");
+    expect(document.activeElement?.id).toBe("to-2");
+    expect(topmost()?.querySelector("h2")?.textContent).toBe("Panel 1");
+  });
+});
+
+it("a dialog left open in a copy is never the one on top", () => {
+  const copy = document.createElement("div");
+  copy.dataset.leaving = "";
+  copy.innerHTML = "<dialog open></dialog>";
+  document.body.append(copy);
+  expect(topmost()).toBeUndefined();
+  copy.remove();
 });
 
 describe("the copy", () => {

@@ -4,9 +4,9 @@ import { leave } from "./overlay-leave.ts";
 /** The dialogs open now, in the order they were opened, which is not always the page's: a drawer is drawn at its end. */
 const opened: Element[] = [];
 
-/** The dialog on top. One opened by other code than ours is taken to be over ours. */
+/** The dialog on top, never one in a copy seen leaving. One opened by other code than ours is taken to be over ours. */
 export function topmost(): Element | undefined {
-  const open = [...document.querySelectorAll("dialog[open]")];
+  const open = [...document.querySelectorAll("dialog[open]")].filter((each) => each.closest("[data-leaving]") === null);
   return open.findLast((each) => !opened.includes(each)) ?? opened.findLast((each) => open.includes(each));
 }
 
