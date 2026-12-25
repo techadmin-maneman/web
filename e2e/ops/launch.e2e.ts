@@ -121,8 +121,8 @@ test("tells those still waiting in a pincode already live", async ({ page }) => 
   await expect(panel).toContainText("Messages 2 people");
   await expect(panel.getByLabel(opsCopy.waitlist.date)).toHaveCount(0);
   await panel.getByRole("button", { name: "Send to 2" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Live. 2 messages sent." })).toHaveText(
-    "Live. 2 messages sent.",
+  await expect(page.getByRole("status").filter({ hasText: "Live. 2 messages on their way." })).toHaveText(
+    "Live. 2 messages on their way.",
   );
 });
 
@@ -193,8 +193,8 @@ test("adds a pincode the service area does not hold, then marks it live in the s
   await expect(panel).toContainText("Messages 2 people");
   await expect(panel).toContainText("Mane Man now comes to MG Road");
   await panel.getByRole("button", { name: "Send to 2" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Live. 2 messages sent." })).toHaveText(
-    "Live. 2 messages sent.",
+  await expect(page.getByRole("status").filter({ hasText: "Live. 2 messages on their way." })).toHaveText(
+    "Live. 2 messages on their way.",
   );
 });
 

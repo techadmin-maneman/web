@@ -24,6 +24,13 @@ import { clientsApi } from "./clients-api.ts";
 
 export type CustomOrders = Success<paths["/api/clients/{id}/custom-orders"]["get"]>;
 
+/** What came of raising it, the answer's newest order: raised even where its link or its purchase order failed. */
+function raisedSaid(raised: CustomOrders["orders"][number] | undefined): string {
+  if (raised !== undefined && raised.link_sent_at !== null) return copy.raise.raised;
+  if (raised !== undefined && raised.po_number !== null) return copy.raise.raisedFree;
+  return copy.raise.raisedAlone;
+}
+
 /** A figure typed in a currency's main unit, in its smallest: "150.50" is 15050. */
 const smallest = paiseFromRupees;
 
@@ -180,7 +187,7 @@ export function RaiseCustomOrder({
         note: draft.note.trim() === "" ? null : draft.note.trim(),
       });
       if (answer.ok) {
-        onRaised(answer.body, answer.body.first_fit_paid_at === null ? copy.raise.raised : copy.raise.raisedFree);
+        onRaised(answer.body, raisedSaid(answer.body.orders[0]));
       } else if (free && answer.code === "invalid_request" && answer.fields.includes("amount")) {
         // Their first fit was refunded or cancelled since the panel was read: no price box to say it on, so the form
         // says it, and the panel is read again so the price box comes back.

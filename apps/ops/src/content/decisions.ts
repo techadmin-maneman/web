@@ -91,7 +91,7 @@ export const deletions = {
     /** Above the queue once a decision is made. */
     done: {
       delete: "Client erased.",
-      reject: "Account kept. Reason sent on WhatsApp.",
+      reject: "Account kept. WhatsApp message on its way.",
     },
     empty: "No deletion requests.",
     /** A row each, as the redesign draws them; the client's name opens the request in a drawer. */
