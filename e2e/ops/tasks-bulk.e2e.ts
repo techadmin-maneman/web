@@ -263,8 +263,11 @@ test("shows it is assigning, takes no second press, and keeps the keyboard there
   const assign = page.getByRole("button", { name: opsCopy.tasks.bulk.assignTo });
   await assign.click();
   await page.getByRole("button", { name: "Anil", exact: true }).click();
-  for (const name of [opsCopy.tasks.bulk.assignTo, opsCopy.tasks.close.open])
-    await expect(page.getByRole("button", { name })).toHaveAttribute("aria-busy", "true");
+  await expect(assign).toHaveAttribute("aria-busy", "true");
+  // Close, beside it, waits and keeps its look.
+  const close = page.getByRole("button", { name: opsCopy.tasks.close.open });
+  await expect(close).toHaveAttribute("data-settling", "true");
+  await expect(close).not.toHaveAttribute("aria-busy");
   await assign.press("Enter");
   await expect(assign).toHaveAttribute("aria-expanded", "false");
   await expect(assign).toBeFocused();
