@@ -36,6 +36,7 @@ const provider: CallingProvider = {
     reference = call.reference;
     return Promise.resolve({ state: "placed", id: placedAs, kindVersion: null });
   },
+  find: () => Promise.resolve([]),
   stop: () => Promise.resolve(false),
   read: () =>
     Promise.resolve(

@@ -60,6 +60,8 @@ export function heldInEach(states: readonly Standing[], refusedAt?: keyof typeof
         expect(await reads()).toEqual({ state: says, waits, isSynced, fault, again: state === "refused again" });
         const call = await made.rings();
         expect(call).toEqual({ words: wordsOf(state), isStopped: wordsOf(state) !== null });
+        // The same where the answer to placing it never came.
+        for (const lost of ["lost", "error"] as const) expect(await made.rings(lost)).toEqual(call);
       });
 
       it("is as it was after any change by hand and a look, and every call is heard on the way", async () => {

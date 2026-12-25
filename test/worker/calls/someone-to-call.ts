@@ -13,6 +13,14 @@ export const MOBILE = "+919810000062";
 export const NOW = new Date("2026-10-05T06:00:00Z");
 export const after = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
 
+/** Care log a call to somebody, by them or by `outcome` not reached, so many minutes on. */
+export const logged = (id: string, outcome: string, at: number, person = PERSON) =>
+  run(
+    `INSERT INTO lead_contacts (id, person_id, way, outcome, logged_by, at)
+     VALUES (?1, ?2, 'call', ?3, 'ops@maneman.in', ?4)`,
+    ...[id, person, outcome, after(at).toISOString()],
+  );
+
 /** What ops set for the calls, as it is before anybody sets it. */
 export const LIMITS = { ...CALL_TIMES, talks: 1, unanswered: 3 };
 export const limits = () => Promise.resolve(LIMITS);

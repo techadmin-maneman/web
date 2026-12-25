@@ -3,7 +3,8 @@
 - Status: accepted
 - Date: 2026-12-25
 - Topic: Messages and the CRM
-- Amends [0441](0441-calls-in-the-flows.md), point 4: an agent carries our words, and no longer waits for each call to bring them.
+- Amends [0441](0441-calls-in-the-flows.md): point 4, as an agent carries our words, and no longer waits for each call to bring them;
+  and points 5 and 9, as a call whose placing was never answered is looked for, and holds the next one.
 
 ## Context
 
@@ -29,7 +30,12 @@ called would have stopped nothing.
    in one outside call, whether that question is there and read after every call. Answers come back by name, so where the provider holds
    several by that name, each must be ours. Where one is not, the kind's calls wait until it is, which the daily check sees to, and the page says
    so; where the provider does not say, or leaves a part of it out, they wait for the next minute. The kinds are asked before the minute's
-   calls are picked, so one that waits takes no other's place.
+   calls are picked, so one that waits takes no other's place. A test call rings only a member of staff who may see what was said on it, and is
+   not asked about.
+   **A call that rang, and whose placing was never answered, may hold such a wish too.** No webhook tells of it, so it is looked for in the
+   provider's list of that agent's calls, by our reference, or by the number and the minutes it was claimed in where none is given back.
+   Found, it is read as any other. Where several may be it, or the list has more than it shows, it is not guessed at. Until it is read, or Care
+   have reached them, no other call goes to that person, and the same holds for one placed that cannot be read. It is never placed again.
    **A call names its agent and the version live as it is placed**, and keeps its kind and the kind's version. One whose kind has no agent
    ready waits, for as long as its step does. One the provider answers has no such agent is given back, its try unspent, and its kind's calls
    wait for the daily check. One refused as our key is no longer taken is given back too, and tried each minute, with one alert. None is

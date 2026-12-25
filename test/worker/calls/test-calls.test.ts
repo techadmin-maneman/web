@@ -42,6 +42,7 @@ const provider: CallingProvider = {
     rung.push(call);
     return Promise.resolve(placed);
   },
+  find: () => Promise.resolve([]),
   stop: () => Promise.resolve(false),
   read: () => {
     reads += 1;

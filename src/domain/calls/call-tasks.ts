@@ -53,9 +53,13 @@ export const NOT_CONFIRMED = `c.state IN ('placing', 'placed') AND ${placedBefor
 /** Whether they answered the call `c` and nobody can tell what they said: it may have been not to be called again. */
 const answeredNotKnown = (c: string): string => `${c}.state = 'ended' AND ${c}.result = 'failed' AND ${c}.seconds > 0`;
 
-/** The same, with nobody having reached them since: no other call of theirs goes until somebody has. */
+/**
+ * The same, or one with no word of what became of it, with nobody having reached them since: no other call of theirs goes
+ * until somebody has, or the call is read.
+ */
 export const holdsNextSql = (c: string): string =>
-  `${answeredNotKnown(c)} AND ${isOpenSql("call_not_known", c, `${c}.placed_at`)}`;
+  `(${c}.state IN ('placing', 'placed') OR ${answeredNotKnown(c)})
+   AND ${isOpenSql("call_not_known", c, `${c}.placed_at`)}`;
 
 /** Whether they were talked to on the call `c`, as far as anyone can tell. A wrong number is somebody else's. */
 export const talkedSql = (c: string): string =>

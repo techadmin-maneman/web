@@ -24,7 +24,7 @@ const NOT_OURS = ["Holiday offers", "maneman/production/demo_booking", "maneman/
 const FAILS: readonly Fail[] = ["down", "lost", "busy", "down", "lost", "busy", "refused", "key"];
 
 /** The same chances each time for a seed (mulberry32). */
-function chanceOf(seed: number): () => number {
+export function chanceOf(seed: number): () => number {
   let state = Math.imul(seed, 2_654_435_761) >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;

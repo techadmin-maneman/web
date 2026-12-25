@@ -1,6 +1,6 @@
 # 0441. Calls in the flows, and versions a release cannot run
 
-- Status: accepted; point 4 amended by [0457](0457-an-agent-for-each-kind-of-call.md)
+- Status: accepted; points 4, 5 and 9 amended by [0457](0457-an-agent-for-each-kind-of-call.md)
 - Date: 2026-12-23
 - Topic: Messages and the CRM
 - Amends [0440](0440-flows-move-by-events.md): which version a release goes by, and how a run is kept for the release
