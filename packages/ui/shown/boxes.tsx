@@ -293,7 +293,11 @@ export const boxes: readonly Sample[] = [
   ]),
   ...shown(
     "MobileInput",
-    [...focused((ground) => mobile(ground)), [STATES.wrong, (ground) => mobile(ground, FIELDS.noMobile)]],
+    [
+      ...focused((ground) => mobile(ground)),
+      [STATES.wrong, (ground) => mobile(ground, FIELDS.noMobile)],
+      ...named(STATES.wrong, [reached((ground) => mobile(ground, FIELDS.noMobile))]),
+    ],
     EVERY_GROUND,
   ),
   ...shown(

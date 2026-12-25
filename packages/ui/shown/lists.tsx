@@ -270,14 +270,6 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("SortOnce", [["Once a head gives way", sortOnce], reached(sortOnce)]),
   ...shown("Narrowing", [
     [STATES.rest, () => <WithView>{narrowing}</WithView>],
-    [
-      "Before its rows come",
-      () => (
-        <WithView>
-          {(view) => <Narrowing view={view} sorting={view} label={LISTS.payments} search={LISTS.find} waiting />}
-        </WithView>
-      ),
-    ],
     ["Once a head gives way", tight],
     // The sort's icon, after the search and the one choice.
     over(tight, 2),

@@ -107,13 +107,6 @@ export const KNOWN: readonly Known[] = [
     "StatTile: Pointer over = ",
   ),
   ...known(["ops-dark"], "it is hardly paler than one that can be used, dark on dark", "Radio: Not usable = "),
-  ...known(ALL, "nothing says that it opens", "ProblemCard: At rest = Opens: At rest"),
-  ...known(
-    ["ops-light"],
-    "its ground under a pointer is the one it has",
-    "ProblemCard: Opens: Pointer over = ",
-    "ProblemCard: Opens: Pressed = ",
-  ),
   ...known(
     ["site-390", "site-1440"],
     "its ring is the site's ordinary brass, faint on a photograph",
