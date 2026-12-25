@@ -42,7 +42,8 @@ function NotRight(props: { technician: string; busy: boolean; onSend: (words: st
       <Button
         variant="primary"
         size="action"
-        disabled={words.trim() === "" || props.busy}
+        busy={props.busy}
+        disabled={words.trim() === ""}
         aria-describedby={describedBy("not-right-words", words.trim() === "")}
         onClick={() => {
           props.onSend(words.trim());
@@ -107,7 +108,8 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
           <Button
             variant="primary"
             size="action"
-            disabled={!allTicked || busy}
+            busy={busy}
+            disabled={!allTicked}
             aria-describedby={describedBy("sign-off-checks", !allTicked)}
             onClick={() => void answer({ result: "signed", checks })}
           >

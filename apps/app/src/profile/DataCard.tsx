@@ -69,7 +69,8 @@ function ConcernButtons({ busy, empty, onCancel }: { busy: boolean; empty: boole
           size="control"
           className={styles.primary}
           type="submit"
-          disabled={busy || empty}
+          busy={busy}
+          disabled={empty}
           aria-describedby={describedBy("concern-words", empty)}
         >
           {profile.data.send}

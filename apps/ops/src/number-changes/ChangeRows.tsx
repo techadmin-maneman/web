@@ -91,7 +91,8 @@ function RowDecision({
           inRow
           aria-label={copy.confirmLabel(change.name)}
           aria-describedby={heldByClient ? rowId(HELD, change.id) : undefined}
-          disabled={busy !== null || heldByClient}
+          busy={busy === change.id}
+          disabled={(busy !== null && busy !== change.id) || heldByClient}
           onClick={() => {
             onConfirm(change);
           }}

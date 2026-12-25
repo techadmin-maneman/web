@@ -21,6 +21,7 @@ import { rewardOf } from "./reward.ts";
 import { HOUSE, type ShareFlow, type Which } from "./share-flow.ts";
 import { withCard } from "./share.ts";
 import { strong, typeLook } from "@maneman/ui/type";
+import { usePressed } from "@maneman/ui/usePressed";
 import referSheet from "./refer.module.css";
 import styles from "./share-steps.module.css";
 
@@ -93,7 +94,7 @@ export function ChoiceStep({ flow, onClose }: StepProps) {
           variant="primary"
           size="action"
           className={referSheet.primary}
-          disabled={flow.busy}
+          busy={flow.busy}
           onClick={flow.continueToShare}
         >
           {refer.card.next}
@@ -105,6 +106,7 @@ export function ChoiceStep({ flow, onClose }: StepProps) {
 
 /** The consent sheet: the line their own photographs on a card need agreeing to, and the card being composed once they do. */
 export function ConsentStep({ flow, onClose }: StepProps) {
+  const pressed = usePressed(flow.busy);
   return (
     <>
       <SheetClose onClose={onClose}>{refer.close}</SheetClose>
@@ -130,8 +132,7 @@ export function ConsentStep({ flow, onClose }: StepProps) {
             variant="primary"
             size="action"
             className={referSheet.primary}
-            disabled={flow.busy}
-            onClick={() => void flow.makeTheirOwn(true)}
+            {...pressed("own", () => flow.makeTheirOwn(true))}
           >
             {refer.consent.allow}
           </Button>
@@ -139,8 +140,7 @@ export function ConsentStep({ flow, onClose }: StepProps) {
             variant="secondary"
             size="action"
             className={referSheet.outline}
-            disabled={flow.busy}
-            onClick={() => void flow.takeTheExample()}
+            {...pressed("example", () => flow.takeTheExample())}
           >
             {refer.consent.instead}
           </Button>

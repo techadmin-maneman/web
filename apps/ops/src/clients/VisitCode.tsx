@@ -82,7 +82,7 @@ export function CodeLines({ visit, onCode }: OnVisit) {
             size="small"
             d={VERBS.delete}
             label={copy.removeLabel(plainDate(visit.date))}
-            disabled={removing}
+            busy={removing}
             onClick={() => void remove()}
           />
         )}

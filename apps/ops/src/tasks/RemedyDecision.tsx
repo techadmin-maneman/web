@@ -5,6 +5,7 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { api, type Task, type TaskGroup } from "../api.ts";
@@ -28,12 +29,13 @@ export function RemedyDecision(props: { group: TaskGroup["group"]; task: Task; o
       if (answer.ok) props.onDecided();
       else setRefused(errorText(copy.errors, answer));
     });
+  const pressed = usePressed(busy);
   return (
     <div className={typeLook("body", shared.cardActions)}>
-      <Button variant="primary" size="small" busy={busy} busyLabel={copy.sending} onClick={() => void decide(true)}>
+      <Button variant="primary" size="small" busyLabel={copy.sending} {...pressed("approve", () => decide(true))}>
         {copy.approve}
       </Button>
-      <Button icon={VERBS.decline} variant="secondary" size="small" disabled={busy} onClick={() => void decide(false)}>
+      <Button icon={VERBS.decline} variant="secondary" size="small" {...pressed("decline", () => decide(false))}>
         {copy.decline}
       </Button>
       {refused !== null && <Refusal said={refused} />}

@@ -66,7 +66,7 @@ function ChosenButtons(props: {
       <Button icon={VERBS.serve} variant="secondary" size="small" onClick={props.onServe}>
         {copy.serve}
       </Button>
-      <Button icon={VERBS.stopServing} variant="secondary" size="small" disabled={props.busy} onClick={props.onStop}>
+      <Button icon={VERBS.stopServing} variant="secondary" size="small" busy={props.busy} onClick={props.onStop}>
         {copy.stop}
       </Button>
       {offers

@@ -87,7 +87,7 @@ export function DeletionCard({ deletion, rejected, law, onRequested }: DeletionC
             tone="danger"
             size="control"
             className={styles.danger}
-            disabled={busy}
+            busy={busy}
             onClick={() => void request()}
           >
             {copy.yes}

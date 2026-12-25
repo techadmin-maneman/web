@@ -51,7 +51,7 @@ function OneSos({ sos, mayHandle, onHandled }: { sos: OpenSos; mayHandle: boolea
           </ButtonLink>
         )}
         {mayHandle && (
-          <Button variant="primary" size="small" busy={busy} disabled={busy} onClick={() => void handle()}>
+          <Button variant="primary" size="small" busy={busy} onClick={() => void handle()}>
             {copy.handled}
           </Button>
         )}

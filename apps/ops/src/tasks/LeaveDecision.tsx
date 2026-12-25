@@ -8,6 +8,7 @@ import { classes } from "@maneman/ui/classes";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import type { Task, TaskGroup } from "../api.ts";
@@ -34,6 +35,7 @@ export function LeaveDecision(props: { group: TaskGroup["group"]; task: Task; on
       if (answer.ok) props.onDecided();
       else setRefused(errorText(copy.errors, answer));
     });
+  const pressed = usePressed(busy);
   return (
     <>
       <div className={classes(form.fields, shared.fields)}>
@@ -43,19 +45,12 @@ export function LeaveDecision(props: { group: TaskGroup["group"]; task: Task; on
         <Button
           variant="primary"
           size="small"
-          busy={busy}
           busyLabel={copy.sending}
-          onClick={() => void decide("approved")}
+          {...pressed("approve", () => decide("approved"))}
         >
           {copy.approve}
         </Button>
-        <Button
-          icon={VERBS.decline}
-          variant="secondary"
-          size="small"
-          disabled={busy}
-          onClick={() => void decide("declined")}
-        >
+        <Button icon={VERBS.decline} variant="secondary" size="small" {...pressed("decline", () => decide("declined"))}>
           {copy.decline}
         </Button>
         {refused !== null && <Refusal said={refused} />}

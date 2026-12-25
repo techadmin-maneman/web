@@ -14,6 +14,7 @@ import { login, missing } from "../content.ts";
 import { useSecondsLeft } from "@maneman/ui/useSecondsLeft";
 import { CodeField } from "@maneman/ui/CodeField";
 import { typeLook } from "@maneman/ui/type";
+import { usePressed } from "@maneman/ui/usePressed";
 import styles from "./login.module.css";
 import { ActionWithMissing } from "../frame/ActionWithMissing.tsx";
 import { MessageUs } from "./MessageUs.tsx";
@@ -73,21 +74,14 @@ function useSmsCode(active: boolean, onCode: (code: string) => void): void {
 function Another(props: {
   closed: boolean;
   resendIn: number;
-  busy: boolean;
+  pressed: ReturnType<typeof usePressed>;
   onFresh: () => void;
   onResend: () => void;
 }) {
   const copy = login.code;
   if (props.closed) {
     return (
-      <Button
-        variant="secondary"
-        size="small"
-        inRow
-        className={styles.link}
-        onClick={props.onFresh}
-        disabled={props.busy}
-      >
+      <Button variant="secondary" size="small" inRow className={styles.link} {...props.pressed("fresh", props.onFresh)}>
         {copy.fresh}
       </Button>
     );
@@ -101,14 +95,7 @@ function Another(props: {
     );
   }
   return (
-    <Button
-      variant="secondary"
-      size="small"
-      inRow
-      className={styles.link}
-      onClick={props.onResend}
-      disabled={props.busy}
-    >
+    <Button variant="secondary" size="small" inRow className={styles.link} {...props.pressed("resend", props.onResend)}>
       {copy.resend}
     </Button>
   );
@@ -116,24 +103,18 @@ function Another(props: {
 
 /** The other ways on from the code: by SMS once it is offered, another code, and help for a number with no booking. */
 function Links(props: Props & { offerSms: boolean; closed: boolean; resendIn: number }) {
+  const pressed = usePressed(props.busy);
   return (
     <div className={styles.links}>
       {props.offerSms && (
-        <Button
-          variant="secondary"
-          size="small"
-          inRow
-          className={styles.link}
-          onClick={props.onSms}
-          disabled={props.busy}
-        >
+        <Button variant="secondary" size="small" inRow className={styles.link} {...pressed("sms", props.onSms)}>
           {login.code.sms}
         </Button>
       )}
       <Another
         closed={props.closed}
         resendIn={props.resendIn}
-        busy={props.busy}
+        pressed={pressed}
         onFresh={props.onFresh}
         onResend={props.onResend}
       />

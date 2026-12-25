@@ -125,6 +125,7 @@
     "./useNearView": "./useNearView.ts",
     "./useOneAtATime": "./useOneAtATime.ts",
     "./useOtpChallenge": "./useOtpChallenge.ts",
+    "./usePressed": "./usePressed.ts",
     "./useRowPanel": "./useRowPanel.ts",
     "./useScreenTitle": "./useScreenTitle.ts",
     "./useTurnstile": "./useTurnstile.ts",

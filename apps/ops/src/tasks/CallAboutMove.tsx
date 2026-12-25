@@ -55,7 +55,7 @@ export function CallAboutMove({
           size="small"
           d={VERBS.logCall}
           label={`${busy ? copy.recording : copy.told} · ${subject}`}
-          disabled={busy}
+          busy={busy}
           onClick={() => void record()}
         />
       )}

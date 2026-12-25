@@ -6,6 +6,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { Held } from "@maneman/ui/hold-open";
 import { Refusal } from "@maneman/ui/Refusal";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
@@ -190,16 +191,14 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
 
 type Outcome = "credit" | "replacement" | "rejected";
 
-/** Settles a sent claim by the supplier's answer; `going` is the one being sent, whose button shows it. */
+/** Settles a sent claim by the supplier's answer. */
 function useSettling(claim: Claim, onDone: OnDone) {
   const step = useStep(onDone);
-  const [going, setGoing] = useState<Outcome | null>(null);
   const settle = (outcome: Outcome, amount: number, said: string) => {
-    setGoing(outcome);
     const body = { outcome, credit_amount: outcome === "credit" ? amount : null, note: said === "" ? null : said };
     return step.send(() => purchasingApi.decideClaim(claim.id, body), copy.claims.settledSaid);
   };
-  return { step, going, settle };
+  return { step, settle };
 }
 
 /** What the supplier credits; empty, it asks for itself, and out of range it says the most it takes. */
@@ -231,8 +230,9 @@ function Sent({ claim, onDone, onClose }: StepProps) {
   const [note, setNote] = useState("");
   const amount = paiseFromRupees(credit);
   const fits = amount >= 1 && amount <= SUPPLIER_BOUNDS.claimCredit;
-  const { step, going, settle } = useSettling(claim, onDone);
-  const decide = (outcome: Outcome) => settle(outcome, amount, note.trim());
+  const { step, settle } = useSettling(claim, onDone);
+  const pressed = usePressed(step.busy);
+  const decide = (outcome: Outcome) => () => settle(outcome, amount, note.trim());
   return (
     <>
       <Fieldset
@@ -257,30 +257,13 @@ function Sent({ claim, onDone, onClose }: StepProps) {
       </Fieldset>
       <FormActions>
         <CancelButton onClick={onClose} />
-        <Button
-          words
-          variant="secondary"
-          busy={step.busy && going === "replacement"}
-          disabled={step.busy && going !== "replacement"}
-          onClick={() => void decide("replacement")}
-        >
+        <Button words variant="secondary" {...pressed("replacement", decide("replacement"))}>
           {copy.claims.replaced}
         </Button>
-        <Button
-          words
-          variant="secondary"
-          busy={step.busy && going === "rejected"}
-          disabled={step.busy && going !== "rejected"}
-          onClick={() => void decide("rejected")}
-        >
+        <Button words variant="secondary" {...pressed("rejected", decide("rejected"))}>
           {copy.claims.rejected}
         </Button>
-        <Button
-          variant="primary"
-          busy={step.busy && going === "credit"}
-          disabled={!fits || (step.busy && going !== "credit")}
-          onClick={() => void decide("credit")}
-        >
+        <Button variant="primary" {...pressed("credit", decide("credit"), !fits)}>
           {copy.claims.credited}
         </Button>
       </FormActions>

@@ -130,7 +130,7 @@ function LeaveList(props: { leave: readonly Leave[]; mayManage: boolean; onChang
               <RowButton
                 words
                 beside
-                disabled={busy}
+                busy={busy}
                 aria-label={copy.takeBackLabel(periodOf(leave))}
                 onClick={() => void send(() => careApi.deleteLeave(leave.id))}
               >
@@ -156,7 +156,7 @@ function ShiftSwitch(props: { me: CareMember; onDone: () => void }) {
         variant={since === null ? "primary" : "secondary"}
         size="small"
         icon={since === null ? VERBS.switchOn : VERBS.switchOff}
-        disabled={busy}
+        busy={busy}
         onClick={() => void send(() => careApi.setOnShift(since === null))}
       >
         {since === null ? copy.goOn : copy.goOff}
@@ -221,7 +221,8 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
         />
         <Button
           variant="primary"
-          disabled={busy || to === ""}
+          busy={busy}
+          disabled={to === ""}
           onClick={() => void send(() => careApi.moveAllClients(props.member.email, to))}
         >
           {copy.move}

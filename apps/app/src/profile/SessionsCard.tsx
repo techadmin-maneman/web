@@ -4,6 +4,7 @@
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { longDate } from "@maneman/web-kit/dates";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useState } from "react";
@@ -69,6 +70,7 @@ function Sessions(props: {
   signOut: (request: () => Promise<{ readonly ok: boolean }>) => Promise<void>;
 }) {
   const copy = profile.sessions;
+  const pressed = usePressed(props.busy);
   return (
     <ul className={styles.consents}>
       {props.sessions.map((session) => {
@@ -88,9 +90,8 @@ function Sessions(props: {
                   size="small"
                   inRow
                   className={styles.withdraw}
-                  disabled={props.busy}
                   aria-label={copy.signOutOf(device)}
-                  onClick={() => void props.signOut(() => api.signOutSession(session.id))}
+                  {...pressed(session.id, () => props.signOut(() => api.signOutSession(session.id)))}
                 >
                   {copy.signOut}
                 </Button>
@@ -130,7 +131,7 @@ function Others(props: { asking: boolean; busy: boolean; onAsk: (asking: boolean
           tone="danger"
           size="control"
           className={styles.danger}
-          disabled={props.busy}
+          busy={props.busy}
           onClick={props.onYes}
         >
           {copy.yes}

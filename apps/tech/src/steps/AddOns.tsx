@@ -15,6 +15,7 @@ import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { classes } from "@maneman/ui/classes";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { rupees } from "@maneman/web-kit/money";
 import { useEffect, useId, useRef, useState } from "react";
 import { api, unreachable, type AddedAddOn, type AddOnOffer, type Job } from "../api.ts";
@@ -189,6 +190,7 @@ function AddedRow(props: {
   readonly onRemove: () => void;
 }) {
   const { addOn, busy, removing } = props;
+  const pressed = usePressed(busy);
   return (
     <ListRow
       icon={ICONS.tick}
@@ -202,8 +204,7 @@ function AddedRow(props: {
               size="small"
               inRow
               aria-label={copy.resendOne(addOn.name)}
-              disabled={busy}
-              onClick={props.onResend}
+              {...pressed("resend", props.onResend)}
             >
               {copy.resend}
             </Button>

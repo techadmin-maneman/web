@@ -202,7 +202,7 @@ export function MovePicker({ job, to, starts, blackout, sending, clearingCheckIn
         <CancelButton disabled={sending} onClick={onCancel} />
         <Button
           variant="primary"
-          disabled={!ready || sending}
+          disabled={!ready}
           busy={sending}
           onClick={() => {
             if (reason !== null) onSend({ reason, blackoutReason: blackout ? typed : null, asking, startsAt: landsAt });

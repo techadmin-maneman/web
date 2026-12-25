@@ -144,14 +144,7 @@ function CancelStep(props: {
         </p>
       )}
       <div className={styles.pair}>
-        <Button
-          variant="primary"
-          size="control"
-          className={styles.primary}
-          disabled={props.busy}
-          busy={props.busy}
-          onClick={props.onCancel}
-        >
+        <Button variant="primary" size="control" className={styles.primary} busy={props.busy} onClick={props.onCancel}>
           {cancelButton(terms)}
         </Button>
         <Button variant="secondary" size="control" className={styles.secondary} onClick={props.onKeep}>

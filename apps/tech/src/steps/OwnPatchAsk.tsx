@@ -75,7 +75,8 @@ export function OwnPatchAsk(props: {
         size="small"
         inRow
         className={styles.again}
-        disabled={held || busy}
+        busy={busy}
+        disabled={held}
         onClick={() => void once(askAgain)}
       >
         {copy.sendAgain}

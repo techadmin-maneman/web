@@ -12,6 +12,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { Panel } from "@maneman/ui/Panel";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { useEffect, useRef, useState } from "react";
@@ -39,7 +40,7 @@ interface RowProps {
 
 function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
   const [busy, once] = useOneAtATime();
-  const [acting, setActing] = useState<Action | null>(null);
+  const pressed = usePressed(busy);
   const [failed, setFailed] = useState<string | null>(null);
   const title = alertTitle(alert.kind, alert.unanswered);
   const resend = maySend && alert.send_again;
@@ -47,14 +48,14 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
 
   const act = (action: Action) =>
     once(async () => {
-      setActing(action);
       setFailed(null);
       const answer =
         action === "send" ? await tasksApi.sendAlertAgain(alert.id) : await tasksApi.resolveAlert(alert.id);
-      setActing(null);
       if (answer.ok) onClosed();
       else setFailed(answer.code);
     });
+
+  const [sending, closing] = [pressed("send", () => act("send")), pressed("done", () => act("done"))];
 
   return (
     <li className={shared.alert}>
@@ -81,18 +82,16 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
               <IconButton
                 size="small"
                 d={VERBS.send}
-                label={`${acting === "send" ? copy.sending : copy.sendAgain} · ${title}`}
-                disabled={busy}
-                onClick={() => void act("send")}
+                label={`${sending.busy ? copy.sending : copy.sendAgain} · ${title}`}
+                {...sending}
               />
             )}
             {mayMarkDone && (
               <IconButton
                 size="small"
                 d={VERBS.done}
-                label={`${acting === "done" ? copy.closing : copy.done} · ${title}`}
-                disabled={busy}
-                onClick={() => void act("done")}
+                label={`${closing.busy ? copy.closing : copy.done} · ${title}`}
+                {...closing}
               />
             )}
           </span>

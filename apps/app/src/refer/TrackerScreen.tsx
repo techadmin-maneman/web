@@ -67,13 +67,7 @@ function RevokeCard({ onRevoked }: { onRevoked: () => void }) {
         </p>
       )}
       <div className={styles.pair}>
-        <Button
-          variant="primary"
-          size="control"
-          className={styles.primary}
-          disabled={busy}
-          onClick={() => void revoke()}
-        >
+        <Button variant="primary" size="control" className={styles.primary} busy={busy} onClick={() => void revoke()}>
           {copy.yes}
         </Button>
         <Button

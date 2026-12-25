@@ -4,6 +4,7 @@
 import { Button } from "@maneman/ui/Button";
 import { PhotoPick } from "@maneman/ui/PhotoPick";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { WordsField } from "@maneman/ui/WordsField";
 import { PROBLEM_MAX_CHARS, PROBLEM_PHOTOS_MAX } from "@rules/policy/problems.ts";
 import { useState } from "react";
@@ -78,6 +79,7 @@ function Buttons(props: {
   onSorted: () => void;
 }) {
   const copy = issues.page;
+  const pressed = usePressed(props.busy);
   const wanted = props.reopening ? missing.reopenWords : missing.updateWords;
   return (
     <>
@@ -85,14 +87,13 @@ function Buttons(props: {
         <Button
           variant="primary"
           size="action"
-          disabled={props.empty || props.busy}
           aria-describedby={describedBy("issue-words", props.empty)}
-          onClick={props.onSend}
+          {...pressed("send", props.onSend, props.empty)}
         >
           {props.reopening ? copy.reopen : copy.send}
         </Button>
         {!props.reopening && (
-          <Button variant="secondary" size="action" disabled={props.busy} onClick={props.onSorted}>
+          <Button variant="secondary" size="action" {...pressed("sorted", props.onSorted)}>
             {copy.sorted}
           </Button>
         )}

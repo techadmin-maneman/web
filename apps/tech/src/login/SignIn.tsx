@@ -4,6 +4,7 @@
 // second sign-in.
 
 import { useOtpChallenge } from "@maneman/ui/useOtpChallenge";
+import { usePressed, type Pressed } from "@maneman/ui/usePressed";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Field } from "@maneman/ui/Field";
 import { MobileInput } from "@maneman/ui/MobileInput";
@@ -85,7 +86,7 @@ function verdictOf(answer: Awaited<ReturnType<typeof api.verify>> | null): Verdi
 }
 
 /** Once a code is out, the ways on: a number typed wrong, or a code that never came, once WhatsApp has had time. */
-function Again(props: { resendIn: number; busy: boolean; onChangeNumber: () => void; onResend: () => void }) {
+function Again(props: { resendIn: number; resend: Pressed; onChangeNumber: () => void }) {
   return (
     <div className={styles.again}>
       <Button variant="secondary" size="small" inRow onClick={props.onChangeNumber}>
@@ -94,7 +95,7 @@ function Again(props: { resendIn: number; busy: boolean; onChangeNumber: () => v
       {props.resendIn > 0 ? (
         <p className={typeLook("secondary", styles.countdown)}>{copy.resendIn(props.resendIn)}</p>
       ) : (
-        <Button variant="secondary" size="small" inRow disabled={props.busy} onClick={props.onResend}>
+        <Button variant="secondary" size="small" inRow {...props.resend}>
           {copy.resend}
         </Button>
       )}
@@ -182,7 +183,7 @@ function Foot(props: { asked: boolean; ready: boolean; working: boolean }) {
           variant="primary"
           size="action"
           type="submit"
-          disabled={!props.ready || props.working}
+          disabled={!props.ready}
           busy={props.working}
           aria-describedby={helperId}
         >
@@ -221,6 +222,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
   // The code sent, and when a new one may be asked for: time enough after the last for WhatsApp to deliver it.
   const otp = useOtpChallenge<Challenge>(apiNow);
   const { challenge, resendIn, busy: working, once } = otp;
+  const pressed = usePressed(working);
   // Left with digits that are not a mobile number: the hint says why Send stays off.
   const [left, setLeft] = useState(false);
   const number = useRef<HTMLInputElement | null>(null);
@@ -250,6 +252,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
     setError(null);
   }
   const send = () => once(sendOnce);
+  const resend = pressed("resend", send);
 
   /** Back to the number, as it was before any code was asked for. */
   function startAgain(): void {
@@ -330,7 +333,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
       {challenge !== null && (
         <Again
           resendIn={resendIn}
-          busy={working}
+          resend={resend}
           onChangeNumber={() => {
             // Drawn at once, so the number is editable before it is focused.
             flushSync(() => {
@@ -339,7 +342,6 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
             });
             number.current?.focus();
           }}
-          onResend={() => void send()}
         />
       )}
 
@@ -354,7 +356,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
 
       {challenge === null && <NewNumber />}
 
-      <Foot asked={challenge !== null} ready={ready} working={working || through} />
+      <Foot asked={challenge !== null} ready={ready} working={(working && !resend.busy) || through} />
     </form>
   );
 }
