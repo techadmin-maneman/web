@@ -78,7 +78,7 @@ describe("a note or a message", () => {
     );
 
   it.each([
-    "He has an ALLERGY to the tape",
+    "They have an ALLERGY to the tape",
     "Got a rash after the last fit",
     "scalp is itching since Monday",
     "Sensitive scalp, go slow",
@@ -108,7 +108,7 @@ describe("a note or a message", () => {
   });
 
   it.each([
-    "Came with his brother Kabir last time",
+    "Came with their brother Kabir last time",
     "Ask for Meenal, who books for them",
     "Same tower as our client, Devraj",
   ])("is left out where a capital in it names somebody we do not hold: %s", (text) => {

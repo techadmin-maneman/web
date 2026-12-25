@@ -37,7 +37,7 @@ const NAMED: Readonly<Record<Detail, string>> = {
   visit_time: "Time of their visit",
   technician_first_name: "Technician's first name",
   fit_date: "Date of their fit",
-  patch_range: "Patch range they wear",
+  patch_range: "Hair patch range they wear",
   service_due: "Next service due",
   hair_profile: "Hair profile",
   amount_due: "Amount due",
