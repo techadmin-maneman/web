@@ -279,7 +279,7 @@ describe("one word that is no everyday one keeps back whatever it stands in (see
     const random = randomOf(seed);
     const pick = <Item>(from: readonly Item[]): Item => from[Math.floor(random() * from.length)] as Item;
     const unknown = (): string => {
-      const made = Array.from({ length: 2 + Math.floor(random() * 7) }, () => pick([...letters])).join("");
+      const made = Array.from({ length: 2 + Math.floor(random() * 7) }, () => pick(Array.from(letters))).join("");
       return EVERYDAY.has(made) ? "zyxwort" : made;
     };
     const cased = (word: string) => pick([word, word.toUpperCase(), word.charAt(0).toUpperCase() + word.slice(1)]);

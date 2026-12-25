@@ -119,7 +119,7 @@ async function theirAddress({ db, personId }: ToTell): Promise<Known> {
   // How to get in is no part of it: what they typed to be found by is left out, and the street where it says more than where.
   const { street1, street2 } = streetOf({ ...address, landmark: null });
   const typed = [street1, street2].filter((part) => (part ?? "") !== "").join(", ");
-  const street = saysOnlyWhere(typed) ? typed : (address.locality ?? "");
+  const street = saysOnlyWhere(typed) ? typed : address.locality;
   return { address: [street, address.city, address.pincode].filter((part) => part !== "").join(", ") };
 }
 

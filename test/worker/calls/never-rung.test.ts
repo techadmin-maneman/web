@@ -103,12 +103,42 @@ it.each(Object.entries(WAYS))(
 
 const nobodyTook = { seconds: 0, transcript: [] };
 it.each([
-  ["it cannot place it", (line: Ringing) => (line.isRefused = true), "failed"],
-  ["nobody picks up", (line: Ringing) => line.ends({ result: "no_answer", ...nobodyTook }), "no_answer"],
-  ["the line is busy", (line: Ringing) => line.ends({ result: "busy", ...nobodyTook }), "busy"],
-  ["a voicemail does", (line: Ringing) => line.ends({ result: "voicemail", ...nobodyTook }), "voicemail"],
-  ["it breaks", (line: Ringing) => line.ends({ result: "failed", ...nobodyTook }), "failed"],
-  ["they talk", (line: Ringing) => line.ends({}), "done"],
+  ["it cannot place it", (line: Ringing) => Object.assign(line, { isRefused: true }), "failed"],
+  [
+    "nobody picks up",
+    (line: Ringing) => {
+      line.ends({ result: "no_answer", ...nobodyTook });
+    },
+    "no_answer",
+  ],
+  [
+    "the line is busy",
+    (line: Ringing) => {
+      line.ends({ result: "busy", ...nobodyTook });
+    },
+    "busy",
+  ],
+  [
+    "a voicemail does",
+    (line: Ringing) => {
+      line.ends({ result: "voicemail", ...nobodyTook });
+    },
+    "voicemail",
+  ],
+  [
+    "it breaks",
+    (line: Ringing) => {
+      line.ends({ result: "failed", ...nobodyTook });
+    },
+    "failed",
+  ],
+  [
+    "they talk",
+    (line: Ringing) => {
+      line.ends({});
+    },
+    "done",
+  ],
 ] as const)("comes to what the provider says where that was asked, and %s", async (_what, ends, result) => {
   const line = await due();
   await run("UPDATE flow_versions SET definition = json_set(definition, '$.steps[0].tries', 1)");
