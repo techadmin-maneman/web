@@ -178,7 +178,7 @@ test("labels the pieces a place held before labels, an item at a time", async ({
   const hair = labels.getByRole("button", { name: stockLabels.labelThemOf(HAIR.name, 4) });
   const clipper = labels.getByRole("button", { name: stockLabels.labelThemOf(CLIPPER.name, 3) });
   await hair.click();
-  await expect(labels.getByRole("button", { name: stockLabels.labelling })).toBeDisabled();
+  await expect(labels.getByRole("button", { name: stockLabels.labelling })).toHaveAttribute("aria-busy", "true");
   await expect(clipper).toBeDisabled();
   refused.release();
   await expect(labels.getByText(stockLabels.notLabelled, { exact: true })).toBeVisible();
