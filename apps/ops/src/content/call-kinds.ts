@@ -30,6 +30,10 @@ const nouns = {
   voice: "voice",
   team: "reviewing team",
 } satisfies Record<KindChange["part"], string>;
+/** Whether what was changed is spoken of as many: several parts, or one said in the plural. */
+const PLURAL: ReadonlySet<KindChange["part"]> = new Set(["finds", "told", "library"]);
+const areMany = (parts: readonly KindChange["part"][]): boolean =>
+  new Set(parts).size > 1 || parts.some((part) => PLURAL.has(part));
 const theParts = (parts: readonly KindChange["part"][]): string =>
   parts.length === 0 ? "this kind" : listed([...new Set(parts)].map((part) => `the ${nouns[part]}`));
 
@@ -242,7 +246,7 @@ export const callKinds = {
     whileReading: (who: string, parts: readonly KindChange["part"][], at: string | null, today: string) =>
       `${who} changed ${theParts(parts)}${at === null ? "" : ` ${atTime(at, today)}`}, while you were reading.${
         // Changed and put back as it was: there is nothing to mark.
-        parts.length === 0 ? "" : ` ${new Set(parts).size === 1 ? "It is" : "They are"} marked below.`
+        parts.length === 0 ? "" : ` ${areMany(parts) ? "They are" : "It is"} marked below.`
       }`,
     approved: (who: string) => `${who} approved these changes first.`,
     /** They changed it since it was read, and approved that. */
@@ -251,7 +255,8 @@ export const callKinds = {
     discarded: "Someone discarded these changes first.",
     retired: (who: string) => `${who} retired this kind first.`,
     team: (team: string) => `${team} has this kind now, so only they can change it.`,
-    replace: "Save again to put yours in its place.",
+    replace: (parts: readonly KindChange["part"][]) =>
+      `Save again to put yours in ${areMany(parts) ? "their" : "its"} place.`,
     addYours: "Save again to add yours.",
     putBack: "Save again to put it back.",
     addAgain: "Add it again to put it with theirs.",

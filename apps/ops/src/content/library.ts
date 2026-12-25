@@ -116,7 +116,8 @@ export const library = {
   changedOn: "Changed on",
   download: "Download",
   downloadLabel: (name: string) => `Download ${name}`,
-  fileMissing: "The file is missing. Calls still use its text.",
+  fileMissing: (isUsed: boolean) =>
+    isUsed ? "The file is missing. Calls still use its text." : "The file is missing.",
   missing: "This file isn’t in the library.",
   history: {
     title: "History",
@@ -124,9 +125,10 @@ export const library = {
     use: "Use again",
     useLabel: (by: string) => `Use again: ${by}`,
     asks: "Go back to the file before?",
-    body: "Calls use its text from now. The one there now stays in History.",
+    body: (isUsed: boolean) => `${isUsed ? "Calls use its text from now. " : ""}The one there now stays in History.`,
     /** The same, of a price file put back in an item that is one no more. */
-    opens: "It was a price file. Calls use its text from now, and everyone who sees the library can read it.",
+    opens: (isUsed: boolean) =>
+      `It was a price file. ${isUsed ? "Calls use its text from now, and everyone" : "Everyone"} who sees the library can read it.`,
     yes: "Go back",
     no: "Not now",
   },
@@ -142,7 +144,7 @@ export const library = {
     new: "New",
     now: "In use now",
     nowFrom: (who: string) => `In use now, from ${who}`,
-    done: "Replaced. Calls use it from now.",
+    done: (isUsed: boolean) => (isUsed ? "Replaced. Calls use it from now." : "Replaced."),
   },
   retire: {
     button: "Retire",

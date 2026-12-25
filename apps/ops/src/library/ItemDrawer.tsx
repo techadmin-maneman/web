@@ -190,7 +190,7 @@ function questionOf(asked: Asked, item: Item, acts: ItemActs): Asking {
       const { asks: title, body, opens, yes, no } = copy.history;
       const wasPrices = item.versions.find(({ version }) => version === asked.version)?.role === "prices";
       const said = wasPrices && item.role !== "prices" ? opens : body;
-      return { title, body: said, yes, no, act: () => acts.goBack(asked.version) };
+      return { title, body: said(item.used_by.length > 0), yes, no, act: () => acts.goBack(asked.version) };
     }
     case "open": {
       const { asks: title, body, yes, no } = copy.openUp;
@@ -274,7 +274,7 @@ function OpenedItem(props: Opened & { readonly item: Item; readonly onItem: (ite
         others={props.others}
         onItem={onItem}
         onDone={() => {
-          onDone(copy.replace.done);
+          onDone(copy.replace.done(item.used_by.length > 0));
         }}
         onClose={() => {
           setReplacing(false);
