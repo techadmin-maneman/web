@@ -30,6 +30,14 @@ describe("the kind of a flow's call", () => {
     expect(() => flowWith({ call_kind: "Demo booking" })).toThrow();
   });
 
+  it("approves its own answers: words read for it stay approved as it gains one, and a call of no kind is asked anew", () => {
+    const asks = [{ key: "wants_demo", name: "Wants a demo", type: "yes_no" as const }];
+    const demo = { ...WORDS, call_kind: "demo_booking" };
+    expect(sameCallWords(demo, { ...demo, asks })).toBe(true);
+    expect(sameCallWords(WORDS, { ...WORDS, asks })).toBe(false);
+    expect(wordProblems(flowWith({ call_kind: "demo_booking", asks }), approved(demo))).toEqual([]);
+  });
+
   it("has its words approved again once it changes", () => {
     const demo = { ...WORDS, call_kind: "demo_booking" };
     expect(sameCallWords(demo, { ...WORDS, call_kind: "service_due" })).toBe(false);

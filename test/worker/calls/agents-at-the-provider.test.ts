@@ -79,7 +79,9 @@ it("saves a version with the prompt in both of the forms asked for, then makes t
   expect(await agents.save("agent-1", specOf())).toEqual({ state: "done", value: "version-4" });
   expect(sent[0]?.body).toMatchObject({
     agent_prompts: {
-      task_1: { system_prompt: expect.stringMatching(/week went[^]*\{script\}[^]*\{questions\}[^]*\{about\}$/) as string },
+      task_1: {
+        system_prompt: expect.stringMatching(/week went[^]*\{script\}[^]*\{questions\}[^]*\{about\}$/) as string,
+      },
     },
   });
   expect(await agents.goLive("agent-1", "version-4")).toEqual({ state: "done", value: null });

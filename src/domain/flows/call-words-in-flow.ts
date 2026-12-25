@@ -23,11 +23,17 @@ export type CallWordsMoved =
 /** A change of a call's words, by the revision of the newest ones it was read at. */
 type Move = CallAt & { readonly revision: string };
 
+/** A kind's answers are its own to change, so words written for it before leave the step with those it has now. */
+const answersKept = (step: CallWords, words: CallWords): Partial<CallWords> =>
+  words.call_kind !== undefined && words.call_kind === step.call_kind ? { asks: step.asks } : {};
+
 const saying = (definition: FlowDefinition, id: string, words: CallWords): FlowDefinition => ({
   ...definition,
   steps: definition.steps.map((step) =>
     // Words with no kind of their own, from before there were any, leave the step with none.
-    step.kind === "call" && step.id === id ? { ...step, call_kind: undefined, ...callWordsOf(words) } : step,
+    step.kind === "call" && step.id === id
+      ? { ...step, call_kind: undefined, ...callWordsOf(words), ...answersKept(step, words) }
+      : step,
   ),
 });
 

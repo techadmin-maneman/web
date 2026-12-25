@@ -85,8 +85,12 @@ export const callWordsOf = ({ call_kind: kind, script, asks, tries, hours_apart,
   longest,
 });
 
+/** What is approved of a call's words: not what it finds out where it names a kind, as the kind's own approval covers that. */
+const approvedOf = (words: CallWords): CallWords =>
+  words.call_kind === undefined ? callWordsOf(words) : { ...callWordsOf(words), asks: [] };
+
 export const sameCallWords = (one: CallWords, other: CallWords): boolean =>
-  evened(callWordsOf(one)) === evened(callWordsOf(other));
+  evened(approvedOf(one)) === evened(approvedOf(other));
 
 type Starts = Pick<FlowDefinition, "starts">;
 
