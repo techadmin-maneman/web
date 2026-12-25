@@ -204,8 +204,8 @@ function AssignAll(
         props.staff.map((email) => (
           <PopoverItem
             key={email}
+            settling={props.busy || props.settling}
             onClick={() => {
-              if (props.busy || props.settling) return;
               close();
               props.onAssign(email);
             }}
