@@ -8,10 +8,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 type OpenAt = (worker: object, path: string, how?: { beside: boolean }) => Promise<void>;
 // Typed as a worker's (apps/*/sw/tsconfig.json), so it is taken here by name.
 const kit = "sw-open";
-const { openAt, MAY_LEAVE } = (await import(`../../../packages/web-kit/${kit}.ts`)) as {
-  openAt: OpenAt;
-  MAY_LEAVE: string;
-};
+const { openAt } = (await import(`../../../packages/web-kit/${kit}.ts`)) as { openAt: OpenAt };
+const MAY_LEAVE = "mm-may-leave";
 
 let did: string[];
 

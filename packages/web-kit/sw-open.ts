@@ -4,7 +4,7 @@
 // ./sw-shell.ts does.
 
 /** What a page is asked before it is sent elsewhere, with the port to answer on: true where it may be. */
-export const MAY_LEAVE = "mm-may-leave";
+const MAY_LEAVE = "mm-may-leave";
 
 /** A phone wakes a page it put to sleep before the page can answer. One that has not by then is not running our code. */
 const ANSWERS_WITHIN_MS = 3000;
