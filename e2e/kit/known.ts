@@ -49,6 +49,7 @@ export const KNOWN: readonly Known[] = [
     "a table's row is lit in the console alone, whose cards are not its ground's colour",
     "RowOpener: Pointer over (card) = ",
     "RowOpener: Pressed (card) = ",
+    "ExpandRows: Pointer over (card) = ",
   ),
   ...known(
     [...PHONES, "site-1440"],

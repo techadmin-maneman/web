@@ -40,7 +40,7 @@
      rows 16 px in, beside each row's mark. */
   --list-edge: 0;
   --list-corner: 0;
-  --row-pad-x: 0;
+  --row-pad-x: calc(0 * var(--sp-16)); /* a length, for the sums it is in */
   --row-lead-colour: var(--ui-text);
   --row-lead-wrap: normal;
   --row-lead-align: flex-start;

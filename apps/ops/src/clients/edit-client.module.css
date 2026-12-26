@@ -33,7 +33,7 @@
    a line. */
 @media (max-width: 600px) {
   .found {
-    --row-pad-x: 0;
+    --row-pad-x: calc(0 * var(--sp-16)); /* a length, for the sums it is in */
   }
 }
 
