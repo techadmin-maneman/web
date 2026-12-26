@@ -146,7 +146,7 @@ function TemplateAndFile(props: {
         label={words.file}
         hint={words.fileHint}
         className={form.field}
-        error={fileError(file.unread, read) ?? props.missing}
+        error={file.reading ? null : (fileError(file.unread, read) ?? props.missing)}
       >
         {(control) => (
           <FilePick

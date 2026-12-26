@@ -232,6 +232,19 @@ test("leaves nothing to record where the file that takes another's place cannot 
   await expect(drawer.getByRole("alert").filter({ hasText: FILE_UNREAD })).toBeVisible();
 });
 
+test("asks for no file while the one chosen is being read", async ({ page }) => {
+  const drawer = await uploading(page);
+  await drawer.getByRole("button", { name: words.submit(0) }).click();
+  await expect(drawer.getByText(words.missing, { exact: true })).toBeVisible();
+  await page.evaluate(() => {
+    File.prototype.text = () => new Promise<never>(() => undefined);
+  });
+  await choose(drawer);
+  await expect(drawer.getByText(words.templateName)).toBeVisible();
+  await expect(drawer.getByText(words.missing, { exact: true })).toHaveCount(0);
+  await expect(drawer.getByLabel(words.file)).not.toHaveAttribute("aria-invalid");
+});
+
 test("keeps Record a movement to the places one's role records at, as the file is", async ({ page }) => {
   await answer(page, {
     "GET /api/stock": json({ ...STOCK, recordable_places: [IMRAN] }),

@@ -43,8 +43,11 @@ export function SpendImport(props: {
   const missing = useMissing({ file: read === null ? copy.import.missing : unread }, () => unread);
   const [failure, setFailure] = useState<Failure | null>(null);
   const file = useFileText((text) => {
+    setFailure(null);
     setRead(text === null ? null : readSpendCsv(text));
   });
+  // Nothing is missing from a box whose file is still being read.
+  const needed = file.reading ? null : missing.at("file");
   const submit = () =>
     once(async () => {
       if (read?.ok !== true) return;
@@ -72,7 +75,7 @@ export function SpendImport(props: {
             </Select>
           )}
         </Field>
-        <Field label={copy.import.file} className={form.field} error={file.unread ? FILE_UNREAD : missing.at("file")}>
+        <Field label={copy.import.file} className={form.field} error={file.unread ? FILE_UNREAD : needed}>
           {(control) => (
             <FilePick {...control} accept=".csv,text/csv" disabled={busy} reading={file.reading} onFile={file.onFile} />
           )}
