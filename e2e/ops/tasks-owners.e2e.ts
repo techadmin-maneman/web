@@ -176,11 +176,13 @@ test("closes a visit left partly done with a reason, and it leaves the list", as
     ],
   };
   const reasons: unknown[] = [];
-  await open(page, partlyDone);
-  await answer(page, {
+  const left = partlyDone.groups.map((group) => ({ ...group, count: 1, tasks: group.tasks.slice(1) }));
+  const board = changedBy(partlyDone, { ...partlyDone, groups: left }, empty());
+  await open(page, partlyDone, undefined, {
+    "GET /api/tasks": board.read,
     "POST /api/tasks/{group}/{id}/close": async (route) => {
       reasons.push(route.request().postDataJSON());
-      await empty()(route);
+      await board.write(route);
     },
   });
   const manish = await detail(page, "Manish Tandon");

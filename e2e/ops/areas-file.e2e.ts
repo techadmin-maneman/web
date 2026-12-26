@@ -34,6 +34,9 @@ test.describe("a file of pincodes", () => {
       buffer: Buffer.from(csv),
     });
 
+  /** The question 110024 waits on: three people are told as it goes live. */
+  const launch = (page: Page) => page.getByRole("dialog", { name: "Mark 110024 live" });
+
   /** Opens a pincode's drawer from its row, to change it and save. */
   async function inDrawer(
     page: Page,
@@ -149,12 +152,12 @@ test.describe("a file of pincodes", () => {
           .click(),
     ],
     [
-      "it is removed, its changes saved again since",
+      "its changes are saved again, and it is removed as that is answered",
       async (page: Page) => {
         await page.getByRole("button", { name: served.upload.apply }).click();
-        await expect(page.getByRole("region", { name: "Mark 110024 live" })).toBeVisible();
+        await launch(page).getByRole("button", { name: DISMISS.cancel, exact: true }).click();
+        await expect(launch(page)).toHaveCount(0);
         await page.getByRole("button", { name: files.remove }).click();
-        await expect(page.getByRole("region", { name: "Mark 110024 live" })).toHaveCount(0);
       },
     ],
   ] as const)
@@ -192,41 +195,46 @@ test.describe("a file of pincodes", () => {
     await expect(page.getByRole("button", { name: areasCopy.areas.notReady.launch })).toBeVisible();
   });
 
-  // Its answer would have sent the launch date the file was read beside, over the one just saved.
+  // Its answer would have sent what the pincode's drawer held, over what the file has saved since.
   for (const [pincode, how, left] of [
     ["110024", "closes", 0],
     ["110017", "keeps", 1],
   ] as const)
-    test(`${how} the question about a file's launch of 110024 once ${pincode} is saved`, async ({ page }) => {
+    test(`${how} the question about a launch of 110024 once a file's ${pincode} is saved`, async ({ page }) => {
       const area = keeping(SERVICE_AREA);
       const dated = SERVICE_AREA.pincodes.map((each) =>
-        each.pincode === pincode ? { ...each, launch_on: "2026-09-20" } : each,
+        each.pincode === pincode ? { ...each, served: false, launch_on: "2026-09-20" } : each,
       );
+      const file = heldBack(area.to({ ...SERVICE_AREA, pincodes: dated }, json({ changed: 1, served: 0, alerted: 0 })));
       await open(page, "/settings/areas", {
         "GET /api/service-area": area.read,
-        "POST /api/service-area": area.to(
-          { ...SERVICE_AREA, pincodes: dated },
-          json({ changed: 1, served: 0, alerted: 0 }),
-        ),
+        "POST /api/service-area": file.reply,
       });
-      await upload(page, "pincode,served,launch_on\n110024,yes,\n");
+      await upload(page, `pincode,served,launch_on\n${pincode},no,2026-09-20\n`);
+      const sent = posted(page, "/api/service-area");
       await page.getByRole("button", { name: served.upload.apply }).click();
-      const check = page.getByRole("region", { name: "Mark 110024 live" });
-      await expect(check).toBeVisible();
-      await inDrawer(page, pincode, (drawer) => drawer.getByLabel(served.columns[3]).fill("2026-09-20"));
+      await sent;
+      await inDrawer(page, "110024", (drawer) => drawer.getByLabel(served.columns[2]).setChecked(true));
+      await expect(launch(page)).toBeVisible();
+      file.release();
       await expect(page.getByRole("status").filter({ hasText: served.saved(1, 0) })).toBeVisible();
-      await expect(check).toHaveCount(left);
-      await expect(page.getByRole("button", { name: served.upload.apply })).toBeEnabled();
+      await expect(launch(page)).toHaveCount(left);
     });
 
-  test("puts aside the question a file's changes wait on once another file is given", async ({ page }) => {
-    await open(page, "/settings/areas");
+  test("keeps a file's changes as its question is answered No, and asks nothing of the next file's", async ({
+    page,
+  }) => {
+    await open(page, "/settings/areas", { "POST /api/service-area": json({ changed: 1, served: 0, alerted: 0 }) });
     await upload(page, "pincode,served,launch_on\n110024,yes,\n");
-    await page.getByRole("button", { name: served.upload.apply }).click();
-    const check = page.getByRole("region", { name: "Mark 110024 live" });
-    await expect(check).toBeVisible();
+    const apply = page.getByRole("button", { name: served.upload.apply });
+    await apply.click();
+    await launch(page).getByRole("button", { name: DISMISS.cancel, exact: true }).click();
+    await expect(launch(page)).toHaveCount(0);
+    await expect(apply).toBeEnabled();
     await upload(page, "pincode,served,launch_on\n110017,no,\n");
-    await expect(page.getByRole("button", { name: served.upload.apply })).toBeVisible();
-    await expect(check).toHaveCount(0);
+    const sent = posted(page, "/api/service-area");
+    await apply.click();
+    expect((await sent).postDataJSON()).toEqual({ changes: [{ pincode: "110017", served: false, launch_on: null }] });
+    await expect(launch(page)).toHaveCount(0);
   });
 });

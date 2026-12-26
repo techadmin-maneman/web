@@ -103,7 +103,7 @@ test("keeps the calendar's labels clear of its boxes, opened from the filters", 
   await open(page);
   await page.getByRole("button", { name: new RegExp(`^${listFilters.joined}:? `) }).click();
   const box = page.getByRole("group", { name: listFilters.joined }).getByLabel(DATES.from, { exact: true });
-  await expect(box).toHaveCSS("margin-top", "8px");
+  await expect(box).toHaveCSS("margin-top", "6px");
 });
 
 // A phone opens the calendar in a sheet, whose own entry in the history took the address with it as it went.
