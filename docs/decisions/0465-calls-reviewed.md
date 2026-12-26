@@ -33,7 +33,9 @@ say whether a call went well, or whether a kind of call does what it is for.
     whose it was.
 11. **A caller kept from a call is a card of its kind's,** in words of ours. One with the person's name, a long number, a city of ours or
     where they live is refused, and the card names no call, so it outlives it.
-12. **A score is a machine's judgement of our own agent.** Nothing is done to a client by it.
+12. **Each Monday morning the team that reviews a kind is told its week in a line:** calls, average score and rules broken, the kind by
+    its ID and nobody by name. The next Monday's closes it.
+13. **A score is a machine's judgement of our own agent.** Nothing is done to a client by it.
 
 ## Alternatives
 
@@ -47,4 +49,4 @@ say whether a call went well, or whether a kind of call does what it is for.
 - The provider's documentation gives rates in US dollars and costs in cents, and does not say in so many words that those are the same
   money: the first real call is to be held against the account.
 - Tests: `test/node/policy/call-reviews.test.ts`, `test/node/policy/kept-callers.test.ts`, `test/worker/calls/calls-reviewed.test.ts`,
-  `test/worker/calls/call-reviews-routes.test.ts`.
+  `test/worker/calls/call-reviews-routes.test.ts`, `test/worker/jobs/call-week-jobs.test.ts`.
