@@ -3,7 +3,6 @@
 // a client whose first fit is paid it is free, and its purchase order is drafted at once
 // (docs/decisions/0427-free-and-hand-recorded-custom-orders.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import type { Success } from "@maneman/web-kit/api";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
@@ -208,17 +207,16 @@ export function RaiseCustomOrder({
     <div>
       <OrderBoxes customOrders={customOrders} draft={draft} edit={edit} failure={failure} priceBox={priceBox} />
       <FormActions>
+        <CancelButton disabled={busy} onClick={onClose} />
         <Button
-          icon={free ? ACTION_ICONS.filePlus : ACTION_ICONS.send}
           variant="primary"
-          size="small"
           busy={busy}
+          busyLabel={copy.raise.raising}
           disabled={!ready}
           onClick={() => void raise()}
         >
-          {busy ? copy.raise.raising : sendWords}
+          {sendWords}
         </Button>
-        <CancelButton disabled={busy} onClick={onClose} />
       </FormActions>
       <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={ORDER_BOXES} />
     </div>

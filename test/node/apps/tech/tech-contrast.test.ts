@@ -30,11 +30,11 @@ const PAIRINGS: readonly Pairing[] = [
   { text: "--ink-muted", ground: "--ink-deep", where: "labels: a stage’s name, a row’s key (the one below 7:1)" },
   { text: "--cool-200", ground: "--ink-deep", where: "the stage a job card is at, read in sunlight" },
   { text: "--error-on-ink", ground: "--ink-deep", where: "a check-in that failed, a job whose queue stopped" },
-  { text: "--ink-deep", ground: "--gilt", where: "the one primary action" },
   { text: "--ink-deep", ground: "--paper", where: "the offline banner, a ticked box (ADR 0025, item 59)" },
   { text: "--ink-tag", ground: "--ink-disabled", where: "an action not usable yet" },
   { text: "--ink-soft", ground: "--ink-frame", where: "the capture guide, an angle not taken yet" },
   { text: "--paper", ground: "--ink-raised", where: "an angle taken, a chosen outcome" },
+  { text: "--white", ground: "--ink-deep", where: "a banner’s button" },
   // The shared parts' words light on the ink (packages/brand/tokens.css), the paper in the apps.
   { text: "--on-ink", ground: "--ink-deep", where: "an onInk field's and an outline's words" },
 ];
@@ -59,11 +59,13 @@ const LIGHT_PAIRINGS: readonly Pairing[] = [
   { text: "--white", ground: "--green-700", where: "a day's mark, done" },
   { text: "--ink-900", ground: "--ui-tint", where: "a quiet button’s words" },
   { text: "--ink-900", ground: "--cool-100", where: "a problem card’s words under a pointer" },
+  { text: "--ink-900", ground: "--cool-200", where: "a quiet button’s words, pressed" },
   { text: "--red-700", ground: "--cool-100", where: "a problem card’s title under a pointer" },
-  { text: "--red-700", ground: "--disabled", where: "an action that takes something away, pressed" },
+  { text: "--red-700", ground: "--cool-200", where: "an action that takes something away, pressed" },
   { text: "--ink-900", ground: "--disabled", where: "a person’s initials" },
   { text: "--ink-900", ground: "--amber-wash", where: "a note on the warm wash: a reschedule asked" },
   { text: "--white", ground: "--red-700", where: "a destructive action" },
+  { text: "--white", ground: "--sos-900", where: "a destructive action, pressed" },
   { text: "--white", ground: "--ink-500", where: "the tick on a no-show's or a fit not made's mark" },
   { text: "--white", ground: "--ink-900", where: "the sign on a Timeline's mark for what is done" },
   { text: "--white", ground: "--camera-900", where: "the camera’s head and its prompt" },
@@ -135,10 +137,11 @@ function stylesheets(dir: string): string[] {
 }
 
 /**
- * The shared buttons this app draws (packages/ui/Button.tsx): gold for the one
- * action, outlined on ink for the others. Their rules are read with the app's own.
+ * The shared button this app draws on the ink (packages/ui/Button.tsx), read with the app's own rules. It draws none in
+ * gold: every look's words are held to 4.5:1 on their fill, at rest, pressed and not usable, on this app's grounds and
+ * the others', in test/dom/ui-button-looks.test.ts.
  */
-const SHARED_BUTTONS = { file: "packages/ui/button.module.css", looks: [".gold", ".outlineOnInk"] } as const;
+const SHARED_BUTTONS = { file: "packages/ui/button.module.css", looks: [".onNavy"] } as const;
 
 /**
  * The screens redrawn in the new look, which carry data-look="light", and the look itself. Each redesign PR adds the
@@ -204,7 +207,7 @@ const isRedrawn = (file: string) => REDRAWN.some((place) => slashed(file).starts
 
 /** The older screens' rules on the ink, with the shared buttons' rules for the looks they draw. */
 function inkRules(): [string, string][] {
-  // A look by its whole class name: the site's .goldOnNavy is not the technician's .gold.
+  // A look by its whole class name.
   const shared = rulesOf(SHARED_BUTTONS.file).filter(([selector]) =>
     SHARED_BUTTONS.looks.some((look) => new RegExp(`\\${look}(?![\\w-])`).test(selector)),
   );
@@ -222,6 +225,10 @@ const GLYPH = /\.chevron\b/;
 const OWN = rolesIn("apps/tech/src/styles/tokens.css", ":root");
 
 /** Every token each rule sets as a text colour and as a ground, the rules that set both, and each glyph's. */
+const GROUND_PROPERTIES = new Set(["background", "background-color", "--button-fill", "--button-pressed"]);
+/** The clear button's press, a faint white over navy: its white words stand on more than 9:1 there. */
+const CLEAR_PRESSED = "--white-016";
+
 function coloursUsed(rules: [string, string][]): {
   texts: Set<string>;
   grounds: Set<string>;
@@ -234,21 +241,24 @@ function coloursUsed(rules: [string, string][]): {
   const both: [string, string, string][] = [];
   for (const [selector, body] of rules) {
     let text: string | null = null;
-    let ground: string | null = null;
+    // A button gives two: its fill at rest and its fill pressed (packages/ui/button.module.css).
+    const own: string[] = [];
     for (const declaration of body.split(";")) {
       const [property = "", value = ""] = declaration.split(/:(.*)/s).map((part) => part.trim());
       const token = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
       if (token === undefined) continue;
       if (property === "color") text = token;
-      if (property === "background" || property === "background-color") ground = OWN.get(token) ?? token;
+      if (GROUND_PROPERTIES.has(property) && token !== CLEAR_PRESSED) own.push(OWN.get(token) ?? token);
     }
-    if (text !== null && GLYPH.test(selector) && ground === null) {
+    if (text !== null && GLYPH.test(selector) && own.length === 0) {
       glyphs.add(text);
       continue;
     }
     if (text !== null) texts.add(text);
-    if (ground !== null) grounds.add(ground);
-    if (text !== null && ground !== null) both.push([selector, text, ground]);
+    for (const ground of own) {
+      grounds.add(ground);
+      if (text !== null) both.push([selector, text, ground]);
+    }
   }
   return { texts, grounds, both, glyphs };
 }
@@ -316,7 +326,7 @@ describe("the technician app’s control edges", () => {
     },
   );
 
-  // A piece to pick, and every other outlined button and toggle on the ink, takes the app's own edge.
+  // A piece to pick, and every toggle on the ink, takes the app's own edge.
   it("edges the shared outlines on the ink in --ink-line-strong, as every app does", () => {
     expect(readFileSync("packages/ui/base.css", "utf8")).toMatch(/--edge-on-ink: var\(--ink-line-strong\);/);
   });
@@ -339,13 +349,9 @@ describe("what the older screens’ stylesheets use", () => {
   const used = coloursUsed(inkRules());
 
   it("reads every stylesheet’s colours, so the checks below check something", () => {
-    // Fewer as the older screens are redrawn: Schedule, Kit and Leave took theirs to the new look, and the storage
-    // line its own.
-    expect(used.texts.size).toBeGreaterThanOrEqual(3);
-    expect(used.both.length).toBeGreaterThanOrEqual(4);
-    expect(used.both).toContainEqual([".gold", "--ink-deep", "--gilt"]);
-    const firstSelector = used.both.map(([selector, text, ground]) => [selector.split(",")[0], text, ground]);
-    expect(firstSelector).toContainEqual([".outlineOnInk:disabled", "--ink-tag", "--ink-disabled"]);
+    // Few, since the older screens are nearly all redrawn: the page's own words, and a banner's button.
+    expect([...used.texts].sort()).toEqual(["--on-ink", "--white"]);
+    expect(used.both.map(([, text, ground]) => [text, ground])).toEqual([["--on-ink", "--ink-deep"]]);
   });
 
   it("sets no text colour the pairings do not list", () => {

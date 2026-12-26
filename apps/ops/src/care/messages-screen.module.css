@@ -7,6 +7,8 @@
 }
 
 .inbox {
+  --ui-quiet: var(--ui-tint); /* its buttons a step darker than its white, as on a card */
+
   --local-list: 22rem; /* the column of chats: its five views on two lines */
   --local-client: 16rem; /* the column of who the chat is with */
   --local-room-above: 3rem; /* the page's head above the box, which it leaves in view */

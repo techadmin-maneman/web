@@ -2,7 +2,7 @@
 // numbers, each with Remove, and the way to merge another record of theirs into one (./MergeClients.tsx). One drawer holds each step, so what was typed is there again on the way back
 // (docs/decisions/0397-merging-two-clients.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { Button } from "@maneman/ui/Button";
 import { BackButton, CancelButton } from "@maneman/ui/CancelButton";
@@ -14,7 +14,6 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Refused } from "@maneman/ui/Refusal";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { Toast } from "@maneman/ui/Toast";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -85,10 +84,10 @@ function NameForm(props: {
         />
       </div>
       <FormActions>
-        <SubmitButton busy={busy} disabled={props.taking}>
-          {busy ? copy.name.saving : copy.name.save}
-        </SubmitButton>
         <CancelButton disabled={busy} onClick={props.onCancel} />
+        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.name.saving} disabled={props.taking}>
+          {copy.name.save}
+        </Button>
       </FormActions>
       <Refused failed={failed} errors={copy.name.errors} boxes={["name"]} />
     </form>
@@ -258,9 +257,8 @@ export function EditClient(props: {
     <>
       <Button
         ref={opener}
-        icon={ACTION_ICONS.pencil}
-        variant="outline"
-        size="small"
+        icon={VERBS.change}
+        variant="secondary"
         onClick={() => {
           say(null);
           setOpen(true);

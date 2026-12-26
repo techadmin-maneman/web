@@ -27,14 +27,6 @@
   font-size: var(--fs-15);
 }
 
-/* Each name in the pair, a way to that client's page; the board draws them as plain text. */
-.person {
-  color: var(--ui-text);
-  text-decoration: underline;
-  text-decoration-color: var(--ui-line);
-  text-underline-offset: var(--sp-4);
-}
-
 .when,
 .late {
   flex-shrink: 0;

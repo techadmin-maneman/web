@@ -2,7 +2,7 @@
 // a render throws, navigation and all: a page's failure keeps the navigation and offers a reload, and one round the
 // whole console, for a failure in the frame itself, offers a reload and the way in again.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { ErrorBoundary } from "@maneman/ui/ErrorBoundary";
 import { reportRenderError } from "@maneman/web-kit/client-errors";
@@ -21,11 +21,11 @@ function Broken({ home }: { home: boolean }) {
     <div className={typeLook("body", shared.failed)}>
       <p role="alert">{broken.message}</p>
       <div className={styles.actions}>
-        <Button icon={ACTION_ICONS.refreshCw} variant="primary" size="small" onClick={reload}>
+        <Button variant="primary" size="small" onClick={reload}>
           {broken.reload}
         </Button>
         {home && (
-          <ButtonLink variant="outline" size="small" href="/" icon={ACTION_ICONS.house}>
+          <ButtonLink variant="secondary" size="small" href="/" icon={VERBS.home}>
             {broken.home}
           </ButtonLink>
         )}

@@ -2,7 +2,7 @@
 // and the ways to the client. It is also the keyboard's way into a move: a visit begun has none, and one only checked
 // in at moves after a warning. A visit ahead can be cancelled here, and one whose time has come closed by hand.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { badgeLook } from "@maneman/ui/Caps";
 import { BRAND_MARKS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
@@ -79,11 +79,11 @@ function Contacts({ person }: { readonly person: NonNullable<Props["job"]["block
   const copy = dispatch.drawer;
   return (
     <div className={styles.contacts}>
-      <ButtonLink variant="outline" size="small" href={`tel:${person.mobile}`} icon={ACTION_ICONS.phone}>
+      <ButtonLink variant="secondary" size="small" href={`tel:${person.mobile}`} icon={VERBS.call}>
         {copy.call(firstNameOf(person.name))}
       </ButtonLink>
       <ButtonLink
-        variant="outline"
+        variant="secondary"
         size="small"
         href={whatsappChat(person.mobile)}
         target="_blank"
@@ -108,8 +108,9 @@ function Foot(props: Props) {
     <div className={styles.drawerActions}>
       {change === "cancel" && (
         <Button
-          icon={ACTION_ICONS.calendarX}
-          variant="danger"
+          icon={VERBS.cancelVisit}
+          variant="secondary"
+          tone="danger"
           size="small"
           onClick={() => {
             onChange(change);
@@ -121,8 +122,8 @@ function Foot(props: Props) {
       <div className={styles.drawerSteps}>
         {change === "close" && (
           <Button
-            icon={ACTION_ICONS.circleCheck}
-            variant="outline"
+            icon={VERBS.done}
+            variant="secondary"
             size="small"
             onClick={() => {
               onChange(change);
@@ -132,17 +133,17 @@ function Foot(props: Props) {
           </Button>
         )}
         {onLetIn !== null && (
-          <Button icon={ACTION_ICONS.logIn} variant="outline" size="small" onClick={onLetIn}>
+          <Button icon={VERBS.letIn} variant="secondary" size="small" onClick={onLetIn}>
             {copy.letIn}
           </Button>
         )}
         {movesIfCheckInCleared(block) && onMoveAnyway !== null && (
-          <Button icon={ACTION_ICONS.calendarSync} variant="outline" size="small" onClick={onMoveAnyway}>
+          <Button icon={VERBS.moveVisit} variant="secondary" size="small" onClick={onMoveAnyway}>
             {copy.moveAnyway}
           </Button>
         )}
         {isMovable(block) && onMove !== null && (
-          <Button icon={ACTION_ICONS.calendarSync} variant="primary" size="small" onClick={onMove}>
+          <Button variant="primary" size="small" onClick={onMove}>
             {copy.move}
           </Button>
         )}
@@ -193,8 +194,8 @@ export function BlockDrawer(props: Props) {
           </p>
           {onTold !== null && (
             <Button
-              icon={ACTION_ICONS.phoneOutgoing}
-              variant="outline"
+              icon={VERBS.logCall}
+              variant="secondary"
               size="small"
               onClick={() => {
                 if (block.untold !== null) onTold(block.untold.move_id);
@@ -215,8 +216,8 @@ export function BlockDrawer(props: Props) {
           </p>
           {onWithdraw !== null && (
             <Button
-              icon={ACTION_ICONS.calendarX}
-              variant="outline"
+              words
+              variant="secondary"
               size="small"
               onClick={() => {
                 if (block.proposal !== null) onWithdraw(block.proposal.id);

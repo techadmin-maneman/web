@@ -92,18 +92,18 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
     <section className={styles.section} aria-labelledby="closed-payment">
       <SectionHead id="closed-payment" size="list" title={copy.payment.title} />
       <div className={styles.linkLine}>
-        <span
-          className={
-            link.paid
-              ? typeLook("secondary", classes(strong, styles.paid))
-              : typeLook("secondary", classes(strong, styles.notPaid))
-          }
-        >
+        <span className={typeLook("secondary", classes(strong, link.paid ? styles.paid : styles.notPaid))}>
           {state}
         </span>
         {!link.paid && !closed && (
-          <Button variant="outline" size="control" busy={busy} onClick={() => void resend()}>
-            {busy ? copy.payment.sending : again}
+          <Button
+            variant="secondary"
+            size="control"
+            busy={busy}
+            busyLabel={copy.payment.sending}
+            onClick={() => void resend()}
+          >
+            {again}
           </Button>
         )}
       </div>

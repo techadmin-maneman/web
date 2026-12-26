@@ -3,7 +3,6 @@
 // printed order says of us (./Letterhead.tsx); and, on a switch, the claims on suppliers, with the returned pieces to
 // settle (./Claims.tsx). The figures over both say what waits on someone (./OrderFigures.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { Panel } from "@maneman/ui/Panel";
 import { unread, useLoad, valueOfLoad, type Loaded } from "@maneman/ui/useLoad";
@@ -170,7 +169,7 @@ export function PurchasingScreen() {
           )}
           {access.mayCall("POST /api/purchase-orders") && (
             <PageActions>
-              <DrawerButton icon={ACTION_ICONS.shoppingCart} primary label={copy.draft.title}>
+              <DrawerButton variant="primary" label={copy.draft.title}>
                 {(close) => (
                   <DraftOrder
                     orders={current}

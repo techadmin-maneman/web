@@ -24,9 +24,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function held(onHeld: () => void): HTMLButtonElement {
+function held(onHeld: () => void, onTick?: (left: number) => void): HTMLButtonElement {
   act(() => {
-    root.render(createElement(HoldButton, { onHeld, children: "SOS" }));
+    root.render(createElement(HoldButton, { onHeld, ...(onTick === undefined ? {} : { onTick }), children: "SOS" }));
   });
   const button = host.querySelector("button");
   if (button === null) throw new Error("no button");
@@ -67,6 +67,45 @@ describe("a button held to act", () => {
     });
     expect(onHeld).toHaveBeenCalledTimes(1);
     expect(button.hasAttribute("data-holding")).toBe(false);
+  });
+
+  it("counts its seconds down, each told as it starts, for the eye alone", () => {
+    const told: number[] = [];
+    const button = held(
+      () => undefined,
+      (left) => told.push(left),
+    );
+    pointer(button, "pointerdown");
+    const drawn = () => button.lastElementChild?.textContent;
+    for (const left of [3, 2, 1]) {
+      expect(told.at(-1)).toBe(left);
+      expect(drawn()).toBe(String(left));
+      expect(button.lastElementChild?.getAttribute("aria-hidden")).toBe("true");
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+    }
+    expect(told).toEqual([3, 2, 1]);
+    expect(button.textContent).toBe("SOS");
+  });
+
+  it("starts its count again when it is held again", () => {
+    const told: number[] = [];
+    const button = held(
+      () => undefined,
+      (left) => told.push(left),
+    );
+    pointer(button, "pointerdown");
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    pointer(button, "pointerup");
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(told).toEqual([3, 2]);
+    pointer(button, "pointerdown");
+    expect(told).toEqual([3, 2, 3]);
   });
 
   it("does nothing when let go sooner, and the fill goes", () => {

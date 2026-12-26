@@ -2,7 +2,6 @@
 // the press that sends it. Nothing is sent before that press
 // (docs/decisions/0071-what-ops-see-before-a-setting-changes.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { MessagePreview } from "@maneman/ui/MessagePreview";
 import { Toast } from "@maneman/ui/Toast";
@@ -64,18 +63,12 @@ export function LaunchPanel(props: Props) {
       {done !== null && <Toast>{done}</Toast>}
       {done === null && (
         <div className={shared.actions}>
+          <CancelButton disabled={sending} onClick={onCancel} />
           {sendLabel !== null && (
-            <Button
-              icon={ACTION_ICONS.send}
-              variant="primary"
-              size="small"
-              disabled={sending || !ready}
-              onClick={onSend}
-            >
-              {sending ? copy.sending : sendLabel}
+            <Button variant="primary" busy={sending} busyLabel={copy.sending} disabled={!ready} onClick={onSend}>
+              {sendLabel}
             </Button>
           )}
-          <CancelButton disabled={sending} onClick={onCancel} />
         </div>
       )}
       {error !== null && <Refusal className={shared.error} said={error} />}

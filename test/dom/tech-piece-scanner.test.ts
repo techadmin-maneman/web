@@ -55,13 +55,14 @@ const check: { looked: Parameters<typeof Scanner>[0]["looked"]; kitToPick: boole
   kitToPick: true,
 };
 
-function Step() {
-  const [code, setCode] = useState("");
+function Step({ held = "", isFollowed = true }: { readonly held?: string; readonly isFollowed?: boolean }) {
+  const [code, setCode] = useState(held);
   return createElement(Scanner, {
     code,
     looked: check.looked,
     looking: false,
     warning: null,
+    isFollowed,
     cannotFit: null,
     onCode: (next: string) => {
       codes.push(next);
@@ -79,10 +80,18 @@ function Step() {
 /** Each time the piece was said to have no label. */
 const noLabels: boolean[] = [];
 
+/** How many times something was brought into view. */
+let scrolls = 0;
+
 let page: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  scrolls = 0;
+  // The test page lays nothing out, so a scroll is only counted.
+  Reflect.set(Element.prototype, "scrollIntoView", () => {
+    scrolls += 1;
+  });
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   camera.opened = 0;
   camera.open = null;
@@ -160,5 +169,16 @@ describe("the hair system step's scanner", () => {
     const buttons = [...page.querySelectorAll("button")].map((each) => each.textContent.trim());
     expect(buttons).toContain(copy.piece.checkAgain);
     expect(page.querySelector("input")).toBeNull();
+  });
+
+  it("drawn afresh for a label not checked, brings what is said into view, but not on a step only reopened", () => {
+    check.looked = { state: "offline" };
+    for (const isFollowed of [false, true]) {
+      act(() => {
+        root.render(createElement(Step, { key: String(isFollowed), held: "MM-ESS-0000001-A", isFollowed }));
+      });
+      expect(page.textContent).toContain(copy.piece.offline);
+      expect(scrolls).toBe(isFollowed ? 1 : 0);
+    }
   });
 });

@@ -4,7 +4,7 @@
 // and what it brought is on Marketing. The Zoho Analytics dashboards beyond it (src/domain/analytics/acquisition.ts).
 
 import { plainDate } from "@maneman/web-kit/plain-date";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { fullMonth, todayInIndia, weekStart } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -125,9 +125,8 @@ function DownloadCsv({ figures }: { figures: Acquisition }) {
   return (
     <PageActions>
       <Button
-        icon={ACTION_ICONS.download}
-        variant="outline"
-        size="small"
+        icon={VERBS.download}
+        variant="secondary"
         onClick={() => {
           saveFile(copy.csv.fileName(figures.period, figures.from), csvText(funnelCsvRows(figures)), "text/csv");
         }}

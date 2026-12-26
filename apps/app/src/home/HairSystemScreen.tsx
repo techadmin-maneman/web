@@ -7,7 +7,7 @@ import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { NumberedSteps } from "@maneman/ui/NumberedSteps";
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { Timeline, type TimelineItem } from "@maneman/ui/Timeline";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -17,7 +17,7 @@ import type { components } from "../api-schema.ts";
 import { api, type Me, type VisitSummary } from "../api.ts";
 import { BookButton } from "../booking/index.ts";
 import { hairSystems, messages, profile, replacement, titles } from "../content.ts";
-import { AppLink, Shell } from "../frame/Shell.tsx";
+import { Shell } from "../frame/Shell.tsx";
 import { visitName } from "../lib/visit.ts";
 import { useSession } from "../session.ts";
 import { theirsOf, wornOf } from "../lib/counts.ts";
@@ -102,11 +102,7 @@ function fittings(past: readonly VisitSummary[], today: string): TimelineItem[] 
         monthsWorn(visit.date, next?.date ?? today),
       ),
       who: visit.service ?? visitName(visit.type),
-      text: (
-        <AppLink className={textLinkLook()} to={`/visits/${visit.id}`}>
-          {hairSystems.fittingVisit}
-        </AppLink>
-      ),
+      text: <TextLink to={`/visits/${visit.id}`}>{hairSystems.fittingVisit}</TextLink>,
       tone: index === 0 ? "ours" : "theirs",
     };
   });

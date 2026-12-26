@@ -1,7 +1,6 @@
 // A task closed without doing its thing, with why, in a drawer over the task's own, for the groups ops may close
 // (docs/decisions/0092-task-owners.md, docs/decisions/0434-task-exits.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -9,7 +8,7 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import form from "@maneman/ui/forms.module.css";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { Refused } from "@maneman/ui/Refusal";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
@@ -149,10 +148,10 @@ export function CloseTask({
           )}
         </div>
         <FormActions>
-          <SubmitButton icon={ACTION_ICONS.circleCheck} busy={busy} disabled={reason.trim() === ""}>
-            {busy ? copy.closing : copy.confirm}
-          </SubmitButton>
           <CancelButton disabled={busy} onClick={onClose} />
+          <Button type="submit" variant="primary" busy={busy} busyLabel={copy.closing} disabled={reason.trim() === ""}>
+            {copy.confirm}
+          </Button>
         </FormActions>
         <Refused failed={failed} errors={as === "payment_to_refund" ? copy.refundLeft.errors : copy.errors} />
       </form>

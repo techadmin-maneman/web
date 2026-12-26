@@ -1,5 +1,6 @@
 // A document the API serves, as a row to tap (./useOpenDocument.ts).
 
+import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { DocumentButton } from "@maneman/ui/DocumentLink";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import type { ReactNode } from "react";
@@ -10,7 +11,7 @@ export function OpenDocument(props: { url: string; notReady: string; children: R
   const { open, busy, refusal } = useOpenDocument(props.url, props.notReady);
   return (
     <>
-      <DocumentButton aria-busy={busy} onClick={open}>
+      <DocumentButton icon={CLIENT_ICONS.receipt} busy={busy} onClick={open}>
         {props.children}
       </DocumentButton>
       {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}

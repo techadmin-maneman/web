@@ -1,6 +1,6 @@
 // Whether a button that names an icon draws its icon alone, its words read aloud and shown on hover or focus
-// (./ActionTips.tsx): true in the ops console, whose every action is its icon
-// (docs/decisions/0316-every-console-action-an-icon.md); elsewhere a button keeps its words.
+// (./ActionTips.tsx): true in the ops console, whose main acts alone are in words
+// (docs/decisions/0460-the-main-act-in-words.md); elsewhere a button keeps its words.
 
 import { createContext, isValidElement, useContext, type ReactNode } from "react";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";

@@ -3,7 +3,7 @@
 // beside the table (./TeamTable.tsx), where a Customer Care manager changes the name and the days off where they read,
 // adds or cancels leave, and moves every client to another member (docs/decisions/0212-editing-in-place.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -12,6 +12,7 @@ import { Checkbox, Field, Select } from "@maneman/ui/Field";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { Note } from "@maneman/ui/Note";
 import { TableScroll } from "@maneman/ui/Table";
+import { usePressed } from "@maneman/ui/usePressed";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useWrite } from "../lib/write.ts";
 import { clockOf } from "@maneman/web-kit/dates";
@@ -119,6 +120,7 @@ function AddLeave({ member, onDone }: { member: CareMember; onDone: (added: bool
 
 function LeaveList(props: { leave: readonly Leave[]; mayManage: boolean; onChanged: () => void }) {
   const { busy, failure, send } = useSend(props.onChanged);
+  const pressed = usePressed(busy);
   if (props.leave.length === 0) return <>{copy.noLeave}</>;
   return (
     <>
@@ -128,11 +130,10 @@ function LeaveList(props: { leave: readonly Leave[]; mayManage: boolean; onChang
             {periodOf(leave)}
             {props.mayManage && (
               <RowButton
-                icon={ACTION_ICONS.undo2}
+                words
                 beside
-                disabled={busy}
                 aria-label={copy.takeBackLabel(periodOf(leave))}
-                onClick={() => void send(() => careApi.deleteLeave(leave.id))}
+                {...pressed(leave.id, () => send(() => careApi.deleteLeave(leave.id)))}
               >
                 {copy.takeBack}
               </RowButton>
@@ -153,10 +154,10 @@ function ShiftSwitch(props: { me: CareMember; onDone: () => void }) {
     <div className={styles.tools}>
       <Note>{since === null ? copy.you.off : copy.you.on(clockOf(since))}</Note>
       <Button
-        variant={since === null ? "primary" : "outline"}
+        variant={since === null ? "primary" : "secondary"}
         size="small"
-        icon={since === null ? ACTION_ICONS.power : ACTION_ICONS.powerOff}
-        disabled={busy}
+        icon={since === null ? VERBS.switchOn : VERBS.switchOff}
+        busy={busy}
         onClick={() => void send(() => careApi.setOnShift(since === null))}
       >
         {since === null ? copy.goOn : copy.goOff}
@@ -179,10 +180,9 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
   if (!asking) {
     return (
       <Button
-        icon={ACTION_ICONS.arrowRightLeft}
-        variant="outline"
+        icon={VERBS.transfer}
+        variant="secondary"
         size="small"
-        narrow
         aria-label={copy.moveAllLabel(props.member.email)}
         onClick={() => {
           setAsking(true);
@@ -215,20 +215,19 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
         </Field>
       </div>
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.arrowRightLeft}
-          variant="primary"
-          size="small"
-          disabled={busy || to === ""}
-          onClick={() => void send(() => careApi.moveAllClients(props.member.email, to))}
-        >
-          {copy.move}
-        </Button>
         <CancelButton
           onClick={() => {
             setAsking(false);
           }}
         />
+        <Button
+          variant="primary"
+          busy={busy}
+          disabled={to === ""}
+          onClick={() => void send(() => careApi.moveAllClients(props.member.email, to))}
+        >
+          {copy.move}
+        </Button>
       </FormActions>
       <Refused failed={failure} errors={copy.errors} />
     </div>
@@ -282,10 +281,9 @@ function MemberRecord(props: {
       <div className={form.recordFoot}>
         {mayChange && !adding && (
           <Button
-            icon={ACTION_ICONS.calendarOff}
-            variant="outline"
+            icon={VERBS.leave}
+            variant="secondary"
             size="small"
-            narrow
             aria-label={copy.addLeaveLabel(member.email)}
             onClick={() => {
               setAdding(true);

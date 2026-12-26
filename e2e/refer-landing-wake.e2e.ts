@@ -94,7 +94,7 @@ test("answers an early Check of a pincode that is not one as a tap would, and le
   wake();
   await expect(page.getByText(referralCopy.referral.pincode.invalid)).toBeVisible();
   const button = page.getByRole("button", { name: referralCopy.referral.pincode.check, exact: true });
-  await expect(button).toHaveAttribute("aria-disabled", "false");
+  await expect(button).not.toHaveAttribute("aria-disabled", "true");
   expect(checked()).toBe(0);
 });
 

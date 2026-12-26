@@ -58,7 +58,7 @@ function PathBoxes(props: {
             {onRemove !== null && (
               <IconButton
                 d={ICONS.cross}
-                size="sm"
+                size="small"
                 label={words.removeAsk}
                 onClick={(event) => {
                   // The first box stays whichever goes, and takes the keyboard.
@@ -122,7 +122,7 @@ function Paths(props: {
       {paths.length < asks.length && (
         <div>
           <Button
-            variant="outline"
+            variant="secondary"
             size="small"
             icon={ACTION_ICONS.plus}
             onClick={() => {

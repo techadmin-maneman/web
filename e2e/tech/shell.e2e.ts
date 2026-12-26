@@ -285,9 +285,14 @@ test("sends a code once: Sign in waits once the sixth digit has signed in", asyn
     if (request.url().endsWith("/api/tech/auth/verify")) verifies.push(request.method());
   });
   fake.slowMeMs = 3000;
+  const readsWho = page.waitForRequest((request) => request.url().endsWith("/api/tech/me"));
   await page.getByRole("textbox", { name: techCopy.signIn.codeLabel }).fill(LOCAL_LOGIN_CODE);
-  await expect(page.getByRole("button", { name: techCopy.signIn.submit })).toBeDisabled();
   await expect.poll(() => verifies).toEqual(["POST"]);
+  // Accepted, and still busy while the app reads who signed in: it never goes off, which would grey it.
+  await readsWho;
+  const signIn = page.getByRole("button", { name: techCopy.signIn.submit });
+  await expect(signIn).toHaveAttribute("aria-busy", "true");
+  expect(await signIn.evaluate((each) => (each as HTMLButtonElement).disabled)).toBe(false);
 });
 
 test("the sign-in's action says what it waits for while it cannot be tapped, and nothing once it can", async ({

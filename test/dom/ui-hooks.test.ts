@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { useAsync, valueOr } from "../../packages/ui/useAsync.ts";
 import { dataChanged, useHeldReads, useLoad, valueOfLoad, type Answered } from "../../packages/ui/useLoad.ts";
 import { useOneAtATime } from "../../packages/ui/useOneAtATime.ts";
+import { usePressed } from "../../packages/ui/usePressed.ts";
 import { renderHook, settled, type Rendered } from "./render-hook.ts";
 
 const mounted: Rendered<unknown>[] = [];
@@ -465,5 +466,64 @@ describe("several writes with reads held", () => {
     expect(await readsOfAWrite()).toBe(1);
     for (const over of [first, second, late]) await over();
     expect(await readsOfAWrite()).toBe(1);
+  });
+});
+
+describe("usePressed", () => {
+  const drawn = (rendered: Rendered<ReturnType<typeof usePressed>>, waits = false) =>
+    (["yes", "no"] as const).map((name) => {
+      const { busy, settling, disabled } = rendered.current()(name, () => undefined, name === "no" && waits);
+      return { busy, settling, disabled };
+    });
+  const free = { busy: false, settling: false, disabled: false };
+  const waiting = { ...free, settling: true };
+  const off = { ...free, disabled: true };
+
+  it("runs what the button does", () => {
+    const does = vi.fn();
+    const rendered = render(usePressed, false);
+    act(() => {
+      rendered.current()("yes", does).onClick();
+    });
+    expect(does).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes the one pressed busy and the others wait, none of them off, until it is answered", () => {
+    const rendered = render(usePressed, false);
+    expect(drawn(rendered)).toEqual([free, free]);
+    act(() => {
+      rendered
+        .current()("no", () => undefined)
+        .onClick();
+    });
+    rendered.rerender(true);
+    expect(drawn(rendered)).toEqual([waiting, { ...free, busy: true }]);
+    rendered.rerender(false);
+    expect(drawn(rendered)).toEqual([free, free]);
+  });
+
+  it("makes them all wait for what another part of the screen sends, whatever was pressed before", () => {
+    const rendered = render(usePressed, false);
+    act(() => {
+      rendered
+        .current()("yes", () => undefined)
+        .onClick();
+    });
+    rendered.rerender(true);
+    rendered.rerender(false);
+    rendered.rerender(true);
+    expect(drawn(rendered)).toEqual([waiting, waiting]);
+  });
+
+  it("turns one off for a reason of its own, while another is sending too", () => {
+    const rendered = render(usePressed, false);
+    expect(drawn(rendered, true)).toEqual([free, off]);
+    act(() => {
+      rendered
+        .current()("yes", () => undefined)
+        .onClick();
+    });
+    rendered.rerender(true);
+    expect(drawn(rendered, true)).toEqual([{ ...free, busy: true }, off]);
   });
 });

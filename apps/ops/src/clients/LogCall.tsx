@@ -1,14 +1,14 @@
 // A call with a client, logged from the head of their page (docs/decisions/0434-task-exits.md), as a lead's contact is
 // (../leads/LogContact.tsx): what came of it, a note, and, once they were spoken to, the call tasks it dealt with.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
 import { Checkbox, ChoiceGroup, Field, Radio, TextArea } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import form from "@maneman/ui/forms.module.css";
 import { Refused } from "@maneman/ui/Refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -125,9 +125,19 @@ function CallDrawer(props: { clientId: string; name: string; onSaved: () => void
       busy={busy}
       onClose={props.onClose}
       foot={
-        <SubmitButton form={id} busy={busy} disabled={outcome === null || (spoke && tasks.reading)}>
-          {busy ? copy.saving : copy.save}
-        </SubmitButton>
+        <>
+          <CancelButton />
+          <Button
+            type="submit"
+            variant="primary"
+            form={id}
+            busy={busy}
+            busyLabel={copy.saving}
+            disabled={outcome === null || (spoke && tasks.reading)}
+          >
+            {copy.save}
+          </Button>
+        </>
       }
     >
       <form
@@ -171,9 +181,8 @@ export function LogCall({ clientId, name, onLogged }: { clientId: string; name: 
   return (
     <>
       <Button
-        icon={ACTION_ICONS.clipboardList}
-        variant="outline"
-        size="small"
+        icon={VERBS.logCall}
+        variant="secondary"
         onClick={() => {
           setOpen(true);
         }}

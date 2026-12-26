@@ -3,11 +3,10 @@
 
 import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { classes } from "@maneman/ui/classes";
-import { Checkbox } from "@maneman/ui/Field";
 import { Icon } from "@maneman/ui/Icon";
 import { NoticeLine } from "@maneman/ui/NoticeLine";
 import { ProgressLine } from "@maneman/ui/Progress";
-import { TextButton, TextLink } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { apiNow } from "@maneman/web-kit/clock";
 import { rupees } from "@maneman/web-kit/money";
@@ -15,7 +14,7 @@ import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { useEffect, useRef, useState } from "react";
 import { api, type Address, type Hold, type MoveTerms } from "../../api.ts";
 import { ActionWithMissing } from "../../frame/ActionWithMissing.tsx";
-import { arrivalHours, booking, change, LEGAL_URLS, missing, ONE_VISIT, withGst } from "../../content.ts";
+import { arrivalHours, booking, change, missing, ONE_VISIT, withGst } from "../../content.ts";
 import { priceFigures } from "../../lib/money.ts";
 import { noticeUrl } from "../../lib/notices.ts";
 import { CodeBox, type CodeCalls } from "../CodeBox.tsx";
@@ -27,6 +26,7 @@ import styles from "../booking.module.css";
 import { Frame, LastMinute, LateFee, minutesAndSeconds, useHoldLeft, type StepAt } from "./shared.tsx";
 import { OneVisitPayment } from "./OneVisitPayment.tsx";
 import { AddOnParts } from "./AddOnChoice.tsx";
+import { Agreements } from "./Agreements.tsx";
 import { Fact } from "./Fact.tsx";
 
 /** What the review names: the service booked, or, for a move, the visit moved or its late fee. */
@@ -136,71 +136,6 @@ function ChangingPlans(props: { hold: Hold; moving: MoveTerms | undefined; stake
   );
 }
 
-/** The reminder box's words: a yes to WhatsApp about the visit, with its link to the notice. */
-function RemindLine() {
-  return (
-    <NoticeLine
-      line={{ says: booking.pay.remind, link: null }}
-      href={noticeUrl("whatsapp")}
-      more={CLIENT_WORDS.noticeMore}
-    />
-  );
-}
-
-/** "I agree to the Terms and Conditions and the Privacy Policy.", each a link to the site's page, in a new tab. */
-function AgreeLine() {
-  const words = booking.pay.agree;
-  const urls = LEGAL_URLS[import.meta.env.MM_ENV];
-  return (
-    <span>
-      {words.before}
-      <TextLink inline newTab href={urls.terms}>
-        {words.terms}
-      </TextLink>
-      {words.between}
-      <TextLink inline newTab href={urls.privacy}>
-        {words.privacy}
-      </TextLink>
-      {words.after}
-    </span>
-  );
-}
-
-/** The review's ticks: the day-before reminder, where it is not on already, and a new booking's agreement. */
-function Agreements(props: {
-  askToRemind: boolean;
-  remind: boolean;
-  onRemind: (remind: boolean) => void;
-  asksAgreement: boolean;
-  agreed: boolean;
-  onAgree: (agreed: boolean) => void;
-}) {
-  return (
-    <>
-      {props.askToRemind && (
-        <Checkbox
-          className={styles.remind}
-          label={<RemindLine />}
-          checked={props.remind}
-          onChange={(event) => {
-            props.onRemind(event.target.checked);
-          }}
-        />
-      )}
-      {props.asksAgreement && (
-        <Checkbox
-          className={styles.remind}
-          label={<AgreeLine />}
-          checked={props.agreed}
-          onChange={(event) => {
-            props.onAgree(event.target.checked);
-          }}
-        />
-      )}
-    </>
-  );
-}
-
 /** What every visit's photographs are, in one quiet line, with its link to the notice. */
 function VisitPhotos() {
   return (
@@ -265,9 +200,15 @@ function HeldFacts(props: {
         <Fact name={copy.address}>
           {props.address.line1}
           {props.onChangeAddress !== undefined && (
-            <TextButton tone="plain" tight className={styles.factAction} onClick={props.onChangeAddress}>
+            <Button
+              variant="secondary"
+              size="small"
+              inRow
+              className={styles.factAction}
+              onClick={props.onChangeAddress}
+            >
               {copy.changeAddress}
-            </TextButton>
+            </Button>
           )}
         </Fact>
       )}
@@ -329,6 +270,7 @@ function PayFooter(props: {
   busy: boolean;
   problem: string | null;
   held: boolean;
+  settling: boolean;
   missing: string | null;
   creditNote: boolean;
   onPay: () => void;
@@ -345,6 +287,7 @@ function PayFooter(props: {
         className={styles.primary}
         busy={props.busy}
         held={props.held}
+        settling={props.settling}
         missing={props.missing}
         onClick={props.onPay}
       >
@@ -433,7 +376,8 @@ export function PayStep(
           moving={moving}
           busy={props.busy}
           problem={props.problem}
-          held={codeSending || left === 0}
+          held={left === 0}
+          settling={codeSending}
           missing={asksAgreement && !agreed ? missing.agreeTerms : null}
           creditNote={stake.kind === "credit" && !late}
           onPay={props.onPay}

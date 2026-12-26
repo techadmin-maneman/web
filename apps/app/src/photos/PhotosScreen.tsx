@@ -77,7 +77,7 @@ function Timeline({ timeline, onOpen, relink }: { timeline: PhotoTimeline; onOpe
       lines={empty.photos.lines}
       icon={CLIENT_ICONS.camera}
       action={
-        <ButtonLink variant="outline" size="small" className={styles.tryOn} href={TRY_ON_URL[import.meta.env.MM_ENV]}>
+        <ButtonLink variant="secondary" size="small" className={styles.tryOn} href={TRY_ON_URL[import.meta.env.MM_ENV]}>
           {empty.photos.tryOn}
         </ButtonLink>
       }

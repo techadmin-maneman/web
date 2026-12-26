@@ -2,6 +2,7 @@
 // any test in which the page broke the site's content security policy, and
 // gives every client app test the stand-in Turnstile its first screen needs.
 
+import { NEW_TAB } from "../packages/ui/words.ts";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import { LOCAL_LOGIN_CODE } from "../scripts/lib/local-stack.ts";
 import sharp from "sharp";
@@ -502,3 +503,11 @@ export function expectNoPictureRecorded(traffic: readonly UsageCall[]): void {
   const pictures = [...recorded.matchAll(attribute)].map(([found]) => found);
   expect(pictures, "a recording carried").toEqual([]);
 }
+
+/** A line of words with a link that opens a new tab, as the page holds it: the link says so before the line goes on. */
+export const lineWithNewTab = ({ says, link }: { readonly says: string; readonly link: string | null }): string =>
+  link === null ? says : says.replace(link, `${link}\u2060, ${NEW_TAB}`);
+
+/** A link that opens a new tab, by its words: its name, or its text as read, with whatever space its arrow stands in. */
+export const newTabLink = (words: string): RegExp =>
+  new RegExp(`^${words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s\\u2060]*, ${NEW_TAB}$`);

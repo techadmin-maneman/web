@@ -1,5 +1,5 @@
 /* The hair system step scan-first (./PieceScan.tsx), at the prototype's sizes: its head, the rows of what is expected,
-   the scanner's band with its links beneath, and the piece once read. */
+   the scanner's band with its buttons beneath, and the piece once read. */
 
 .scan {
   display: flex;
@@ -22,7 +22,7 @@
   border-bottom: 0;
 }
 
-/* The scanner's band, 160 px high, its links beneath. */
+/* The scanner's band, 160 px high, its buttons beneath. */
 .scanner {
   --scan-height: calc(var(--sp-72) * 2 + var(--sp-16));
   --scan-ground: var(--camera-700);
@@ -33,24 +33,41 @@
   margin-top: var(--sp-4);
 }
 
-/* With larger text the links wrap whole, never one broken across two lines. */
+/* What goes on with the step side by side, each on a line of its own where larger text leaves no room for both; what
+   ends it alone beneath. */
 .links {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  column-gap: var(--sp-16);
+  flex-direction: column;
+  gap: var(--sp-12);
+  align-items: flex-start;
+  margin-top: var(--sp-12);
 }
 
-/* The links beneath the scanner, and Rescan: the prototype's 15 px at the semibold weight, a gloved tap high. */
-.link {
-  min-height: var(--tech-min);
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
+.goesOn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-12);
 }
 
 .typedLabel {
+  margin-top: var(--sp-8);
   color: var(--ui-text);
+}
+
+/* Asked for, the box comes into view clear of the foot, not down on its edge; so does what a read came to. */
+.scanner input,
+.end {
+  scroll-margin-block-end: var(--sp-16);
+}
+
+/* As far beneath the buttons as they stand apart. */
+.again {
+  margin-top: var(--sp-8);
+}
+
+/* The scanner's end, taking no room of its own. */
+.end {
+  margin-top: calc(var(--sp-4) * -1);
 }
 
 .note,

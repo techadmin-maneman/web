@@ -5,7 +5,6 @@
 import { NoValue } from "@maneman/ui/NoValue";
 import { Note } from "@maneman/ui/Note";
 import { StateBadge, stateOf, useGrades, useKitsShort, type RosterState } from "./roster-status.tsx";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { quantity } from "@maneman/web-kit/figures";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { Panel } from "@maneman/ui/Panel";
@@ -419,9 +418,7 @@ function Roster() {
         {mayAdd && (
           <PageActions>
             <Button
-              icon={ACTION_ICONS.userPlus}
               variant="primary"
-              size="small"
               onClick={() => {
                 setAdded(null);
                 setAdding(true);

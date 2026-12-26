@@ -1,11 +1,12 @@
 // One recall (docs/decisions/0187-recalls.md): where its lot's stock is, who wears its pieces, and its close once dealt
 // with; and a lot recalled, with why.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import type { Success } from "@maneman/web-kit/api";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { sumOf } from "@maneman/web-kit/figures";
 import { dotted } from "@maneman/web-kit/kept-whole";
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Button } from "@maneman/ui/Button";
@@ -96,8 +97,8 @@ function BookFree({ clientId, person, covers }: { clientId: string; person: stri
   return (
     <>
       <Button
-        icon={ACTION_ICONS.calendarPlus}
-        variant="outline"
+        icon={VERBS.book}
+        variant="secondary"
         size="small"
         aria-label={copy.bookFreeLabel(person)}
         onClick={() => {
@@ -203,13 +204,7 @@ function CloseRecall({ id, onClosed }: { id: string; onClosed: OnRecall }) {
   return (
     <>
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.circleCheck}
-          variant="outline"
-          size="small"
-          busy={busy}
-          onClick={() => void once(close)}
-        >
+        <Button words variant="secondary" busy={busy} onClick={() => void once(close)}>
           {copy.close}
         </Button>
       </FormActions>
@@ -339,10 +334,11 @@ function LotAndReason(props: {
         )}
       </Field>
       <FormActions>
+        <CancelButton />
         <Button
-          icon={ACTION_ICONS.check}
-          variant="destructive"
-          size="small"
+          words
+          variant="secondary"
+          tone="danger"
           disabled={lot === "" || reason.trim() === ""}
           onClick={props.onNext}
         >

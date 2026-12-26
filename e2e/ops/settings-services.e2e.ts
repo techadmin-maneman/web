@@ -106,6 +106,7 @@ test.describe("the consultation and the late fees", () => {
     await withdraw.click();
     await expect(withdraw).toHaveCount(0);
     await expect(consultation.getByRole("alert")).toHaveCount(0);
+    await expect(consultation.locator(":is(h2, h3):focus")).toHaveCount(1);
   });
 
   test("renames the consultation where it reads", async ({ page }) => {

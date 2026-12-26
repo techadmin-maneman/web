@@ -4,7 +4,6 @@
 // or switched off, or every one, a chip away.
 
 import { roundRupees } from "@maneman/web-kit/money";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { PageActions } from "../frame/PageHead.tsx";
 import { Toast } from "@maneman/ui/Toast";
@@ -115,7 +114,7 @@ function OpenCode(props: {
 function MakeCodes({ codes, onMade }: { codes: DiscountCodeList; onMade: () => void }) {
   if (!useAccess().mayCall("POST /api/discount-codes")) return null;
   return (
-    <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.make}>
+    <DrawerButton variant="primary" label={copy.make}>
       {(close) => <DiscountCodeForm today={codes.today} most={codes.batch_most} onMade={onMade} onClose={close} />}
     </DrawerButton>
   );

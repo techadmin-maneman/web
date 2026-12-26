@@ -234,6 +234,21 @@ test("picks the library files a kind uses, our own item fixed among them", async
   expect(sent).toEqual([["library_prices", "library_tone"]]);
 });
 
+test("stands More as tall as Approve beside it, at a desk and at a phone's foot", async ({ page }) => {
+  await answer(page, { [KIND]: json({ kind: DEMO_BOOKING }) });
+  for (const size of [{ width: 1440, height: 900 }, PHONE]) {
+    await page.setViewportSize(size);
+    await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+    const place = (name: string) =>
+      button(page, name).evaluate((each) => {
+        const { top, height } = each.getBoundingClientRect();
+        return { top, height };
+      });
+    await expect(button(page, copy.approve.button)).toBeVisible();
+    expect(await place(copy.more), `at ${String(size.width)} px`).toEqual(await place(copy.approve.button));
+  }
+});
+
 test("names the library files that keep a kind from its approval", async ({ page }) => {
   const server = {
     kind: { ...DEMO_BOOKING, too_long: { pages: 3, longest: { id: "library_questions", name: "Demo questions" } } },
@@ -367,6 +382,27 @@ test("sends what the provider refused again, from the page and from the list", a
   await expect(row).toContainText(copy.agent.updating);
   await expect(button(page, copy.agent.tryAgain)).toHaveCount(0);
   await keyboardGoesOn(page);
+});
+
+test("turns the busy mark of Try again only for its own press", async ({ page }) => {
+  const held = Promise.withResolvers<undefined>();
+  const kind = { ...withAgent(AGENTS.refused), keeps: false };
+  await answer(page, {
+    [KIND]: json({ kind }),
+    "POST /api/call-kinds/{kind}/retire": async (route) => {
+      await held.promise;
+      return json({ kind })(route);
+    },
+  });
+  await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+  await button(page, copy.more).click();
+  await button(page, copy.retire.button).click();
+  await button(page.getByRole("dialog"), copy.retire.button).click();
+  const again = button(page, copy.agent.tryAgain);
+  await expect(again).toHaveAttribute("aria-disabled", "true");
+  await expect(again).not.toHaveAttribute("aria-busy");
+  held.resolve(undefined);
+  await expect(again).not.toHaveAttribute("aria-disabled");
 });
 
 test("makes a draft of what somebody changed at the provider", async ({ page }) => {

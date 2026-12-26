@@ -406,7 +406,7 @@ test("lets go of nothing while a move is being sent, so it cannot be sent twice"
   await moveTo(page, "Sandeep Yadav", "Sat 20 Sep");
   await reason(page, "Client asked");
   await press(page, "Move and notify");
-  await expect(page.getByRole("button", { name: opsCopy.dispatch.move.sending })).toBeDisabled();
+  await expect(page.getByRole("button", { name: opsCopy.dispatch.move.sending })).toHaveAttribute("aria-busy", "true");
 
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");

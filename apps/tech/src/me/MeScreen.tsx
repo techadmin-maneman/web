@@ -47,7 +47,6 @@ function SignOutSheet(props: {
   return (
     <ConfirmSheet
       onPaper
-      quietYes
       title={copy.sheet.title}
       body={props.unsent > 0 ? copy.sheet.lost(props.unsent) : none}
       yes={copy.signOut}

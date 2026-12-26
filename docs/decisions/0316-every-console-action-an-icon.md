@@ -1,6 +1,6 @@
 # 0316. Every console action an icon
 
-- Status: accepted, on the owner's ruling of 24 November 2026
+- Status: superseded by [0460](0460-the-main-act-in-words.md) on 25 December 2026: the main act is in words, the rest one icon a verb
 - Date: 2026-11-25
 - Topic: The ops console
 - Amends [0314](0314-change-everywhere-and-forms-in-a-grid.md): Change is drawn as its pencil

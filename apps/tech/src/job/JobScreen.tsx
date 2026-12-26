@@ -79,7 +79,7 @@ function footFor(stage: Stage, job: Job, queued: readonly Queued[]): ReactNode {
   if (stage === "closed") {
     return (
       <Button
-        variant="outline"
+        variant="secondary"
         size="action"
         onClick={() => {
           go(`/jobs/${job.id}/done`);
@@ -129,7 +129,7 @@ function AtTheJob({ job, queued }: { job: Job; queued: readonly Queued[] }) {
         <Button
           variant="primary"
           size="action"
-          disabled={checkIn.busy || checkIn.notYet}
+          disabled={checkIn.notYet}
           busy={checkIn.busy}
           aria-describedby={helperId}
           onClick={checkIn.arrive}

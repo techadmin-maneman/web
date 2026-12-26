@@ -1,12 +1,12 @@
 // One claim's next steps (docs/decisions/0169-supplier-claims.md): a drafted claim marked sent, with a note, or
 // withdrawn with why; a sent claim settled by the supplier's answer, a credit of so much, a replacement or a refusal.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { Held } from "@maneman/ui/hold-open";
 import { Refusal } from "@maneman/ui/Refusal";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
@@ -89,9 +89,8 @@ function Withdraw({
     return (
       <Button
         ref={opener}
-        icon={ACTION_ICONS.fileX}
-        variant="outline"
-        size="small"
+        words
+        variant="secondary"
         disabled={held}
         onClick={() => {
           onWithdrawing(true);
@@ -103,22 +102,22 @@ function Withdraw({
   }
   return (
     <>
-      <Button
-        icon={ACTION_ICONS.fileX}
-        variant="danger"
-        size="small"
-        busy={step.busy}
-        disabled={note === ""}
-        onClick={() => void step.send(() => purchasingApi.withdrawClaim(claim.id, note), copy.claims.withdrawnSaid)}
-      >
-        {copy.claims.confirmWithdraw}
-      </Button>
       <CancelButton
         keep
         onClick={() => {
           onWithdrawing(false);
         }}
       />
+      <Button
+        words
+        variant="secondary"
+        tone="danger"
+        busy={step.busy}
+        disabled={note === ""}
+        onClick={() => void step.send(() => purchasingApi.withdrawClaim(claim.id, note), copy.claims.withdrawnSaid)}
+      >
+        {copy.claims.confirmWithdraw}
+      </Button>
     </>
   );
 }
@@ -157,23 +156,7 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
         {!withdrawing && <StockPhoto label={copy.photo.claim} photoId={photoId} onPhoto={setPhotoId} />}
       </Fieldset>
       <FormActions>
-        {!withdrawing && access.mayCall("POST /api/supplier-claims/{id}/send") && (
-          <Button
-            icon={ACTION_ICONS.send}
-            variant="primary"
-            size="small"
-            busy={step.busy}
-            disabled={held && !step.busy}
-            onClick={() =>
-              void step.send(
-                () => purchasingApi.sendClaim(claim.id, { note: said === "" ? null : said, photo_id: photoId }),
-                copy.claims.sentSaid,
-              )
-            }
-          >
-            {copy.claims.send}
-          </Button>
-        )}
+        {!withdrawing && <CancelButton onClick={onClose} />}
         {access.mayCall("POST /api/supplier-claims/{id}/withdraw") && (
           <Withdraw
             claim={claim}
@@ -184,7 +167,21 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
             step={step}
           />
         )}
-        {!withdrawing && <CancelButton onClick={onClose} />}
+        {!withdrawing && access.mayCall("POST /api/supplier-claims/{id}/send") && (
+          <Button
+            variant="primary"
+            busy={step.busy}
+            settling={held && !step.busy}
+            onClick={() =>
+              void step.send(
+                () => purchasingApi.sendClaim(claim.id, { note: said === "" ? null : said, photo_id: photoId }),
+                copy.claims.sentSaid,
+              )
+            }
+          >
+            {copy.claims.send}
+          </Button>
+        )}
       </FormActions>
       {step.refusal}
     </>
@@ -193,16 +190,14 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
 
 type Outcome = "credit" | "replacement" | "rejected";
 
-/** Settles a sent claim by the supplier's answer; `going` is the one being sent, whose button shows it. */
+/** Settles a sent claim by the supplier's answer. */
 function useSettling(claim: Claim, onDone: OnDone) {
   const step = useStep(onDone);
-  const [going, setGoing] = useState<Outcome | null>(null);
   const settle = (outcome: Outcome, amount: number, said: string) => {
-    setGoing(outcome);
     const body = { outcome, credit_amount: outcome === "credit" ? amount : null, note: said === "" ? null : said };
     return step.send(() => purchasingApi.decideClaim(claim.id, body), copy.claims.settledSaid);
   };
-  return { step, going, settle };
+  return { step, settle };
 }
 
 /** What the supplier credits; empty, it asks for itself, and out of range it says the most it takes. */
@@ -234,8 +229,9 @@ function Sent({ claim, onDone, onClose }: StepProps) {
   const [note, setNote] = useState("");
   const amount = paiseFromRupees(credit);
   const fits = amount >= 1 && amount <= SUPPLIER_BOUNDS.claimCredit;
-  const { step, going, settle } = useSettling(claim, onDone);
-  const decide = (outcome: Outcome) => settle(outcome, amount, note.trim());
+  const { step, settle } = useSettling(claim, onDone);
+  const pressed = usePressed(step.busy);
+  const decide = (outcome: Outcome) => () => settle(outcome, amount, note.trim());
   return (
     <>
       <Fieldset
@@ -259,37 +255,16 @@ function Sent({ claim, onDone, onClose }: StepProps) {
         </Field>
       </Fieldset>
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.handCoins}
-          variant="primary"
-          size="small"
-          busy={step.busy && going === "credit"}
-          disabled={!fits || (step.busy && going !== "credit")}
-          onClick={() => void decide("credit")}
-        >
-          {copy.claims.credited}
-        </Button>
-        <Button
-          icon={ACTION_ICONS.packageCheck}
-          variant="outline"
-          size="small"
-          busy={step.busy && going === "replacement"}
-          disabled={step.busy && going !== "replacement"}
-          onClick={() => void decide("replacement")}
-        >
+        <CancelButton onClick={onClose} />
+        <Button words variant="secondary" {...pressed("replacement", decide("replacement"))}>
           {copy.claims.replaced}
         </Button>
-        <Button
-          icon={ACTION_ICONS.circleX}
-          variant="outline"
-          size="small"
-          busy={step.busy && going === "rejected"}
-          disabled={step.busy && going !== "rejected"}
-          onClick={() => void decide("rejected")}
-        >
+        <Button words variant="secondary" {...pressed("rejected", decide("rejected"))}>
           {copy.claims.rejected}
         </Button>
-        <CancelButton onClick={onClose} />
+        <Button variant="primary" {...pressed("credit", decide("credit"), !fits)}>
+          {copy.claims.credited}
+        </Button>
       </FormActions>
       {step.refusal}
     </>

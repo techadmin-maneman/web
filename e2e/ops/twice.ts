@@ -3,7 +3,7 @@
 
 import type { Locator } from "@playwright/test";
 
-/** Presses `button` twice in one go, so the second press lands before the first has disabled anything. */
+/** Presses `button` twice in one go, so the second press lands before the first has made it busy. */
 export async function pressTwice(button: Locator): Promise<void> {
   await button.evaluate((element: HTMLElement) => {
     element.click();

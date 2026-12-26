@@ -4,7 +4,6 @@
 // Whether an invite was opened is the friend's business, so it is never shown here. Empty, it offers the invite;
 // the revoke of the client's own card sits at the foot.
 
-import { TextButton } from "@maneman/ui/TextLink";
 import { Button } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -42,14 +41,17 @@ function RevokeCard({ onRevoked }: { onRevoked: () => void }) {
 
   if (!asking) {
     return (
-      <TextButton
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
         className={styles.quiet}
         onClick={() => {
           setAsking(true);
         }}
       >
         {copy.open}
-      </TextButton>
+      </Button>
     );
   }
   return (
@@ -65,17 +67,11 @@ function RevokeCard({ onRevoked }: { onRevoked: () => void }) {
         </p>
       )}
       <div className={styles.pair}>
-        <Button
-          variant="primary"
-          size="control"
-          className={styles.primary}
-          disabled={busy}
-          onClick={() => void revoke()}
-        >
+        <Button variant="primary" size="control" className={styles.primary} busy={busy} onClick={() => void revoke()}>
           {copy.yes}
         </Button>
         <Button
-          variant="outline"
+          variant="secondary"
           size="control"
           className={styles.outline}
           disabled={busy}

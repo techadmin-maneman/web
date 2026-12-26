@@ -2,7 +2,7 @@
 // (./ToSendCards.tsx): the places at its ends, the day it is needed, how it is on its way, and what can be done with it,
 // as On hand's rows have it too (./OnHand.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { RowButton } from "@maneman/ui/Button";
 import { ACTIONS, CellDetail, RowActions } from "@maneman/ui/Table";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -211,7 +211,7 @@ function sendAct(list: Listing, move: Move, moves: readonly Move[] = [move]): Ac
   return {
     words: copy.kinds[move.kind],
     label: order ? copy.orderLabel(what, leaves(move)) : copy.transferLabel(what, reaches(move)),
-    icon: order ? ACTION_ICONS.shoppingCart : ACTION_ICONS.arrowRightLeft,
+    icon: order ? VERBS.order : VERBS.transfer,
     main: true,
     press: () => {
       list.onSend(moves);
@@ -241,7 +241,7 @@ export function actsOf(list: Listing, move: Move): readonly Act[] {
     acts.push({
       words: stockTransit.receive,
       label: stockTransit.receiveLabel(what, reaches(move)),
-      icon: ACTION_ICONS.packageCheck,
+      icon: VERBS.receive,
       press: () => {
         list.onReceive(move);
       },
@@ -251,7 +251,7 @@ export function actsOf(list: Listing, move: Move): readonly Act[] {
     acts.push({
       words: stockTransit.sendBack,
       label: stockTransit.sendBackLabel(what, leaves(move)),
-      icon: ACTION_ICONS.undo2,
+      icon: VERBS.giveBack,
       press: () => {
         list.onSendBack(move);
       },

@@ -2,7 +2,7 @@
 // or a code, one code, or the days it was made on; each client opening their page; older uses a page at a time. The API
 // keeps them to the reader's cities.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Field, Select } from "@maneman/ui/Field";
@@ -14,7 +14,7 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { classes } from "@maneman/ui/classes";
 import { CellDetail, columnWidth, type ColumnWidth, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { PeriodRange } from "@maneman/ui/TableTools";
-import { ClearButton, Toolbar } from "@maneman/ui/Toolbar";
+import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
@@ -157,14 +157,12 @@ function Filters(props: {
   return (
     <Toolbar
       label={copy.narrow}
-      end={
-        Object.keys(setOf(asked)).length > 0 && (
-          <ClearButton
-            onClear={() => {
+      onClear={
+        Object.keys(setOf(asked)).length === 0
+          ? undefined
+          : () => {
               onAsk(ANY);
-            }}
-          />
-        )
+            }
       }
     >
       <SearchInput
@@ -228,8 +226,8 @@ function Uses({ query }: { query: Partial<Asked> }) {
       {next !== null && (
         <div className={form.recordFoot}>
           <Button
-            icon={ACTION_ICONS.chevronDown}
-            variant="outline"
+            icon={VERBS.showMore}
+            variant="secondary"
             size="small"
             busy={loadingOlder}
             onClick={() => void showOlder()}

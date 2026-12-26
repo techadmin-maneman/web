@@ -3,7 +3,7 @@
 // its words, its ground and its own class for the spacing its design draws.
 
 import { useActionIcon } from "./icon-actions.ts";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import type { ReactNode } from "react";
 import { Button, type ButtonVariant } from "./Button.tsx";
 import { classes } from "./classes.ts";
@@ -55,7 +55,7 @@ export function Failed({
   message,
   retry,
   onRetry,
-  button = "outline",
+  button = "secondary",
   polite = false,
   className,
   messageClassName,
@@ -66,7 +66,7 @@ export function Failed({
   message: string;
   retry: string;
   onRetry: () => void;
-  /** The retry's look: outlined by default, on the ground the app draws. */
+  /** The retry's look: secondary unless it stands on navy. */
   button?: ButtonVariant;
   /** Said when the reader is next free rather than at once: a page waiting for the connection, which is no fault. */
   polite?: boolean;
@@ -78,7 +78,7 @@ export function Failed({
   /** A second way on, beside the retry: a link to reach us. */
   also?: ReactNode;
 }) {
-  const retryIcon = useActionIcon(ACTION_ICONS.refreshCw);
+  const retryIcon = useActionIcon(VERBS.retry);
   const retryButton = (
     <Button
       variant={button}

@@ -31,7 +31,7 @@ export function UpdateReady({
   return (
     <div className={classes(styles.ready, onInk && styles.onInk)} data-ground={onInk ? "ink" : "card"} role="status">
       <p className={typeLook("secondary", styles.line)}>{copy.line}</p>
-      <Button variant={onInk ? "outlineOnInk" : "outline"} size="small" onClick={applyUpdate}>
+      <Button variant={onInk ? "onNavy" : "secondary"} size="small" onClick={applyUpdate}>
         {copy.action}
       </Button>
     </div>

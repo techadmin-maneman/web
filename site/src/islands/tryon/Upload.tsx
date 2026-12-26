@@ -61,7 +61,7 @@ async function noteFor(photo: Blob): Promise<string | null> {
 function PhotoAgreement() {
   const { line } = notices.photo;
   if (line === undefined) return null;
-  return <NoticeLine line={line} href={line.href} more={CLIENT_WORDS.noticeMore} tone="ink" />;
+  return <NoticeLine line={line} href={line.href} more={CLIENT_WORDS.noticeMore} tone="onNavy" />;
 }
 
 /** Where the photo being looked at came from: this page's camera, the phone's own, or the files. */
@@ -191,7 +191,7 @@ function Ways(props: { hasCamera: boolean | null; blocked: boolean; onCamera: ()
             {tryOn.upload.camera}
           </Button>
         )}
-        <Button variant={offersCamera ? "outline" : "primary"} size="action" onClick={props.onFiles}>
+        <Button variant={offersCamera ? "secondary" : "primary"} size="action" onClick={props.onFiles}>
           {tryOn.upload.choose}
         </Button>
       </div>

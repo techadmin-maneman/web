@@ -80,14 +80,7 @@ export function MobileScreen({ initial, busy, error, ended, turnstileBox, onSubm
           {!invalid && error === "rate_limited" && <MessageUs />}
           <div ref={turnstileBox} className={shared.turnstile} />
           <div className={shared.foot}>
-            <Button
-              variant="primary"
-              size="action"
-              className={shared.primary}
-              type="submit"
-              disabled={busy}
-              busy={busy}
-            >
+            <Button variant="primary" size="action" className={shared.primary} type="submit" busy={busy}>
               {copy.send}
             </Button>
             <p className={typeLook("secondary", styles.hint)}>

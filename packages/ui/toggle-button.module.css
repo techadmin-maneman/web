@@ -77,7 +77,7 @@
     color: var(--ui-text);
   }
 
-  /* Not usable now, as a disabled outlined button is drawn; the line beneath, where it has one, says why. */
+  /* Not usable now, its edge and words paler; the line beneath, where it has one, says why. */
   .onPaper:disabled {
     border-color: var(--ui-line);
     color: var(--ui-text-quiet);

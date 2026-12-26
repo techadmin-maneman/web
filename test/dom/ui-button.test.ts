@@ -1,14 +1,14 @@
 // A busy button (packages/ui/Button.tsx) does nothing on a second tap: it neither acts again nor, as a submit
 // button, sends its form again. In the console a button that names an icon draws it alone, its words still its name
-// (docs/decisions/0316-every-console-action-an-icon.md).
+// (docs/decisions/0460-the-main-act-in-words.md).
 
 import { act, createElement, type SyntheticEvent } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACTION_ICONS } from "../../packages/brand/action-icons.ts";
 import { Button } from "../../packages/ui/Button.tsx";
 import { IconActions } from "../../packages/ui/icon-actions.ts";
-import { TextButton } from "../../packages/ui/TextLink.tsx";
+import { SHOWS_AFTER } from "../../packages/ui/useLate.ts";
 import { VisuallyHidden } from "../../packages/ui/VisuallyHidden.tsx";
 
 let page: HTMLElement;
@@ -79,6 +79,55 @@ describe("a busy button", () => {
   });
 });
 
+describe("a busy button's words", () => {
+  const WORDS = { variant: "primary", busyLabel: "Saving" } as const;
+  const draw = (busy: boolean) => {
+    act(() => {
+      root.render(createElement(Button, { ...WORDS, busy }, "Save"));
+    });
+  };
+  const said = () => page.querySelector("button")?.textContent;
+  /** The words that hold their room, unseen, beside those showing. */
+  const held = () => page.querySelector("[data-words]")?.getAttribute("data-words");
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("are its own until the wait is long enough to see, then its busy ones, said busy from the first moment", () => {
+    draw(true);
+    expect(said()).toBe("Save");
+    expect(page.querySelector("button")?.getAttribute("aria-busy")).toBe("true");
+    act(() => {
+      vi.advanceTimersByTime(SHOWS_AFTER);
+    });
+    expect(said()).toBe("Saving");
+    draw(false);
+    expect(said()).toBe("Save");
+  });
+
+  it("hold the room of whichever is not showing, so its width never changes", () => {
+    draw(false);
+    expect([said(), held()]).toEqual(["Save", "Saving"]);
+    draw(true);
+    act(() => {
+      vi.advanceTimersByTime(SHOWS_AFTER);
+    });
+    expect([said(), held()]).toEqual(["Saving", "Save"]);
+  });
+
+  it("are its own beside the spinner where it has no others", () => {
+    act(() => {
+      root.render(createElement(Button, { variant: "secondary", busy: true }, "Send"));
+      vi.advanceTimersByTime(SHOWS_AFTER);
+    });
+    expect(said()).toBe("Send");
+  });
+});
+
 describe("a button that is not busy", () => {
   it("sends its form", () => {
     const { sent } = form(false);
@@ -105,13 +154,38 @@ function drawn(inConsole: boolean, button: ReturnType<typeof createElement>): HT
 
 /** The words drawn in the button's own line, as against those inside its icon or its hidden name. */
 const seen = (button: HTMLButtonElement) =>
-  [...button.childNodes]
-    .filter((node) => node.nodeType === Node.TEXT_NODE)
-    .map((node) => node.textContent)
-    .join("");
+  [...button.querySelectorAll(':scope > [class*="words"]')].map((each) => each.textContent).join("");
 
 describe("a button that names an icon", () => {
-  const save = createElement(Button, { variant: "primary", size: "small", icon: ACTION_ICONS.check }, "Save");
+  const save = createElement(Button, { variant: "secondary", size: "small", icon: ACTION_ICONS.check }, "Save");
+
+  it.each(["primary", "gold", "destructive"] as const)(
+    "in the console says its words when it is %s, with no icon",
+    (variant) => {
+      const button = drawn(true, createElement(Button, { variant, icon: ACTION_ICONS.check }, "Save"));
+      expect(button.querySelector("svg")).toBeNull();
+      expect(seen(button)).toBe("Save");
+      expect(button.dataset.tip).toBeUndefined();
+    },
+  );
+
+  it("in the console is its icon, a main act too, where its words are put away", () => {
+    const send = createElement(Button, { variant: "primary", words: false, icon: ACTION_ICONS.send }, "Send");
+    const button = drawn(true, send);
+    expect(button.querySelector("svg")).not.toBeNull();
+    expect(seen(button)).toBe("");
+    expect(button.textContent).toBe("Send");
+    expect(button.dataset.tip).toBe("Send");
+  });
+
+  it("in the console says its words where it is asked to", () => {
+    const button = drawn(
+      true,
+      createElement(Button, { variant: "secondary", words: true, icon: ACTION_ICONS.x }, "Cancel"),
+    );
+    expect(seen(button)).toBe("Cancel");
+    expect(button.querySelector("svg")).toBeNull();
+  });
 
   it("in the console draws its icon alone, its words its name and its hover label", () => {
     const button = drawn(true, save);
@@ -119,6 +193,25 @@ describe("a button that names an icon", () => {
     expect(seen(button)).toBe("");
     expect(button.textContent).toBe("Save");
     expect(button.dataset.tip).toBe("Save");
+  });
+
+  it("in the console stays its icon while it is on, filled", () => {
+    const look = (chosen: boolean) => {
+      act(() => {
+        root.render(
+          createElement(
+            IconActions.Provider,
+            { value: true },
+            createElement(Button, { variant: "secondary", icon: ACTION_ICONS.x, chosen }, "Not a client"),
+          ),
+        );
+      });
+      const button = page.querySelector("button");
+      return { drawn: button?.querySelector("svg") !== null, tip: button?.dataset.tip, look: button?.className };
+    };
+    const [off, on] = [look(false), look(true)];
+    expect(on).toMatchObject({ drawn: true, tip: off.tip });
+    expect(on.look).not.toBe(off.look);
   });
 
   it("elsewhere keeps its words beside its icon, with no hover label", () => {
@@ -130,7 +223,7 @@ describe("a button that names an icon", () => {
   it("takes its aria-label for its hover label, where that names what it acts on", () => {
     const remove = createElement(
       Button,
-      { variant: "outline", size: "small", icon: ACTION_ICONS.trash, "aria-label": "Remove the 12 Nov visit" },
+      { variant: "secondary", size: "small", icon: ACTION_ICONS.trash, "aria-label": "Remove the 12 Nov visit" },
       "Remove",
     );
     expect(drawn(true, remove).dataset.tip).toBe("Remove the 12 Nov visit");
@@ -139,7 +232,7 @@ describe("a button that names an icon", () => {
   it("shows on hover only the words a person would have seen, not those for a screen reader", () => {
     const take = createElement(
       Button,
-      { variant: "outline", size: "small", icon: ACTION_ICONS.handGrab },
+      { variant: "secondary", size: "small", icon: ACTION_ICONS.handGrab },
       "Take",
       createElement(VisuallyHidden, null, " · a call to make"),
     );
@@ -165,12 +258,12 @@ describe("a button that names an icon", () => {
     expect(drawn(false, waiting).disabled).toBe(true);
   });
 
-  it("as a text button that cannot act yet, stays reachable and does nothing on a tap", () => {
+  it("in words with no icon does the same while it cannot act yet", () => {
     let taps = 0;
     const waiting = createElement(
-      TextButton,
-      { icon: ACTION_ICONS.x, disabled: true, onClick: () => (taps += 1) },
-      "Clear",
+      Button,
+      { variant: "secondary", words: true, disabled: true, onClick: () => (taps += 1) },
+      "Withdraw",
     );
     const button = drawn(true, waiting);
     expect(button.disabled).toBe(false);
@@ -179,12 +272,6 @@ describe("a button that names an icon", () => {
       button.click();
     });
     expect(taps).toBe(0);
-  });
-
-  it("as a text button, does the same", () => {
-    const more = createElement(TextButton, { icon: ACTION_ICONS.chevronDown }, "Show 4 more");
-    const button = drawn(true, more);
-    expect(button.querySelector("svg")).not.toBeNull();
-    expect(button.dataset.tip).toBe("Show 4 more");
+    expect(drawn(false, waiting).disabled).toBe(true);
   });
 });

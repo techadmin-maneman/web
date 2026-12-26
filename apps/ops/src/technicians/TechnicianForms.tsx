@@ -3,7 +3,7 @@
 // Switching off asks first, since it signs them out at once and hands their visits still to come back to the dispatch
 // board.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Panel } from "@maneman/ui/Panel";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -221,10 +221,10 @@ export function AddTechnician({
         }
       />
       <div className={styles.actions}>
-        <SubmitButton className={styles.save} disabled={sending}>
-          {sending ? copy.saving : copy.save}
-        </SubmitButton>
         <CancelButton disabled={sending} onClick={onClose} />
+        <Button type="submit" variant="primary" className={styles.save} busy={sending} busyLabel={copy.saving}>
+          {copy.save}
+        </Button>
       </div>
       {failed !== null && <Refusal className={styles.error} said={failed} />}
     </Drawer>

@@ -2,8 +2,7 @@
 // them one; their next and last visit, free service visits, city and who answers them; a link to each part of their page where
 // Care book, move or take payment; and their use of the site and the app (ADR 0366).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { buttonLook } from "@maneman/ui/Button";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { useLoad } from "@maneman/ui/useLoad";
 import { clockOf, fullDate, indiaDate } from "@maneman/web-kit/dates";
 import { plainDay } from "@maneman/web-kit/plain-date";
@@ -11,7 +10,7 @@ import { useCallback, useId } from "react";
 import { api, isErased, type ClientVisit } from "../api.ts";
 import { clientsApi, cohortLines, PostHogLink, RecordingLink, whenOf } from "../clients/index.ts";
 import { siteUse } from "../content/site-use.ts";
-import { OpsLink } from "../frame/Shell.tsx";
+import { OpsButtonLink } from "../frame/Shell.tsx";
 import { care } from "../content/care.ts";
 import { dispatch } from "../content/dispatch.ts";
 import { clientPath, type ClientTab } from "../route.ts";
@@ -37,14 +36,9 @@ const LINKS: readonly (readonly [ClientTab, string, string])[] = [
 /** A button to each part of the client's page, one beneath another. */
 export function ClientLinks({ personId }: { readonly personId: string }) {
   return LINKS.map(([tab, label, icon]) => (
-    <OpsLink
-      key={tab}
-      className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
-      icon={icon}
-      to={clientPath(personId, tab)}
-    >
+    <OpsButtonLink key={tab} variant="secondary" size="small" icon={icon} to={clientPath(personId, tab)}>
       {label}
-    </OpsLink>
+    </OpsButtonLink>
   ));
 }
 
@@ -118,7 +112,7 @@ export function ClientUse({ personId }: { readonly personId: string }) {
         <div className={styles.panelLinks}>
           {latest !== undefined && <RecordingLink action={latest} />}
           {usage.person_url !== null && (
-            <PostHogLink href={usage.person_url} icon={ACTION_ICONS.externalLink}>
+            <PostHogLink href={usage.person_url} icon={VERBS.newTab}>
               {siteUse.posthog}
             </PostHogLink>
           )}

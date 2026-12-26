@@ -19,7 +19,7 @@
   padding: 0 var(--sp-16);
 }
 
-/* Close, the width of the sheet and quieter than Download: edged in the paper's own line. */
+/* Close, the width of the sheet. */
 .close {
   width: 100%;
   margin-top: var(--sp-16);

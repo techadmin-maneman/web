@@ -25,7 +25,14 @@ import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { JOB_ID, ROHITS_PIECE, ROHITS_PROFILE, type Step } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
-import { atTheDoor, keepPhotographsThatWillNotGoUp, queuedOnPhone, silence } from "./on-phone.ts";
+import {
+  ASKED_AGAIN,
+  atTheDoor,
+  keepPhotographsThatWillNotGoUp,
+  queuedOnPhone,
+  recordsAsked,
+  silence,
+} from "./on-phone.ts";
 import { startedThrough, stepAction, writesTo } from "./steps-fixtures.ts";
 
 /** From here until the page is loaded again, the store refuses every write, and every read too unless told writes alone. */
@@ -377,6 +384,9 @@ for (const [name, asked] of sheets) {
     // It waits on the phone, not to be answered twice.
     await expect(sheet).toBeVisible();
     await expect(answer).toHaveAttribute("aria-busy", "true");
+    await expect.poll(() => recordsAsked(page)).toBeGreaterThan(0);
+    const asks = await recordsAsked(page);
+    await answer.click({ force: true });
     // Nor left until it has answered: by Close, Escape, a tap around the sheet or Back.
     await expect(sheet.getByRole("button", { name: job.tell.close, exact: true })).toBeDisabled();
     const at = page.url();
@@ -387,6 +397,7 @@ for (const [name, asked] of sheets) {
     await expect(answer).toHaveAttribute("aria-busy", "true");
     expect(page.url()).toBe(at);
     await expect(sheet).toHaveCount(0, { timeout: 15_000 });
+    expect(await recordsAsked(page)).toBe(asks * ASKED_AGAIN);
     await unsavedLine(page).getByRole("button", { name: broken.reload }).click();
     await expect(unsavedLine(page)).toHaveCount(0);
     expect(fake.writes).toEqual([]);
@@ -449,8 +460,13 @@ test("asks for the photograph of the door again where the phone did not keep it"
 
   await page.evaluate(silence);
   await shutter.click();
-  await expect(shutter).toBeDisabled();
+  await expect(shutter).toHaveAttribute("aria-busy", "true");
+  await expect.poll(() => recordsAsked(page)).toBeGreaterThan(0);
+  const asks = await recordsAsked(page);
+  await shutter.click({ force: true });
   await expect(page.getByText(onePhoto.missed, { exact: true })).toBeVisible({ timeout: 15_000 });
+  expect(await recordsAsked(page)).toBe(asks * ASKED_AGAIN);
+  await expect(shutter).not.toHaveAttribute("aria-busy");
   await expect(shutter).toBeEnabled();
   // The camera covers the app's own line, so it says why as well, with the way on.
   const camera = page.getByRole("dialog", { name: notHome.camera.title });
@@ -505,7 +521,7 @@ test("a step's action and the camera's say they are working while a slow phone k
   await expect(shutter).toBeEnabled({ timeout: 10_000 });
   await holdTheStore(page, 2_000);
   await shutter.click();
-  await expect(shutter).toBeDisabled();
+  await expect(shutter).toHaveAttribute("aria-busy", "true");
   await expect(page.getByRole("button", { name: capture.retake })).toBeEnabled({ timeout: 10_000 });
 });
 

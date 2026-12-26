@@ -2,7 +2,7 @@
 // (docs/decisions/0071-what-ops-see-before-a-setting-changes.md). Every write but a deletion goes through it, in the
 // words of `review` (../content/common.ts). It takes the focus as it opens, so it is read at once.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { useFocusOnMount } from "./useFocusOnMount.ts";
 import { Button } from "./Button.tsx";
 import { BackButton, CancelButton } from "./CancelButton.tsx";
@@ -65,14 +65,21 @@ export function CheckPanel({
         <CheckWarning key={line}>{line}</CheckWarning>
       ))}
       <FormActions>
-        <Button variant="primary" size="small" disabled={busy || !ready} icon={ACTION_ICONS.check} onClick={onSend}>
-          {busy ? review.sending : review.send}
-        </Button>
         {question === undefined ? (
           <BackButton disabled={busy} onClick={onBack} />
         ) : (
           <CancelButton disabled={busy} onClick={onBack} />
         )}
+        <Button
+          variant="primary"
+          busy={busy}
+          busyLabel={review.sending}
+          disabled={!ready}
+          icon={VERBS.done}
+          onClick={onSend}
+        >
+          {review.send}
+        </Button>
       </FormActions>
     </div>
   );

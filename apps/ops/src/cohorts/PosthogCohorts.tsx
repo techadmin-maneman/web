@@ -3,7 +3,7 @@
 // many of everyone who has been in it booked or paid since. One whose size PostHog counts otherwise says so. A cohort
 // opens beside the list to its members, or at once to its message or call list (ADR 0367). The hourly sync brings them.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { RowButton } from "@maneman/ui/Button";
 import type { DayRange } from "@maneman/ui/calendar-days";
@@ -63,12 +63,12 @@ function Ways({ cohort, onOpen }: { readonly cohort: Cohort; readonly onOpen: On
   return (
     <RowActions>
       {access.mayCall("POST /api/cohorts/{id}/sends") && (
-        <RowButton icon={ACTION_ICONS.send} aria-label={copy.send.openFor(cohort.name)} onClick={open("send")}>
+        <RowButton icon={VERBS.send} aria-label={copy.send.openFor(cohort.name)} onClick={open("send")}>
           {copy.send.open}
         </RowButton>
       )}
       {access.mayCall("GET /api/cohorts/{id}/calls") && (
-        <RowButton icon={ACTION_ICONS.phone} aria-label={copy.calls.openFor(cohort.name)} onClick={open("calls")}>
+        <RowButton icon={VERBS.call} aria-label={copy.calls.openFor(cohort.name)} onClick={open("calls")}>
           {copy.calls.open}
         </RowButton>
       )}

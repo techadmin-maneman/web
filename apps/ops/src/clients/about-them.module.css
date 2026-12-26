@@ -1,12 +1,5 @@
-/* The rows under "About them" (AboutThem.tsx): each one's Change in line with the buttons in the other panels' heads. */
+/* The rows under "About them" (AboutThem.tsx). */
 .rows {
   container: about-them / inline-size;
   padding-bottom: var(--sp-12);
-}
-
-@media (min-width: 761px) {
-  /* The button alone, so the rule between two rows ends with the panel; and not the buttons of the dialog it opens. */
-  .rows button:not(dialog button) {
-    margin-right: calc((var(--sp-8) + var(--sp-2)) * -1);
-  }
 }

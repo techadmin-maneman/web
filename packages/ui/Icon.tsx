@@ -1,27 +1,10 @@
-import {
-  BRAND_MARK_INSET,
-  ICON_SIZES,
-  ICON_STROKES,
-  isBrandMark,
-  type IconSize,
-  type IconWeight,
-} from "@maneman/brand/icons";
+import { BRAND_MARK_INSET, ICON_SIZES, ICON_STROKES, isBrandMark, type IconSize } from "@maneman/brand/icons";
 
 /**
- * A line icon in a 24 px box, drawn in the surrounding text colour, at one of the set's sizes. The technician app
- * draws the heavy stroke, for reading in the sun. Another company's mark (BRAND_MARKS) is drawn filled.
+ * A line icon in a 24 px box, drawn in the surrounding text colour, at one of the set's sizes. Its line is drawn heavier
+ * in the box the smaller it is, so it keeps one weight to the eye. Another company's mark (BRAND_MARKS) is drawn filled.
  */
-export function Icon({
-  d,
-  size,
-  weight = "regular",
-  className,
-}: {
-  d: string;
-  size: IconSize;
-  weight?: IconWeight;
-  className?: string;
-}) {
+export function Icon({ d, size, className }: { d: string; size: IconSize; className?: string }) {
   const px = ICON_SIZES[size];
   const mark = isBrandMark(d);
   return (
@@ -32,7 +15,7 @@ export function Icon({
       height={px}
       fill={mark ? "currentColor" : "none"}
       stroke={mark ? "none" : "currentColor"}
-      strokeWidth={ICON_STROKES[weight]}
+      strokeWidth={ICON_STROKES[size]}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

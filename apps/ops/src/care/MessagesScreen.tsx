@@ -2,7 +2,7 @@
 // time, the priority ones and then the longest-waiting first, as a list beside the chat open and who it is with.
 // The list and the chat read themselves again while in view, and a chat new to the list is said as it comes.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Checkbox } from "@maneman/ui/Field";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
@@ -82,10 +82,9 @@ function Search({ search, onSearch }: { search: string; onSearch: (search: strin
       <SearchInput label={copy.search} value={typed} maxLength={80} onChange={setTyped} />
       {search !== "" && (
         <Button
-          icon={ACTION_ICONS.x}
-          variant="outline"
+          icon={VERBS.close}
+          variant="secondary"
           size="small"
-          narrow
           onClick={() => {
             setTyped("");
             onSearch("");
@@ -127,8 +126,15 @@ function More({ shown, loading, onMore }: { shown: number; loading: boolean; onM
   return (
     <div className={styles.more}>
       <Note>{copy.latest(shown)}</Note>
-      <Button icon={ACTION_ICONS.chevronDown} variant="outline" size="small" busy={loading} onClick={onMore}>
-        {loading ? copy.loadingMore : copy.more}
+      <Button
+        icon={VERBS.showMore}
+        variant="secondary"
+        size="small"
+        busy={loading}
+        busyLabel={copy.loadingMore}
+        onClick={onMore}
+      >
+        {copy.more}
       </Button>
     </div>
   );

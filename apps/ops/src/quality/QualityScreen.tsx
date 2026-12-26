@@ -3,7 +3,6 @@
 // drawer to where its lot is and who wears it; a lot is recalled, with why, from the page's head.
 
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { plainDate } from "@maneman/web-kit/plain-date";
@@ -231,9 +230,7 @@ function StartRecall(props: {
   return (
     <PageActions>
       <Button
-        variant="outline"
-        size="small"
-        icon={ACTION_ICONS.triangleExclamationPoint}
+        variant="primary"
         ref={button}
         aria-expanded={open}
         disabled={waits}

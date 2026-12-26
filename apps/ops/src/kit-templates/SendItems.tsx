@@ -1,7 +1,7 @@
 // Sending a technician items, their kit already theirs (docs/decisions/0378-tools-and-kits.md): what they asked for and
 // what they did not receive, less what is on its way, with anything else added.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -9,7 +9,6 @@ import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Note } from "@maneman/ui/Note";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { inSkus, skusFor } from "@maneman/web-kit/figures";
@@ -160,9 +159,8 @@ function Lines(props: {
         <FormActions>
           <Button
             ref={add}
-            icon={ACTION_ICONS.plus}
-            variant="outline"
-            size="small"
+            icon={VERBS.add}
+            variant="secondary"
             onClick={() => {
               setAdded(lines.length);
               onLines([...lines, { code: next.code, quantity: "1" }]);
@@ -219,15 +217,16 @@ function SendForm({ kits, kit, ...props }: Props & { readonly kits: Kits; readon
       <Lines kits={kits} kit={kit} from={from} lines={lines} onLines={setLines} />
       {count > 0 && <Note>{words.toSend(count)}</Note>}
       <FormActions>
-        <SubmitButton
-          icon={ACTION_ICONS.send}
+        <CancelButton disabled={busy} onClick={props.onCancel} />
+        <Button
+          type="submit"
+          variant="primary"
           busy={busy}
           disabled={waits !== null}
           aria-describedby={describedBy("send-waits", waits !== null)}
         >
           {words.send}
-        </SubmitButton>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+        </Button>
       </FormActions>
       <Missing id="send-waits" what={waits} />
       <FormRefusal className={form.error} errors={copy.sendErrors} failure={failure} boxes={["from"]} />

@@ -3,7 +3,6 @@
 
 import { WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -47,9 +46,8 @@ export function NotReady({
       </div>
       <FormActions>
         <Button
-          icon={ACTION_ICONS.rocket}
-          variant="outline"
-          size="small"
+          words
+          variant="secondary"
           disabled={reason.trim() === ""}
           aria-describedby={describedBy("launch-waits", reason.trim() === "")}
           onClick={() => {

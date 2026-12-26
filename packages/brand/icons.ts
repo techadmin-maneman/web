@@ -1,18 +1,14 @@
-// Every glyph a surface draws, as path data in a 24 × 24 box, drawn in currentColor with round caps at one of two strokes
-// and one of five sizes. The glyphs are Lucide's, each joined into one path (docs/decisions/0382-every-icon-lucides.md;
+// Every glyph a surface draws, as path data in a 24 × 24 box, drawn in currentColor with round caps at one of
+// five sizes. The glyphs are Lucide's, each joined into one path (docs/decisions/0382-every-icon-lucides.md;
 // its licence is ./lucide-licence.txt), all but the slider's handles and WhatsApp's mark. The ops console's
 // actions are in ./action-icons.ts.
 
 /** The sizes an icon is drawn at, in pixels: a surface names one, and never a number of its own. */
-export const ICON_SIZES = { xs: 14, sm: 18, md: 21, lg: 24, xl: 28 } as const;
+export const ICON_SIZES = { xs: 16, sm: 18, md: 22, lg: 24, xl: 28 } as const;
 export type IconSize = keyof typeof ICON_SIZES;
 
-/** The set's stroke, and the heavier one the technician app draws for reading in the sun. */
-export const ICON_STROKES = { regular: 1.6, heavy: 2 } as const;
-export type IconWeight = keyof typeof ICON_STROKES;
-
-/** The stroke the icon set is drawn at. */
-export const ICON_STROKE = ICON_STROKES.regular;
+/** The line's weight in the 24 px box at each size: heavier the smaller it is drawn, so it is one weight to the eye. */
+export const ICON_STROKES = { xs: 2, sm: 2, md: 1.8, lg: 1.6, xl: 1.4 } as const satisfies Record<IconSize, number>;
 
 /** The site's first icons, which every surface draws. Frozen: the site's island bundles carry exactly these. */
 export const ICONS = {
@@ -44,6 +40,9 @@ export const BRAND_MARK_INSET = "translate(1.2 1.2) scale(0.9)";
 /** Whether a path is one of BRAND_MARKS, which an icon draws filled rather than as a line. */
 export const isBrandMark = (d: string): boolean => (Object.values(BRAND_MARKS) as readonly string[]).includes(d);
 
+/** The arrow out of a page: a link that opens a new tab. On its own, so a page that draws a link carries no set. */
+export const ARROW_OUT = "M7 7h10v10M7 17 17 7";
+
 /** The three glyphs that both sets below draw. */
 const CALENDAR = "M8 2v3M16 2v3M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2zM3 9h18";
 const USER = "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0";
@@ -58,11 +57,9 @@ export const GLYPHS = {
   bubble: BUBBLE,
   /** Beside the pay step's "Slot held": a clock face. */
   clock: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M12 6v6l4 2",
-  /** A referral card's two other ways to share: to another app, and by copying the link. */
-  otherApps: "M12 2v13M16 6l-4-4-4 4M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8",
-  copyLink:
-    "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",
-  /** Copy, beside the way in on a technician's job: one sheet over another. */
+  /** Share: an invite, and a referral card to another app. */
+  share: "M12 2v13M16 6l-4-4-4 4M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8",
+  /** Copy, beside the way in on a technician's job and on an invite's link: one sheet over another. */
   copy: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
   /** Safety, in a visit's header: the SOS, ops' line and 112. */
   shield:
@@ -77,7 +74,7 @@ export const GLYPHS = {
   menu: "M4 5h16M4 12h16M4 19h16",
   /** A search, in the shared search box and menu. */
   search: "M21 21l-4.34-4.34M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0",
-  /** Three dots, each a ring that a stroke of 1.6 or 2 fills. */
+  /** Three dots, each a ring that the set's strokes fill. */
   more: "M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0",
   /** The technician's alerts, at the head of Today, with how many are new. */
   bell: "M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326",
@@ -110,7 +107,7 @@ export const CLIENT_ICONS = {
   calendar: CALENDAR,
   camera:
     "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4zM9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
-  /** Rewards' tab, and Home's invite row. */
+  /** Rewards' tab, free visits and an invite. */
   gift: "M12 7v14M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5M4 7h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z",
   /** The four hair systems compared. */
   layers:
@@ -135,10 +132,10 @@ export const CLIENT_ICONS = {
     "M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M5 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
   /** The client's account. */
   user: USER,
-  /** A conversation with Care. */
-  chat: BUBBLE,
-  /** Sharing a referral card. */
-  share: "M12 3v12M17 8l-5-5-5 5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
+  /** A concern, raised or answered. */
+  concern: BUBBLE,
+  /** The questions before a visit. */
+  questions: "M13 5h8M13 12h8M13 19h8M3 17l2 2 4-4M3 7l2 2 4-4",
   /** No signal. */
   offline:
     "M12 20h.01M8.5 16.429a5 5 0 0 1 7 0M5 12.859a10 10 0 0 1 5.17-2.69M19 12.859a10 10 0 0 0-2.007-1.523M2 8.82a15 15 0 0 1 4.177-2.643M22 8.82a15 15 0 0 0-11.288-3.764M2 2l20 20",

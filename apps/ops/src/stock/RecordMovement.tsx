@@ -1,7 +1,6 @@
 // "Record a movement": the drawer Stock opens from its head, and a technician's Kit tab from theirs, starting at their
 // kit. A delivery goes into the warehouse, so a kit's drawer offers the rest.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import type { Stock } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
@@ -33,7 +32,7 @@ export function RecordMovement(props: {
   const here = props.at === undefined ? recordablePlaces(props.stock).length > 0 : mayRecordAt(props.stock, props.at);
   if (firstKind === undefined || props.stock.consumables.length === 0 || !here) return null;
   return (
-    <DrawerButton icon={ACTION_ICONS.arrowRightLeft} primary label={copy.record.title}>
+    <DrawerButton variant="primary" label={copy.record.title}>
       {(close) => (
         <StockForm
           stock={props.stock}

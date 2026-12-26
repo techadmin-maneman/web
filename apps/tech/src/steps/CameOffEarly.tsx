@@ -1,11 +1,10 @@
 // On a replacement whose piece came off before it was due (docs/decisions/0273-why-a-hair-system-failed.md): a quiet
-// link beneath what is expected, then the light sheet "Can't fit today" uses, with the reasons ops keep as chips. One
+// button beneath what is expected, then the light sheet "Can't fit today" uses, with the reasons ops keep as chips. One
 // tap, never asked for: the piece that came off is recorded as failed for the reason picked, and as replaced with none.
 // A chip tapped again is put back, and Done then says nothing.
 
 import { Button } from "@maneman/ui/Button";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
-import { TextButton } from "@maneman/ui/TextLink";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useId, useState } from "react";
 import type { Job } from "../api.ts";
@@ -62,7 +61,7 @@ function ReasonSheet(props: {
   );
 }
 
-/** The link, or the reason picked with Change, and the sheet either opens. None where ops keep no reasons. */
+/** The button, or the reason picked with Change, and the sheet either opens. None where ops keep no reasons. */
 export function CameOffEarly({
   reasons,
   picked,
@@ -82,15 +81,15 @@ export function CameOffEarly({
   return (
     <>
       {label === null ? (
-        <TextButton className={sheet.action} onClick={ask}>
+        <Button variant="secondary" size="small" inRow onClick={ask}>
           {copy.action}
-        </TextButton>
+        </Button>
       ) : (
         <p className={typeLook("secondary", styles.said)}>
           <span>{copy.said(theirs(sayKnown(label)))}</span>
-          <TextButton className={sheet.action} onClick={ask}>
+          <Button variant="secondary" size="small" inRow onClick={ask}>
             {copy.change}
-          </TextButton>
+          </Button>
         </p>
       )}
       {asking && (

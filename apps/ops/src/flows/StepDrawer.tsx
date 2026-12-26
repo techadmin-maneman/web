@@ -91,7 +91,7 @@ function footOf(page: FlowPage, chosen: Chosen): ReactNode {
     <>
       {takesFall && (
         <Button
-          variant="outline"
+          variant="secondary"
           size="small"
           icon={ACTION_ICONS.plus}
           onClick={() => {

@@ -129,8 +129,10 @@
   text-align: center;
 }
 
-/* A row chosen, shaded as a control pressed. */
+/* A row chosen, shaded as a control pressed, its buttons white on it. */
 .chosen > * {
+  --ui-quiet: var(--ui-raised);
+
   background: var(--ui-shade);
 }
 

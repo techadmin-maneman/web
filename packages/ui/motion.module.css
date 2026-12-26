@@ -3,8 +3,8 @@
  *
  *   - Something crossing a distance takes --duration-travel, both ways: a sheet rises from the foot and sinks back
  *     (./sheet.module.css), a drawer slides in from the right and back out (./drawer.module.css).
- *   - A state changing takes --duration-quick: a button's or a field's colours and edge (./button.module.css,
- *     ./field.module.css), and the one fade below, a page or an image replacing another arriving (./motion.ts).
+ *   - A state changing takes --duration-quick: a field's colours and edge (./field.module.css), a button's
+ *     on the way back from a press, which itself shows at once (./button.module.css), and the one fade below, a page or an image replacing another arriving (./motion.ts).
  *   - Under prefers-reduced-motion nothing moves (./base.css): what would slide fades instead, and a spinner dims.
  */
 

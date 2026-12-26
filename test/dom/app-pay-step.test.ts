@@ -118,12 +118,18 @@ describe("the review", () => {
     draw(holdOf());
     expect(payButton().disabled).toBe(true);
     const links = [...page.querySelectorAll("a")].filter((link) => /\/(terms|privacy)$/.test(link.href));
-    expect(links.map((link) => [link.textContent, link.target])).toEqual([
+    expect(links.map((link) => [link.textContent.split("\u2060")[0], link.target])).toEqual([
       [copy.agree.terms, "_blank"],
       [copy.agree.privacy, "_blank"],
     ]);
     agree();
     expect(payButton().disabled).toBe(false);
+  });
+
+  it("names the agreement's box by its line alone, and leaves the new tab to its links", () => {
+    draw(holdOf());
+    const line = Object.values(copy.agree).join("");
+    expect(page.querySelectorAll(`input[type="checkbox"][aria-label="${line}"]`)).toHaveLength(1);
   });
 
   it("confirms a visit a free service visit covers, with the credit it uses and no code box", () => {

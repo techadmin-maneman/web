@@ -184,9 +184,9 @@ test("offers neither ruling until a reason is written", async ({ page }) => {
   const first = caseOf(page, FIRST);
   await expect(first.getByRole("button", { name: opsCopy.noShows.queue.charge })).toBeDisabled();
   await expect(first.getByRole("button", { name: opsCopy.noShows.queue.waive })).toBeDisabled();
-  // Drawn as its icon, Charge still says what it is, and what it waits for, above it on a pointer's rest.
+  // Charge is in words, so its tip on a pointer's rest says only what it waits for.
   await first.getByRole("button", { name: opsCopy.noShows.queue.charge }).hover();
-  await expect(page.locator("[popover]")).toHaveText(`${opsCopy.noShows.queue.charge}${WAITING_FOR.reason}`);
+  await expect(page.locator("[popover]")).toHaveText(WAITING_FOR.reason);
   await first.getByLabel(opsCopy.noShows.queue.reason.label).fill("   ");
   await expect(first.getByRole("button", { name: opsCopy.noShows.queue.charge })).toBeDisabled();
 });

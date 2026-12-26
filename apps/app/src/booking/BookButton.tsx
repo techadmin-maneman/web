@@ -11,7 +11,6 @@
 // way on. A first fit while ops offer no hair system is not bookable at all,
 // and says so in place of the button.
 
-import { TextButton } from "@maneman/ui/TextLink";
 import { Button } from "@maneman/ui/Button";
 import { Toast } from "@maneman/ui/Toast";
 import { rupees } from "@maneman/web-kit/money";
@@ -36,7 +35,7 @@ function recommendationOf(me: Me): Recommended | undefined {
 }
 
 /** The screen's primary action, the other of its two, or a quiet way on. */
-type Look = "primary" | "outline" | "quiet";
+type Look = "primary" | "secondary" | "quiet";
 
 function WayIn(props: {
   look: Look;
@@ -48,9 +47,9 @@ function WayIn(props: {
   const { look, label, ...rest } = props;
   if (look === "quiet") {
     return (
-      <TextButton tone="brass" tight {...rest}>
+      <Button variant="secondary" size="small" {...rest}>
         {label}
-      </TextButton>
+      </Button>
     );
   }
   return (
@@ -139,7 +138,7 @@ export function BookButton({
 }) {
   const { me, offline, refresh } = useSession();
   const [open, setOpen] = useState(false);
-  const button: Look = second ? "outline" : "primary";
+  const button: Look = second ? "secondary" : "primary";
   const look = quiet ? "quiet" : button;
   const kind = type ?? me.booking.types[0];
   const offered =

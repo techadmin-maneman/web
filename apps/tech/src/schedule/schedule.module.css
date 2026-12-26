@@ -47,7 +47,7 @@
   flex: 1;
 }
 
-/* The button's own colour, and its fade while disabled, are the shared part's. */
+/* The button's own colour, and its look while disabled, are the shared part's. */
 .week {
   --icon-button-size: var(--tech-min);
 }

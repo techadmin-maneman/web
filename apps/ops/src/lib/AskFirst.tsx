@@ -34,7 +34,6 @@ export function AskFoot(props: Act & ({ readonly onClose: () => void } | { reado
         )}
         <Button
           variant={props.destructive === true ? "destructive" : "primary"}
-          size="small"
           busy={props.busy}
           disabled={props.waits === true}
           onClick={props.onAct}

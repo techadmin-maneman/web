@@ -51,6 +51,8 @@
 
 /* The day's visits being none, in the box they would be in. */
 .none {
+  --ui-quiet: var(--ui-tint); /* its buttons a step darker than its white, as on a card */
+
   border: var(--hairline) solid var(--ui-line);
   border-radius: var(--radius-card);
   background: var(--ui-raised);

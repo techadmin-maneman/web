@@ -1,7 +1,7 @@
 // Stock · Labels' table (docs/decisions/0161-pieces-as-units.md): a row each lot, and each batch of pieces labelled
 // together, chosen with boxes and printed together, or printed alone from its row. On a phone a row opens its printing.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { ChooseHead, ChooseRow, ChosenPlace, useChoosingRows, type ChoosingRows } from "@maneman/ui/ChosenActions";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -67,7 +67,7 @@ function DeskRow(props: Omit<Drawn, "view"> & { readonly row: LabelRow; readonly
         {may(row) && (
           <RowActions>
             <RowButton
-              icon={ACTION_ICONS.printer}
+              icon={VERBS.print}
               aria-label={copy.printRow(nameOf(row))}
               onClick={() => {
                 onPrint([row]);
@@ -161,7 +161,6 @@ export function LabelTable(props: {
         {chosen.length > 0 && (
           <SelectionBar inPanel count={chosen.length} onClear={selection.clear}>
             <Button
-              icon={ACTION_ICONS.printer}
               variant="primary"
               size="control"
               onClick={() => {

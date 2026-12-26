@@ -2,7 +2,7 @@
 // it has come to. Until a booking takes it, its terms change and it is deleted (0283-changed-and-deleted-while-unused);
 // after, its values only read, and at its foot it is switched off, asked once.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { roundRupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { type DiscountCode } from "../api.ts";
@@ -63,8 +63,8 @@ export function CodeRecord(props: {
       <div className={form.recordFoot}>
         {code.deletable && access.mayCall("PATCH /api/discount-codes/{id}") && (
           <Button
-            icon={ACTION_ICONS.pencil}
-            variant="outline"
+            icon={VERBS.change}
+            variant="secondary"
             size="small"
             onClick={() => {
               setChanging(true);
@@ -76,7 +76,7 @@ export function CodeRecord(props: {
         {code.switched_off === null && access.mayCall("POST /api/discount-codes/{id}/off") && (
           <DeleteAction
             beside
-            icon={ACTION_ICONS.powerOff}
+            icon={VERBS.switchOff}
             name={code.code}
             tone="danger"
             words={{ ...copy.switching, warning: (name: string) => copy.switching.warning(name, code.uses) }}

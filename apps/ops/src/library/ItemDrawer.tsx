@@ -1,7 +1,7 @@
 // An item of the call library in the right drawer: its text first, then its name, role and file, each changed where it
 // reads, and the files it has had. At its foot: say it is still right, replace its file, or retire it.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { typeLook } from "@maneman/ui/type";
 import { Badge } from "@maneman/ui/Badge";
 import { Button, RowButton } from "@maneman/ui/Button";
@@ -119,10 +119,9 @@ function Rows(props: {
               {file.kept && (
                 <RowButton
                   beside
-                  icon={ACTION_ICONS.download}
+                  icon={VERBS.download}
                   aria-label={copy.downloadLabel(file.name)}
-                  busy={acts.busy}
-                  onClick={() => void acts.download(current.version, file.name)}
+                  {...acts.pressed("download", () => void acts.download(current.version, file.name))}
                 >
                   {copy.download}
                 </RowButton>
@@ -150,7 +149,7 @@ function History({ item, onAsk }: { item: Item; onAsk: ((asked: Asked) => void) 
               {at === 1 && file !== null && onAsk !== null && (
                 <RowButton
                   beside
-                  icon={ACTION_ICONS.check}
+                  icon={VERBS.restore}
                   aria-label={copy.history.useLabel(by)}
                   onClick={() => {
                     onAsk({ what: "back", version });
@@ -220,7 +219,12 @@ function Question({ asked, item, acts, onAnswer }: { asked: Asked; item: Item; a
 function Foot({ item, acts, onReplace, onRetire }: Record<"onReplace" | "onRetire", () => void> & OpenItem) {
   if (item.retired !== null) {
     return (
-      <Button variant="outline" size="small" busy={acts.busy} onClick={() => void acts.restore()}>
+      <Button
+        icon={VERBS.restore}
+        variant="secondary"
+        size="small"
+        {...acts.pressed("restore", () => void acts.restore())}
+      >
         {copy.restore.button}
       </Button>
     );
@@ -228,17 +232,17 @@ function Foot({ item, acts, onReplace, onRetire }: Record<"onReplace" | "onRetir
   return (
     <>
       <Button
-        variant={item.due ? "primary" : "outline"}
+        variant={item.due ? "primary" : "secondary"}
+        words
         size="small"
-        busy={acts.busy}
-        onClick={() => void acts.check()}
+        {...acts.pressed("check", () => void acts.check())}
       >
         {copy.stillRight.button}
       </Button>
-      <Button variant="outline" size="small" disabled={acts.busy} onClick={onReplace}>
+      <Button variant="secondary" words size="small" settling={acts.busy} onClick={onReplace}>
         {copy.replace.button}
       </Button>
-      <Button variant="outline" size="small" disabled={acts.busy} onClick={onRetire}>
+      <Button icon={VERBS.retire} variant="secondary" size="small" settling={acts.busy} onClick={onRetire}>
         {copy.retire.button}
       </Button>
       {acts.came?.why === "used" && (

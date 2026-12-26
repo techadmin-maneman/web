@@ -230,7 +230,7 @@ test("Try again on Home keeps the keyboard while it reads, and once it has faile
   pressed = true;
   await again.press("Enter");
   const reading = page.getByRole("button", { name: appCopy.home.heldBooking.retrying });
-  await expect(reading).toBeDisabled();
+  await expect(reading).toHaveAttribute("aria-busy", "true");
   await expect(reading).toBeFocused();
   letGo(undefined);
   await expect(again).toBeEnabled();

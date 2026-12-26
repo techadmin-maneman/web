@@ -21,6 +21,7 @@ import { rewardOf } from "./reward.ts";
 import { HOUSE, type ShareFlow, type Which } from "./share-flow.ts";
 import { withCard } from "./share.ts";
 import { strong, typeLook } from "@maneman/ui/type";
+import { usePressed } from "@maneman/ui/usePressed";
 import referSheet from "./refer.module.css";
 import styles from "./share-steps.module.css";
 
@@ -60,7 +61,7 @@ export function ChoiceStep({ flow, onClose }: StepProps) {
   return (
     <div className={referSheet.screen}>
       <div className={referSheet.screenHead}>
-        <IconButton className={referSheet.back} d={ICONS.back} size="md" label={refer.close} onClick={onClose} />
+        <IconButton className={referSheet.back} d={ICONS.back} label={refer.close} onClick={onClose} />
         <h2 className={referSheet.screenTitle} id={TITLE_ID}>
           {refer.card.title}
         </h2>
@@ -93,7 +94,7 @@ export function ChoiceStep({ flow, onClose }: StepProps) {
           variant="primary"
           size="action"
           className={referSheet.primary}
-          disabled={flow.busy}
+          busy={flow.busy}
           onClick={flow.continueToShare}
         >
           {refer.card.next}
@@ -105,6 +106,7 @@ export function ChoiceStep({ flow, onClose }: StepProps) {
 
 /** The consent sheet: the line their own photographs on a card need agreeing to, and the card being composed once they do. */
 export function ConsentStep({ flow, onClose }: StepProps) {
+  const pressed = usePressed(flow.busy);
   return (
     <>
       <SheetClose onClose={onClose}>{refer.close}</SheetClose>
@@ -130,17 +132,15 @@ export function ConsentStep({ flow, onClose }: StepProps) {
             variant="primary"
             size="action"
             className={referSheet.primary}
-            disabled={flow.busy}
-            onClick={() => void flow.makeTheirOwn(true)}
+            {...pressed("own", () => flow.makeTheirOwn(true))}
           >
             {refer.consent.allow}
           </Button>
           <Button
-            variant="outline"
+            variant="secondary"
             size="action"
             className={referSheet.outline}
-            disabled={flow.busy}
-            onClick={() => void flow.takeTheExample()}
+            {...pressed("example", () => flow.takeTheExample())}
           >
             {refer.consent.instead}
           </Button>
@@ -188,7 +188,7 @@ export function ShareStep({ flow, onClose }: StepProps) {
           <div className={referSheet.failed} data-ground="card" role="alert">
             <p>{refer.preview.failed.line}</p>
             <Button
-              variant="outline"
+              variant="secondary"
               size="small"
               className={referSheet.retry}
               onClick={() => void flow.sharing(shareFailed)}
@@ -225,21 +225,21 @@ export function ShareStep({ flow, onClose }: StepProps) {
               <span>{refer.preview.whatsapp}</span>
             </ButtonLink>
             <Button
-              variant="outlineOnInk"
+              variant="onNavy"
               size="action"
               className={styles.way}
               onClick={() => void flow.sharing(flow.otherApps)}
             >
-              <Icon d={GLYPHS.otherApps} size="md" />
+              <Icon d={GLYPHS.share} size="md" />
               <span>{refer.preview.other}</span>
             </Button>
             <Button
-              variant="outlineOnInk"
+              variant="onNavy"
               size="action"
               className={styles.way}
               onClick={() => void flow.sharing(flow.copyLink)}
             >
-              <Icon d={GLYPHS.copyLink} size="md" />
+              <Icon d={GLYPHS.copy} size="md" />
               <span>{flow.copied ? refer.preview.copied : refer.preview.copy}</span>
             </Button>
           </div>

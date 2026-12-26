@@ -1,11 +1,24 @@
 // Tasks decided in their own drawer (apps/ops/src/tasks/TaskDetail.tsx): a technician's ask for leave, and a remedy
 // past Care's limit, each approved there by one who may, never only in Settings. Every name is made up.
 
+import type { Locator } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { empty, json, type OpsReply } from "./fixtures.ts";
 import { detail, kindsListed, NO_ALERTS, open, PLAIN, row } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
+
+/** The yes in its words and the no as its icon stand level with each other. */
+async function standLevel(...answers: readonly Locator[]): Promise<void> {
+  const middles = await Promise.all(
+    answers.map(async (answer) => {
+      const box = await answer.boundingBox();
+      if (box === null) throw new Error("an answer is not drawn");
+      return box.y + box.height / 2;
+    }),
+  );
+  expect(Math.max(...middles) - Math.min(...middles)).toBeLessThanOrEqual(0.5);
+}
 
 // A technician's ask for leave from their phone, decided from its drawer: Approve records the leave.
 test("approves a technician’s ask for leave from its drawer", async ({ page }) => {
@@ -66,7 +79,9 @@ test("approves a technician’s ask for leave from its drawer", async ({ page })
       await page.screenshot({ path: `${shots}/ops-leave-approval-${String(width)}.png` });
     }
   }
-  await drawer.getByRole("button", { name: opsCopy.tasks.leave.approve }).click();
+  const yes = drawer.getByRole("button", { name: opsCopy.tasks.leave.approve });
+  await standLevel(yes, drawer.getByRole("button", { name: opsCopy.tasks.leave.decline }));
+  await yes.click();
   await expect.poll(() => decided).toEqual([{ decision: "approved", leave_type: "sick" }]);
 });
 
@@ -114,7 +129,9 @@ test("approves a remedy past the limit from its drawer, with no way to Settings"
   );
   const drawer = await detail(page, "Kabir Sethi");
   await expect(drawer.getByRole("link", { name: /Remedies/ })).toHaveCount(0);
-  await drawer.getByRole("button", { name: opsCopy.tasks.remedy.approve }).click();
+  const yes = drawer.getByRole("button", { name: opsCopy.tasks.remedy.approve });
+  await standLevel(yes, drawer.getByRole("button", { name: opsCopy.tasks.remedy.decline }));
+  await yes.click();
   await expect.poll(() => approved).toEqual([expect.stringContaining(`/api/remedies/${id}/approve`)]);
 });
 

@@ -2,7 +2,7 @@
 // then their pincodes, each one not held already ticked, added unserved to one of our cities. Serving them is the
 // table's above; a pincode the directory does not list is still added by hand beneath.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { useSaid } from "../lib/said.ts";
 import { AreaSection } from "./AreaSection.tsx";
 import { Button } from "@maneman/ui/Button";
@@ -101,13 +101,15 @@ function ChooseDistricts({ onShown }: { onShown: (pincodes: readonly DirectoryPi
       {districts !== null && (
         <div className={shared.actions}>
           <Button
-            icon={ACTION_ICONS.eye}
-            variant="outline"
+            icon={VERBS.show}
+            variant="secondary"
             size="small"
-            disabled={picked.size === 0 || busy}
+            busy={busy}
+            busyLabel={copy.showing}
+            disabled={picked.size === 0}
             onClick={() => void show()}
           >
-            {busy ? copy.showing : copy.show}
+            {copy.show}
           </Button>
         </div>
       )}
@@ -271,14 +273,15 @@ export function OpenCity(props: { cities: readonly string[]; onAdded: (added: re
       {pincodes !== null && (
         <div className={shared.actions}>
           <Button
-            icon={ACTION_ICONS.plus}
             variant="primary"
             size="small"
-            disabled={city === "" || ticked.size === 0 || busy}
+            busy={busy}
+            busyLabel={copy.adding}
+            disabled={city === "" || ticked.size === 0}
             aria-describedby={describedBy("open-city-waits", waitsForCity)}
             onClick={() => void add()}
           >
-            {busy ? copy.adding : copy.add(ticked.size)}
+            {copy.add(ticked.size)}
           </Button>
         </div>
       )}

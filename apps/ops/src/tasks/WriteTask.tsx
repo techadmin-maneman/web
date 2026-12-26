@@ -4,7 +4,6 @@
 import { Button } from "@maneman/ui/Button";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
-import { ICONS } from "@maneman/brand/icons";
 import { useState } from "react";
 import { tasks } from "../content.ts";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -26,9 +25,7 @@ export function WriteTask({ me, staff }: { readonly me: string | null; readonly 
     <>
       <PageActions>
         <Button
-          variant="outline"
-          size="small"
-          icon={ICONS.plus}
+          variant="primary"
           onClick={() => {
             setOpen(true);
           }}

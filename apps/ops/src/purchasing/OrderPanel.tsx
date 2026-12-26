@@ -4,7 +4,7 @@
 import { skusOf } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { classes } from "@maneman/ui/classes";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { Panel } from "@maneman/ui/Panel";
@@ -92,17 +92,10 @@ function CancelOrder({
         </Field>
       </Fieldset>
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.fileX}
-          variant="destructive"
-          size="small"
-          busy={busy}
-          disabled={reason.trim() === ""}
-          onClick={() => void cancel()}
-        >
+        <CancelButton keep onClick={onKeep} />
+        <Button variant="destructive" busy={busy} disabled={reason.trim() === ""} onClick={() => void cancel()}>
           {copy.order.confirmCancel}
         </Button>
-        <CancelButton keep onClick={onKeep} />
       </FormActions>
       <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={["reason"]} />
     </>
@@ -141,8 +134,8 @@ function Steps({
         {receive}
         {cancellable && (
           <Button
-            icon={ACTION_ICONS.fileX}
-            variant="outline"
+            icon={VERBS.cancelOrder}
+            variant="secondary"
             size="small"
             onClick={() => {
               setCancelling(true);
@@ -332,8 +325,8 @@ export function OrderPanel({
         }
       >
         <Button
-          icon={ACTION_ICONS.printer}
-          variant="outline"
+          icon={VERBS.print}
+          variant="secondary"
           size="small"
           onClick={() => {
             setPrinting(true);

@@ -1,7 +1,7 @@
 // What stands over a long list: its views and the search at their row's end, over its filters. On a phone the search
 // leads, the filters in a drawer behind the button beside it, filled while any of them narrows the list; then the views.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { PeriodRange } from "@maneman/ui/TableTools";
 import { Toolbar } from "@maneman/ui/Toolbar";
@@ -51,10 +51,10 @@ export function ListNarrowing(props: {
         {search}
         {filters !== null && (
           <DrawerButton
-            icon={ACTION_ICONS.funnel}
+            icon={VERBS.filter}
             label={on === 0 ? listFilters.open : listFilters.on(on)}
             title={listFilters.open}
-            primary={on > 0}
+            chosen={on > 0}
           >
             {() => <div className={styles.stacked}>{filters}</div>}
           </DrawerButton>

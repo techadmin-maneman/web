@@ -719,7 +719,7 @@ test("names the day a hold ends before its visit, and says why a let-go was refu
   await letGo.click();
   const asked = panel(page).getByRole("group", { name: inTheWay.letGoAsk });
   await expect(asked.getByRole("button", { name: DISMISS.keep, exact: true })).toBeFocused();
-  expect(await broughtIntoView(page)).toContain(`${inTheWay.letGoAsk}${inTheWay.letGo}${DISMISS.keep}`);
+  expect(await broughtIntoView(page)).toContain(`${inTheWay.letGoAsk}${DISMISS.keep}${inTheWay.letGo}`);
   expect(await clearsTheBar(asked)).toBe(true);
   expect(await seen(asked)).toBe(true);
   // Refused, the ask goes and the focus is back on Let it go.

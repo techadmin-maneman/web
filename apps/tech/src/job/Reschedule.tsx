@@ -6,7 +6,6 @@
 import { Button } from "@maneman/ui/Button";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
-import { TextButton } from "@maneman/ui/TextLink";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useId, useState } from "react";
@@ -133,14 +132,17 @@ export function Reschedule({ job }: { readonly job: Job }) {
   if (job.progress.outcome !== null) return null;
   return (
     <>
-      <TextButton
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
         className={styles.ask}
         onClick={() => {
           setOpen(true);
         }}
       >
         {copy.open}
-      </TextButton>
+      </Button>
       {!open && problem !== null && (
         <div role="alert">
           <Refused problem={problem} />

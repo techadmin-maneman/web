@@ -4,12 +4,11 @@
 // they were given: here, on another phone, or by a tap whose answer never came back.
 
 import { StarRating } from "@maneman/ui/StarRating";
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { api, type VisitDetail } from "../api.ts";
 import { visits } from "../content.ts";
-import { AppLink } from "../frame/Shell.tsx";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./visits.module.css";
 import styles from "./visit-screen.module.css";
@@ -50,9 +49,9 @@ export function RateVisit({ visit, onRefused }: { visit: VisitDetail; onRefused:
         {rated?.low === true && (
           <p className={typeLook("body", styles.invoiceLine)}>
             {copy.low}{" "}
-            <AppLink className={textLinkLook({ inline: true })} to={`/visits/issues/new?visit=${visit.id}`}>
+            <TextLink inline to={`/visits/issues/new?visit=${visit.id}`}>
               {copy.report}
-            </AppLink>
+            </TextLink>
           </p>
         )}
       </div>

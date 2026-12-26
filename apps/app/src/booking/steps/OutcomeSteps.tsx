@@ -5,7 +5,7 @@ import { GLYPHS, ICONS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { Spinner } from "@maneman/ui/Spinner";
-import { TextButton, TextLink } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { shortDate, weekdayDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { useState, type ReactNode } from "react";
@@ -56,7 +56,7 @@ export function WaitStep(props: { title: string; line?: string; waiting?: boolea
       onClose={waiting ? props.onClose : undefined}
       footer={
         waiting ? undefined : (
-          <Button variant="outline" size="action" className={bookingSheet.primary} onClick={props.onClose}>
+          <Button variant="secondary" size="action" className={bookingSheet.primary} onClick={props.onClose}>
             {booking.close}
           </Button>
         )
@@ -160,22 +160,24 @@ function ConfirmedNote({ hold, technician }: { hold: Hold; technician: string | 
   const message = messages.note(hold.one_visit ? ONE_VISIT : VISIT_TYPES[hold.type], shortDate(hold.date));
   if (hold.visit_id === null) {
     return (
-      <TextLink tone="ink" className={styles.note} href={whatsappWith(message)}>
+      <TextLink tone="onNavy" className={styles.note} href={whatsappWith(message)}>
         {booking.confirmed.note(technician)}
       </TextLink>
     );
   }
   return (
     <>
-      <TextButton
-        tone="ink"
+      <Button
+        variant="onNavy"
+        size="small"
+        inRow
         className={styles.note}
         onClick={() => {
           setOpen(true);
         }}
       >
         {booking.confirmed.note(technician)}
-      </TextButton>
+      </Button>
       {open && (
         <NoteSheet
           visitId={hold.visit_id}

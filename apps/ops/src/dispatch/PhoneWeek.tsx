@@ -1,7 +1,7 @@
 // The board's week on a phone (./DispatchScreen.tsx), where seven days across run off its edge: the chosen technician's
 // (./PhoneTools.tsx) a day at a time, each day's visits (./PhoneVisits.tsx) beneath it.
 
-import { TextButton } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { useMemo } from "react";
 import type { Board } from "../api.ts";
@@ -29,16 +29,18 @@ function WeekDay({ onRoutes, ...day }: Omit<Props, "board"> & { readonly days: D
           {name}
         </h3>
         {onRoutes !== null && (
-          <TextButton
-            tone="muted"
-            compact
+          <Button
+            variant="secondary"
+            size="small"
+            words
+            inRow
             aria-label={dispatch.routes.openLabel(name)}
             onClick={() => {
               onRoutes(day.date);
             }}
           >
             {dispatch.routes.open}
-          </TextButton>
+          </Button>
         )}
       </div>
       <DayVisits {...day} none="line" />

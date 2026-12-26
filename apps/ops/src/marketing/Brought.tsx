@@ -2,7 +2,7 @@
 // channels opened down to ads or as one list that sorts, and the columns each person chose (./useColumns.ts). A table
 // at a desk; on a phone a name and the view's figures three to a line.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { Checkbox, Field, Fieldset, Select } from "@maneman/ui/Field";
 import { Icon } from "@maneman/ui/Icon";
 import { IconButton } from "@maneman/ui/IconButton";
@@ -16,6 +16,7 @@ import { Switch } from "@maneman/ui/Switch";
 import { CellDetail, FIGURE, SortButton, Table, TableScroll } from "@maneman/ui/Table";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import { TextButton } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { tables as sorts } from "@maneman/ui/words";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -128,9 +129,11 @@ function Chooser({ b, then }: { b: Brought; then: string | null }) {
             </p>
           )}
           {b.changed && (
-            <TextButton
-              compact
-              tone="muted"
+            <Button
+              variant="secondary"
+              size="small"
+              words
+              inRow
               onClick={() => {
                 b.reset();
                 // The button goes with what it undid: the focus moves to the first column's box, not to the page.
@@ -138,7 +141,7 @@ function Chooser({ b, then }: { b: Brought; then: string | null }) {
               }}
             >
               {copy.brought.reset}
-            </TextButton>
+            </Button>
           )}
         </div>
       )}
@@ -185,8 +188,8 @@ function ColumnsPanel({ b, then }: { b: Brought; then: string | null }) {
       <>
         <IconButton
           edged
-          d={ACTION_ICONS.columns3}
-          size="sm"
+          d={VERBS.chooseColumns}
+          size="small"
           label={copy.brought.columns}
           onClick={() => {
             setSheet(true);

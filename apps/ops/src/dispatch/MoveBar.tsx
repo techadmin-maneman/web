@@ -2,7 +2,7 @@
 // a list of the technicians' days on screen with room for it, each from its first free start, nearest first (ADR 0120).
 // The start itself is chosen in the move's sheet (./MovePicker.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Field, Select } from "@maneman/ui/Field";
 import { Button } from "@maneman/ui/Button";
 import { clockOf } from "@maneman/web-kit/dates";
@@ -81,7 +81,7 @@ export function MoveBar({ inHand, checking, rows, dates, onLand, onStop, ref }: 
 
   // Held with Go where there is a list, so the pair stays on one line; alone where there is none.
   const stop = (
-    <Button icon={ACTION_ICONS.x} variant="outline" size="control" onClick={onStop}>
+    <Button icon={VERBS.close} variant="secondary" size="control" onClick={onStop}>
       {copy.stop}
     </Button>
   );
@@ -116,8 +116,8 @@ export function MoveBar({ inHand, checking, rows, dates, onLand, onStop, ref }: 
           </Field>
           <span className={styles.pair}>
             <Button
-              icon={ACTION_ICONS.check}
-              variant="outline"
+              words
+              variant="secondary"
               size="control"
               disabled={choice === undefined}
               onClick={() => {

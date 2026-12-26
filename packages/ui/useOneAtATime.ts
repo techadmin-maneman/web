@@ -6,9 +6,9 @@ import { useHoldOpen } from "./hold-open.ts";
  * awaits the API or the phone's store cannot be started twice by two taps on
  * one intent -- a gloved double tap included.
  *
- * The ref is what holds. `busy` is state and only reaches a button's `disabled`
- * on the next render, so a tap inside that gap would otherwise get through,
- * which is why disabling alone is not enough (docs/decisions/0058-one-tap-per-intent.md).
+ * The ref is what holds. `busy` is state and only reaches the button on the
+ * next render, so a tap inside that gap would otherwise get through
+ * (docs/decisions/0058-one-tap-per-intent.md).
  *
  * In a drawer it keeps the drawer open for the whole of it (./hold-open.ts), a photograph's upload and the write after
  * it together. One called above its drawer is out of the drawer's reach, so work of more than its one write is told to

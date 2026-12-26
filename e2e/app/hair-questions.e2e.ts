@@ -241,7 +241,7 @@ test("a second tap while the answers are sending sends nothing more", async ({ p
   await remedy(page, copy.remedyNames.none).click();
   await send(page).click();
   const sending = page.getByRole("button", { name: copy.sending });
-  await expect(sending).toBeDisabled();
+  await expect(sending).toHaveAttribute("aria-busy", "true");
   await sending.click({ force: true });
   release(undefined);
   await thanked(page);

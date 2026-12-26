@@ -4,7 +4,7 @@
 // and the service's list goes whole with it. An empty box is none.
 
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { ChoiceOptions, Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
@@ -92,7 +92,7 @@ export function ServiceUsage({
       title={words.title}
       actions={
         mayChange && (
-          <DrawerButton icon={ACTION_ICONS.pencil} label={words.change} title={words.title}>
+          <DrawerButton size="small" icon={VERBS.change} label={words.change} title={words.title}>
             {() => <UsageEditor consumables={consumables} onSaved={onSaved} />}
           </DrawerButton>
         )

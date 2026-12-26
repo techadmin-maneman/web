@@ -14,7 +14,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { CellDetail, givesWay, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { PeriodRange } from "@maneman/ui/TableTools";
-import { ClearButton, Toolbar } from "@maneman/ui/Toolbar";
+import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -153,7 +153,16 @@ function Narrow(props: {
     },
   });
   return (
-    <Toolbar label={tasks.filters.label}>
+    <Toolbar
+      label={tasks.filters.label}
+      onClear={
+        narrows(filters, opened)
+          ? () => {
+              onApply(opened);
+            }
+          : undefined
+      }
+    >
       <PeriodRange
         period={{ from: filters.from, to: filters.to }}
         onPeriod={({ from, to }) => {
@@ -163,13 +172,6 @@ function Narrow(props: {
       <SelectField pill label={tasks.columns.what} choices={what} {...chosen("group")} />
       <SelectField pill label={copy.how} choices={how} {...chosen("how")} />
       <SelectField pill label={copy.by} choices={byChoices(props.staff, filters.by)} {...chosen("by")} />
-      {narrows(filters, opened) && (
-        <ClearButton
-          onClear={() => {
-            onApply(opened);
-          }}
-        />
-      )}
     </Toolbar>
   );
 }

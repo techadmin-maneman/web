@@ -2,7 +2,7 @@
 // 0413-leads-for-growth.md): the client's number, as its row's one action and its drawer's main one. "Called" closes the
 // patch's, with what came of it (./TaskActions.tsx); a lead's goes once the contact is logged on their page.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { ButtonLink } from "@maneman/ui/Button";
 import { hasNumber } from "@rules/lib/has-number.ts";
 import type { Task } from "../api.ts";
@@ -28,8 +28,8 @@ export function CallClient({ task, subject, primary = false }: { task: Task; sub
   const words = phoneWords(mobile);
   return (
     <ButtonLink
-      icon={ACTION_ICONS.phone}
-      variant={primary ? "primary" : "outline"}
+      icon={VERBS.call}
+      variant={primary ? "primary" : "secondary"}
       size="small"
       inRow
       href={`tel:${mobile}`}

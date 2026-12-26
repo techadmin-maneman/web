@@ -27,7 +27,7 @@
   --ink-rule: #1e2e49; /* rules on ink */
   --ink-disabled: #2a3a56; /* a button not yet usable; the countdown */
   --ink-line: #3a4a64; /* borders on ink */
-  --ink-line-strong: #6b7b95; /* the hero's outline button; a first fit's rule on the dispatch board */
+  --ink-line-strong: #6b7b95; /* a control's edge on ink; a first fit's rule on the dispatch board */
   --ink-muted: #8c96a8; /* small text on ink */
   --ink-soft: #a8b2c2; /* body text on ink */
   --ink-tag: #c5cdd9; /* label text; the hero's sub-line */
@@ -73,9 +73,9 @@
      already hold the colour. Only the site draws these, through its roles (site/src/styles/tokens-site.css). */
   --cool-100: #f1f3f6; /* the cool ground every other section takes, between white ones */
   --cool-200: #dde2ea; /* a quiet thing pressed, a step down from the cool ground */
-  --gilt-hover: #d4b47a; /* a gold button under the pointer */
   --gilt-pressed: #b08b4b; /* a gold button pressed */
   --white-055: rgba(253, 253, 251, 0.55); /* an outlined button's edge on navy */
+  --white-016: rgba(253, 253, 251, 0.16); /* the same button pressed */
 
   /* ---- Colour: the hero's scrims, from --ink-night ----------------------- */
   --hero-scrim: rgba(11, 18, 32, 0.3);
@@ -125,6 +125,7 @@
 
   /* The fixed sizes, each named for its px at a browser's own text size and written as that over 16, so words grow with
      the text size a person sets. The named text styles (packages/ui/type.module.css) are made of them. */
+  --fs-11: 0.6875rem;
   --fs-12: 0.75rem;
   --fs-13: 0.8125rem;
   --fs-14: 0.875rem;
@@ -191,13 +192,17 @@
   --reach: min(0%, calc((100% - var(--press)) / 2));
   --reach-y: var(--reach);
   --reach-x: var(--reach);
+  --icon-sm: calc(var(--sp-16) + var(--sp-2)); /* an icon or a spinner beside words (./icons.ts) */
+  --icon-md: 22px; /* one that is a button of its own */
   --btn-lg: var(--sp-56);
   --btn-md: var(--sp-48);
   --btn-client: 52px; /* the client app's and the site's main button, and their fields */
   --tap-row: var(--sp-64); /* rows, tabs, the code's boxes, a visit's times */
   --tracking-number: 0.04em; /* a mobile number, spaced for reading */
   --note-h: 80px; /* a short note's box, as a no-show's reason is drawn */
-  --busy-opacity: 0.6; /* a button working on what was asked */
+  --busy-opacity: 0.6; /* a part that waits or cannot be used, but for a button */
+  --off-half: 0.5; /* a button on navy that cannot be used */
+  --off-shutter: 0.35; /* a camera's shutter before its first frame */
   --off-opacity: 0.4; /* one of many choices that cannot be had, among muted ones that can */
 
   /* ---- Corners: by what has them, on every surface; a circle is 50% --------- */
@@ -216,10 +221,10 @@
   --ease-house: cubic-bezier(0.22, 0.61, 0.36, 1);
   /* A spinner's one turn, round and round while a payment is confirmed (packages/ui/Spinner.tsx). */
   --duration-spin: 800ms;
+  --duration-wait: 150ms; /* how long a wait lasts before its spinner shows, as packages/ui/useLate.ts has it */
   --duration-dim: 1200ms; /* a spinner's one fade and back, for someone who asked for less motion */
 
   /* ---- Layers: what sits over what, from low to high ---------------------- */
-  --press-scale: 0.92; /* a round control pressed: a camera's shutter */
   --z-raised: 1; /* a part over its neighbour: a radio over its card, the hero's words over its film */
   --z-sticky: 2; /* a table's head or first column, held as it scrolls */
   --z-sticky-corner: 3; /* where a held head and a held column meet */
@@ -274,7 +279,7 @@
   --ui-line: var(--line-200); /* hairlines */
   --ui-line-control: var(--stone); /* a control's edge, 3:1 on the page and on a card (WCAG 1.4.11) */
   --ui-strong: var(--ink); /* the main button, what is chosen */
-  --ui-on-strong: var(--white); /* words on --ui-strong, and on a filled destructive button */
+  --ui-on-strong: var(--white); /* words on --ui-strong */
   --ui-on-strong-soft: var(--ink-tag); /* softer words on --ui-strong, as a first fit's time on the dispatch day */
   --ui-on-strong-warning: var(--error-on-ink); /* a late visit's rule and time on --ui-strong */
   --ui-strong-pressed: var(--navy-700);
@@ -307,11 +312,10 @@
   --pick-edge: var(--stone);
   --pick-on: var(--ink);
   --pick-on-text: var(--white);
-  /* What the shared parts draw light on the ink, whatever the theme: an onInk look's words and edge, the light button
-     and its pressed shade, a chosen card's words; a choice card's edge, and one that cannot be chosen; the focus ring
+  /* What the shared parts draw light on the ink, whatever the theme: an onInk look's words and edge, a chosen
+     card's words; a choice card's edge, and one that cannot be chosen; the focus ring
      over a photograph or the camera's view. */
   --on-ink: var(--white);
-  --on-ink-pressed: var(--cool-200);
   --choice-edge: var(--stone);
   --choice-off: var(--disabled);
   --focus-over-photo: var(--white);
@@ -329,6 +333,7 @@
   --ui-box: var(--ink);
   --ui-tint: var(--ink-raised);
   --ui-pressed: var(--ink-disabled);
+  --ui-shade: var(--ink-disabled);
   --ui-text: var(--white);
   --ui-title: var(--white);
   --ui-text-soft: var(--mist-300);

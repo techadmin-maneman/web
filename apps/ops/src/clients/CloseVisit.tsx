@@ -3,7 +3,8 @@
 // consultation and fit in one visit, what the client chose (./CloseVisitChoice.tsx; src/routes/ops/visit-changes.ts).
 // No board draws it.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { CancelButton } from "@maneman/ui/CancelButton";
+import { Button } from "@maneman/ui/Button";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
@@ -221,13 +222,17 @@ function ClosingForm(props: ClosingProps & { asks: CloseAsks }) {
         </Field>
       </div>
       <FormActions>
-        <SubmitButton
+        <CancelButton />
+        <Button
+          type="submit"
+          variant="primary"
           busy={busy}
+          busyLabel={copy.closing}
           disabled={missing !== null}
           aria-describedby={describedBy("close-visit-waits", missing !== null)}
         >
-          {busy ? copy.closing : copy.confirm}
-        </SubmitButton>
+          {copy.confirm}
+        </Button>
       </FormActions>
       <Missing id="close-visit-waits" what={missing} />
       <FormRefusal className={shared.error} errors={ERRORS} failure={failure} boxes={BOXES} />

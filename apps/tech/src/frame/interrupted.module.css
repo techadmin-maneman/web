@@ -40,6 +40,6 @@
 
 .action {
   flex: 1 0 calc((100% - var(--sp-8)) / 2);
-  min-width: max-content;
+  min-width: fit-content;
   gap: var(--sp-8);
 }

@@ -5,6 +5,7 @@
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { campaignLinks } from "../../apps/ops/src/content/campaign-links.ts";
+import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { foundUs } from "../../apps/ops/src/content/found-us.ts";
 import { openClient } from "./clients-fixtures.ts";
 import { allBut } from "./fixtures/whoami.ts";
@@ -214,6 +215,18 @@ test("brings a refusal into view above the drawer's foot, however long the list 
   await remove.click();
   await drawer(page).getByRole("radio").nth(1).check();
   await expect(question).toHaveCount(0);
+});
+
+test("draws the first touch's pencil as the pencil of the row beneath it", async ({ page }) => {
+  await openTab(page);
+  const drawn = (name: string) =>
+    page.getByRole("button", { name, exact: true }).evaluate((button) => {
+      const { width, height, right } = button.getBoundingClientRect();
+      const { backgroundColor, borderRadius } = getComputedStyle(button);
+      return { width, height, right, backgroundColor, borderRadius };
+    });
+  await expect(page.getByRole("button", { name: copy.open, exact: true })).toBeVisible();
+  expect(await drawn(copy.open)).toEqual(await drawn(`${EDITING.change} ${foundUs.rows.heardFrom}`));
 });
 
 test("offers no tag to who may not make one", async ({ page }) => {

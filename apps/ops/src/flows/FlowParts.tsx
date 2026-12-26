@@ -210,7 +210,7 @@ export function PathHead({ page, path, bar = false }: { page: FlowPage; path: Pa
           <IconButton
             d={isShut ? ACTION_ICONS.chevronDown : ACTION_ICONS.chevronUp}
             label={(isShut ? copy.open : copy.fold)(path.label)}
-            size="sm"
+            size="small"
             data-fold=""
             onClick={() => {
               page.fold(path.id);

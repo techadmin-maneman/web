@@ -3,14 +3,15 @@
 // task is a row in a queue the database keeps (src/policy/tasks.ts), so it leaves when that row is decided. A row opens
 // its drawer (./TaskDetail.tsx) and ends with its step (./RowStep.tsx); on a phone the rows are a list.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { isFocusFree } from "@maneman/ui/arrival";
+import { VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useRowSelection } from "@maneman/ui/useRowSelection";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { WholeWords } from "@maneman/ui/WholeWords";
@@ -77,9 +78,12 @@ function BoardNotes(props: { truncated: boolean; lapsed: number; shown: boolean;
       {(props.lapsed > 0 || props.shown) && (
         <p className={typeLook("body", styles.note)}>
           {props.shown ? null : <>{tasks.lapsed(props.lapsed)} </>}
-          <TextButton icon={ACTION_ICONS.eye} tone="muted" compact onClick={props.onToggle}>
-            {props.shown ? tasks.hideLapsed : tasks.showLapsed}
-          </TextButton>
+          <IconButton
+            size="small"
+            d={props.shown ? VERBS.hide : VERBS.show}
+            label={props.shown ? tasks.hideLapsed : tasks.showLapsed}
+            onClick={props.onToggle}
+          />
         </p>
       )}
     </>
@@ -133,16 +137,14 @@ function MoreRows({ found, all, onToggle }: { found: number; all: boolean; onTog
   if (found <= SHOWN_FIRST) return null;
   return (
     <p className={styles.more}>
-      <TextButton
-        tone="muted"
-        compact
-        icon={all ? ACTION_ICONS.chevronUp : ACTION_ICONS.chevronDown}
+      <IconButton
+        size="small"
+        d={all ? VERBS.showFewer : VERBS.showMore}
+        label={all ? tasks.fewer : tasks.more(found - SHOWN_FIRST)}
         onClick={() => {
           onToggle(!all);
         }}
-      >
-        {all ? tasks.fewer : tasks.more(found - SHOWN_FIRST)}
-      </TextButton>
+      />
     </p>
   );
 }
@@ -377,7 +379,7 @@ function useView(alerts: number | null, tasksHeading: RefObject<HTMLHeadingEleme
   useEffect(() => {
     if (view !== "alerts" || alerts !== 0) return;
     setView("tasks");
-    if (document.activeElement === document.body) tasksHeading.current?.focus();
+    if (isFocusFree()) tasksHeading.current?.focus();
   }, [view, alerts, tasksHeading, setView]);
   return [alerts === 0 && view === "alerts" ? "tasks" : view, setView] as const;
 }

@@ -2,7 +2,7 @@
 // the arrow keys move by a day and a week, Home and End to the week's ends, Page Up and Page Down by a month, as
 // WAI-ARIA's date grid has them, and the months follow. A day outside the limits is drawn but cannot be chosen.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { addDays, fullMonth, shortWeekday, weekStart, weekdayDate } from "@maneman/web-kit/dates";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
@@ -195,8 +195,7 @@ export function Calendar(props: CalendarProps) {
   };
   const step = (by: -1 | 1) => (
     <IconButton
-      d={by === -1 ? ACTION_ICONS.chevronLeft : ACTION_ICONS.chevronRight}
-      size="md"
+      d={by === -1 ? VERBS.previous : VERBS.next}
       className={by === -1 ? styles.previous : styles.next}
       label={say(by === -1 ? DATES.previousMonth : DATES.nextMonth)}
       disabled={

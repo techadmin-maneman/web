@@ -98,7 +98,7 @@ export function Gate(props: {
             size="action"
             className={styles.gateSubmit}
             type="submit"
-            aria-disabled={busy}
+            settling={busy}
             icon={busy ? ICONS.sending : undefined}
           >
             {submitLabel(code, props.sending)}

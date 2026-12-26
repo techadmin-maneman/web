@@ -5,10 +5,13 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { carriesLogin, mobileInLink, signInInLink, type LinkedLogin } from "./login/linked-mobile.ts";
+import { ActionTips } from "@maneman/ui/ActionTips";
+import { keepTheKeyboard } from "@maneman/ui/keyboard-kept";
 import { ErrorBoundary } from "./frame/ErrorBoundary.tsx";
 import "./styles/global.css";
 
 reportUncaughtErrors();
+keepTheKeyboard();
 takeSignInMark();
 
 /**
@@ -29,6 +32,7 @@ createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>
       <App linked={linked} />
+      <ActionTips held={false} />
     </ErrorBoundary>
   </StrictMode>,
 );

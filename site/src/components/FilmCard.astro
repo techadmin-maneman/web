@@ -34,7 +34,7 @@ const poster = await getImage({ src: image, format: "webp", widths: [360, 720] }
       decoding="async"
     />
   </div>
-  <button type="button" class={buttonLook({ variant: "goldOnNavy", size: "small", className: "play" })} data-film-start>
+  <button type="button" class={buttonLook({ variant: "gold", size: "small", className: "play" })} data-film-start>
     {film.play}
   </button>
   {film.caption !== undefined && <figcaption class={typeLook("body")}>{film.caption}</figcaption>}

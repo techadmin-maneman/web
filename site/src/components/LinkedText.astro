@@ -22,7 +22,7 @@ const pieces = text.split(GUARANTEE_HOLE).map((piece, index) => (index > 0 ? pie
     {index > 0 && <span data-guarantee-days>{legalDays(GUARANTEE_DAYS)}</span>}
     {withLinks(piece).map((part) =>
       "href" in part ? (
-        <a class={textLinkLook({ tone: "strong", inline: true })} href={part.href}>
+        <a class={textLinkLook({ inline: true, className: "own-underline" })} href={part.href}>
           {keptWhole(part.text)}
         </a>
       ) : (

@@ -3,7 +3,7 @@
 // stocked may be deleted, any other retired. A new one is added to the package with its spec, its price, from today,
 // and its cost, in a drawer of its own (./AddHairSystem.tsx); a price refused then is said beneath the list.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -86,7 +86,7 @@ function HairSystemFoot(props: {
       {piece.offered && access.mayCall("POST /api/consumables/{code}/retire") && (
         <DeleteAction
           beside
-          icon={ACTION_ICONS.archive}
+          icon={VERBS.retire}
           name={piece.name}
           tone="danger"
           words={asked(copy.retire, piece.name, copy.retireAsk)}
@@ -96,13 +96,7 @@ function HairSystemFoot(props: {
         />
       )}
       {!piece.offered && access.mayCall("POST /api/consumables/{code}/restore") && (
-        <Button
-          icon={ACTION_ICONS.archiveArrowUp}
-          variant="outline"
-          size="small"
-          busy={busy}
-          onClick={() => void restore()}
-        >
+        <Button icon={VERBS.restore} variant="secondary" size="small" busy={busy} onClick={() => void restore()}>
           {copy.restore}
         </Button>
       )}
@@ -235,7 +229,7 @@ export function HairSystems(props: {
       )}
       {access.mayCall("POST /api/hair-systems") && (
         <div className={styles.addRow}>
-          <Button icon={ACTION_ICONS.plus} variant="outline" size="small" onClick={props.onAdd}>
+          <Button icon={VERBS.add} variant="secondary" size="small" onClick={props.onAdd}>
             {copy.add}
           </Button>
         </div>

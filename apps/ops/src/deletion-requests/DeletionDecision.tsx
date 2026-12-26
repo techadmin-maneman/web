@@ -4,7 +4,6 @@
 
 import { WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -65,17 +64,17 @@ export function ConfirmDelete({
         }}
       />
       <div className={shared.actions}>
+        <CancelButton disabled={sending} onClick={onCancel} />
         <Button
-          icon={ACTION_ICONS.trash}
           variant="destructive"
-          size="small"
-          disabled={sending || !checked || !chatDeleted}
+          busy={sending}
+          busyLabel={copy.deleting}
+          disabled={!checked || !chatDeleted}
           aria-describedby={describedBy("erase-waits", !checked || !chatDeleted)}
           onClick={onDelete}
         >
-          {sending ? copy.deleting : copy.confirm(request.name)}
+          {copy.confirm(request.name)}
         </Button>
-        <CancelButton disabled={sending} onClick={onCancel} />
       </div>
       <Missing id="erase-waits" what={!checked || !chatDeleted ? WAITING_FOR.ticks : null} />
     </div>
@@ -110,16 +109,17 @@ export function RejectReason(props: {
         )}
       </Field>
       <div className={shared.actions}>
+        <CancelButton disabled={sending} onClick={props.onCancel} />
         <Button
-          icon={ACTION_ICONS.circleX}
-          variant="outline"
-          size="small"
-          disabled={sending || reason.trim() === ""}
+          words
+          variant="secondary"
+          busy={sending}
+          busyLabel={copy.rejecting}
+          disabled={reason.trim() === ""}
           onClick={props.onReject}
         >
-          {sending ? copy.rejecting : copy.reason.confirm}
+          {copy.reason.confirm}
         </Button>
-        <CancelButton disabled={sending} onClick={props.onCancel} />
       </div>
     </div>
   );
@@ -134,8 +134,9 @@ export function Choices(props: {
   return (
     <div className={shared.actions}>
       <Button
-        icon={ACTION_ICONS.trash}
-        variant="destructive"
+        words
+        variant="secondary"
+        tone="danger"
         size="small"
         ref={props.openers.delete}
         aria-label={copy.deleteLabel(props.name)}
@@ -146,8 +147,8 @@ export function Choices(props: {
         {copy.delete}
       </Button>
       <Button
-        icon={ACTION_ICONS.circleX}
-        variant="outline"
+        words
+        variant="secondary"
         size="small"
         ref={props.openers.reject}
         aria-label={copy.rejectLabel(props.name)}

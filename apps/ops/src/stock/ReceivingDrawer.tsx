@@ -2,7 +2,6 @@
 // word on what was lost. A hair system's pieces that arrived are scanned, and those not scanned went missing on the way
 // (docs/decisions/0162-scanning-labels.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { classes } from "@maneman/ui/classes";
@@ -109,21 +108,19 @@ function Receiving(props: ReceivingProps) {
       </Fieldset>
       {ready && figure < transfer.quantity && <Note>{copy.short(words.held(transfer.quantity - figure, item))}</Note>}
       <FormActions>
+        <CancelButton
+          onClick={() => {
+            onDone(null);
+          }}
+        />
         <Button
-          icon={ACTION_ICONS.check}
           variant="primary"
-          size="small"
           busy={busy}
           disabled={!ready}
           onClick={() => void record(receiptOf(figure, units, note.trim()))}
         >
           {copy.confirm}
         </Button>
-        <CancelButton
-          onClick={() => {
-            onDone(null);
-          }}
-        />
       </FormActions>
       <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={["received", "note"]} />
     </>

@@ -28,9 +28,9 @@ export function NotificationsRow() {
         meta={copy[here]}
         action={
           <Button
-            variant="outline"
+            variant="secondary"
             size="small"
-            disabled={busy}
+            busy={busy}
             onClick={() =>
               void once(async () => {
                 setHere(await turnOnNotifications(key));

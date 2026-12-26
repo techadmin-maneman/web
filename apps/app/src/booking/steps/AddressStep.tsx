@@ -49,7 +49,7 @@ export function NotServedStep(props: { address: Address; onSaved: () => void; on
       </p>
       <AddressForm address={address} saveLabel={booking.address.save} onSaved={onSaved} />
       <ButtonLink
-        variant="outline"
+        variant="secondary"
         size="control"
         className={styles.secondary}
         href={BOOKING_URL[import.meta.env.MM_ENV]}

@@ -1,11 +1,10 @@
-// "Can't fit today" (docs/decisions/0270-the-design-checks-api-side.md), as the prototype draws it: a link beneath the
+// "Can't fit today" (docs/decisions/0270-the-design-checks-api-side.md), as the prototype draws it: a button beneath the
 // scanner, then a light sheet asking why, from the reasons ops keep, and the close off until one is picked. The fit
 // closes as not fitted from here, and ops are given its refit to book. A card kept before the list reached the phone
 // has none to offer, and closes with no reason, as it did.
 
 import { Button } from "@maneman/ui/Button";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
-import { TextButton } from "@maneman/ui/TextLink";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useId, useState } from "react";
 import type { Job } from "../api.ts";
@@ -71,7 +70,7 @@ function CannotFitSheet(props: {
   );
 }
 
-/** The link, and the sheet it opens. `onClose` closes the fit as not fitted, with the reason picked. */
+/** The button, and the sheet it opens. `onClose` closes the fit as not fitted, with the reason picked. */
 export function CannotFit({
   reasons,
   onClose,
@@ -82,14 +81,16 @@ export function CannotFit({
   const [asking, setAsking] = useState(false);
   return (
     <>
-      <TextButton
-        className={styles.action}
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
         onClick={() => {
           setAsking(true);
         }}
       >
         {copy.action}
-      </TextButton>
+      </Button>
       {asking && (
         <CannotFitSheet
           reasons={reasons}

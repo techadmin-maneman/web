@@ -205,6 +205,8 @@ function TermsBox({ idPrefix, tick }: { idPrefix: string; tick: TermsTick }) {
       <Checkbox
         className={shared.consent}
         checked={tick.checked}
+        // Its line alone: only the links in it open a new tab, and they say so themselves.
+        aria-label={Object.values(words).join("")}
         aria-required="true"
         aria-invalid={tick.bad}
         aria-describedby={tick.bad ? errorId : undefined}
@@ -315,7 +317,7 @@ export function Send(props: {
         size="action"
         className={styles.submit}
         type="submit"
-        aria-disabled={props.sending}
+        settling={props.sending}
         icon={props.sending ? ICONS.sending : undefined}
       >
         {props.sending ? props.sendingLabel : props.label}
@@ -326,7 +328,7 @@ export function Send(props: {
 
 /** What a refusal says, and for the day's limit, the ways to reach us instead; on navy, its links in the ink's tone. */
 export function FailureWords(props: { line: string; onInk?: boolean }) {
-  const tone = props.onInk === true ? "ink" : "plain";
+  const tone = props.onInk === true ? "onNavy" : "plain";
   return (
     <>
       {props.line}

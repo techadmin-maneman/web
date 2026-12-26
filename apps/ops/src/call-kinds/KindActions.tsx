@@ -1,6 +1,7 @@
 // What may be done with a whole kind of call, at the right of its page's head, and at the foot of a phone's: its draft
 // approved or discarded, a version before brought back as a draft, and the kind retired or brought back.
 
+import { VERBS } from "@maneman/brand/action-icons";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
@@ -43,11 +44,19 @@ interface Write {
   readonly done: string | null;
 }
 
+/** Whether what was refused is on its way by now, or refused once more. */
+const wasSentAgain =
+  (was: Kind) =>
+  ({ agent }: Kind) =>
+    agent !== null && (agent.state !== "not_updated" || agent.fault?.since !== was.agent?.fault?.since);
+
 export function useKindActs(kind: Kind, onKind: (kind: Kind) => void) {
   const [asked, setAsked] = useState<Asked | null>(null);
   const [came, setCame] = useState<Came | null>(null);
   const [toast, setToast] = useState({ times: 0, words: "" });
   const [busy, once] = useOneAtATime();
+  /** Whether what is being sent is the refused one again, which alone turns Try again's busy mark. */
+  const [trying, setTrying] = useState(false);
   const ask = (next: Asked | null) => {
     setCame(null);
     setAsked(next);
@@ -94,7 +103,7 @@ export function useKindActs(kind: Kind, onKind: (kind: Kind) => void) {
     });
   const { id, revision } = kind;
   return {
-    ...{ asked, ask, came, setCame, toast, say, busy },
+    ...{ asked, ask, came, setCame, toast, say, busy, trying },
     discard: () =>
       send({
         write: () => kindsApi.discard(id, revision),
@@ -111,14 +120,15 @@ export function useKindActs(kind: Kind, onKind: (kind: Kind) => void) {
       send({ write: () => kindsApi.retire(id), isIn: (now) => now.retired !== null, done: copy.retire.done }),
     restore: () =>
       send({ write: () => kindsApi.restore(id), isIn: (now) => now.retired === null, done: copy.restore.done }),
-    tryAgain: () =>
-      send({
+    tryAgain: async () => {
+      setTrying(true);
+      await send({
         write: () => kindsApi.tryAgain(id),
-        // On its way, or refused once more by now.
-        isIn: ({ agent }) =>
-          agent !== null && (agent.state !== "not_updated" || agent.fault?.since !== kind.agent?.fault?.since),
+        isIn: wasSentAgain(kind),
         done: null,
-      }),
+      });
+      setTrying(false);
+    },
   };
 }
 export type KindActs = ReturnType<typeof useKindActs>;
@@ -126,9 +136,10 @@ export type KindActs = ReturnType<typeof useKindActs>;
 function More({ kind, acts: { ask, setCame, busy }, phone }: { kind: Kind; acts: KindActs; phone: boolean }) {
   return (
     <Popover
+      look="box"
       label={copy.more}
       button={copy.more}
-      busy={busy}
+      settling={busy}
       align={phone ? "start" : "end"}
       side={phone ? "above" : "below"}
       className={phone ? styles.more : undefined}
@@ -137,6 +148,7 @@ function More({ kind, acts: { ask, setCame, busy }, phone }: { kind: Kind; acts:
         <>
           {kind.draft !== null && kind.live !== null && (
             <PopoverItem
+              settling={busy}
               onClick={() => {
                 close();
                 ask({ what: "discard" });
@@ -146,6 +158,7 @@ function More({ kind, acts: { ask, setCame, busy }, phone }: { kind: Kind; acts:
             </PopoverItem>
           )}
           <PopoverItem
+            settling={busy}
             onClick={() => {
               close();
               if (kind.keeps) setCame({ tone: "bad", words: copy.retire.keeps(kind.name) });
@@ -166,7 +179,7 @@ export function KindButtons({ kind, acts, phone }: { kind: Kind; acts: KindActs;
   if (kind.retired !== null) {
     return (
       <PageActions>
-        <Button variant="outline" size="small" busy={acts.busy} onClick={() => void acts.restore()}>
+        <Button icon={VERBS.restore} variant="secondary" busy={acts.busy} onClick={() => void acts.restore()}>
           {copy.restore.button}
         </Button>
       </PageActions>
@@ -178,7 +191,6 @@ export function KindButtons({ kind, acts, phone }: { kind: Kind; acts: KindActs;
       {kind.draft !== null && (
         <Button
           variant={APPROVE_LOOK}
-          size="small"
           disabled={acts.busy}
           onClick={() => {
             acts.ask({ what: "approve" });

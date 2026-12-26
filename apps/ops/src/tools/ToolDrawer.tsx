@@ -1,7 +1,7 @@
 // A tool's record (docs/decisions/0378-tools-and-kits.md): its label, who has it, where it stands and what it cost, then
 // its history; at its foot, what can be done with it as it stands.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { MoneyRow, ReadRow } from "@maneman/ui/RecordRows";
@@ -122,7 +122,6 @@ function Foot(props: { tool: Tool; tools: Tools; onSaved: (tools: Tools, said: s
       <NoteForm
         key={asking}
         words={copy[asking]}
-        icon={asking === "lost" ? ACTION_ICONS.packageX : ACTION_ICONS.archive}
         send={(note) => send(tool.id, note)}
         onSent={done(copy[asking].done)}
         onCancel={cancel}
@@ -133,7 +132,7 @@ function Foot(props: { tool: Tool; tools: Tools; onSaved: (tools: Tools, said: s
   const opener = (what: Asking, icon: string) => (
     <Button
       icon={icon}
-      variant="outline"
+      variant="secondary"
       size="small"
       autoFocus={putAway === what}
       onClick={() => {
@@ -147,8 +146,8 @@ function Foot(props: { tool: Tool; tools: Tools; onSaved: (tools: Tools, said: s
     <>
       {isFindable(tool, tools) && access.mayCall("POST /api/tools/{id}/found") && (
         <Button
-          icon={ACTION_ICONS.packageCheck}
-          variant="outline"
+          icon={VERBS.restore}
+          variant="secondary"
           size="small"
           busy={found.busy}
           onClick={() => void found.send(() => toolsApi.findTool(tool.id))}
@@ -156,12 +155,9 @@ function Foot(props: { tool: Tool; tools: Tools; onSaved: (tools: Tools, said: s
           {copy.found.open}
         </Button>
       )}
-      {held &&
-        places.length > 0 &&
-        access.mayCall("POST /api/tools/{id}/move") &&
-        opener("move", ACTION_ICONS.arrowRightLeft)}
-      {held && access.mayCall("POST /api/tools/{id}/lost") && opener("lost", ACTION_ICONS.packageX)}
-      {held && access.mayCall("POST /api/tools/{id}/retire") && opener("retire", ACTION_ICONS.archive)}
+      {held && places.length > 0 && access.mayCall("POST /api/tools/{id}/move") && opener("move", VERBS.transfer)}
+      {held && access.mayCall("POST /api/tools/{id}/lost") && opener("lost", VERBS.writeOff)}
+      {held && access.mayCall("POST /api/tools/{id}/retire") && opener("retire", VERBS.retire)}
       {found.failure !== null && <Refusal said={errorText(copy.errors, found.failure)} />}
     </>
   );

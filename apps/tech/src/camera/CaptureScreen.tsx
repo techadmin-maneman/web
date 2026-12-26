@@ -106,7 +106,7 @@ function NoCamera(props: { busy: boolean; onRetry: () => void; onWithout: () => 
       <Button variant="primary" size="action" onClick={props.onRetry}>
         {copy.retry}
       </Button>
-      <Button variant="outline" size="action" busy={props.busy} onClick={props.onWithout}>
+      <Button variant="secondary" size="action" busy={props.busy} onClick={props.onWithout}>
         {copy.withoutPhotos}
       </Button>
     </div>
@@ -254,7 +254,6 @@ function CameraHead(props: {
       <IconButton
         className={styles.back}
         d={ICONS.cross}
-        size="lg"
         label={copy.close}
         onClick={() => {
           go(`/jobs/${props.id}/plan`);
@@ -289,7 +288,7 @@ function Controls(props: {
   return (
     <div className={styles.controls}>
       <Button
-        variant="outline"
+        variant="secondary"
         size="action"
         className={styles.retake}
         disabled={!props.canRetake || props.busy}
@@ -302,7 +301,7 @@ function Controls(props: {
           {copy.finish}
         </Button>
       ) : (
-        <Shutter label={copy.take} disabled={!props.canTake || props.busy} onTake={props.onTake} />
+        <Shutter label={copy.take} disabled={!props.canTake} saving={props.busy} onTake={props.onTake} />
       )}
     </div>
   );

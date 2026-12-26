@@ -3,7 +3,7 @@
 // asked once; and deleted while it has converted no one: nobody who came through it left their details, nobody is
 // tagged to it, and no cost stands on it (docs/decisions/0354-deleting-links-that-converted-no-one.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
@@ -32,8 +32,8 @@ const PNG_SIZE = 1200;
 function CopyLink({ link, onCopied }: { link: CampaignLink; onCopied: (done: boolean) => void }) {
   return (
     <Button
-      icon={ACTION_ICONS.copy}
-      variant="outline"
+      icon={VERBS.copy}
+      variant="secondary"
       size="small"
       aria-label={copy.copyLabel(link.name)}
       onClick={() => {
@@ -89,8 +89,8 @@ function ShareButtons({ link, onCopied }: { link: CampaignLink; onCopied: (done:
     <>
       <CopyLink link={link} onCopied={onCopied} />
       <Button
-        icon={ACTION_ICONS.fileDown}
-        variant="outline"
+        words
+        variant="secondary"
         size="small"
         aria-label={copy.qrLabel(link.name, "SVG")}
         onClick={() => {
@@ -100,8 +100,8 @@ function ShareButtons({ link, onCopied }: { link: CampaignLink; onCopied: (done:
         {copy.qrSvg}
       </Button>
       <Button
-        icon={ACTION_ICONS.image}
-        variant="outline"
+        words
+        variant="secondary"
         size="small"
         aria-label={copy.qrLabel(link.name, "PNG")}
         onClick={() => {
@@ -150,7 +150,7 @@ export function LinkRecord(props: {
         {link.retired_at === null && access.mayCall("POST /api/campaign-links/{id}/retire") && shown("retire") && (
           <DeleteAction
             beside
-            icon={ACTION_ICONS.archive}
+            icon={VERBS.retire}
             name={link.name}
             tone="danger"
             words={copy.retiring}

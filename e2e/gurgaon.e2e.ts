@@ -393,6 +393,31 @@ test("says a new code was refused in the place of the note that one was sent, mo
   expect(await top(form.title)).toBe(titleAt);
 });
 
+test("keeps the number a code went to, and its Change, inside a narrow phone at larger text", async ({ page }) => {
+  await mockApi(page);
+  await page.route("**/api/number-code", (route) => route.fulfill({ status: 202, json: { code_id: NUMBER_CODE_ID } }));
+  await openGurgaon(page);
+  const form = heroForm(page);
+  await form.name.fill("Test Visitor");
+  await form.press(booking.next);
+  await form.mobile.fill("9810000000");
+  await form.press(booking.next);
+  await expect(form.code).toBeVisible();
+  const change = form.button(booking.changeYouLabel);
+  const past: string[] = [];
+  for (const text of [100, 130])
+    for (const width of [390, 360, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      const right = await change.evaluate((button, size) => {
+        document.documentElement.style.fontSize = `${String(size)}%`;
+        return button.getBoundingClientRect().right;
+      }, text);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      if (right > width || wide > width) past.push(`${String(width)} px, text at ${String(text)}%`);
+    }
+  expect(past).toEqual([]);
+});
+
 // The one line beneath the boxes says the latest of what went wrong: a new code refused after a wrong one says why no
 // code is coming, and the boxes are marked only while the line is about what was typed in them.
 test("says why no new code came after a wrong one, marking the boxes only for the wrong one", async ({ page }) => {

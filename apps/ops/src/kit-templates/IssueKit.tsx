@@ -1,7 +1,6 @@
 // Issuing a kit, once, to technicians who have none (docs/decisions/0378-tools-and-kits.md): a template's items, each
 // against what the place sends from holds, changed for this kit alone. Each technician's is sent as theirs.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Checkbox, ChoiceGroup } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -11,7 +10,7 @@ import { Note } from "@maneman/ui/Note";
 import { useRefreshPage } from "@maneman/ui/refresh";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -219,15 +218,16 @@ function IssueForm({ kits: first, ...props }: Props & { readonly kits: Kits }) {
       />
       {count > 0 && <Note>{copy.send.toSend(count)}</Note>}
       <FormActions>
-        <SubmitButton
-          icon={ACTION_ICONS.send}
+        <CancelButton disabled={busy} onClick={props.onCancel} />
+        <Button
+          type="submit"
+          variant="primary"
           busy={busy}
           disabled={waits !== null}
           aria-describedby={describedBy("issue-waits", waits !== null)}
         >
           {copy.send.send}
-        </SubmitButton>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+        </Button>
       </FormActions>
       <Missing id="issue-waits" what={waits} />
       {issuing.partly !== null && (

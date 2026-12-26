@@ -1,14 +1,13 @@
 // A task given to another member of staff who has signed in to the console, or handed back, in a drawer over the
 // task's own (docs/decisions/0092-task-owners.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import form from "@maneman/ui/forms.module.css";
 import { Refused } from "@maneman/ui/Refusal";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -81,10 +80,10 @@ export function AssignTask({
           </Field>
         </div>
         <FormActions>
-          <SubmitButton icon={ACTION_ICONS.userCheck} busy={busy}>
-            {busy ? copy.saving : copy.save}
-          </SubmitButton>
           <CancelButton disabled={busy} onClick={onClose} />
+          <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
+            {copy.save}
+          </Button>
         </FormActions>
         <Refused failed={failed} errors={copy.errors} />
       </form>

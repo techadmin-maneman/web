@@ -2,7 +2,7 @@
 // its job, marked read once seen; Send me, the kinds on; and, where the phone can show them and has not been allowed
 // to, the way to turn notifications on.
 
-import { TextButton } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
 import { dataChanged, useLoad } from "@maneman/ui/useLoad";
 import { useEffect, useState } from "react";
 import { api, type AlertSettings, type Alerts } from "../api.ts";
@@ -71,13 +71,16 @@ function OnPhone({ pushKey }: { readonly pushKey: string }) {
   return (
     <p className={typeLook("secondary", styles.phone)} role={here === "failed" ? "alert" : undefined}>
       {here === "failed" ? copy.turnOnFailed : copy.phoneOff}{" "}
-      <TextButton
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
         onClick={() => {
           void turnOnNotifications(pushKey).then(setHere);
         }}
       >
         {copy.turnOn}
-      </TextButton>
+      </Button>
     </p>
   );
 }

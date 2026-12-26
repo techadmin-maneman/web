@@ -14,11 +14,13 @@ import { plain } from "../node/front-ends/plain-text.ts";
 openDialogsAsJsdomCan();
 
 const queued: { kind: string; jobId: string; body: unknown }[] = [];
+/** What the phone has still to answer, where a test holds it. */
+let kept: Promise<unknown> = Promise.resolve({});
 
 vi.mock("../../apps/tech/src/store/outbox.ts", () => ({
   queue: (kind: string, jobId: string, body: unknown) => {
     queued.push({ kind, jobId, body });
-    return Promise.resolve({});
+    return kept;
   },
   replay: () => Promise.resolve({}),
 }));
@@ -38,6 +40,7 @@ let root: Root;
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   queued.length = 0;
+  kept = Promise.resolve({});
   page = document.createElement("div");
   document.body.append(page);
   root = createRoot(page);
@@ -87,6 +90,29 @@ describe("telling the client from the card", () => {
       each.textContent.trim().startsWith("Sent at"),
     );
     expect(onTheWay?.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("shows only the word pressed on its way, and the other one waiting", async () => {
+    let answer: (kept: unknown) => void = () => undefined;
+    kept = new Promise((done) => {
+      answer = done;
+    });
+    draw(JOB);
+    await press(copy.messageShort);
+    await pressInSheet(copy.tell.late(20));
+    const word = (label: string) =>
+      [...document.querySelectorAll<HTMLButtonElement>("dialog button")].find((each) =>
+        each.textContent.includes(label),
+      );
+    expect(word(copy.tell.late(20))?.getAttribute("aria-busy")).toBe("true");
+    expect(word(copy.tell.onTheWay(20))?.getAttribute("aria-busy")).toBeNull();
+    expect(word(copy.tell.onTheWay(20))?.dataset.settling).toBe("true");
+    await pressInSheet(copy.tell.onTheWay(20));
+    expect(queued).toHaveLength(1);
+    await act(async () => {
+      answer({});
+      await answered();
+    });
   });
 
   it("goes once they have checked in: the client hears of the arrival on their own", () => {

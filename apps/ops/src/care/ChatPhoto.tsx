@@ -2,7 +2,8 @@
 // view, since its viewing is logged as a client photograph's is, and opened whole at a press; and the one picked for a
 // reply, made small in the browser, over the reply's words until it goes.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { isFocusFree } from "@maneman/ui/arrival";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Note } from "@maneman/ui/Note";
 import { TextButton } from "@maneman/ui/TextLink";
@@ -67,8 +68,7 @@ export function ChatPhoto({ chat, photo }: { readonly chat: string; readonly pho
   const asked = useRef(false);
   // Show the photo goes as the photo comes: the keyboard goes on from the photo.
   useEffect(() => {
-    if (url !== null && asked.current && document.activeElement === document.body)
-      picture.current?.focus({ preventScroll: true });
+    if (url !== null && asked.current && isFocusFree()) picture.current?.focus({ preventScroll: true });
   }, [url]);
   const open = () =>
     once(async () => {
@@ -93,8 +93,8 @@ export function ChatPhoto({ chat, photo }: { readonly chat: string; readonly pho
           <span className={typeLook("secondary", styles.unshown)}>
             <span role="status">{busy ? copy.loadingMore : copy.thread.photoFailed}</span>
             <Button
-              icon={ACTION_ICONS.refreshCw}
-              variant="outline"
+              icon={VERBS.retry}
+              variant="secondary"
               size="small"
               busy={busy}
               onClick={() => {
@@ -147,7 +147,7 @@ export function PickedPhoto(props: {
       <span className={styles.pickedRoom}>{photo !== null && url !== null && <img src={url} alt="" />}</span>
       {photo === null && <Note role="status">{copy.compose.photoComing}</Note>}
       {photo !== null && (
-        <Button icon={ACTION_ICONS.x} variant="outline" size="small" disabled={props.disabled} onClick={props.onRemove}>
+        <Button icon={VERBS.delete} variant="secondary" size="small" disabled={props.disabled} onClick={props.onRemove}>
           {copy.compose.removePhoto}
         </Button>
       )}

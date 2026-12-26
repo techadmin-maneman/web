@@ -4,7 +4,6 @@
 import { focusIfLost } from "@maneman/ui/arrival";
 import { Button } from "@maneman/ui/Button";
 import { SectionHead } from "@maneman/ui/SectionHead";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { useCallback, useState } from "react";
@@ -53,9 +52,9 @@ function CheckedRow(props: { readonly tool: Tool; readonly missing: boolean; rea
         </div>
         <div className={styles.marks}>
           {missing && <p className={typeLook("secondary", classes(strong, styles.out))}>{copy.missing}</p>}
-          <TextButton aria-describedby={nameId} onClick={props.onMark}>
+          <Button variant="secondary" size="small" inRow aria-describedby={nameId} onClick={props.onMark}>
             {missing ? kitCopy.arriving.undo : copy.missing}
-          </TextButton>
+          </Button>
         </div>
       </div>
     </li>
@@ -114,7 +113,7 @@ function Check(props: {
         >
           {offline ? kitCopy.needsSignal : copy.confirm(labels.length, gone.length)}
         </Button>
-        <Button variant="outline" size="action" className={styles.pair} disabled={busy} onClick={props.onCancel}>
+        <Button variant="secondary" size="action" className={styles.pair} disabled={busy} onClick={props.onCancel}>
           {copy.cancel}
         </Button>
       </div>
@@ -166,7 +165,7 @@ export function Tools(props: { readonly kit: Kit; readonly offline: boolean; rea
             <div className={styles.buttons}>
               <Button
                 autoFocus={closed}
-                variant="outline"
+                variant="secondary"
                 size="action"
                 onClick={() => {
                   setChecking(true);

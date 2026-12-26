@@ -1,9 +1,8 @@
 // Needs you, on each of Today's homes (ADR 0227): the person's board by kind, as the redesign draws it. Each kind says
 // how many wait and when the first is due; it opens Tasks on that kind, where each task's step is.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
-import { buttonLook } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
@@ -13,7 +12,7 @@ import { quantity } from "@maneman/web-kit/figures";
 import type { TaskGroup, Tasks } from "../api.ts";
 import { tasks as taskWords } from "../content.ts";
 import { today as copy } from "../content/today.ts";
-import { OpsLink } from "../frame/Shell.tsx";
+import { OpsButtonLink } from "../frame/Shell.tsx";
 import { kindPath } from "../lib/task-links.ts";
 import { sectionOf } from "../route.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -85,13 +84,9 @@ export function Needs({ board }: { readonly board: Tasks }) {
       title={copy.needs}
       count={<span className={typeLook("secondary")}>{taskWords.openCount(count)}</span>}
       actions={
-        <OpsLink
-          to={sectionOf("tasks").path}
-          className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
-          icon={ACTION_ICONS.arrowUpRight}
-        >
+        <OpsButtonLink to={sectionOf("tasks").path} variant="secondary" size="small" icon={VERBS.goTo}>
           {copy.allTasks}
-        </OpsLink>
+        </OpsButtonLink>
       }
     >
       {kinds.length === 0 ? (

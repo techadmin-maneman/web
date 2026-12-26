@@ -3,7 +3,7 @@
 //
 //   <Panel title={copy.title} actions={<DrawerButton label={copy.add}>{(close) => <XForm onSaved={close} />}</DrawerButton>}>
 
-import { Button } from "./Button.tsx";
+import { Button, type ButtonProps } from "./Button.tsx";
 import { Drawer } from "./Drawer.tsx";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -15,17 +15,25 @@ export function DrawerButton({
   label,
   title = label,
   icon,
-  primary = false,
+  variant = "secondary",
+  size,
+  words,
+  chosen,
   waitsFor = null,
   children,
 }: {
   /** The button's words: "Add a supplier". */
   readonly label: string;
-  /** Filled, as the page's one main action is. */
-  readonly primary?: boolean;
+  /** Its look: `primary` where it is the page's one main act. */
+  readonly variant?: ButtonProps["variant"];
+  readonly size?: ButtonProps["size"];
+  /** In words in the console too, for an act no icon says. */
+  readonly words?: boolean;
+  /** What it opens is in use, as a list's filters are: filled, and still its icon. */
+  readonly chosen?: boolean | undefined;
   /** The drawer's title, the button's words unless it says otherwise. */
   readonly title?: string;
-  /** Its icon, from @maneman/brand/action-icons: in the console it is drawn alone, its words its name. */
+  /** Its icon, from @maneman/brand/action-icons: in the console a button that is not the page's main one is its icon. */
   readonly icon?: string;
   /** What it waits for, where it cannot open yet: it stays in view, and says this beside its name. */
   readonly waitsFor?: string | null;
@@ -42,11 +50,13 @@ export function DrawerButton({
   return (
     <>
       <Button
-        variant={primary ? "primary" : "outline"}
-        size="small"
+        variant={variant}
+        size={size}
+        words={words}
+        chosen={chosen}
         icon={icon}
         ref={button}
-        aria-expanded={open}
+        aria-haspopup="dialog"
         disabled={waitsFor !== null}
         aria-describedby={waitsFor === null ? undefined : whyId}
         onClick={() => {

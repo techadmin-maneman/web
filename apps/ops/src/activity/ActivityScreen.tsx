@@ -4,7 +4,7 @@
 // already narrowed; what is shown can be downloaded as a file.
 
 import { plainDate } from "@maneman/web-kit/plain-date";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Chip } from "@maneman/ui/Chip";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -25,7 +25,7 @@ import { saveFile } from "../lib/save-file.ts";
 import styles from "./activity-screen.module.css";
 import { activityApi } from "./activity-api.ts";
 import { Entries } from "./Entries.tsx";
-import { activityPath, appliedOf, askedOf, filtersOf, narrows, withClient, type Filters } from "./filters.ts";
+import { clearing, activityPath, appliedOf, askedOf, filtersOf, narrows, withClient, type Filters } from "./filters.ts";
 import { FindClient, Narrow } from "./Narrow.tsx";
 import { csvRows } from "./sentence.ts";
 
@@ -52,9 +52,8 @@ function DownloadCsv({ entries }: { entries: readonly ActivityEntry[] }) {
   return (
     <PageActions>
       <Button
-        icon={ACTION_ICONS.download}
-        variant="outline"
-        size="small"
+        icon={VERBS.download}
+        variant="secondary"
         onClick={() => {
           const file = copy.fileName(indiaDate(oldest.at), indiaDate(newest.at));
           saveFile(file, csvText(csvRows(entries)), "text/csv");
@@ -112,14 +111,15 @@ function Log({
       )}
       {next !== null && (
         <Button
-          icon={ACTION_ICONS.chevronDown}
-          variant="outline"
+          icon={VERBS.showMore}
+          variant="secondary"
           size="small"
           className={page ? styles.older : styles.olderWithin}
           busy={loadingOlder}
+          busyLabel={copy.loadingOlder}
           onClick={() => void showOlder()}
         >
-          {loadingOlder ? copy.loadingOlder : copy.older}
+          {copy.older}
         </Button>
       )}
     </>
@@ -132,7 +132,7 @@ export function RecordActivity({ person }: { person: string }) {
   const filters = useMemo(() => ({ ...chosen, person }), [chosen, person]);
   return (
     <div className={styles.log}>
-      <Toolbar label={copy.filters.label} className={styles.barWithin}>
+      <Toolbar label={copy.filters.label} className={styles.barWithin} onClear={clearing(chosen, setChosen)}>
         <Narrow filters={chosen} onApply={setChosen} />
       </Toolbar>
       <Log
@@ -172,7 +172,7 @@ export function ActivityScreen() {
   };
   return (
     <div className={styles.log}>
-      <Toolbar label={copy.filters.label}>
+      <Toolbar label={copy.filters.label} onClear={clearing(filters, apply)}>
         <FindClient
           onPick={(client) => {
             apply({ ...filters, person: client.id }, withClient(client));

@@ -8,7 +8,8 @@
 //   <tr><ChooseHead choosing={choosing} />…</tr>
 //   <tr><ChooseRow choosing={choosing} row={code} name={code.code} />…</tr>
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { isFocusFree } from "./arrival.ts";
+import { VERBS } from "@maneman/brand/action-icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "./Button.tsx";
 import { CancelButton } from "./CancelButton.tsx";
@@ -52,7 +53,7 @@ export interface ChosenAction<Row> {
 
 /** Deleting, in the words every list deletes in; `nameOf` is the row as the page names it. */
 export const deletingChosen = <Row,>(nameOf: (row: Row) => string) => ({
-  icon: ACTION_ICONS.trash,
+  icon: VERBS.delete,
   tone: "destructive" as const,
   open: deleting.open,
   sending: deleting.sending,
@@ -265,17 +266,28 @@ export function ChosenButton<Row>(props: {
 }) {
   const { action, rows } = props;
   if (rows.length === 0) return null;
-  const words = props.busy === action.open ? action.sending : tables.onChosen(action.open, rows.length);
+  const sending = props.busy === action.open;
+  const words = sending ? action.sending : tables.onChosen(action.open, rows.length);
   return (
-    <Popover look="field" align="start" icon={action.icon} label={words} button={words} busy={props.busy !== null}>
+    <Popover
+      look="field"
+      align="start"
+      icon={action.icon}
+      label={words}
+      button={words}
+      busy={sending}
+      settling={props.busy !== null && !sending}
+    >
       {(close) => (
         <div className={styles.ask}>
           <p className={typeLook("body", styles.question)}>{action.ask(rows)}</p>
           <div className={styles.answers}>
+            <CancelButton onClick={close} />
             <Button
-              icon={action.icon}
-              variant={action.tone}
-              size="small"
+              words
+              variant={action.tone === "danger" ? "secondary" : action.tone}
+              tone={action.tone === "danger" ? "danger" : undefined}
+              settling={props.busy !== null}
               onClick={() => {
                 close();
                 props.onSend();
@@ -283,7 +295,6 @@ export function ChosenButton<Row>(props: {
             >
               {action.open}
             </Button>
-            <CancelButton onClick={close} />
           </div>
         </div>
       )}
@@ -319,7 +330,7 @@ export function ChosenPlace({ count, children }: { readonly count: number; reado
   const place = useRef<HTMLDivElement>(null);
   const inside = useRef(false);
   useEffect(() => {
-    if (inside.current && document.activeElement === document.body) place.current?.focus({ preventScroll: true });
+    if (inside.current && isFocusFree()) place.current?.focus({ preventScroll: true });
   }, [count]);
   return (
     <div

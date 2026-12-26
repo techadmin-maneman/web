@@ -9,6 +9,7 @@ import { Button } from "@maneman/ui/Button";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { useEffect, useState } from "react";
 import { api, type Kit } from "../api.ts";
@@ -133,7 +134,9 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
   const [done, setDone] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, once] = useOneAtATime();
+  const pressed = usePressed(busy);
   const expired = expiredLots(kit);
+  const pieces = kit.returned.map((piece) => piece.piece_code);
   if (kit.returned.length === 0 && expired.length === 0) {
     return done ? <p className={typeLook("secondary", styles.status)}>{copy.handedBack}</p> : null;
   }
@@ -182,24 +185,22 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
       <div className={styles.buttons}>
         {kit.returned.length > 0 && (
           <Button
-            variant="outline"
+            variant="secondary"
             size="action"
             className={styles.pair}
-            busy={busy}
-            disabled={offline}
-            onClick={() => void hand({ pieces: kit.returned.map((piece) => piece.piece_code), expired: false })}
+            inPair
+            {...pressed("pieces", () => hand({ pieces, expired: false }), offline)}
           >
             {offline ? copy.needsSignal : copy.returned.handBack(kit.returned.length)}
           </Button>
         )}
         {expired.length > 0 && (
           <Button
-            variant="outline"
+            variant="secondary"
             size="action"
             className={styles.pair}
-            busy={busy}
-            disabled={offline}
-            onClick={() => void hand({ pieces: [], expired: true })}
+            inPair
+            {...pressed("expired", () => hand({ pieces: [], expired: true }), offline)}
           >
             {offline ? copy.needsSignal : copy.expired.handBack}
           </Button>

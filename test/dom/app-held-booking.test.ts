@@ -107,7 +107,7 @@ describe("a booking held on its link, on Home", () => {
     act(() => {
       again?.click();
     });
-    expect([again?.textContent, again?.ariaDisabled]).toEqual([copy.retrying, "true"]);
+    expect([again?.textContent, again?.ariaBusy]).toEqual([errors.retry, "true"]);
     await answered();
     expect(page.textContent).toBe("");
   });

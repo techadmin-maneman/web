@@ -99,10 +99,8 @@ const actsMenu = (look?: "box") => (
 
 const saveOrCancel = (
   <>
-    <Button variant="primary" size="small">
-      {ACTS.save}
-    </Button>
     <CancelButton onClick={nothing} />
+    <Button variant="primary">{ACTS.save}</Button>
   </>
 );
 
@@ -205,10 +203,8 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
       </h2>
       <p>{SAID.refundBody}</p>
       <div className={styles.row}>
-        <Button variant="primary" size="small">
-          {ACTS.yes}
-        </Button>
         <CancelButton onClick={nothing} />
+        <Button variant="destructive">{ACTS.yes}</Button>
       </div>
     </Dialog>
   )),
@@ -237,7 +233,7 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
     [
       "The page’s main one",
       () => (
-        <DrawerButton primary icon={ACTION_ICONS.plus} label={FACTS.service}>
+        <DrawerButton variant="primary" label={FACTS.service}>
           {() => <p>{LONG_LINE}</p>}
         </DrawerButton>
       ),
@@ -245,7 +241,7 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
     [
       STATES.off,
       () => (
-        <DrawerButton icon={ACTION_ICONS.plus} label={FACTS.service} waitsFor={SAID.waits}>
+        <DrawerButton variant="primary" label={FACTS.service} waitsFor={SAID.waits}>
           {() => <p>{LONG_LINE}</p>}
         </DrawerButton>
       ),

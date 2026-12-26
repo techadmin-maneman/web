@@ -1,4 +1,4 @@
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import {
   ChosenActions,
@@ -153,7 +153,7 @@ function useLinkActions(): readonly ChosenAction<CampaignLink>[] {
     refusal,
   };
   const retire: ChosenAction<CampaignLink> = {
-    icon: ACTION_ICONS.archive,
+    icon: VERBS.retire,
     tone: "danger",
     ...copy.retiringSeveral,
     ask: (links) => copy.retiringSeveral.ask(links.map(nameOf)),
@@ -329,7 +329,7 @@ function OpenLink(props: { link: CampaignLink; onClose: () => void; onDone: (sai
 function Making({ list, onMade }: { list: CampaignLinks; onMade: () => void }) {
   return (
     <PageActions>
-      <DrawerButton icon={ACTION_ICONS.building} primary label={copy.newSociety}>
+      <DrawerButton variant="primary" label={copy.newSociety}>
         {(close) => (
           <SocietyForm
             list={list}
@@ -341,7 +341,7 @@ function Making({ list, onMade }: { list: CampaignLinks; onMade: () => void }) {
           />
         )}
       </DrawerButton>
-      <DrawerButton icon={ACTION_ICONS.ticketPercent} label={copy.newOffer}>
+      <DrawerButton icon={VERBS.add} label={copy.newOffer}>
         {(close) => (
           <OfferForm
             list={list}

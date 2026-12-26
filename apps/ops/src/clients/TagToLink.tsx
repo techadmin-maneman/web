@@ -2,7 +2,7 @@
 // links found by name, city or code, one of them picked, retired ones too; and the tag changed or taken off, which puts
 // back what was recorded.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
@@ -12,7 +12,7 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Refused } from "@maneman/ui/Refusal";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { LIST_TOOLS } from "@maneman/ui/words";
@@ -137,13 +137,8 @@ function useTagging({ clientId, tag, onDone }: Tagging, links: readonly TagLink[
   };
 }
 
-export function TagToLink(props: Tagging) {
-  const { clientId, name, recorded } = props;
-  const form = useId();
-  const read = useCallback(() => clientsApi.tagLinks(clientId), [clientId]);
-  const [loaded, retry] = useLoad(read);
-  const links = loaded.state === "loaded" ? loaded.value.links : [];
-  const tagging = useTagging(props, links);
+/** Whether their tag is being taken off, and what takes it off. */
+function useRemoval(clientId: string) {
   const [removing, setRemoving] = useState(false);
   const removal = async () => {
     setRemoving(true);
@@ -151,15 +146,36 @@ export function TagToLink(props: Tagging) {
     setRemoving(false);
     return answer;
   };
+  return [removing, removal] as const;
+}
+
+export function TagToLink(props: Tagging) {
+  const { clientId, name, recorded } = props;
+  const form = useId();
+  const read = useCallback(() => clientsApi.tagLinks(clientId), [clientId]);
+  const [loaded, retry] = useLoad(read);
+  const links = loaded.state === "loaded" ? loaded.value.links : [];
+  const tagging = useTagging(props, links);
+  const [removing, removal] = useRemoval(clientId);
   const foot = (
     <div className={styles.foot}>
-      <SubmitButton form={form} busy={tagging.busy} disabled={!tagging.ready || removing}>
-        {tagging.busy ? copy.saving : copy.save}
-      </SubmitButton>
+      <Button
+        type="submit"
+        variant="primary"
+        form={form}
+        busy={tagging.busy}
+        busyLabel={copy.saving}
+        settling={removing}
+        disabled={!tagging.ready}
+      >
+        {copy.save}
+      </Button>
       {props.tag !== null && (
         <DeleteAction
           key={tagging.closed}
-          icon={ACTION_ICONS.undo2}
+          beside
+          icon={VERBS.delete}
+          size="control"
           tone="danger"
           name={name}
           disabled={tagging.busy}

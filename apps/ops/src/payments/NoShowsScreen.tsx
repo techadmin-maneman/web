@@ -7,7 +7,6 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { typeLook } from "@maneman/ui/type";
 import { BackButton } from "@maneman/ui/CancelButton";
 import { Field, DayInput, TextArea } from "@maneman/ui/Field";
@@ -198,7 +197,7 @@ function Client({ each }: { each: NoShowCase }) {
 type Ruling =
   | { readonly step: "open" }
   | { readonly step: "confirming" }
-  | { readonly step: "sending" }
+  | { readonly step: "sending"; readonly choice: Choice }
   | { readonly step: "failed"; readonly code: string };
 
 /** What charging keeps of what was paid and what it refunds, as one question: "Keep Rs. 1,234 of the Rs. 1,234 paid?" */
@@ -245,16 +244,10 @@ function ConfirmCharge({ each, onCharge, onBack }: { each: NoShowCase; onCharge:
         {copy.confirm.who}
       </p>
       <div className={styles.actions}>
-        <Button
-          icon={ACTION_ICONS.check}
-          variant="primary"
-          size="small"
-          disabled={preview.state !== "loaded"}
-          onClick={onCharge}
-        >
+        <BackButton onClick={onBack} />
+        <Button variant="primary" disabled={preview.state !== "loaded"} onClick={onCharge}>
           {keepsNothing(preview) ? copy.closeNoShow : copy.confirmCharge}
         </Button>
-        <BackButton onClick={onBack} />
       </div>
     </div>
   );
@@ -301,7 +294,7 @@ function Case({ each, now, may, onDecided }: CaseProps) {
   const chargeButton = useRef<HTMLButtonElement>(null);
 
   const decide = async (choice: Choice) => {
-    setRuling({ step: "sending" });
+    setRuling({ step: "sending", choice });
     const answer = await paymentsApi.decideNoShow(each.id, choice, reason.trim());
     if (answer.ok) onDecided();
     else setRuling({ step: "failed", code: answer.code });
@@ -311,6 +304,8 @@ function Case({ each, now, may, onDecided }: CaseProps) {
   if (!may.charge) return <CaseFacts each={each} now={now} />;
 
   const sending = ruling.step === "sending";
+  const waiving = sending && ruling.choice === "waived";
+  const charging = sending && !waiving;
   const noReason = reason.trim() === "";
   return (
     <>
@@ -343,8 +338,8 @@ function Case({ each, now, may, onDecided }: CaseProps) {
         <div className={styles.actions}>
           <ChargeButton
             caseId={each.id}
-            sending={sending}
-            disabled={sending || noReason}
+            sending={charging}
+            disabled={noReason || waiving}
             waits={describedBy(waitsId, noReason)}
             buttonRef={chargeButton}
             onClick={() => {
@@ -353,10 +348,12 @@ function Case({ each, now, may, onDecided }: CaseProps) {
           />
           {may.waive && (
             <Button
-              icon={ACTION_ICONS.ban}
-              variant="outline"
+              words
+              variant="secondary"
               size="small"
-              disabled={sending || noReason}
+              busy={waiving}
+              settling={charging && !noReason}
+              disabled={noReason}
               aria-describedby={describedBy(waitsId, noReason)}
               onClick={() => void decide("waived")}
             >

@@ -162,6 +162,7 @@ test("takes the client's own code off the price, and just approves once it cover
   await page.route("**/api/me", offline);
   await page.getByRole("button", { name: code.remove }).click();
   await expect(page.getByRole("button", { name: copy.pay("Rs. 26,200") })).toBeVisible();
+  await expect(page.locator(":is(h1, h2, h3):focus")).toHaveCount(1);
   await expect(page.getByText(parts.hairSystemPart("Rs. 22,380"), { exact: true })).toHaveCount(0);
   await page.unroute("**/api/me", offline);
 

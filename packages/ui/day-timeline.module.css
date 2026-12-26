@@ -202,6 +202,7 @@
   .cell.fit:not(.done),
   .cell.oneVisit:not(.done) {
     --ui-text: var(--visit-fit-text);
+    --ui-title: var(--visit-fit-text);
     --ui-text-muted: var(--ui-on-strong-soft);
     --visit-warning: var(--ui-on-strong-warning);
     --focus-colour: var(--visit-fit-text);

@@ -4,6 +4,7 @@
 
 @layer ui {
   .header {
+    container: page-head / inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--sp-12);
@@ -72,15 +73,29 @@
       font-size: var(--fs-18);
     }
 
-    /* Beside a mark or an action a phone's line is this short, and at text a third larger shorter still: its longest word
-       is still whole. "Technicians" and "commission" are 8rem wide. */
-    @container page-heading (width < 8.5rem) {
-      .heading .title.long {
+    /* Beside a mark or an action a phone's line is short, and at text a third larger shorter still. A title keeps the
+       common size while its longest word stands whole at it, on two lines if it must: a name of eleven or twelve letters
+       is up to 10.3rem wide, "Purchasing" 7.6rem, "Packages" 6.5rem, "Library" 4.75rem; a phone number is 10rem. */
+    @container page-heading (width < 10.5rem) {
+      .heading .title:is(.eleven, .number) {
         font-size: var(--fs-18);
       }
     }
 
-    @container page-heading (width < 7rem) {
+    @container page-heading (width < 7.75rem) {
+      .heading .title.ten {
+        font-size: var(--fs-18);
+      }
+    }
+
+    /* An action leaves a title 7rem at the least, less a fraction of a pixel. */
+    @container page-heading (width < 6.9rem) {
+      .heading .title:not(.short) {
+        font-size: var(--fs-18);
+      }
+    }
+
+    @container page-heading (width < 5.25rem) {
       .heading .title {
         font-size: var(--fs-18);
       }
@@ -96,6 +111,19 @@
       --initials-size: var(--tap);
 
       align-items: flex-start;
+    }
+
+    .lead:has(.number) {
+      gap: var(--sp-8);
+    }
+  }
+
+  /* On the smallest phones a title of short words would take three lines beside an action, so it is smaller there too. */
+  @media (max-width: 375px) {
+    @container page-heading (width < 7rem) {
+      .heading .title {
+        font-size: var(--fs-18);
+      }
     }
   }
 
@@ -139,6 +167,26 @@
       flex-wrap: nowrap;
     }
 
+    /* The action's words stand on one line where the title keeps room for its longest word beside them, and on two
+       where it would not. */
+    .row:not(:has(> .actions > * > :is(a, button) ~ :is(a, button))) > .lead {
+      flex: 1 1 calc(var(--fs-16) * 7);
+    }
+
+    .row:not(:has(> .actions > * > :is(a, button) ~ :is(a, button))) > .lead:has(> :not(.heading)) {
+      flex-basis: calc(var(--fs-16) * 10);
+    }
+
+    /* A way back is narrower than initials, so the action beside it keeps its line. */
+    .row:not(:has(> .actions > * > :is(a, button) ~ :is(a, button))) > .lead:has(> a):not(:has(.long)) {
+      flex-basis: calc(var(--fs-16) * 7.5);
+    }
+
+    .row:not(:has(> .actions > * > :is(a, button) ~ :is(a, button))) > .actions {
+      flex: 0 100 auto;
+      min-width: min-content;
+    }
+
     /* The title takes what the action leaves of its line; its figures and facts, beneath, run on under what stands at
        the line's right. */
     .heading {
@@ -151,6 +199,16 @@
       margin-right: calc(var(--page-head-right) * -1);
     }
 
+    /* A number read out whole keeps its line: the action stands beneath it. */
+    .row:has(.number):has(> .actions > * > :is(a, button)) {
+      flex-wrap: wrap;
+
+      > .actions {
+        flex: 0 0 calc(100% + var(--page-head-right));
+        margin-right: calc(var(--page-head-right) * -1);
+      }
+    }
+
     .meta,
     .under {
       flex: 0 0 calc(100% + var(--page-head-right));
@@ -158,15 +216,84 @@
     }
   }
 
-  /* At text a third larger a phone's line has no room for a word between a record's mark and even one action, so it too
-     takes a line of its own. */
+  /* Where the title's line is narrower than a badge may be, the badges too run on under what stands at its right. */
+  @media (max-width: 600px) {
+    @container page-heading (width < 7rem) {
+      .beside {
+        flex: 0 0 calc(100% + var(--page-head-right));
+        margin-right: calc(var(--page-head-right) * -1);
+      }
+    }
+  }
+
+  /* At text a third larger a phone's line has no room for a word between a record's mark or a way back and even one
+     action, nor for a long word beside an action's own, so it too takes a line of its own. */
   @media (max-width: 340px) {
-    .row:has(> .lead > :not(.heading, a)):has(> .actions > * > :is(a, button)) {
+    .row:is(:has(> .lead > :not(.heading)), :has(> .lead .long)):has(> .actions > * > :is(a, button)) {
       flex-wrap: wrap;
 
       > .actions {
         flex: 0 0 calc(100% + var(--page-head-right));
         margin-right: calc(var(--page-head-right) * -1);
+      }
+    }
+  }
+
+  /* A title, its one action, and the line under them, which starts beneath the action however many lines its words
+     take, and runs the width of the head. A long title, a number, a mark or a second action keeps the rules above. */
+  @media (max-width: 600px) {
+    .row:has(:is(.meta, .under)):has(> .actions > * > :is(a, button)):not(
+        :has(:is(.long, .number, .over, .beside), > .lead > :not(.heading), > .actions > * > :is(a, button) ~ *)
+      ) {
+      display: grid;
+      grid-template-columns: minmax(min-content, 1fr) minmax(min-content, max-content);
+      row-gap: 0;
+
+      > .lead,
+      > .lead > .heading {
+        display: contents;
+      }
+
+      .title {
+        grid-area: 1 / 1;
+      }
+
+      > .actions {
+        grid-area: 1 / 2;
+      }
+
+      :is(.meta, .under) {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
+  /* On the narrowest phone, or the next at text a third larger, the two have no room side by side: the action stands
+     under both. */
+  @media (max-width: 340px) {
+    .row:has(:is(.meta, .under)):has(> .actions > * > :is(a, button)):not(
+        :has(:is(.long, .number, .over, .beside), > .lead > :not(.heading), > .actions > * > :is(a, button) ~ *)
+      ) {
+      grid-template-columns: minmax(0, 1fr);
+
+      > .actions {
+        grid-area: 3 / 1;
+        margin-top: var(--sp-8);
+      }
+    }
+  }
+
+  @media (max-width: 600px) {
+    @container page-head (width < 17rem) {
+      .row:has(:is(.meta, .under)):has(> .actions > * > :is(a, button)):not(
+          :has(:is(.long, .number, .over, .beside), > .lead > :not(.heading), > .actions > * > :is(a, button) ~ *)
+        ) {
+        grid-template-columns: minmax(0, 1fr);
+
+        > .actions {
+          grid-area: 3 / 1;
+          margin-top: var(--sp-8);
+        }
       }
     }
   }

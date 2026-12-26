@@ -163,7 +163,7 @@ function NeededList(props: {
           action={
             calledAt === null && (
               <ButtonLink
-                variant="outline"
+                variant="secondary"
                 size="control"
                 href={callLink(job.client.mobile)}
                 aria-label={copy.door.call(who)}
@@ -183,7 +183,7 @@ function NeededList(props: {
         state={photographedAt === null ? copy.door.notTaken : copy.door.taken(timeOf(photographedAt))}
         action={
           photographedAt === null && (
-            <Button variant="outline" size="control" onClick={props.onTake}>
+            <Button variant="secondary" size="control" onClick={props.onTake}>
               {copy.door.take}
             </Button>
           )
@@ -234,7 +234,8 @@ function CloseNoShow({ job, who, ready, helper }: { job: Job; who: string; ready
       <div className={styles.close}>
         {helper !== null && <p className={typeLook("secondary", styles.closeHelper)}>{helper}</p>}
         <Button
-          variant="danger"
+          variant="secondary"
+          tone="danger"
           size="control"
           disabled={!ready || busy}
           onClick={() => {
@@ -324,7 +325,7 @@ function AtTheDoor({ job, queued }: { job: Job; queued: readonly Queued[] }) {
       back={`/jobs/${job.id}`}
       safety={job.id}
       foot={
-        <Button variant="primary" size="action" disabled={starting} busy={starting} onClick={start}>
+        <Button variant="primary" size="action" busy={starting} onClick={start}>
           {jobCopy.start}
         </Button>
       }

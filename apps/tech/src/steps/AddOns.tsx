@@ -14,8 +14,8 @@ import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { classes } from "@maneman/ui/classes";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { rupees } from "@maneman/web-kit/money";
 import { useEffect, useId, useRef, useState } from "react";
 import { api, unreachable, type AddedAddOn, type AddOnOffer, type Job } from "../api.ts";
@@ -136,8 +136,8 @@ function AddSheet(props: {
         </dl>
         {offer.late && <ProblemCard title={copy.late(nextOf(offer))} />}
         {problem !== null && <InlineMessage tone="error">{copy.failed[problem]}</InlineMessage>}
-        <Button variant="primary" size="action" busy={busy} onClick={props.onAdd}>
-          {busy ? copy.adding : copy.addOne(offer.name)}
+        <Button variant="primary" size="action" busy={busy} busyLabel={copy.adding} onClick={props.onAdd}>
+          {copy.addOne(offer.name)}
         </Button>
       </SheetPanel>
     </Sheet>
@@ -190,6 +190,7 @@ function AddedRow(props: {
   readonly onRemove: () => void;
 }) {
   const { addOn, busy, removing } = props;
+  const pressed = usePressed(busy);
   return (
     <ListRow
       icon={ICONS.tick}
@@ -198,19 +199,28 @@ function AddedRow(props: {
       end={
         <span className={own.ends}>
           {mayResend(addOn) && (
-            <TextButton tone="plain" aria-label={copy.resendOne(addOn.name)} disabled={busy} onClick={props.onResend}>
+            <Button
+              variant="secondary"
+              size="small"
+              inRow
+              aria-label={copy.resendOne(addOn.name)}
+              {...pressed("resend", props.onResend)}
+            >
               {copy.resend}
-            </TextButton>
+            </Button>
           )}
-          <TextButton
-            tone="plain"
+          <Button
+            variant="secondary"
+            size="small"
+            inRow
             aria-label={removing ? copy.removingOne(addOn.name) : copy.removeOne(addOn.name)}
             busy={removing}
-            disabled={busy && !removing}
+            busyLabel={copy.removing}
+            settling={busy && !removing}
             onClick={props.onRemove}
           >
-            {removing ? copy.removing : copy.remove}
-          </TextButton>
+            {copy.remove}
+          </Button>
         </span>
       }
     />
@@ -272,7 +282,6 @@ function TakeOff(props: { readonly addOn: AddedAddOn; readonly onYes: () => void
     <ConfirmSheet
       onPaper
       safeLast
-      quietYes
       title={copy.sure.title(props.addOn.name)}
       body={sureBody(props.addOn)}
       yes={copy.sure.yes}

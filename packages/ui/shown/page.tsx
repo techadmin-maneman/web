@@ -1,6 +1,6 @@
 // The library page's parts of a page: its heads, panels, tabs, menus, foot bar, tiles and badges (./LibraryPage.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { ActionBar } from "../ActionBar.tsx";
 import { Apart } from "../Apart.tsx";
 import { Breadcrumbs } from "../Breadcrumbs.tsx";
@@ -18,7 +18,6 @@ import { NavAccount, NavButton, NavGroup, NavItem, NavSubItem, NavSubItems } fro
 import { StatTile } from "../StatTile.tsx";
 import { TabBar, TabBarItem } from "../TabBar.tsx";
 import { TabButton, Tabs } from "../Tabs.tsx";
-import { TextButton } from "../TextLink.tsx";
 import { typeLook, type TextStyle } from "../type.ts";
 import { ICONS_OF, nav, navItems } from "./menu.tsx";
 import { FACTS, FRAME, LISTS } from "./page-words.ts";
@@ -89,7 +88,7 @@ const settingsMenu = (
 
 const changes = (
   <ChangeBar count={FACTS.changes}>
-    <Button variant="outline" size="small">
+    <Button variant="secondary" size="small">
       {ACTS.cancel}
     </Button>
     <Button variant="primary" size="small">
@@ -166,7 +165,17 @@ export const page: readonly Sample[] = [
     [STATES.rest, () => <SectionHead size="list" title={LISTS.visits} />],
     [
       "With an action",
-      () => <SectionHead size="list" title={LISTS.visits} end={<TextButton>{ACTS.all}</TextButton>} />,
+      () => (
+        <SectionHead
+          size="list"
+          title={LISTS.visits}
+          end={
+            <Button variant="secondary" size="small">
+              {ACTS.all}
+            </Button>
+          }
+        />
+      ),
     ],
     ["Over a list", () => <SectionHead size="list" ruled={false} title={LISTS.visits} />],
   ]),
@@ -174,7 +183,15 @@ export const page: readonly Sample[] = [
     [
       STATES.rest,
       () => (
-        <Panel titleId="library-panel" title={FRAME.hair} actions={<TextButton>{ACTS.change}</TextButton>}>
+        <Panel
+          titleId="library-panel"
+          title={FRAME.hair}
+          actions={
+            <Button icon={VERBS.change} variant="secondary" size="small">
+              {ACTS.change}
+            </Button>
+          }
+        >
           <p className={styles.roomed}>{FRAME.hairLine}</p>
         </Panel>
       ),

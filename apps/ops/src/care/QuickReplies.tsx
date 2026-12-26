@@ -1,7 +1,7 @@
 // Saved answers (docs/decisions/0141-quick-replies.md): picked in a chat and filled in with the client's first name and
 // next visit, and kept on the Messages page by a Customer Care manager, who adds, changes and retires them.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { ChosenActions, ChooseBox, useChoosing, type ChosenAction } from "@maneman/ui/ChosenActions";
 import { classes } from "@maneman/ui/classes";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -58,7 +58,8 @@ export function QuickReplyPick(props: {
       {loaded.value.replies.map((reply) => (
         <Button
           key={reply.id}
-          variant="outline"
+          variant="secondary"
+          words
           size="small"
           onClick={() => {
             void filled(reply.text, props).then(props.onPick);
@@ -143,7 +144,8 @@ function ReplyForm({ reply, onAdded, onCancel }: { reply?: Reply; onAdded: () =>
         {HOLES.map(([hole, label]) => (
           <Button
             key={hole}
-            variant="outline"
+            variant="secondary"
+            words
             size="small"
             onClick={() => {
               insert(hole);
@@ -159,7 +161,7 @@ function ReplyForm({ reply, onAdded, onCancel }: { reply?: Reply; onAdded: () =>
 
 /** The quick replies chosen are retired one by one, each the same change as its own button's. */
 const RETIRING: ChosenAction<Reply> = {
-  icon: ACTION_ICONS.archive,
+  icon: VERBS.retire,
   tone: "danger",
   ...copy.retiringSeveral,
   ask: (replies) => copy.retiringSeveral.ask(replies.map((reply) => reply.title)),
@@ -196,7 +198,7 @@ function Replies({
               </span>
               {mayKeep && (
                 <span className={styles.replyActions}>
-                  <DrawerButton icon={ACTION_ICONS.pencil} label={copy.change(reply.title)}>
+                  <DrawerButton size="small" icon={VERBS.change} label={copy.change(reply.title)}>
                     {(close) => (
                       <ReplyForm
                         reply={reply}
@@ -210,7 +212,7 @@ function Replies({
                   </DrawerButton>
                   <DeleteAction
                     beside
-                    icon={ACTION_ICONS.archive}
+                    icon={VERBS.retire}
                     name={reply.title}
                     tone="danger"
                     words={copy.retiring}
@@ -243,7 +245,7 @@ export function QuickRepliesPanel() {
       <Replies replies={loaded.value.replies} mayKeep={mayKeep} onChanged={reread} />
       {mayKeep && (
         <PageActions>
-          <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.addOne}>
+          <DrawerButton variant="primary" label={copy.addOne}>
             {(close) => (
               <ReplyForm
                 onAdded={() => {

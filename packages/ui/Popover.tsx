@@ -106,6 +106,7 @@ export function Popover({
   icon,
   count,
   busy = false,
+  settling = false,
   bare,
   className,
   children,
@@ -133,6 +134,8 @@ export function Popover({
   readonly count?: number | undefined;
   /** Working on what was last chosen in it: drawn dimmed, said to a screen reader, and a press does nothing. */
   readonly busy?: boolean;
+  /** Another beside it is working: it keeps its look, and a press does nothing. */
+  readonly settling?: boolean;
   /** No frame of its own, as what it holds draws one; and its button's own look, with what a form's Field gives it. */
   readonly bare?: ButtonHTMLAttributes<HTMLButtonElement>;
   readonly className?: string | undefined;
@@ -158,9 +161,10 @@ export function Popover({
         aria-expanded={open}
         aria-controls={id}
         aria-busy={busy ? true : undefined}
+        {...(settling ? { "aria-disabled": true, "data-settling": true } : {})}
         {...bare}
         onClick={() => {
-          if (!busy) setOpen((now) => !now);
+          if (!busy && !settling) setOpen((now) => !now);
         }}
       >
         {look === "field" && icon !== undefined && <Icon d={icon} size="xs" />}
@@ -261,9 +265,12 @@ export function PopoverGroup({
 export function PopoverItem({
   onClick,
   tone = "plain",
+  settling = false,
   children,
 }: {
   readonly onClick: () => void;
+  /** Another act is on its way: a press does nothing meanwhile, and it keeps its look. */
+  readonly settling?: boolean;
   readonly tone?: "plain" | "danger";
   readonly children: ReactNode;
 }) {
@@ -271,7 +278,10 @@ export function PopoverItem({
     <button
       type="button"
       className={classes(typeLook("body", styles.item), tone === "danger" && styles.danger)}
-      onClick={onClick}
+      {...(settling ? { "aria-disabled": true, "data-settling": true } : {})}
+      onClick={() => {
+        if (!settling) onClick();
+      }}
     >
       {children}
     </button>

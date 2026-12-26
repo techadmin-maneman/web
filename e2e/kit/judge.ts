@@ -264,6 +264,8 @@ export function spilt(page: Page, within: string): Promise<string[]> {
         const said = text.textContent?.trim() ?? "";
         const holder = text.parentElement;
         if (said === "" || !holder?.checkVisibility({ visibilityProperty: true })) continue;
+        // Said to a screen reader alone, in a box a pixel wide: nobody sees where its words would run to.
+        if (holder.getBoundingClientRect().width <= 1) continue;
         const range = document.createRange();
         range.selectNodeContents(text);
         const lines = [...range.getClientRects()].filter(({ width }) => width > 1);

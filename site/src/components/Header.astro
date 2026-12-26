@@ -57,7 +57,7 @@ const current = (href: string) => {
           aria-current={current("/hair-patches")}
         >
           {header.systems}
-          <Icon name="selectArrow" size="xs" weight="heavy" class="turn" />
+          <Icon name="selectArrow" size="xs" class="turn" />
         </summary>
         <div class="systems">
           <div class="systems-inner">
@@ -86,7 +86,7 @@ const current = (href: string) => {
     </a>
   )}
   {!booking && (
-    <a class={buttonLook({ variant: "outline", size: "small", className: "book" })} href="/book">
+    <a class={buttonLook({ variant: "secondary", size: "small", className: "book" })} href="/book">
       <span class="wide-only">{trying ? header.bookShort : header.book}</span>
       <span class="phone-only">{header.bookShort}</span>
     </a>
@@ -122,7 +122,7 @@ const current = (href: string) => {
         </nav>
         <div class="menu-foot">
           {appOrigin !== null && (
-            <a class={buttonLook({ variant: "outline", size: "action", className: "menu-signin" })} href={appOrigin}>
+            <a class={buttonLook({ variant: "secondary", size: "action", className: "menu-signin" })} href={appOrigin}>
               <Icon name="user" size="sm" />
               {header.signIn}
             </a>
@@ -146,7 +146,7 @@ const current = (href: string) => {
     </details>
   )}
   {flow && (
-    <a class={buttonLook({ variant: "quiet", size: "small", className: "back" })} href="/">
+    <a class={buttonLook({ variant: "secondary", size: "small", className: "back" })} href="/">
       <Icon name="cross" size="md" />
       {tryOn.backToSite}
     </a>

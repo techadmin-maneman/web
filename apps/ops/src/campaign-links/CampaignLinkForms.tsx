@@ -2,8 +2,7 @@
 // society, pincode, day, costs and any discount for the first fit; or an offer link, with its name, where and how it
 // goes, its campaign, city and any discount. One field to a row; the link, its code and its QR come once it is made.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { Button } from "@maneman/ui/Button";
 import { SelectField, TextField } from "@maneman/ui/FieldRows";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -71,15 +70,17 @@ function Sending(props: {
     >
       <div className={form.fields}>{props.children}</div>
       <FormActions>
-        <SubmitButton
-          icon={ACTION_ICONS.plus}
+        <CancelButton disabled={props.busy} onClick={props.onCancel} />
+        <Button
+          type="submit"
+          variant="primary"
           busy={props.busy}
+          busyLabel={copy.making}
           disabled={props.missing !== null}
           aria-describedby={describedBy("link-missing", props.missing !== null)}
         >
-          {props.busy ? copy.making : copy.make}
-        </SubmitButton>
-        <CancelButton disabled={props.busy} onClick={props.onCancel} />
+          {copy.make}
+        </Button>
       </FormActions>
       <Missing id="link-missing" what={props.missing} />
       <Refused failed={props.failure} errors={copy.errors} boxes={BOXES} />

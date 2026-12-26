@@ -1,7 +1,7 @@
 // The board's head, at its right (./DispatchScreen.tsx): a step back and on, by the day or the week the view shows,
 // with the day or the week between, which brings today back, the three in one box; and Day or Week in one track.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Segmented } from "@maneman/ui/Segmented";
@@ -45,15 +45,15 @@ export function BoardControls({ view, onView, day, dates, today, onDay, onWeek }
     <div className={styles.controls}>
       <div className={styles.stepper}>
         <IconButton
-          d={ACTION_ICONS.chevronLeft}
-          size="md"
+          d={VERBS.previous}
           label={view === "day" ? copy.previousDay : copy.previous}
           onClick={() => {
             step(-1);
           }}
         />
         <Button
-          variant="quiet"
+          variant="secondary"
+          words
           size="control"
           onClick={() => {
             onWeek(null);
@@ -63,8 +63,7 @@ export function BoardControls({ view, onView, day, dates, today, onDay, onWeek }
           {shown}
         </Button>
         <IconButton
-          d={ACTION_ICONS.chevronRight}
-          size="md"
+          d={VERBS.next}
           label={view === "day" ? copy.nextDay : copy.next}
           onClick={() => {
             step(1);

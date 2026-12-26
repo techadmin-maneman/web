@@ -3,7 +3,6 @@
 
 import { WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
@@ -138,17 +137,17 @@ export function AddPincode({ pincode, cities, onAdded, onCancel }: Props) {
         <CityChoice cities={cities} city={city} onCity={setCity} />
       </div>
       <div className={shared.actions}>
+        {cancel}
         <Button
-          icon={ACTION_ICONS.plus}
           variant="primary"
-          size="small"
-          disabled={!ready}
+          busy={busy}
+          busyLabel={copy.adding}
+          disabled={!ready && !busy}
           aria-describedby={describedBy("pincode-waits", !ready && !busy)}
           onClick={() => void add()}
         >
-          {busy ? copy.adding : copy.add}
+          {copy.add}
         </Button>
-        {cancel}
       </div>
       <Missing id="pincode-waits" what={!ready && !busy ? waits : null} />
       {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}

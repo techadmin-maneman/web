@@ -3,7 +3,7 @@
 // Theirs has the day we call about it too, and is said in a drawer: marking them, and Change in the card's head
 // (./PatchFields.tsx). Ours is read from its piece.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -14,8 +14,7 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { Refused } from "@maneman/ui/Refusal";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -143,10 +142,10 @@ function PatchForm(props: {
         )}
       </div>
       <FormActions>
-        <SubmitButton busy={busy} disabled={asked.kind === ""}>
-          {busy ? copy.saving : saveWords}
-        </SubmitButton>
         <CancelButton disabled={busy} onClick={props.onCancel} />
+        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving} disabled={asked.kind === ""}>
+          {saveWords}
+        </Button>
       </FormActions>
       <Refused failed={failed} errors={copy.errors} boxes={PATCH_BOXES} />
     </form>
@@ -190,11 +189,7 @@ export function CurrentPatch({
       title={copy.title}
       actions={
         mayChange &&
-        !marking && (
-          <TextButton icon={ACTION_ICONS.pencil} compact ref={opener} onClick={open}>
-            {copy.change}
-          </TextButton>
-        )
+        !marking && <IconButton size="small" d={VERBS.change} label={copy.change} ref={opener} onClick={open} />
       }
     >
       {changing && (
@@ -218,7 +213,7 @@ export function CurrentPatch({
           <EmptyState look="line" line={copy.none} />
           {mayChange && (
             <div className={styles.patchMark}>
-              <Button variant="outline" size="control" ref={opener} onClick={open}>
+              <Button variant="secondary" words size="control" ref={opener} onClick={open}>
                 {copy.mark}
               </Button>
             </div>

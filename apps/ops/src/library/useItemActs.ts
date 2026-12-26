@@ -1,6 +1,7 @@
 // What may be done with a library item from its drawer, one at a time, and what came of the last press.
 
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -30,6 +31,8 @@ export function useItemActs(props: {
   const { item, onItem, onDone } = props;
   const [came, setCame] = useState<Came | null>(null);
   const [busy, once] = useOneAtATime();
+  // Its drawer's buttons wait on one another, wherever in it they stand.
+  const pressed = usePressed(busy);
   const today = () => todayInIndia(apiNow());
 
   /** Sends a change and shows the item as it then stands: null where it was not made, and `say` is told why. */
@@ -64,7 +67,7 @@ export function useItemActs(props: {
     sets: "role",
   });
   return {
-    ...{ came, busy },
+    ...{ came, busy, pressed },
     rename: (typed: string): Promise<string | null> => {
       const name = typed.trim();
       if (name === "") return Promise.resolve(copy.errors.name ?? "");

@@ -58,18 +58,12 @@ test("keeps the time being booked, and its button's words follow the booking", a
   const four = booking.locator("label", { hasText: /^4:00 pm$/ });
   await booking.getByRole("radio", { name: "12:00 pm", exact: true }).check();
   const book = booking.getByRole("button", { name: /^Book Thu/ });
-  const tip = page.locator("[popover]:popover-open");
   await book.focus();
-  // A scroll still settling takes the words away, so the pointer comes to the button again.
-  await expect(async () => {
-    await page.mouse.move(0, 0);
-    await book.hover();
-    await expect(tip).toHaveText(/^Book Thu/, { timeout: 1000 });
-  }).toPass();
-
   await page.keyboard.press("Enter");
   await reached.passed;
-  await expect(tip).toHaveText(opsCopy.clients.visits.book.booking);
+  const sending = booking.getByRole("button", { name: opsCopy.clients.visits.book.booking });
+  await expect(sending).toBeFocused();
+  await expect(sending).toHaveAttribute("aria-busy", "true");
   await expect(four).toBeVisible();
   expect(await four.evaluate((time) => time.closest("[inert]") !== null)).toBe(true);
 

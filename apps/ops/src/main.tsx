@@ -5,17 +5,19 @@ import { App } from "./App.tsx";
 import { applyTheme, keptTheme } from "./lib/theme.ts";
 import { AppBoundary } from "./frame/ErrorBoundary.tsx";
 import { ActionTips } from "@maneman/ui/ActionTips";
+import { keepTheKeyboard } from "@maneman/ui/keyboard-kept";
 import { IconActions } from "@maneman/ui/icon-actions";
 import "./styles/global.css";
 
 reportUncaughtErrors();
+keepTheKeyboard();
 // The theme chosen in this browser, before anything is drawn.
 applyTheme(keptTheme());
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("index.html has no #root");
-// Every action in the console is its icon, its words its name and its hover label
-// (docs/decisions/0316-every-console-action-an-icon.md).
+// A page's main act is in words, any other its verb's icon, its words its name and its tip
+// (docs/decisions/0460-the-main-act-in-words.md).
 createRoot(root).render(
   <StrictMode>
     <IconActions.Provider value>

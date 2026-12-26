@@ -71,7 +71,7 @@ const showFootage = isShown(footage);
   <p class={typeLook("secondary", "area")}>{area}</p>
   <button
     type="button"
-    class={buttonLook({ variant: "outlineOnNavy", size: "small", className: "pause" })}
+    class={buttonLook({ variant: "onNavy", size: "small", className: "pause" })}
     data-hero-toggle
     data-pause={hero.pause}
     data-play={hero.play}
@@ -106,16 +106,17 @@ const showFootage = isShown(footage);
             if (!go || !sending) return;
             go.setAttribute("aria-label", sending.getAttribute("aria-label"));
             go.setAttribute("aria-disabled", "true");
+            go.dataset.settling = "true";
             go.replaceChildren(...sending.cloneNode(true).childNodes);
           });
         </script>
       </>
     ) : (
       <div class="actions">
-        <a class={buttonLook({ variant: "goldOnNavy", size: "action", className: "act book" })} href="/book">
+        <a class={buttonLook({ variant: "gold", size: "action", className: "act book" })} href="/book">
           {hero.book}
         </a>
-        <a class={buttonLook({ variant: "outlineOnNavy", size: "action", className: "act try" })} href="/try">
+        <a class={buttonLook({ variant: "onNavy", size: "action", className: "act try" })} href="/try">
           {hero.tryOn}
         </a>
       </div>

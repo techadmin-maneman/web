@@ -123,6 +123,8 @@
 /* ---- Marking a pincode live --------------------------------------------- */
 
 .launch {
+  --ui-quiet: var(--ui-tint); /* its buttons a step darker than its white, as on a card */
+
   padding: var(--sp-20);
   border: var(--hairline) solid var(--ui-line);
   border-radius: var(--radius-card);
@@ -163,10 +165,6 @@
 .named {
   margin: var(--sp-8) 0 0;
   color: var(--ui-text-muted);
-}
-
-.named a {
-  color: var(--ui-text);
 }
 
 /* The day a technician starts coming, which the launch's API takes and the board does not draw. */

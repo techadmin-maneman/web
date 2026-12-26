@@ -5,7 +5,7 @@
 // every 30 seconds while it is live, and its title is announced as it changes.
 
 import { CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
-import { ButtonLink, buttonLook } from "@maneman/ui/Button";
+import { ButtonLink } from "@maneman/ui/Button";
 import { StepProgress, stepStates } from "@maneman/ui/Progress";
 import { apiNow } from "@maneman/web-kit/clock";
 import { clockOf, shortDate, todayInIndia } from "@maneman/web-kit/dates";
@@ -15,7 +15,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { VisitSummary } from "../api.ts";
 import { home as homeCopy, live, note } from "../content.ts";
 import { payAtVisitLine } from "./paid-line.ts";
-import { AppLink } from "../frame/Shell.tsx";
 import { oneVisitOf, summaryName } from "../lib/visit.ts";
 import { useSession } from "../session.ts";
 import { liveStateOf, MOVING, SETTLED, TRACK_AT, type LiveState } from "./live-state.ts";
@@ -147,7 +146,7 @@ function OnTheWayActions(props: { visit: VisitSummary; noting: NotingVisit; onNo
     <div className={home.actions}>
       <AddNote what={what} date={shortDate(props.visit.date)} noting={props.noting} onNoted={props.onNoted} />
       <ButtonLink
-        variant="outlineOnInk"
+        variant="onNavy"
         size="control"
         className={home.action}
         href={whatsappWith(live.aboutToday(what))}
@@ -228,12 +227,9 @@ function Body({
       return <SignOffPanel key={visit.sign_off?.asks ?? 0} visit={visit} technician={technician} />;
     case "done":
       return (
-        <AppLink
-          className={buttonLook({ variant: "gold", size: "action", className: styles.see })}
-          to={`/visits/${visit.id}`}
-        >
+        <ButtonLink variant="gold" size="action" className={styles.see} to={`/visits/${visit.id}`}>
           {live.seePhotos}
-        </AppLink>
+        </ButtonLink>
       );
     case "not_home":
       return <p className={typeLook("secondary", styles.line)}>{live.notHomeLine}</p>;

@@ -8,7 +8,7 @@ import { useRef, useState, type MouseEvent, type ReactNode, type RefObject } fro
 import { classes } from "./classes.ts";
 import { DATES, TIMES } from "./date-words.ts";
 import { PickerSheet } from "./PickerSheet.tsx";
-import { TextButton } from "./TextLink.tsx";
+import { Button } from "./Button.tsx";
 import { columnsOf, minuteClock, QUARTER, timeAt } from "./times-of-day.ts";
 import { useBeside } from "./useBeside.ts";
 import { timeNow, type PickingTime } from "./usePickingTime.ts";
@@ -72,16 +72,18 @@ function Foot({ picking, over, now, onChoose }: Omit<GridProps, "id"> & { readon
           {TIMES.now} <span className={styles.quiet}>{keptWhole(clockAt(time))}</span>
         </button>
       )}
-      <TextButton
-        tone="muted"
-        tight
+      <Button
+        variant="secondary"
+        size="small"
+        words
+        inRow
         className={styles.more}
         onClick={() => {
           picking.setWhole(!whole);
         }}
       >
         {whole ? TIMES.fewer : TIMES.more}
-      </TextButton>
+      </Button>
     </div>
   );
 }

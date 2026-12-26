@@ -300,8 +300,19 @@ const spreads = (part: ts.Node, spread: ts.JsxSpreadAttribute, prop: string): bo
 const forNone = (worn: Worn, prop: string): boolean =>
   worn.when.some(([asked, given]) => given === "none" && asked.split(".").at(-1) === prop);
 
+/** An answer worked out once for each key: the same few classes and parts are met on hundreds of elements. */
+function once<A>(work: (...key: string[]) => A): (...key: string[]) => A {
+  const known = new Map<string, A>();
+  return (...key) => {
+    const name = key.join("\n");
+    const answer = known.has(name) ? (known.get(name) as A) : work(...key);
+    known.set(name, answer);
+    return answer;
+  };
+}
+
 /** Whether a sheet is in the library's layer: one in none, as what is only read aloud, always wins. */
-const inLayer = (sheet: string): boolean => readFileSync(sheet, "utf8").includes("@layer ui {");
+const inLayer = once((sheet = "") => readFileSync(sheet, "utf8").includes("@layer ui {"));
 
 const elementOf = (attribute: ts.JsxAttribute | ts.JsxSpreadAttribute) => attribute.parent.parent.tagName.getText();
 
@@ -331,6 +342,8 @@ function besideHanded(part: string, prop: string, file: string, seen = new Set<s
   return found;
 }
 
+const besideOf = once((part = "", prop = "", file = "") => besideHanded(part, prop, file));
+
 /** Each element of the library's own parts with every class that can be on it, where two sheets' meet. */
 function meetings(): { at: string; worn: Worn[] }[] {
   const met: { at: string; worn: Worn[] }[] = [];
@@ -339,7 +352,7 @@ function meetings(): { at: string; worn: Worn[] }[] {
       if (ts.isJsxAttribute(node) && node.initializer !== undefined && /className$/i.test(node.name.getText())) {
         const own = classesIn(node.initializer, file);
         const element = elementOf(node);
-        const beside = /^[A-Z]/.test(element) && own.length > 0 ? besideHanded(element, node.name.getText(), file) : [];
+        const beside = /^[A-Z]/.test(element) && own.length > 0 ? besideOf(element, node.name.getText(), file) : [];
         const worn = [...own, ...beside].filter(({ sheet }) => sheet.startsWith(`${UI}/`) && inLayer(sheet));
         const line = tree.getLineAndCharacterOfPosition(node.getStart()).line + 1;
         if (new Set(worn.map(({ sheet }) => sheet)).size > 1) met.push({ at: `${file}:${String(line)}`, worn });
@@ -351,7 +364,10 @@ function meetings(): { at: string; worn: Worn[] }[] {
   return met;
 }
 
-const said = ({ sheet, name }: Worn): Said[] => readSheet(sheet).get(name) ?? [];
+/** What the order settles between two classes, each by its sheet and its name. */
+const clashesOf = once((sheet = "", name = "", otherSheet = "", other = "") =>
+  settledByOrder(readSheet(sheet).get(name) ?? [], readSheet(otherSheet).get(other) ?? []),
+);
 
 /** Whether two classes are never on at once: each waits for a value of its own of one prop. */
 const apart = (one: Worn, other: Worn): boolean =>
@@ -375,7 +391,7 @@ describe("two stylesheets of the library on one element", () => {
           .slice(index + 1)
           .filter((other) => other.sheet !== one.sheet && !apart(one, other))
           .flatMap((other) =>
-            settledByOrder(said(one), said(other))
+            clashesOf(one.sheet, one.name, other.sheet, other.name)
               .filter((clash) => !neverBoth(one, clash))
               .map((clash) => `${at}: ${clash}`),
           ),

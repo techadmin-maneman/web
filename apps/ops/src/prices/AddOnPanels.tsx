@@ -3,7 +3,8 @@
 // (./PriceRow.tsx); the rest changes from now on. Until it has both a price and a length, no one is offered it. A new
 // one is added from the page's head (./AddAddOn.tsx), a visit that differs from its panel's head, each in a drawer.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { isFocusFree } from "@maneman/ui/arrival";
+import { VERBS } from "@maneman/brand/action-icons";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { Checkbox, Select } from "@maneman/ui/Field";
@@ -185,7 +186,7 @@ function useHeadingAfter(isOffered: boolean) {
   const heading = useRef<HTMLHeadingElement>(null);
   const wasOffered = useRef(isOffered);
   useEffect(() => {
-    if (wasOffered.current && !isOffered && document.activeElement === document.body) heading.current?.focus();
+    if (wasOffered.current && !isOffered && isFocusFree()) heading.current?.focus();
     wasOffered.current = isOffered;
   }, [isOffered]);
   return heading;
@@ -201,7 +202,7 @@ function AddVisitButton(props: {
 }) {
   const { addOn } = props;
   return (
-    <DrawerButton icon={ACTION_ICONS.plus} label={copy.addVisitTo(addOn.name)}>
+    <DrawerButton size="small" icon={VERBS.add} label={copy.addVisitTo(addOn.name)}>
       {(close) => (
         <AddVisit
           addOn={addOn}
@@ -296,7 +297,7 @@ export function AddOnPanels(props: {
     <>
       {mayAdd && (
         <PageActions>
-          <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add}>
+          <DrawerButton variant="primary" label={copy.add}>
             {(close) => (
               <AddAddOn
                 catalogue={props.catalogue}

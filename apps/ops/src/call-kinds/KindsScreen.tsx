@@ -1,7 +1,7 @@
 // Settings · Calls · Kinds of call: each kind with its team, whether calls go by it, and what it waits for
 // (docs/decisions/0453-kinds-of-call.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { typeLook } from "@maneman/ui/type";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
@@ -54,9 +54,9 @@ function TryAgain({ kind, onSent }: { kind: KindListed; onSent: OnSent }) {
   const [busy, once] = useOneAtATime();
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       size="small"
-      icon={ACTION_ICONS.refreshCw}
+      icon={VERBS.retry}
       busy={busy}
       aria-describedby={nameIdOf(kind)}
       onClick={() =>
@@ -141,8 +141,6 @@ function Add({ list, onAdded }: { list: KindList; onAdded: () => void }) {
     <PageActions>
       <Button
         variant="primary"
-        size="small"
-        icon={ACTION_ICONS.plus}
         ref={button}
         aria-expanded={isOpen}
         onClick={() => {

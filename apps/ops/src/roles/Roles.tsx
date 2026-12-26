@@ -2,7 +2,6 @@
 // many hold it at the viewer's places. A row opens the role beside the list (docs/decisions/0212-editing-in-place.md);
 // only whoever runs access adds, copies, changes or deletes one.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import form from "@maneman/ui/forms.module.css";
@@ -127,7 +126,7 @@ const without = (book: RolesBook, id: string): RolesBook => ({
 function AddRole({ onAdded }: { onAdded: (book: RolesBook) => void }) {
   return (
     <PageActions>
-      <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add}>
+      <DrawerButton variant="primary" label={copy.add}>
         {(close) => (
           <RoleForm
             onAdded={(next) => {

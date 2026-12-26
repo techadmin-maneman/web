@@ -3,8 +3,8 @@
 // form says so before it is sent. Leave moves none of the jobs already booked: each waits on the Tasks board until
 // ops move it, and "Show on board" opens the board on that job's week, with their row in view and the job's drawer open.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
+import { textLinkLook } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { classes } from "@maneman/ui/classes";
@@ -59,7 +59,11 @@ function StrandedJob({ job, technician }: { job: JobOnLeave; technician: Technic
   return (
     <li className={typeLook("secondary", styles.jobRow)}>
       <span>{words.job(when, client)}</span>
-      <OpsLink className={typeLook("secondary", styles.show)} to={onBoard} label={words.showLabel(when, client)}>
+      <OpsLink
+        className={textLinkLook({ className: typeLook("secondary") })}
+        to={onBoard}
+        label={words.showLabel(when, client)}
+      >
         {words.show}
       </OpsLink>
     </li>
@@ -115,8 +119,8 @@ function Period({
         {leave.note !== null && <span className={typeLook("secondary", styles.leaveNote)}>{leave.note}</span>}
         {mayTakeBack && step === "listed" && (
           <Button
-            icon={ACTION_ICONS.undo2}
-            variant="outline"
+            words
+            variant="secondary"
             size="small"
             className={shared.quiet}
             aria-label={copy.takeLabel(period, technician.name)}
@@ -241,14 +245,18 @@ function LeaveActions(props: { sending: boolean; waitsFor: string | null; onCanc
   return (
     <>
       <div className={shared.actions}>
-        <SubmitButton
+        <CancelButton disabled={sending} onClick={onCancel} />
+        <Button
+          type="submit"
+          variant="primary"
           className={shared.save}
-          disabled={sending || waitsFor !== null}
+          busy={sending}
+          busyLabel={copy.saving}
+          disabled={waitsFor !== null}
           aria-describedby={describedBy(waits, waitsFor !== null)}
         >
-          {sending ? copy.saving : copy.save}
-        </SubmitButton>
-        <CancelButton disabled={sending} onClick={onCancel} />
+          {copy.save}
+        </Button>
       </div>
       <Missing id={waits} what={waitsFor} />
     </>
@@ -348,8 +356,8 @@ export function Leave({ technician }: { technician: TechnicianSummary }) {
   const add =
     !recording && mayRecord ? (
       <Button
-        icon={ACTION_ICONS.calendarOff}
-        variant="outline"
+        icon={VERBS.leave}
+        variant="secondary"
         size="small"
         className={shared.quiet}
         aria-label={copy.addLabel(technician.name)}

@@ -3,13 +3,12 @@
 // for someone we have not fitted, and when it is due to be replaced (ADR 0425). Its history is a page of its own.
 
 import { ProgressLine } from "@maneman/ui/Progress";
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { apiNow } from "@maneman/web-kit/clock";
 import { fullDate, listMonth, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import type { Me } from "../api.ts";
 import { home } from "../content.ts";
-import { AppLink } from "../frame/Shell.tsx";
 import { theirsOf, wornOf } from "../lib/counts.ts";
 import { monthsWorn, monthWorn } from "./month-worn.ts";
 import { theirName } from "./their-patch.ts";
@@ -43,9 +42,9 @@ function Block({ name, age, line }: { name: string; age: Age | null; line: strin
         <h2 className={typeLook("card", styles.title)} id="hair-system">
           {copy.title}
         </h2>
-        <AppLink className={textLinkLook({ className: styles.history })} to="/hair-patch">
+        <TextLink className={styles.history} to="/hair-patch">
           {copy.history}
-        </AppLink>
+        </TextLink>
       </div>
       <div className={styles.body}>
         <p className={typeLook("secondary", styles.worn)}>

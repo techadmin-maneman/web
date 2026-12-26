@@ -1,18 +1,16 @@
 // The library page's buttons and links (./LibraryPage.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { BRAND_MARKS, GLYPHS, ICONS, ICON_SIZES } from "@maneman/brand/icons";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
+import { BRAND_MARKS, CLIENT_ICONS, GLYPHS, ICONS, ICON_SIZES } from "@maneman/brand/icons";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { ActionContent } from "../ActionContent.tsx";
 import { ActionTips } from "../ActionTips.tsx";
 import { BUTTON_VARIANTS, Button, ButtonLink, RowButton, type ButtonVariant } from "../Button.tsx";
 import { BackButton, CancelButton } from "../CancelButton.tsx";
-import { DocumentButton, DocumentLink } from "../DocumentLink.tsx";
+import { DocumentButton } from "../DocumentLink.tsx";
 import { HoldButton } from "../HoldButton.tsx";
 import { Icon } from "../Icon.tsx";
 import { IconActions } from "../icon-actions.ts";
 import { IconButton } from "../IconButton.tsx";
-import { IconLink } from "../IconLink.tsx";
 import { Panel } from "../Panel.tsx";
 import { Pressable } from "../Pressable.tsx";
 import { Link } from "../router.tsx";
@@ -20,9 +18,8 @@ import { SearchInput } from "../SearchInput.tsx";
 import { Shutter } from "../Shutter.tsx";
 import { SkipLink } from "../SkipLink.tsx";
 import { Spinner } from "../Spinner.tsx";
-import { SubmitButton } from "../SubmitButton.tsx";
 import { TextButton, TextLink } from "../TextLink.tsx";
-import { ClearButton, Toolbar } from "../Toolbar.tsx";
+import { Toolbar } from "../Toolbar.tsx";
 import styles from "./library-page.module.css";
 import {
   Held,
@@ -35,7 +32,6 @@ import {
   opening,
   over,
   pressed,
-  reached,
   shown,
   Stage,
   touched,
@@ -46,14 +42,7 @@ import { FRAME } from "./page-words.ts";
 import { ACTS, FIELDS, LIBRARY, LONG_LINE, LONG_NAME, PEOPLE, STATES } from "./words.ts";
 
 /** The looks made for navy; every other is drawn on the page and on a card. */
-const ON_INK: readonly ButtonVariant[] = [
-  "light",
-  "gold",
-  "outlineOnInk",
-  "goldOnNavy",
-  "outlineOnNavy",
-  "dangerOnInk",
-];
+const ON_INK: readonly ButtonVariant[] = ["gold", "onNavy"];
 const SIZES = ["action", "control", "small"] as const;
 const INK: readonly Ground[] = ["ink"];
 const PAPER: readonly Ground[] = ["page", "card"];
@@ -92,6 +81,9 @@ const look = (variant: ButtonVariant): readonly Sample[] =>
             <Button variant={variant} size="control" busy>
               {ACTS.save}
             </Button>
+            <Button variant={variant} size="control" busy busyLabel={ACTS.saving}>
+              {ACTS.save}
+            </Button>
             <Button variant={variant} size="control" disabled>
               {ACTS.save}
             </Button>
@@ -105,9 +97,7 @@ const look = (variant: ButtonVariant): readonly Sample[] =>
 /** An action as the console draws it, its icon in place of its words. */
 const asIcon = (action: ReactNode) => <IconActions.Provider value>{action}</IconActions.Provider>;
 
-const pencil = asIcon(<TextButton icon={ACTION_ICONS.pencil}>{ACTS.change}</TextButton>);
-
-const toned = (tone: "ink" | "plain" | "muted" | "brass" | "danger" | "strong") => (
+const toned = (tone: "plain" | "muted" | "onNavy") => (
   <TextLink href={here} tone={tone}>
     {ACTS.terms}
   </TextLink>
@@ -125,7 +115,7 @@ function TipShown() {
   return (
     <div ref={box}>
       <IconActions.Provider value>
-        <Button variant="outline" size="control" icon={ACTION_ICONS.pencil}>
+        <Button variant="secondary" size="control" icon={ACTION_ICONS.pencil}>
           {ACTS.change}
         </Button>
       </IconActions.Provider>
@@ -143,7 +133,7 @@ export const buttons: readonly Sample[] = [
       STATES.icon,
       () =>
         asIcon(
-          <Button variant="primary" size="control" icon={ACTION_ICONS.plus}>
+          <Button variant="secondary" size="control" icon={VERBS.book}>
             {ACTS.book}
           </Button>,
         ),
@@ -159,7 +149,7 @@ export const buttons: readonly Sample[] = [
     [
       STATES.lines,
       () => (
-        <Button variant="outline" size="action">
+        <Button variant="secondary" size="action">
           {LONG_LINE}
         </Button>
       ),
@@ -167,7 +157,7 @@ export const buttons: readonly Sample[] = [
   ]),
   ...shown("RowButton", [
     ...touched(() => <RowButton>{ACTS.assign}</RowButton>),
-    [STATES.icon, () => asIcon(<RowButton icon={ACTION_ICONS.pencil}>{ACTS.assign}</RowButton>)],
+    [STATES.icon, () => asIcon(<RowButton icon={VERBS.assign}>{ACTS.assign}</RowButton>)],
     [STATES.busy, () => <RowButton busy>{ACTS.assign}</RowButton>],
     [STATES.off, () => <RowButton disabled>{ACTS.assign}</RowButton>],
   ]),
@@ -179,11 +169,6 @@ export const buttons: readonly Sample[] = [
       </ButtonLink>
     )),
   ),
-  ...shown("SubmitButton", [
-    ...touched(() => <SubmitButton>{ACTS.save}</SubmitButton>),
-    [STATES.busy, () => <SubmitButton busy>{ACTS.save}</SubmitButton>],
-    [STATES.off, () => <SubmitButton disabled>{ACTS.save}</SubmitButton>],
-  ]),
   ...shown("CancelButton", [
     ...touched(() => <CancelButton onClick={nothing} />),
     ["Keep", () => <CancelButton keep onClick={nothing} />],
@@ -196,24 +181,25 @@ export const buttons: readonly Sample[] = [
   ...shown(
     "IconButton",
     [
-      ...focused(() => <IconButton d={ICONS.cross} size="md" label={ACTS.close} />),
-      ["Edged", () => <IconButton edged d={GLYPHS.bell} size="md" label={ACTS.more} />],
-      [STATES.off, () => <IconButton disabled d={ICONS.cross} size="md" label={ACTS.close} />],
+      ...touched(() => <IconButton d={ICONS.cross} label={ACTS.close} />),
+      ["Edged", () => <IconButton edged d={ICONS.plus} label={ACTS.add} />],
+      [STATES.off, () => <IconButton disabled d={GLYPHS.chevron} label={ACTS.next} />],
+      [STATES.busy, () => <IconButton busy size="small" d={VERBS.send} label={ACTS.send} />],
+      ["Small", () => <IconButton size="small" d={ICONS.cross} label={ACTS.close} />],
+      [STATES.count, () => <IconButton to={here} d={GLYPHS.bell} label={ACTS.alerts} count={4} />],
+      ["A count past 99", () => <IconButton to={here} d={GLYPHS.bell} label={ACTS.manyAlerts} count={120} />],
     ],
     EVERY_GROUND,
   ),
-  ...shown("IconLink", [
-    ...focused(() => <IconLink to={here} d={GLYPHS.bell} size="md" label={ACTS.all} />),
-    [STATES.count, () => <IconLink to={here} d={GLYPHS.bell} size="md" label={`${ACTS.all}, 4`} count={4} />],
-    ["A count past 99", () => <IconLink to={here} d={GLYPHS.bell} size="md" label={`${ACTS.all}, 120`} count={120} />],
-  ]),
-  ...shown("TextLink", [["Tone: ink", () => toned("ink")], ...named("Tone: ink", [over(() => toned("ink"))])], ["ink"]),
+  ...shown(
+    "TextLink",
+    [["Tone: onNavy", () => toned("onNavy")], ...named("Tone: onNavy", [over(() => toned("onNavy"))])],
+    ["ink"],
+  ),
   ...shown("TextLink", [
     ...touched(() => <TextLink href={here}>{ACTS.all}</TextLink>),
-    ...(["plain", "muted", "brass", "danger", "strong"] as const).map(
-      (tone) => [`Tone: ${tone}`, () => toned(tone)] as const,
-    ),
-    ...(["brass", "danger"] as const).flatMap((tone) => named(`Tone: ${tone}`, [over(() => toned(tone))])),
+    ...(["plain", "muted"] as const).map((tone) => [`Tone: ${tone}`, () => toned(tone)] as const),
+    ...named("Tone: muted", [over(() => toned("muted"))]),
     [
       "In a new tab",
       () => (
@@ -226,11 +212,8 @@ export const buttons: readonly Sample[] = [
   ]),
   ...shown("TextButton", [
     ...touched(() => <TextButton>{ACTS.change}</TextButton>),
-    [STATES.icon, () => pencil],
-    ...named(STATES.icon, [over(() => pencil), pressed(() => pencil), reached(() => pencil)]),
     [STATES.busy, () => <TextButton busy>{ACTS.change}</TextButton>],
     [STATES.off, () => <TextButton disabled>{ACTS.change}</TextButton>],
-    ["Danger", () => <TextButton tone="danger">{ACTS.remove}</TextButton>],
   ]),
   ...shown("Link", [
     [STATES.rest, () => <Link to={here}>{ACTS.all}</Link>],
@@ -244,17 +227,8 @@ export const buttons: readonly Sample[] = [
     ],
   ]),
   ...shown(
-    "DocumentLink",
-    touched(() => <DocumentLink href={here}>{ACTS.download}</DocumentLink>),
-  ),
-  ...shown(
     "DocumentButton",
-    touched(() => (
-      <DocumentButton>
-        <span>{ACTS.download}</span>
-        <Icon d={ICONS.download} size="sm" />
-      </DocumentButton>
-    )),
+    touched(() => <DocumentButton icon={CLIENT_ICONS.receipt}>{ACTS.receipt}</DocumentButton>),
   ),
   ...shown("Pressable", [
     ...focused(() => <Pressable>{ACTS.more}</Pressable>),
@@ -284,6 +258,7 @@ export const buttons: readonly Sample[] = [
     [
       ...focused(() => <Shutter label={ACTS.photo} onTake={nothing} />),
       pressed(() => <Shutter label={ACTS.photo} onTake={nothing} />),
+      [STATES.busy, () => <Shutter saving label={ACTS.photo} onTake={nothing} />],
       [STATES.off, () => <Shutter disabled label={ACTS.photo} onTake={nothing} />],
     ],
     INK,
@@ -307,15 +282,7 @@ export const buttons: readonly Sample[] = [
         <Kept<string> start={PEOPLE.rohan}>
           {(find, keep) => (
             <Panel titleId="library-toolbar" title={FRAME.clients}>
-              <Toolbar
-                label={ACTS.search}
-                end={
-                  <>
-                    <span>{FIELDS.found}</span>
-                    <ClearButton onClear={nothing} />
-                  </>
-                }
-              >
+              <Toolbar label={ACTS.search} end={FIELDS.found} onClear={nothing}>
                 <SearchInput label={FIELDS.find} value={find} onChange={keep} />
               </Toolbar>
               <p className={styles.roomed}>{PEOPLE.rohan}</p>
@@ -324,14 +291,6 @@ export const buttons: readonly Sample[] = [
         </Kept>
       ),
     ],
-  ]),
-  ...shown(
-    "ClearButton",
-    touched(() => <ClearButton onClear={nothing} />),
-  ),
-  ...shown("ActionContent", [
-    ["In words", () => <ActionContent icon={undefined}>{ACTS.change}</ActionContent>],
-    ["As its icon", () => asIcon(<ActionContent icon={ACTION_ICONS.pencil}>{ACTS.change}</ActionContent>)],
   ]),
   opening("ActionTips", STATES.focus, "tip", () => <TipShown />),
   ...shown(
@@ -344,7 +303,6 @@ export const buttons: readonly Sample[] = [
             {(Object.keys(ICON_SIZES) as (keyof typeof ICON_SIZES)[]).map((size) => (
               <Icon key={size} d={GLYPHS.calendar} size={size} />
             ))}
-            <Icon d={GLYPHS.calendar} size="lg" weight="heavy" />
           </div>
         ),
       ],
@@ -361,5 +319,20 @@ export const buttons: readonly Sample[] = [
     ],
     EVERY_GROUND,
   ),
-  ...shown("Spinner", [[STATES.rest, () => <Spinner />]], EVERY_GROUND),
+  ...shown(
+    "Spinner",
+    [
+      [
+        "Sizes",
+        () => (
+          <div className={styles.row}>
+            {(["sm", "md", "lg"] as const).map((size) => (
+              <Spinner key={size} size={size} />
+            ))}
+          </div>
+        ),
+      ],
+    ],
+    EVERY_GROUND,
+  ),
 ];

@@ -69,12 +69,13 @@ function ConcernButtons({ busy, empty, onCancel }: { busy: boolean; empty: boole
           size="control"
           className={styles.primary}
           type="submit"
-          disabled={busy || empty}
+          busy={busy}
+          disabled={empty}
           aria-describedby={describedBy("concern-words", empty)}
         >
           {profile.data.send}
         </Button>
-        <Button variant="quiet" size="control" className={styles.secondary} onClick={onCancel}>
+        <Button variant="secondary" size="control" className={styles.secondary} onClick={onCancel}>
           {profile.data.cancel}
         </Button>
       </div>
@@ -157,7 +158,7 @@ export function DataCard({ grievances, answerDays, onRaised }: DataCardProps) {
         <ListRow icon={ICONS.download} title={copy.download} href={EXPORT_URL} download chevron />
         {state !== "sent" && !writing && (
           <ListRow
-            icon={CLIENT_ICONS.alert}
+            icon={CLIENT_ICONS.concern}
             title={copy.raise}
             onClick={() => {
               setWriting(true);

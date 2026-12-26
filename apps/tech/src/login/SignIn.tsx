@@ -4,6 +4,7 @@
 // second sign-in.
 
 import { useOtpChallenge } from "@maneman/ui/useOtpChallenge";
+import { usePressed, type Pressed } from "@maneman/ui/usePressed";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Field } from "@maneman/ui/Field";
 import { MobileInput } from "@maneman/ui/MobileInput";
@@ -11,7 +12,7 @@ import { CodeField } from "@maneman/ui/CodeField";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
-import { TextButton, TextLink } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { Mark } from "@maneman/ui/Mark";
 import { appSiteKey, useTurnstile } from "@maneman/ui/useTurnstile";
 import { LanguageToggle } from "../lang/index.ts";
@@ -85,16 +86,18 @@ function verdictOf(answer: Awaited<ReturnType<typeof api.verify>> | null): Verdi
 }
 
 /** Once a code is out, the ways on: a number typed wrong, or a code that never came, once WhatsApp has had time. */
-function Again(props: { resendIn: number; busy: boolean; onChangeNumber: () => void; onResend: () => void }) {
+function Again(props: { resendIn: number; resend: Pressed; onChangeNumber: () => void }) {
   return (
     <div className={styles.again}>
-      <TextButton onClick={props.onChangeNumber}>{copy.changeNumber}</TextButton>
+      <Button variant="secondary" size="small" inRow onClick={props.onChangeNumber}>
+        {copy.changeNumber}
+      </Button>
       {props.resendIn > 0 ? (
         <p className={typeLook("secondary", styles.countdown)}>{copy.resendIn(props.resendIn)}</p>
       ) : (
-        <TextButton disabled={props.busy} onClick={props.onResend}>
+        <Button variant="secondary" size="small" inRow {...props.resend}>
           {copy.resend}
-        </TextButton>
+        </Button>
       )}
     </div>
   );
@@ -171,8 +174,15 @@ function Top() {
 }
 
 /** The one action at the foot, and while it waits, the line that says what it waits for. */
-function Foot(props: { asked: boolean; ready: boolean; working: boolean }) {
+function Foot(props: {
+  asked: boolean;
+  ready: boolean;
+  /** Something of the screen's is on its way: another code asked for, or the number or the code typed. */
+  working: boolean;
+  resend: Pressed;
+}) {
   const waiting = props.asked ? copy.codeHelper : copy.numberHelper;
+  const sending = props.working && !props.resend.busy;
   return (
     <ActionBar className={styles.foot} helper={!props.ready && !props.working && waiting}>
       {(helperId) => (
@@ -180,8 +190,9 @@ function Foot(props: { asked: boolean; ready: boolean; working: boolean }) {
           variant="primary"
           size="action"
           type="submit"
-          disabled={!props.ready || props.working}
-          busy={props.working}
+          disabled={!props.ready && !sending}
+          busy={sending}
+          settling={props.resend.busy && props.ready}
           aria-describedby={helperId}
         >
           {props.asked ? copy.submit : copy.sendCode}
@@ -248,6 +259,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
     setError(null);
   }
   const send = () => once(sendOnce);
+  const resend = usePressed(working)("resend", send);
 
   /** Back to the number, as it was before any code was asked for. */
   function startAgain(): void {
@@ -328,7 +340,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
       {challenge !== null && (
         <Again
           resendIn={resendIn}
-          busy={working}
+          resend={resend}
           onChangeNumber={() => {
             // Drawn at once, so the number is editable before it is focused.
             flushSync(() => {
@@ -337,7 +349,6 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
             });
             number.current?.focus();
           }}
-          onResend={() => void send()}
         />
       )}
 
@@ -352,7 +363,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
 
       {challenge === null && <NewNumber />}
 
-      <Foot asked={challenge !== null} ready={ready} working={working || through} />
+      <Foot asked={challenge !== null} ready={ready} resend={resend} working={working || through} />
     </form>
   );
 }

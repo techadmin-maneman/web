@@ -78,7 +78,7 @@ export function Unsaved() {
     <div className={styles.stopped} data-ground="ink" role="alert">
       <p className={typeLook("body", styles.stoppedLine)}>{formLine(unsaved.line)}</p>
       <Button
-        variant="outlineOnInk"
+        variant="onNavy"
         size="small"
         onClick={() => {
           window.location.reload();
@@ -129,7 +129,7 @@ export function Stopped() {
           {stoppedLine(each, held.get(each.job))}
         </p>
       ))}
-      <Link to="/waiting" className={buttonLook({ variant: "outlineOnInk", size: "small", className: styles.open })}>
+      <Link to="/waiting" className={buttonLook({ variant: "onNavy", size: "small", className: styles.open })}>
         {copy.open}
       </Link>
     </div>

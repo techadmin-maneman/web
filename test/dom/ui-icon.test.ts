@@ -51,7 +51,7 @@ it("draws the set's glyphs in its line", () => {
 
 it("fills the mark on a console button too, which draws its icon through Icon", () => {
   const { svg } = drawn(
-    createElement(Button, { variant: "outline", size: "small", icon: BRAND_MARKS.whatsapp }, "WhatsApp"),
+    createElement(Button, { variant: "secondary", size: "small", icon: BRAND_MARKS.whatsapp }, "WhatsApp"),
   );
   expect(svg.getAttribute("fill")).toBe("currentColor");
 });

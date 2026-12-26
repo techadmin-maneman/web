@@ -3,13 +3,13 @@
 // visit's discount code (VisitCode.tsx) and cancel one (CancelVisit.tsx) or close one by hand (CloseVisit.tsx).
 // Beneath, any booking that refunded itself, and why (./AutoRefunds.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Badge } from "@maneman/ui/Badge";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { plainDate, plainDay } from "@maneman/web-kit/plain-date";
-import { Button, buttonLook, RowButton } from "@maneman/ui/Button";
+import { Button, RowButton } from "@maneman/ui/Button";
 import {
   ACTIONS,
   CellDetail,
@@ -29,7 +29,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { clockOf, indiaTimeOf, longDate, todayInIndia } from "@maneman/web-kit/dates";
 import { useRef, useState } from "react";
 import type { ClientRecord, ClientVisit } from "../api.ts";
-import { OpsLink } from "../frame/Shell.tsx";
+import { OpsButtonLink } from "../frame/Shell.tsx";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
@@ -139,7 +139,7 @@ function ChangeButtons({ visit, onOpen }: { visit: ClientVisit; onOpen: OnOpen }
   return changes.map((change) => (
     <RowButton
       key={change}
-      icon={change === "cancel" ? ACTION_ICONS.calendarX : ACTION_ICONS.circleCheck}
+      icon={change === "cancel" ? VERBS.cancelVisit : VERBS.done}
       aria-label={change === "cancel" ? copy.cancel.openLabel(when) : copy.handClose.openLabel(when)}
       onClick={(event) => {
         onOpen(visit, change, event.currentTarget);
@@ -155,14 +155,16 @@ function ShowOnBoard({ visit }: { visit: ClientVisit }) {
   const mayOpen = useAccess().mayCall("GET /api/dispatch");
   if (!mayOpen) return null;
   return (
-    <OpsLink
-      className={buttonLook({ variant: "outline", size: "small", inRow: true, iconOnly: true })}
-      icon={ACTION_ICONS.arrowUpRight}
+    <OpsButtonLink
+      variant="secondary"
+      size="small"
+      inRow
+      icon={VERBS.goTo}
       to={dispatchPath({ from: visit.date, visit: visit.id })}
-      label={copy.onBoardLabel(plainDate(visit.date))}
+      aria-label={copy.onBoardLabel(plainDate(visit.date))}
     >
       {copy.onBoard}
-    </OpsLink>
+    </OpsButtonLink>
   );
 }
 
@@ -293,8 +295,8 @@ function NothingBooked({ record, booking }: { record: ClientRecord; booking: Boo
       action={
         booking.mayBook && (
           <Button
-            icon={ACTION_ICONS.calendarPlus}
-            variant="outline"
+            icon={VERBS.book}
+            variant="secondary"
             size="small"
             onClick={(event) => {
               booking.open(event.currentTarget);

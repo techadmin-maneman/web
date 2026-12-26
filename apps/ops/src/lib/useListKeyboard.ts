@@ -1,6 +1,7 @@
 // The keyboard in a list whose items have buttons of their own (./Moves.tsx): each waits while a press of one is sent,
 // which takes the keyboard from it, and an item taken off takes its buttons with it.
 
+import { isFocusFree } from "@maneman/ui/arrival";
 import { useEffect, useRef, type MouseEvent } from "react";
 
 const usable = (within: Element | undefined) => [
@@ -21,7 +22,7 @@ export function useListKeyboard<Holder extends HTMLElement>(isHeld: boolean) {
     const [{ button, at }, on] = [pressed.current, document.activeElement];
     pressed.current = null;
     // Anything else pressed meanwhile keeps it.
-    if (on !== null && on !== button && !on.contains(holder.current)) return;
+    if (!isFocusFree() && on !== button && on?.contains(holder.current) !== true) return;
     const now = rows();
     const own = now.findIndex((row) => row.contains(button));
     const isThere = own !== -1;

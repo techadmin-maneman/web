@@ -2,8 +2,8 @@
 // Google's and Meta's included, typed or imported from an ad account's CSV; a society activation's costs come with it
 // from Campaign links. The figures read only these rows. An entry is added whole, and taken off rather than changed.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { Button } from "@maneman/ui/Button";
+import { VERBS } from "@maneman/brand/action-icons";
 import { SelectField, TextField } from "@maneman/ui/FieldRows";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -178,10 +178,10 @@ function SpendForm({
         refused={(box) => boxError(copy.errors, failure, box)}
       />
       <FormActions>
-        <SubmitButton icon={ACTION_ICONS.plus} busy={busy} disabled={!isRupees(draft.amount)}>
-          {busy ? copy.adding : copy.add}
-        </SubmitButton>
         <CancelButton disabled={busy} onClick={onCancel} />
+        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.adding} disabled={!isRupees(draft.amount)}>
+          {copy.add}
+        </Button>
       </FormActions>
       <Refused failed={failure} errors={copy.errors} boxes={SPEND_BOXES} />
     </form>
@@ -210,7 +210,7 @@ function Spend(props: { onImported: (rows: number, already: number) => void }) {
     <>
       {access.mayCall("POST /api/spend") && (
         <PageActions>
-          <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.addOne}>
+          <DrawerButton variant="primary" label={copy.addOne}>
             {(close) => (
               <SpendForm
                 list={list}
@@ -223,7 +223,7 @@ function Spend(props: { onImported: (rows: number, already: number) => void }) {
             )}
           </DrawerButton>
           {access.mayCall("POST /api/spend/import") && (
-            <DrawerButton icon={ACTION_ICONS.upload} label={copy.importOne}>
+            <DrawerButton icon={VERBS.upload} label={copy.importOne}>
               {(close) => (
                 <SpendImport
                   onImported={(rows, already) => {

@@ -7,7 +7,7 @@ import { Field, RefusedBoxes, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { FormRefusal } from "@maneman/ui/Refusal";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import form from "@maneman/ui/forms.module.css";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -82,7 +82,9 @@ export function RenameFlow(
           <NameBox name={name} onName={setName} />
         </RefusedBoxes.Provider>
         <FormActions>
-          <SubmitButton busy={busy}>{copy.rename}</SubmitButton>
+          <Button type="submit" variant="primary" busy={busy}>
+            {copy.rename}
+          </Button>
           <CancelButton disabled={busy} onClick={onClose} />
         </FormActions>
         <FormRefusal className={form.error} errors={copy.renameErrors} failure={failure} boxes={["name"]} />

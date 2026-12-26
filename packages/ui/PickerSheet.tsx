@@ -41,7 +41,7 @@ export function PickerSheet(props: {
           <h2 id={title} className={typeLook("section", styles.title)}>
             {props.title}
           </h2>
-          <IconButton d={ICONS.cross} size="md" label={props.say?.(CLOSE) ?? CLOSE} onClick={close} />
+          <IconButton d={ICONS.cross} label={props.say?.(CLOSE) ?? CLOSE} onClick={close} />
         </div>
         {props.children(close)}
       </SheetPanel>

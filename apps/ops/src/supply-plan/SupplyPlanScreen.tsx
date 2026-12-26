@@ -2,7 +2,6 @@
 // the forecast it was drafted from and the events the next one reads (docs/decisions/0182-the-events-calendar.md), a
 // view at a time. The plan is drafted again from the latest forecast from the page's head.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -165,7 +164,7 @@ function SupplyPlanLoaded(props: {
     <div className={form.screen}>
       {mayDraft && plan !== null && (
         <PageActions>
-          <Button icon={ACTION_ICONS.shoppingCart} variant="outline" size="small" busy={busy} onClick={draft}>
+          <Button variant="primary" busy={busy} onClick={draft}>
             {copy.draft}
           </Button>
         </PageActions>

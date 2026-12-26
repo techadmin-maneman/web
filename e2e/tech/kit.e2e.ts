@@ -150,6 +150,35 @@ test("reports the pieces not scanned missing, with the ones that came", async ({
   expect(writesTo(fake, "transfers/tr-1/receive")[0]?.body).toEqual({ units: ["MM-ESS-0000008-J"], rest: "missing" });
 });
 
+test("keeps scanning and reporting missing side by side, while the report is on its way too", async ({ page }) => {
+  withAKit(await fakeTech(page));
+  await page.route("**/transfers/tr-1/receive", () => new Promise(() => undefined));
+  await page.goto("/kit");
+  const coming = page.getByRole("region", { name: copy.coming.title });
+  await coming.getByRole("button", { name: copy.scan.camera }).click();
+  await coming.getByRole("button", { name: copy.scan.type }).click();
+  await coming.getByLabel(copy.scan.label).fill("MM-ESS-0000008-J");
+  await coming.getByLabel(copy.scan.label).press("Enter");
+  const missing = coming.getByRole("button", { name: copy.coming.reportMissing });
+  /** Each one's column and size, and how far below the other the second stands: a press may scroll the page. */
+  const places = async () => {
+    const scan = await coming.getByRole("button", { name: copy.scan.stop }).boundingBox();
+    const report = await missing.boundingBox();
+    if (scan === null || report === null) throw new Error("one of the two is not drawn");
+    return {
+      scan: [scan.x, scan.width, scan.height],
+      report: [report.x, report.width, report.height],
+      below: report.y - scan.y,
+    };
+  };
+  const stood = await places();
+  expect(stood.below, "on one line").toBe(0);
+  await missing.click();
+  await expect(missing).toHaveAttribute("aria-busy", "true");
+  await expect(missing.locator("[class*='spinner']")).toBeVisible();
+  expect(await places(), "where they stood").toEqual(stood);
+});
+
 // Labels lost or unreadable never hold a top-up back.
 test("receives a hair system's top-up whole without a scan", async ({ page }) => {
   const fake = await fakeTech(page);

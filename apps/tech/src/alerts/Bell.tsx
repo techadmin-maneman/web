@@ -3,7 +3,7 @@
 // address the browser renewed reaches it.
 
 import { GLYPHS } from "@maneman/brand/icons";
-import { IconLink } from "@maneman/ui/IconLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useEffect } from "react";
 import { api } from "../api.ts";
@@ -27,7 +27,5 @@ export function Bell() {
     });
   }, [pushKey]);
 
-  return (
-    <IconLink className={styles.bell} to="/alerts" d={GLYPHS.bell} size="md" label={copy.bell(unread)} count={unread} />
-  );
+  return <IconButton className={styles.bell} to="/alerts" d={GLYPHS.bell} label={copy.bell(unread)} count={unread} />;
 }

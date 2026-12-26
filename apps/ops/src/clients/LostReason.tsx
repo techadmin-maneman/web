@@ -2,7 +2,9 @@
 // a closed consultation, which Care may set, change or clear as the client tells them. The visit's row says it, and
 // the choice opens beside the page, so no box stands in the table.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
+import { FormActions } from "@maneman/ui/FormActions";
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select } from "@maneman/ui/Field";
 import { RowButton } from "@maneman/ui/Button";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -53,7 +55,7 @@ export function LostReasonButton({
   if (!mayChange || reasons === null || visit.type !== "consultation" || visit.outcome === null) return null;
   return (
     <RowButton
-      icon={ACTION_ICONS.pencil}
+      icon={VERBS.change}
       onClick={(event) => {
         onOpen(event.currentTarget);
       }}
@@ -106,6 +108,9 @@ export function LostReason({
           </Select>
         )}
       </Field>
+      <FormActions>
+        <CancelButton />
+      </FormActions>
       <Refused failed={failure} errors={copy.errors} boxes={["lost_reason"]} />
     </FormDrawer>
   );

@@ -1,7 +1,7 @@
 // "Not a client", beside Close in a chat's head (docs/decisions/0396-whoever-writes-is-a-lead.md): whoever wrote is a
 // supplier or a wrong number, so they are taken off the leads and the chat closes. Pressed again, it all comes back.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import type { Failure } from "@maneman/web-kit/refusal";
@@ -33,8 +33,9 @@ export function NotAClient(props: {
     });
   return (
     <Button
-      icon={ACTION_ICONS.userX}
-      variant={marked ? "primary" : "outline"}
+      icon={VERBS.takeOut}
+      variant="secondary"
+      chosen={marked}
       size="small"
       aria-pressed={marked}
       busy={busy}

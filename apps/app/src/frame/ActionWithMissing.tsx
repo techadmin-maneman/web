@@ -1,5 +1,5 @@
 // A form's one action with what it waits for beneath it (@maneman/ui/Missing; docs/prompts/client-redesign.md, "Copy"):
-// disabled while something is missing, which its line says, or while it is busy or otherwise held.
+// disabled while something is missing, which its line says, or while it is held; busy, it keeps the keyboard.
 
 import { Button, type ButtonSize, type ButtonVariant } from "@maneman/ui/Button";
 import { describedBy, Missing } from "@maneman/ui/Missing";
@@ -14,6 +14,8 @@ export function ActionWithMissing(props: {
   readonly busy?: boolean;
   /** Held for another reason than something missing: the hold run out, or offline. */
   readonly held?: boolean;
+  /** Another button's send is on its way: a press does nothing meanwhile, and it keeps its look. */
+  readonly settling?: boolean;
   readonly type?: "submit" | "button";
   readonly variant?: ButtonVariant;
   readonly size?: ButtonSize;
@@ -28,9 +30,10 @@ export function ActionWithMissing(props: {
         size={props.size ?? "action"}
         className={props.className}
         type={props.type ?? "button"}
-        disabled={waiting || props.busy === true || props.held === true}
+        disabled={waiting || props.held === true}
         aria-describedby={describedBy(props.id, waiting)}
         busy={props.busy}
+        settling={props.settling === true && !waiting && props.held !== true}
         onClick={props.onClick}
       >
         {props.children}

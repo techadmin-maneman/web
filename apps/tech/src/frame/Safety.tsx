@@ -60,7 +60,7 @@ function Sent({
         <p className={typeLook("secondary", styles.sentBody)}>{sent.safe ? copy.safeSaid : copy.sentBody}</p>
       </div>
       {!sent.safe && (
-        <Button variant="outline" size="action" onClick={onSafe}>
+        <Button variant="secondary" size="action" onClick={onSafe}>
           {copy.safe}
         </Button>
       )}
@@ -111,6 +111,10 @@ function SafetySheet({
               sub={copy.sosSub}
               holdingLabel={copy.keepHolding}
               describedBy={holdId}
+              busy={sending}
+              onTick={() => {
+                buzz();
+              }}
               onHeld={onSos}
             >
               {copy.sos}
@@ -130,11 +134,11 @@ function SafetySheet({
           </p>
         )}
         <div className={styles.calls}>
-          <ButtonLink variant="outline" size="action" href={`tel:+${OPS_NUMBER}`}>
+          <ButtonLink variant="secondary" size="action" href={`tel:+${OPS_NUMBER}`}>
             <Icon d={GLYPHS.phone} size="sm" />
             <span>{ops.call}</span>
           </ButtonLink>
-          <ButtonLink variant="outline" size="action" href="tel:112">
+          <ButtonLink variant="secondary" size="action" href="tel:112">
             <Icon d={GLYPHS.phone} size="sm" />
             <span>{copy.call112}</span>
           </ButtonLink>
@@ -213,7 +217,6 @@ export function Safety({
       <IconButton
         className={className}
         d={GLYPHS.shield}
-        size="lg"
         label={copy.open}
         onClick={() => {
           setOpen(true);

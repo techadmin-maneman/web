@@ -89,13 +89,6 @@
   align-self: flex-start;
 }
 
-/* The one document row, drawn as an entry's page draws a tax document. */
-
-.invoiceIcon {
-  flex-shrink: 0;
-  color: var(--ui-title);
-}
-
 .invoiceLine,
 .cancelled {
   margin: 0;

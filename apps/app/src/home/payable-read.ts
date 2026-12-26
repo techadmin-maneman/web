@@ -2,7 +2,7 @@
 // to say so and read again.
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { focusIfLost } from "@maneman/ui/arrival";
+import { focusIfLost, isFocusFree } from "@maneman/ui/arrival";
 import { useLoad, type Answered } from "@maneman/ui/useLoad";
 
 export function usePayableRead<T>(read: () => Promise<Answered<T>>) {
@@ -15,7 +15,7 @@ export function usePayableRead<T>(read: () => Promise<Answered<T>>) {
   // Try again goes once it has read: the focus it held goes to the link to pay, or to the page where nothing is to
   // pay, unless the person has moved on since.
   useLayoutEffect(() => {
-    const handOn = done && heldFocus.current && document.activeElement === document.body;
+    const handOn = done && heldFocus.current && isFocusFree();
     if (done) heldFocus.current = false;
     if (!handOn) return;
     if (pay.current === null) focusIfLost(document.querySelector("h1"), { preventScroll: true });

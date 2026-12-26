@@ -4,7 +4,7 @@
 // sent, and each run links to the board to move them. A run is reopened from its line, asked once.
 
 import { plainDay } from "@maneman/web-kit/plain-date";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { ChosenActions, ChooseLine, useChoosing, type ChosenAction, type Choosing } from "@maneman/ui/ChosenActions";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { isBlackoutReason } from "@rules/policy/blackouts.ts";
@@ -12,13 +12,12 @@ import { CheckWarning } from "@maneman/ui/CheckPanel";
 import { DateRangeField } from "@maneman/ui/DateRange";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
-import { buttonLook } from "@maneman/ui/Button";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { addDays, longDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useEffect, useState } from "react";
 import { type Blackout } from "../api.ts";
-import { OpsLink } from "../frame/Shell.tsx";
+import { OpsButtonLink } from "../frame/Shell.tsx";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
@@ -216,7 +215,7 @@ function useReopening(onReopened: (periods: readonly Period[]) => void): readonl
   if (useIsPhone() || !access.mayCall("POST /api/blackouts/remove")) return [];
   return [
     {
-      icon: ACTION_ICONS.calendarCheck,
+      icon: VERBS.restore,
       tone: "danger",
       ...copy.reopeningSeveral,
       ask: (periods) => copy.reopeningSeveral.ask(periods.map(periodWords)),
@@ -253,19 +252,20 @@ function PeriodRow({ period, choosing, mayRemove, mayShow, onRemoved }: PeriodRo
         {(shows || mayRemove) && (
           <FormActions>
             {shows && (
-              <OpsLink
-                className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
-                icon={ACTION_ICONS.arrowUpRight}
+              <OpsButtonLink
+                variant="secondary"
+                size="small"
+                icon={VERBS.goTo}
                 to={dispatchPath({ from: period.from })}
-                label={copy.showLabel(words)}
+                aria-label={copy.showLabel(words)}
               >
                 {copy.show}
-              </OpsLink>
+              </OpsButtonLink>
             )}
             {mayRemove && (
               <DeleteAction
                 beside
-                icon={ACTION_ICONS.calendarCheck}
+                icon={VERBS.restore}
                 name={words}
                 tone="danger"
                 words={copy.reopening}
@@ -336,7 +336,7 @@ export function Blackouts() {
     <Panel titleId="blackouts" title={copy.title}>
       {mayAdd && (
         <PageActions>
-          <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.formTitle}>
+          <DrawerButton variant="primary" label={copy.formTitle}>
             {(close) => (
               <CloseDays
                 today={closed.today}

@@ -2,7 +2,7 @@
 // and each finished visit's invoice. Their Payments tab draws them (./Payments.tsx), and an erased client's page
 // (./Erase.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { RowButton } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -262,7 +262,7 @@ function LinkTable({ links }: { links: readonly ClientPaymentLink[] }) {
                   <td className={ACTIONS}>
                     {url !== null && (
                       <RowButton
-                        icon={ACTION_ICONS.copy}
+                        icon={VERBS.copy}
                         aria-label={linkCopy.copyLabel(linkWhatOf(link))}
                         onClick={() => void copyOf(url)}
                       >

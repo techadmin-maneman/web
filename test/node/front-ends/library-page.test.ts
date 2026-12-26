@@ -34,6 +34,7 @@ const DRAWS_NOTHING = [
   "cssToken",
   "hold-open",
   "icon-actions",
+  "keyboard-kept",
   "lazyScreen",
   "media",
   "motion",
@@ -53,6 +54,7 @@ const DRAWS_NOTHING = [
   "useNearView",
   "useOneAtATime",
   "useOtpChallenge",
+  "usePressed",
   "useRowPanel",
   "useRowSelection",
   "useScreenTitle",
@@ -80,7 +82,6 @@ const OPEN_ALONE = [
   "calendar: pointer over",
   "calendar: keyboard focus",
   "forms: keyboard focus",
-  "photo-capture: pressed",
   "search-menu: pointer over",
   "time-grid: pointer over",
 ];

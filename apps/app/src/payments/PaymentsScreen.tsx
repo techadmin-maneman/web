@@ -115,9 +115,7 @@ function OwedRow({ owed, thisYear }: { owed: OwedPayment; thisYear: number }) {
         {owed.url === null ? (
           <span className={typeLook("secondary", styles.status)}>{copy.onItsWay}</span>
         ) : (
-          <span className={textLinkLook({ tone: "brass", className: typeLook("secondary", styles.payNow) })}>
-            {copy.pay}
-          </span>
+          <span className={textLinkLook({ className: typeLook("secondary", styles.payNow) })}>{copy.pay}</span>
         )}
       </span>
       <span className={styles.money}>

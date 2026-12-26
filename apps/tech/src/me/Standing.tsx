@@ -6,7 +6,7 @@
 
 import { ErrorRef } from "@maneman/ui/ErrorRef";
 import { SectionHead } from "@maneman/ui/SectionHead";
-import { TextButton } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
 import { type Loaded, useLoad } from "@maneman/ui/useLoad";
 import { fullMonth } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
@@ -34,7 +34,9 @@ function Waiting(props: { readonly loaded: Loaded<unknown>; readonly failed: str
   return (
     <div className={typeLook("secondary", styles.quiet)} role="alert">
       <p className={styles.failedLine}>{props.failed}</p>
-      <TextButton onClick={props.onRetry}>{me.retry}</TextButton>
+      <Button variant="secondary" size="small" inRow onClick={props.onRetry}>
+        {me.retry}
+      </Button>
       {props.loaded.requestId !== null && <ErrorRef requestId={props.loaded.requestId} words={reference} />}
     </div>
   );

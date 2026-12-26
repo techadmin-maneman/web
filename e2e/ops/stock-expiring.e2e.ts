@@ -170,7 +170,7 @@ test("holds every box while a write-off is sent, and keeps them where it is refu
   await drawer.getByLabel(stock.record.lossNote).fill("Cap left open");
   await drawer.getByRole("button", { name: stock.record.check }).click();
   await drawer.getByRole("button", { name: review.send }).click();
-  await expect(drawer.getByRole("button", { name: review.sending })).toBeDisabled();
+  await expect(drawer.getByRole("button", { name: review.sending })).toHaveAttribute("aria-busy", "true");
   for (const box of await drawer.locator("input, select, textarea").all()) await expect(box).toBeDisabled();
   await expect(drawer.getByRole("button", { name: CLOSE })).toHaveCount(0);
   await page.keyboard.press("Escape");

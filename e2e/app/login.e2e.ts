@@ -188,13 +188,13 @@ test("asks for one fresh code when the client taps for one twice", async ({ page
   const held = await holdOpen(page, "**/api/auth/otp");
   const fresh = page.getByRole("button", { name: appCopy.login.code.fresh });
   await fresh.click();
-  const liveWhileBusy = await fresh.isEnabled();
+  await expect(fresh).toHaveAttribute("aria-busy", "true");
   // Forced, because the tap this guards against is one the client makes whether it is taken or not.
   await fresh.click({ force: true });
 
   // The fresh code has landed, so any second request has been sent by now: they were let go together.
   await expect(page.getByRole("alert")).toHaveCount(0);
-  expect({ asked: held.asked(), liveWhileBusy }).toEqual({ asked: 1, liveWhileBusy: false });
+  expect(held.asked()).toBe(1);
   await enter(page, CODE);
   await expect(page.getByRole("heading", { name: appCopy.home.consultation.label })).toBeVisible();
 });

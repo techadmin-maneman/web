@@ -3,7 +3,7 @@
 // (apps/app/src/profile/AddressForm.tsx), its building search one session token for every keystroke and the save
 // (docs/decisions/0054-address-capture.md); an address typed without the search saves with no pin.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { errorText } from "@maneman/web-kit/refusal";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { hiddenLook } from "@maneman/ui/VisuallyHidden";
@@ -138,6 +138,18 @@ function FormTitle({ id }: { id: string }) {
   );
 }
 
+/** Cancel, then Save. */
+function FormFoot({ busy, onCancel }: { busy: boolean; onCancel: () => void }) {
+  return (
+    <div className={styles.actions}>
+      <CancelButton disabled={busy} onClick={onCancel} />
+      <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
+        {copy.save}
+      </Button>
+    </div>
+  );
+}
+
 interface GivenAddressProps {
   readonly clientId: string;
   /** The address they have, which the form opens with; null for none. */
@@ -235,10 +247,7 @@ export function GivenAddressForm({ clientId, address, onSaved, onCancel }: Given
         error={invalid.includes("line1") ? copy.invalid : null}
       />
       {ADDRESS_FIELDS.filter(({ part }) => part !== "line1").map(field)}
-      <div className={styles.actions}>
-        <SubmitButton busy={busy}>{busy ? copy.saving : copy.save}</SubmitButton>
-        <CancelButton disabled={busy} onClick={onCancel} />
-      </div>
+      <FormFoot busy={busy} onCancel={onCancel} />
       {problem !== null && <Refusal className={styles.error} said={problem} />}
     </form>
   );

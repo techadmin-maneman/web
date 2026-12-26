@@ -17,7 +17,7 @@ screen, and the two apps' tab bars in both, and chose Lucide's for all of them.
 ## Decision
 
 1. **Every icon is Lucide's** (1.70.0), its shapes copied into `packages/brand/icons.ts`, each joined into one path, and
-   drawn with the set's round caps at the set's strokes: 1.6, and 2 in the technician app. No package is added.
+   drawn with the set's round caps at the set's strokes, one a size. No package is added.
 2. **Four drawings stay:** WhatsApp's, LinkedIn's and Instagram's marks, which are theirs, and the before and after
    slider's handles.
 3. **Each keeps its size and its box**, so nothing on a screen moves: only the drawing in the box changes.

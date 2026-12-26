@@ -1,13 +1,13 @@
 // What a period's button opens (./DateRange.tsx): presets, the two days to type and a calendar, in the popover's two
 // months or a sheet's one. How a period is chosen in it is ./useChoosingDays.ts's.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { useEffect, useRef, type MouseEvent, type RefObject } from "react";
-import { Button } from "./Button.tsx";
+import { Button, RowButton } from "./Button.tsx";
 import { Calendar } from "./Calendar.tsx";
 import { NONE, presetsWithin, same, type DayRange, type Preset } from "./calendar-days.ts";
 import { classes } from "./classes.ts";
@@ -15,7 +15,6 @@ import { DATES } from "./date-words.ts";
 import { realDays } from "./period-words.ts";
 import { Field, TextInput } from "./Field.tsx";
 import { PickerSheet } from "./PickerSheet.tsx";
-import { TextButton } from "./TextLink.tsx";
 import { ToggleButton } from "./ToggleButton.tsx";
 import { useBeside } from "./useBeside.ts";
 import { useChoosingDays, type End, type RangeProps } from "./useChoosingDays.ts";
@@ -146,19 +145,19 @@ function RangePanel({ months, close, ...given }: RangeProps & { months: 1 | 2; c
             onOver={choosing.setOver}
           />
           <div className={styles.foot}>
-            <TextButton
-              tone="muted"
+            <RowButton
+              words
               disabled={start === null && same(range, cleared)}
               onClick={() => {
                 choosing.takeAndClose(cleared);
               }}
             >
               {say(DATES.clear)}
-            </TextButton>
+            </RowButton>
             <Button
               variant="primary"
               size="small"
-              icon={ACTION_ICONS.check}
+              icon={VERBS.done}
               onClick={() => {
                 const wrong = choosing.finish();
                 if (wrong !== null) boxes[wrong].current?.focus();

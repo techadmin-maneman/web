@@ -25,7 +25,7 @@ import styles from "./dispatch.module.css";
 import { Initials } from "@maneman/ui/Initials";
 import { Legend } from "./Grid.tsx";
 import { Icon } from "@maneman/ui/Icon";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { NoValue } from "@maneman/ui/NoValue";
 import { plainDay } from "@maneman/web-kit/plain-date";
 
@@ -123,10 +123,10 @@ function rowCells(props: Props, row: BoardRow, steps: readonly number[], visits:
         look: "free",
         children: (
           <Button
-            variant="outline"
+            variant="secondary"
             size="small"
             inRow
-            icon={ACTION_ICONS.plus}
+            icon={VERBS.add}
             onClick={() => {
               props.onLand(to);
             }}

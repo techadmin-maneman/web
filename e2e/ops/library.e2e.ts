@@ -460,11 +460,11 @@ test("downloads a file as it was uploaded, and says where it is missing", async 
         ? route.fulfill({ body: "as it was", contentType: "application/octet-stream" })
         : fails(404, "not_found")(route),
   });
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    button(await openItem(page, TONE.name), copy.downloadLabel("voice-and-tone.docx")).click(),
-  ]);
+  const fetching = button(await openItem(page, TONE.name), copy.downloadLabel("voice-and-tone.docx"));
+  const [download] = await Promise.all([page.waitForEvent("download"), fetching.click()]);
   expect(download.suggestedFilename()).toBe("voice-and-tone.docx");
+  // The drawer stays open until the download is done with.
+  await expect(fetching).not.toHaveAttribute("aria-busy", "true");
   await page.keyboard.press("Escape");
   const drawer = await openItem(page, QUESTIONS.name);
   await button(drawer, copy.downloadLabel("demo-questions.txt")).click();

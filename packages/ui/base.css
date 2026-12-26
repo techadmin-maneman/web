@@ -53,21 +53,35 @@
     --control-height: var(--btn-md);
     --small-height: var(--tap);
     --small-text: var(--type-secondary-size);
-    /* A button's words from its edges: the apps' 16 px, which the site widens for its own pages. */
-    --action-pad: var(--sp-16);
-    --control-pad: var(--sp-16);
+    --small-line: calc(20 / 15);
+    --small-weight: var(--weight-semibold);
+    --button-text: var(--type-body-size);
+    --button-line: calc(20 / 16);
+    /* A button's words from its edges, which the console draws in and the site widens for its own pages. */
+    --action-pad: var(--sp-24);
+    --control-pad: var(--sp-24);
     --small-pad: var(--sp-16);
+    /* A button that is only its icon (./IconButton.tsx): a finger's square, which the console draws in at a desk. */
+    --icon-button-md: var(--touch);
+    --icon-button-small: var(--touch);
+    --icon-button-ground: none; /* a screen's own beneath it, as over a photograph */
+    /* How many wait, on such a button's corner. */
+    --count-height: var(--icon-sm);
     /* An outline's edge on the ink, 3:1 or more on every ink ground (WCAG 1.4.11), where the boards draw a fainter line. */
     --edge-on-ink: var(--ink-line-strong);
-    /* An outlined button that cannot be used (./button.module.css): filled in the shade, unless a look leaves it
-       clear. */
-    --outline-off-ground: var(--ui-shade);
+    /* A second button that cannot be used (./button.module.css): unset, so it is filled in the shade where it stands,
+       unless a look leaves it clear. */
+    --outline-off-ground: initial;
     --outline-off-edge: transparent;
     /* A quiet button's edge: none, its fill parts it from the ground, unless a look draws one. */
     --ui-quiet-line: transparent;
     /* A text link's underline (./text-link.module.css): unset, so each link draws the line's colour where it
        stands, as the technician app's looks set theirs on a screen rather than the page; an app may set one. */
     --link-underline: initial;
+    /* Its words' colour and weight, and the mark of a new tab: unset, so they are the link's own; an app may set them. */
+    --link-text: initial;
+    --link-weight: initial;
+    --link-mark: initial;
     /* A consultation and fit in one visit's edge (./DayTimeline.tsx): unset, so it is a consultation's, unless the
        app's look gives the kind its own. */
     --visit-one-visit-edge: initial;
@@ -128,8 +142,6 @@
     --day-column-hour: 0;
     /* How far above the window's foot a toast sits (./Toast.tsx): an app with a bar there sets it higher. */
     --toast-lift: var(--sp-24);
-    /* A filled button's edge: none, unless the app draws its filled buttons edged as its outlined ones are. */
-    --filled-edge: 0;
     /* The eight text styles' sizes, and their lines as a ratio of them (./type.module.css): both apps', which the
        console sets smaller and the site, for its titles, larger. */
     --type-display-size: var(--fs-56);
@@ -298,9 +310,6 @@
     /* The picture's height and its ground before it shows: 4:3 on the ink, unless a screen sets its own. */
     --scan-height: auto;
     --scan-ground: var(--ink);
-    /* A button held to act (./HoldButton.tsx): its ground, and the fill that crosses it as it is held. */
-    --hold-ground: var(--sos-900);
-    --hold-fill: var(--red-700);
     /* A list row's lead column (./list-row.module.css), and the weight of its title. */
     --row-lead-colour: var(--ui-text-muted);
     --row-lead-wrap: nowrap;
@@ -349,6 +358,7 @@
     /* A sheet's panel (./Sheet.tsx): a card's white, unless the app's look sets its own. */
     --sheet-ground: var(--ui-raised);
     --sheet-text: var(--ui-text);
+    --sheet-ring: var(--ink); /* the keyboard's ring there, also in a sheet a navy card opened */
   }
 
   /* The body style (./type.module.css), its figures one width each, so a column of amounts lines up digit under digit. */

@@ -2,7 +2,7 @@
 // office and CIN, the GSTIN and where the supplier delivers, which a manager sets once and each printed order carries.
 // Once set, each line changes where it reads (docs/decisions/0212-editing-in-place.md), the rest sent as they stand.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { classes } from "@maneman/ui/classes";
 import { Notice } from "@maneman/ui/Notice";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -189,7 +189,7 @@ export function Letterhead({ orders, onSaved }: { orders: Orders; onSaved: (next
   if (letter !== null) {
     return (
       <PageActions>
-        <DrawerButton icon={ACTION_ICONS.fileText} label={copy.title}>
+        <DrawerButton icon={VERBS.change} label={copy.title}>
           {() => <LetterheadRows letter={letter} onSaved={onSaved} />}
         </DrawerButton>
       </PageActions>
@@ -199,7 +199,7 @@ export function Letterhead({ orders, onSaved }: { orders: Orders; onSaved: (next
     <Notice className={styles.letterheadNotice}>
       <span className={styles.letterheadNote}>
         {copy.missing}{" "}
-        <DrawerButton icon={ACTION_ICONS.fileText} label={copy.set} title={copy.title}>
+        <DrawerButton size="small" icon={VERBS.change} label={copy.set} title={copy.title}>
           {(close) => (
             <SetLetterhead
               onSaved={(next, said) => {

@@ -2,7 +2,7 @@
 // itself, who snoozed it, and Unsnooze, which puts it back on the list now. At a desk a table; on a phone a list whose
 // row opens the same in a drawer.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { Drawer } from "@maneman/ui/Drawer";
@@ -87,8 +87,8 @@ function Unsnooze(props: {
   if (!useAccess().reaches(taskNeed(group, "act"))) return null;
   return (
     <Button
-      icon={ACTION_ICONS.undo2}
-      variant={props.primary === true ? "primary" : "outline"}
+      icon={VERBS.restore}
+      variant={props.primary === true ? "primary" : "secondary"}
       size="small"
       busy={props.waking.busy}
       aria-label={copy.backLabel(tasks.groups[group], subjectOf(group, task))}

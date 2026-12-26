@@ -180,11 +180,11 @@ export function AddressForm({
         </TextLink>
       )}
       <div className={styles.row}>
-        <Button variant="primary" size="control" className={styles.primary} type="submit" disabled={busy}>
+        <Button variant="primary" size="control" className={styles.primary} type="submit" busy={busy}>
           {saveLabel}
         </Button>
         {onCancel !== undefined && (
-          <Button variant="quiet" size="control" className={styles.secondary} onClick={onCancel}>
+          <Button variant="secondary" size="control" className={styles.secondary} onClick={onCancel}>
             {copy.form.cancel}
           </Button>
         )}

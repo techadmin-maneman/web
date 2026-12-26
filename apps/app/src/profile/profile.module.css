@@ -96,10 +96,7 @@
   min-width: fit-content;
 }
 
-/*
- * The profile's buttons (packages/ui/Button.tsx), all 48 px (size="control"). The outlined ones are edged
- * in the paper's own line, lighter than the shared ink edge, as the account section draws them.
- */
+/* The profile's buttons (packages/ui/Button.tsx), all 48 px (size="control"). */
 .primary {
   flex: 1;
   width: 100%;
@@ -232,7 +229,7 @@ a.secondary {
   margin-top: var(--sp-4);
 }
 
-/* Deletion's first step, the width of the page, in red's outline. */
+/* Deletion's first step, the width of the page, in red words. */
 .request {
   width: 100%;
   margin-top: var(--sp-12);

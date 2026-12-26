@@ -13,6 +13,19 @@ import { WholeWords } from "./WholeWords.tsx";
 /** A title with no letter in it: a client's number, where they have given no name. */
 const isNumber = (title: ReactNode): boolean => typeof title === "string" && !/\p{L}/u.test(title);
 
+/** A word that may not fit a phone's line at the title's own size beside an action: "Technicians", "Purchasing". */
+const hasLongWord = (title: ReactNode): boolean => typeof title !== "string" || /\S{9}/.test(title);
+
+/** The class for the room a title's longest word needs at the title's own size, in letters: an "m" or a "w" is two. */
+function lengthOf(title: ReactNode): string | undefined {
+  if (typeof title !== "string") return styles.eleven;
+  const letters = (word: string) => word.length + (word.match(/[mw]/gi) ?? []).length;
+  const longest = Math.max(...title.split(/\s+/).map(letters));
+  if (longest > 10) return styles.eleven;
+  if (longest === 10) return styles.ten;
+  return longest < 8 ? styles.short : undefined;
+}
+
 /** The page's title, as its head shows it, for a panel beneath to know it is titled the same (./Panel.tsx). */
 export const PageTitle = createContext<ReactNode>(null);
 
@@ -33,7 +46,7 @@ export function PageHeader({
   readonly title: ReactNode;
   /** The heading, which takes the keyboard as another page opens. */
   readonly titleRef?: Ref<HTMLHeadingElement>;
-  /** On a phone, small for words in a name's place or a long word, smaller for the longest; long, only on a short line. */
+  /** On a phone, small for words in a name's place or a long word, smaller for the longest; long, a long word only on a short line. */
   readonly smallTitle?: "long" | "small" | "smaller" | undefined;
   /** Before the title, as a client's initials. */
   readonly mark?: ReactNode;
@@ -53,6 +66,7 @@ export function PageHeader({
   readonly tabs?: ReactNode;
   readonly className?: string | undefined;
 }) {
+  const small = smallTitle === "long" && !hasLongWord(title) ? undefined : smallTitle;
   return (
     <div className={classes(styles.header, className)}>
       {crumbs}
@@ -64,7 +78,12 @@ export function PageHeader({
             <h1
               className={typeLook(
                 "page",
-                classes(styles.title, isNumber(title) && styles.number, smallTitle && styles[smallTitle]),
+                classes(
+                  styles.title,
+                  isNumber(title) && styles.number,
+                  smallTitle === "long" && lengthOf(title),
+                  small && styles[small],
+                ),
               )}
               ref={titleRef}
               tabIndex={-1}

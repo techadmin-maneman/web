@@ -5,7 +5,6 @@
 
 import type { Ref } from "react";
 import { TextLink } from "@maneman/ui/TextLink";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { rupees } from "@maneman/web-kit/money";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { api, type CustomOrder } from "../api.ts";
@@ -34,9 +33,8 @@ function Line({
         <>
           <p className={typeLook("body")}>{copy.awaitingPayment}</p>
           {order.pay_url !== null && (
-            <TextLink ref={pay} tone="brass" className={styles.promptLink} href={order.pay_url} newTab>
+            <TextLink ref={pay} className={styles.promptLink} href={order.pay_url} newTab>
               <span>{copy.pay(rupees(order.amount))}</span>
-              <VisuallyHidden>{`, ${copy.newTab}`}</VisuallyHidden>
             </TextLink>
           )}
         </>

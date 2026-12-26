@@ -2,7 +2,6 @@
 // what it took and the client's words, and Refund or Uphold, each with a note
 // (docs/decisions/0096-a-no-shows-charge-and-its-dispute.md). The client is told the ruling, never the note.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -25,6 +24,7 @@ import { typeLook } from "@maneman/ui/type";
 import shared from "./no-shows.module.css";
 import styles from "./disputes.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
+import { usePressed } from "@maneman/ui/usePressed";
 import { paymentsApi } from "./payments-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
@@ -122,6 +122,7 @@ function Dispute({ each, now, may, onRuled }: DisputeProps) {
 
   const sending = step.kind === "sending";
   const noReason = reason.trim() === "";
+  const pressed = usePressed(sending);
   // Not "dispute-…", which is the queue row's own id, and the address a task links to.
   const titleId = `dispute-title-${each.id}`;
   return (
@@ -159,23 +160,11 @@ function Dispute({ each, now, may, onRuled }: DisputeProps) {
           </Field>
           <div className={shared.actions} role="group" aria-label={copy.ruling}>
             {may.refund && (
-              <Button
-                icon={ACTION_ICONS.banknoteArrowDown}
-                variant="primary"
-                size="small"
-                disabled={sending || noReason}
-                onClick={() => void rule("refunded")}
-              >
+              <Button variant="primary" size="small" {...pressed("refund", () => rule("refunded"), noReason)}>
                 {copy.refund}
               </Button>
             )}
-            <Button
-              icon={ACTION_ICONS.circleCheck}
-              variant="outline"
-              size="small"
-              disabled={sending || noReason}
-              onClick={() => void rule("upheld")}
-            >
+            <Button words variant="secondary" size="small" {...pressed("uphold", () => rule("upheld"), noReason)}>
               {copy.uphold}
             </Button>
           </div>

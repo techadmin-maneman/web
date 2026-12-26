@@ -322,7 +322,7 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
       STATES.chosen,
       () => (
         <SelectionBar count={2} onClear={nothing}>
-          <Button variant="outline" size="control">
+          <Button variant="secondary" size="control">
             {ACTS.send}
           </Button>
         </SelectionBar>

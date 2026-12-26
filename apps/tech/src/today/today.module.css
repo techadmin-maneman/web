@@ -131,10 +131,7 @@
 }
 
 .dayView {
-  display: inline-flex;
-  align-items: center;
   min-height: var(--tech-min);
-  color: var(--ui-text);
 }
 
 /*

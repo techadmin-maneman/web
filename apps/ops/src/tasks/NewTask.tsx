@@ -2,8 +2,8 @@
 // for, a client if it is about one, when it is due, and whose it is. Written, it is on that department's board; one
 // about no client is in the city chosen in the header, or here where the header names none.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { CancelButton } from "@maneman/ui/CancelButton";
+import { Button } from "@maneman/ui/Button";
 import { Drawer } from "@maneman/ui/Drawer";
 import { DateInput, Field, Select, TextInput } from "@maneman/ui/Field";
 import { TimePicker } from "@maneman/ui/TimePicker";
@@ -248,9 +248,10 @@ export function NewTask(props: {
       }}
       foot={
         <div className={styles.footEnd}>
-          <SubmitButton icon={ACTION_ICONS.plus} busy={busy}>
-            {busy ? copy.adding : copy.add}
-          </SubmitButton>
+          <CancelButton />
+          <Button type="submit" variant="primary" busy={busy} busyLabel={copy.adding}>
+            {copy.add}
+          </Button>
         </div>
       }
     >

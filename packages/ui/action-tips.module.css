@@ -17,13 +17,19 @@
     left: var(--tip-x);
     max-width: var(--skeleton-card);
     margin: 0;
-    padding: var(--sp-4) var(--sp-8);
+    padding: calc(var(--sp-12) / 2) calc(var(--sp-20) / 2);
     border: 0;
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-inner);
     background: var(--ui-title);
     color: var(--ui-raised);
+    font-size: var(--fs-12);
+    font-weight: var(--weight-medium);
+    line-height: calc(16 / 12);
     pointer-events: none;
     overflow-wrap: anywhere;
+    animation: var(--fade);
+
+    --less-motion: var(--fade);
   }
 
   /* An action's name, then what it waits for while it cannot act, each on its own line. */

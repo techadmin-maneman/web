@@ -112,6 +112,8 @@ test("Refer: the invite, the house card, the preview, and the empty tracker", as
   await expect(page.getByText(/discount/i)).toHaveCount(0);
   // Nobody fitted yet, so no heading over an empty list.
   await expect(page.getByRole("heading", { name: appCopy.refer.fittedTitle })).toHaveCount(0);
+  // Only the page scrolls, inside the frame: words that are only read out never stretch the window past the phone.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBe(0);
 
   await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
   const sheet = page.getByRole("dialog", { name: appCopy.refer.card.title });
