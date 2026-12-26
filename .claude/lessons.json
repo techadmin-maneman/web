@@ -8083,6 +8083,35 @@
    "added": "2026-12-25",
    "ref": "test/node/architecture/cancel-size.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M693",
+   "class": "ui",
+   "triggers": [
+    "focus",
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a page-wide helper that acts after a few frames where a screen has not: a screen drawn later than that, on a busy machine, still gets its own way",
+   "source": "CI on #1190",
+   "added": "2026-12-26",
+   "ref": "test/node/architecture/keyboard-handed-on.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M694",
+   "class": "tests",
+   "triggers": [
+    "tests",
+    "mocks"
+   ],
+   "check": "automated",
+   "text": "a browser fake set after another (page.clock after a stubbed timer) puts its own back: ask the page that the fake still holds before the picture",
+   "source": "CI on #1190",
+   "added": "2026-12-26",
+   "ref": "e2e/kit/pictures.kit.ts",
+   "automate": "visual"
   }
  ]
 }
