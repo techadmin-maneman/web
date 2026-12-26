@@ -120,7 +120,7 @@ export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/tech/src": 1,
   "apps/tech/src/alerts": 1,
   "apps/tech/src/camera": 1,
-  "apps/tech/src/frame": 3,
+  "apps/tech/src/frame": 2,
   "apps/tech/src/guides": 4,
   "apps/tech/src/job": 4,
   "apps/tech/src/kit": 7,
