@@ -170,14 +170,15 @@ test.describe("a file of pincodes", () => {
       await expect(page.getByText(served.errors.not_ready)).toHaveCount(0);
     });
 
-  test("says what a refused launch waits for in line with its button", async ({ page }) => {
+  test("says what a refused launch still needs at its box, once pressed", async ({ page }) => {
     await open(page, "/settings/areas", { "POST /api/service-area": fails(409, "not_ready", ["110024"]) });
     await upload(page, "pincode,served,launch_on\n110024,yes,\n");
     await page.getByRole("button", { name: served.upload.apply }).click();
     await page.getByRole("button", { name: "Save and send to 3" }).click();
-    const button = await page.getByRole("button", { name: areasCopy.areas.notReady.launch }).boundingBox();
-    const waits = await page.getByText(WAITING_FOR.reason, { exact: true }).boundingBox();
-    expect(waits?.x).toBe(button?.x);
+    await page.getByRole("button", { name: areasCopy.areas.notReady.launch }).click();
+    const box = page.getByLabel(areasCopy.areas.notReady.label);
+    await expect(box).toBeFocused();
+    await expect(box).toHaveAccessibleDescription(WAITING_FOR.reason);
   });
 
   test("keeps the launch a pincode was refused as a file is given and removed", async ({ page }) => {

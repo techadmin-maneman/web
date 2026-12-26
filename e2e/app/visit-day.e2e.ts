@@ -135,7 +135,7 @@ test("offers no new version, and loads none, over a sign-off begun", async ({ pa
   await askedToSignOff(page);
   const offered = page.locator("[data-messages]").getByText(appCopy.update.line);
   await expect(offered).toBeVisible();
-  const check = page.getByRole("button", { name: live.signOff.checks.hairline });
+  const check = page.getByRole("checkbox", { name: live.signOff.checks.hairline });
   await check.click();
   await expect(offered).toHaveCount(0);
   await awayAndBack(page);
