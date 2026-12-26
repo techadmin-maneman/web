@@ -111,6 +111,16 @@ describe("the keyboard, once a pressed button has gone", () => {
     expect(isFocusFree()).toBe(false);
   });
 
+  it("is left on that heading a moment later, whatever a screen asks then", async () => {
+    byId("out").focus();
+    byId("row").remove();
+    await settled();
+    await new Promise((done) => setTimeout(done, 250));
+    expect(isFocusFree()).toBe(false);
+    focusIfLost(document.querySelector("h1"));
+    expect(document.activeElement).toBe(byId("on"));
+  });
+
   it("is not taken from where the person has gone since", async () => {
     byId("out").focus();
     byId("row").remove();

@@ -228,7 +228,7 @@ describe("a sheet only its cross closes", () => {
   };
   const letGo = (sheet: HTMLDialogElement) => {
     act(() => {
-      sheet.querySelector("button")?.click();
+      sheet.querySelector("button")?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
     });
   };
 
@@ -252,6 +252,7 @@ describe("a sheet only its cross closes", () => {
     vi.advanceTimersByTime(700);
     letGo(sheet);
     expect(closed).toBe(0);
+    press(sheet);
     letGo(sheet);
     expect(closed).toBe(1);
   });
@@ -264,5 +265,122 @@ describe("a sheet only its cross closes", () => {
     letGo(sheet);
     expect(closed).toBe(0);
     expect(sheet.open).toBe(true);
+  });
+});
+
+describe("a sheet that says something new", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  let pressed: number;
+  const count = () => {
+    pressed += 1;
+  };
+  const says = (now: string): HTMLButtonElement => {
+    act(() => {
+      root.render(
+        createElement(
+          Sheet,
+          { title: "Title", closeLabel: "Close", says: now, onClose },
+          createElement("button", { id: "act", onClick: count }, now),
+        ),
+      );
+    });
+    const button = document.querySelector<HTMLButtonElement>("#act");
+    if (button === null) throw new Error("No button");
+    return button;
+  };
+  const on = (target: Element, event: Event) => {
+    act(() => {
+      target.dispatchEvent(event);
+    });
+  };
+  const down = (target: Element) => {
+    on(target, new MouseEvent("pointerdown", { bubbles: true }));
+  };
+  const up = (target: Element) => {
+    on(target, new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+  };
+  const key = (target: Element, name: string, repeat = false) => {
+    on(target, new KeyboardEvent("keydown", { key: name, bubbles: true, repeat }));
+  };
+  const clicked = (target: HTMLElement) => {
+    act(() => {
+      target.click();
+    });
+  };
+
+  beforeEach(() => {
+    pressed = 0;
+  });
+
+  it("takes no press begun before it, though it is let go long after", () => {
+    down(says("one"));
+    const after = says("two");
+    vi.advanceTimersByTime(5000);
+    up(after);
+    expect(pressed).toBe(0);
+    down(after);
+    up(after);
+    expect(pressed).toBe(1);
+  });
+
+  it("takes none that began outside it, meant for what was there before it", () => {
+    const button = says("one");
+    vi.advanceTimersByTime(600);
+    up(button);
+    expect(pressed).toBe(0);
+  });
+
+  it.each([0, 499])("takes none %i ms after it, and one begun half a second after", (soon) => {
+    says("one");
+    vi.advanceTimersByTime(600);
+    const after = says("two");
+    vi.advanceTimersByTime(soon);
+    down(after);
+    vi.advanceTimersByTime(200);
+    up(after);
+    expect(pressed).toBe(0);
+    vi.advanceTimersByTime(500);
+    down(after);
+    up(after);
+    expect(pressed).toBe(1);
+  });
+
+  it("keeps a link refused from being followed, and a press outside from closing it", () => {
+    const sheet = says("one").closest("dialog");
+    if (sheet === null) throw new Error("No sheet");
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 });
+    on(says("one"), click);
+    expect(click.defaultPrevented).toBe(true);
+    pressOutside(sheet);
+    told(sheet);
+    expect(closed).toBe(0);
+  });
+
+  it("holds a key to the same, a key held down included, and takes a screen reader's press once it could be read", () => {
+    says("one");
+    vi.advanceTimersByTime(600);
+    key(says("one"), "Enter");
+    const after = says("two");
+    vi.advanceTimersByTime(600);
+    key(after, "Enter", true);
+    clicked(after);
+    expect(pressed).toBe(0);
+    clicked(after);
+    expect(pressed).toBe(1);
+  });
+
+  it("takes a press as it says the same", () => {
+    says("one");
+    vi.advanceTimersByTime(600);
+    const button = says("one");
+    down(button);
+    up(says("one"));
+    expect(pressed).toBe(1);
   });
 });

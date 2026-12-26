@@ -69,10 +69,12 @@ test("an SOS held for three seconds goes with the visit and where the phone is, 
   await expect.poll(() => fake.writes.filter((write) => write.path === closer).length).toBe(1);
   expect(fake.writes.filter((write) => write.path === "/api/tech/sos")).toHaveLength(1);
 
-  await page.getByRole("button", { name: safety.safe }).click();
-  await expect(page.getByText(safety.safeSaid)).toBeVisible();
+  await expect(async () => {
+    await page.getByRole("button", { name: safety.safe }).click({ timeout: 500 });
+    await expect(page.getByText(safety.safeSaid)).toBeVisible({ timeout: 300 });
+  }).toPass();
   // Opened again, the sheet says where the SOS stands, and the SOS is there to raise again.
-  await page.getByRole("button", { name: safety.close }).click();
+  await closeUnsent(page);
   await page.getByRole("button", { name: safety.open }).click();
   await expect(page.getByText(safety.safeSaid)).toBeVisible();
   await hold(page, 3400);
@@ -90,7 +92,7 @@ test("starts afresh once ops have handled the SOS", async ({ page }) => {
   await expect(page.getByText(safety.sentBody)).toBeVisible();
 
   fake.sos = null;
-  await page.getByRole("button", { name: safety.close }).click();
+  await closeUnsent(page);
   await page.getByRole("button", { name: safety.open }).click();
   await expect(sos(page)).toBeVisible();
   await expect(page.getByText(safety.sentBody)).toHaveCount(0);
@@ -118,7 +120,7 @@ test("still says the location is shared once a check-in made with no signal land
   await expect(page.getByRole("heading", { level: 1, name: techCopy.notHome.door.title })).toBeVisible();
   await page.getByRole("button", { name: safety.open }).click();
   await expect(page.getByText(safety.sharing)).toBeVisible();
-  await page.getByRole("dialog", { name: safety.title }).getByRole("button", { name: safety.close }).click();
+  await closeUnsent(page);
 
   // Signal back: the check-in lands on the same screen, and leaves the outbox.
   fake.online = true;
@@ -162,8 +164,7 @@ test("the sheet closes while an SOS is on its way, and one that cannot go opens 
   });
   await hold(page, 3400);
   await expect(page.getByRole("status").filter({ hasText: safety.sending })).toBeVisible();
-  await page.getByRole("button", { name: safety.close, exact: true }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await closeUnsent(page);
   refuse(undefined);
   await expect(page.getByRole("alert").filter({ hasText: safety.failed })).toBeVisible();
   await closeUnsent(page);
@@ -175,14 +176,16 @@ test("an I'm safe that cannot go says to call ops, and forgets it for the next S
   await hold(page, 3400);
   await expect(page.getByText(safety.sentBody)).toBeVisible();
   fake.sosRefused = true;
-  await page.getByRole("button", { name: safety.safe }).click();
-  await expect(page.getByRole("alert").filter({ hasText: safety.safeFailed })).toBeVisible();
+  await expect(async () => {
+    await page.getByRole("button", { name: safety.safe }).click({ timeout: 500 });
+    await expect(page.getByRole("alert").filter({ hasText: safety.safeFailed })).toBeVisible({ timeout: 300 });
+  }).toPass();
   await expect(page.getByText(safety.safeSaid)).toHaveCount(0);
 
   // Ops handle it; a new SOS on the same screen says nothing of the failed word before it.
   fake.sosRefused = false;
   fake.sos = null;
-  await page.getByRole("button", { name: safety.close }).click();
+  await closeUnsent(page);
   await page.getByRole("button", { name: safety.open }).click();
   await hold(page, 3400);
   await expect(page.getByText(safety.sentBody)).toBeVisible();

@@ -2,8 +2,15 @@
 // (WCAG 2.4.3): its heading takes the focus that the tap which changed it has left on nothing. Each app names the
 // screen in the browser's title in its own words.
 
-/** The heading the page gave the focus to, where no screen had yet (./keyboard-kept.ts). */
+/** How long a heading the page gave the focus to waits for a slow screen's own way on, in milliseconds. */
+const MEANWHILE = 200;
+
+/**
+ * The heading the page gave the focus to, where no screen had yet (./keyboard-kept.ts). Only for a moment: after it the
+ * person is reading there, and a list read again later must not take them away.
+ */
 let meanwhile: HTMLElement | null = null;
+let passes: ReturnType<typeof setTimeout> | undefined;
 
 /**
  * Whether a screen may hand the focus on: it is on nothing, or where the page put it meanwhile, as a busy phone or desk
@@ -30,6 +37,12 @@ export function focusIfLost(heading: HTMLElement | null, options?: FocusOptions)
 
 /** As focusIfLost, for the page rather than a screen: a screen that hands the focus on later still may. */
 export function focusMeanwhile(heading: HTMLElement | null): void {
+  if (heading === null || heading === document.activeElement) return;
   focusIfLost(heading, { preventScroll: true });
-  meanwhile = document.activeElement === heading ? heading : null;
+  if (heading !== document.activeElement) return;
+  meanwhile = heading;
+  clearTimeout(passes);
+  passes = setTimeout(() => {
+    meanwhile = null;
+  }, MEANWHILE);
 }

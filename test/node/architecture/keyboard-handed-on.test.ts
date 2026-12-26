@@ -16,8 +16,33 @@ const ASKS_AGAIN = [
   "packages/ui/keyboard-kept.ts",
 ];
 
-/** Those that ask by hand and may: both within a frame, before the page gives the keyboard to a heading. */
-const BY_HAND = ["packages/ui/Dialog.tsx", "packages/ui/States.tsx"];
+/**
+ * Every file that reads what has the keyboard, a name it is read into included. Any other asks isFocusFree
+ * (packages/ui/arrival.ts), or is added here with why it need not.
+ */
+const READS = [
+  // As it is pressed, or whether one control of its own has it.
+  "apps/app/src/home/ReadFailed.tsx",
+  "apps/ops/src/dispatch/PhoneVisits.tsx",
+  "apps/ops/src/flows/FlowScreen.tsx",
+  "apps/ops/src/lib/focus-head.ts",
+  "apps/ops/src/lib/go-on-from.ts",
+  "apps/ops/src/lib/older-pages.ts",
+  "apps/ops/src/tasks/AskDecision.tsx",
+  "apps/tech/src/steps/ProfileFields.tsx",
+  "packages/ui/DateRangePanel.tsx",
+  "packages/ui/hold-open.ts",
+  // Beside the shared question: a button of its own let go of first; a press that has the keyboard still.
+  "apps/ops/src/clients/BookVisit.tsx",
+  "apps/ops/src/lib/useListKeyboard.ts",
+  // A page just come to, whose heading is the one the page would give it to.
+  "apps/ops/src/frame/Shell.tsx",
+  // A box held while its drawer sends: the page moves nothing while it stands, and once it goes the drawer is first.
+  "packages/ui/Dialog.tsx",
+  // The next frame, before the page's third.
+  "packages/ui/States.tsx",
+  "packages/ui/arrival.ts",
+].sort();
 
 const ASKS = new Set(["focusIfLost", "focusMeanwhile", "isFocusFree"]);
 
@@ -93,13 +118,10 @@ describe("the keyboard, once a pressed button has gone", () => {
 
   // The page gives the keyboard to a heading where a screen is slow to; asked by hand, that screen would leave it there.
   it("is asked for by isFocusFree, where the page keeps it", () => {
-    const byHand = FILES.filter((file) => !file.startsWith("site/")).filter((file) => {
-      const source = readFileSync(file, "utf8");
-      if (!source.includes("activeElement")) return false;
-      const parsed = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-      return nodesIn(parsed).some(asksByHand);
-    });
-    expect(byHand).toEqual(BY_HAND);
+    const reads = FILES.filter((file) => !file.startsWith("site/")).filter((file) =>
+      readFileSync(file, "utf8").includes("activeElement"),
+    );
+    expect(reads.sort()).toEqual(READS);
   });
 
   it.each(["app", "ops", "tech"])("is kept on every screen of %s, whatever its press takes away", (app) => {

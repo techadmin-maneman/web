@@ -220,14 +220,16 @@ it("is asked for at once as the app is in front again, not after the wait it was
 
 it("says after five seconds that it is on its way still, its sheet closed, with both calls, and once", async () => {
   await held(unanswered);
+  await pass(500);
   close();
   await pass(4_900);
   expect(sheet()).toBeNull();
   await pass(100);
   expect(sheet()?.textContent).toContain(safety.sending);
   expect(sheet()?.querySelectorAll('a[href^="tel:"]')).toHaveLength(2);
+  await pass(500);
   close();
-  await pass(13_500);
+  await pass(12_500);
   expect(sheet()).toBeNull();
   await pass(500);
   expect(sheet()?.textContent).toContain(safety.failed);
@@ -264,6 +266,17 @@ it("holds the page from loading again while it is on its way, and until its fail
   expect(sheet()?.textContent).toContain(safety.failed);
   expect(isFree()).toBe(false);
   await pass(600);
+  close();
+  expect(sheet()).toBeNull();
+  expect(isFree()).toBe(true);
+});
+
+it("holds the page once it has gone too, until the sheet that says so is closed", async () => {
+  raise = takes;
+  await held(known);
+  await pass(600);
+  expect(sheet()?.textContent).toContain(safety.sentBody);
+  expect(isFree()).toBe(false);
   close();
   expect(sheet()).toBeNull();
   expect(isFree()).toBe(true);

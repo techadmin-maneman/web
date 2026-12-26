@@ -4,9 +4,9 @@
 // and every message while someone pays (packages/ui/Messages.tsx).
 
 /**
- * An act under way: a payment, from the press on Pay to its answer; an SOS on its way, or one that failed and is not yet read; the camera, one photograph after
- * another; a visit being signed off; a photograph being kept or sent; and any write the API has not answered. Words
- * typed and not sent are the seventh, seen by themselves.
+ * An act under way: a payment, from the press on Pay to its answer; an SOS, until what became of it is read; the camera,
+ * one photograph after another; a visit being signed off; a photograph being kept or sent; and any write the API has not
+ * answered. Words typed and not sent are the seventh, seen by themselves.
  */
 export type Act = "paying" | "sos" | "camera" | "signOff" | "keeping" | "sending";
 
