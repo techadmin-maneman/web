@@ -11,13 +11,40 @@ import { areas } from "../content.ts";
 import { CitiesWaiting } from "./cities-waiting.ts";
 import { newlyServed, OffCities, servedIn, switchedOnBy } from "./off-cities.tsx";
 
-/** How the changes sent from the page went: the last taken, and the last refused, each said until another is made. */
-export interface Went {
-  readonly saved: { readonly nth: number; readonly changed: number; readonly alerted: number } | null;
-  readonly failed: { readonly code: string; readonly changes: readonly AreaChange[] } | null;
+export interface Refused {
+  readonly code: string;
+  readonly changes: readonly AreaChange[];
+  /** The pincodes, where others were sent beside them. */
+  readonly of: string | null;
 }
 
-const NOTHING: Went = { saved: null, failed: null };
+/** How the changes sent from the page went: the last taken, and those refused, each said until another is made. */
+export interface Went {
+  readonly saved: {
+    readonly nth: number;
+    readonly changed: number;
+    readonly alerted: number;
+    readonly of: string | null;
+  } | null;
+  readonly failed: readonly Refused[];
+}
+
+const NOTHING: Went = { saved: null, failed: [] };
+
+/** Tells saves sent close together apart: each by its pincodes, for as long as any of them is out. */
+function useCrowd() {
+  const crowd = useRef({ out: 0, isCrowded: false });
+  return (changes: readonly AreaChange[]) => {
+    const now = crowd.current;
+    if (now.out === 0) now.isCrowded = false;
+    now.out += 1;
+    if (now.out > 1) now.isCrowded = true;
+    return (): string | null => {
+      now.out -= 1;
+      return now.isCrowded ? areas.served.named(changes.map((each) => each.pincode)) : null;
+    };
+  };
+}
 
 /** Changes waiting on ops's yes: the launch check where they would message people, else the bar's own question. */
 interface Asking {
@@ -44,6 +71,7 @@ export type ChangePincodes = (change: (now: readonly ServedPincode[]) => readonl
 
 export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: ChangePincodes, onSaved: () => void) {
   const [went, setWent] = useState(NOTHING);
+  const joins = useCrowd();
   const [asking, setAsking] = useState<Asking | null>(null);
   /** How the question's own changes stand: on their way, or refused. */
   const [answer, setAnswer] = useState<{ readonly code: string | null } | null>(null);
@@ -64,7 +92,9 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
     const serving = servedIn(pincodes, changes);
     if (from === null) setWent(NOTHING);
     else setAnswer({ code: null });
+    const leaves = joins(changes);
     const answered = await areasApi.setServiceArea(changes, notReadyReason);
+    const of = leaves();
     const isAsked = from !== null && open.current === from;
     if (!answered.ok) {
       // One that needs a reason to go ahead is given it on the page (./NotReady.tsx); any other is said in its question.
@@ -73,7 +103,7 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
         return;
       }
       if (isAsked) ask(null);
-      setWent((now) => ({ ...now, failed: { code: answered.code, changes } }));
+      setWent((now) => ({ ...now, failed: [...now.failed, { code: answered.code, changes, of }] }));
       return;
     }
     if (isAsked) ask(null);
@@ -81,7 +111,7 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
     if (switching.length > 0) switchedOn(switching);
     if (serving.length > 0) told(serving);
     const { changed, alerted } = answered.body;
-    setWent((now) => ({ ...now, saved: { nth: (now.saved?.nth ?? 0) + 1, changed, alerted } }));
+    setWent((now) => ({ ...now, saved: { nth: (now.saved?.nth ?? 0) + 1, changed, alerted, of } }));
     // What is chosen, or read from a file, stays for the question still asking about it.
     if (open.current === null) onSaved();
   };

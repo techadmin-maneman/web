@@ -67,7 +67,7 @@ it.each(["invalid_request", "not_ready"])(
     const hook = both();
     await answer(0, { ok: false, code });
     expect(hook.current()).toMatchObject({ refused: null, busy: false, asking: { changes: BAR } });
-    expect(hook.current().went.failed).toEqual({ code, changes: ROW });
+    expect(hook.current().went.failed).toMatchObject([{ code, changes: ROW }]);
   },
 );
 
@@ -87,7 +87,7 @@ it("says the question's own refusal in it alone, at work until then", async () =
   expect(hook.current()).toMatchObject({ busy: true, refused: null });
   await answer(1, { ok: false, code: "offline" });
   expect(hook.current().refused).toBe(errorText(areas.served.errors, { code: "offline" }));
-  expect(hook.current().went.failed).toEqual({ code: "invalid_request", changes: ROW });
+  expect(hook.current().went.failed).toMatchObject([{ code: "invalid_request", changes: ROW }]);
 });
 
 it("closes the question on its own answer, and keeps the row's refusal beside what it saved", async () => {
@@ -96,7 +96,7 @@ it("closes the question on its own answer, and keeps the row's refusal beside wh
   await answer(0, { ok: false, code: "invalid_request" });
   await answer(1, SAVED);
   expect(hook.current().asking).toBeNull();
-  expect(hook.current().went).toMatchObject({ saved: { changed: 1 }, failed: { changes: ROW } });
+  expect(hook.current().went).toMatchObject({ saved: { changed: 1 }, failed: [{ changes: ROW }] });
   expect(onSaved).toHaveBeenCalledTimes(1);
 });
 
@@ -105,5 +105,28 @@ it("gives one that needs a reason to the page, its question gone", async () => {
   yes(hook);
   await answer(1, { ok: false, code: "not_ready" });
   expect(hook.current().asking).toBeNull();
-  expect(hook.current().went.failed).toEqual({ code: "not_ready", changes: BAR });
+  expect(hook.current().went.failed).toMatchObject([{ code: "not_ready", changes: BAR }]);
+});
+
+it.each([
+  ["both saved", SAVED],
+  ["both refused", { ok: false, code: "offline" }],
+])("names each of two rows sent close together: %s", async (_, how) => {
+  const hook = renderHook(() => useAreaSaves(pincodes, () => undefined, onSaved));
+  act(() => {
+    hook.current().commit(ROW);
+    hook.current().commit(BAR);
+  });
+  await answer(0, how);
+  const first = hook.current().went;
+  await answer(1, how);
+  const { saved, failed } = hook.current().went;
+  if (how.ok) expect([first.saved?.of, saved?.of]).toEqual(["122001", "122002"]);
+  else expect(failed.map((each) => each.of)).toEqual(["122001", "122002"]);
+
+  act(() => {
+    hook.current().commit(ROW);
+  });
+  await answer(2, SAVED);
+  expect(hook.current().went.saved?.of).toBeNull();
 });

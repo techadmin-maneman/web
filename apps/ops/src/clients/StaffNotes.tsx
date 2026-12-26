@@ -159,19 +159,28 @@ function useWrite(props: Pick<Parameters<typeof NoteList>[0], "clientId" | "onNo
   useLayoutEffect(() => {
     latest.current = changing;
   });
-  return async (body: string, replaces: string) => {
+  /** What was typed in each refused with its box gone: there again as it is taken up. */
+  const typed = useRef(new Map<string, string>());
+  const write = async (body: string, note: Note) => {
+    const replaces = note.id;
     const answer = await clientsApi.writeStaffNote(clientId, body, replaces);
     // Another note may have been taken up meanwhile: its box stays, and what became of this one is said at the foot.
     const isStill = latest.current?.note.id === replaces;
     if (!answer.ok) {
-      if (!isStill) say({ words: errorText(copy.errors, answer), tone: "failed" });
+      if (!isStill) {
+        typed.current.set(replaces, body);
+        say({ words: `${firstWords(note.body)}: ${errorText(copy.errors, answer)}`, tone: "failed" });
+      }
       return { code: answer.code, fields: answer.fields };
     }
+    typed.current.delete(replaces);
     onNotes(answer.body.notes);
     if (isStill) setChanging(null);
     say({ words: SAID.saved });
     return null;
   };
+  const wordsOf = (note: Note) => typed.current.get(note.id) ?? note.body;
+  return { write, wordsOf, forget: (note: Note) => typed.current.delete(note.id) };
 }
 
 /** The notes, the one being changed if any, and the box to add one. */
@@ -188,9 +197,10 @@ function NoteList(props: {
   setChanging: (changing: Changing | null) => void;
 }) {
   const { clientId, notes, onNotes, mayWrite, changing, setChanging } = props;
-  const write = useWrite(props);
+  const { write, wordsOf, forget } = useWrite(props);
   const { refusal, takeOff } = useTakeOff(clientId, onNotes);
   const close = () => {
+    if (changing !== null) forget(changing.note);
     setChanging(null);
   };
   const listed = withChanging(notes, changing);
@@ -201,7 +211,7 @@ function NoteList(props: {
         {listed.map((note, at) =>
           changing?.note.id === note.id ? (
             <li key={note.id}>
-              <NoteForm initial={note.body} onSave={(body) => write(body, note.id)} onCancel={close} />
+              <NoteForm initial={wordsOf(note)} onSave={(body) => write(body, note)} onCancel={close} />
             </li>
           ) : (
             <li key={note.id} className={styles.noteItem}>

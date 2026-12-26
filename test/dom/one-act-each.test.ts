@@ -222,6 +222,11 @@ it.each(["taken", "refused"])("keeps the note taken up since open, the one befor
   });
   await answer("notes", Response.json({ notes }));
   await press(staffNotes.change);
+  const box = page.querySelector("textarea");
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box, "Parks by the gate");
+    box?.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   out = [];
   await press(staffNotes.save);
   await press(staffNotes.change);
@@ -229,7 +234,11 @@ it.each(["taken", "refused"])("keeps the note taken up since open, the one befor
   await answer("notes", how === "taken" ? Response.json({ notes }) : REFUSED());
   expect(page.querySelector("textarea")?.value).toBe("Has a dog");
   const said = document.querySelector("[data-messages]")?.textContent ?? "";
-  expect(said).toContain(how === "taken" ? "Saved" : staffNotes.errors.unknown);
+  expect(said).toContain(how === "taken" ? "Saved" : `Parks at the back: ${staffNotes.errors.unknown}`);
+  if (how === "taken") return;
+  // Taken up again, it holds what was typed.
+  await press(staffNotes.change);
+  expect(page.querySelector("textarea")?.value).toBe("Parks by the gate");
 });
 
 const CLIENT = "22000000-0000-4000-8000-000000000030";

@@ -10,7 +10,7 @@ import { useState } from "react";
 import { areas } from "../content.ts";
 import type { AreaChange } from "../api.ts";
 import { useAccess } from "../lib/access.ts";
-import type { Went } from "./useAreaSaves.ts";
+import type { Refused } from "./useAreaSaves.ts";
 import form from "@maneman/ui/forms.module.css";
 
 const copy = areas.notReady;
@@ -20,7 +20,7 @@ export function NotReady({
   failed,
   onLaunch,
 }: {
-  failed: NonNullable<Went["failed"]>;
+  failed: Refused;
   onLaunch: (changes: readonly AreaChange[], reason: string) => void;
 }) {
   const access = useAccess();

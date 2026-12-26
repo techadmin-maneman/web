@@ -320,6 +320,11 @@ export const areas = {
       ),
     save: "Save",
     saving: "Saving…",
+    /** Pincodes a message is about: "122001, 122002 and 4 more". */
+    named: (pincodes: readonly string[]) => {
+      if (pincodes.length < 4) return pincodes.join(", ");
+      return `${pincodes.slice(0, 2).join(", ")} and ${String(pincodes.length - 2)} more`;
+    },
     saved: (changed: number, alerted: number) => {
       const pincodes = changed === 1 ? "One pincode changed." : `${String(changed)} pincodes changed.`;
       if (alerted === 0) return pincodes;

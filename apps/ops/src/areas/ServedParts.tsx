@@ -11,7 +11,7 @@ import { Field, Checkbox } from "@maneman/ui/Field";
 import { FilePick } from "@maneman/ui/FilePick";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button, RowButton } from "@maneman/ui/Button";
-import { useContext, createContext, useState } from "react";
+import { createContext, Fragment, useContext, useState } from "react";
 import { quantity } from "@maneman/web-kit/figures";
 import { CHOOSE, columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -355,6 +355,8 @@ export function CityTabs({
   );
 }
 
+const says = (of: string | null, words: string): string => (of === null ? words : `${of}: ${words}`);
+
 /** How the changes sent from the page went. */
 export function SaveNotes({
   went: { saved, failed },
@@ -365,13 +367,13 @@ export function SaveNotes({
 }) {
   return (
     <>
-      {saved !== null && <Toast key={saved.nth}>{copy.saved(saved.changed, saved.alerted)}</Toast>}
-      {failed !== null && (
-        <>
-          <Refusal className={form.error} said={errorText(copy.errors, { code: failed.code })} />
-          <NotReady failed={failed} onLaunch={onLaunch} />
-        </>
-      )}
+      {saved !== null && <Toast key={saved.nth}>{says(saved.of, copy.saved(saved.changed, saved.alerted))}</Toast>}
+      {failed.map((each) => (
+        <Fragment key={each.changes.map((change) => change.pincode).join()}>
+          <Refusal className={form.error} said={says(each.of, errorText(copy.errors, { code: each.code }))} />
+          <NotReady failed={each} onLaunch={onLaunch} />
+        </Fragment>
+      ))}
     </>
   );
 }
