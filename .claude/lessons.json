@@ -8112,6 +8112,48 @@
    "added": "2026-12-26",
    "ref": "e2e/kit/pictures.kit.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M695",
+   "class": "concurrency",
+   "triggers": [
+    "form",
+    "write"
+   ],
+   "check": "automated",
+   "text": "two people change one set at once (the rules of a call, ticks, tags): what each changed is kept as changes and laid over what now stands, never one whole set over the other",
+   "source": "PR-52-round-1",
+   "added": "2026-12-26",
+   "ref": "test/dom/ops-call.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M696",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "words drawn on a chart: over random series, marks and widths nothing drawn touches any word; each has a strip or column where nothing else is ever drawn",
+   "source": "PR-52-round-1",
+   "added": "2026-12-26",
+   "ref": "e2e/ops/calls.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M697",
+   "class": "privacy",
+   "triggers": [
+    "data",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a new table that hangs on a row an older release deletes or moves: the database takes it along (a trigger), not a sweep, which reads the whole table each run",
+   "source": "PR-52-round-1",
+   "added": "2026-12-26",
+   "ref": "test/worker/calls/reviews-by-chance.test.ts",
+   "automate": "test"
   }
  ]
 }
