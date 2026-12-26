@@ -20,7 +20,7 @@ import { WholeWords } from "../WholeWords.tsx";
 import { choosing, oneToChoose } from "./choosing.tsx";
 import { LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
-import { Kept, nothing, onCards, over, pressed, reached, shown, touched, type Sample } from "./sample.tsx";
+import { Kept, named, nothing, onCards, over, pressed, reached, shown, touched, type Sample } from "./sample.tsx";
 import {
   GIVING_WAY,
   MANY_PAYMENTS,
@@ -277,6 +277,7 @@ export const tables: readonly Sample[] = onCards(IN_PANELS, [
     over(() => <OrdersTable only={0} />),
     pressed(() => <OrdersTable only={0} />),
     reached(() => <OrdersTable only={0} />),
+    ...named(STATES.open, [over(() => <OrdersTable only={1} />), pressed(() => <OrdersTable only={1} />)]),
   ]),
   ...shown("ExpandedRow", [[STATES.open, () => <OrdersTable only={1} />]]),
   ...shown(
