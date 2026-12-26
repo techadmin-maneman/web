@@ -285,6 +285,11 @@ for (const height of [844, 664, 568]) {
       await expect(page.getByRole("button", { name: techCopy.steps.serviceInstead.action })).toBeVisible();
       await expect(ready).toBeVisible();
       await expect.poll(() => lastReached(page)).toBe(true);
+      // The words set larger while it stands, it grows, and the room with it.
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = "130%";
+      });
+      await expect.poll(() => lastReached(page)).toBe(true);
     });
 
     test("a new version stands clear of a step's action, and of the line it gains above it", async ({ page }) => {

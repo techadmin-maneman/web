@@ -357,6 +357,8 @@ export function Messages({ words = OWN_WORDS }: { readonly words?: MessagesWords
     // for.
     const sized = typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
     sized?.observe(on);
+    // The message too, as its words are set larger or its typeface arrives.
+    sized?.observe(host);
     const changed = new MutationObserver(place);
     changed.observe(on, { childList: true, characterData: true, subtree: true });
     return () => {
