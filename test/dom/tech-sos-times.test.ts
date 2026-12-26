@@ -13,6 +13,7 @@ import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 const RAVI = "7e000000-0000-4000-8000-000000000001";
+const VISIT = "a1000000-0000-4000-8000-000000000001";
 const OWN = { id: "5e000000-0000-4000-8000-000000000001", sent_at: "2026-11-12T10:42:00.000Z", safe: false };
 
 type Call = (signal: AbortSignal | null | undefined) => Promise<Response>;
@@ -34,6 +35,7 @@ const fix = {
   coords: { latitude: 28.3988, longitude: 77.07, accuracy: 12 },
   timestamp: Date.parse(OWN.sent_at),
 } as GeolocationPosition;
+const PLACE = { lat: 28.3988, lng: 77.07, accuracy_m: 12, at: OWN.sent_at };
 const known: Place = (found) => {
   found(fix);
 };
@@ -52,6 +54,8 @@ let end: number;
 /** When each request left, in seconds from it. */
 let left: number[];
 let kept: (boolean | undefined)[];
+/** What each carried. */
+let bodies: unknown[];
 let raise: Call;
 let ask: Call;
 const vibrate = vi.fn(() => true);
@@ -72,6 +76,7 @@ beforeEach(() => {
   openDialogsAsJsdomCan();
   left = [];
   kept = [];
+  bodies = [];
   raise = hangs;
   ask = hangs;
   vibrate.mockClear();
@@ -83,6 +88,7 @@ beforeEach(() => {
       if (init?.method !== "POST") return ask(init?.signal);
       left.push(since());
       kept.push(init.keepalive);
+      bodies.push(JSON.parse(init.body as string));
       return raise(init.signal);
     }),
   );
@@ -119,7 +125,7 @@ async function held(place: Place): Promise<void> {
           Fragment,
           null,
           createElement(UnsentSos, { key: "sos", technician: RAVI }),
-          createElement(Safety, { key: "visit", jobId: null }),
+          createElement(Safety, { key: "visit", jobId: VISIT }),
         ),
       );
     });
@@ -190,6 +196,9 @@ describe("held, it goes, and the technician is told", () => {
     await held(place);
     const { sending, ...at } = await timed();
     expect(left).toEqual([goes]);
+    // The place it read, or the last one known, if any.
+    const reads = place === known || place === slow;
+    expect(bodies).toEqual([{ job_id: VISIT, position: reads ? PLACE : (expect.toBeOneOf([PLACE, null]) as unknown) }]);
     expect(at).toEqual(told);
     // Until then it says it is on its way, unless there was no waiting.
     expect(sending).toBe(Object.values(told)[0] === 0 ? undefined : 0);
@@ -243,6 +252,7 @@ it("goes again at once, held again while the first is still on its way, and what
   // Seven seconds on: four, and the three of the hold.
   expect((end - first) / 1000).toBe(7);
   expect(left).toEqual([0, 0]);
+  expect(bodies).toEqual(Array(2).fill({ job_id: VISIT, position: PLACE }));
   await pass(8_900);
   expect(sheet()?.textContent).not.toContain(safety.failed);
   await pass(100);

@@ -3,6 +3,7 @@
 // drawer into view does nothing, unless a test watches it with its own.
 
 import { act } from "react";
+import { hiddenLook } from "../../packages/ui/VisuallyHidden.tsx";
 
 export function openDialogsAsJsdomCan(): void {
   Reflect.set(HTMLDialogElement.prototype, "showModal", function (this: HTMLDialogElement) {
@@ -14,6 +15,13 @@ export function openDialogsAsJsdomCan(): void {
   if (!Reflect.has(Element.prototype, "scrollIntoView")) {
     Reflect.set(Element.prototype, "scrollIntoView", () => undefined);
   }
+}
+
+/** The words a person sees in a part, without those drawn for a screen reader alone. */
+export function wordsInSight(part: Element | null | undefined): string {
+  const drawn = part?.cloneNode(true) as Element | undefined;
+  for (const hidden of drawn?.querySelectorAll(`.${hiddenLook}`) ?? []) hidden.remove();
+  return drawn?.textContent ?? "";
 }
 
 /** A press on the page beside the dialog opened last, begun and ended there: all but its corner is, laid out by jsdom. */

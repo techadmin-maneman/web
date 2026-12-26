@@ -1,59 +1,64 @@
-/* The Safety sheet (./Safety.tsx): the location line and what is said, then at its foot the SOS held to send, over
-   ops' line and 112 side by side. */
+/* The Safety sheet (./Safety.tsx): the location line, or "I'm safe" in its place; then at its foot, which never scrolls,
+   what became of the SOS, the SOS held to send, and ops' line and 112. Each place is kept, empty or not, so nothing on
+   the sheet ever moves. In a short window the space about the words goes, never the words. */
 
-.panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-12);
+/* Every room of a place, and what is drawn in it, in one cell: the tallest sets its height. */
+.first,
+.words,
+.place {
+  display: grid;
 }
 
-.note {
+.first > *,
+.words > *,
+.place > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.room {
+  visibility: hidden;
+}
+
+.kept {
+  margin: 0;
+}
+
+.kept::after {
+  content: attr(data-words);
+}
+
+.sharing {
   margin: 0;
   color: var(--ui-text-soft);
 }
 
-/* The SOS: the height the prototype draws it at, a thumb's hold; its words 18/600, the line beneath 14. */
-.sos {
-  min-height: calc(var(--sp-64) + var(--sp-12));
-  font-size: var(--fs-18);
+/* To the left of the cross, clear of it by a finger's width. */
+.first > .safe {
+  margin-inline-end: calc(2 * var(--sp-48) - var(--sp-12));
+  padding-inline: var(--sp-8);
 }
 
 .foot {
   display: flex;
   flex-direction: column;
   gap: var(--sp-12);
+  container-type: inline-size;
 }
 
-/* The SOS's own room, however tall its words make it, with what is said there over the whole of it. */
-.place {
-  display: grid;
+/* What is said stands by what it is of: the SOS beneath, or "I'm safe" above. */
+.words > * {
+  align-self: end;
 }
 
-.place > * {
-  grid-area: 1 / 1;
+.words > .safeFailed {
+  align-self: start;
 }
 
-.room {
-  display: grid;
-  visibility: hidden;
-}
-
-.instead {
+.failed {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-12);
-}
-
-.instead > :only-child {
-  flex: 1 0 auto;
-}
-
-/* Clear of the SOS's room by a finger's width, with or without a line between. */
-.safe {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-8);
-  margin-bottom: var(--sp-32);
+  gap: var(--sp-4);
 }
 
 /* Sent: a box ruled in the error's red, when in red and what now in the ink. */
@@ -66,30 +71,24 @@
   border-radius: var(--radius-card);
 }
 
-.sentAt {
+.sentAt,
+.failedLine,
+.safeFailed {
   margin: 0;
   color: var(--ui-error);
 }
 
-.sentBody {
-  margin: 0;
-  color: var(--ui-text);
-}
-
+.sentBody,
 .sending {
   margin: 0;
   color: var(--ui-text);
 }
 
-.failed {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-}
-
-.failedLine {
-  margin: 0;
-  color: var(--ui-error);
+/* The SOS: the height the prototype draws it at, a thumb's hold; its words 18/600, the line beneath 14. */
+.sos {
+  height: 100%;
+  min-height: calc(var(--sp-64) + var(--sp-12));
+  font-size: var(--fs-18);
 }
 
 /* Side by side, or one above the other where a label would break. */
@@ -102,13 +101,54 @@
 .calls > * {
   flex: 1 0 calc((100% - var(--sp-8)) / 2);
   min-width: fit-content;
+  padding-inline: var(--sp-8);
 }
 
-/* A short window, as a small phone's or one whose text is drawn larger: room for what became of the SOS to be read with
-   nothing to scroll for it, over the SOS and both calls. */
+/* A short window, as a phone's on its side. */
 @media (max-height: 600px) {
+  .sheet {
+    max-height: 100%;
+  }
+
+  .foot {
+    gap: var(--sp-8);
+  }
+
+  .sent {
+    padding: var(--sp-8);
+  }
+
+  .sos {
+    min-height: var(--sp-56);
+    padding-block: var(--sp-4);
+  }
+}
+
+/* A phone on its side. */
+@media (max-height: 480px) {
+  .sent,
+  .failed {
+    gap: 0;
+  }
+
+  .sent {
+    padding: var(--sp-4) var(--sp-8);
+  }
+}
+
+/* A small phone whose text is drawn larger: the SOS has its name alone, and the calls keep to one row. */
+@container (width < 17rem) {
   .sub {
     display: none;
+  }
+
+  .sent,
+  .failed {
+    gap: 0;
+  }
+
+  .sent {
+    padding: var(--sp-4) var(--sp-8);
   }
 
   .calls {

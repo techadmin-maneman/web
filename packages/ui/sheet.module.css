@@ -43,6 +43,12 @@
     color: var(--sheet-text);
   }
 
+  /* What will not take a press yet (`says` in ./Sheet.tsx) is not drawn pressed. A HoldButton always takes one. */
+  :where(.frame[data-unread]) :where(a, button),
+  :where(.frame[data-hurried]) :where([data-unhurried]) {
+    pointer-events: none;
+  }
+
   /* One whose sheet draws its own head (SheetPanel), clear of the home bar. */
   .own {
     display: block;

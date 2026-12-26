@@ -4,7 +4,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Sheet } from "../../packages/ui/Sheet.tsx";
+import { Sheet, UNHURRIED } from "../../packages/ui/Sheet.tsx";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 openDialogsAsJsdomCan();
@@ -318,6 +318,23 @@ describe("a sheet that says something new", () => {
     pressed = 0;
   });
 
+  it("is drawn pressed again once only its cross closed it no longer, within the half second too", () => {
+    const draw = (crossOnly: boolean) => {
+      act(() => {
+        root.render(createElement(Sheet, { title: "Title", closeLabel: "Close", crossOnly, onClose }, "Words"));
+      });
+      return document.querySelector("dialog");
+    };
+    const sheet = draw(true);
+    if (sheet === null) throw new Error("No sheet");
+    down(sheet);
+    expect(sheet.matches("[data-unread][data-hurried]")).toBe(true);
+    vi.advanceTimersByTime(100);
+    draw(false);
+    vi.advanceTimersByTime(5000);
+    expect(sheet.matches("[data-unread], [data-hurried]")).toBe(false);
+  });
+
   it("takes no press begun before it, though it is let go long after", () => {
     down(says("one"));
     const after = says("two");
@@ -382,5 +399,109 @@ describe("a sheet that says something new", () => {
     down(button);
     up(says("one"));
     expect(pressed).toBe(1);
+  });
+});
+
+describe("a button in a sheet pressed on purpose only", () => {
+  let pressed: string[];
+  beforeEach(() => {
+    vi.useFakeTimers();
+    pressed = [];
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const draw = (says: string): HTMLDialogElement => {
+    const button = (name: string, more: object = {}) =>
+      createElement("button", { key: name, id: name, ...more, onClick: () => pressed.push(name) }, name);
+    act(() => {
+      root.render(
+        createElement(Sheet, { title: "Title", closeLabel: "Close", says, onClose }, [
+          button("plain"),
+          button("purpose", UNHURRIED),
+        ]),
+      );
+    });
+    const sheet = document.querySelector("dialog");
+    if (sheet === null) throw new Error("No sheet");
+    return sheet;
+  };
+  const down = (id: string) => {
+    act(() => {
+      document.getElementById(id)?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    });
+  };
+  const up = (id: string) => {
+    act(() => {
+      document.getElementById(id)?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+      document.getElementById(id)?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    });
+  };
+  const tap = (id: string) => {
+    down(id);
+    vi.advanceTimersByTime(50);
+    up(id);
+  };
+
+  it("takes no tap of a finger tapping one spot every 300 ms, however long, and one after half a second's rest", () => {
+    draw("one");
+    for (let tapped = 0; tapped < 60_000; tapped += 300) {
+      tap("purpose");
+      vi.advanceTimersByTime(250);
+    }
+    expect(pressed).toEqual([]);
+    vi.advanceTimersByTime(250);
+    tap("purpose");
+    expect(pressed).toEqual(["purpose"]);
+  });
+
+  it("waits for a finger still down elsewhere on the sheet to be lifted, though what it was on has gone", () => {
+    draw("one");
+    vi.advanceTimersByTime(600);
+    down("plain");
+    vi.advanceTimersByTime(3000);
+    tap("purpose");
+    expect(pressed).toEqual([]);
+    act(() => {
+      window.dispatchEvent(new PointerEvent("pointerup"));
+    });
+    vi.advanceTimersByTime(600);
+    tap("purpose");
+    expect(pressed).toEqual(["purpose"]);
+  });
+
+  it("leaves any other button its plain half second", () => {
+    draw("one");
+    vi.advanceTimersByTime(600);
+    tap("plain");
+    tap("plain");
+    expect(pressed).toEqual(["plain", "plain"]);
+  });
+
+  it("takes a screen reader's press, which begins as it is made, once what is said can be read", () => {
+    draw("one");
+    act(() => document.getElementById("purpose")?.click());
+    expect(pressed).toEqual([]);
+    vi.advanceTimersByTime(600);
+    act(() => document.getElementById("purpose")?.click());
+    expect(pressed).toEqual(["purpose"]);
+  });
+
+  it("is marked for as long as it takes no press, so that it is not drawn pressed", () => {
+    const sheet = draw("one");
+    expect(sheet.hasAttribute("data-unread")).toBe(true);
+    vi.advanceTimersByTime(500);
+    expect(sheet.hasAttribute("data-unread")).toBe(false);
+    draw("two");
+    expect(sheet.hasAttribute("data-unread")).toBe(true);
+    vi.advanceTimersByTime(500);
+    tap("plain");
+    expect(sheet.hasAttribute("data-hurried")).toBe(true);
+    vi.advanceTimersByTime(500);
+    expect(sheet.hasAttribute("data-hurried")).toBe(false);
+    // One that counts is not marked under the finger.
+    down("purpose");
+    expect(sheet.hasAttribute("data-hurried")).toBe(false);
   });
 });

@@ -275,7 +275,13 @@ describe("the phone, once someone signs in", () => {
     apiSays(IMRAN);
     const hook = renderHook(() => useSessionLifecycle());
     await turns();
-    const unsent = { at: "2026-11-12T10:42:00.000Z", job_id: null, technician_id: IMRAN.id };
+    const unsent = {
+      at: "2026-11-12T10:42:00.000Z",
+      job_id: "a1000000-0000-4000-8000-000000000001",
+      technician_id: IMRAN.id,
+      place: null,
+      read: false,
+    };
     keepUnsentSos(unsent);
     await act(async () => {
       expect(await hook.current().signOut()).toBe("signed-out");
