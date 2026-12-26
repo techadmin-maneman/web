@@ -307,7 +307,6 @@ export function Composer(props: {
               variant="primary"
               words={false}
               icon={sendIcons[mode]}
-              size="small"
               busy={busy}
               busyLabel={compose.sending}
               disabled={writing.held && !busy}

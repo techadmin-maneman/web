@@ -16,7 +16,7 @@ const USUAL: Readonly<Record<string, string>> = {
   DeleteAction: "small",
   RowButton: "always small",
   /** Where it is drawn as a button (`look`); a tile or words elsewhere. */
-  PhotoPick: "always small",
+  PhotoPick: "always control",
 };
 
 /** What opens over the page: its buttons stand in no row of the page's. */
