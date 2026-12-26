@@ -159,12 +159,15 @@ function useHurried(dialog: RefObject<HTMLDialogElement | null>, given: boolean)
     if (!given) return undefined;
     // The window's, as what the finger was on may have gone from the page.
     const ends = ["pointerup", "pointercancel"] as const;
+    const panel = dialog.current;
     for (const end of ends) window.addEventListener(end, calmSoon, true);
     return () => {
       for (const end of ends) window.removeEventListener(end, calmSoon, true);
       window.clearTimeout(calm.current);
+      hurried.current = false;
+      panel?.removeAttribute("data-hurried");
     };
-  }, [given, calmSoon]);
+  }, [dialog, given, calmSoon]);
   return {
     isHurried: () => hurried.current,
     /** A finger down: until half a second after it is lifted. */
@@ -204,6 +207,7 @@ function useRead(dialog: RefObject<HTMLDialogElement | null>, crossOnly: boolean
     return () => {
       window.clearTimeout(read);
       readable.current = false;
+      panel?.removeAttribute("data-unread");
     };
   }, [dialog, says]);
   if (says === undefined) return {};

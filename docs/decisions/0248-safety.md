@@ -58,7 +58,9 @@ sent every two minutes.
    say so and tell them to call ops. Once ops have handled it, the sheet starts afresh.
    "I'm safe" is pressed on purpose or not at all. The sheet has one frame in every state: the cross, "I'm safe", the SOS
    and the two calls each stand in a place of their own, kept while they are not drawn, and only the words change, in a
-   room as tall as the tallest at that width, language and size of text. The SOS's place says "SOS sent" once ops have
+   room as tall as the tallest at that width, language and size of text. What became of an SOS stands with it in the
+   sheet's foot, which never scrolls, so no window is too short to show it; "I'm safe" takes the location line's place,
+   to the left of the cross. The SOS's place says "SOS sent" once ops have
    it. "I'm safe" is a finger's width (48 px) or more clear of every other control (`e2e/tech/safety-finger.e2e.ts`).
    No press on the sheet counts that began before, or within half a second after, what it says now was drawn: a
    finger still down from the hold, or a tap meant for what the sheet opened over (`says` on `Sheet` in packages/ui).
@@ -75,7 +77,8 @@ sent every two minutes.
    so neither is in the client data register (`src/policy/personal-data.ts`), although a position on a visit is at the
    client's address while it lasts. Neither is copied to analytics, and the position is kept out of the call audit log.
    The phone keeps the alarm's last place in its own storage, over a sign-out too, until ops have the SOS or another
-   technician signs in, and never longer than the API keeps a visit's position.
+   technician signs in; one older than the API keeps a visit's position is never sent, and is deleted as the app is next
+   opened. A reading is kept for the technician it was taken for alone, and another's is forgotten as they sign in.
 8. **Counsel's line.** The technicians' privacy notice must carry counsel's line on live location and SOS positions
    before this reaches production. Staging may run it before then.
 

@@ -318,6 +318,23 @@ describe("a sheet that says something new", () => {
     pressed = 0;
   });
 
+  it("is drawn pressed again once only its cross closed it no longer, within the half second too", () => {
+    const draw = (crossOnly: boolean) => {
+      act(() => {
+        root.render(createElement(Sheet, { title: "Title", closeLabel: "Close", crossOnly, onClose }, "Words"));
+      });
+      return document.querySelector("dialog");
+    };
+    const sheet = draw(true);
+    if (sheet === null) throw new Error("No sheet");
+    down(sheet);
+    expect(sheet.matches("[data-unread][data-hurried]")).toBe(true);
+    vi.advanceTimersByTime(100);
+    draw(false);
+    vi.advanceTimersByTime(5000);
+    expect(sheet.matches("[data-unread], [data-hurried]")).toBe(false);
+  });
+
   it("takes no press begun before it, though it is let go long after", () => {
     down(says("one"));
     const after = says("two");

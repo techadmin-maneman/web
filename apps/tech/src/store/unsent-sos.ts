@@ -1,8 +1,8 @@
 // The alarm the technician raised that is not known to have reached ops: marked before it goes, so an app closed or read
 // again meanwhile still says so (../lib/sos.ts), and held again carries the same visit and the last place known. Once
 // they have read that it did not go it is said no more, and stands. It goes once ops have the SOS, another technician
-// signs in, or it was read longer ago than the API keeps a visit's place, which is as long as its own place is kept. It
-// holds the technician's id and no name, so it is kept as ./last-sync.ts is, over a sign-out too; storage a browser
+// signs in, or it was read longer ago than the API keeps a visit's place. Its own place is kept as long, and taken out
+// of storage as the app is next opened after that. It holds the technician's id and no name, so it is kept as ./last-sync.ts is, over a sign-out too; storage a browser
 // refuses leaves no mark.
 
 import { apiNow } from "@maneman/web-kit/clock";
@@ -57,13 +57,16 @@ export function keptUnsentSos(): UnsentSos | null {
       forgetUnsentSos();
       return null;
     }
-    return {
+    const unsent = {
       at: kept.at,
       job_id: typeof kept.job_id === "string" ? kept.job_id : null,
       technician_id: kept.technician_id,
       place: placeIn(kept.place),
       read,
     };
+    // Too old to be kept: gone from storage too.
+    if (unsent.place === null && (kept.place ?? null) !== null) keepUnsentSos(unsent);
+    return unsent;
   } catch {
     return null;
   }

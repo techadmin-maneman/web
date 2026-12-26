@@ -43,6 +43,8 @@ let going: PromiseWithResolvers<Response>[];
 let paths: string[];
 /** What each SOS carried. */
 let bodies: unknown[];
+/** The signal is gone: a question to the API is not answered. */
+let unanswered: boolean;
 /** What becomes of "I'm safe", which reaches the API as it is said. */
 let safeAnswer: () => Promise<Response>;
 const vibrate = vi.fn(() => true);
@@ -69,6 +71,7 @@ beforeEach(async () => {
   going = [];
   paths = [];
   bodies = [];
+  unanswered = false;
   safeAnswer = () => Promise.resolve(new Response(null, { status: 204 }));
   Reflect.set(navigator, "geolocation", known);
   vibrate.mockClear();
@@ -77,6 +80,7 @@ beforeEach(async () => {
     "fetch",
     contractChecked("tech", (url: string, init?: RequestInit) => {
       const path = new URL(url, "https://tech.test").pathname;
+      if (init?.method !== "POST" && unanswered) return Promise.reject(new TypeError("Failed to fetch"));
       if (init?.method !== "POST")
         return path === "/api/tech/sos" ? Promise.resolve(Response.json({ sos: api })) : Promise.resolve(notTheApi());
       paths.push(path);
@@ -396,6 +400,23 @@ describe('"I’m safe" and its answer', () => {
     expect(said()).toContain(safety.safeSaid);
     expect(said()).not.toContain(safety.safeFailed);
     expect(document.querySelector("dialog[open] button[aria-describedby]")).not.toBeNull();
+  });
+
+  it("lost, and the question after it, says so until it can be asked, and then only that ops know: the alarm is over", async () => {
+    await raise(1);
+    ends.answered(0);
+    safeAnswer = lost;
+    unanswered = true;
+    await pressSafe();
+    expect(said()).toContain(safety.safeFailed);
+    unanswered = false;
+    window.dispatchEvent(new Event("online"));
+    await pass(100);
+    expect(said()).toContain(safety.safeSaid);
+    expect(said()).not.toContain(safety.safeFailed);
+    nowOnVisits([OTHER]);
+    await raise(1, BY_ITSELF);
+    expect(bodies.at(-1)).toEqual({ ...CARRIED, job_id: OTHER });
   });
 
   it("not come yet, shows it is on its way, and goes once however often it is pressed", async () => {

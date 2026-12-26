@@ -119,6 +119,12 @@ const SIZES = [
   { width: 360, height: 640, zoom: 1.3 },
   { width: 320, height: 568, zoom: 1 },
   { width: 320, height: 568, zoom: 1.3 },
+  { width: 360, height: 640, zoom: 1 },
+  { width: 375, height: 553, zoom: 1 },
+  { width: 375, height: 553, zoom: 1.3 },
+  { width: 360, height: 560, zoom: 1 },
+  { width: 360, height: 560, zoom: 1.3 },
+  { width: 844, height: 390, zoom: 1 },
 ] as const;
 
 const enlarge = (page: Page, zoom: number) =>
@@ -128,7 +134,7 @@ const enlarge = (page: Page, zoom: number) =>
 
 for (const language of ["en", "hi"] as const) {
   for (const { width, height, zoom } of SIZES) {
-    const at = `${String(width)} px, text at ${String(zoom * 100)}%, in ${language}`;
+    const at = `${String(width)} by ${String(height)} px, text at ${String(zoom * 100)}%, in ${language}`;
     test(`every control stands in one place of its own, in every state: ${at}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.addInitScript((chosen) => {
@@ -152,6 +158,20 @@ for (const language of ["en", "hi"] as const) {
             .map((one) => one.scrollHeight - one.clientHeight),
         );
         expect(Math.max(0, ...hidden), "to scroll for").toBe(0);
+        // At any size: what is said stands in no part that could scroll it away.
+        const scrolled = await page.evaluate(
+          () =>
+            [...document.querySelectorAll('dialog[open] :is([role="status"], [role="alert"])')].filter((said) => {
+              for (
+                let above = said.parentElement;
+                above !== null && above.tagName !== "DIALOG";
+                above = above.parentElement
+              )
+                if (/auto|scroll/.test(getComputedStyle(above).overflowY)) return true;
+              return false;
+            }).length,
+        );
+        expect(scrolled, "said in a part that scrolls").toBe(0);
       };
       await whole();
 

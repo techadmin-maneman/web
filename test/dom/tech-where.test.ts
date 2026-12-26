@@ -6,12 +6,12 @@ import { heardFromApi } from "../../packages/web-kit/clock.ts";
 import { readPosition } from "../../apps/tech/src/lib/where.ts";
 
 /** A phone whose last fix was taken `ago` milliseconds before now. */
-function phoneWithFix(ago: number): void {
+function phoneWithFix(ago: number, accuracy = 12): void {
   vi.stubGlobal("navigator", {
     geolocation: {
       getCurrentPosition: (found: PositionCallback) => {
         found({
-          coords: { latitude: 28.3988, longitude: 77.07, accuracy: 12 },
+          coords: { latitude: 28.3988, longitude: 77.07, accuracy },
           timestamp: Date.now() - ago,
         } as GeolocationPosition);
       },
@@ -43,6 +43,13 @@ describe("a reading of where the phone is", () => {
     heardFromApi("Sun, 20 Sep 2026 10:10:00 GMT");
     phoneWithFix(60_000);
     expect((await readPosition("close"))?.at).toBe("2026-09-20T10:09:00.000Z");
+  });
+
+  it("does not say how exact it is where the API would refuse it, and an SOS with it, for that", async () => {
+    phoneWithFix(0, 100_001);
+    expect(await readPosition("quick")).toMatchObject({ lat: 28.3988, accuracy_m: null });
+    phoneWithFix(0, 100_000);
+    expect(await readPosition("quick")).toMatchObject({ accuracy_m: 100_000 });
   });
 
   it("is null on a phone that gives none", async () => {

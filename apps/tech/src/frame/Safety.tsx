@@ -8,8 +8,9 @@
 // SOS stands is the app's to know (../lib/sos.ts).
 //
 // The sheet has one frame, whatever it says: the cross, "I'm safe", the SOS and the two calls each stand in a place of
-// their own, kept while they are not drawn, and only the words between them change, in a room as tall as the tallest.
-// "I'm safe" is a finger's width clear of the others, so no second press on any of them ever ends an alarm.
+// their own, kept while they are not drawn, and only the words change, in a room as tall as the tallest. "I'm safe" is a
+// finger's width clear of the others, so no second press on any of them ever ends an alarm. What became of an SOS stands
+// in the foot with the SOS, which never scrolls, so no window is too short for it.
 
 import { GLYPHS } from "@maneman/brand/icons";
 import { Button, ButtonLink, buttonLook } from "@maneman/ui/Button";
@@ -18,7 +19,7 @@ import { HoldButton } from "@maneman/ui/HoldButton";
 import { Icon } from "@maneman/ui/Icon";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Sheet, UNHURRIED } from "@maneman/ui/Sheet";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { hiddenLook, VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
 import { OPS_NUMBER } from "@maneman/web-kit/whatsapp";
 import { useCallback, useEffect, useId, useLayoutEffect, useState } from "react";
@@ -68,20 +69,27 @@ const SENT = {
 };
 
 /** The SOS sent: when, and what happens now, as the prototype draws it, in a box ruled in the error's red. */
-function Sent({ sent }: { readonly sent: { readonly at: string; readonly safe: boolean } }) {
+function Sent({ sent }: { readonly sent: { readonly at: string; readonly safe: string } }) {
   return (
     <div className={styles.sent} role="status">
       <p className={typeLook("card", styles.sentAt)}>{copy.sent(clock(sent.at))}</p>
-      <p className={typeLook("secondary", styles.sentBody)}>{sent.safe ? copy.safeSaid : copy.sentBody}</p>
+      <p className={typeLook("secondary", styles.sentBody)}>{sent.safe === "said" ? copy.safeSaid : copy.sentBody}</p>
     </div>
   );
 }
 
 /** "I'm safe", until they say it. */
 function Safe() {
-  const { sayingSafe } = useSos();
+  const { sos } = useSos();
   return (
-    <Button variant="secondary" size="action" busy={sayingSafe} {...UNHURRIED} onClick={() => void saySafe()}>
+    <Button
+      className={styles.safe}
+      variant="secondary"
+      size="action"
+      busy={sos.state === "sent" && sos.safe === "going"}
+      {...UNHURRIED}
+      onClick={() => void saySafe()}
+    >
       {copy.safe}
     </Button>
   );
@@ -115,36 +123,30 @@ const LONGEST = "2025-09-24T17:28:00.000Z";
 
 /** What is said of one on its way or not gone, of one they are safe after, and of an "I'm safe" that did not go. */
 function Words() {
-  const { sos, sending, safeFailed } = useSos();
-  const safe = sos.state === "sent" && sos.safe;
+  const { sos, sending } = useSos();
+  const safe = sos.state === "sent" && sos.safe === "said";
+  const failed = sos.state === "failed";
   return (
     <div className={styles.words}>
-      <div className={classes(styles.room, styles.said)} aria-hidden="true">
-        <Room className={styles.sending} lines={[["secondary", copy.sending]]} />
-        <Room
-          className={styles.failed}
-          lines={[
-            ["card", copy.notSent(stamp(LONGEST))],
-            ["secondary", copy.failed],
-          ]}
-        />
-      </div>
-      <div className={classes(styles.room, styles.said)} aria-hidden="true">
-        <Room className={styles.sent} lines={SENT.safe()} />
-        <Room className={styles.sending} lines={[["secondary", copy.sending]]} />
-      </div>
+      <Room
+        className={styles.failed}
+        lines={[
+          ["card", copy.notSent(stamp(LONGEST))],
+          ["secondary", copy.failed],
+        ]}
+      />
+      <Room className={styles.sent} lines={SENT.safe()} />
       <Room lines={[["secondary", copy.safeFailed]]} />
-      <div className={styles.said}>
-        {safe && <Sent sent={sos} />}
-        {sending && (
-          <p className={typeLook("secondary", styles.sending)} role="status">
-            {copy.sending}
-          </p>
-        )}
-        {sos.state === "failed" && <NotSent at={sos.at} />}
-      </div>
-      {safeFailed && (
-        <p className={typeLook("secondary", styles.failedLine)} role="alert">
+      {safe && <Sent sent={sos} />}
+      {failed && <NotSent at={sos.at} />}
+      {sending && (
+        // Beside other words the SOS shows it by its own mark, and it is read out.
+        <p className={safe || failed ? hiddenLook : typeLook("secondary", styles.sending)} role="status">
+          {copy.sending}
+        </p>
+      )}
+      {sos.state === "sent" && sos.safe === "failed" && (
+        <p className={typeLook("secondary", styles.safeFailed)} role="alert">
           {copy.safeFailed}
         </p>
       )}
@@ -211,10 +213,12 @@ function SafetySheet({
   readonly onClose: () => void;
 }) {
   const sharing = useSharing(heldOn.jobId);
-  const { sos, sending, safeFailed } = useSos();
+  const { sos, sending } = useSos();
   useLayoutEffect(sheetDrawn, []);
-  const withOps = sos.state === "sent" && !sos.safe;
+  const withOps = sos.state === "sent" && sos.safe !== "said";
+  const mayBeSafe = withOps && !signedOut;
   const at = sos.state === "none" ? "" : sos.at;
+  const safeFailed = sos.state === "sent" && sos.safe === "failed";
   return (
     <Sheet
       className={styles.sheet}
@@ -224,6 +228,7 @@ function SafetySheet({
       says={[sos.state, at, withOps, sending, safeFailed].join()}
       foot={
         <div className={styles.foot}>
+          <Words />
           {/* Said safe, and in need again: it is there to raise again. Signed out it cannot go. */}
           <SosPlace heldOn={heldOn} mayRaise={!withOps && !signedOut} />
           <div className={styles.calls}>
@@ -243,26 +248,19 @@ function SafetySheet({
         onClose();
       }}
     >
-      <div className={styles.body}>
-        <div className={styles.panel}>
-          <div className={styles.note}>
-            <Room lines={[["secondary", copy.sharing]]} />
-            {sharing && <p className={typeLook("secondary", styles.sharing)}>{copy.sharing}</p>}
-          </div>
-          <div className={styles.safe}>
-            <span
-              className={buttonLook({
-                variant: "secondary",
-                size: "action",
-                className: classes(styles.room, styles.kept),
-              })}
-              data-words={copy.safe}
-              aria-hidden="true"
-            />
-            {withOps && !signedOut && <Safe />}
-          </div>
-          <Words />
-        </div>
+      <div className={styles.first}>
+        <Room lines={[["secondary", copy.sharing]]} />
+        <span
+          className={buttonLook({
+            variant: "secondary",
+            size: "action",
+            className: classes(styles.room, styles.kept, styles.safe),
+          })}
+          data-words={copy.safe}
+          aria-hidden="true"
+        />
+        {mayBeSafe && <Safe />}
+        {!mayBeSafe && sharing && <p className={typeLook("secondary", styles.sharing)}>{copy.sharing}</p>}
       </div>
     </Sheet>
   );
@@ -300,7 +298,7 @@ const SLOW_MS = 5_000;
 
 /** Whether one on its way has been so for long with no sheet to say it: true once for each time one sets out. */
 function useSlow({ sos, sending, sheets }: ReturnType<typeof useSos>): boolean {
-  const waits = sending && sheets === 0 && (sos.state !== "sent" || sos.safe);
+  const waits = sending && sheets === 0 && (sos.state !== "sent" || sos.safe === "said");
   const [slow, setSlow] = useState<"no" | "now" | "said">("no");
   if (!sending && slow !== "no") setSlow("no");
   if (sheets > 0 && slow === "now") setSlow("said");
@@ -317,9 +315,9 @@ function useSlow({ sos, sending, sheets }: ReturnType<typeof useSos>): boolean {
 }
 
 /**
- * An SOS that went with no sheet open, did not go, or is slow to, said over whatever screen or panel is showing, and after the app was closed:
- * the same sheet, opened by the app's frame, until the technician closes it. What stands beneath is left
- * as it was. `technician` is who is signed in, null at the sign-in: another's is not said to them.
+ * An SOS that went with no sheet open, did not go, or is slow to, said over whatever screen or panel is showing, and
+ * after the app was closed: the same sheet, opened by the app's frame, until the technician closes it. What stands
+ * beneath is left as it was. `technician` is who is signed in, null at the sign-in: another's is not said to them.
  */
 export function UnsentSos({ technician }: { readonly technician: string | null }) {
   const account = useSos();

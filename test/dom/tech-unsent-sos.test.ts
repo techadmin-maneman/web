@@ -7,8 +7,10 @@ import { act, createElement, Fragment } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Safety, UnsentSos } from "../../apps/tech/src/frame/Safety.tsx";
+import { api } from "../../apps/tech/src/api.ts";
 import { safety } from "../../apps/tech/src/content.ts";
 import { putAway, raiseSos, signedOutSos } from "../../apps/tech/src/lib/sos.ts";
+import { readPosition } from "../../apps/tech/src/lib/where.ts";
 import { keepUnsentSos, keptUnsentSos } from "../../apps/tech/src/store/unsent-sos.ts";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
 import { whenLetGo } from "../../packages/web-kit/page-hold.ts";
@@ -21,6 +23,8 @@ import { plain } from "../node/front-ends/plain-text.ts";
 const TRIED = "2026-11-12T10:42:00.000Z";
 const RAVI = "7e000000-0000-4000-8000-000000000001";
 const SAMEER = "7e000000-0000-4000-8000-000000000002";
+/** With no alarm of their own in any test. */
+const MANOJ = "7e000000-0000-4000-8000-000000000003";
 const VISIT = "a1000000-0000-4000-8000-000000000001";
 const PLACE = { lat: 28.3988, lng: 77.07, accuracy_m: 12, at: TRIED };
 /** The alarm as the phone keeps it. */
@@ -74,6 +78,7 @@ afterEach(() => {
     signedOutSos();
   });
   page.remove();
+  Reflect.deleteProperty(navigator, "geolocation");
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -315,6 +320,27 @@ it("is said still where the API holds only one they said they are safe after", a
   expect(said()).toBe(NOT_SENT);
 });
 
+it("is said as the app opens, though one they said they are safe after is read before its question is answered", async () => {
+  keepUnsentSos(MARK);
+  const older = { ...OWN, sent_at: "2026-11-12T08:00:00.000Z", safe: true };
+  const first = Promise.withResolvers<Response>();
+  held = () => first.promise;
+  on("visit");
+  await wait(100);
+  // A write in between, as the position of a visit under way: the next question is asked by itself.
+  await api.position(VISIT, PLACE);
+  held = holds(older);
+  act(() => {
+    page.querySelector("button")?.click();
+  });
+  await wait(100);
+  expect(sheets()[0]?.textContent).toContain(safety.safeSaid);
+  first.resolve(Response.json({ sos: older }));
+  await wait(100);
+  expect(said()).toBe(NOT_SENT);
+  expect(sheets()[0]?.textContent).not.toContain(safety.safeSaid);
+});
+
 it("goes at the second try, and says so in the same sheet", async () => {
   on("today");
   raise();
@@ -382,6 +408,7 @@ it("keeps no place longer than the API does, nor an alarm that was read", () => 
   keepUnsentSos({ ...MARK, place: PLACE });
   vi.setSystemTime(Date.parse(TRIED) + 13 * 60 * 60_000);
   expect(keptUnsentSos()).toEqual(MARK);
+  expect(JSON.stringify(localStorage)).not.toContain(String(PLACE.lat));
   keepUnsentSos({ ...MARK, read: true });
   expect(keptUnsentSos()).toBeNull();
 });
@@ -485,6 +512,35 @@ describe("the session ending", () => {
     expect(sheets()).toHaveLength(0);
     expect(keptUnsentSos()).toBeNull();
   });
+
+  it.each(["before", "after"] as const)(
+    "gives another no place of theirs, read %s the other signs in",
+    async (when) => {
+      const fixes: PositionCallback[] = [];
+      Reflect.set(navigator, "geolocation", { getCurrentPosition: (found: PositionCallback) => fixes.push(found) });
+      const fix = () => {
+        const { lat: latitude, lng: longitude, accuracy_m: accuracy } = PLACE;
+        fixes[0]?.({ coords: { latitude, longitude, accuracy }, timestamp: Date.parse(TRIED) } as GeolocationPosition);
+      };
+      on("today");
+      const reading = readPosition();
+      if (when === "before") fix();
+      end();
+      on("today", MANOJ);
+      await wait(100);
+      if (when === "after") fix();
+      expect(await reading).toEqual(PLACE);
+      Reflect.set(navigator, "geolocation", {
+        getCurrentPosition: (_: unknown, failed: () => void) => {
+          failed();
+        },
+      });
+      raise();
+      await wait(100);
+      expect(bodies).toEqual([{ job_id: VISIT, position: null }]);
+      expect(keptUnsentSos()).toMatchObject({ technician_id: MANOJ, place: null });
+    },
+  );
 
   /** One raised, and signed out before its answer: `fail` gives it. */
   const signedOutAsItGoes = async () => {

@@ -8223,6 +8223,48 @@
    "added": "2026-12-26",
    "ref": "test/node/front-ends/web-kit-sw-update.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M703",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "what two flags can say at once they will: one value for what became of a thing, and seeded sequences of every act, late or lost answer and second person on the phone, with never two opposite things said",
+   "source": "PR 68, rounds 4 and 5",
+   "added": "2026-12-26",
+   "ref": "test/dom/tech-sos-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M704",
+   "class": "privacy",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a module variable outlives a sign-out: each one that holds something of a person says whose it is, and gives it to nobody else",
+   "source": "PR 68, round 5",
+   "added": "2026-12-26",
+   "ref": "test/dom/tech-unsent-sos.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M705",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a control never stands where another stood in any state, and what must be read stands in no part that scrolls: measured in short windows and on its side too, not only narrow ones",
+   "source": "PR 68, rounds 4 and 5",
+   "added": "2026-12-26",
+   "ref": "e2e/tech/safety-finger.e2e.ts",
+   "automate": "visual"
   }
  ]
 }
