@@ -160,14 +160,43 @@ const enlarge = (page: Page, zoom: number) =>
     document.documentElement.style.setProperty("zoom", String(larger));
   }, zoom);
 
+const speaks = (page: Page, language: "en" | "hi") =>
+  page.addInitScript((chosen) => {
+    window.localStorage.setItem("mm-tech-language", chosen);
+  }, language);
+
 for (const language of ["en", "hi"] as const) {
+  // The location line, or "I'm safe" in its place, is scrolled to here, as on no other size.
+  test(`on its side with larger text what became of an SOS, the SOS and both calls are whole, in ${language}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await speaks(page, language);
+    const { answer } = await opened(page);
+    await enlarge(page, 1.3);
+    await page.waitForTimeout(100);
+    const says = async (...outcomes: Outcome[]) => {
+      await expect.poll(() => inSight(page, language), `in sight: ${outcomes.join()}`).toEqual(outcomes);
+      for (const control of [CROSS, `${CALLS} >> nth=0`, `${CALLS} >> nth=1`])
+        await expect(page.locator(control)).toBeInViewport({ ratio: 1 });
+    };
+    await expect(page.locator(SOS)).toBeInViewport({ ratio: 1 });
+    await touch(page, await middleOf(page, SOS), 3400);
+    await says("sending");
+    answer("lost");
+    await says("failed");
+    await expect(page.locator(SOS)).toBeInViewport({ ratio: 1 });
+    await touch(page, await middleOf(page, SOS), 3400);
+    await says("sending");
+    answer("goes");
+    await says("sent");
+  });
+
   for (const { width, height, zoom } of SIZES) {
     const at = `${String(width)} by ${String(height)} px, text at ${String(zoom * 100)}%, in ${language}`;
     test(`every control stands in one place of its own, in every state: ${at}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      await page.addInitScript((chosen) => {
-        window.localStorage.setItem("mm-tech-language", chosen);
-      }, language);
+      await speaks(page, language);
       const { fake, said, answer } = await opened(page);
       await enlarge(page, zoom);
       await page.waitForTimeout(100);
