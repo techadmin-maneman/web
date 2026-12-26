@@ -98,10 +98,12 @@ function watchTyping(): void {
       typedIn.add(target);
       // A form sent or left takes its boxes off the page without a word.
       checking ??= setInterval(checkTyped, CHECKS_EVERY_MS);
-      checkTyped();
     },
     { capture: true },
   );
+  // Told once the box's own form has heard it: a page drawn again before that puts back what the form last knew, and
+  // the letter is lost.
+  window.addEventListener("input", checkTyped);
 }
 
 /** Tells `listener` whenever an act begins or ends, or words are first typed or gone; returns the way to stop. */

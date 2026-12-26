@@ -13,7 +13,7 @@ import { SAID, states } from "../../packages/ui/words.ts";
 import { signInAgain } from "../../packages/web-kit/access.ts";
 import { createClient } from "../../packages/web-kit/api.ts";
 import { loadOrReload } from "../../packages/web-kit/load-or-reload.ts";
-import { answerTheWorker, begin, isFree, isPaying, type Act } from "../../packages/web-kit/mid-act.ts";
+import { answerTheWorker, begin, isFree, isPaying, onActs, type Act } from "../../packages/web-kit/mid-act.ts";
 import { keepUpToDate, TAKE_OVER } from "../../packages/web-kit/sw-update.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 
@@ -242,6 +242,33 @@ describe("words typed", () => {
     expect(isFree()).toBe(true);
     typing("search");
     expect(isFree()).toBe(true);
+  });
+
+  // Told first, the page is drawn again with the box as its form last knew it: the letter is gone, and never heard.
+  it("are told of once their own form has heard them, and all the same where it lets nobody else hear", () => {
+    const heard: string[] = [];
+    const box = document.createElement("input");
+    const form = document.createElement("form");
+    form.append(box);
+    document.body.append(form);
+    form.addEventListener("input", (event) => {
+      heard.push("form");
+      if (box.value === "Asha") event.stopPropagation();
+    });
+    const stop = onActs(() => heard.push("page"));
+    const type = (words: string) => {
+      box.value = words;
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    type("A");
+    expect(heard).toEqual(["form", "page"]);
+    type("");
+    heard.length = 0;
+    type("Asha");
+    expect(isFree()).toBe(false);
+    pass();
+    expect(heard).toEqual(["form", "page"]);
+    stop();
   });
 });
 
