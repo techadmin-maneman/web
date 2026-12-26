@@ -30,7 +30,6 @@ export function SessionsCard() {
     once(async () => {
       const answer = await request();
       setFailed(!answer.ok);
-      setAsking(false);
       if (answer.ok) refresh();
     });
 
@@ -63,7 +62,10 @@ export function SessionsCard() {
           asking={asking}
           busy={busy}
           onAsk={setAsking}
-          yes={pressed("others", () => signOut(api.signOutOthers))}
+          yes={pressed("others", async () => {
+            await signOut(api.signOutOthers);
+            setAsking(false);
+          })}
         />
       )}
     </section>

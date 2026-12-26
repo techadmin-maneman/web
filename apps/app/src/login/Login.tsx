@@ -168,7 +168,8 @@ export function Login({ ended, linked, onSignedIn }: { ended: boolean; linked: L
         setProblem(null);
         lastChallenge.current = answer.body;
         otp.sent(answer.body);
-        setStep({ kind: "code", challenge: answer.body });
+        // Help, or the number, may have been opened meanwhile: it stays.
+        setStep((now) => (now.kind === "mobile" ? now : { kind: now.kind, challenge: answer.body }));
       } else {
         setProblem(sendAgainProblem(answer.status, answer.code));
       }

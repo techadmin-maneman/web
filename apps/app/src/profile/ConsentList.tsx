@@ -95,8 +95,8 @@ export function ConsentList({ consents, onSwitched, after }: ConsentListProps) {
         setFailed(purpose);
         return;
       }
-      setFailed(null);
-      setConfirming(null);
+      setFailed((now) => (now === purpose ? null : now));
+      setConfirming((now) => (now === purpose ? null : now));
       onSwitched({ purpose, granted: answer.body.granted, since: answer.body.since });
     });
 

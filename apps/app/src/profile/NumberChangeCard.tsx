@@ -52,7 +52,20 @@ function Decided({ decided }: { decided: NonNullable<Profile["number_change_deci
 }
 
 /** Until ops decide it, the client can take the change back. */
-function Withdrawal({ problem, busy, onWithdraw }: { problem: string | null; busy: boolean; onWithdraw: () => void }) {
+/** Takes the request back, and says beside its own button why it could not. */
+function Withdrawal(props: {
+  busy: boolean;
+  once: (work: () => Promise<void>) => Promise<void>;
+  onChanged: () => void;
+}) {
+  const { busy, once, onChanged } = props;
+  const [problem, setProblem] = useState<string | null>(null);
+  const withdraw = () =>
+    once(async () => {
+      const answer = await api.withdrawNumberChange();
+      setProblem(answer.ok ? null : copy.failed);
+      if (answer.ok) onChanged();
+    });
   return (
     <>
       {problem !== null && (
@@ -60,7 +73,14 @@ function Withdrawal({ problem, busy, onWithdraw }: { problem: string | null; bus
           {problem}
         </InlineMessage>
       )}
-      <Button variant="secondary" size="small" inRow className={styles.withdraw} busy={busy} onClick={onWithdraw}>
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        className={styles.withdraw}
+        busy={busy}
+        onClick={() => void withdraw()}
+      >
         {copy.withdraw}
       </Button>
     </>
@@ -216,13 +236,6 @@ export function NumberChangeCard({
       }
     });
 
-  const withdraw = () =>
-    once(async () => {
-      const answer = await api.withdrawNumberChange();
-      setProblem(answer.ok ? null : copy.failed);
-      if (answer.ok) onChanged();
-    });
-
   const check = (requestId: string, pending: readonly Which[]) =>
     once(async () => {
       const next = { ...notes };
@@ -234,7 +247,7 @@ export function NumberChangeCard({
       onChanged();
     });
 
-  const withdrawal = <Withdrawal problem={problem} busy={busy} onWithdraw={() => void withdraw()} />;
+  const withdrawal = <Withdrawal busy={busy} once={once} onChanged={onChanged} />;
 
   return (
     <section className={styles.card} aria-labelledby="change">

@@ -221,6 +221,25 @@ async function askForCode(
   }
 }
 
+/**
+ * Asks for a code; null where they went back to the number meanwhile (`leave`), as it is for one they have left.
+ * Turnstile is invisible unless Cloudflare needs the technician to act.
+ */
+function useAsk() {
+  const turnstile = useTurnstile(appSiteKey(import.meta.env.MM_ENV));
+  const returns = useRef(0);
+  const ask = async (digits: string | null) => {
+    if (digits === null) return { ok: false, error: refusal(() => copy.mobileError) } as const;
+    const before = returns.current;
+    const asked = await askForCode(digits, turnstile);
+    return returns.current === before ? asked : null;
+  };
+  const leave = () => {
+    returns.current += 1;
+  };
+  return { ask, leave, box: turnstile.box };
+}
+
 export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promise<void> }) {
   const [mobile, setMobile] = useState("");
   const [code, setCode] = useState("");
@@ -234,8 +253,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
   const [left, setLeft] = useState(false);
   const number = useRef<HTMLInputElement | null>(null);
   const codeBoxes = useRef<HTMLInputElement | null>(null);
-  // Asking for a code needs Turnstile, invisible unless Cloudflare needs the technician to act.
-  const turnstile = useTurnstile(appSiteKey(import.meta.env.MM_ENV));
+  const { ask, leave, box } = useAsk();
 
   // Once a code is out, the keyboard opens on its boxes: a gloved technician need not tap into them.
   useEffect(() => {
@@ -245,13 +263,9 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
   const digits = mobileDigits(mobile);
 
   async function sendOnce(): Promise<void> {
-    if (digits === null) {
-      setError(refusal(() => copy.mobileError));
-      return;
-    }
-    const asked = await askForCode(digits, turnstile);
-    if (!asked.ok) {
-      setError(asked.error);
+    const asked = await ask(digits);
+    if (asked?.ok !== true) {
+      if (asked !== null) setError(asked.error);
       return;
     }
     otp.sent(asked.challenge);
@@ -263,6 +277,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
 
   /** Back to the number, as it was before any code was asked for. */
   function startAgain(): void {
+    leave();
     otp.forget();
     setCode("");
   }
@@ -359,7 +374,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
         </InlineMessage>
       )}
 
-      <div ref={turnstile.box} className={styles.turnstile} />
+      <div ref={box} className={styles.turnstile} />
 
       {challenge === null && <NewNumber />}
 

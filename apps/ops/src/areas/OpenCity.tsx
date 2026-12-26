@@ -244,7 +244,8 @@ export function OpenCity(props: { cities: readonly string[]; onAdded: (added: re
       );
       if (result.added.length > 0) props.onAdded(result.added);
       if (result.code !== null) setCode(result.code);
-      else setPincodes(null);
+      // Other districts may have been shown meanwhile: their list stays.
+      else setPincodes((now) => (now === pincodes ? null : now));
       say(copy.added(result.added.length, city, result.held));
     });
 

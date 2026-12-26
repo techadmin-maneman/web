@@ -159,7 +159,8 @@ function ChosenBar(props: ChosenBarProps & { readonly children: ReactNode }) {
         chosen={props.chosen}
         onPaused={props.onPaused}
         onClose={(done) => {
-          setOpen(null);
+          // Left for another while it was sent, it closes nothing.
+          setOpen((now) => (now === open ? null : now));
           say(done);
         }}
       />

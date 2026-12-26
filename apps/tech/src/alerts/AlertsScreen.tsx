@@ -46,7 +46,8 @@ function Inbox({ alerts }: { readonly alerts: Alerts }) {
   const toggle = async (kind: AlertKind) => {
     const answer = await api.alertSettings({ [kind]: !settings[kind] });
     setFailed(!answer.ok);
-    if (answer.ok) setSettings(answer.body);
+    // Its own alone: two switched at once may be answered in either order.
+    if (answer.ok) setSettings((now) => ({ ...now, [kind]: answer.body[kind] }));
   };
 
   return (

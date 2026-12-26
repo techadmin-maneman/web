@@ -138,7 +138,7 @@ function PincodeTable(props: {
 function FromFile(props: {
   pincodes: readonly ServedPincode[];
   upload: Upload | null;
-  setUpload: (upload: Upload | null) => void;
+  setUpload: (upload: Upload | null, from?: Upload | null) => void;
   onAdded: (rows: readonly ServedPincode[]) => void;
   onApply: (changes: readonly AreaChange[]) => void;
 }) {
@@ -156,7 +156,7 @@ function FromFile(props: {
       onAdd={async (lines, adds) => {
         const done = await addFromFile(pincodes, lines, adds);
         props.onAdded(done.added);
-        setUpload(done.upload);
+        setUpload(done.upload, upload);
       }}
       onApply={(rows) => {
         const changes = changesIn(pincodes, fileDraft(pincodes, rows));
@@ -266,10 +266,11 @@ function useGone(takeOff: (gone: readonly string[]) => void) {
 }
 
 /** The file being put in. Each step's buttons go with it: the keyboard goes on from the box a file is chosen in. */
-function useUpload() {
+export function useUpload() {
   const [upload, setUpload] = useState<Upload | null>(null);
-  const step = (next: Upload | null) => {
-    setUpload(next);
+  /** `from`: the step whose answer it is, so a file chosen since stays. */
+  const step = (next: Upload | null, from?: Upload | null) => {
+    setUpload((now) => (from !== undefined && now !== from ? now : next));
     if (upload !== null) goOnFrom(() => document.querySelector("[aria-labelledby=area-upload] input[type=file]"));
   };
   return [upload, step] as const;
