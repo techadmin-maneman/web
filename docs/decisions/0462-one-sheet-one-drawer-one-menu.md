@@ -32,6 +32,7 @@ foot, and the arrow keys did nothing in it.
    to open on a slow phone, so what only a signed-in phone draws, Today among it, is a part of its own
    (`apps/tech/src/SignedIn.tsx`): fetched behind the sign-in, kept by the service worker, and drawn at once when it is
    here. The SOS and its sheet stay in the first script, so an unsent one is said whatever else does not load.
+   With that part the two are held to 173 KB, so neither grows by what the other gives up.
 
 ## Consequences
 

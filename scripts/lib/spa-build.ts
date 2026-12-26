@@ -32,6 +32,11 @@ export interface SpaBuild {
    */
   readonly landing?: string;
   /**
+   * The part a signed-in visit waits for once the page's own scripts are in, by its chunk's name, and the budget of the
+   * two together in gzipped bytes. The first load keeps its own, so neither can grow by what the other gives up.
+   */
+  readonly signedIn?: { readonly chunk: string; readonly budgetBytes: number };
+  /**
    * Whether its service worker keeps the build; the console's only shows a push
    * (docs/decisions/0388-every-message-in-the-chat.md), so it has no precache to hold to a budget.
    */
@@ -190,6 +195,10 @@ export function buildSpa(build: SpaBuild, { environment, allowPlaceholders }: Bu
 
   const first = gzipped(firstLoadScripts(dist, build.landing));
   heldTo(build.label, `${build.app} JavaScript`, first, BUDGET_BYTES[build.app]);
+  if (build.signedIn !== undefined) {
+    const { chunk, budgetBytes } = build.signedIn;
+    heldTo(build.label, `${build.app} JavaScript, signed in`, gzipped(firstLoadScripts(dist, chunk)), budgetBytes);
+  }
   const kept = build.precache === false ? [] : precachedScripts(dist);
   if (kept.length > 0) heldTo(build.label, `${build.app} precache`, gzipped(kept), PRECACHE_BUDGET_BYTES);
   for (const { file, chunk } of usageScripts(dist)) heldTo(build.label, chunk.name, gzipped([file]), chunk.budgetBytes);
