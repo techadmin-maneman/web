@@ -66,11 +66,6 @@
   margin-top: 0;
 }
 
-/* A code accepted keeps its label as it was over its boxes. */
-.codeLabel {
-  color: var(--ui-text);
-}
-
 .formLabel {
   color: var(--ui-text-muted);
 }

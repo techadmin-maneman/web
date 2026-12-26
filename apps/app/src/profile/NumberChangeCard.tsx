@@ -119,7 +119,7 @@ function ProvingCodes({
       {(["old", "new"] as const).map((which) =>
         proven(which) ? (
           <div key={which} className={styles.formField}>
-            <p className={typeLook("secondary", classes(strong, styles.codeLabel))}>{labels[which]}</p>
+            <div className={typeLook("secondary", strong)}>{labels[which]}</div>
             <span className={typeLook("secondary", styles.muted)}>{copy.proven}</span>
           </div>
         ) : (
