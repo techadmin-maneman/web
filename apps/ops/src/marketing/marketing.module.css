@@ -333,6 +333,11 @@
     padding-left: var(--sp-32);
     white-space: nowrap;
   }
+  /* A name, and what it belongs to beneath, each on one line. */
+  .brought :is(tbody, tfoot) th,
+  .brought .opener {
+    white-space: nowrap;
+  }
   /* A name keeps to two lines beside its picture, and the figures scroll. */
   .why:not(.places) :is(th, td):first-child {
     min-width: calc(var(--ops-column-person) + var(--sp-64));

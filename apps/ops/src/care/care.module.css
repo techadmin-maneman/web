@@ -272,6 +272,13 @@
   white-space: normal;
 }
 
+/* A remedy's client, on one line beside the note, which runs on. */
+@media (min-width: 601px) {
+  .remedyFor {
+    white-space: nowrap;
+  }
+}
+
 /* Beside the name of whoever writes on Instagram: its mark, level with the words, in their ink. */
 .instagram {
   display: inline-flex;

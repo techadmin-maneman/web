@@ -286,7 +286,7 @@ function RemediesTable({ view, decide }: { view: TableView<Remedy>; decide: Deci
           {view.shown.map((remedy) => (
             <tr key={remedy.id}>
               <RowHead>
-                {whom(remedy)}
+                <span className={styles.remedyFor}>{whom(remedy)}</span>
                 <CellDetail once={NOTE} name={note}>
                   {remedy.note === null ? <NoValue /> : <span className={styles.freeWords}>{remedy.note}</span>}
                 </CellDetail>
