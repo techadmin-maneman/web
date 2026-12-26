@@ -80,16 +80,19 @@
     border-bottom: 0;
   }
 
+  .ends .term,
+  .beside .term {
+    font-size: var(--facts-ends-size);
+    line-height: var(--facts-ends-line);
+  }
+
   /* The name keeps to its line; a long value wraps beside it. */
   .ends .term {
     flex-shrink: 0;
-    font-size: var(--facts-ends-size);
-    line-height: var(--facts-ends-line);
     color: var(--ui-text-soft);
   }
 
-  .ends .details,
-  .beside .term {
+  .ends .details {
     font-size: var(--facts-ends-size);
     line-height: var(--facts-ends-line);
     text-align: right;

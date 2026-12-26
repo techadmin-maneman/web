@@ -220,6 +220,16 @@ test("gives a phone's answers and titles the room to stand on their lines", asyn
   await expect(found.getByRole("definition")).toHaveCount(LOW_CALL.found.length);
   for (const each of await found.getByRole("definition").all()) expect(await linesOf(each)).toBe(1);
 
+  // The names begin together, at the panel's inset, however long each is.
+  const begins = await found.getByRole("term").evaluateAll((names) =>
+    names.map((name) => {
+      const words = document.createRange();
+      words.selectNodeContents(name);
+      return Math.round(words.getBoundingClientRect().left);
+    }),
+  );
+  expect(new Set(begins).size).toBe(1);
+
   const agree = await button(page, copy.page.agree).boundingBox();
   const bar = await page.getByRole("navigation").last().boundingBox();
   if (agree === null || bar === null) throw new Error("the foot or the console's bar is not drawn");
