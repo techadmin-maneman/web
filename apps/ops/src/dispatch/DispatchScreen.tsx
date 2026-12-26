@@ -355,7 +355,7 @@ export function DispatchScreen() {
   const area = useRef<HTMLDivElement>(null);
 
   useAskedVisit({ board, fresh, visit: asked.visit, area, opener, setOpened: set.opened, setNotice: set.notice });
-  const { told, withdraw } = useClientCalls(refresh, set.notice);
+  const { told, withdraw } = useClientCalls(refresh, notice, set.notice);
 
   const restore = useRestore(opener, area);
 

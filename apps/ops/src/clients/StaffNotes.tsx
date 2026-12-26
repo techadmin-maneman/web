@@ -30,6 +30,7 @@ import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./clients.module.css";
 import { clientsApi } from "./clients-api.ts";
+import { firstWords } from "./first-words.ts";
 
 const copy = staffNotes;
 
@@ -132,10 +133,10 @@ function withChanging(notes: readonly Note[], changing: Changing | null): readon
 
 /** Taking a note off, and why the last one asked for stays. */
 function useTakeOff(clientId: string, onNotes: (notes: readonly Note[]) => void) {
-  const [refused, setRefused] = useState<{ readonly note: string; readonly said: string } | null>(null);
-  const takeOff = async (note: string) => {
+  const [refused, setRefused] = useState<{ readonly note: Note; readonly said: string } | null>(null);
+  const takeOff = async (note: Note) => {
     setRefused(null);
-    const answer = await clientsApi.takeOffStaffNote(clientId, note);
+    const answer = await clientsApi.takeOffStaffNote(clientId, note.id);
     if (!answer.ok) {
       setRefused({ note, said: errorText(copy.errors, answer) });
       return;
@@ -145,7 +146,9 @@ function useTakeOff(clientId: string, onNotes: (notes: readonly Note[]) => void)
   };
   return {
     takeOff,
-    refusal: refused !== null && <RefusedPress said={refused.said} again={() => void takeOff(refused.note)} />,
+    refusal: refused !== null && (
+      <RefusedPress row={firstWords(refused.note.body)} said={refused.said} again={() => void takeOff(refused.note)} />
+    ),
   };
 }
 
@@ -216,7 +219,7 @@ function NoteList(props: {
                   >
                     {copy.change}
                   </RowButton>
-                  <RowButton icon={VERBS.delete} onClick={() => void takeOff(note.id)}>
+                  <RowButton icon={VERBS.delete} onClick={() => void takeOff(note)}>
                     {copy.takeOff}
                   </RowButton>
                 </span>

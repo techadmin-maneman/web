@@ -14,9 +14,15 @@ import { SessionContext } from "../../apps/app/src/session.ts";
 import type { Task } from "../../apps/ops/src/api.ts";
 import { useLaunch } from "../../apps/ops/src/areas/Waiting.tsx";
 import { StaffNotes } from "../../apps/ops/src/clients/StaffNotes.tsx";
-import { staffNotes } from "../../apps/ops/src/content/client-notes.ts";
+import { clientAlerts, staffNotes } from "../../apps/ops/src/content/client-notes.ts";
 import { useWriting } from "../../apps/ops/src/care/Composer.tsx";
-import { tasks } from "../../apps/ops/src/content.ts";
+import { ClientAlerts } from "../../apps/ops/src/clients/ClientAlerts.tsx";
+import { CustomOrders } from "../../apps/ops/src/clients/CustomOrders.tsx";
+import { dispatch, numberChanges, tasks } from "../../apps/ops/src/content.ts";
+import { customOrders } from "../../apps/ops/src/content/custom-orders.ts";
+import type { Notice } from "../../apps/ops/src/dispatch/landing.ts";
+import { useClientCalls } from "../../apps/ops/src/dispatch/useBoardCalls.ts";
+import { NumberChangesScreen } from "../../apps/ops/src/number-changes/NumberChangesScreen.tsx";
 import { TaskActions } from "../../apps/ops/src/tasks/TaskActions.tsx";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
@@ -224,4 +230,91 @@ it.each(["taken", "refused"])("keeps the note taken up since open, the one befor
   expect(page.querySelector("textarea")?.value).toBe("Has a dog");
   const said = document.querySelector("[data-messages]")?.textContent ?? "";
   expect(said).toContain(how === "taken" ? "Saved" : staffNotes.errors.unknown);
+});
+
+const CLIENT = "22000000-0000-4000-8000-000000000030";
+const messages = () => document.querySelector("[data-messages]")?.textContent ?? "";
+const drawer = () => document.querySelector("dialog[open] h2")?.textContent;
+
+it("keeps the custom order being raised as another's payment link is sent", async () => {
+  const order = {
+    ...{ id: "co-1", number: 7, product: "essential", base_width_in: 7.5, base_length_in: 9, colour: "1B" },
+    ...{ grey_percent: 30, density_percent: 120, note: null, supplier_id: "sup-1", supplier_price: 15000 },
+    ...{ currency: "USD", amount: 4500000, promised_on: null, status: "awaiting_payment", short_url: null },
+    ...{ link_sent_at: null, paid_at: null, paid_by: null, po_number: null, po_id: null, piece_at: null },
+    ...{ refund_reason: null, raised_at: "2027-03-01T05:00:00.000Z", may_cancel: true },
+  };
+  const book = (link_sent_at: string | null) => ({
+    orders: [{ ...order, link_sent_at }],
+    suppliers: [{ id: "sup-1", name: "Lumina Hair Co", currency: "USD" }],
+    ...{ profile_ready: true, first_fit_paid_at: null },
+  });
+  act(() => {
+    root.render(createElement(CustomOrders, { clientId: CLIENT }));
+  });
+  await answer("custom-orders", Response.json(book(null)));
+  await press(customOrders.sendAgain);
+  await press(customOrders.raise.open);
+  expect(drawer()).toBe(customOrders.raise.title);
+  await answer("send-link", Response.json(book("2027-03-01T05:20:00.000Z")));
+  expect(messages()).toContain(customOrders.sent);
+  expect(drawer()).toBe(customOrders.raise.title);
+});
+
+it("keeps the number change opened since open, as the one before it is approved", async () => {
+  const change = (id: string, name: string) => ({
+    ...{ id, name, person_id: `22000000-0000-4000-8000-00000000003${id}`, new_number_held_by: null },
+    ...{ old_mobile: "+919800000001", new_mobile: "+919800000002" },
+    ...{ requested_at: "2027-03-01T05:00:00.000Z", due: "2027-03-03T05:00:00.000Z" },
+  });
+  act(() => {
+    root.render(createElement(NumberChangesScreen));
+  });
+  await answer("number-changes", Response.json({ changes: [change("1", SUBJECT), change("2", "Dev Rao")] }));
+  await press(numberChanges.queue.confirm);
+  await press("Dev Rao");
+  expect(drawer()).toBe("Dev Rao");
+  await answer("1/decision", Response.json({ decided: true }));
+  expect(messages()).toContain(numberChanges.queue.confirmed(SUBJECT));
+  expect(drawer()).toBe("Dev Rao");
+});
+
+it.each(["taken", "refused"])("keeps another client's call to make over the board, a call %s late", async (how) => {
+  const still: Notice = { tone: "done", text: "Moved. Call Dev.", call: { moveId: "m-2", name: "Dev Rao" } };
+  let stands: Notice | null = { tone: "done", text: "Moved. Call Manoj.", call: { moveId: "m-1", name: SUBJECT } };
+  const set = vi.fn((notice: Notice | null) => {
+    stands = notice;
+  });
+  const hook = renderHook(() => useClientCalls(() => Promise.resolve(null), stands, set));
+  act(() => {
+    void hook.current().told("m-1", SUBJECT);
+  });
+  stands = still;
+  hook.rerender(undefined);
+  await answer("m-1", how === "taken" ? Response.json({ told: true }) : REFUSED());
+  expect(set).not.toHaveBeenCalled();
+  const { toldDone, toldErrors } = dispatch.landing;
+  expect(messages()).toContain(how === "taken" ? toldDone(SUBJECT) : `${SUBJECT}: ${toldErrors.unknown}`);
+});
+
+it("names the alert, and the note, that would not come off", async () => {
+  const LONG = "Ring the bell at the side gate, as the front one has not worked since March";
+  const row = (id: string, body: string) => ({ id, body, written_by: ANIL, written_at: "2027-03-01T05:00:00.000Z" });
+  const raised_by = { kind: "staff", staff: ANIL };
+  const [first, second] = [row("a-1", LONG), row("a-2", "Allergic to latex")];
+  act(() => {
+    root.render(createElement(ClientAlerts, { clientId: CLIENT }));
+  });
+  await answer("alerts", Response.json({ alerts: [first, second].map((each) => ({ ...each, raised_by })) }));
+  await press(clientAlerts.takeOff);
+  await answer("a-1", REFUSED());
+  expect(messages()).toContain(`Ring the bell at the side gate, as the…: ${clientAlerts.errors.unknown}`);
+
+  act(() => {
+    root.render(createElement(StaffNotes, { clientId: CLIENT }));
+  });
+  await answer("notes", Response.json({ notes: [row("n-1", "Has a dog")] }));
+  await press(staffNotes.takeOff);
+  await answer("n-1", REFUSED());
+  expect(messages()).toContain(`Has a dog: ${staffNotes.errors.unknown}`);
 });

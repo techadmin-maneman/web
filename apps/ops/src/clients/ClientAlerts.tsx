@@ -29,6 +29,7 @@ import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./clients.module.css";
 import { clientsApi } from "./clients-api.ts";
+import { firstWords } from "./first-words.ts";
 
 const copy = clientAlerts;
 
@@ -84,11 +85,11 @@ function AlertList(props: {
   onCancel: () => void;
 }) {
   const { clientId, alerts, onAlerts, mayWrite } = props;
-  const [refused, setRefused] = useState<{ readonly alert: string; readonly said: string } | null>(null);
+  const [refused, setRefused] = useState<{ readonly alert: Alert; readonly said: string } | null>(null);
   // An alert that stays on is read in red before every visit, so a take-off that failed says so.
-  const takeOff = async (alert: string) => {
+  const takeOff = async (alert: Alert) => {
     setRefused(null);
-    const answer = await clientsApi.takeOffClientAlert(clientId, alert);
+    const answer = await clientsApi.takeOffClientAlert(clientId, alert.id);
     if (!answer.ok) {
       setRefused({ alert, said: errorText(copy.errors, answer) });
       return;
@@ -108,7 +109,7 @@ function AlertList(props: {
             </span>
             {mayWrite && (
               <span className={styles.noteActions}>
-                <RowButton icon={VERBS.delete} onClick={() => void takeOff(alert.id)}>
+                <RowButton icon={VERBS.delete} onClick={() => void takeOff(alert)}>
                   {copy.takeOff}
                 </RowButton>
               </span>
@@ -116,7 +117,13 @@ function AlertList(props: {
           </li>
         ))}
       </ul>
-      {refused !== null && <RefusedPress said={refused.said} again={() => void takeOff(refused.alert)} />}
+      {refused !== null && (
+        <RefusedPress
+          row={firstWords(refused.alert.body)}
+          said={refused.said}
+          again={() => void takeOff(refused.alert)}
+        />
+      )}
       {props.adding && (
         <Drawer title={copy.formTitle} onClose={props.onCancel}>
           <AlertForm
