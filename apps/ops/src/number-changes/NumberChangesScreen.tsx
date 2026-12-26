@@ -241,7 +241,8 @@ export function NumberChangesScreen() {
     const words = choice === "confirm" ? copy.confirmed(change.name) : copy.rejected(change.name);
     setSaid((was) => ({ words, count: (was?.count ?? 0) + 1 }));
     focusHeading(change.id);
-    setOpen(null);
+    // Another opened by its name meanwhile stays.
+    setOpen((now) => (now?.id === change.id ? null : now));
   };
   const confirm = async (change: NumberChange) => {
     setBusy(change.id);

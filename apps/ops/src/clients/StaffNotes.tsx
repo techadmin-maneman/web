@@ -149,6 +149,28 @@ function useTakeOff(clientId: string, onNotes: (notes: readonly Note[]) => void)
   };
 }
 
+/** Saves a note changed, and closes its box, but no other's. */
+function useWrite(props: Pick<Parameters<typeof NoteList>[0], "clientId" | "onNotes" | "changing" | "setChanging">) {
+  const { clientId, onNotes, changing, setChanging } = props;
+  const latest = useRef(changing);
+  useLayoutEffect(() => {
+    latest.current = changing;
+  });
+  return async (body: string, replaces: string) => {
+    const answer = await clientsApi.writeStaffNote(clientId, body, replaces);
+    // Another note may have been taken up meanwhile: its box stays, and what became of this one is said at the foot.
+    const isStill = latest.current?.note.id === replaces;
+    if (!answer.ok) {
+      if (!isStill) say({ words: errorText(copy.errors, answer), tone: "failed" });
+      return { code: answer.code, fields: answer.fields };
+    }
+    onNotes(answer.body.notes);
+    if (isStill) setChanging(null);
+    say({ words: SAID.saved });
+    return null;
+  };
+}
+
 /** The notes, the one being changed if any, and the box to add one. */
 function NoteList(props: {
   clientId: string;
@@ -163,23 +185,7 @@ function NoteList(props: {
   setChanging: (changing: Changing | null) => void;
 }) {
   const { clientId, notes, onNotes, mayWrite, changing, setChanging } = props;
-  const latest = useRef(changing);
-  useLayoutEffect(() => {
-    latest.current = changing;
-  });
-  const write = async (body: string, replaces: string) => {
-    const answer = await clientsApi.writeStaffNote(clientId, body, replaces);
-    // Another note may have been taken up meanwhile: its box stays, and what became of this one is said at the foot.
-    const isStill = latest.current?.note.id === replaces;
-    if (!answer.ok) {
-      if (!isStill) say({ words: errorText(copy.errors, answer), tone: "failed" });
-      return { code: answer.code, fields: answer.fields };
-    }
-    onNotes(answer.body.notes);
-    if (isStill) setChanging(null);
-    say({ words: SAID.saved });
-    return null;
-  };
+  const write = useWrite(props);
   const { refusal, takeOff } = useTakeOff(clientId, onNotes);
   const close = () => {
     setChanging(null);
