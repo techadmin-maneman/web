@@ -261,6 +261,50 @@ describe("said to have gone, as the API holds it", () => {
     expect(loadedAgain).toHaveBeenCalledTimes(1);
   });
 
+  const again = {
+    "the signal comes back": () => window.dispatchEvent(new Event("online")),
+    "the phone is unlocked": () => document.dispatchEvent(new Event("visibilitychange")),
+  };
+  it.each(
+    (["comes", "is lost"] as const).flatMap((how) =>
+      (Object.keys(again) as (keyof typeof again)[]).map((when) => [when, how] as const),
+    ),
+  )("as %s, before its own answer %s, once and with the page held", async (when, how) => {
+    const { promise, resolve, reject } = Promise.withResolvers<Response>();
+    post = () => promise;
+    on("today");
+    raise();
+    const loadedAgain = vi.fn();
+    whenLetGo(loadedAgain);
+    await wait(1000);
+    held = holds(OWN);
+    again[when]();
+    await wait(1000);
+    expect(gone()).toEqual([SENT]);
+    expect(loadedAgain).not.toHaveBeenCalled();
+    close();
+    if (how === "comes") resolve(await raised());
+    else reject(new TypeError("Failed to fetch"));
+    await wait();
+    expect(sheets()).toHaveLength(0);
+    expect(loadedAgain).toHaveBeenCalledTimes(1);
+  });
+
+  it("once the signal comes back, where it was said not to have and that was closed", async () => {
+    held = noAnswer;
+    on("today");
+    raise();
+    await wait();
+    expect(said()).toBe(NOT_SENT);
+    close();
+    await wait();
+    expect(sheets()).toHaveLength(0);
+    held = holds(OWN);
+    again["the signal comes back"]();
+    await wait(100);
+    expect(gone()).toEqual([SENT]);
+  });
+
   it("where its answer was lost", async () => {
     held = holds(OWN);
     on("today");

@@ -8265,6 +8265,35 @@
    "added": "2026-12-26",
    "ref": "e2e/tech/safety-finger.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M706",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "what a person must see is tested by sight, not by its words being in the page: each state names the words in view and those that must not be, and nothing of an older one that reassures stands while a newer one is on its way",
+   "source": "PR 68, round 6",
+   "added": "2026-12-26",
+   "ref": "e2e/tech/safety-finger.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M707",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "what became of a thing is told by whichever answer brings the first word of it, a background read included, not only by the request that asked: seeded, within its time and without anyone looking",
+   "source": "PR 68, round 6",
+   "added": "2026-12-26",
+   "ref": "test/dom/tech-sos-random.test.ts",
+   "automate": "test"
   }
  ]
 }

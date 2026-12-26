@@ -121,10 +121,13 @@ function Room({ className, lines }: { readonly className?: string | undefined; r
 /** A time as long as any is, its day with it. */
 const LONGEST = "2025-09-24T17:28:00.000Z";
 
-/** What is said of one on its way or not gone, of one they are safe after, and of an "I'm safe" that did not go. */
+/**
+ * What is said of one on its way or not gone, of one they are safe after, and of an "I'm safe" that did not go. While one
+ * is on its way nothing says that ops know they are safe.
+ */
 function Words() {
   const { sos, sending } = useSos();
-  const safe = sos.state === "sent" && sos.safe === "said";
+  const safe = sos.state === "sent" && sos.safe === "said" && !sending;
   const failed = sos.state === "failed";
   return (
     <div className={styles.words}>
@@ -140,8 +143,8 @@ function Words() {
       {safe && <Sent sent={sos} />}
       {failed && <NotSent at={sos.at} />}
       {sending && (
-        // Beside other words the SOS shows it by its own mark, and it is read out.
-        <p className={safe || failed ? hiddenLook : typeLook("secondary", styles.sending)} role="status">
+        // Beside "Not sent" the SOS shows it by its own mark, and it is read out.
+        <p className={failed ? hiddenLook : typeLook("secondary", styles.sending)} role="status">
           {copy.sending}
         </p>
       )}

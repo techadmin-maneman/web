@@ -173,7 +173,8 @@ function sentAs(own: OwnSos): SosState {
 
 /**
  * What the API holds. One they said they are safe after is an earlier one, so one that did not go since is still said.
- * One just raised is `told`: where no sheet is open to say so, one opens.
+ * The first word that ops have an alarm is said, whichever answer brings it, as is one `told`: where no sheet is open to
+ * say so, one opens.
  */
 function heard(own: OwnSos, told = false): void {
   ownId = own.id;
@@ -181,6 +182,7 @@ function heard(own: OwnSos, told = false): void {
   // A read that set out before now answers from before it.
   turn += 1;
   const last = alarms.get(who);
+  const news = told || last?.answered === false;
   if (!own.safe) {
     forgetUnsentSos();
     if (last !== undefined) last.answered = true;
@@ -189,7 +191,7 @@ function heard(own: OwnSos, told = false): void {
   set({
     sos: sentAs(own),
     sending: goingFrom(who),
-    untold: account.untold || (told && !own.safe && account.sheets === 0),
+    untold: account.untold || (news && !own.safe && account.sheets === 0),
   });
 }
 

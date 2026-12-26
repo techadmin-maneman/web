@@ -11,7 +11,7 @@ import { safety } from "../../apps/tech/src/content.ts";
 import { type HeldOn, nowOnVisits, putAway, raiseSos, readSos, signedOutSos } from "../../apps/tech/src/lib/sos.ts";
 import { keptUnsentSos } from "../../apps/tech/src/store/unsent-sos.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
-import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { openDialogsAsJsdomCan, wordsInSight } from "./dialogs.ts";
 
 const RAVI = "7e000000-0000-4000-8000-000000000001";
 const ID = "5e000000-0000-4000-8000-000000000001";
@@ -133,6 +133,7 @@ afterEach(async () => {
 });
 
 const said = () => document.querySelector("dialog[open]")?.textContent ?? "";
+const inSight = () => wordsInSight(document.querySelector("dialog[open]"));
 
 /** What a visit's own screen passes, and the sheet that opens by itself. */
 const ON_VISIT: HeldOn = { on: "visit", jobId: VISIT };
@@ -282,14 +283,30 @@ it("held again after they said so is another alarm, and its failure is said", as
   ends.answered(0);
   await saySafe();
   await raise(1);
-  expect(said()).toContain(safety.sending);
+  expect(inSight()).toContain(safety.sending);
+  expect(said()).not.toContain(safety.safeSaid);
   ends.fails(1);
   await pass(100);
   expect(said()).not.toContain(safety.failed);
   api = null;
   ends.fails(2);
   await pass(100);
-  expect(said()).toContain(safety.failed);
+  expect(inSight()).toContain(safety.failed);
+});
+
+it("held again after they said so and slow, its sheet closed, is said to be on its way, and nothing of the one before", async () => {
+  await raise(1);
+  ends.answered(0);
+  await saySafe();
+  await raise(1);
+  await pass(600);
+  act(() => {
+    document.querySelector<HTMLElement>(`dialog[open] button[aria-label="${safety.close}"]`)?.click();
+  });
+  expect(said()).toBe("");
+  await pass(5_000);
+  expect(inSight()).toContain(safety.sending);
+  expect(said()).not.toContain(safety.safeSaid);
 });
 
 it("is felt once, however many are answered", async () => {

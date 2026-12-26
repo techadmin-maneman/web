@@ -10,6 +10,8 @@ import { fakeTech, type Fake } from "./fake-tech.ts";
 import { atTheDoor } from "./on-phone.ts";
 import { startedThrough } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
+import { toHindi } from "../../apps/tech/src/lang/hindi.ts";
+import { plain } from "../../test/node/front-ends/plain-text.ts";
 
 const { safety } = techCopy;
 
@@ -114,6 +116,32 @@ async function touch(page: Page, at: { x: number; y: number }, ms: number): Prom
   await session.detach();
 }
 
+/** Everything the sheet says of an SOS or of "I'm safe". In each state some are in sight, and none of the others. */
+const OUTCOMES = {
+  sending: safety.sending,
+  failed: safety.failed,
+  sent: safety.sentBody,
+  safe: safety.safeSaid,
+  safeFailed: safety.safeFailed,
+} as const;
+type Outcome = keyof typeof OUTCOMES;
+
+/** Those a person sees whole in the window, by where they are drawn: words kept for a screen reader are not. */
+async function inSight(page: Page, language: "en" | "hi"): Promise<string[]> {
+  const drawn = await page.locator("dialog[open] p").evaluateAll((lines) =>
+    lines
+      .filter((line) => {
+        const { left, top, right, bottom } = line.getBoundingClientRect();
+        const whole = left >= 0 && top >= 0 && right <= window.innerWidth && bottom <= window.innerHeight;
+        return whole && right - left > 10 && bottom - top > 10;
+      })
+      .map((line) => line.textContent),
+  );
+  const shown = drawn.map((line) => plain(line));
+  const worded = (words: string) => (language === "hi" ? toHindi(plain(words)) : plain(words));
+  return Object.entries(OUTCOMES).flatMap(([name, words]) => (shown.includes(plain(worded(words))) ? [name] : []));
+}
+
 const SIZES = [
   { width: 390, height: 844, zoom: 1 },
   { width: 360, height: 640, zoom: 1.3 },
@@ -145,12 +173,11 @@ for (const language of ["en", "hi"] as const) {
       await page.waitForTimeout(100);
       await watch(page);
       const safe = page.locator(SAFE);
-      const status = '[role="status"]';
       const alert = '[role="alert"]';
-      /** What is said, whole in the window, with nothing on the sheet to scroll for. */
-      const whole = async (...words: string[]) => {
-        for (const each of [CROSS, ...words.map((one) => `dialog[open] ${one}`)])
-          await expect(page.locator(each)).toBeInViewport({ ratio: 1 });
+      /** These words in sight, whole, and none of the others, with nothing on the sheet to scroll for. */
+      const says = async (...outcomes: Outcome[]) => {
+        await expect.poll(() => inSight(page, language), `in sight: ${outcomes.join()}`).toEqual(outcomes);
+        await expect(page.locator(CROSS)).toBeInViewport({ ratio: 1 });
         await expect(page.locator(CALLS).last()).toBeInViewport({ ratio: 1 });
         const hidden = await page.evaluate(() =>
           [...document.querySelectorAll("dialog[open] *")]
@@ -173,19 +200,18 @@ for (const language of ["en", "hi"] as const) {
         );
         expect(scrolled, "said in a part that scrolls").toBe(0);
       };
-      await whole();
+      await says();
 
       await touch(page, await middleOf(page, SOS), 3400);
-      await whole(status);
+      await says("sending");
       answer("lost");
-      await expect(page.locator(`dialog[open] ${alert}`)).toBeVisible();
-      await whole(alert);
+      await says("failed");
 
       await touch(page, await middleOf(page, SOS), 3400);
-      await whole(status);
+      await says("sending");
       answer("goes");
       await expect(safe).toBeInViewport({ ratio: 1 });
-      await whole(status);
+      await says("sent");
       const waits = Promise.withResolvers<undefined>();
       await page.route("**/api/tech/sos/*/safe", async (route) => {
         await waits.promise;
@@ -194,25 +220,25 @@ for (const language of ["en", "hi"] as const) {
       await page.waitForTimeout(700);
       await safe.click();
       await expect(safe).toHaveAttribute("aria-busy", "true");
+      await says("sent");
       await page.waitForTimeout(500);
       waits.resolve(undefined);
-      await expect(page.locator(`dialog[open] ${alert}`)).toBeVisible();
-      await whole(alert, status);
+      await says("sent", "safeFailed");
       await page.unroute("**/api/tech/sos/*/safe");
       await page.waitForTimeout(700);
       await safe.click();
       await expect(page.locator(SOS)).toBeVisible();
-      await whole(status);
+      await says("safe");
       expect(said).toHaveLength(2);
 
       await touch(page, await middleOf(page, SOS), 3400);
       await expect(page.locator(`${SOS}[aria-busy]`)).toBeVisible();
-      await whole();
+      await says("sending");
       const seen = await watched(page);
 
       // Said over the sign-in, the app closed since.
       answer("lost");
-      await expect(page.locator(`dialog[open] ${alert}`)).toBeVisible();
+      await says("failed");
       await page.goto("about:blank");
       fake.signedIn = false;
       await page.goto("/");
@@ -220,7 +246,7 @@ for (const language of ["en", "hi"] as const) {
       await enlarge(page, zoom);
       await page.waitForTimeout(700);
       await watch(page);
-      await whole(alert);
+      await says("failed");
       const signedOut = await watched(page);
 
       expect([...seen.keys()].sort()).toEqual(["call 1", "call 2", "cross", "safe", "sos"]);
