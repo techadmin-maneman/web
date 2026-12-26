@@ -79,6 +79,9 @@ export function liesOverBox(message: Element | null, panel: Element): boolean {
 /** The room each page's end has of its own, read before any is added. */
 const OWN = new WeakMap<Element, number>();
 
+/** What was given room, kept until it is taken back: the page may have changed under the message meanwhile. */
+const GIVEN = new Set<HTMLElement>();
+
 /** Each page's end, and what scrolls it: itself, or what it is in. */
 function pageEnds(): readonly (readonly [end: HTMLElement, scroller: HTMLElement])[] {
   return [...document.querySelectorAll<HTMLElement>(PAGE_END)].map((end) => {
@@ -90,19 +93,24 @@ function pageEnds(): readonly (readonly [end: HTMLElement, scroller: HTMLElement
 /** Gives the page room at its end, so its last line, by a finger or the keyboard, comes out from under the message. */
 export function makeRoom(host: HTMLElement): void {
   const { top } = host.getBoundingClientRect();
-  for (const [end, scroller] of pageEnds()) {
+  const ends = pageEnds();
+  takeRoomBack(new Set(ends.flat()));
+  for (const [end, scroller] of ends) {
     const own = OWN.get(end) ?? (Number.parseFloat(getComputedStyle(end).paddingBottom) || 0);
     OWN.set(end, own);
     const covered = Math.min(scroller.getBoundingClientRect().bottom, window.innerHeight) - top + GAP_PX;
     end.style.paddingBottom = covered > own ? `${String(covered)}px` : "";
     scroller.style.scrollPaddingBottom = covered > 0 ? `${String(covered)}px` : "";
+    GIVEN.add(end).add(scroller);
   }
 }
 
-/** Takes that room away, as the message goes. */
-export function takeRoomBack(): void {
-  for (const [end, scroller] of pageEnds()) {
-    end.style.paddingBottom = "";
-    scroller.style.scrollPaddingBottom = "";
+/** Takes that room away, as the message goes, or from a page that has gone from under it: all but what is `still` there. */
+export function takeRoomBack(still: ReadonlySet<HTMLElement> = new Set()): void {
+  for (const each of GIVEN) {
+    if (still.has(each)) continue;
+    each.style.paddingBottom = "";
+    each.style.scrollPaddingBottom = "";
+    GIVEN.delete(each);
   }
 }

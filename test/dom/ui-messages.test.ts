@@ -430,6 +430,23 @@ describe("where it stands", () => {
     vi.restoreAllMocks();
   });
 
+  it("takes the room back from a page that went while it stood, and from what that page was in", async () => {
+    const { innerHeight } = window;
+    placed({ first: [0, innerHeight - 73], next: [0, innerHeight - 73] });
+    draw(createElement("div", { "data-page-end": "", id: "first", key: "first" }));
+    let down: () => void = () => undefined;
+    tell(() => {
+      down = stand({ words: "New version ready" });
+    });
+    expect(page.style.scrollPaddingBottom).not.toBe("");
+    draw(createElement("div", { "data-page-end": "", id: "next", key: "next", style: { overflowY: "auto" } }));
+    await act(() => Promise.resolve());
+    expect(page.style.scrollPaddingBottom).toBe("");
+    expect(document.querySelector<HTMLElement>("#next")?.style.paddingBottom).toBe("39px");
+    tell(down);
+    vi.restoreAllMocks();
+  });
+
   it("stands clear of a page's own foot, and of the line it gains", async () => {
     const { innerHeight } = window;
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
