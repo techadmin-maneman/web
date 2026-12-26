@@ -2,6 +2,7 @@
 // the week before, its score as it went with what was approved meanwhile, and its scorecard, the worst line first.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { classes } from "@maneman/ui/classes";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { LineChart } from "@maneman/ui/LineChart";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -126,11 +127,11 @@ function Scorecard({ kind, isNow }: { readonly kind: KindWeeks; readonly isNow: 
             {lines.map((line) => (
               <tr key={line.question}>
                 <RowHead wraps>{line.question}</RowHead>
-                <td data-label={yes}>
+                <td data-label={yes} className={styles.whole}>
                   <Yes line={line} low={low} />
                 </td>
                 {!isNow && (
-                  <td data-label={before} className={styles.quiet}>
+                  <td data-label={before} className={classes(styles.quiet, styles.whole)}>
                     {line.was === null ? <NoValue /> : copy.of(line.was.yes, line.was.known)}
                   </td>
                 )}

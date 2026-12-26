@@ -19,6 +19,7 @@ import {
   LONG_LIST,
   LONG_WEEK,
   LOW_CALL,
+  REVIEWED_LIST,
   RULE_CALL,
   WAITING,
   type Reviewed,
@@ -75,7 +76,12 @@ const linesOf = (words: Locator): Promise<number> =>
   words.evaluate((box) => {
     const range = document.createRange();
     range.selectNodeContents(box);
-    return new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size;
+    let [lines, foot] = [0, -Infinity];
+    for (const { top, bottom } of [...range.getClientRects()].sort((one, other) => one.top - other.top)) {
+      if (top > foot - (bottom - top) / 2) lines += 1;
+      foot = Math.max(foot, bottom);
+    }
+    return lines;
   });
 
 test("agrees with the calls waiting, one after another, and comes back to the list after the last", async ({
@@ -289,6 +295,25 @@ for (const size of [
     }
   });
 }
+
+test("keeps a score, a line's figures and the way back on one line each, on a tablet", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 760 });
+  const { person, kind } = LONG_CALL;
+  await answer(page, {
+    [LIST]: json({ ...REVIEWED_LIST, calls: REVIEWED_LIST.calls.map((call) => ({ ...call, person, kind })) }),
+    "GET /api/call-weeks/{kind}": json(LONG_KIND_WEEKS),
+  });
+  const cells = page.getByRole("cell");
+  await page.goto("/calls?tab=reviewed");
+  expect.soft(await linesOf(cells.filter({ hasText: "was 63" })), "the score").toBe(1);
+  await page.goto(KIND);
+  await expect(page.getByRole("table")).toBeVisible();
+  const figures = await cells.filter({ hasText: /^\d+\sof\s\d+$/u }).all();
+  expect(figures.length).toBeGreaterThan(5);
+  for (const each of figures) expect.soft(await linesOf(each), "a line's figures").toBe(1);
+  const crumbs = page.getByRole("navigation", { name: shell.crumbs }).getByRole("listitem");
+  expect(await linesOf(crumbs.nth(-2)), "the way back").toBe(1);
+});
 
 test("keeps each figure of the week whole beside the longest names, and lets the answer's words wrap", async ({
   page,

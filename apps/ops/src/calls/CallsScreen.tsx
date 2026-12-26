@@ -91,7 +91,7 @@ function CallTable({ calls, tab, today }: { calls: readonly CallListed[]; tab: C
             <td>
               <Why call={call} />
             </td>
-            <td>
+            <td className={styles.whole}>
               <Score call={call} />
             </td>
             <td>{call.kind}</td>
