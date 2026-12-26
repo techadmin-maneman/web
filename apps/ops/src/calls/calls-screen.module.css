@@ -13,3 +13,20 @@
 .quiet {
   color: var(--ui-text-muted);
 }
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.figure {
+  display: block;
+}
+
+.sentence {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-4);
+  margin: 0 0 var(--sp-20);
+}

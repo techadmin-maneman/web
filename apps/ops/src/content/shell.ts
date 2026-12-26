@@ -102,6 +102,7 @@ export const shell = {
     "number-changes": "Number changes",
     "deletion-requests": "Deletion requests",
     calls: "To review",
+    "call-weeks": "By week",
     ledger: "Payments",
     payments: "Charges",
     "technician-pay": "Technician pay",

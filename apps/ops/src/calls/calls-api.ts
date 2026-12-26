@@ -12,3 +12,12 @@ export const callsApi = {
   calls: (tab: CallTab, city: string | null) =>
     client.get("/api/calls", { query: { tab, ...(city === null ? {} : { city }) } }),
 };
+
+export type CallWeek = Schemas["CallWeek"];
+export type KindInWeek = CallWeek["kinds"][number];
+export const weeksApi = {
+  week: (week: string | null, city: string | null) =>
+    client.get("/api/call-weeks", {
+      query: { ...(week === null ? {} : { week }), ...(city === null ? {} : { city }) },
+    }),
+};
