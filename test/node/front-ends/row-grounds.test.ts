@@ -3,7 +3,8 @@
 // 1.4.3) in every scheme a row is drawn in, each ground is told from the one before it, one name on the row sets it, and
 // no screen sets it again. What is drawn on a page is measured there (e2e/ops/row-grounds.e2e.ts).
 
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { hexOf, ratio, rolesIn, rulesOf } from "../contrast.ts";
 
@@ -95,10 +96,54 @@ it("paints a row in a state from --row-ground alone, its last column in view too
   expect(own).toEqual([]);
 });
 
+const SCREENS = ["apps/app/src", "apps/ops/src", "apps/tech/src", "site/src"].flatMap((root) =>
+  readdirSync(root, { recursive: true, encoding: "utf8" }).map((file) => `${root}/${file.replaceAll("\\", "/")}`),
+);
+
+/** The classes a screen gives a table's rows and cells, by the stylesheet each comes from. */
+function cellClasses(): ReadonlyMap<string, ReadonlySet<string>> {
+  const given = new Map<string, Set<string>>();
+  for (const file of SCREENS.filter((each) => each.endsWith(".tsx"))) {
+    const source = readFileSync(file, "utf8");
+    for (const [, name = "", path = ""] of source.matchAll(/import (\w+) from "([^"]+\.module\.css)"/g)) {
+      const sheet = join(dirname(file), path).replaceAll("\\", "/");
+      if (!existsSync(sheet)) continue;
+      const classes = given.get(sheet) ?? new Set();
+      for (const [cell] of source.matchAll(/<(?:tr|td|th)\b(?:=>|[^>])*>/g))
+        for (const [, each = ""] of cell.matchAll(new RegExp(`\\b${name}\\.(\\w+)`, "g"))) classes.add(each);
+      given.set(sheet, classes);
+    }
+  }
+  return given;
+}
+
+/**
+ * Tables that paint their own: Dispatch's week, a calendar with a place for each day and no row to open, and Marketing's
+ * ads beneath a campaign, whose row is tinted under cells that are clear (each state is read in e2e/ops/row-grounds.e2e.ts).
+ */
+const PAINTED =
+  /^apps\/ops\/src\/(?:dispatch\/grid\.module\.css |marketing\/marketing\.module\.css \.row\[data-level="2"\]$)/;
+
+it("has no other screen paint a table's row or cell itself, a head's apart", () => {
+  const given = cellClasses();
+  const own = SCREENS.filter((file) => file.endsWith(".module.css")).flatMap((sheet) =>
+    rulesOf(sheet)
+      .filter(([, body]) => /(?:^|[;\s])background(?:-color)?\s*:(?!\s*var\(--row-ground\))/.test(body))
+      .flatMap(([selectors]) => selectors.split(/,(?![^(]*\))/).map((selector) => selector.trim()))
+      .filter((selector) => {
+        const last = selector.split(/[\s>+~]+(?![^(]*\))/).at(-1) ?? "";
+        const named = [...last.matchAll(/\.([\w-]+)/g)].some(([, each = ""]) => given.get(sheet)?.has(each) === true);
+        return !selector.includes("thead") && (named || /^(?:\*|t[rdh]\b|:is\([^)]*\bt[rdh]\b)/.test(last));
+      })
+      .map((selector) => `${sheet} ${selector}`),
+  );
+  expect(own.filter((each) => !PAINTED.test(each))).toEqual([]);
+});
+
 /**
  * Parts of a screen's own that have a state, none of them a shared row or fold: the app's tabs, the flows' add button and
  * cards, cards of a client, of a job to place and of a technician's week, and the camera's own page, which is a dialog;
- * and the tasks ticked, which name the shade their row stands on.
+ * and the tasks and the supplier's items ticked, which name the shade their row stands on.
  */
 const OWN = [
   "apps/app/src/frame/shell.module.css",
@@ -106,21 +151,17 @@ const OWN = [
   "apps/ops/src/dispatch/tray.module.css",
   "apps/ops/src/flows/add-menu.module.css",
   "apps/ops/src/flows/flow-canvas.module.css",
+  "apps/ops/src/suppliers/suppliers.module.css",
   "apps/ops/src/tasks/tasks-screen.module.css",
   "apps/ops/src/technicians/technicians.module.css",
   "apps/tech/src/camera/one-photo.module.css",
 ];
 
 it("leaves a row's look under the pointer, chosen, open and pressed to the shared parts", () => {
-  const redrawn = ["apps/app/src", "apps/ops/src", "apps/tech/src", "site/src"]
-    .flatMap((root) =>
-      readdirSync(root, { recursive: true, encoding: "utf8" }).map((file) => `${root}/${file.replaceAll("\\", "/")}`),
-    )
-    .filter((file) => file.endsWith(".module.css") && !OWN.includes(file))
-    .filter((file) =>
-      /\[aria-(?:current|expanded)|:active|:hover|\[open\]|--row-(?:ground|over)\s*:/.test(
-        readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, ""),
-      ),
-    );
+  const redrawn = SCREENS.filter((file) => file.endsWith(".module.css") && !OWN.includes(file)).filter((file) =>
+    /\[aria-(?:current|expanded)|:active|:hover|\[open\]|--row-(?:ground|over)\s*:/.test(
+      readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, ""),
+    ),
+  );
   expect(redrawn).toEqual([]);
 });
