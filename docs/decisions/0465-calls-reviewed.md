@@ -49,4 +49,5 @@ say whether a call went well, or whether a kind of call does what it is for.
 - The provider's documentation gives rates in US dollars and costs in cents, and does not say in so many words that those are the same
   money: the first real call is to be held against the account.
 - Tests: `test/node/policy/call-reviews.test.ts`, `test/node/policy/kept-callers.test.ts`, `test/worker/calls/calls-reviewed.test.ts`,
-  `test/worker/calls/call-reviews-routes.test.ts`, `test/worker/jobs/call-week-jobs.test.ts`.
+  `test/worker/calls/call-reviews-routes.test.ts`, `test/worker/jobs/call-week-jobs.test.ts`,
+  `test/worker/calls/reviews-by-chance.test.ts`, `test/dom/ops-calls.test.ts`.
