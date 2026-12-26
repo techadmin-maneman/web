@@ -290,6 +290,10 @@ for (const height of [844, 664, 568]) {
         document.documentElement.style.fontSize = "130%";
       });
       await expect.poll(() => lastReached(page)).toBe(true);
+      const spills = await page
+        .getByRole("button", { name: techCopy.steps.serviceInstead.action })
+        .evaluate((button) => button.scrollHeight - button.clientHeight);
+      expect(spills).toBeLessThanOrEqual(0);
     });
 
     test("a new version stands clear of a step's action, and of the line it gains above it", async ({ page }) => {

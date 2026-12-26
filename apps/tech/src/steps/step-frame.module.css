@@ -109,6 +109,11 @@
   padding-bottom: var(--sp-24);
 }
 
+/* As tall as its words on a page longer than the window, not pressed down to its least height. */
+.body > button {
+  flex-shrink: 0;
+}
+
 .notice {
   margin: var(--sp-16) var(--screen-gutter) 0;
   width: auto;
