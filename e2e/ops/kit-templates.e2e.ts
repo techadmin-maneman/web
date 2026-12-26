@@ -325,10 +325,8 @@ test("marks what Send still needs: a technician, a quantity, or one put right", 
   for (const box of await form.getByRole("textbox").all()) await box.fill("");
   await send.click();
   await expect(form.getByRole("textbox").first()).toBeFocused();
-  // After what the warehouse holds, which still stands beneath the box.
-  await expect(form.getByRole("textbox").first()).toHaveAccessibleDescription(
-    `${kits.held(2, { kind: "warehouse", name: "" }, false)} ${kits.send.waits.quantity}`,
-  );
+  // In the place of what the warehouse holds, until the box is filled.
+  await expect(form.getByRole("textbox").first()).toHaveAccessibleDescription(kits.send.waits.quantity);
   await form.getByLabel(copy.box("Bonding glue", "bottle")).fill("4");
   await send.click();
   await expect(form.getByLabel(copy.box("Bonding glue", "bottle"))).toBeFocused();
