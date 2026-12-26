@@ -1,4 +1,4 @@
-// The screens behind the tabs and Me but Today, loaded together the first time one opens (./App.tsx): kit, the week, the
+// The screens behind the tabs and Me but Today, loaded together the first time one opens (./SignedIn.tsx): kit, the week, the
 // guides, alerts, leave and payslips.
 
 export { AlertsScreen } from "./alerts/AlertsScreen.tsx";

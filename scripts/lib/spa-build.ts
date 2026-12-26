@@ -2,10 +2,10 @@
 // build-tech.ts): the production gate on its copy, the Vite build for one
 // environment into apps/<app>/dist/<environment>, its _headers, and the
 // prompt's budget: "first load under 150 KB of gzipped JavaScript"
-// (docs/prompts/phase2-frontend.md), what the first screen loads. The phone apps'
-// is 200 KB, for their redesigns: the technician app's
-// (docs/decisions/0247-the-steps-left.md) and the client's
-// (docs/decisions/0252-client-app-redesign.md); the console's is 175 KB
+// (docs/prompts/phase2-frontend.md), what the first screen loads. The client's
+// is 200 KB, for its redesign (docs/decisions/0252-client-app-redesign.md); the
+// technician app's is 158 KB, its sign-in and the SOS alone
+// (docs/decisions/0462-one-sheet-one-drawer-one-menu.md); the console's is 175 KB
 // (docs/decisions/0295-the-consoles-first-load.md); what the phone apps' service
 // workers keep has a ceiling of its own (docs/decisions/0284-the-first-screen-and-the-precache.md).
 
@@ -21,7 +21,7 @@ import { assertPublishableContent, type ContentOwner } from "./content-gate.ts";
 
 export interface SpaBuild {
   /** Its directory, and its name in the content gate: app, ops or tech. */
-  readonly app: Exclude<ContentOwner, "site">;
+  readonly app: Exclude<ContentOwner, "site" | "api">;
   /** How a sentence names it, e.g. "the client app". */
   readonly label: string;
   /** Its _headers file. */
@@ -47,9 +47,12 @@ export interface BuildOptions {
   readonly allowPlaceholders: boolean;
 }
 
-/** Each app's first load, in gzipped bytes: the phone apps', the client's and the technician's, and the console's. */
-const PHONE_BUDGET_BYTES = 200 * 1024;
-const BUDGET_BYTES = 175 * 1024;
+/** Each app's first load, in gzipped bytes. The technician app's is what it is, so a script more is seen here first. */
+const BUDGET_BYTES: Readonly<Record<SpaBuild["app"], number>> = {
+  app: 200 * 1024,
+  ops: 175 * 1024,
+  tech: 158 * 1024,
+};
 
 /** Everything a phone app's service worker keeps, in gzipped bytes, which a first visit fetches after the first screen. */
 const PRECACHE_BUDGET_BYTES = 260 * 1024;
@@ -185,8 +188,8 @@ export function buildSpa(build: SpaBuild, { environment, allowPlaceholders }: Bu
   const dist = `apps/${build.app}/dist/${environment}`;
   writeFileSync(`${dist}/_headers`, build.headers);
 
-  const budget = build.app === "tech" || build.app === "app" ? PHONE_BUDGET_BYTES : BUDGET_BYTES;
-  heldTo(build.label, `${build.app} JavaScript`, gzipped(firstLoadScripts(dist, build.landing)), budget);
+  const first = gzipped(firstLoadScripts(dist, build.landing));
+  heldTo(build.label, `${build.app} JavaScript`, first, BUDGET_BYTES[build.app]);
   const kept = build.precache === false ? [] : precachedScripts(dist);
   if (kept.length > 0) heldTo(build.label, `${build.app} precache`, gzipped(kept), PRECACHE_BUDGET_BYTES);
   for (const { file, chunk } of usageScripts(dist)) heldTo(build.label, chunk.name, gzipped([file]), chunk.budgetBytes);

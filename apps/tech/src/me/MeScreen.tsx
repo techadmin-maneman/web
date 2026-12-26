@@ -14,7 +14,7 @@ import { formatMobileField } from "@maneman/web-kit/mobile";
 import { useEffect, useState } from "react";
 import { api } from "../api.ts";
 import { AlertsRow } from "../alerts/index.ts";
-import { LanguageRow } from "../lang/index.ts";
+import { LanguageRow } from "./LanguageRow.tsx";
 import { guides, leaving as leavingCopy, me as copy } from "../content.ts";
 import { RowEnd } from "../frame/RowEnd.tsx";
 import { ReachOps } from "../frame/ReachOps.tsx";

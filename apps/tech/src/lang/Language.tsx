@@ -1,67 +1,10 @@
-// Where the technician chooses the language (docs/prompts/tech-redesign.md, "Hindi and language switching"): under Me,
-// a row that opens a sheet of the two; and on the sign-in screen, the other language by its own name, one tap away.
+// The sign-in's switch of language: the other one, by its own name, one tap away (docs/prompts/tech-redesign.md, "Hindi
+// and language switching"). Me's row is ../me/LanguageRow.tsx.
 
 import { Button } from "@maneman/ui/Button";
-import { ChoiceGroup, Radio } from "@maneman/ui/Field";
-import { ListRow } from "@maneman/ui/ListRow";
-import { Sheet } from "@maneman/ui/Sheet";
-import { useState } from "react";
-import { languageNames, me as copy } from "../content.ts";
-import { RowEnd } from "../frame/RowEnd.tsx";
+import { languageNames } from "../content.ts";
 import { chooseLanguage } from "./kept.ts";
 import { useLanguage, type Language } from "./language.ts";
-import styles from "./language.module.css";
-
-const LANGUAGES: readonly Language[] = ["en", "hi"];
-
-function LanguageSheet({ onClose }: { readonly onClose: () => void }) {
-  const language = useLanguage();
-  return (
-    <Sheet title={copy.language} closeLabel={copy.closeLanguage} onClose={onClose}>
-      <div className={styles.panel}>
-        <ChoiceGroup legend={copy.language} legendLook="hidden" ruled>
-          {LANGUAGES.map((each) => (
-            <Radio
-              key={each}
-              name="language"
-              lang={each}
-              label={languageNames[each]}
-              checked={language === each}
-              onChange={() => {
-                chooseLanguage(each);
-                onClose();
-              }}
-            />
-          ))}
-        </ChoiceGroup>
-      </div>
-    </Sheet>
-  );
-}
-
-/** Me's row: the language now, by its own name, and the sheet to choose. */
-export function LanguageRow() {
-  const [open, setOpen] = useState(false);
-  const language = useLanguage();
-  return (
-    <>
-      <ListRow
-        title={copy.language}
-        end={<RowEnd value={<span lang={language}>{languageNames[language]}</span>} />}
-        onClick={() => {
-          setOpen(true);
-        }}
-      />
-      {open && (
-        <LanguageSheet
-          onClose={() => {
-            setOpen(false);
-          }}
-        />
-      )}
-    </>
-  );
-}
 
 /** The sign-in's switch: the other language, by its own name. */
 export function LanguageToggle() {

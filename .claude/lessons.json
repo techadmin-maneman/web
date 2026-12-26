@@ -8294,6 +8294,20 @@
    "added": "2026-12-26",
    "ref": "test/dom/tech-sos-random.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M708",
+   "class": "ci",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "an app's first script holds what its first screen draws and nothing else: a shared part that grows, or a chunk of its own for the bundler's few lines, is paid by the sign-in before it paints, so the app's budget is what it is now, not a round figure far above it",
+   "source": "PR 68, CI's Lighthouse on the technician app",
+   "added": "2026-12-26",
+   "ref": "scripts/lib/spa-build.ts",
+   "automate": "lint"
   }
  ]
 }

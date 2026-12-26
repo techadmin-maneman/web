@@ -30,7 +30,7 @@ export const isStoreSilent = (): boolean => failing.size > 0;
 /** Whether this kind of ask is one of them. */
 export const isFailing = (kind: string): boolean => failing.has(kind);
 
-/** The screens say so while it has (apps/tech/src/frame/Banners.tsx). */
+/** The screens say so while it has (apps/tech/src/frame/Unsaved.tsx). */
 export const onStoreSilent = listening(listeners);
 
 /** Called once every read that had failed is answered, so what the phone holds is known again. */
