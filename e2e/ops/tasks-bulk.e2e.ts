@@ -187,8 +187,10 @@ test("reads the board again once, after the last of the chosen is answered", asy
     },
   });
   for (const name of PEOPLE) await box(page, name).check();
+  // As it opens, the page reads the board once, or twice where the menu's own read is answered before its script comes.
+  order.length = 0;
   await page.getByRole("button", { name: opsCopy.tasks.bulk.take(3) }).click();
-  await expect.poll(() => order).toEqual(["read", "taken", "taken", "taken", "read"]);
+  await expect.poll(() => order).toEqual(["taken", "taken", "taken", "read"]);
   for (const name of PEOPLE) {
     await expect(rows(page).filter({ hasText: name }).getByRole("cell").nth(3)).toHaveText(/^Ops$/);
   }
