@@ -353,7 +353,7 @@ function Area({ pincodes, setPincodes, cities }: AreaProps) {
           onClear={clear}
         />
         <AskingCheck saves={saves} />
-        <SaveNotes saving={saves.saving} onLaunch={(changes, reason) => void saves.send(changes, reason)} />
+        <SaveNotes went={saves.went} onLaunch={(changes, reason) => void saves.send(changes, null, reason)} />
         <PincodeTable
           view={view}
           chosen={mayChange ? chosen : null}

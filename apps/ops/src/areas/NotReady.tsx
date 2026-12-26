@@ -10,25 +10,25 @@ import { useState } from "react";
 import { areas } from "../content.ts";
 import type { AreaChange } from "../api.ts";
 import { useAccess } from "../lib/access.ts";
-import type { Saving } from "./useAreaSaves.ts";
+import type { Went } from "./useAreaSaves.ts";
 import form from "@maneman/ui/forms.module.css";
 
 const copy = areas.notReady;
 
 /** Shown after a refusal for a city not ready, and only to a national Admin, whose call it is. */
 export function NotReady({
-  saving,
+  failed,
   onLaunch,
 }: {
-  saving: Saving;
+  failed: NonNullable<Went["failed"]>;
   onLaunch: (changes: readonly AreaChange[], reason: string) => void;
 }) {
   const access = useAccess();
   const [reason, setReason] = useState("");
   const missing = useMissing({ reason: reason.trim() === "" ? WAITING_FOR.reason : null });
-  if (saving.step !== "failed" || saving.code !== "not_ready") return null;
+  if (failed.code !== "not_ready") return null;
   if (!access.reaches({ level: "manage", area: "settings_business" })) return null;
-  const { changes } = saving;
+  const { changes } = failed;
   return (
     <>
       <div className={form.fields}>

@@ -3,7 +3,7 @@
 // asks about, waits on ops's yes (docs/decisions/0071-what-ops-see-before-a-setting-changes.md).
 
 import { errorText } from "@maneman/web-kit/refusal";
-import { useContext, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import type { AreaChange, CityWaiting, ServedPincode } from "../api.ts";
 import { afterSave, launchesIn } from "./served-draft.ts";
 import { areasApi } from "./areas-api.ts";
@@ -11,10 +11,13 @@ import { areas } from "../content.ts";
 import { CitiesWaiting } from "./cities-waiting.ts";
 import { newlyServed, OffCities, servedIn, switchedOnBy } from "./off-cities.tsx";
 
-export type Saving =
-  | { readonly step: "idle" | "saving" }
-  | { readonly step: "saved"; readonly changed: number; readonly alerted: number }
-  | { readonly step: "failed"; readonly code: string; readonly changes: readonly AreaChange[] };
+/** How the changes sent from the page went: the last taken, and the last refused, each said until another is made. */
+export interface Went {
+  readonly saved: { readonly nth: number; readonly changed: number; readonly alerted: number } | null;
+  readonly failed: { readonly code: string; readonly changes: readonly AreaChange[] } | null;
+}
+
+const NOTHING: Went = { saved: null, failed: null };
 
 /** Changes waiting on ops's yes: the launch check where they would message people, else the bar's own question. */
 interface Asking {
@@ -34,32 +37,53 @@ function serveQuestion(pincodes: readonly ServedPincode[], changes: readonly Are
   return areas.served.chosen.serveCheck(newlyServed(pincodes, changes).length, named);
 }
 
+const refusedFor = (code: string | null) => (code === null ? null : errorText(areas.served.errors, { code }));
+
 /** Changes the pincodes the page shows, as a write left them, until they are read again. */
 export type ChangePincodes = (change: (now: readonly ServedPincode[]) => readonly ServedPincode[]) => void;
 
 export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: ChangePincodes, onSaved: () => void) {
-  const [saving, setSaving] = useState<Saving>({ step: "idle" });
+  const [went, setWent] = useState(NOTHING);
   const [asking, setAsking] = useState<Asking | null>(null);
+  /** How the question's own changes stand: on their way, or refused. */
+  const [answer, setAnswer] = useState<{ readonly code: string | null } | null>(null);
+  // The question open as an answer comes, which may be to another change than the one it asks about.
+  const open = useRef<Asking | null>(null);
   const { off, switchedOn } = useContext(OffCities);
   const { waiting, told } = useContext(CitiesWaiting);
 
-  const send = async (changes: readonly AreaChange[], notReadyReason?: string) => {
+  const ask = (question: Asking | null) => {
+    open.current = question;
+    setAsking(question);
+    setAnswer(null);
+  };
+
+  /** Sends changes: the page's, or those `from` a question, which alone hears how they went and closes on it. */
+  const send = async (changes: readonly AreaChange[], from: Asking | null, notReadyReason?: string) => {
     const switching = switchedOnBy(pincodes, changes, off);
     const serving = servedIn(pincodes, changes);
-    setSaving({ step: "saving" });
-    const answer = await areasApi.setServiceArea(changes, notReadyReason);
-    if (!answer.ok) {
-      // One that needs a reason to go ahead is given it on the page (./NotReady.tsx); any other is said in the question.
-      if (answer.code === "not_ready") setAsking(null);
-      setSaving({ step: "failed", code: answer.code, changes });
+    if (from === null) setWent(NOTHING);
+    else setAnswer({ code: null });
+    const answered = await areasApi.setServiceArea(changes, notReadyReason);
+    const isAsked = from !== null && open.current === from;
+    if (!answered.ok) {
+      // One that needs a reason to go ahead is given it on the page (./NotReady.tsx); any other is said in its question.
+      if (isAsked && answered.code !== "not_ready") {
+        setAnswer({ code: answered.code });
+        return;
+      }
+      if (isAsked) ask(null);
+      setWent((now) => ({ ...now, failed: { code: answered.code, changes } }));
       return;
     }
-    setAsking(null);
+    if (isAsked) ask(null);
     setPincodes((held) => afterSave(held, changes));
     if (switching.length > 0) switchedOn(switching);
     if (serving.length > 0) told(serving);
-    setSaving({ step: "saved", changed: answer.body.changed, alerted: answer.body.alerted });
-    onSaved();
+    const { changed, alerted } = answered.body;
+    setWent((now) => ({ ...now, saved: { nth: (now.saved?.nth ?? 0) + 1, changed, alerted } }));
+    // What is chosen, or read from a file, stays for the question still asking about it.
+    if (open.current === null) onSaved();
   };
 
   /**
@@ -72,26 +96,24 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
     const serving = servedIn(pincodes, changes);
     const inCities = waiting.filter((each) => serving.includes(each.city) && each.waiting > 0);
     const switching = switchedOnBy(pincodes, changes, off);
-    setSaving({ step: "idle" });
-    if (launching.length > 0 || question !== null) setAsking({ changes, launching, inCities, question, switching });
+    setWent(NOTHING);
+    if (launching.length > 0 || question !== null) ask({ changes, launching, inCities, question, switching });
     // A row or a file that would switch a city on asks as the bar does, naming what it serves.
     else if (switching.length > 0)
-      setAsking({ changes, launching, inCities, question: serveQuestion(pincodes, changes), switching });
-    else void send(changes);
+      ask({ changes, launching, inCities, question: serveQuestion(pincodes, changes), switching });
+    else void send(changes, null);
   };
 
-  // Why the change asked about was refused, said in its question and not on the page beneath it too.
-  const refused =
-    asking !== null && saving.step === "failed" ? errorText(areas.served.errors, { code: saving.code }) : null;
   return {
-    saving: refused === null ? saving : ({ step: "idle" } as const),
-    refused,
+    went,
     asking,
+    busy: answer !== null && answer.code === null,
+    /** Why the changes asked about were refused, said in their question alone. */
+    refused: refusedFor(answer?.code ?? null),
     send,
     commit,
     cancel: () => {
-      setAsking(null);
-      setSaving({ step: "idle" });
+      ask(null);
     },
   };
 }

@@ -26,7 +26,7 @@ import { NotReady } from "./NotReady.tsx";
 import { type FileChange, type Row, type Upload } from "./served-draft.ts";
 import type { CsvRow } from "./csv.ts";
 import { AREA_NAME } from "./rules.ts";
-import type { Saving } from "./useAreaSaves.ts";
+import type { Went } from "./useAreaSaves.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -355,22 +355,23 @@ export function CityTabs({
   );
 }
 
-/** How the last save went. */
+/** How the changes sent from the page went. */
 export function SaveNotes({
-  saving,
+  went: { saved, failed },
   onLaunch,
 }: {
-  saving: Saving;
+  went: Went;
   onLaunch: (changes: readonly AreaChange[], reason: string) => void;
 }) {
-  if (saving.step === "saved") return <Toast>{copy.saved(saving.changed, saving.alerted)}</Toast>;
-  if (saving.step === "failed") {
-    return (
-      <>
-        <Refusal className={form.error} said={errorText(copy.errors, { code: saving.code })} />
-        <NotReady saving={saving} onLaunch={onLaunch} />
-      </>
-    );
-  }
-  return null;
+  return (
+    <>
+      {saved !== null && <Toast key={saved.nth}>{copy.saved(saved.changed, saved.alerted)}</Toast>}
+      {failed !== null && (
+        <>
+          <Refusal className={form.error} said={errorText(copy.errors, { code: failed.code })} />
+          <NotReady failed={failed} onLaunch={onLaunch} />
+        </>
+      )}
+    </>
+  );
 }

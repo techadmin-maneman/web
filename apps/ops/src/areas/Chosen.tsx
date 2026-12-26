@@ -189,12 +189,12 @@ function ChosenBar(props: ChosenBarProps & { readonly children: ReactNode }) {
 
 /** What a change waits on: who serving would message, or the bar's question; either says a city it switches on. */
 export function AskingCheck({ saves }: { readonly saves: AreaSaves }) {
-  const { asking, refused } = saves;
+  const { asking, busy, refused } = saves;
   if (asking === null) return null;
   const sent = {
-    busy: saves.saving.step === "saving",
+    busy,
     refused,
-    onSend: () => void saves.send(asking.changes),
+    onSend: () => void saves.send(asking.changes, asking),
   };
   if (asking.launching.length > 0) {
     return (
