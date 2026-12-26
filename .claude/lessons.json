@@ -8252,6 +8252,48 @@
    "added": "2026-12-26",
    "ref": "test/node/front-ends/message-room.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M705",
+   "class": "concurrency",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "an answer that comes late changes only the form, question, step or row it was asked for: one opened since stays open, a refusal names whose it is, and what was typed is kept",
+   "source": "PR 71 audit 1, must 2",
+   "added": "2026-12-26",
+   "ref": "test/dom/late-answers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M706",
+   "class": "state",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "whatever may load a page again, cover it or leave it asks the one list of acts under way first, and every act on that list has a longest time, so none holds the page for good",
+   "source": "PR 71 audits 1 and 2",
+   "added": "2026-12-26",
+   "ref": "test/dom/web-kit-mid-act.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M707",
+   "class": "state",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a part of an app that cannot load while something is under way says so, with a way to try again, and what is typed stays: it never waits in silence",
+   "source": "PR 71 audit 2, point 3",
+   "added": "2026-12-26",
+   "ref": "test/dom/web-kit-mid-act.test.ts",
+   "automate": "test"
   }
  ]
 }
