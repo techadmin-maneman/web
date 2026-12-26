@@ -1,6 +1,6 @@
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, CLIENT, CONSENTS, ERASURE_REQUESTED, json, type Call, type OpsReply } from "./fixtures.ts";
+import { answer, CLIENT, CONSENTS, ERASURE_REQUESTED, fails, json, type Call, type OpsReply } from "./fixtures.ts";
 import { NOBODY_LISTED, RECORD_PATH, READ_CONSENTS, NAME, openClient } from "./clients-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { erasure } from "../../apps/ops/src/content/erasure.ts";
@@ -117,6 +117,27 @@ test("erases a client from their page, once ops confirm the request came from th
   await expect(page.getByRole("heading", { name: erasure.done.title })).toBeVisible();
   await expect(page.getByRole("heading", NAME)).toHaveCount(0);
   await expect(page.getByRole("link", { name: erasure.done.back })).toBeVisible();
+});
+
+// The question is taller than a short phone: what it was refused came beneath its own buttons.
+test("shows the whole of a refused erasure above its buttons, on a short phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openClient(page, `/clients/${CLIENT.id}/consents`, { [ERASE]: fails(503, "unavailable") });
+  await page
+    .getByRole("region", { name: erasure.title })
+    .getByRole("button", { name: `Erase ${CLIENT.name}` })
+    .click();
+  const asked = page.getByRole("dialog");
+  await asked.getByRole("checkbox", { name: erasure.checked }).check();
+  await asked.getByRole("checkbox", { name: erasure.chatDeleted }).check();
+  await asked.getByRole("button", { name: erasure.confirm(CLIENT.name) }).click();
+  await expect(asked.getByRole("alert")).toBeVisible();
+  const clear = () =>
+    asked.evaluate((dialog) => {
+      const foot = dialog.querySelector("[data-panel-foot]")?.getBoundingClientRect().top ?? 0;
+      return Math.round(foot - (dialog.querySelector("[role=alert]")?.getBoundingClientRect().bottom ?? Infinity));
+    });
+  await expect.poll(clear).toBeGreaterThanOrEqual(8);
 });
 
 // Kept by the page as it opened, they were let go only by the page once erased, which had closed by then.

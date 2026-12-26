@@ -11,7 +11,16 @@
 // (./QuestionDrawer.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { useContext, useId, useLayoutEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
+import {
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type SyntheticEvent,
+} from "react";
 import { Button } from "./Button.tsx";
 import { Field, TextInput } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
@@ -117,7 +126,7 @@ const Changes = ({ change }: { readonly change: readonly Change[] }) =>
     </p>
   ));
 
-/** What stands between the title and the two answers: a refusal last, above them. */
+/** What stands between the title and the two answers: a refusal last, above them, brought into view as it comes. */
 function Words(props: {
   readonly body: ReactNode;
   readonly change: readonly Change[];
@@ -128,8 +137,12 @@ function Words(props: {
 }) {
   const inSheet = useContext(QuestionPlace) === null;
   const { body, said } = props;
+  const words = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (said !== null) words.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
+  }, [said]);
   return (
-    <div className={styles.words}>
+    <div ref={words} className={styles.words}>
       {isSomething(body) && <div className={typeLook(inSheet ? "body" : "secondary", styles.body)}>{body}</div>}
       <Changes change={props.change} />
       {props.children}
