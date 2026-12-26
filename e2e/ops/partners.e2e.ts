@@ -3,7 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
-import { expect, test } from "../support.ts";
+import { expect, newTabLink, test } from "../support.ts";
 import { answer, json, type OpsReply } from "./answer.ts";
 import { HELD, REFERRERS, TASKS_READ_ON } from "./fixtures.ts";
 import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
@@ -113,7 +113,7 @@ test("lists each partner with its link, what its friend gets, its commission and
   // As read: how often the link was opened has a line beneath it for a narrower window.
   const friend = new RegExp(`^2\\svisits · 180\\sdays\\s+${copy.columns.discount}: —`);
   await expect(row(page).getByRole("cell")).toHaveText(
-    ["127.0.0.1:4321/r/LSK7P2QX", "41", friend, "Rs. 1,500", "6", "2", "Rs. 3,000", "Rs. 1,500"],
+    [newTabLink("127.0.0.1:4321/r/LSK7P2QX"), "41", friend, "Rs. 1,500", "6", "2", "Rs. 3,000", "Rs. 1,500"],
     { useInnerText: true },
   );
 });

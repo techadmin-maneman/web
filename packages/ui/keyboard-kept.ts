@@ -2,7 +2,7 @@
 // withdrawn, a question opened in the button's place. A screen that knows what comes next hands it on itself
 // (./arrival.ts); where none has, it goes to the heading of the part the button was in, never to the top of the page.
 
-import { focusIfLost } from "./arrival.ts";
+import { focusMeanwhile } from "./arrival.ts";
 
 const HEADINGS = "h1, h2, h3, h4";
 
@@ -56,7 +56,7 @@ export function keepTheKeyboard(): () => void {
         return;
       }
       frame = null;
-      if (last !== null && !last.on.isConnected) focusIfLost(headingLeft(last.parts), { preventScroll: true });
+      if (last !== null && !last.on.isConnected) focusMeanwhile(headingLeft(last.parts));
     });
   };
   const drawn = new MutationObserver(() => {
