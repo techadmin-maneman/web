@@ -34,13 +34,18 @@ export interface Line {
 
 /** One agent, for a step that names no kind. */
 export const ANY_KIND = () =>
-  Promise.resolve([{ kind: null as unknown as string, id: "an-agent", version: "a-version", kindVersion: 1 }]);
+  Promise.resolve(
+    [null as unknown as string, "demo_booking"].map((kind) => ({
+      ...{ kind, id: "an-agent", version: "a-version", kindVersion: 1 },
+    })),
+  );
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
 /**
  * "nested `category → extraction name → result object`", and "`subjective` and `objective` are always JSON strings"
  * (https://www.bolna.ai/docs/migrating-to-extractions/overview.md). `result` is an option of ours, or a word that is not.
+ * The person themselves spoke, unless the answers say who did.
  */
 export const nested = (result: string, answers: Readonly<Record<string, unknown>> = {}) => {
   const found = (objective: string | null, subjective: string | null) => ({
@@ -57,12 +62,15 @@ export const nested = (result: string, answers: Readonly<Record<string, unknown>
   return {
     General: { "Call Summary": { subjective: "Its own, and none of ours" } },
     result: { result: found(result, null) },
-    answers: Object.fromEntries(
-      Object.entries(answers).map(([key, given]) => [
-        key,
-        typeof given === "boolean" ? found(String(given), null) : found(null, String(given)),
-      ]),
-    ),
+    answers: {
+      who_spoke: found("them", null),
+      ...Object.fromEntries(
+        Object.entries(answers).map(([key, given]) => [
+          key,
+          typeof given === "boolean" ? found(String(given), null) : found(null, String(given)),
+        ]),
+      ),
+    },
   };
 };
 
@@ -137,6 +145,7 @@ function madeUp(): Line {
           transcript: said,
           note,
           answers,
+          spoke: "them",
           scored: { lines: {}, broken: [] },
         },
       }),

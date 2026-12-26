@@ -20,8 +20,18 @@ export function readPosition(how: "quick" | "close" = "close"): Promise<Position
       resolve(null);
       return;
     }
-    // The browser's own limit does not run while its question about the location waits to be answered.
-    if (how === "quick") setTimeout(resolve, READINGS.quick.timeout, null);
+    if (how === "quick") {
+      // The browser's own limit does not run while its question about the location waits to be answered.
+      setTimeout(resolve, READINGS.quick.timeout, null);
+      // A phone put away or locked soon runs nothing of ours: what waits for the reading goes now, without it.
+      document.addEventListener(
+        "visibilitychange",
+        () => {
+          resolve(null);
+        },
+        { once: true },
+      );
+    }
     navigator.geolocation.getCurrentPosition(
       (fix) => {
         // When the phone took the fix, which a quick reading may have kept a while, on the API's clock.

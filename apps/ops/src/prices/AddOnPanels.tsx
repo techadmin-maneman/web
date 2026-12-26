@@ -201,7 +201,7 @@ function AddVisitButton(props: {
 }) {
   const { addOn } = props;
   return (
-    <DrawerButton icon={VERBS.add} label={copy.addVisitTo(addOn.name)}>
+    <DrawerButton size="small" icon={VERBS.add} label={copy.addVisitTo(addOn.name)}>
       {(close) => (
         <AddVisit
           addOn={addOn}

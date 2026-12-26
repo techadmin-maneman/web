@@ -46,7 +46,12 @@ export function SendTest({ name, people, languages, send, sending, onSent, onClo
     });
   if (people.length === 0) {
     return (
-      <FormDrawer title={copy.test.title} sub={name} foot={<CancelButton onClick={onClose} />} onClose={onClose}>
+      <FormDrawer
+        title={copy.test.title}
+        sub={name}
+        foot={<CancelButton size="small" onClick={onClose} />}
+        onClose={onClose}
+      >
         <div className={styles.note}>
           <Notice tone="warning">{copy.test.nobody}</Notice>
         </div>
@@ -58,7 +63,7 @@ export function SendTest({ name, people, languages, send, sending, onSent, onClo
       <Button variant="primary" size="small" busy={busy} onClick={() => void submit()}>
         {copy.test.send}
       </Button>
-      <CancelButton disabled={busy} onClick={onClose} />
+      <CancelButton size="small" disabled={busy} onClick={onClose} />
     </>
   );
   return (

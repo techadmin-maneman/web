@@ -3,8 +3,8 @@
 // On a phone it is a sheet: it rises from the foot, and is dragged shut. A step further in is the same drawer, with Back.
 //
 // The cross, Escape and a phone's Back close it, and so do a press outside and a drag down unless something was typed or
-// chosen in it: a dragged one then springs back. While a write, or anything else in it, is on its way none does (./hold-open.ts). It is drawn in the page's body,
-// so a table keeps to its rows and no box stands in one.
+// chosen in it: a dragged one then springs back. While a write, or anything else in it, is on its way none does
+// (./hold-open.ts). It is drawn in the page's body, so a table keeps to its rows and no box stands in one.
 
 import { ICONS } from "@maneman/brand/icons";
 import {
@@ -47,7 +47,10 @@ export const DrawerFoot = createContext<{
 /** What is chosen by a press, where the browser says nothing of a change. */
 const CHOICES = '[aria-pressed], [aria-checked], [role="option"]';
 
-/** Whether anything was typed or chosen in the drawer since it opened, what its body listens for to know, and a way to say so. */
+/**
+ * Whether anything was typed or chosen in the drawer since it opened, what its body listens for to know, and a way to
+ * say so.
+ */
 function useTouched() {
   const touched = useRef(false);
   const touch = useCallback(() => {

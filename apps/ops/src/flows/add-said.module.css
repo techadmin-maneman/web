@@ -17,14 +17,9 @@
   display: grid;
 }
 
-/* The languages' track, as wide as the words beneath it. */
+/* The languages' track is as wide as the words beneath it, and closer to them than two fields are. */
 .languages {
   display: grid;
-}
-
-/* The languages and their words are one, as are the answers: closer than two fields. */
-.languages,
-.answer {
   margin-block-end: calc(var(--sp-12) - var(--sp-16));
 }
 

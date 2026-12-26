@@ -54,7 +54,7 @@ import { MessagingMessageSchema } from "../config/pipeline.ts";
 import { runConsumer, type Settle } from "./consumer.ts";
 import { beginAfter } from "../domain/flows/after-messages.ts";
 import { stoodAt } from "../domain/flows/once-an-evening.ts";
-import { claimAsked, isHeldByCall, lateOf } from "../domain/flows/late-messages.ts";
+import { claimAsked, isHeldByCall, lateOf, untrueOnceCarried } from "../domain/flows/late-messages.ts";
 import { waitsForHours } from "../domain/flows/promotion-hours.ts";
 import { composeOwnMessage, ownSendOf, type OwnSend } from "../domain/flows/own-sends.ts";
 import type { MessagePurpose } from "../policy/consents.ts";
@@ -311,7 +311,8 @@ async function composedOf(
   const says = await heldToVisitDay(db, row, await contentOf(db, config, row, { now, paysInApp, own }), now);
   if ("skip" in says) return says;
   const stopLink = await stopLinkOf(config, row, own, now);
-  return { ...says, stopLink, ...(own === null ? {} : { own }) };
+  const waited = own === null ? await untrueOnceCarried(db, row, now) : own.untrue;
+  return { ...says, untrue: { ...waited, ...says.untrue }, stopLink, ...(own === null ? {} : { own }) };
 }
 
 /**

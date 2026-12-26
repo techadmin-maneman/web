@@ -21451,7 +21451,7 @@ export interface paths {
                     /** @description automatic: what nobody did, a job of ours or another system's token. */
                     actor_kind?: "staff" | "service" | "client" | "technician" | "system" | "automatic";
                     actor?: string;
-                    action?: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "flow_message.add" | "flow_message.set" | "flow_message.copy" | "call_words.set" | "call_words.approve" | "call_words.discard" | "call_words.back" | "call_words.test" | "call_kind.add" | "call_kind.set" | "call_kind.approve" | "call_kind.discard" | "call_kind.back" | "call_kind.retire" | "call_kind.restore" | "call_kind.try_again" | "message_words.set" | "message_words.approve" | "message_words.give_up" | "message_words.go_back" | "message_words.test" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "call_ask.agree" | "call_ask.decline" | "word.publish" | "library.add" | "library.replace" | "library.back" | "library.set" | "library.check" | "library.retire" | "library.restore" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "purchase_order.deliver_to" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.mobile" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back" | "flow.add" | "flow.copy" | "flow.rename" | "flow.delete" | "flow.draft" | "flow.discard" | "flow.off" | "flow.on" | "flow.publish";
+                    action?: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "flow_message.add" | "flow_message.set" | "flow_message.copy" | "call_words.set" | "call_words.approve" | "call_words.discard" | "call_words.back" | "call_words.test" | "call_kind.add" | "call_kind.set" | "call_kind.approve" | "call_kind.discard" | "call_kind.back" | "call_kind.retire" | "call_kind.restore" | "call_kind.try_again" | "message_words.set" | "message_words.approve" | "message_words.give_up" | "message_words.go_back" | "message_words.test" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "call_ask.agree" | "call_ask.decline" | "word.publish" | "library.add" | "library.replace" | "library.back" | "library.set" | "library.check" | "library.retire" | "library.restore" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.name_said" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "purchase_order.deliver_to" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.mobile" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back" | "flow.add" | "flow.copy" | "flow.rename" | "flow.delete" | "flow.draft" | "flow.discard" | "flow.off" | "flow.on" | "flow.publish";
                     /** @description The part of the business it is about. */
                     area?: "campaigns" | "cities" | "clients" | "discount_codes" | "messages" | "money" | "prices" | "referrals" | "settings" | "staff" | "stock" | "tasks" | "technicians" | "visits";
                     /** @description What was done. refused: what the API refused, which none of the others holds. */
@@ -43144,7 +43144,7 @@ export interface components {
             found: {
                 name: string;
                 /** @enum {string} */
-                type: "yes_no" | "day" | "number" | "words" | "one_of";
+                type: "yes_no" | "day" | "number" | "words" | "one_of" | "time";
                 answer: boolean | number | string | null;
             }[];
         } | {
@@ -46811,6 +46811,31 @@ export interface components {
             messages: components["schemas"]["FlowMessage"][];
             /** @description The calls whose new words no one has approved, by their step's ID. */
             calls_to_approve: string[];
+            /** @description The kinds a call of it may be of, in their list's order: those approved and not retired. */
+            call_kinds: {
+                id: string;
+                name: string;
+                finds: ({
+                    key: string;
+                    name: string;
+                    /** @enum {string} */
+                    type: "yes_no" | "day" | "time" | "number" | "words";
+                } | {
+                    key: string;
+                    name: string;
+                    /** @enum {string} */
+                    type: "one_of";
+                    options: string[];
+                })[];
+                told: ("first_name" | "full_name" | "language" | "lead_or_client" | "area" | "area_served" | "address" | "visit_day" | "visit_time" | "technician_first_name" | "fit_date" | "patch_range" | "service_due" | "hair_profile" | "amount_due" | "last_payment" | "bought" | "staff_notes" | "chats")[];
+                /** @description Whether its calls wait, as its agent at the provider is not ready. */
+                waits: boolean;
+            }[];
+            /** @description The kinds retired since, which words before may still be of. */
+            retired_kinds: {
+                id: string;
+                name: string;
+            }[];
             /** @description The campaign links any of its versions is only for, but one deleted since. */
             campaign_links: {
                 id: string;
@@ -46957,6 +46982,7 @@ export interface components {
                 /** @enum {string} */
                 kind: "call";
                 name?: string;
+                call_kind?: string;
                 script: {
                     en: string;
                     hi: string;
@@ -46965,7 +46991,7 @@ export interface components {
                     key: string;
                     name: string;
                     /** @enum {string} */
-                    type: "yes_no" | "day" | "number" | "words";
+                    type: "yes_no" | "day" | "time" | "number" | "words";
                 } | {
                     key: string;
                     name: string;
@@ -47261,7 +47287,7 @@ export interface components {
             } | null;
         } | {
             /** @enum {string} */
-            change: "removed" | "until" | "past" | "goes" | "late" | "unless" | "off" | "call" | "paths_order";
+            change: "removed" | "until" | "past" | "goes" | "late" | "unless" | "off" | "call_kind" | "call" | "paths_order";
             step: string;
         } | {
             /** @enum {string} */
@@ -47295,7 +47321,7 @@ export interface components {
             id: string;
         } | {
             /** @enum {string} */
-            check: "unreached" | "launches" | "approved" | "day";
+            check: "unreached" | "launches" | "approved" | "day" | "no_kind";
             step: string;
         } | {
             /** @enum {string} */
@@ -47306,6 +47332,14 @@ export interface components {
             step: string;
             /** @enum {string} */
             standing: "draft" | "approved" | "with_whatsapp" | "not_received" | "refused" | "unreadable";
+        } | {
+            /** @enum {string} */
+            check: "answer_gone";
+            step: string;
+            call: string;
+            answer: string;
+            /** @description The choice of that answer the kind has not; null where it has not the answer at all. */
+            choice: string | null;
         } | {
             /** @enum {string} */
             check: "untrue";
@@ -47432,6 +47466,7 @@ export interface components {
                     /** @enum {string} */
                     kind: "call";
                     name?: string;
+                    call_kind?: string;
                     script: {
                         en: string;
                         hi: string;
@@ -47440,7 +47475,7 @@ export interface components {
                         key: string;
                         name: string;
                         /** @enum {string} */
-                        type: "yes_no" | "day" | "number" | "words";
+                        type: "yes_no" | "day" | "time" | "number" | "words";
                     } | {
                         key: string;
                         name: string;
@@ -48059,19 +48094,6 @@ export interface components {
                     at: string;
                 } | null;
             }[];
-            /** @description Every answer the call has had, by its key, as it last was. A branch may read one, so a new answer takes the key of none but the one it is again: the same name and type. */
-            used_asks: ({
-                key: string;
-                name: string;
-                /** @enum {string} */
-                type: "yes_no" | "day" | "number" | "words";
-            } | {
-                key: string;
-                name: string;
-                /** @enum {string} */
-                type: "one_of";
-                options: string[];
-            })[];
             /** @description The newest words as they stand, which a change names; null where there are none. */
             revision: string | null;
             /** @description The longest a script, and the name of something to find out, may be, in characters. */
@@ -48084,6 +48106,7 @@ export interface components {
         };
         /** @description The script says the first name as {{1}}. Its Hindi is empty until it is written. */
         CallWords: {
+            call_kind?: string;
             script: {
                 en: string;
                 hi: string;
@@ -48092,7 +48115,7 @@ export interface components {
                 key: string;
                 name: string;
                 /** @enum {string} */
-                type: "yes_no" | "day" | "number" | "words";
+                type: "yes_no" | "day" | "time" | "number" | "words";
             } | {
                 key: string;
                 name: string;
@@ -48282,7 +48305,7 @@ export interface components {
             found: {
                 name: string;
                 /** @enum {string} */
-                type: "yes_no" | "day" | "number" | "words" | "one_of";
+                type: "yes_no" | "day" | "number" | "words" | "one_of" | "time";
                 answer: string | number | boolean | null;
             }[];
             transcript: {
@@ -48611,7 +48634,7 @@ export interface components {
                 name: string | null;
             };
             /** @enum {string} */
-            action: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "flow_message.add" | "flow_message.set" | "flow_message.copy" | "call_words.set" | "call_words.approve" | "call_words.discard" | "call_words.back" | "call_words.test" | "call_kind.add" | "call_kind.set" | "call_kind.approve" | "call_kind.discard" | "call_kind.back" | "call_kind.retire" | "call_kind.restore" | "call_kind.try_again" | "message_words.set" | "message_words.approve" | "message_words.give_up" | "message_words.go_back" | "message_words.test" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "call_ask.agree" | "call_ask.decline" | "word.publish" | "library.add" | "library.replace" | "library.back" | "library.set" | "library.check" | "library.retire" | "library.restore" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "purchase_order.deliver_to" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.mobile" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back" | "flow.add" | "flow.copy" | "flow.rename" | "flow.delete" | "flow.draft" | "flow.discard" | "flow.off" | "flow.on" | "flow.publish";
+            action: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "flow_message.add" | "flow_message.set" | "flow_message.copy" | "call_words.set" | "call_words.approve" | "call_words.discard" | "call_words.back" | "call_words.test" | "call_kind.add" | "call_kind.set" | "call_kind.approve" | "call_kind.discard" | "call_kind.back" | "call_kind.retire" | "call_kind.restore" | "call_kind.try_again" | "message_words.set" | "message_words.approve" | "message_words.give_up" | "message_words.go_back" | "message_words.test" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "call_ask.agree" | "call_ask.decline" | "word.publish" | "library.add" | "library.replace" | "library.back" | "library.set" | "library.check" | "library.retire" | "library.restore" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.name_said" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "purchase_order.deliver_to" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.mobile" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back" | "flow.add" | "flow.copy" | "flow.rename" | "flow.delete" | "flow.draft" | "flow.discard" | "flow.off" | "flow.on" | "flow.publish";
             subject: {
                 kind: string;
                 id: string;

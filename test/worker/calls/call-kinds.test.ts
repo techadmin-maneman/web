@@ -108,6 +108,18 @@ describe("the kinds that come ready", () => {
     }
   });
 
+  it("have no opening line that cannot be read without a name, saved or approved", async () => {
+    const why = { at: "opening_en", why: "needs_name" };
+    expect(await change({ ...WRITTEN, opening_en: "Am I speaking with {{1}}?" })).toEqual({ outcome: "wrong", why });
+    await change(WRITTEN);
+    await env.DB.prepare(
+      "UPDATE call_kind_versions SET shape = json_set(shape, '$.opening_en', 'Is this {{1}}?') WHERE kind_id = ?1",
+    )
+      .bind(DEMO)
+      .run();
+    expect(await approve()).toEqual({ outcome: "wrong", why });
+  });
+
   it("are not approved while anything is missing, which is named", async () => {
     expect(await approve()).toEqual({
       outcome: "missing",

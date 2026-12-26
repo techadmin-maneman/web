@@ -7,7 +7,7 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { useAskFocus } from "./useAskFocus.ts";
 import { useOneAtATime } from "./useOneAtATime.ts";
-import { Button } from "./Button.tsx";
+import { Button, type ButtonProps } from "./Button.tsx";
 import { classes } from "./classes.ts";
 import { CancelButton } from "./CancelButton.tsx";
 import { Field, TextInput } from "./Field.tsx";
@@ -99,6 +99,7 @@ function Opener(props: {
   readonly label: string;
   readonly open: string;
   readonly beside: boolean;
+  readonly size: ButtonProps["size"];
   readonly disabled: boolean;
   readonly focus: ReturnType<typeof useAskFocus<HTMLButtonElement>>;
   readonly onOpen: () => void;
@@ -109,7 +110,7 @@ function Opener(props: {
       disabled={props.disabled}
       variant="secondary"
       tone={props.tone === "primary" ? undefined : "danger"}
-      size="small"
+      size={props.size}
       inRow={props.beside}
       className={classes(styles.quiet, props.beside && styles.beside)}
       icon={props.icon ?? undefined}
@@ -129,6 +130,7 @@ export function DeleteAction<Body>({
   words: copy = deleting,
   icon = VERBS.delete,
   beside = false,
+  size = "small",
   disabled = false,
   typed,
   send,
@@ -147,6 +149,8 @@ export function DeleteAction<Body>({
   readonly icon?: string | null;
   /** In a row of buttons, a table row's actions or a record's foot: its button in the row's line, not on its own. */
   readonly beside?: boolean;
+  /** The usual size beside the Save at a drawer's foot; small anywhere else. */
+  readonly size?: ButtonProps["size"];
   /** Both presses wait, as while the rest of its record is on its way. */
   readonly disabled?: boolean;
   /** A word to type before the second press goes, for a switch that reaches everyone. */
@@ -201,10 +205,9 @@ export function DeleteAction<Body>({
       ) : (
         <Opener
           {...press}
-          icon={icon}
+          {...{ icon, beside, size }}
           label={copy.label(name)}
           open={copy.open}
-          beside={beside}
           onOpen={() => {
             setFailed(null);
             setAsking(true);

@@ -84,7 +84,7 @@ const LET_BE = [ONLY_WAITS, HELD_FOR_ITS_OWN].flatMap((list) =>
 
 /** The flow builder's, which wait to be drawn again. It only falls. */
 const FLOWS = "apps/ops/src/flows/";
-const FLOWS_LEFT = 8;
+const FLOWS_LEFT = 6;
 
 /** In a list, but drawn on one row of it alone. */
 const ON_ONE_ROW = ["apps/ops/src/flows/SaidHistory.tsx RowButton () => { setAsked(true); }"];

@@ -2,8 +2,10 @@
 // safety.md): that ops can see the technician's location until the visit closes, while it is under way; the SOS held
 // for three seconds, which alerts ops and shares where they are; and ops' line and 112. Once sent it says when, and
 // "I'm safe" tells ops so; the SOS can be raised again after it, and the sheet starts afresh once ops have handled it.
-// The sheet can be closed at any time, as the SOS goes too; one that fails then opens it again, on whatever screen is
-// showing, to say so, and from then only its cross closes it, as that is the technician saying they know. Where the SOS stands is the app's to know (../lib/sos.ts).
+// The sheet can be closed at any time, as the SOS goes too, and the SOS held again at any time. One that is slow to go
+// opens the sheet again, and one that fails opens it at once, over whatever screen or panel is showing; from then only
+// its cross closes it, as that is the technician saying they know. Where the SOS stands is the app's to know
+// (../lib/sos.ts).
 
 import { GLYPHS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
@@ -13,13 +15,23 @@ import { IconButton } from "@maneman/ui/IconButton";
 import { Sheet } from "@maneman/ui/Sheet";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
-import { useNoneOpen } from "@maneman/ui/useNoneOpen";
 import { OPS_NUMBER } from "@maneman/web-kit/whatsapp";
 import { useCallback, useEffect, useId, useLayoutEffect, useState } from "react";
 import { ops, safety as copy } from "../content.ts";
 import { buzz } from "../lib/haptics.ts";
 import { checkedIn, closed } from "../lib/progress.ts";
-import { onNewScreen, putAway, raiseSos, readSos, saySafe, sheetDrawn, signedInSos, useSos } from "../lib/sos.ts";
+import {
+  backInFront,
+  onNewScreen,
+  putAway,
+  raiseSos,
+  readSos,
+  saySafe,
+  sheetDrawn,
+  signedInSos,
+  unsentAtSignIn,
+  useSos,
+} from "../lib/sos.ts";
 import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
 import { clock, stamp } from "../lib/when.ts";
 import { keptJob } from "../store/jobs.ts";
@@ -37,13 +49,15 @@ function useSharing(jobId: string | null): boolean {
   return job !== null && checkedIn(job, waiting.events) && !closed(job, waiting.events);
 }
 
-/** The SOS sent: when, and "I'm safe" until they say it, with a word where that did not reach ops. */
+/** The SOS sent: when, and "I'm safe" until they say it, with a word where that did not reach ops. Signed out, only when. */
 function Sent({
   sent,
   safeFailed,
+  signedOut,
 }: {
   readonly sent: { readonly at: string; readonly safe: boolean };
   readonly safeFailed: boolean;
+  readonly signedOut: boolean;
 }) {
   return (
     <>
@@ -52,7 +66,7 @@ function Sent({
         <p className={typeLook("card", styles.sentAt)}>{copy.sent(clock(sent.at))}</p>
         <p className={typeLook("secondary", styles.sentBody)}>{sent.safe ? copy.safeSaid : copy.sentBody}</p>
       </div>
-      {!sent.safe && (
+      {!sent.safe && !signedOut && (
         <Button variant="secondary" size="action" onClick={() => void saySafe()}>
           {copy.safe}
         </Button>
@@ -148,7 +162,7 @@ function SafetySheet({
     >
       <div className={styles.panel}>
         {sharing && <p className={typeLook("secondary", styles.note)}>{copy.sharing}</p>}
-        {sent !== null && <Sent sent={sent} safeFailed={safeFailed} />}
+        {sent !== null && <Sent sent={sent} safeFailed={safeFailed} signedOut={signedOut} />}
         {/* Said safe, and in need again: the SOS is there to raise again. */}
         {(sent === null || sent.safe) && <Raise jobId={jobId} signedOut={signedOut} />}
       </div>
@@ -189,30 +203,60 @@ export function Safety({
   );
 }
 
+/** How long one is on its way, its sheet closed, before the sheet opens again to say so. */
+const SLOW_MS = 5_000;
+
+/** Whether one on its way has been so for long with no sheet to say it: true once for each time one sets out. */
+function useSlow({ sos, sending, sheets }: ReturnType<typeof useSos>): boolean {
+  const waits = sending && sheets === 0 && (sos.state !== "sent" || sos.safe);
+  const [slow, setSlow] = useState<"no" | "now" | "said">("no");
+  if (!sending && slow !== "no") setSlow("no");
+  if (sheets > 0 && slow === "now") setSlow("said");
+  useEffect(() => {
+    if (!waits || slow !== "no") return undefined;
+    const late = setTimeout(() => {
+      setSlow("now");
+    }, SLOW_MS);
+    return () => {
+      clearTimeout(late);
+    };
+  }, [waits, slow]);
+  return waits && slow === "now";
+}
+
 /**
- * An SOS that did not go, said over whatever screen is showing, and after the app was closed: the same sheet, opened by
- * the app's frame once no other panel is open, until it has gone or the technician closes it. `technician` is who is
- * signed in, null at the sign-in: another's is not said to them.
+ * An SOS that did not go, or is slow to, said over whatever screen or panel is showing, and after the app was closed:
+ * the same sheet, opened by the app's frame, until it has gone or the technician closes it. What stands beneath is left
+ * as it was. `technician` is who is signed in, null at the sign-in: another's is not said to them.
  */
 export function UnsentSos({ technician }: { readonly technician: string | null }) {
-  const { sos, jobId, by, sheets } = useSos();
-  const noneOpen = useNoneOpen();
+  const account = useSos();
+  const { sos, jobId, by, sheets } = account;
+  const slow = useSlow(account);
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (technician === null) return undefined;
+    if (technician === null) {
+      unsentAtSignIn();
+      return undefined;
+    }
     signedInSos(technician);
-    // One the API has after all, its answer lost with the signal.
+    // One the API has after all, its answer lost with the signal or while the app was put away.
     const again = () => void readSos();
+    const seen = () => {
+      if (document.visibilityState === "visible") void backInFront();
+    };
     window.addEventListener("online", again);
+    document.addEventListener("visibilitychange", seen);
     return () => {
       window.removeEventListener("online", again);
+      document.removeEventListener("visibilitychange", seen);
     };
   }, [technician]);
   const theirs = technician === null || by === technician;
-  if (!open && sos.state === "failed" && theirs && noneOpen && sheets === 0) setOpen(true);
+  if (!open && (sos.state === "failed" || slow) && theirs && sheets === 0) setOpen(true);
   if (!open) return null;
   return (
-    // Over any screen, in the look of the visit's, whose sheet it is.
+    // Over anything, in the look of the visit's, whose sheet it is.
     <div data-look="light">
       <SafetySheet
         jobId={jobId}

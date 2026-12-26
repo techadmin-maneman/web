@@ -109,6 +109,8 @@ function Row(props: {
   readonly typed: string;
   readonly marked: boolean;
   readonly ticks: boolean;
+  /** Another act is on its way: it keeps its look, and neither a pointer nor a press does anything. */
+  readonly settling: boolean;
   readonly onMark: () => void;
   readonly onTake: () => void;
 }) {
@@ -121,9 +123,10 @@ function Row(props: {
       tabIndex={-1}
       aria-selected={item.chosen === true}
       data-marked={props.marked}
+      {...(props.settling ? { "aria-disabled": true, "data-settling": true } : {})}
       className={typeLook("body", styles.option)}
       onPointerMove={(event) => {
-        if (event.pointerType === "mouse") props.onMark();
+        if (event.pointerType === "mouse" && !props.settling) props.onMark();
       }}
       onPointerDown={(event) => {
         // The keyboard stays where it is until the choice is made.
@@ -205,6 +208,7 @@ export function PickList(props: {
             typed={typed}
             marked={index === at}
             ticks={ticks}
+            settling={props.held === true}
             onMark={() => {
               setMarked(index);
             }}

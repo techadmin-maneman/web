@@ -4,6 +4,7 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -137,13 +138,8 @@ function useTagging({ clientId, tag, onDone }: Tagging, links: readonly TagLink[
   };
 }
 
-export function TagToLink(props: Tagging) {
-  const { clientId, name, recorded } = props;
-  const form = useId();
-  const read = useCallback(() => clientsApi.tagLinks(clientId), [clientId]);
-  const [loaded, retry] = useLoad(read);
-  const links = loaded.state === "loaded" ? loaded.value.links : [];
-  const tagging = useTagging(props, links);
+/** Whether their tag is being taken off, and what takes it off. */
+function useRemoval(clientId: string) {
   const [removing, setRemoving] = useState(false);
   const removal = async () => {
     setRemoving(true);
@@ -151,8 +147,44 @@ export function TagToLink(props: Tagging) {
     setRemoving(false);
     return answer;
   };
+  return [removing, removal] as const;
+}
+
+export function TagToLink(props: Tagging) {
+  const { clientId, name, recorded } = props;
+  const form = useId();
+  const read = useCallback(() => clientsApi.tagLinks(clientId), [clientId]);
+  const [loaded, retry] = useLoad(read);
+  const links = loaded.state === "loaded" ? loaded.value.links : [];
+  const tagging = useTagging(props, links);
+  const [removing, removal] = useRemoval(clientId);
+  // The question opened, by how often one had been closed: a pick or a save closes it too.
+  const [askedAt, setAskedAt] = useState<number | null>(null);
   const foot = (
-    <div className={styles.foot}>
+    <>
+      {/* The question on taking the tag off has a Cancel of its own. */}
+      {askedAt !== tagging.closed && <CancelButton disabled={tagging.busy || removing} onClick={props.onClose} />}
+      {props.tag !== null && (
+        <DeleteAction
+          key={tagging.closed}
+          beside
+          icon={VERBS.delete}
+          size="control"
+          tone="danger"
+          name={name}
+          disabled={tagging.busy}
+          words={{ ...copy.removing, warning: () => copy.removing.warning(recorded) }}
+          send={removal}
+          onAsking={(asking) => {
+            setAskedAt(asking ? tagging.closed : null);
+            if (asking) tagging.forget();
+          }}
+          refusal={(code) => errorText(foundUs.errors, { code })}
+          onDeleted={() => {
+            props.onDone(copy.removed);
+          }}
+        />
+      )}
       <Button
         type="submit"
         variant="primary"
@@ -164,25 +196,7 @@ export function TagToLink(props: Tagging) {
       >
         {copy.save}
       </Button>
-      {props.tag !== null && (
-        <DeleteAction
-          key={tagging.closed}
-          icon={VERBS.delete}
-          tone="danger"
-          name={name}
-          disabled={tagging.busy}
-          words={{ ...copy.removing, warning: () => copy.removing.warning(recorded) }}
-          send={removal}
-          onAsking={(asking) => {
-            if (asking) tagging.forget();
-          }}
-          refusal={(code) => errorText(foundUs.errors, { code })}
-          onDeleted={() => {
-            props.onDone(copy.removed);
-          }}
-        />
-      )}
-    </div>
+    </>
   );
   return (
     <Drawer

@@ -128,7 +128,10 @@ async function enterMade(
 }
 
 /** Enters everyone who has started a flow ops made, as it is about to be switched (./switching.ts). */
-export async function enterMadeFlow(reads: Pick<Pass, "db" | "now" | "log" | "valueOf">, id: string): Promise<void> {
+export async function enterMadeFlow(
+  reads: Pick<Pass, "db" | "now" | "log" | "valueOf" | "promotionTimes">,
+  id: string,
+): Promise<void> {
   const [found] = await loadFlows(reads.db, [id]);
   const flow = found?.flow ?? null;
   if (found === undefined || flow === null) return;

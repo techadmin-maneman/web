@@ -14,6 +14,7 @@ import {
 } from "../../../src/domain/flows/pass.ts";
 import { messageStep, type StepKind } from "../../../src/domain/flows/step-kinds.ts";
 import { createLogger } from "../../../src/log.ts";
+import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { markDatabase, NOW } from "../basics.ts";
 
@@ -90,6 +91,7 @@ const passAt = (now: Date, hour = 0): Pass => ({
   log: createLogger(),
   hours: hour,
   valueOf: () => null,
+  promotionTimes: PROMOTION_TIMES,
   kinds: { message: messageStep(env.DB, { awaiting: new Set() }), pigeon },
 });
 const send = (now = NOW, hour = 0) => serve(passAt(now, hour), PIGEONS, SOURCE);

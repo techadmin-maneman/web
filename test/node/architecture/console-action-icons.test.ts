@@ -137,9 +137,15 @@ const DRAWN: Readonly<Partial<Record<keyof typeof VERBS, Readonly<Record<string,
  */
 const IN_WORDS: Readonly<Record<string, string>> = {
   "areas/NotReady.tsx copy.launch": "the last press of the launch, its reason typed above it",
+  "care/CareTeam.tsx copy.takeBack": "cancels a leave, where the hand takes a task",
   "deletion-requests/DeletionDecision.tsx copy.delete": "erases a person, where the bin deletes a thing",
   "deletion-requests/DeletionsScreen.tsx copy.delete": "erases a person, where the bin deletes a thing",
+  "deletion-requests/DeletionDecision.tsx copy.reject": "keeps the account, where the crossed circle declines an ask",
+  "deletion-requests/DeletionsScreen.tsx copy.reject": "keeps the account, where the crossed circle declines an ask",
+  "dispatch/VisitStory.tsx copy.sendBack.action":
+    "sends a visit back to its technician, where the plane sends a message",
   "items/Retirement.tsx copy.retire": "the last press of the retiring, its day chosen above it",
+  "library/FileText.tsx copy.showAll(pagesOf(text))": "the rest of a text, where the eye shows what is hidden",
   "marketing/Brought.tsx copy.brought.reset": "the columns, in the panel that chooses them",
   "purchasing/Receiving.tsx copy.receive.close": "closes an order, where the cross closes a panel",
   "quality/Recall.tsx copy.close": "closes a recall, where the cross closes a panel",
@@ -147,7 +153,16 @@ const IN_WORDS: Readonly<Record<string, string>> = {
 };
 
 /** A verb by another name in the words' own keys. */
-const ALSO: Readonly<Record<string, keyof typeof VERBS>> = { tryAgain: "retry" };
+const ALSO: Readonly<Record<string, keyof typeof VERBS>> = {
+  tryAgain: "retry",
+  reject: "decline",
+  refuse: "decline",
+  remove: "delete",
+  takeOff: "delete",
+  putBack: "restore",
+  bringBack: "restore",
+  reopen: "restore",
+};
 
 /** A tag's own props, without what is inside their {expressions}. */
 const outsideBraces = (tag: string): string => {
@@ -162,14 +177,30 @@ const outsideBraces = (tag: string): string => {
   return outside;
 };
 
-/** The words of each button drawn in words though an icon says its verb. */
+/** Whether a name or a literal opens with a verb: `retireNow`, `refuseButton`, "Put back". */
+const saysVerb = (words: string) => {
+  const parts = words.match(/[A-Z]?[a-z]+/g)?.map((each) => each.toLowerCase()) ?? [];
+  return parts.some((_, count) => {
+    const verb = parts
+      .slice(0, count + 1)
+      .map((each, at) => (at === 0 ? each : each.charAt(0).toUpperCase() + each.slice(1)))
+      .join("");
+    return Object.hasOwn(VERBS, ALSO[verb] ?? verb);
+  });
+};
+
+/** The words of each button drawn in words though an icon says its verb: a name, a call, a choice of two or a literal. */
 const inWordsOf = (source: string): string[] =>
   tagsIn(source)
     .filter(({ name, text }) => BUTTONS.has(name) && /\swords(?=[\s=/>])/.test(outsideBraces(text)) && !isMain(text))
-    .flatMap(({ end }) => {
-      const words = /^\s*\{([\w.]+)\}/.exec(source.slice(end))?.[1];
-      const says = words?.split(".").slice(1) ?? [];
-      return words !== undefined && says.some((key) => Object.hasOwn(VERBS, ALSO[key] ?? key)) ? [words] : [];
+    .flatMap(({ name, end }) => {
+      const words = source.slice(end, source.indexOf(`</${name}>`, end)).trim();
+      // `copy` is what holds the words, not an act.
+      const keys = words.replace(/\bcopy\./g, "").match(/[A-Za-z]+/g) ?? [];
+      const literals = words.startsWith("{")
+        ? [...words.matchAll(/["'`]([^"'`]+)["'`]/g)].map((each) => each[1])
+        : [words];
+      return [...literals, ...keys].some((each) => saysVerb(each ?? "")) ? [words.replace(/^\{|\}$/g, "")] : [];
     });
 
 /** The verb whose icon stands last before an act's words, where it stands in the same element. */
@@ -292,9 +323,26 @@ describe("the console's buttons", () => {
       inWordsOf(readFileSync(`${ROOT}/${file}`, "utf8")).map((words) => `${file} ${words}`),
     );
     expect(found.toSorted()).toEqual(Object.keys(IN_WORDS).toSorted());
-    expect(
-      inWordsOf(`<Button words size="small" onClick={() => { go(); }}>\n  {copy.agent.tryAgain}\n</Button>`),
-    ).toEqual(["copy.agent.tryAgain"]);
+  });
+
+  it.each([
+    "{copy.agent.tryAgain}",
+    "{copy.retire.button(name)}",
+    "{busy ? copy.sending : copy.close}",
+    "{retire}",
+    "{copy.refuse}",
+    "{copy.putBackButton}",
+    "{copy.refuseButton}",
+    "{copy.retireNow}",
+    "{copy.bringBack}",
+    '{"Refuse"}',
+    "Retire",
+    "Put back",
+  ])("would be caught in words as %s", (words) => {
+    expect(inWordsOf(`<Button words size="small" onClick={() => { go(); }}>\n  ${words}\n</Button>`)).toHaveLength(1);
+  });
+
+  it("may say in words what no icon does", () => {
     expect(inWordsOf(`<Button words size="small">{copy.uphold}</Button>`)).toEqual([]);
   });
 

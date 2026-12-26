@@ -198,7 +198,7 @@ export function Letterhead({ orders, onSaved }: { orders: Orders; onSaved: (next
     <Notice className={styles.letterheadNotice}>
       <span className={styles.letterheadNote}>
         {copy.missing}{" "}
-        <DrawerButton icon={VERBS.change} label={copy.set} title={copy.title}>
+        <DrawerButton size="small" icon={VERBS.change} label={copy.set} title={copy.title}>
           {(close) => (
             <SetLetterhead
               onSaved={(next, said) => {

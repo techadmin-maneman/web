@@ -114,8 +114,7 @@ function RefuseReason(props: {
       <div className={styles.actions}>
         <CancelButton disabled={props.sending} onClick={props.onCancel} />
         <Button
-          variant="secondary"
-          words
+          variant="destructive"
           busy={props.sending}
           busyLabel={copy.deciding}
           disabled={props.reason.trim() === ""}
@@ -184,8 +183,9 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
             {copy.release}
           </Button>
           <Button
-            words
+            icon={VERBS.decline}
             variant="secondary"
+            tone="danger"
             size="small"
             ref={refuseButton}
             disabled={sending}

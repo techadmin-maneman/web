@@ -3,7 +3,10 @@
 // The page asks for a new build whenever it comes back to the front and every hour, since an app that never
 // navigates is never checked by the browser. Once one is waiting, the app says so, and the page has it take over,
 // which loads the page again on the new build: when the person taps to, or by itself while the app is out of sight on
-// its first screen with nothing open over it, where nothing is lost.
+// its first screen with nothing open over it, where nothing is lost. Neither happens while the page is held
+// (./page-hold.ts).
+
+import { pageHeld, whenLetGo } from "./page-hold.ts";
 
 /** What the waiting worker is told to take over with (TAKE_OVER in ./sw-shell.ts, which imports nothing). */
 export const TAKE_OVER = "mm-take-over";
@@ -30,9 +33,13 @@ export function onUpdateReady(listener: () => void): () => void {
   };
 }
 
-/** Has the waiting build take over; the page loads again on it once it has. */
-export function applyUpdate(): void {
+const takeOver = () => {
   waiting?.postMessage(TAKE_OVER);
+};
+
+/** Has the waiting build take over, once nothing holds the page; it loads again on it once it has. */
+export function applyUpdate(): void {
+  whenLetGo(takeOver);
 }
 
 /** No sheet or dialog over the screen, as a booking and its payment are: the client may be paying in another app. */
@@ -56,7 +63,10 @@ export async function keepUpToDate(): Promise<void> {
   serviceWorker.addEventListener("controllerchange", () => {
     if (!opened || reloading) return;
     reloading = true;
-    window.location.reload();
+    // Another page of the app may have told it to, while this one is held.
+    whenLetGo(() => {
+      window.location.reload();
+    });
   });
 
   const registration = await serviceWorker.register("/sw.js");
@@ -76,6 +86,6 @@ export async function keepUpToDate(): Promise<void> {
   setInterval(ask, EVERY_HOUR);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") ask();
-    else if (updateReady() && resting && nothingOpen()) applyUpdate();
+    else if (updateReady() && resting && nothingOpen() && !pageHeld()) applyUpdate();
   });
 }

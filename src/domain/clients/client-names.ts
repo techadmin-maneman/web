@@ -2,10 +2,12 @@
 // And a booking needs one (docs/decisions/0396-whoever-writes-is-a-lead.md): someone who wrote to us may have given
 // none, so staff type it as they book for them. It becomes theirs in the write that makes the booking stand, so a
 // booking refused keeps nothing of it. It takes the place of none, and of one WhatsApp or a form gave since staff opened
-// the page, which nobody proved. Audited.
+// the page, which nobody proved. And they may give one to the assistant on a call, which takes the place of none alone
+// (docs/decisions/0461-what-a-call-is-told.md). Audited.
 
 import { hasName } from "../../lib/person-name.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
+import { oweContactUpdateWhen } from "./contact-updates.ts";
 
 /** A name typed for a client whose own is missing or unproved. */
 export interface NameForBooking {
@@ -49,6 +51,34 @@ export async function nameForBooking(
         .bind(personId, name, holdId),
     ],
   };
+}
+
+/**
+ * The first name somebody gave on a call, theirs where they have none, and nothing where they have or are erased: one we
+ * hold is never written over. None for no name. Nobody proved it, so a booking's takes its place.
+ */
+export function nameSaidOnCall(
+  db: D1Database,
+  said: { readonly personId: string; readonly name: string | null; readonly callId: string; readonly now: Date },
+): D1PreparedStatement[] {
+  const { personId, name, callId, now } = said;
+  if (name === null) return [];
+  const hasNone = (person: number): string =>
+    `EXISTS (SELECT 1 FROM people p WHERE p.id = ?${String(person)} AND p.erased_at IS NULL AND trim(p.name) = '')`;
+  const entry = {
+    ...({
+      surface: "ops",
+      actor: { kind: "system", id: "calls" },
+      action: "client.name_said",
+      requestId: null,
+    } as const),
+    ...{ subject: { kind: "person", id: personId }, detail: { call: callId } },
+  };
+  return [
+    auditStatementWhen(db, entry, now, { sql: hasNone(10), binds: [personId] }),
+    oweContactUpdateWhen(db, personId, now, hasNone(1)),
+    db.prepare(`UPDATE people SET name = ?2, name_unproved = 1 WHERE id = ?1 AND ${hasNone(1)}`).bind(personId, name),
+  ];
 }
 
 /**

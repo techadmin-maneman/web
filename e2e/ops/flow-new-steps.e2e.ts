@@ -12,7 +12,7 @@ import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import type { OpsReply } from "./answer.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
-import { callAsked, drafted, FLOWS, OPEN, wordsAsked } from "./fixtures/flows.ts";
+import { callAsked, drafted, FLOWS, KINDS, OPEN, wordsAsked } from "./fixtures/flows.ts";
 import { heldBack } from "./form-drawer.ts";
 
 type Flow = typeof OPEN;
@@ -74,9 +74,9 @@ async function fillMessage(drawer: Locator): Promise<void> {
 }
 
 async function fillCall(drawer: Locator): Promise<void> {
+  await field(drawer, callSaid.kind.label).selectOption({ label: "Demo booking" });
   await field(drawer, copy.name).fill("Hello call");
   await field(drawer, copy.words).fill("Hello {first name}, is now a good time?");
-  await field(drawer, callSaid.finds.title).fill("Wants a demo");
 }
 
 /** Once it has slid in: what is measured before that moves. */
@@ -138,10 +138,10 @@ for (const size of SIZES) {
       expect(sent.map(({ to }) => to)).toEqual(["words", "step"]);
       const added = steps(sent[1]?.body).find((step) => step.kind === "call" && step.name === "Hello call");
       // Nobody is rung with words nobody approved: they reach the step as they are approved.
-      expect(added).toMatchObject({ script: { en: "", hi: "" }, asks: [] });
+      expect(added).toMatchObject({ call_kind: "demo_booking", script: { en: "", hi: "" }, asks: KINDS[0]?.finds });
       expect(sent[0]?.path).toBe(`/api/flows/after/calls/${added?.id ?? ""}/words`);
       expect(sent[0]?.body).toMatchObject({
-        words: { script: { en: "Hello {{1}}, is now a good time?", hi: "" }, asks: [{ name: "Wants a demo" }] },
+        words: { call_kind: "demo_booking", script: { en: "Hello {{1}}, is now a good time?", hi: "" }, asks: [] },
         revision: null,
       });
     });
@@ -242,18 +242,16 @@ test("keeps the same words once, though the step they are for is refused and sen
   expect(sent.map(({ to }) => to)).toEqual(["words", "step", "step"]);
 });
 
-test("says what is wrong with an answer beside that answer", async ({ page }) => {
-  await open(page, { [CALL_WORDS]: fails(400, "invalid_request", ["asks.1.name.asked_twice"]) });
+test("asks for a call's kind and its name together, then shows what the kind finds out", async ({ page }) => {
+  await open(page, {});
   const drawer = await add(page, "call");
-  await fillCall(drawer);
-  await button(drawer, callSaid.finds.add).click();
-  const second = field(drawer, callSaid.finds.answer(2));
-  await expect(second).toBeFocused();
-  await second.fill("Wants a demo");
   await button(drawer, words.add.call).click();
-  await expect(second).toHaveAccessibleDescription(callSaid.errors.asked_twice);
-  await expect(second).toHaveAttribute("aria-invalid", "true");
-  await expect(field(drawer, callSaid.finds.title)).not.toHaveAttribute("aria-invalid", "true");
+  await expect(field(drawer, callSaid.kind.label)).toHaveAccessibleDescription(callSaid.errors.kind);
+  await expect(field(drawer, copy.name)).toHaveAccessibleDescription(copy.missing.name);
+  await expect(drawer).not.toContainText(callSaid.finds.title);
+  await field(drawer, callSaid.kind.label).selectOption({ label: "Demo booking" });
+  await expect(drawer).toContainText("Morning, Evening");
+  await expect(drawer).not.toContainText(callSaid.told);
 });
 
 test("names a call ops wrote on its card", async ({ page }) => {

@@ -49,9 +49,20 @@
   gap: var(--sp-12);
 }
 
-/* Asked for, the box comes into view clear of the foot, not down on its edge. */
-.scanner input {
+/* Asked for, the box comes into view clear of the foot, not down on its edge; so does what a read came to. */
+.scanner input,
+.end {
   scroll-margin-block-end: var(--sp-16);
+}
+
+/* As far beneath the buttons as they stand apart. */
+.again {
+  margin-top: var(--sp-8);
+}
+
+/* The scanner's end, taking no room of its own. */
+.end {
+  margin-top: calc(var(--sp-4) * -1);
 }
 
 .note,

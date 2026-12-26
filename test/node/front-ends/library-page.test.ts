@@ -61,7 +61,6 @@ const DRAWS_NOTHING = [
   "useLoad",
   "useMinute",
   "useNearView",
-  "useNoneOpen",
   "useOneAtATime",
   "useOtpChallenge",
   "usePressed",

@@ -647,6 +647,7 @@ describe("a pass of the timed flows", () => {
         ownPatchNudgeDays: OWN_PATCH_NUDGE_DAYS,
         personLimits: PERSON_LIMITS,
         promotionTimes: PROMOTION_TIMES,
+        reminderHour: DAY_BEFORE_REMINDER_HOUR,
       };
       const { flows } = await serveTimed({ ...pass, db: recording(db, built), figures }, [source]);
       expect(flows).toMatchObject([{ id: source.flow, problems: [] }]);
@@ -655,7 +656,13 @@ describe("a pass of the timed flows", () => {
       expect(read()).not.toEqual([]);
       const passes = read().length;
       // A run read again as a message of its is sent, one a call held included (src/domain/flows/still-goes.ts).
-      const again = { ...pass, db: recording(db, built), valueOf: figuresOf(figures), kinds: {} };
+      const again = {
+        ...pass,
+        db: recording(db, built),
+        valueOf: figuresOf(figures),
+        kinds: {},
+        promotionTimes: PROMOTION_TIMES,
+      };
       const sent = { sending: "none", writtenAt: "2026-09-21T14:00:00.000Z" };
       await openRuns(again, source, { ...sent, wasHeld: false });
       await openRuns(again, source, { ...sent, wasHeld: true });

@@ -169,6 +169,15 @@ describe("a button that names an icon", () => {
     },
   );
 
+  it("in the console is its icon, a main act too, where its words are put away", () => {
+    const send = createElement(Button, { variant: "primary", words: false, icon: ACTION_ICONS.send }, "Send");
+    const button = drawn(true, send);
+    expect(button.querySelector("svg")).not.toBeNull();
+    expect(seen(button)).toBe("");
+    expect(button.textContent).toBe("Send");
+    expect(button.dataset.tip).toBe("Send");
+  });
+
   it("in the console says its words where it is asked to", () => {
     const button = drawn(
       true,

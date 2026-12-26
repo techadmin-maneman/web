@@ -61,7 +61,7 @@ export function Fact({
   details,
   className,
 }: {
-  readonly term: string;
+  readonly term: ReactNode;
   readonly details: ReactNode;
   readonly className?: string | undefined;
 }) {

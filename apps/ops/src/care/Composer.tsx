@@ -115,6 +115,7 @@ const MODES: readonly (readonly [Mode, string])[] = [
 
 /** What Send says, by what is being written. */
 const sendWords: Readonly<Record<Mode, string>> = { reply: compose.send, note: compose.note };
+const sendIcons: Readonly<Record<Mode, string>> = { reply: VERBS.send, note: VERBS.addNote };
 
 /**
  * What is said once it went: a note added; a reply sent, or that it did not reach the client, with no call asked for to
@@ -303,7 +304,8 @@ export function Composer(props: {
             )}
             <Button
               variant="primary"
-              size="small"
+              words={false}
+              icon={sendIcons[mode]}
               busy={busy}
               busyLabel={compose.sending}
               disabled={writing.held && !busy}
@@ -333,7 +335,7 @@ export function CloseChat(props: {
   readonly onThread: (thread: ChatThread, said: string) => void;
 }) {
   return (
-    <DrawerButton icon={VERBS.done} label={compose.closeChat}>
+    <DrawerButton size="small" icon={VERBS.done} label={compose.closeChat}>
       {(close) => <CloseForm {...props} onClosed={close} />}
     </DrawerButton>
   );

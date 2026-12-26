@@ -186,7 +186,14 @@ function accepted(definition: unknown): FlowDefinition | null {
   if (refused.length > 0) return null;
   const faults = publishFaults(flow, {
     ...{ locks: {}, made: true, valueOf: () => null, approved: new Set([OWN_WORDS]), launches: new Set() },
-    ...{ standings: new Map(), callsToApprove: new Set(), callsOn: true, times: new Map(), was: null },
+    ...{
+      standings: new Map(),
+      callsToApprove: new Set(),
+      callsOn: true,
+      kinds: new Map(),
+      times: new Map(),
+      was: null,
+    },
   });
   return faults.length === 0 ? flow : null;
 }
@@ -209,7 +216,15 @@ function afterOurs(definition: unknown): FlowDefinition | null {
     return null;
   const faults = publishFaults(now, {
     ...{ locks, made: false, valueOf: () => null, approved: new Set([OWN_WORDS, "visit_cancelled_v2"]) },
-    ...{ launches: new Set(), standings: new Map(), callsToApprove: new Set(), callsOn: true, times: new Map(), was },
+    ...{
+      launches: new Set(),
+      standings: new Map(),
+      callsToApprove: new Set(),
+      callsOn: true,
+      kinds: new Map(),
+      times: new Map(),
+      was,
+    },
   });
   return faults.length === 0 ? now : null;
 }
@@ -225,18 +240,18 @@ function fromAfter(flow: FlowDefinition): FlowDefinition {
 }
 
 /**
- * Whether a message goes later than it may: once the visit it may go until is there, or on another day than the wait's.
- * Asked where one wait for the visit alone leads to it, and no call may.
+ * Whether a message goes later than it may: once the visit it may go until is there, whatever leads to it, or on another
+ * day than the wait's, asked where one wait for the visit alone leads to it, and no call may.
  */
 function isPastItsTime(flow: Pick<FlowDefinition, "steps">, id: string, visit: Date | undefined, now: Date): boolean {
   const step = flow.steps.find((each) => each.id === id);
+  if (step?.kind === "message" && step.late === "until_moment" && visit !== undefined && now >= visit) return true;
   const [wait, ...others] = waitsBefore(flow, id);
   if (step?.kind !== "message" || wait === undefined || others.length > 0 || visit === undefined) return false;
   if ("events" in wait.until || flow.steps.some(({ kind }) => kind === "call")) return false;
   const { by } = wait.until;
   const [from, side] = "before" in wait.until ? [wait.until.before, -1] : [wait.until.after, 1];
   if (from !== "visit") return false;
-  if (step.late === "until_moment") return now >= visit;
   if (step.late !== "same_day" || !("days" in by) || typeof by.days !== "number") return false;
   return indiaDate(now) !== addDays(indiaDate(visit), side * by.days);
 }

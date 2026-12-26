@@ -122,7 +122,6 @@
     "./useLoad": "./useLoad.ts",
     "./useMinute": "./useMinute.ts",
     "./useNearView": "./useNearView.ts",
-    "./useNoneOpen": "./useNoneOpen.ts",
     "./useOneAtATime": "./useOneAtATime.ts",
     "./useOtpChallenge": "./useOtpChallenge.ts",
     "./usePressed": "./usePressed.ts",

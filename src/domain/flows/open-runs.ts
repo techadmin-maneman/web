@@ -13,7 +13,7 @@ import { reminderHourCame } from "../cities/city-rules.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import type { Pass, Source } from "./pass.ts";
 import { lastPromotionTime } from "../../policy/promotion-times.ts";
-import { isHourTooLate, promotionTimesOf } from "./promotion-hours.ts";
+import { isHourTooLate } from "./promotion-hours.ts";
 import { promotionsSince, promotionsSql, promotionsWaitingSql } from "./promotions.ts";
 import { leftOf, stepOf, versionOf } from "./runs.ts";
 import { onceBySql, type StepKind } from "./step-kinds.ts";
@@ -260,7 +260,7 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
   values.push(...(came?.values ?? []));
   const isAnyTooLate = isHourTooLate(pass);
   const inTime = isAnyTooLate
-    ? reminderHourCame(reads.city, values.length + 1, pass.hours, lastPromotionTime(promotionTimesOf(pass), pass.now))
+    ? reminderHourCame(reads.city, values.length + 1, pass.hours, lastPromotionTime(pass.promotionTimes, pass.now))
     : null;
   values.push(...(inTime?.values ?? []));
   const tooLate = isAnyTooLate ? `NOT ${inTime?.sql ?? "0"}` : "0";

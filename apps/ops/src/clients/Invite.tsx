@@ -192,7 +192,7 @@ export function Invite({
       actions={
         invite === null &&
         mayAttach && (
-          <DrawerButton icon={VERBS.attach} label={copy.attach}>
+          <DrawerButton size="small" icon={VERBS.attach} label={copy.attach}>
             {(close) => (
               <AttachForm
                 clientId={clientId}

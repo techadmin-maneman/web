@@ -138,7 +138,6 @@ function Remove({ asks, body, busy, settling, onClick: onYes }: Pick<Removing, "
     <>
       <Button
         variant="secondary"
-        size="small"
         icon={VERBS.delete}
         busy={busy}
         settling={settling}
@@ -199,10 +198,10 @@ export function EditDrawer(
   const foot = (
     <>
       <CancelButton disabled={busy} onClick={close} />
+      {removing !== undefined && <Remove asks={removing.asks} body={removing.body} {...removal} />}
       <Button variant="primary" type="submit" form={formId} busy={busy && !removal.busy} settling={removal.busy}>
         {copy.save}
       </Button>
-      {removing !== undefined && <Remove asks={removing.asks} body={removing.body} {...removal} />}
       {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   );

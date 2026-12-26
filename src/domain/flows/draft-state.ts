@@ -5,10 +5,12 @@ import { sha256Hex } from "../../lib/hash.ts";
 import { publishFaults, type PublishFault } from "../../policy/flow-checks.ts";
 import { flowChanges, type FlowChange } from "../../policy/flow-diff.ts";
 import type { SettingLink } from "../../policy/flow-lengths.ts";
+import { withKindsAnswers } from "../../policy/flow-kinds.ts";
 import type { FlowDefinition, StepLocks } from "../../policy/flows.ts";
 import type { WordingStanding } from "../../policy/wording-standings.ts";
 import { wordingStandings } from "../messages/wordings.ts";
 import { callsToApprove } from "./call-wordings.ts";
+import { kindsNow } from "./kinds-now.ts";
 import { publishWordProblems } from "./publish-words.ts";
 import { stepMessages, type StepMessage, type StepMessages } from "./step-messages.ts";
 
@@ -50,14 +52,16 @@ export async function faultsNow(
   definition: FlowDefinition,
   { said, ...given }: Given,
 ): Promise<PublishFault[]> {
-  const [{ messages, times, standings, callsToApprove: calls }, words] = await Promise.all([
+  const [{ messages, times, standings, callsToApprove: calls }, words, kinds] = await Promise.all([
     said ?? saidIn(db, flow, definition),
     publishWordProblems(db, flow, definition),
+    kindsNow(db),
   ]);
   const named = (which: (message: StepMessage) => boolean): ReadonlySet<string> =>
     new Set(messages.flatMap((message) => (which(message) ? [message.template] : [])));
-  const faults = publishFaults(definition, {
+  const faults = publishFaults(withKindsAnswers(definition, kinds), {
     ...given,
+    kinds,
     times,
     standings,
     callsToApprove: calls,

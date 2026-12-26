@@ -4,7 +4,7 @@
 import type { CallingSettings } from "../../config/calling-settings.ts";
 import type { ReadFor } from "../../policy/call-agents.ts";
 import type { LineAnswer } from "../../policy/call-scores.ts";
-import type { CallResult } from "../../policy/calls.ts";
+import type { CallResult, Spoke } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import type { VendorFetchDependencies } from "../vendor-fetch.ts";
 import type { AgentKeeper } from "./agents.ts";
@@ -17,11 +17,14 @@ export interface CallToPlace {
   readonly reference: string;
   /** The kind of call it is, whose agent places it; null for a step that names none. */
   readonly kind: string | null;
+  /** Null where we have none, or its kind is not told it. */
   readonly firstName: string | null;
   readonly mobileE164: string;
   readonly language: "en" | "hi";
   readonly script: string;
   readonly asks: readonly Ask[];
+  /** What its kind says of the person (src/policy/call-told.ts), as the agent is given it; empty where that is nothing. */
+  readonly about: string;
 }
 
 /**
@@ -61,6 +64,10 @@ export interface EndedCall {
   readonly note: string | null;
   /** As the provider gave them, not checked yet against what was asked (../../policy/calls.ts). */
   readonly answers: Readonly<Record<string, unknown>>;
+  /** The first name they gave as their own, as it was heard and not checked yet; null or missing where none was. */
+  readonly saidName?: string | null;
+  /** Who spoke; null or missing where that is not known. */
+  readonly spoke?: Spoke | null;
   readonly scored: Scored;
 }
 

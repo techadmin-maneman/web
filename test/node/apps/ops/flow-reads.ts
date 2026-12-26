@@ -38,3 +38,19 @@ export function flowRead(id: string): FlowRead {
   if (flow === undefined) throw new Error(`no flow ${id}`);
   return flow;
 }
+
+/** Two kinds a call may be of, all made up: the second finds out nothing the first does but the day. */
+export const CALL_KINDS: NonNullable<FlowRead["call_kinds"]> = [
+  {
+    ...{ id: "demo", name: "Demo booking", told: ["first_name", "area"], waits: false },
+    finds: [
+      { key: "wants_demo", name: "Wants a demo", type: "yes_no" },
+      { key: "day", name: "Day they want", type: "day" },
+      { key: "holds", name: "What holds them back", type: "one_of", options: ["Time", "Family"] },
+    ],
+  },
+  {
+    ...{ id: "service", name: "Service due", told: [], waits: true },
+    finds: [{ key: "day", name: "Day they want", type: "day" }],
+  },
+];

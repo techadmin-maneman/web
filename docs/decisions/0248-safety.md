@@ -1,6 +1,6 @@
 # 0248. A technician's safety on a visit
 
-- Status: accepted. Amended 18 November 2026: Operations see the SOS of their own cities' technicians, a national grant every one (item 6).
+- Status: accepted. Amended 18 November 2026: Operations see the SOS of their own cities' technicians, a national grant every one (item 6). Amended 26 December 2026: the technician is told what became of an SOS within 20 seconds, over anything on the screen (items 4 and Consequences).
 - Date: 2026-11-11
 - Topic: Field work
 
@@ -37,7 +37,10 @@ sent every two minutes.
    the urgent space at once with the technician's name and the visit (`sos:<id>`, an urgent kind), with a link to the
    console. The page carries no position: the alert log keeps a page for months, and the logs keep it too, longer than
    an SOS needs. The banner shows where they were. There is one open SOS per technician: a second press while one is
-   open is the same SOS, and pages nobody again. The phone vibrates once it is sent.
+   open is the same SOS, and pages nobody again. No press waits on another: held again while the first is on its way, a
+   second request leaves at once. A request waits three seconds at most for the phone's position, a question about the
+   location left unanswered included, and goes without one; put away or locked meanwhile, the phone sends it then and
+   there, and the browser carries it on though the page stops. The phone vibrates once it is sent, and as it fails.
 5. **While it is open,** each position the phone sends updates it too. The phone shows "SOS sent <time>" and
    "I'm safe". "I'm safe" records `safe_at` and tells the urgent space once (`sos_safe:<id>`); the SOS stays open. Held
    again after "I'm safe", it is raised again from that moment, on the visit it carries, its position brought up to date where it carries a later one. Each
@@ -64,16 +67,19 @@ sent every two minutes.
 - A phone that is closed or has no signal sends nothing, and the position is the last one that reached us.
 - An SOS raised with no signal fails on the phone, which then says when it was tried and to call ops or 112. It is not
   queued for later.
-- An SOS that did not go is said wherever the technician is by then: the app's frame opens the Safety sheet over any
-  screen, once no other panel is open, with the SOS there to hold again. The phone marks an SOS before it goes, so one
+- The technician is told what became of an SOS within 20 seconds of holding it, whatever the signal does: three for the
+  position, twelve for the request, four for asking the API after it. One still on its way after five seconds, its sheet
+  closed, opens the sheet again to say so, with both calls. The page is not loaded again by itself, for a new build or a
+  file a release removed, while one is on its way or a failure is unread (`packages/web-kit/page-hold.ts`).
+- An SOS that did not go comes before everything else on the screen, wherever the technician is by then: the app's frame
+  opens the Safety sheet over any screen and any other panel at once, and no other opens over it, with the SOS there to
+  hold again. What stands beneath keeps what was typed in it. The phone marks an SOS before it goes, so one
   whose app was closed meanwhile is said as the app opens, with its day where that was an earlier one. While the sheet
   says it did not go, only its cross closes it, by a press begun half a second or more after it says so: a tap outside,
   a drag or Back would lose it unread. The mark goes once ops have the SOS or the technician closes the sheet. It names
-  whose it is and outlasts a sign-out: the sheet stays over the sign-in with the two calls alone, they are told as they
-  sign in again, and it goes, unsaid, as another technician signs in. An answer can be lost and the SOS still have
-  reached ops, so the phone asks `GET /api/tech/sos` first, and says it did not go only where the API holds none, or
+  whose it is and outlasts a sign-out: the sheet stays over the sign-in with the two calls alone, opens there too where
+  the app was closed and its session ended since, and goes, unsaid, as another technician signs in. Whoever holds the
+  phone sees it there, and its cross ends it for good. An answer can be lost and the SOS still have reached ops, so the phone asks `GET /api/tech/sos` first, and says it did not go only where the API holds none, or
   cannot be asked.
-- An SOS waits three seconds at most for the phone's position, a question about the location left unanswered included,
-  and goes without one.
 - Migration 0207 adds two tables and a trigger that writes only to one of them, so the Worker already deployed is
   unaffected.

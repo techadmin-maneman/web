@@ -86,7 +86,7 @@ function isTrueBefore(time: TimeNamed, late: Message["late"], isVisit: boolean, 
     if (day === far.days) return late === "same_day" || null;
     return isVisit && (day !== undefined || time === "counted") ? false : null;
   }
-  if (!isVisit || time === "since" || time === "either") return null;
+  if (!isVisit || time === "yesterday" || time === "since" || time === "either") return null;
   // Nothing reads how many hours are counted: this near the visit they may be right.
   if (time === "counted") return far.minutes > SOON_MINUTES ? false : null;
   const isNear = far.minutes <= SAME_DAY_HOURS * 60;
@@ -99,7 +99,9 @@ function isTrueBefore(time: TimeNamed, late: Message["late"], isVisit: boolean, 
 function isTrueAfterVisit(time: TimeNamed, far: Far): boolean | null {
   if (time === "today") return isOnVisitDay(far);
   // By another day "yesterday" may be right, in hours as in days.
-  return time === "since" && "minutes" in far && far.minutes < LATER_DAY_MINUTES ? false : null;
+  return (time === "yesterday" || time === "since") && "minutes" in far && far.minutes < LATER_DAY_MINUTES
+    ? false
+    : null;
 }
 
 /**

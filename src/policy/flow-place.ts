@@ -9,10 +9,12 @@ import { hasCome } from "./flow-changes.ts";
 import { dayOfStart } from "./flow-starts.ts";
 import {
   atOnce,
+  hasDayGone,
   isBranch,
   isEnd,
   isMet,
   isWait,
+  lateFrom,
   momentOf,
   NOTHING_CAME,
   type Action,
@@ -283,7 +285,10 @@ function judge(
   // Due as they came to it by a way out, and when that was is not kept, so it is never late.
   const isAsTheyCome =
     flow.made === true && wait.id === step.id && "after" in wait.until && wait.until.after === "trigger";
-  const late = isAsTheyCome ? "any" : (step.late ?? "any");
+  // Told of a day of theirs, it is as late once that has begun, however they came; with none to tell of, it is not sent.
+  const isGone = hasDayGone(step, wait, run, at.now);
+  if (isGone === true || (isGone === null && !isAsTheyCome)) return { is: "past", after: wait.id };
+  const late = isAsTheyCome ? "any" : lateFrom(step, came, run, at);
   const span = openSpan({ wait, late, next }, at.now, at.valueOf);
   if (span === null) return { is: "stands", after: wait.id };
   const instant = moment.toISOString();

@@ -1,5 +1,5 @@
 // What a kind of call finds out and is scored by, each answer and line in the drawer its row opens (./EditKind.tsx), a
-// new one in the drawer its panel's plus does, as a call's answers are given on a flow (../flows/CallFinds.tsx).
+// new one in the drawer its panel's plus does.
 
 import { classes } from "@maneman/ui/classes";
 import { Field, Select, TextArea, TextInput } from "@maneman/ui/Field";

@@ -99,7 +99,7 @@ export function Approval({ name, steps, moved, busy, refusal, onApprove, onClose
           {steps.length === 1 ? copy.approve.both : copy.approve.all}
         </Button>
       )}
-      <CancelButton disabled={busy} onClick={onClose} />
+      <CancelButton size="small" disabled={busy} onClick={onClose} />
       {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   );

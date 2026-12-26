@@ -5,7 +5,7 @@
 // It opens as it is drawn and is seen to go as it leaves the page (./useModal.ts). A caller that closes it itself --
 // Done -- keeps a ref to it. The cross, Escape, a phone's Back, a tap outside and a drag down all end the same way
 // (./useWaysOut.ts). One whose answer is on its way is `held`: no way out of it works until that is done. One that says
-// what must not be lost to a stray tap is `crossOnly`.
+// what must not be lost to a stray tap is `crossOnly`, and stays over every other panel meanwhile.
 //
 //   <Sheet title={copy.title} closeLabel={copy.close} onClose={close} foot={<Button ...>{copy.next}</Button>}>
 //
@@ -19,6 +19,7 @@ import { IconButton } from "./IconButton.tsx";
 import { markScrolled, PANEL, PanelHandle, PanelHead, useStep } from "./PanelHead.tsx";
 import { useDragShut, type DragHandlers } from "./useDragShut.ts";
 import { useScrollStop } from "./useScrollStop.ts";
+import { useFirst } from "./useModal.ts";
 import { useWaysOut } from "./useWaysOut.ts";
 import { DISMISS } from "./words.ts";
 import styles from "./sheet.module.css";
@@ -176,7 +177,7 @@ export function Sheet({
   readonly outsideTapCloses?: boolean;
   /**
    * What it says must be known to have been read: only its cross closes it, by a press begun half a second or more after
-   * it says so. Its caller takes it away, in `onClose`.
+   * it says so, and no other panel stands over it. Its caller takes it away, in `onClose`.
    */
   readonly crossOnly?: boolean;
   /** The sheet has closed, by any way out of it. Not as it leaves the page. */
@@ -189,8 +190,7 @@ export function Sheet({
   const own = useRef<HTMLDialogElement>(null);
   const dialog = ref ?? own;
   const titleId = useId();
-  const close = () => dialog.current?.close();
-  const way = onCancel ?? close;
+  const way = onCancel ?? (() => dialog.current?.close());
   const [cross, crossed] = useCross(crossOnly, way, onClose);
   const stays = held || crossOnly;
   const listens = useWaysOut(dialog, {
@@ -203,6 +203,7 @@ export function Sheet({
     keepsEscape: true,
     onClosed: () => onClose?.(),
   });
+  useFirst(dialog, crossOnly);
   const drag = useDragShut(dialog, outsideTapCloses && !stays ? way : null);
 
   return (

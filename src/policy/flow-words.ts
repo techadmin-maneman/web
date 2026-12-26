@@ -76,9 +76,11 @@ const evened = (value: unknown): string =>
       : each,
   );
 
-export const callWordsOf = ({ script, asks, tries, hours_apart, longest }: CallWords): CallWords => ({
+/** A call's words. What one of a kind finds out is its kind's to say, and approved there. */
+export const callWordsOf = ({ call_kind: kind, script, asks, tries, hours_apart, longest }: CallWords): CallWords => ({
+  ...(kind === undefined ? {} : { call_kind: kind }),
   script,
-  asks,
+  asks: kind === undefined ? asks : [],
   tries,
   hours_apart,
   longest,

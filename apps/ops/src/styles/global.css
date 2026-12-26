@@ -56,7 +56,7 @@
     --segmented-edge-room: calc(0 * var(--hairline));
     --small-height: var(--tap);
     --icon-button-md: var(--touch);
-    --icon-button-small: var(--touch);
+    --icon-button-small: var(--tap);
     --field-height: var(--btn-md);
     --step-key: var(--btn-md);
     /* A toast stands as far above the tab bar as it stands above the window's foot at a desk. */

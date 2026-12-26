@@ -126,6 +126,8 @@ const PATIENCE_MS = {
   read: 4_000,
   /** A write, a sign-in or a lookup, which nothing on the phone can stand in for. */
   write: 15_000,
+  /** An SOS: with the wait for a place and the question after it, 19 seconds at most until the technician is told. */
+  sos: 12_000,
   /** One photograph, the largest thing the app sends. */
   upload: 60_000,
 } as const;
@@ -278,9 +280,16 @@ export const api = {
     client.post("/api/tech/jobs/{id}/position", { path: { id: jobId }, body: position, patience: PATIENCE_MS.write }),
   /** The technician's SOS not yet handled by ops, if any. */
   ownSos: () => client.get("/api/tech/sos", { patience: PATIENCE_MS.read }),
-  /** Raises an SOS, with the visit and where they are: ops are paged at once. Asked straight, never queued. */
+  /**
+   * Raises an SOS, with the visit and where they are: ops are paged at once. Asked straight, never queued, and it goes
+   * though the app is put away meanwhile.
+   */
   sos: (jobId: string | null, position: Position | null) =>
-    client.post("/api/tech/sos", { body: { job_id: jobId, position }, patience: PATIENCE_MS.write }),
+    client.post("/api/tech/sos", {
+      body: { job_id: jobId, position },
+      patience: PATIENCE_MS.sos,
+      keepalive: true,
+    }),
   /** A closer reading of where the technician is, for their open SOS; it pages nobody. */
   sosPosition: (id: string, position: Position) =>
     client.post("/api/tech/sos/{id}/position", { path: { id }, body: position, patience: PATIENCE_MS.write }),

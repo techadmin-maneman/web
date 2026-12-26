@@ -135,6 +135,14 @@ describe("an SOS", () => {
     });
   });
 
+  it("is one, and pages once, where two reach us together, the first held again before it was answered", async () => {
+    const job = await checkedIn();
+    const answers = await Promise.all([raise(job, null), raise(job)]);
+    const ids = await Promise.all(answers.map(async (answer) => (await answer.json<{ id: string }>()).id));
+    expect(new Set(ids).size).toBe(1);
+    expect(job.deps.alerts).toHaveLength(1);
+  });
+
   it("takes each position the phone sends while it is open, and the console shows it", async () => {
     const job = await checkedIn();
     await raise(job, null);

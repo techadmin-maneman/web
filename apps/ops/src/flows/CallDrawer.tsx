@@ -1,5 +1,5 @@
-// A call's drawer: what it says in English and Hindi and what it finds out, changed where they read, and at its foot
-// approved in both at once (docs/decisions/0441-calls-in-the-flows.md), as a message's is (./MessageDrawer.tsx).
+// A call's drawer: its kind (./CallKind.tsx) and what it says in English and Hindi, changed where they read, and at its
+// foot approved in both at once (docs/decisions/0441-calls-in-the-flows.md), as a message's is (./MessageDrawer.tsx).
 
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Notice } from "@maneman/ui/Notice";
@@ -13,9 +13,11 @@ import { callSaid } from "../content/call-said.ts";
 import { drawers } from "../content/flow-drawers.ts";
 import { said as copy } from "../content/said.ts";
 import { Approval } from "./Approval.tsx";
-import { CallFinds, LateRow, TriesRow } from "./CallFinds.tsx";
+import { kindNotes, newAnswers } from "./call-kind.ts";
+import { CallKindRow, FindsOut, KindsWay, ToldRow } from "./CallKind.tsx";
 import { pastOf, shownOf, wordsFrom, type CallStanding, type CallWords } from "./call-said.ts";
-import { SHARED } from "./finds.ts";
+import { LateRow, TriesRow } from "./CallTimes.tsx";
+import { kindsNamed, sharedBy, type NamedKinds } from "./finds.ts";
 import type { FlowPage } from "./flow-view.ts";
 import { giveBack, SaidFoot } from "./SaidFoot.tsx";
 import { SaidHistory } from "./SaidHistory.tsx";
@@ -33,13 +35,13 @@ type Words = ReturnType<typeof useCallWords>;
 
 const LINES = { look: "heard", details: [] } as const;
 
-/** What it finds out, how late it may go and how often it is tried, each over what stands now, where the new words change it. */
-function SharedChanges({ call, isNamed }: { call: CallStanding; isNamed: boolean }) {
+/** What both languages share, each over what stands now, where the new words change it. */
+function SharedChanges({ call, kinds, isNamed }: { call: CallStanding; kinds: NamedKinds; isNamed: boolean }) {
   const { going, new: next } = call;
   if (next === null) return null;
   // One level down where the step's own name heads them.
   const Heading = isNamed ? "h4" : "h3";
-  return SHARED.map(({ title, lines }) => {
+  return sharedBy(kinds).map(({ title, lines }) => {
     const [now, before] = [lines(next.words).join("\n"), going === null ? null : lines(going.words).join("\n")];
     if (now === before) return null;
     return (
@@ -61,7 +63,10 @@ function SharedChanges({ call, isNamed }: { call: CallStanding; isNamed: boolean
 }
 
 /** The call's words as every step's are drawn (./said.ts). */
-export function saidOf(call: CallStanding, keep: Words["keep"]): StepSaid {
+export function saidOf(
+  call: CallStanding,
+  { kinds, keep }: { readonly kinds: NamedKinds; readonly keep: Words["keep"] },
+): StepSaid {
   return {
     ...shownOf(call),
     noHindi: drawers.noHindiCall,
@@ -73,7 +78,7 @@ export function saidOf(call: CallStanding, keep: Words["keep"]): StepSaid {
             const answer = await keep({ script: { ...script, [language]: text } });
             return answer.ok ? null : errorText(callSaid.errors, answer);
           },
-    shared: (isNamed) => <SharedChanges call={call} isNamed={isNamed} />,
+    shared: (isNamed) => <SharedChanges call={call} kinds={kinds} isNamed={isNamed} />,
   };
 }
 
@@ -91,17 +96,23 @@ interface BodyProps {
   readonly words: Words;
 }
 
+interface VersionProps extends BodyProps {
+  /** The words of the version shown. */
+  readonly shown: CallWords | Call;
+  readonly keep: Words["keep"];
+}
+
 /** What the words of one version find out, and the step's other rows. */
-function Beneath(props: BodyProps & { readonly shown: CallWords | Call; readonly keep: Words["keep"] }) {
-  const { page, step, call, shown, keep } = props;
+function Beneath({ page, step, call, shown, keep }: VersionProps) {
+  const { call_kinds: kinds } = page.flow;
+  const { call_kind: kind } = shown;
   return (
     <>
-      {call !== null && (
-        <CallFinds asks={shown.asks} used={call.used_asks} keep={keep === null ? null : (asks) => keep({ asks })} />
-      )}
+      <FindsOut asks={shown.asks} added={newAnswers(page.flow, step.id, kind)} />
       <CallRows
         page={page}
         step={step}
+        told={<ToldRow kinds={kinds} kind={kind} />}
         late={<LateRow longest={shown.longest} keep={keep} />}
         tries={<TriesRow step={shown} keep={keep} />}
         stands={call !== null && <Approved call={call} />}
@@ -110,7 +121,28 @@ function Beneath(props: BodyProps & { readonly shown: CallWords | Call; readonly
   );
 }
 
-/** The words, what they find out, the step's other rows and the words before, in the language and version chosen. */
+/** What is said over the call's kind, and the kind: as the version chosen has it. */
+function KindTop({ page, step, call, shown, keep, hidden = false }: VersionProps & { readonly hidden?: boolean }) {
+  const { flow } = page;
+  const about = { id: step.id, call_kind: shown.call_kind, longest: shown.longest };
+  return (
+    <>
+      {/* One that comes with a kind just saved is read out. */}
+      <div className={styles.live} role="status">
+        {kindNotes(flow, about, { call, mayChange: keep !== null }).map(({ tone, words, leads }) => (
+          <div key={words} className={styles.note} hidden={hidden}>
+            <Notice tone={tone}>
+              {words} {leads === true && <KindsWay />}
+            </Notice>
+          </div>
+        ))}
+      </div>
+      <CallKindRow kinds={flow.call_kinds} kind={shown.call_kind} keep={keep} hidden={hidden} />
+    </>
+  );
+}
+
+/** The kind, the words, what they find out, the step's other rows and the words before, in the language and version chosen. */
 function CallBody({ page, step, call, words }: BodyProps) {
   const [language, setLanguage] = useState<Language>("en");
   const [version, setVersion] = useState<Version>("new");
@@ -119,22 +151,29 @@ function CallBody({ page, step, call, words }: BodyProps) {
   const [going, next] = [call?.going ?? null, call?.new ?? null];
   // Those heard now are changed only where there are no new ones, which the first change begins.
   const isOld = next !== null && going !== null && version === "now";
-  const rest = { page, step, call, words };
+  const kinds = kindsNamed(page.flow);
+  const rest = { page, step, words };
+  const old = { ...rest, call: call && { ...call, new: null }, shown: going?.words ?? step, keep: null };
+  const now = { ...rest, call, shown: (next ?? going)?.words ?? step, keep: call === null ? null : words.keep };
   return (
     <>
-      {call !== null && <SaidTop said={saidOf(call, words.keep)} onLanguage={setLanguage} onVersion={setVersion} />}
-      {isOld && <Beneath key="old" {...rest} call={call && { ...call, new: null }} shown={going.words} keep={null} />}
+      {isOld && <KindTop {...old} />}
+      <TypedIn value={tell}>{(!isOld || typedIn.size > 0) && <KindTop {...now} hidden={isOld} />}</TypedIn>
+      {call !== null && (
+        <SaidTop said={saidOf(call, { kinds, keep: words.keep })} onLanguage={setLanguage} onVersion={setVersion} />
+      )}
+      {isOld && <Beneath key="old" {...old} />}
       <TypedIn value={tell}>
         {/* With something typed in them they stay as they are, out of sight, while the old ones are read. */}
         {(!isOld || typedIn.size > 0) && (
           <div hidden={isOld}>
-            <Beneath {...rest} shown={(next ?? going)?.words ?? step} keep={call === null ? null : words.keep} />
+            <Beneath {...now} />
           </div>
         )}
       </TypedIn>
       {call !== null && (
         <SaidHistory
-          past={pastOf(call, language)}
+          past={pastOf(call, language, kinds)}
           language={language}
           asks={callSaid.back(call.standing !== null)}
           busy={words.busy}
@@ -150,15 +189,16 @@ function ApproveOne(props: {
   readonly id: string;
   readonly name: string;
   readonly call: CallStanding;
+  readonly kinds: NamedKinds;
   readonly words: Words;
   readonly approve: NonNullable<Words["approve"]>;
   readonly approver: RefObject<HTMLButtonElement | null>;
 }) {
-  const { id, name, call, words, approve, approver } = props;
+  const { id, name, call, kinds, words, approve, approver } = props;
   return (
     <Approval
       name={name}
-      steps={[{ id, name, said: saidOf(call, null) }]}
+      steps={[{ id, name, said: saidOf(call, { kinds, keep: null }) }]}
       moved={words.moved}
       busy={words.busy}
       refusal={words.refusal}
@@ -203,7 +243,8 @@ export function CallDrawer({ page, step, title, above, remove }: Props) {
     giveBack(tester);
   };
   if (call !== null && approve !== null && words.isApproving) {
-    return <ApproveOne id={step.id} name={title} call={call} words={words} approve={approve} approver={approver} />;
+    const asked = { id: step.id, name: title, call, kinds: kindsNamed(page.flow) };
+    return <ApproveOne {...asked} words={words} approve={approve} approver={approver} />;
   }
   if (call !== null && isTesting) {
     return (

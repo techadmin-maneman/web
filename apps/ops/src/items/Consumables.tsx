@@ -193,7 +193,7 @@ function AddAction({ current, onAdded }: { current: ConsumableList; onAdded: (ne
 /** Add a tool, from the head of the tools' panel. */
 function AddToolAction({ current, onAdded }: { current: ConsumableList; onAdded: (next: ConsumableList) => void }) {
   return (
-    <DrawerButton icon={VERBS.add} label={copy.form.addTool}>
+    <DrawerButton size="small" icon={VERBS.add} label={copy.form.addTool}>
       {(done) => (
         <AddTool
           maxUnitCost={current.max_unit_cost}

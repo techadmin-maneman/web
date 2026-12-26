@@ -29,6 +29,7 @@ describe.each(LINES)("news of a call from %s", (_name, make) => {
       language: "en",
       script: "Hello",
       asks: [],
+      about: "",
     } as const;
     return line.provider.place(call);
   };

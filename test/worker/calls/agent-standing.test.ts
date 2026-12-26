@@ -96,6 +96,35 @@ describe("how a kind's agent stands", () => {
     expect(await inTheList()).toEqual({ state: "updating", why: null, changed_outside: false });
   });
 
+  it("is told of in a flow by whether the calls of its kind wait", async () => {
+    const waits = async (callAgents: AgentKeeper | null = line.keeper) => {
+      const response = await request(consoleOf(NEHA, { callAgents }), "/api/flows/after");
+      const { flow } = await response.json<{ flow: { call_kinds: { id: string; waits: boolean }[] } }>();
+      return flow.call_kinds.find(({ id }) => id === DEMO)?.waits;
+    };
+    expect(await waits()).toBeUndefined();
+    await approve(DEMO);
+    expect([await waits(), await waits(null)]).toEqual([true, false]);
+    await keep();
+    expect(await waits()).toBe(false);
+    await approve(DEMO, { brief: "Another." });
+    expect(await waits()).toBe(false);
+  });
+
+  it("leaves a flow the name of a kind once it is retired, and offers it no more", async () => {
+    const kinds = async () => {
+      const response = await request(consoleOf(NEHA), "/api/flows/after");
+      const { flow } = await response.json<{ flow: Record<"call_kinds" | "retired_kinds", { id: string }[]> }>();
+      return [flow.call_kinds.map(({ id }) => id), flow.retired_kinds];
+    };
+    await approve(DEMO);
+    expect(await kinds()).toEqual([[DEMO], []]);
+    await env.DB.prepare("UPDATE call_kinds SET retired_by = 'x', retired_at = ?2 WHERE id = ?1")
+      .bind(DEMO, NOW.toISOString())
+      .run();
+    expect(await kinds()).toEqual([[], [{ id: DEMO, name: "Demo booking" }]]);
+  });
+
   it("is updating as soon as a file of ours it uses changes", async () => {
     await approve(DEMO);
     await keep();

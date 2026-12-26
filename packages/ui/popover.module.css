@@ -305,7 +305,7 @@
       border-color: var(--ui-strong);
     }
 
-    .item:hover:not(:active) {
+    .item:hover:not(:active, [data-settling]) {
       background: var(--ui-tint);
     }
   }
