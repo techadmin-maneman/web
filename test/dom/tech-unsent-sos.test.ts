@@ -1,7 +1,7 @@
 // An SOS that did not reach ops (apps/tech/src/lib/sos.ts, apps/tech/src/frame/Safety.tsx): said over whatever screen the
 // technician is on by then, over any panel open on it, and after the app was closed, with when it was tried; never over
-// one the API holds, nor to another technician; gone once it has gone or the technician puts it away, by its cross and
-// nothing else.
+// one the API holds, nor to another technician; said no more once the technician puts it away, by its cross and nothing
+// else, though its alarm stands. One that went with no sheet open is said as well.
 
 import { act, createElement, Fragment } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -11,6 +11,7 @@ import { safety } from "../../apps/tech/src/content.ts";
 import { putAway, raiseSos, signedOutSos } from "../../apps/tech/src/lib/sos.ts";
 import { keepUnsentSos, keptUnsentSos } from "../../apps/tech/src/store/unsent-sos.ts";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
+import { whenLetGo } from "../../packages/web-kit/page-hold.ts";
 import { topmost } from "../../packages/ui/useModal.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -20,6 +21,10 @@ import { plain } from "../node/front-ends/plain-text.ts";
 const TRIED = "2026-11-12T10:42:00.000Z";
 const RAVI = "7e000000-0000-4000-8000-000000000001";
 const SAMEER = "7e000000-0000-4000-8000-000000000002";
+const VISIT = "a1000000-0000-4000-8000-000000000001";
+const PLACE = { lat: 28.3988, lng: 77.07, accuracy_m: 12, at: TRIED };
+/** The alarm as the phone keeps it. */
+const MARK = { at: TRIED, job_id: VISIT, technician_id: RAVI, place: null, read: false };
 const OWN = { id: "5e000000-0000-4000-8000-000000000001", sent_at: TRIED, safe: false };
 
 let page: HTMLDivElement;
@@ -28,6 +33,8 @@ let root: Root;
 let post: () => Promise<Response>;
 let held: () => Promise<Response>;
 let posts: number;
+/** What each SOS carried. */
+let bodies: unknown[];
 
 const noAnswer = () => Promise.reject(new TypeError("Failed to fetch"));
 const holds = (sos: typeof OWN | null) => () => Promise.resolve(Response.json({ sos }));
@@ -42,6 +49,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date(TRIED) });
   openDialogsAsJsdomCan();
   posts = 0;
+  bodies = [];
   post = noAnswer;
   held = holds(null);
   vi.stubGlobal(
@@ -50,6 +58,7 @@ beforeEach(() => {
       if (!url.endsWith("/api/tech/sos")) return Promise.resolve(notTheApi());
       if (init?.method !== "POST") return held();
       posts += 1;
+      bodies.push(JSON.parse(init.body as string));
       return post();
     }),
   );
@@ -77,7 +86,7 @@ const on = (screen: "visit" | "today", technician: string | null = RAVI) => {
         Fragment,
         null,
         createElement(UnsentSos, { key: technician ?? "out", technician }),
-        screen === "visit" ? createElement(Safety, { key: "visit", jobId: null }) : null,
+        screen === "visit" ? createElement(Safety, { key: "visit", jobId: VISIT }) : null,
       ),
     );
   });
@@ -94,7 +103,7 @@ const NOT_SENT = `${safety.notSent("4:12 pm")}${safety.failed}`;
 
 const raise = () => {
   act(() => {
-    void raiseSos(null);
+    void raiseSos(VISIT);
   });
 };
 const close = (sheet: Element | undefined = sheets()[0]) => {
@@ -102,6 +111,21 @@ const close = (sheet: Element | undefined = sheets()[0]) => {
     sheet?.querySelector<HTMLButtonElement>(`button[aria-label="${safety.close}"]`)?.click();
     sheet?.dispatchEvent(new Event("close"));
   });
+};
+
+/** The SOS held its three seconds in the sheet that is open. */
+const hold = async () => {
+  const button = sheets()[0]?.querySelector<HTMLButtonElement>("button[aria-describedby]");
+  if (button === null || button === undefined) throw new Error("no SOS");
+  button.setPointerCapture = () => undefined;
+  act(() => {
+    button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 1 }));
+  });
+  await wait(3000);
+  act(() => {
+    button.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1 }));
+  });
+  await wait(100);
 };
 
 describe("said", () => {
@@ -115,38 +139,38 @@ describe("said", () => {
     expect(said()).toBe(NOT_SENT);
   });
 
-  it("once: closed, it is known, and the mark has gone", async () => {
+  it("once: closed, it is known, and its alarm stands for the next one held", async () => {
     on("today");
     raise();
     await wait();
     close();
     await wait();
     expect(sheets()).toHaveLength(0);
-    expect(keptUnsentSos()).toBeNull();
+    expect(keptUnsentSos()).toEqual({ ...MARK, read: true });
+    act(() => {
+      root.render(null);
+    });
+    on("today");
+    await wait();
+    expect(sheets()).toHaveLength(0);
   });
 
   it("as the app opens again: it is marked before it goes, with whose it is and the visit it was raised on", async () => {
     on("today");
-    act(() => {
-      void raiseSos("a1000000-0000-4000-8000-000000000001");
-    });
-    expect(keptUnsentSos()).toEqual({
-      at: TRIED,
-      job_id: "a1000000-0000-4000-8000-000000000001",
-      technician_id: RAVI,
-    });
+    raise();
+    expect(keptUnsentSos()).toEqual(MARK);
     await wait();
   });
 
   it("hours later with the time it was tried, and its day once that has gone", async () => {
-    keepUnsentSos({ at: TRIED, job_id: null, technician_id: RAVI });
+    keepUnsentSos(MARK);
     vi.setSystemTime(new Date("2026-11-12T16:30:00.000Z"));
     on("today");
     await wait();
     expect(said()).toBe(NOT_SENT);
     close();
 
-    keepUnsentSos({ at: TRIED, job_id: null, technician_id: RAVI });
+    keepUnsentSos(MARK);
     vi.setSystemTime(new Date("2026-11-13T04:00:00.000Z"));
     act(() => {
       root.render(null);
@@ -200,13 +224,44 @@ describe("said", () => {
   });
 });
 
-describe("not said, as the API holds it", () => {
+describe("said to have gone, as the API holds it", () => {
+  const SENT = `${safety.sent("4:12 pm")}${safety.sentBody}`;
+  const gone = () => sheets().map((one) => one.querySelector('[role="status"]')?.textContent);
+
+  it.each(["visit", "today"] as const)("with no sheet open, over %s", async (screen) => {
+    post = raised;
+    on(screen);
+    raise();
+    await wait();
+    expect(gone()).toEqual([SENT]);
+    expect(keptUnsentSos()).toBeNull();
+    close();
+    await wait();
+    expect(sheets()).toHaveLength(0);
+  });
+
+  it("with the page held from before it goes until that is closed", async () => {
+    const { promise, resolve } = Promise.withResolvers<Response>();
+    post = () => promise;
+    on("today");
+    raise();
+    const loadedAgain = vi.fn();
+    whenLetGo(loadedAgain);
+    await wait(1000);
+    resolve(await raised());
+    await wait(1000);
+    expect(gone()).toEqual([SENT]);
+    expect(loadedAgain).not.toHaveBeenCalled();
+    close();
+    expect(loadedAgain).toHaveBeenCalledTimes(1);
+  });
+
   it("where its answer was lost", async () => {
     held = holds(OWN);
     on("today");
     raise();
     await wait();
-    expect(sheets()).toHaveLength(0);
+    expect(gone()).toEqual([SENT]);
     expect(keptUnsentSos()).toBeNull();
   });
 
@@ -230,11 +285,11 @@ describe("not said, as the API holds it", () => {
   });
 
   it("as the app opens again", async () => {
-    keepUnsentSos({ at: TRIED, job_id: null, technician_id: RAVI });
+    keepUnsentSos(MARK);
     held = holds(OWN);
     on("today");
     await wait();
-    expect(sheets()).toHaveLength(0);
+    expect(gone()).toEqual([SENT]);
     expect(keptUnsentSos()).toBeNull();
   });
 
@@ -286,11 +341,12 @@ it("goes again though the one before is on its way, and one that reached ops is 
   reject(new TypeError("Failed to fetch"));
   held = noAnswer;
   await wait();
-  expect(sheets()).toHaveLength(0);
+  expect(said()).toBeUndefined();
+  expect(sheets()[0]?.textContent).toContain(safety.sentBody);
   expect(keptUnsentSos()).toBeNull();
 });
 
-it("keeps its mark, put away, while another is on its way", async () => {
+it("keeps its alarm, put away, while another is on its way: one held from the sheet that opens again names its visit", async () => {
   const first = Promise.withResolvers<Response>();
   const second = Promise.withResolvers<Response>();
   on("today");
@@ -303,10 +359,31 @@ it("keeps its mark, put away, while another is on its way", async () => {
   await wait(1000);
   expect(said()).toBe(NOT_SENT);
   close();
-  expect(keptUnsentSos()).not.toBeNull();
+  expect(keptUnsentSos()).toEqual({ ...MARK, at: "2026-11-12T10:42:01.000Z" });
   second.reject(new TypeError("Failed to fetch"));
   await wait();
   expect(said()).toBe(NOT_SENT);
+  await hold();
+  expect(bodies).toHaveLength(3);
+  for (const body of bodies) expect(body).toMatchObject({ job_id: VISIT });
+});
+
+it("closed and read again since, one held from the sheet carries the visit and the place it was raised with", async () => {
+  // Another than the tests before: the phone knows nothing of the alarm but its mark.
+  keepUnsentSos({ ...MARK, technician_id: SAMEER, place: PLACE });
+  on("today", SAMEER);
+  await wait(1000);
+  expect(said()).toBe(NOT_SENT);
+  await hold();
+  expect(bodies).toEqual([{ job_id: VISIT, position: PLACE }]);
+});
+
+it("keeps no place longer than the API does, nor an alarm that was read", () => {
+  keepUnsentSos({ ...MARK, place: PLACE });
+  vi.setSystemTime(Date.parse(TRIED) + 13 * 60 * 60_000);
+  expect(keptUnsentSos()).toEqual(MARK);
+  keepUnsentSos({ ...MARK, read: true });
+  expect(keptUnsentSos()).toBeNull();
 });
 
 describe("saying it did not go", () => {
@@ -353,7 +430,7 @@ describe("saying it did not go", () => {
   );
 
   it("stays through a press on its cross made as it opens, and goes by the next", async () => {
-    keepUnsentSos({ at: TRIED, job_id: null, technician_id: RAVI });
+    keepUnsentSos(MARK);
     on("today");
     await wait(400);
     expect(said()).toBe(NOT_SENT);
@@ -362,7 +439,7 @@ describe("saying it did not go", () => {
     await wait(500);
     close();
     expect(sheets()).toHaveLength(0);
-    expect(keptUnsentSos()).toBeNull();
+    expect(keptUnsentSos()?.read).toBe(true);
   });
 });
 
@@ -387,7 +464,7 @@ describe("the session ending", () => {
   });
 
   it("with the app closed since, is said over the sign-in with both calls, until its cross", async () => {
-    keepUnsentSos({ at: TRIED, job_id: null, technician_id: RAVI });
+    keepUnsentSos(MARK);
     held = () => Promise.reject(new Error("asked with nobody signed in"));
     on("today", null);
     expect(said()).toBe(NOT_SENT);
@@ -395,7 +472,7 @@ describe("the session ending", () => {
     await wait(600);
     close();
     expect(sheets()).toHaveLength(0);
-    expect(keptUnsentSos()).toBeNull();
+    expect(keptUnsentSos()?.read).toBe(true);
   });
 
   it("leaves nothing of it to another who signs in", async () => {

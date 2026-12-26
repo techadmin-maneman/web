@@ -2,6 +2,7 @@
 // where the phone gives none within its time. Never a reason to hold anything back.
 
 import { apiNow } from "@maneman/web-kit/clock";
+import { POSITION_KEPT_HOURS } from "@rules/policy/safety.ts";
 import type { Position } from "../api.ts";
 
 /**
@@ -12,6 +13,16 @@ const READINGS: Readonly<Record<"quick" | "close", PositionOptions>> = {
   quick: { enableHighAccuracy: false, timeout: 3_000, maximumAge: 10 * 60_000 },
   close: { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
 };
+
+/** The last reading the phone gave. */
+let last: Position | null = null;
+
+/** A place, while it is no older than the API keeps one; null after. */
+export const stillKept = (place: Position | null): Position | null =>
+  place !== null && apiNow() - Date.parse(place.at) <= POSITION_KEPT_HOURS * 60 * 60_000 ? place : null;
+
+/** The last place known, for an SOS whose own reading does not come. */
+export const lastPlace = (): Position | null => stillKept(last);
 
 /** One reading of where the phone is; null where it gives none in time, or none at all. */
 export function readPosition(how: "quick" | "close" = "close"): Promise<Position | null> {
@@ -35,12 +46,13 @@ export function readPosition(how: "quick" | "close" = "close"): Promise<Position
     navigator.geolocation.getCurrentPosition(
       (fix) => {
         // When the phone took the fix, which a quick reading may have kept a while, on the API's clock.
-        resolve({
+        last = {
           lat: fix.coords.latitude,
           lng: fix.coords.longitude,
           accuracy_m: fix.coords.accuracy,
           at: new Date(fix.timestamp + (apiNow() - Date.now())).toISOString(),
-        });
+        };
+        resolve(last);
       },
       () => {
         resolve(null);

@@ -1,6 +1,6 @@
 # 0248. A technician's safety on a visit
 
-- Status: accepted. Amended 18 November 2026: Operations see the SOS of their own cities' technicians, a national grant every one (item 6). Amended 26 December 2026: the technician is told what became of an SOS within 20 seconds, over anything on the screen (items 4 and Consequences).
+- Status: accepted. Amended 18 November 2026: Operations see the SOS of their own cities' technicians, a national grant every one (item 6). Amended 27 December 2026: the technician is told what became of an SOS within 20 seconds, over anything on the screen; an alarm is one record; and nothing on the Safety sheet moves (items 4, 5, 7 and Consequences).
 - Date: 2026-11-11
 - Topic: Field work
 
@@ -44,19 +44,26 @@ sent every two minutes.
    Every SOS raised until ops have one is one alarm: once one of them is answered, nothing is said of another that fails
    or hangs, and after "I'm safe" one still waiting for its position never leaves, as it would call ops again. Where one
    already sent reaches ops after "I'm safe" all the same, the sheet says "SOS sent" again, as ops have it open.
+   An alarm is one record on the phone, from its first hold until the technician says they are safe, ops have handled it
+   or one is raised on another visit: the visit, whose it is and the last place known. Every request of it carries them.
+   A sheet closed, a failure, the app read again or a sign-out changes what is shown of it and never the record. One
+   held outside a visit names the alarm's, else the visit under way, else none.
 5. **While it is open,** each position the phone sends updates it too. The phone shows "SOS sent <time>" and
    "I'm safe". "I'm safe" records `safe_at` and tells the urgent space once (`sos_safe:<id>`); the SOS stays open. Held
    again after "I'm safe", it is raised again from that moment, on the visit it carries, its position brought up to date where it carries a later one. Each
    page goes again at most once in five minutes (`PAGE_AGAIN_AFTER_MINUTES`, kept in `paged_at` and `safe_paged_at`),
    so a session cannot flood the urgent space, but an SOS raised again after a "safe" ops were told is always paged:
-   ops' last word is never "safe" while an SOS stands. Between pages the banner says where the SOS stands. If "I'm safe" does not reach the API, the sheet
-   says so and tells them to call ops. Once ops have handled it, the sheet starts afresh.
-   "I'm safe" is pressed on purpose or not at all. The SOS stands in one place, at the sheet's foot over the two calls,
-   whatever is said above it. Once ops have it, "SOS sent" covers the whole of that place, and "I'm safe" stands above, a
-   finger's width (48 px) or more clear of it at any width, language and size of text (`e2e/tech/safety-finger.e2e.ts`).
-   And no press on the sheet counts that began before, or within half a second after, what it says now was drawn: a
+   ops' last word is never "safe" while an SOS stands. Between pages the banner says where the SOS stands. Where "I'm safe"
+   is not answered the phone asks the API whether it has it, and only where it has not, or cannot say, does the sheet
+   say so and tell them to call ops. Once ops have handled it, the sheet starts afresh.
+   "I'm safe" is pressed on purpose or not at all. The sheet has one frame in every state: the cross, "I'm safe", the SOS
+   and the two calls each stand in a place of their own, kept while they are not drawn, and only the words change, in a
+   room as tall as the tallest at that width, language and size of text. The SOS's place says "SOS sent" once ops have
+   it. "I'm safe" is a finger's width (48 px) or more clear of every other control (`e2e/tech/safety-finger.e2e.ts`).
+   No press on the sheet counts that began before, or within half a second after, what it says now was drawn: a
    finger still down from the hold, or a tap meant for what the sheet opened over (`says` on `Sheet` in packages/ui).
-   Holding the SOS always counts.
+   "I'm safe" waits besides for half a second with no press anywhere on the sheet, so one spot tapped over and over never
+   says it. What will not take a press is not drawn pressed. Holding the SOS always counts.
 6. **Operations see each open SOS of a technician in their cities as a red banner on every console screen**
    (`GET /api/sos`, Operations · View); a national grant sees every one, and a technician with no city only a national grant. It names the technician, the visit's client and time, when it was sent, and whether they said they are safe.
    While there is a position it gives a map link and the time of that position, which is where they were, not
@@ -67,6 +74,8 @@ sent every two minutes.
    said safe and handled, and who handled it. Its position goes once it is handled. Neither table is a client's record,
    so neither is in the client data register (`src/policy/personal-data.ts`), although a position on a visit is at the
    client's address while it lasts. Neither is copied to analytics, and the position is kept out of the call audit log.
+   The phone keeps the alarm's last place in its own storage, over a sign-out too, until ops have the SOS or another
+   technician signs in, and never longer than the API keeps a visit's position.
 8. **Counsel's line.** The technicians' privacy notice must carry counsel's line on live location and SOS positions
    before this reaches production. Staging may run it before then.
 
@@ -78,14 +87,16 @@ sent every two minutes.
   queued for later.
 - The technician is told what became of an SOS within 20 seconds of holding it, whatever the signal does: three for the
   position, twelve for the request, four for asking the API after it. One still on its way after five seconds, its sheet
-  closed, opens the sheet again to say so, with both calls. The page is not loaded again by itself, for a new build or a
+  closed, opens the sheet again to say so, with both calls, and one that goes with its sheet closed opens it to say it was
+  sent. The page is not loaded again by itself, for a new build or a
   file a release removed, while one is on its way, a failure is unread, or a sheet that says it was sent is open
   (`packages/web-kit/page-hold.ts`).
 - An SOS that did not go comes before everything else on the screen, wherever the technician is by then: the app's frame
   opens the Safety sheet over any screen and any other panel at once, and no other opens over it, with the SOS there to
   hold again. What stands beneath keeps what was typed in it. The phone marks an SOS before it goes, so one
   whose app was closed meanwhile is said as the app opens, with its day where that was an earlier one. While the sheet
-  says it is on its way or did not go, only its cross closes it: a tap outside, a drag or Back would lose it unread. The mark goes once ops have the SOS or the technician closes the sheet. It names
+  says it is on its way or did not go, only its cross closes it: a tap outside, a drag or Back would lose it unread. Closed, it is not said again, and the alarm stands for the next one held. The
+  mark goes once ops have the SOS. It names
   whose it is and outlasts a sign-out: the sheet stays over the sign-in with the two calls alone, opens there too where
   the app was closed and its session ended since, and goes, unsaid, as another technician signs in. Whoever holds the
   phone sees it there, and its cross ends it for good. An answer can be lost and the SOS still have reached ops, so the phone asks `GET /api/tech/sos` first, and says it did not go only where the API holds none, or

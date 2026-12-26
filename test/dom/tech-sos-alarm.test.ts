@@ -1,13 +1,14 @@
 // Two or three SOS held one after another for one need of help (apps/tech/src/lib/sos.ts, apps/tech/src/frame/Safety.tsx):
 // whatever order they are answered in, fail in or hang in, once ops have one nothing is said of the others, and after
-// "I'm safe" nothing old speaks, to the technician or to ops.
+// "I'm safe" nothing old speaks, to the technician or to ops. Each names the visit and the best place known, whatever
+// became of the one before it.
 
 import { act, createElement, Fragment } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Safety, UnsentSos } from "../../apps/tech/src/frame/Safety.tsx";
 import { safety } from "../../apps/tech/src/content.ts";
-import { putAway, raiseSos, signedOutSos } from "../../apps/tech/src/lib/sos.ts";
+import { nowOnVisits, putAway, raiseSos, readSos, signedOutSos } from "../../apps/tech/src/lib/sos.ts";
 import { keptUnsentSos } from "../../apps/tech/src/store/unsent-sos.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -15,6 +16,21 @@ import { openDialogsAsJsdomCan } from "./dialogs.ts";
 const RAVI = "7e000000-0000-4000-8000-000000000001";
 const ID = "5e000000-0000-4000-8000-000000000001";
 const RAISED = "2026-11-12T10:42:00.000Z";
+const VISIT = "a1000000-0000-4000-8000-000000000001";
+const OTHER = "a1000000-0000-4000-8000-000000000002";
+const PLACE = { lat: 28.3988, lng: 77.07, accuracy_m: 12, at: RAISED };
+/** What each SOS of one visit carries. */
+const CARRIED = { job_id: VISIT, position: PLACE };
+
+/** A phone that gives its place at once. */
+const known = {
+  getCurrentPosition: (found: PositionCallback) => {
+    found({
+      coords: { latitude: PLACE.lat, longitude: PLACE.lng, accuracy: PLACE.accuracy_m },
+      timestamp: Date.parse(RAISED),
+    } as GeolocationPosition);
+  },
+};
 
 type Sos = { id: string; sent_at: string; safe: boolean };
 
@@ -25,6 +41,10 @@ let api: Sos | null;
 /** The requests on their way, in the order they left. */
 let going: PromiseWithResolvers<Response>[];
 let paths: string[];
+/** What each SOS carried. */
+let bodies: unknown[];
+/** What becomes of "I'm safe", which reaches the API as it is said. */
+let safeAnswer: () => Promise<Response>;
 const vibrate = vi.fn(() => true);
 
 const pass = (ms: number) =>
@@ -48,6 +68,9 @@ beforeEach(async () => {
   api = null;
   going = [];
   paths = [];
+  bodies = [];
+  safeAnswer = () => Promise.resolve(new Response(null, { status: 204 }));
+  Reflect.set(navigator, "geolocation", known);
   vibrate.mockClear();
   Reflect.set(navigator, "vibrate", vibrate);
   vi.stubGlobal(
@@ -59,9 +82,10 @@ beforeEach(async () => {
       paths.push(path);
       if (path.endsWith("/safe")) {
         if (api !== null) api = { ...api, safe: true };
-        return Promise.resolve(new Response(null, { status: 204 }));
+        return safeAnswer();
       }
       if (path !== "/api/tech/sos") return Promise.resolve(notTheApi());
+      bodies.push(JSON.parse(init.body as string));
       const request = Promise.withResolvers<Response>();
       init.signal?.addEventListener("abort", () => {
         request.reject(new DOMException("Aborted", "AbortError"));
@@ -79,7 +103,7 @@ beforeEach(async () => {
         Fragment,
         null,
         createElement(UnsentSos, { key: "sos", technician: RAVI }),
-        createElement(Safety, { key: "visit", jobId: null }),
+        createElement(Safety, { key: "visit", jobId: VISIT }),
       ),
     );
   });
@@ -95,6 +119,7 @@ afterEach(async () => {
     root.unmount();
     putAway();
     signedOutSos();
+    nowOnVisits([]);
   });
   page.remove();
   Reflect.deleteProperty(navigator, "vibrate");
@@ -105,10 +130,10 @@ afterEach(async () => {
 
 const said = () => document.querySelector("dialog[open]")?.textContent ?? "";
 
-async function raise(times: number): Promise<void> {
+async function raise(times: number, jobId: string | null = VISIT): Promise<void> {
   for (let at = 0; at < times; at += 1) {
     act(() => {
-      void raiseSos(null);
+      void raiseSos(jobId);
     });
     await pass(100);
   }
@@ -122,13 +147,19 @@ const ends: Record<End, (number: number) => void> = {
   fails: (number) => going[number]?.reject(new TypeError("Failed to fetch")),
 };
 
-async function saySafe(): Promise<void> {
+/** Pressed, and no more. */
+async function pressSafe(): Promise<void> {
   await pass(600);
-  const button = [...document.querySelectorAll("dialog[open] button")].find((one) => one.textContent === safety.safe);
+  const button = document.querySelector<HTMLButtonElement>("dialog[open] button[data-unhurried]");
+  expect(button?.textContent).toBe(safety.safe);
   act(() => {
-    (button as HTMLButtonElement | undefined)?.click();
+    button?.click();
   });
   await pass(0);
+}
+
+async function saySafe(): Promise<void> {
+  await pressSafe();
   expect(said()).toContain(safety.safeSaid);
 }
 
@@ -166,7 +197,10 @@ describe.each([2, 3])("%i raised for one need of help", (count) => {
     expect(said().includes(safety.sentBody)).toBe(hasOne);
     expect(said().includes(safety.failed)).toBe(!hasOne);
     expect(said()).not.toContain(safety.sending);
-    expect(keptUnsentSos() === null).toBe(hasOne);
+    expect(keptUnsentSos()).toEqual(
+      hasOne ? null : expect.objectContaining({ job_id: VISIT, place: PLACE, technician_id: RAVI, read: false }),
+    );
+    expect(bodies).toEqual(Array(count).fill(CARRIED));
   });
 
   it.each(
@@ -195,6 +229,7 @@ describe.each([2, 3])("%i raised for one need of help", (count) => {
     await pass(20_000);
     quiet();
     expect(vibrate).not.toHaveBeenCalled();
+    expect(bodies).toEqual(Array(count).fill(CARRIED));
   });
 });
 
@@ -239,4 +274,127 @@ it("is felt once, however many are answered", async () => {
   for (const number of [1, 0, 2]) ends.answered(number);
   await pass(100);
   expect(vibrate).toHaveBeenCalledTimes(1);
+});
+
+describe("what one names", () => {
+  const noPlace = {
+    getCurrentPosition: (_: unknown, failed: () => void) => {
+      failed();
+    },
+  };
+
+  it("held outside a visit, the alarm's own visit", async () => {
+    await raise(1);
+    await raise(1, null);
+    expect(bodies).toEqual([CARRIED, CARRIED]);
+  });
+
+  it("held outside a visit with no alarm, the visit under way, and none where there is none", async () => {
+    await raise(1);
+    ends.answered(0);
+    await saySafe();
+    await raise(1, null);
+    ends.answered(1);
+    await saySafe();
+    nowOnVisits([OTHER]);
+    await raise(1, null);
+    expect(bodies.slice(1)).toEqual([
+      { ...CARRIED, job_id: null },
+      { ...CARRIED, job_id: OTHER },
+    ]);
+  });
+
+  it("the visit it is held on, though one before it was never closed", async () => {
+    nowOnVisits([OTHER, VISIT]);
+    await raise(1);
+    expect(bodies).toEqual([CARRIED]);
+  });
+
+  it("another visit, where they have gone on to it", async () => {
+    await raise(1);
+    ends.fails(0);
+    await pass(100);
+    nowOnVisits([OTHER]);
+    await raise(1);
+    expect(bodies).toEqual([CARRIED, { ...CARRIED, job_id: OTHER }]);
+  });
+
+  it("the last place known, where the phone gives none now", async () => {
+    await raise(1);
+    Reflect.set(navigator, "geolocation", noPlace);
+    await raise(1);
+    expect(bodies).toEqual([CARRIED, CARRIED]);
+  });
+
+  it("no place at all once the last known is older than the API keeps one", async () => {
+    await raise(1);
+    ends.fails(0);
+    await pass(100);
+    vi.setSystemTime(Date.parse(RAISED) + 13 * 60 * 60_000);
+    Reflect.set(navigator, "geolocation", noPlace);
+    await raise(1);
+    expect(bodies.at(-1)).toEqual({ ...CARRIED, position: null });
+  });
+});
+
+describe('"I’m safe" and its answer', () => {
+  const lost = () => Promise.reject(new TypeError("Failed to fetch"));
+
+  it("lost once ops have it, says ops know, with the SOS there to hold", async () => {
+    await raise(1);
+    ends.answered(0);
+    safeAnswer = lost;
+    await pressSafe();
+    expect(said()).toContain(safety.safeSaid);
+    expect(said()).not.toContain(safety.safeFailed);
+    expect(document.querySelector("dialog[open] button[aria-describedby]")).not.toBeNull();
+  });
+
+  it("not come yet, shows it is on its way, and goes once however often it is pressed", async () => {
+    await raise(1);
+    ends.answered(0);
+    const answer = Promise.withResolvers<Response>();
+    safeAnswer = () => answer.promise;
+    await pressSafe();
+    expect(document.querySelector("dialog[open] button[data-unhurried]")?.getAttribute("aria-busy")).toBe("true");
+    await pressSafe();
+    expect(paths.filter((path) => path.endsWith("/safe"))).toHaveLength(1);
+    answer.resolve(new Response(null, { status: 204 }));
+    await pass(0);
+    expect(said()).toContain(safety.safeSaid);
+  });
+
+  it("come late, says nothing over an SOS raised since", async () => {
+    await raise(1);
+    ends.answered(0);
+    const answer = Promise.withResolvers<Response>();
+    safeAnswer = () => answer.promise;
+    await pressSafe();
+    await act(() => readSos());
+    await pass(1_000);
+    await raise(1);
+    ends.answered(1);
+    await pass(100);
+    expect(said()).toContain(safety.sentBody);
+    answer.resolve(new Response(null, { status: 204 }));
+    await pass(100);
+    expect(api?.safe).toBe(false);
+    expect(said()).toContain(safety.sentBody);
+    expect(said()).not.toContain(safety.safeSaid);
+  });
+
+  it("come after a second SOS that called ops again, says ops have it open", async () => {
+    await raise(2);
+    ends.answered(0);
+    const answer = Promise.withResolvers<Response>();
+    safeAnswer = () => answer.promise;
+    await pressSafe();
+    await pass(1_000);
+    ends.answered(1);
+    await pass(100);
+    answer.resolve(new Response(null, { status: 204 }));
+    await pass(100);
+    expect(said()).toContain(safety.sentBody);
+    expect(said()).not.toContain(safety.safeSaid);
+  });
 });

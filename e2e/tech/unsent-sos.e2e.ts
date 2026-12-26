@@ -1,4 +1,4 @@
-// An SOS that did not reach ops, or is slow to (docs/decisions/0248-safety.md): said over whatever screen or panel the
+// An SOS that did not reach ops, is slow to, or went with its sheet closed (docs/decisions/0248-safety.md): said over whatever screen or panel the
 // technician is on by then, after the app was closed, over the sign-in, and hours later, with when it was tried; and
 // there to hold again at any time. One whose answer was lost is never said not to have gone where the API holds it.
 
@@ -25,17 +25,22 @@ async function hold(page: Page): Promise<void> {
   await page.mouse.up();
 }
 
-/** An SOS held on a visit's step and its sheet closed: no answer comes, and `answer` says when, and if the API kept it. */
-async function raisedAndLeft(page: Page): Promise<{ fake: Fake; answer: (how: "lost" | "kept") => void }> {
+/**
+ * An SOS held on a visit's step and its sheet closed: no answer comes until `answer`, which says whether it went, was
+ * lost, or was lost with the API holding it.
+ */
+async function raisedAndLeft(page: Page): Promise<{ fake: Fake; answer: (how: "goes" | "lost" | "kept") => void }> {
   const fake = await fakeTech(page);
   await atTheDoor(page);
   startedThrough(fake, "before_photos");
   await page.goto(`/jobs/${JOB_ID}/checklist`);
   await page.getByRole("button", { name: safety.open }).click();
-  const { promise, resolve } = Promise.withResolvers<"lost" | "kept">();
+  const { promise, resolve } = Promise.withResolvers<"goes" | "lost" | "kept">();
   await page.route("**/api/tech/sos", async (route) => {
     if (route.request().method() !== "POST") return route.fallback();
-    if ((await promise) === "kept") {
+    const how = await promise;
+    if (how === "goes") return route.fallback();
+    if (how === "kept") {
       fake.sos = { id: "5e000000-0000-4000-8000-000000000001", sent_at: new Date().toISOString(), safe: false };
     }
     return route.abort("internetdisconnected");
@@ -112,6 +117,29 @@ for (const over of ["today", "kit"] as const) {
 
     await closeUnsent(page);
     expect(page.url()).toBe(at);
+  });
+}
+
+for (const over of ["today", "kit"] as const) {
+  test(`is said on ${over} to have gone, its sheet closed before it did`, async ({ page }) => {
+    const { fake, answer } = await raisedAndLeft(page);
+    await toToday(page);
+    if (over === "kit") {
+      await expect(async () => {
+        if (await sheet(page).isVisible()) await closeSheet(page);
+        await tab(page, techCopy.tabs.kit).click({ timeout: 500 });
+      }).toPass();
+      await expect(page).toHaveURL(/\/kit$/);
+    }
+    answer("goes");
+    await expect(sheet(page).getByRole("status")).toContainText(/SOS sent \d{1,2}:\d{2}\s[ap]m/);
+    await expect(sheet(page)).toContainText(safety.sentBody);
+    expect(await axeViolations(page)).toEqual([]);
+    await closeUnsent(page);
+    expect(fake.sos?.safe).toBe(false);
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 }
 
@@ -203,12 +231,12 @@ test("is said as the app opens again hours later, closed while it went, with whe
   await expect(failed(page)).toContainText(/Not sent, 9:3\d\sam/);
 });
 
-test("is never said where its answer was lost and the API holds it", async ({ page }) => {
+test("is said to have gone where its answer was lost and the API holds it", async ({ page }) => {
   const { answer } = await raisedAndLeft(page);
   await toToday(page);
-  const asked = page.waitForResponse((response) => response.url().endsWith("/api/tech/sos"));
   answer("kept");
-  await asked;
+  await expect(sheet(page)).toContainText(safety.sentBody);
+  await expect(failed(page)).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
