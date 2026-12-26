@@ -2,7 +2,7 @@
 // made, when they asked us not to call, and each one held until their number was checked.
 
 import { code, named, text, time, type Part } from "./my-data-fields.ts";
-import { CALL_ASK_ENDS, CALL_ENDS, CALL_STATES } from "./my-data-words.ts";
+import { CALL_ASK_ENDS, CALL_ENDS, CALL_REVIEWS, CALL_STATES } from "./my-data-words.ts";
 
 export const CALL_PARTS = {
   calls: {
@@ -18,6 +18,17 @@ export const CALL_PARTS = {
       note: text("Our note"),
       answers: text("What you told us"),
       transcript: text("What was said"),
+      scored: text("How our assistant did"),
+      score_now: text("Its score, to 100"),
+    },
+  },
+  call_reviews: {
+    title: "Our reviews of those calls",
+    fields: {
+      at: time("Reviewed"),
+      what: named("What we did", CALL_REVIEWS),
+      said: text("What we wrote"),
+      score: text("Score after it"),
     },
   },
   call_stops: {

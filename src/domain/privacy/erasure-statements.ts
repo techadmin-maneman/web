@@ -2,6 +2,7 @@
 // that holds rows about them, ops' own words about them among it.
 
 import { audienceLeaveStatement } from "../attribution/audiences.ts";
+import { tallyCalls } from "../calls/calls-counted.ts";
 import type { NoticePurpose } from "../../config/notices.ts";
 import { blankProfiles } from "../clients/hair-profiles.ts";
 import { letGoOfRuns } from "../messages/queued-messages.ts";
@@ -61,6 +62,8 @@ export async function personalDataStatements(
 
   return [
     leftToCare(db, personId, at),
+    // Counted while their city can still be found.
+    tallyCalls(db, personId),
     // Expired jobs stop any render storing its result; the files go after the batch.
     db
       .prepare(
@@ -179,7 +182,8 @@ function careRecords(db: D1Database, personId: string, at: string): D1PreparedSt
     db.prepare("DELETE FROM cohort_sends WHERE person_id = ?1").bind(personId),
     // Nor does any flow of messages go on (docs/decisions/0439-the-flow-engine.md): each message lets go of its run first.
     letGoOfRuns(db, personId),
-    // The calls go with what was said on them.
+    // The calls go with what was said on them and of them; the weeks keep their count, with nobody behind it.
+    db.prepare("DELETE FROM call_reviews WHERE person_id = ?1").bind(personId),
     db.prepare("DELETE FROM calls WHERE person_id = ?1").bind(personId),
     db.prepare("DELETE FROM call_stops WHERE person_id = ?1").bind(personId),
     db.prepare("DELETE FROM call_asks WHERE person_id = ?1").bind(personId),

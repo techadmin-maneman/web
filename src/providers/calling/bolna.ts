@@ -51,6 +51,9 @@ const Execution = z.object({
   extracted_data: z.unknown().optional(),
   termination_reason: z.string().nullish(),
   answered_by_voice_mail: z.boolean().nullish().catch(null),
+  // "Reported in cents": https://www.bolna.ai/docs/post-call/execution-payload. Its rates are in US dollars, "including
+  // for accounts that pay in INR": https://www.bolna.ai/docs/pricing/call-pricing.md
+  total_cost: z.number().nonnegative().nullish().catch(null),
   context_details: z.object({ recipient_data: z.object({ reference: z.string().nullish() }).nullish() }).nullish(),
 });
 type Execution = z.infer<typeof Execution>;
@@ -80,6 +83,13 @@ const Found = z
     const isAnswered = (status ?? "completed") === "completed" && validation?.is_valid !== false;
     return given === "" || given === "null" || !isAnswered ? null : given;
   });
+/** "Brief explanations from the LLM explaining why it produced each answer": the page above. */
+const Reasoned = z
+  .object({ reasoning_objective: z.string().nullish().catch(null) })
+  .transform(({ reasoning_objective: why }) => why?.trim() ?? "");
+const Reasons = z
+  .object({ [CATEGORIES.score]: z.record(z.string(), Reasoned.catch("")).nullish().catch(null) })
+  .catch({ score: null });
 const Category = z.record(z.string(), Found.nullable().catch(null)).nullish().catch(null);
 /** Each category by our name, then each result by ours. A shape not known holds nothing, and the call stands. */
 const Extracted = z
@@ -93,17 +103,25 @@ const isLineAnswer = (given: string): given is LineAnswer => LINE_ANSWERS.has(gi
 
 type Given = Readonly<Record<string, string | null>>;
 /** The scorecard as it was answered: a line by its key, and a broken rule by its place in the version's list. */
-function scoredOf(score: Given, asked: ReadFor): Scored {
+function scoredOf(score: Given, reasons: Readonly<Record<string, string>>, asked: ReadFor): Scored {
   const names = namesOf(asked);
   const lines: Record<string, LineAnswer> = {};
   const broken: number[] = [];
+  const why = { lines: {} as Record<string, string>, broken: {} as Record<number, string> };
   for (const [name, given] of Object.entries(score)) {
     const line = names.lines.get(name);
-    if (line !== undefined) lines[line] = given !== null && isLineAnswer(given) ? given : "not_known";
+    const reason = reasons[name] ?? "";
+    if (line !== undefined) {
+      const isKnown = given !== null && isLineAnswer(given);
+      lines[line] = isKnown ? given : "not_known";
+      if (isKnown && reason !== "") why.lines[line] = reason;
+    }
     const rule = names.rules.get(name);
-    if (rule !== undefined && given === "true") broken.push(rule);
+    if (rule === undefined || given !== "true") continue;
+    broken.push(rule);
+    if (reason !== "") why.broken[rule] = reason;
   }
-  return { lines, broken: broken.toSorted((one, other) => one - other) };
+  return { lines, broken: broken.toSorted((one, other) => one - other), why };
 }
 
 /**
@@ -230,7 +248,11 @@ function callNow(call: Execution, asked: ReadFor | null): CallNow {
     answers: answersIn(found.answers ?? {}, asked),
     saidName: found.answers?.[NAME_KEY] ?? null,
     spoke: SPOKE.find((each) => each === found.answers?.[SPOKE_KEY]) ?? null,
-    scored: asked === null ? { lines: {}, broken: [] } : scoredOf(found.score ?? {}, asked),
+    scored:
+      asked === null
+        ? { lines: {}, broken: [] }
+        : scoredOf(found.score ?? {}, Reasons.parse(call.extracted_data).score ?? {}, asked),
+    costCents: call.total_cost ?? null,
   };
 }
 

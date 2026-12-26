@@ -45,8 +45,11 @@ type Row = Pick<Rows["call_kinds"], "id" | "name" | "retired_by" | "retired_at">
 
 const did = (by: string | null, at: string | null): Did | null => (by === null || at === null ? null : { by, at });
 
-/** A version kept before kinds used the library has no files. */
-const Stored = CallKindShape.extend({ library: z.array(z.string()).default([]) });
+/** A version kept before kinds used the library has no files, and one before calls were reviewed no answer that says it worked. */
+const Stored = CallKindShape.extend({
+  library: z.array(z.string()).default([]),
+  worked: CallKindShape.shape.worked.default(null),
+});
 
 const versionOf = (row: Row): KindVersion => ({
   version: row.version,

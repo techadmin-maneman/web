@@ -69,6 +69,8 @@ export interface EndedCall {
   /** Who spoke; null or missing where that is not known. */
   readonly spoke?: Spoke | null;
   readonly scored: Scored;
+  /** What it cost, in US cents; null or missing where that is not told. */
+  readonly costCents?: number | null;
 }
 
 /** How a call did by its kind's scorecard, as the provider answered it. */
@@ -77,6 +79,11 @@ export interface Scored {
   readonly lines: Readonly<Record<string, LineAnswer>>;
   /** The rules it broke, by their place in the kind's list. */
   readonly broken: readonly number[];
+  /** Why, as the provider's reader put it: by a line's key, or a rule's place. One it gave no reason for is missing. */
+  readonly why?: {
+    readonly lines: Readonly<Record<string, string>>;
+    readonly broken: Readonly<Record<number, string>>;
+  };
 }
 
 /** `unread` where the provider could not be asked, or gave what cannot be read. */

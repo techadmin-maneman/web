@@ -1,0 +1,69 @@
+// How an AI call is counted in its week (docs/decisions/0465-calls-reviewed.md): once whatever its tries, on the day in
+// India of the last, by the version of its kind it went on. Once its person is erased a tally stands in for it.
+
+import { indiaDateSql } from "../../lib/india-time.ts";
+import { SAID_RESULTS } from "../../policy/calls.ts";
+import { cityOfId, withinReach } from "../clients/places.ts";
+
+const SAID = SAID_RESULTS.map((result) => `'${result}'`).join(", ");
+
+/** That call `c` went to its provider and it is known to: one never placed is not called. */
+const placedSql = (c: string): string =>
+  `(${c}.kind_id IS NOT NULL AND ${c}.placed_at IS NOT NULL AND (${c}.result IS NOT NULL OR ${c}.state = 'placed'))`;
+
+/** That somebody took call `c`: voicemail, no answer, and a call that failed before anybody spoke are nobody. */
+export const answeredSql = (c: string): string =>
+  `(${c}.state = 'ended' AND (${c}.result IN (${SAID}) OR (${c}.result = 'failed' AND ${c}.seconds > 0)))`;
+
+/** What version `v`, the one call `c` went on, holds at a place in its shape. */
+const heldSql = (c: string, at: string): string =>
+  `(SELECT v.shape ->> '${at}' FROM call_kind_versions v WHERE v.kind_id = ${c}.kind_id AND v.version = ${c}.kind_version)`;
+export const lowBelowSql = (c: string): string => heldSql(c, "$.low_below");
+
+/** Whether call `c` came to the answer its version is made for; NULL where that has none. */
+const workedSql = (c: string): string => {
+  const is = heldSql(c, "$.worked.is");
+  return `IIF(${is} IS NULL, NULL, ${answeredSql(c)}
+    AND COALESCE(${c}.answers -> ('$."' || ${heldSql(c, "$.worked.key")} || '"') IN (${is}, json_quote(${is})), 0))`;
+};
+
+/** What each call counts as, by the names a tally keeps it under. */
+const AS_COUNTED = `c.kind_id AS kind_id, c.kind_version AS kind_version, ${indiaDateSql("c.placed_at")} AS placed_on,
+  ${answeredSql("c")} AS answered, ${workedSql("c")} AS worked, c.score_now AS score, c.broken_now AS broken,
+  COALESCE(c.judged -> '$.lines', '{}') AS lines, c.cost_cents AS cost_cents`;
+
+/** Leaves the count of each call of someone being erased, before their city and their calls go. */
+export const tallyCalls = (db: D1Database, personId: string): D1PreparedStatement =>
+  db
+    .prepare(
+      `INSERT INTO call_tallies (id, city, kind_id, kind_version, placed_on, answered, worked, score, broken, lines, cost_cents)
+       SELECT lower(hex(randomblob(16))), ${cityOfId("call", "c.id")}, ${AS_COUNTED}
+       FROM calls c WHERE c.person_id = ?1 AND ${placedSql("c")}`,
+    )
+    .bind(personId);
+
+/** The calls somebody may see: for each team, everywhere or in the cities named. */
+export interface TeamSeen {
+  readonly team: string;
+  readonly cities: string | null;
+}
+
+/** That a call of a kind of the team `team` is seen, by the teams bound at `seen` as JSON; `cityIn` holds one to its cities. */
+const seenBy = (team: string, seen: string, cityIn: (cities: string) => string): string =>
+  `EXISTS (SELECT 1 FROM json_each(${seen}) t WHERE t.value ->> '$.team' = ${team} AND ${cityIn("(t.value ->> '$.cities')")})`;
+export const callSeenSql = (c: string, team: string, seen: string): string =>
+  seenBy(team, seen, (cities) => withinReach("call", c, cities));
+
+/** Every call seen, and each tally, of the days from ?2 up to ?3, as `counted`; ?1 binds the teams (TeamSeen, as JSON). */
+export const COUNTED = `counted AS (
+  SELECT ${AS_COUNTED},
+    ${answeredSql("c")} AND c.reviewed_at IS NULL AND (c.broken_now > 0 OR c.score_now < ${lowBelowSql("c")}) AS low_waiting
+  FROM calls c JOIN call_kinds k ON k.id = c.kind_id
+  WHERE c.placed_at >= strftime('%Y-%m-%dT%H:%M:%fZ', ?2, '-330 minutes')
+    AND c.placed_at < strftime('%Y-%m-%dT%H:%M:%fZ', ?3, '-330 minutes')
+    AND ${placedSql("c")} AND ${callSeenSql("c", "k.team", "?1")}
+  UNION ALL
+  SELECT t.kind_id, t.kind_version, t.placed_on, t.answered, t.worked, t.score, t.broken, t.lines, t.cost_cents, 0
+  FROM call_tallies t JOIN call_kinds k ON k.id = t.kind_id
+  WHERE t.placed_on >= ?2 AND t.placed_on < ?3
+    AND ${seenBy("k.team", "?1", (cities) => `(${cities} IS NULL OR t.city IN (SELECT value FROM json_each(${cities})))`)})`;

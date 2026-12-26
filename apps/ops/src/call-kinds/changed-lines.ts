@@ -1,7 +1,7 @@
 // What a version of a kind of call changed, a part at a time, as its approval marks it: a text's changed paragraphs
 // alone, so a long brief is not read again for a line, and of the rest what went and what is new, one to a line.
 
-import type { KindChange } from "@rules/policy/call-kinds.ts";
+import { workedWhen, type KindChange } from "@rules/policy/call-kinds.ts";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { filesOf } from "./kind-files.ts";
 import type { KindFile, Shape } from "./kinds-api.ts";
@@ -48,6 +48,8 @@ function linesOf(part: Exclude<Part, TextPart>, shape: Shape, files: readonly Ki
       return filesOf(shape, files).map(({ id, name }) => [id, name]);
     case "low_below":
       return [[part, copy.lowBelow(shape.low_below)]];
+    case "worked":
+      return [[part, workedWhen(shape) ?? copy.notChosen]];
     case "books":
       return [[part, copy.books[shape.books]]];
     case "model":

@@ -56,7 +56,7 @@ const ChangeSchema = z
   .object({
     part: z.enum([
       ...(["opening_en", "opening_hi", "brief", "finds", "scorecard"] as const),
-      ...(["never", "low_below", "told", "library", "books", "model", "voice", "team"] as const),
+      ...(["never", "low_below", "worked", "told", "library", "books", "model", "voice", "team"] as const),
     ]),
     name: z.string().optional().openapi({ description: "The answer or the line, for finds and scorecard." }),
     how: z.enum(["added", "changed", "removed"]).optional(),

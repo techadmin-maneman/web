@@ -89290,6 +89290,7 @@ Request body:
                         "scorecard",
                         "never",
                         "low_below",
+                        "worked",
                         "told",
                         "library",
                         "books",
@@ -89552,6 +89553,31 @@ Request body:
         "minLength": 1
       }
     },
+    "worked": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+            },
+            "is": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "key",
+            "is"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "low_below": {
       "type": "integer",
       "minimum": 1,
@@ -89636,6 +89662,7 @@ Request body:
     "finds",
     "scorecard",
     "never",
+    "worked",
     "low_below",
     "told",
     "library",
@@ -90008,6 +90035,31 @@ Request body:
         "type": "string",
         "minLength": 1
       }
+    },
+    "worked": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+            },
+            "is": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "key",
+            "is"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "low_below": {
       "type": "integer",
@@ -90527,6 +90579,8 @@ Request body:
         "call_kind.retire",
         "call_kind.restore",
         "call_kind.try_again",
+        "call.review",
+        "call.keep_caller",
         "message_words.set",
         "message_words.approve",
         "message_words.give_up",

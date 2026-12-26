@@ -66,6 +66,8 @@ export const CallKindShape = z.strictObject({
   scorecard: z.array(Line),
   /** What a call must never do: one of them makes its score 0. */
   never: z.array(z.string().min(1)),
+  /** The answer that says a call worked, `true` or `false` for a yes or a no; null until one is chosen. */
+  worked: z.union([z.strictObject({ key: Key, is: z.string().min(1) }), z.null()]),
   /** A score below this is low. */
   low_below: z.number().int().min(1).max(100),
   told: z.array(z.enum(DETAILS)),
@@ -91,6 +93,7 @@ export const newKind = (team: Team): CallKindShape => ({
     { key: "facts_right", question: "Were its facts right?", yes_when: "All it said is in its brief or the library" },
   ],
   never: ["Said a price", "Claimed a cure", "Claimed to be a person"],
+  worked: null,
   low_below: 70,
   told: ["first_name", "language"],
   library: [],
@@ -98,6 +101,22 @@ export const newKind = (team: Team): CallKindShape => ({
   model: "model_1",
   voice: null,
 });
+
+/** The answer that says a call worked, while its kind still finds it out; null once that answer or that choice is gone. */
+export function workedStill({ worked, finds }: Pick<CallKindShape, "worked" | "finds">): CallKindShape["worked"] {
+  const find = finds.find(({ key }) => key === worked?.key);
+  if (worked === null || find === undefined) return null;
+  const answers = find.type === "yes_no" ? ["true", "false"] : find.type === "one_of" ? find.options : [];
+  return answers.includes(worked.is) ? worked : null;
+}
+
+/** The same in words: "Wants a demo", "Wants to move it: No", or "What they needed: Service"; null for none. */
+export function workedWhen({ worked, finds }: Pick<CallKindShape, "worked" | "finds">): string | null {
+  const find = finds.find(({ key }) => key === worked?.key);
+  if (worked === null || find === undefined) return null;
+  if (find.type !== "yes_no") return `${find.name}: ${worked.is}`;
+  return worked.is === "true" ? find.name : `${find.name}: No`;
+}
 
 /** What a kind cannot be approved without, in the order it is asked for. */
 export const NEEDED = ["brief", "opening_en", "opening_hi", "scorecard", "model", "voice"] as const;
@@ -112,7 +131,7 @@ export const missingFrom = (shape: CallKindShape): Needed[] =>
 
 /** One thing a version changed of the one before it. An answer or a line is named as it now reads, or as it last did. */
 export type KindChange =
-  | { readonly part: "opening_en" | "opening_hi" | "brief" | "never" | "low_below" }
+  | { readonly part: "opening_en" | "opening_hi" | "brief" | "never" | "low_below" | "worked" }
   | { readonly part: "told" | "library" | "books" | "model" | "voice" | "team" }
   | {
       readonly part: "finds" | "scorecard";
@@ -121,7 +140,7 @@ export type KindChange =
       readonly how: "added" | "changed" | "removed";
     };
 
-const ONE_VALUE = ["never", "low_below", "told", "library", "books", "model", "voice", "team"] as const;
+const ONE_VALUE = ["never", "low_below", "worked", "told", "library", "books", "model", "voice", "team"] as const;
 const isEven = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other);
 
 interface Keyed {

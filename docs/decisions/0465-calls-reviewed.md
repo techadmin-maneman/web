@@ -1,0 +1,46 @@
+# 0465. Every answered call is scored, reviewed by its team, and counted in its week
+
+- Status: accepted
+- Date: 2026-12-26
+- Topic: Messages and the CRM
+- Amends [0453](0453-kinds-of-call.md), point 1: a version also holds the answer that says a call worked.
+
+## Context
+
+A kind of call has a scorecard ([0453](0453-kinds-of-call.md)) and the provider answers it, but nothing kept the answers. Nobody could
+say whether a call went well, or whether a kind of call does what it is for.
+
+## Decision
+
+1. **A call keeps how it was first scored, and nothing writes over that.** Each line's answer, each rule broken and the reason the
+   provider's reader gave are on the call. How it stands now is kept beside it, and each review is a row of its own.
+2. **An answered call waits for the team that reviews its kind:** rules broken first, then low scores, the lowest first, then those not
+   scored, then the rest, the newest first. Voicemail, no answer and a call never placed do not.
+3. **Agreeing, or changing a line or the rules, is a review, and takes the call off the list.** A note, or a caller kept, does not. A
+   reviewed call can be changed again by anyone in its team.
+4. **A review names how many it was made over.** Of two people at once the first counts, and the second is told and may still change it.
+   One sent again because its answer was lost is kept once.
+5. **A team sees the calls of its own kinds, what was said on them included, and no others,** each person in the cities their role is
+   given in. A kind that changes team takes all its calls with it. This is all that Growth's reading of transcripts grows by.
+6. **Where somebody else took the call it is not scored,** as nothing of their talk is kept
+   ([0461](0461-what-a-call-is-told.md), point 13).
+7. **A week is Monday to Sunday in India, and a call counts once,** on the day of its last try. The average is of the scores as they
+   stand; a call not scored is left out.
+8. **"It worked" is one of the kind's own answers,** chosen on the kind and kept with its version. With none chosen it is blank.
+9. **The cost is as the provider reports it,** in US cents, all tries together. We turn it into rupees nowhere.
+10. **An erased person's calls and reviews go. A tally of each call stays:** its kind, day, city, answers, score and cost, and nothing of
+    whose it was.
+11. **A score is a machine's judgement of our own agent.** Nothing is done to a client by it.
+
+## Alternatives
+
+- **A quote from the call under each answer:** the provider documents a reason and no quote, so the reason stands alone.
+- **The questions callers ask most:** they come as free words, and putting like with like needs a reader of our own.
+- **Writing the new score over the first:** nobody could then tell how often the first is wrong.
+
+## Consequences
+
+- A kind approved before this has no answer that says it worked until somebody chooses one and approves it.
+- The provider's documentation gives rates in US dollars and costs in cents, and does not say in so many words that those are the same
+  money: the first real call is to be held against the account.
+- Tests: `test/worker/calls/calls-reviewed.test.ts`.

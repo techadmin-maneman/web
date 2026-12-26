@@ -1,0 +1,192 @@
+// A call scored as it is read back, reviewed by its team, counted in its week, and gone with its person
+// (docs/decisions/0465-calls-reviewed.md). Everyone and everything in it is made up.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { callWeek, weekOf } from "../../../src/domain/calls/call-weeks.ts";
+import { tallyCalls, type TeamSeen } from "../../../src/domain/calls/calls-counted.ts";
+import { callsToReview, callToReview, noteOnCall, reviewCall } from "../../../src/domain/calls/reviewing-calls.ts";
+import { addDays, indiaDate } from "../../../src/lib/india-time.ts";
+import type { EndedCall } from "../../../src/providers/calling/index.ts";
+import { aCallOfAKind, KIND, type Ringing } from "./a-kind-to-call-by.ts";
+import { after, run } from "./someone-to-call.ts";
+
+const CARE: readonly TeamSeen[] = [{ team: "care", cities: null }];
+const GROWTH: readonly TeamSeen[] = [{ team: "growth", cities: null }];
+const by = (id: string, at = 30) => ({
+  actor: { kind: "staff", id } as const,
+  requestId: "r",
+  now: after(at),
+});
+const NEHA = by("neha.kapoor@example.com");
+const ARJUN = by("arjun.rao@example.com", 31);
+
+const line = (key: string) => ({ key, question: `Did it do ${key}?`, yes_when: "It did" });
+const SHAPE = {
+  finds: [{ key: "wants_service", name: "Wants a service", type: "yes_no" as const }],
+  scorecard: ["facts", "asked", "natural", "hinglish", "heard"].map(line),
+  never: ["Said a price", "Claimed a cure"],
+  low_below: 70,
+  worked: { key: "wants_service", is: "true" },
+};
+/** Yes, Partly, Yes, No and one not known: 5 points of 8. */
+const SCORED = {
+  lines: { facts: "yes", asked: "partly", natural: "yes", hinglish: "no", heard: "not_known" },
+  broken: [],
+  why: { lines: { asked: "It offered a day, and let it go." }, broken: {} },
+} as const;
+
+let ringing: Ringing;
+const endedAs = async (ended: Partial<EndedCall>): Promise<string> => {
+  await ringing.minute(1);
+  ringing.ends({ scored: SCORED, answers: { wants_service: "true" }, costCents: 3.5, ...ended });
+  await ringing.minute(10);
+  return (await env.DB.prepare("SELECT id FROM calls").first<string>("id")) ?? "";
+};
+const listOf = async (seen = CARE, tab: "waiting" | "reviewed" = "waiting") => callsToReview(env.DB, seen, tab);
+const theWeek = (seen = CARE) => {
+  const week = weekOf(indiaDate(after(1)));
+  return callWeek(env.DB, seen, { week, now: new Date(`${addDays(week, 8)}T12:00:00Z`) });
+};
+
+beforeEach(async () => {
+  ringing = await aCallOfAKind(SHAPE);
+});
+
+describe("a call answered", () => {
+  it("waits for the team that reviews its kind, with its score, and for no other", async () => {
+    await endedAs({});
+    expect(await listOf()).toMatchObject({
+      waiting: 1,
+      calls: [{ score: 63, standing: "low", line: { question: "Did it do hinglish?", answer: "no" } }],
+    });
+    expect(await listOf(GROWTH)).toEqual({ waiting: 0, calls: [] });
+    expect((await theWeek(GROWTH)).kinds).toEqual([]);
+  });
+
+  it("is seen by those of its cities alone, and with no city by those of every city", async () => {
+    await run("DELETE FROM addresses");
+    const id = await endedAs({});
+    const inOneCity = [{ team: "care", cities: JSON.stringify(["Nowhere"]) }];
+    expect((await listOf(inOneCity)).waiting).toBe(0);
+    expect(await callToReview(env.DB, inOneCity, id)).toBeNull();
+    expect((await theWeek(inOneCity)).kinds).toEqual([]);
+  });
+
+  it.each(["no_answer", "voicemail", "busy"] as const)("is in no list where it came to %s", async (result) => {
+    await endedAs({ result, seconds: 0, transcript: [] });
+    expect((await listOf()).waiting).toBe(0);
+    expect(await env.DB.prepare("SELECT scored FROM calls").first("scored")).toBeNull();
+  });
+
+  it("keeps nothing of its score where somebody else spoke, and says so", async () => {
+    await endedAs({ spoke: "somebody_else" });
+    expect((await listOf()).calls).toMatchObject([{ standing: "not_scored", unscored: "somebody_else", score: null }]);
+  });
+
+  it("is not scored where no score came, and its team can answer the lines themselves", async () => {
+    const id = await endedAs({ scored: { lines: {}, broken: [] } });
+    expect((await listOf()).calls).toMatchObject([{ standing: "not_scored", unscored: "none_came" }]);
+    const verdict = { what: "line", line: "asked", answer: "yes" } as const;
+    expect(await reviewCall(env.DB, CARE, { id, over: 0, verdict }, NEHA)).toBe("done");
+    expect(await callToReview(env.DB, CARE, id)).toMatchObject({ score: 100, first_score: null });
+  });
+});
+
+describe("a review", () => {
+  const change = { what: "line", line: "asked", answer: "yes", said: "It offered a day and a time." } as const;
+
+  it("agreed leaves the list with the name and the time", async () => {
+    const id = await endedAs({});
+    expect(await reviewCall(env.DB, CARE, { id, over: 0, verdict: { what: "agreed" } }, NEHA)).toBe("done");
+    expect((await listOf()).waiting).toBe(0);
+    expect((await listOf(CARE, "reviewed")).calls).toMatchObject([
+      { score: 63, first_score: 63, reviewed: { by: NEHA.actor.id, at: NEHA.now.toISOString() } },
+    ]);
+  });
+
+  it("of one line works the score out again and never writes over the first", async () => {
+    const id = await endedAs({});
+    const before = await env.DB.prepare("SELECT scored, score FROM calls").first();
+    expect(await reviewCall(env.DB, CARE, { id, over: 0, verdict: change }, NEHA)).toBe("done");
+    expect(await callToReview(env.DB, CARE, id)).toMatchObject({ score: 75, first_score: 63, standing: "fine" });
+    expect(await env.DB.prepare("SELECT scored, score FROM calls").first()).toEqual(before);
+    expect((await theWeek()).kinds).toMatchObject([{ score: 75 }]);
+  });
+
+  it("of a rule makes the score 0, and taken off brings back the lines' own", async () => {
+    const id = await endedAs({});
+    const put = { what: "rules", broken: [0] } as const;
+    expect(await reviewCall(env.DB, CARE, { id, over: 0, verdict: put }, NEHA)).toBe("done");
+    expect(await callToReview(env.DB, CARE, id)).toMatchObject({ score: 0, rules: ["Said a price"] });
+    expect(await reviewCall(env.DB, CARE, { id, over: 1, verdict: { ...put, broken: [] } }, ARJUN)).toBe("done");
+    expect(await callToReview(env.DB, CARE, id)).toMatchObject({ score: 63, standing: "low", reviews: 2 });
+  });
+
+  it("made at once by two counts once, and the second may still change it", async () => {
+    const id = await endedAs({});
+    const both = await Promise.all([
+      reviewCall(env.DB, CARE, { id, over: 0, verdict: { what: "agreed" } }, NEHA),
+      reviewCall(env.DB, CARE, { id, over: 0, verdict: change }, ARJUN),
+    ]);
+    expect(both.toSorted()).toEqual(["conflict", "done"]);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM call_reviews").first("n")).toBe(1);
+    expect(await reviewCall(env.DB, CARE, { id, over: 1, verdict: change }, ARJUN)).toBe("done");
+  });
+
+  it("sent again, its answer lost, is kept once", async () => {
+    const id = await endedAs({});
+    const sent = () => reviewCall(env.DB, CARE, { id, over: 0, verdict: change }, NEHA);
+    expect([await sent(), await sent()]).toEqual(["done", "done"]);
+    const note = () => noteOnCall(env.DB, CARE, { id, note: "Good opening." }, NEHA);
+    expect([await note(), await note()]).toEqual(["done", "done"]);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM call_reviews").first("n")).toBe(2);
+  });
+
+  it("is refused for another team's call, and for a line its version does not have", async () => {
+    const id = await endedAs({});
+    expect(await reviewCall(env.DB, GROWTH, { id, over: 0, verdict: change }, NEHA)).toBe("nothing");
+    expect(await reviewCall(env.DB, CARE, { id, over: 0, verdict: { ...change, line: "gone" } }, NEHA)).toBe("unknown");
+  });
+
+  it("that is a note leaves the call waiting", async () => {
+    const id = await endedAs({});
+    expect(await noteOnCall(env.DB, CARE, { id, note: "Ring them at six." }, NEHA)).toBe("done");
+    expect((await listOf()).waiting).toBe(1);
+  });
+
+  it("stays as its kind goes to another team, which has the call from then", async () => {
+    const id = await endedAs({});
+    await reviewCall(env.DB, CARE, { id, over: 0, verdict: change }, NEHA);
+    await run("UPDATE call_kinds SET team = 'growth' WHERE id = ?1", KIND);
+    expect(await callToReview(env.DB, CARE, id)).toBeNull();
+    expect(await callToReview(env.DB, GROWTH, id)).toMatchObject({ score: 75, last: { by: NEHA.actor.id } });
+  });
+});
+
+describe("the week", () => {
+  it("counts a call once, by what it came to and what it cost", async () => {
+    await endedAs({});
+    expect((await theWeek()).kinds).toMatchObject([
+      { placed: 1, answered: 1, worked: 1, score: 63, scored: 1, low_waiting: 1, cost_cents: 3.5, is_first: true },
+    ]);
+  });
+
+  it("says which kind is low, and the line that cost it most", async () => {
+    await endedAs({});
+    expect((await theWeek()).sentence).toMatchObject({
+      kind: KIND,
+      score: 63,
+      line: { question: "Did it do hinglish?", lost: 1, known: 1 },
+    });
+  });
+
+  it("keeps its figures once the person is erased, with nothing of who they were", async () => {
+    await endedAs({});
+    const { kinds } = await theWeek();
+    const person = await env.DB.prepare("SELECT person_id FROM calls").first<string>("person_id");
+    await env.DB.batch([tallyCalls(env.DB, person ?? ""), env.DB.prepare("DELETE FROM calls")]);
+    expect((await theWeek()).kinds).toEqual(kinds.map((kind) => ({ ...kind, low_waiting: 0 })));
+    expect(JSON.stringify(await env.DB.prepare("SELECT * FROM call_tallies").all())).not.toContain(person);
+  });
+});

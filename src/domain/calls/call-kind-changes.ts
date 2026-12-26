@@ -8,6 +8,7 @@ import {
   CallKindShape,
   DETAILS,
   missingFrom,
+  workedStill,
   type Find,
   type Line,
   type Needed,
@@ -126,7 +127,8 @@ export async function changeCallKind(
   const picks = (given.library ?? []).filter((id) => !shape.library.includes(id));
   if (!(await picksStand(db, picks))) return { outcome: "files" };
   const said = Object.fromEntries(Object.entries<unknown>(given).filter(([, value]) => value !== undefined));
-  const next = CallKindShape.parse({ ...shape, ...said, finds, scorecard });
+  const asGiven = CallKindShape.parse({ ...shape, ...said, finds, scorecard });
+  const next = { ...asGiven, worked: workedStill(asGiven) };
   return keep(db, { ...move, kind, shape: next, picks }, written);
 }
 
